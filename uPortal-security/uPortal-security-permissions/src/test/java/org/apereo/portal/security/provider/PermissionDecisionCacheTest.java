@@ -14,7 +14,10 @@
  */
 package org.apereo.portal.security.provider;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -24,6 +27,7 @@ import static org.mockito.Mockito.when;
 import java.util.UUID;
 import net.sf.ehcache.Cache;
 import net.sf.ehcache.CacheManager;
+import net.sf.ehcache.Element;
 import net.sf.ehcache.config.CacheConfiguration;
 import net.sf.ehcache.config.Configuration;
 import org.apereo.portal.permission.IPermissionActivity;
@@ -46,7 +50,10 @@ import org.springframework.test.util.ReflectionTestUtils;
 /** A permission change has to reach the next permission check, not only the store. */
 public class PermissionDecisionCacheTest {
     private CacheManager cacheManager;
+    private Cache decisions;
+    private Cache unblockedGrants;
     private AuthorizationImpl authorization;
+    private AnyUnblockedGrantPermissionPolicy unblockedGrantPolicy;
     private IPermissionPolicy policy;
     private IAuthorizationPrincipal student;
 
@@ -56,14 +63,20 @@ public class PermissionDecisionCacheTest {
                 new CacheManager(
                         new Configuration()
                                 .name("PermissionDecisionCacheTest-" + UUID.randomUUID()));
-        final Cache decisions = new Cache(new CacheConfiguration("PRINCIPAL_HAS_PERMISSION", 100));
+        decisions = new Cache(new CacheConfiguration("PRINCIPAL_HAS_PERMISSION", 100));
+        unblockedGrants = new Cache(new CacheConfiguration("HAS_UNBLOCKED_GRANT", 100));
         cacheManager.addCache(decisions);
+        cacheManager.addCache(unblockedGrants);
 
         authorization = new AuthorizationImpl();
         authorization.setDoesPrincipalHavePermissionCache(decisions);
         authorization.setPermissionStore(mock(IPermissionStore.class));
         // The permission set cache needs the portal's entity caching service
         authorization.setCachePermissions(false);
+
+        unblockedGrantPolicy = new AnyUnblockedGrantPermissionPolicy();
+        unblockedGrantPolicy.setHasUnblockedGrantCache(unblockedGrants);
+        authorization.setAnyUnblockedGrantPermissionPolicy(unblockedGrantPolicy);
 
         final IPermissionOwnerDao ownerDao = mock(IPermissionOwnerDao.class);
         final IPermissionActivity activity = mock(IPermissionActivity.class);
@@ -122,5 +135,58 @@ public class PermissionDecisionCacheTest {
         authorization.addPermissions(new IPermission[] {mock(IPermission.class)});
 
         assertTrue("The granted permission doesn't apply yet", check());
+    }
+
+    @Test
+    public void updateIsSeenByTheNextCheck() {
+        policyAnswers(true, false);
+        assertTrue(check());
+
+        authorization.updatePermissions(new IPermission[] {mock(IPermission.class)});
+
+        assertFalse(check());
+    }
+
+    @Test
+    public void changeClearsTheUnblockedGrantCache() {
+        unblockedGrants.put(new Element("k", true));
+
+        authorization.removePermissions(new IPermission[] {mock(IPermission.class)});
+
+        assertNull(unblockedGrants.get("k"));
+    }
+
+    @Test
+    public void checkThatStartedBeforeTheChangeDoesNotStoreItsAnswer() {
+        // The policy is mid-check when the permission is revoked, and answers with the old grant
+        when(policy.doesPrincipalHavePermission(
+                        any(IAuthorizationService.class),
+                        any(IAuthorizationPrincipal.class),
+                        any(),
+                        any(),
+                        any()))
+                .thenAnswer(
+                        invocation -> {
+                            authorization.removePermissions(
+                                    new IPermission[] {mock(IPermission.class)});
+                            return true;
+                        });
+
+        assertTrue("The in-flight check returns the answer it computed", check());
+        assertEquals("The stale answer must not be cached", 0, decisions.getSize());
+    }
+
+    @Test
+    public void removalReplicatedFromAnotherServerInvalidatesInFlightChecks() {
+        final PermissionDecisionCache cache = new PermissionDecisionCache(unblockedGrants);
+        final long started = cache.generation();
+
+        // What the replicator does when another server clears its cache
+        unblockedGrants.removeAll(true);
+        cache.putIfCurrent(started, new Element("k", true));
+
+        assertNull(unblockedGrants.get("k"));
+        cache.putIfCurrent(cache.generation(), new Element("k", true));
+        assertNotNull(unblockedGrants.get("k"));
     }
 }

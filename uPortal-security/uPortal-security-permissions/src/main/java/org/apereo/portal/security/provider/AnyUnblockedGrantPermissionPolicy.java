@@ -17,7 +17,7 @@ package org.apereo.portal.security.provider;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
-import net.sf.ehcache.Cache;
+import net.sf.ehcache.Ehcache;
 import net.sf.ehcache.Element;
 import org.apereo.portal.AuthorizationException;
 import org.apereo.portal.groups.GroupsException;
@@ -74,11 +74,20 @@ public class AnyUnblockedGrantPermissionPolicy implements IPermissionPolicy {
 
     @Autowired private IPermissionTargetProviderRegistry targetProviderRegistry;
 
+    private PermissionDecisionCache hasUnblockedGrantCache;
+
     @Autowired
-    @Qualifier(
-            value =
-                    "org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT")
-    private Cache hasUnblockedGrantCache;
+    public void setHasUnblockedGrantCache(
+            @Qualifier(
+                            "org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT")
+                    Ehcache cache) {
+        this.hasUnblockedGrantCache = new PermissionDecisionCache(cache);
+    }
+
+    /** Clears the cached decisions; call after permissions change. */
+    public void clearCache() {
+        hasUnblockedGrantCache.clear();
+    }
 
     @Override
     public boolean doesPrincipalHavePermission(
@@ -232,13 +241,14 @@ public class AnyUnblockedGrantPermissionPolicy implements IPermissionPolicy {
             throws GroupsException {
 
         final CacheKey cacheKey = getCacheKey(principal, owner, activity, target);
+        final long cacheGeneration = hasUnblockedGrantCache.generation();
         Element element = hasUnblockedGrantCache.get(cacheKey);
         if (element == null) {
             final boolean answer =
                     hasUnblockedPathToGrant(
                             service, principal, owner, activity, target, seenGroups);
             element = new Element(cacheKey, answer);
-            hasUnblockedGrantCache.put(element);
+            hasUnblockedGrantCache.putIfCurrent(cacheGeneration, element);
         }
         return (Boolean) element.getObjectValue();
     }
