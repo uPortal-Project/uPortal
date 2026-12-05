@@ -51,11 +51,16 @@ import org.apereo.portal.AuthorizationException;
 import org.apereo.portal.ICounterStore;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
+import org.apereo.portal.UserPreferencesManager;
+import org.apereo.portal.events.IPortalLayoutEventFactory;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.jdbc.IDatabaseMetadata;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
+import org.apereo.portal.layout.dlm.remoting.UpdatePreferencesServlet;
+import org.apereo.portal.layout.node.IUserLayoutFolderDescription;
+import org.apereo.portal.layout.node.UserLayoutFolderDescription;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.portlet.dao.IPortletEntityDao;
@@ -75,7 +80,11 @@ import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.test.golden.DatabaseVendor;
 import org.apereo.portal.test.golden.GoldenFiles;
+import org.apereo.portal.user.IUserInstance;
+import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.MapPopulator;
+import org.apereo.portal.xml.XmlUtilities;
+import org.apereo.portal.xml.xpath.XPathOperations;
 import org.dom4j.io.SAXReader;
 import org.junit.After;
 import org.junit.Before;
@@ -84,7 +93,11 @@ import org.junit.runner.RunWith;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.concurrent.ConcurrentMapCache;
+import org.springframework.context.MessageSource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
@@ -93,6 +106,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.servlet.ModelAndView;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -164,6 +178,11 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
     @Autowired private IAuthorizationService authorizationService;
     @Autowired private IDatabaseMetadata databaseMetadata;
     @Autowired private EntityManagerFactory entityManagerFactory;
+    @Autowired private XPathOperations xPathOperations;
+    @Autowired private XmlUtilities xmlUtilities;
+
+    /** The layout cache that all sessions of a user share, as the portal's is */
+    private LayoutCachingService layoutCachingService;
 
     @Autowired
     @Qualifier("transient")
@@ -203,6 +222,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
     @Before
     public void setUp() throws Exception {
         jdbc = new JdbcTemplate(dataSource);
+        layoutCachingService = new LayoutCachingService();
+        layoutCachingService.setLayoutCache(new ConcurrentMapCache("layouts"));
         transaction = new TransactionTemplate(transactionManager);
         vendor = DatabaseVendor.of(dataSource);
         caseSensitiveNames = caseSensitiveTableNames();
@@ -899,6 +920,124 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 stored.toString(),
                 stored.contains(
                         prefix + STRUCTURE + " " + prefLine(fragmentColumn, "hidden", "x")));
+    }
+
+    // ---------------------------------------------------------------- two sessions of one user
+
+    /**
+     * One user signed in twice: each session adds a tab and saves. Each session saves its own copy
+     * of the user's layout, so the later save replaces the earlier session's tab, as in 5.17. A new
+     * sign-in sees only the later session's tab.
+     */
+    @Test
+    public void laterSaveFromAnotherSessionReplacesTheEarlierSessionsEdit() throws Exception {
+        importAll();
+        final IUserProfile profile = profile(person("fixture-zoe", ZOE));
+        final DistributedLayoutManager first = signIn(profile);
+        final DistributedLayoutManager second = signIn(profile);
+
+        addTab(first, "From the first");
+        first.saveUserLayout();
+        addTab(second, "From the second");
+        second.saveUserLayout();
+
+        final List<String> stored = rows(ZOE);
+        assertFalse(stored.toString(), stored.toString().contains("name=From the first "));
+        assertTrue(stored.toString(), stored.toString().contains("name=From the second "));
+        final List<String> tabs = tabNames(signIn(profile).getUserLayoutDOM());
+        assertFalse(tabs.toString(), tabs.contains("From the first"));
+        assertTrue(tabs.toString(), tabs.contains("From the second"));
+    }
+
+    /**
+     * The earlier session then renames its tab, which the stored layout no longer has. The layout
+     * action answers 400 and leaves the layout as it is; it answered 500 with a stack trace.
+     */
+    @Test
+    public void renameOfATabAnotherSessionsSaveRemovedAnswers400() throws Exception {
+        importAll();
+        final IUserProfile profile = profile(person("fixture-zoe", ZOE));
+        final DistributedLayoutManager first = signIn(profile);
+        final DistributedLayoutManager second = signIn(profile);
+        final String tabId = addTab(first, "From the first");
+        first.saveUserLayout();
+        addTab(second, "From the second");
+        second.saveUserLayout();
+        // A third sign-in evicts the user's cached layout, and the first session reads it again
+        signIn(profile);
+        final List<String> stored = rows(ZOE);
+
+        final MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter("tabId", tabId);
+        request.setParameter("tabName", "Renamed");
+        final MockHttpServletResponse response = new MockHttpServletResponse();
+        final ModelAndView answer = servlet(request, first).renameTab(request, response);
+
+        assertEquals(400, response.getStatus());
+        assertEquals(
+                Collections.singletonMap("error", "Unable to locate node with id: " + tabId),
+                answer.getModel());
+        assertEquals("rows after the rename", stored, rows(ZOE));
+    }
+
+    /** A new session of zoe: a layout manager wired as the portal's prototype bean, signed in */
+    private DistributedLayoutManager signIn(IUserProfile profile) throws Exception {
+        final DistributedLayoutManager manager =
+                new DistributedLayoutManager(person("fixture-zoe", ZOE), profile);
+        manager.setAuthorizationService(authorizationService);
+        manager.setUserIdentityStore(userIdentityStore);
+        manager.setXpathOperations(xPathOperations);
+        manager.setXmlUtilities(xmlUtilities);
+        manager.setLayoutCachingService(layoutCachingService);
+        manager.setDistributedLayoutStore(store);
+        manager.setPortalEventFactory(mock(IPortalLayoutEventFactory.class));
+        final EntityManager entityManager = entityManagerFactory.createEntityManager();
+        TransactionSynchronizationManager.bindResource(
+                entityManagerFactory, new EntityManagerHolder(entityManager));
+        try {
+            manager.afterPropertiesSet();
+        } finally {
+            TransactionSynchronizationManager.unbindResource(entityManagerFactory);
+            entityManager.close();
+        }
+        return manager;
+    }
+
+    /** Adds a tab as the layout API's addTab does, and returns its id */
+    private static String addTab(DistributedLayoutManager manager, String name) {
+        final UserLayoutFolderDescription tab = new UserLayoutFolderDescription();
+        tab.setName(name);
+        tab.setId("tbd");
+        tab.setFolderType(IUserLayoutFolderDescription.REGULAR_TYPE);
+        tab.setHidden(false);
+        tab.setUnremovable(false);
+        tab.setImmutable(false);
+        return manager.addNode(tab, manager.getRootFolderId(), null).getId();
+    }
+
+    private static List<String> tabNames(Document layout) {
+        final List<String> names = new ArrayList<>();
+        final Element root = (Element) layout.getDocumentElement().getFirstChild();
+        for (Node child = root.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if ("folder".equals(child.getNodeName())) {
+                names.add(((Element) child).getAttribute("name"));
+            }
+        }
+        return names;
+    }
+
+    private UpdatePreferencesServlet servlet(
+            MockHttpServletRequest request, DistributedLayoutManager manager) {
+        final IUserInstanceManager userInstanceManager = mock(IUserInstanceManager.class);
+        final IUserInstance userInstance = mock(IUserInstance.class);
+        final UserPreferencesManager preferencesManager = mock(UserPreferencesManager.class);
+        when(userInstanceManager.getUserInstance(request)).thenReturn(userInstance);
+        when(userInstance.getPreferencesManager()).thenReturn(preferencesManager);
+        when(preferencesManager.getUserLayoutManager()).thenReturn(manager);
+        final UpdatePreferencesServlet servlet = new UpdatePreferencesServlet();
+        servlet.setUserInstanceManager(userInstanceManager);
+        servlet.setMessageSource(mock(MessageSource.class));
+        return servlet;
     }
 
     // ---------------------------------------------------------------- data
