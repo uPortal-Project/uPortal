@@ -14,7 +14,6 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
@@ -25,37 +24,76 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Constructor;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Locale;
-import java.util.Map;
+import net.sf.ehcache.config.CacheConfiguration;
+import net.sf.ehcache.config.Configuration;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.cache.ehcache.EhCacheCacheManager;
 
 /**
  * The user view cache of {@link FragmentActivator}, which Ehcache 2's SelfPopulatingCache filled
  * before: a view is loaded once, a fragment without a view isn't cached, and a failure is
- * remembered in the error cache and thrown again without a new load.
+ * remembered in the error cache and thrown again without a new load. Each case runs on a {@code
+ * ConcurrentMapCache} and on a real Ehcache 2 cache behind Spring's {@code EhCacheCache}, whose
+ * {@code get(key, loader)} locks the key and looks up again before it loads.
  */
+@RunWith(Parameterized.class)
 public class FragmentActivatorUserViewCacheTest {
+
+    @Parameterized.Parameters(name = "{0}")
+    public static Collection<Object[]> providers() {
+        return Arrays.asList(new Object[][] {{"ConcurrentMapCache"}, {"EhCacheCache"}});
+    }
+
+    @Parameterized.Parameter public String provider;
 
     private static final String USER_VIEWS =
             "org.apereo.portal.layout.dlm.FragmentActivator.userViews";
     private static final String USER_VIEW_ERRORS =
             "org.apereo.portal.layout.dlm.FragmentActivator.userViewErrors";
 
-    private final ConcurrentMapCacheManager cacheManager =
-            new ConcurrentMapCacheManager(USER_VIEWS, USER_VIEW_ERRORS);
+    private CacheManager cacheManager;
+    private net.sf.ehcache.CacheManager ehcacheManager;
     private final ConfigurationLoader configurationLoader = mock(ConfigurationLoader.class);
     private final FragmentDefinition fragment = mock(FragmentDefinition.class);
     private final FragmentActivator activator = new FragmentActivator();
 
     @Before
     public void setUp() {
+        if ("EhCacheCache".equals(provider)) {
+            ehcacheManager =
+                    new net.sf.ehcache.CacheManager(
+                            new Configuration()
+                                    .name("FragmentActivatorUserViewCacheTest")
+                                    .defaultCache(new CacheConfiguration("default", 10)));
+            ehcacheManager.addCache(USER_VIEWS);
+            ehcacheManager.addCache(USER_VIEW_ERRORS);
+            final EhCacheCacheManager ehCacheCacheManager = new EhCacheCacheManager(ehcacheManager);
+            ehCacheCacheManager.afterPropertiesSet();
+            cacheManager = ehCacheCacheManager;
+        } else {
+            cacheManager = new ConcurrentMapCacheManager(USER_VIEWS, USER_VIEW_ERRORS);
+        }
         activator.setCacheManager(cacheManager);
         activator.setConfigurationLoader(configurationLoader);
         when(fragment.getOwnerId()).thenReturn("fragment-owner");
         when(fragment.getName()).thenReturn("Fragment");
+    }
+
+    @After
+    public void tearDown() {
+        if (ehcacheManager != null) {
+            ehcacheManager.shutdown();
+        }
     }
 
     @Test
@@ -91,7 +129,7 @@ public class FragmentActivatorUserViewCacheTest {
     }
 
     @Test
-    public void fragmentWithoutAudienceHasNoViewAndIsNotCached() {
+    public void fragmentWithoutAudienceHasNoViewAndIsNotCached() throws Exception {
         when(fragment.isNoAudienceIncluded()).thenReturn(true);
         when(configurationLoader.getFragmentByOwnerId("fragment-owner")).thenReturn(fragment);
 
@@ -100,11 +138,11 @@ public class FragmentActivatorUserViewCacheTest {
 
         // Each request tries again, nothing is stored
         verify(configurationLoader, times(2)).getFragmentByOwnerId("fragment-owner");
-        assertEmpty(USER_VIEWS);
+        assertNoView();
     }
 
     @Test
-    public void failureIsRememberedAndThrownAgainWithoutLoading() {
+    public void failureIsRememberedAndThrownAgainWithoutLoading() throws Exception {
         final IllegalStateException failure = new IllegalStateException("no such owner");
         when(configurationLoader.getFragmentByOwnerId("fragment-owner")).thenThrow(failure);
 
@@ -112,7 +150,7 @@ public class FragmentActivatorUserViewCacheTest {
         assertSame(failure, causeOfGetUserView());
 
         verify(configurationLoader, times(1)).getFragmentByOwnerId("fragment-owner");
-        assertEmpty(USER_VIEWS);
+        assertNoView();
     }
 
     private Throwable causeOfGetUserView() {
@@ -125,8 +163,8 @@ public class FragmentActivatorUserViewCacheTest {
         return null;
     }
 
-    private void assertEmpty(String cacheName) {
-        assertEquals(0, ((Map<?, ?>) cacheManager.getCache(cacheName).getNativeCache()).size());
+    private void assertNoView() throws Exception {
+        assertNull(cacheManager.getCache(USER_VIEWS).get(userViewKey("fragment-owner", Locale.US)));
     }
 
     @Test(expected = IllegalStateException.class)

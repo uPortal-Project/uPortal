@@ -29,6 +29,8 @@ import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 import org.apache.commons.io.IOUtils;
@@ -39,16 +41,55 @@ import org.apereo.portal.utils.cache.resource.LoadedResourceImpl;
 import org.apereo.portal.utils.cache.resource.Loader;
 import org.jasig.resourceserver.aggr.om.Included;
 import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
+import org.junit.After;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.cache.ehcache.EhCacheCache;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 
-/** */
+/**
+ * Each case runs on a {@code ConcurrentMapCache} and on a real Ehcache 2 cache behind Spring's
+ * {@code EhCacheCache}, whose {@code get(key, loader)} locks the key and looks up again before it
+ * loads.
+ */
+@RunWith(Parameterized.class)
 public class CachingResourceLoaderImplTest {
+    @Parameterized.Parameters(name = "{0}")
+    public static Collection<Object[]> providers() {
+        return Arrays.asList(new Object[][] {{"ConcurrentMapCache"}, {"EhCacheCache"}});
+    }
+
+    @Parameterized.Parameter public String provider;
+
+    private net.sf.ehcache.CacheManager ehcacheManager;
+
+    private Cache newCache() {
+        if ("EhCacheCache".equals(provider)) {
+            ehcacheManager =
+                    new net.sf.ehcache.CacheManager(
+                            new net.sf.ehcache.config.Configuration()
+                                    .name("CachingResourceLoaderImplTest")
+                                    .defaultCache(
+                                            new net.sf.ehcache.config.CacheConfiguration(
+                                                    "default", 10)));
+            ehcacheManager.addCache("resources");
+            return new EhCacheCache(ehcacheManager.getEhcache("resources"));
+        }
+        return new ConcurrentMapCache("resources");
+    }
+
+    @After
+    public void shutDownEhcache() {
+        if (ehcacheManager != null) {
+            ehcacheManager.shutdown();
+        }
+    }
+
     private static File doc1;
 
     @BeforeClass
@@ -71,7 +112,7 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Cache cache = new ConcurrentMapCache("resources");
+        final Cache cache = newCache();
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
@@ -100,7 +141,7 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Cache cache = new ConcurrentMapCache("resources");
+        final Cache cache = newCache();
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
@@ -129,7 +170,7 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Cache cache = new ConcurrentMapCache("resources");
+        final Cache cache = newCache();
         final CachedResource<?> cachedResource = createMock(CachedResource.class);
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
@@ -168,7 +209,7 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Cache cache = new ConcurrentMapCache("resources");
+        final Cache cache = newCache();
         final CachedResource<?> cachedResource = createMock(CachedResource.class);
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
@@ -206,7 +247,7 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Cache cache = new ConcurrentMapCache("resources");
+        final Cache cache = newCache();
         final CachedResource<?> cachedResource = createMock(CachedResource.class);
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
@@ -229,46 +270,6 @@ public class CachingResourceLoaderImplTest {
         assertNotNull(cachedResource1);
         assertTrue(cachedResource1 == cachedResource);
         assertSame(cachedResource, cache.get(doc1Resouce).get());
-    }
-
-    @Test
-    public void testLoadThroughEhcache() throws Exception {
-        // As in the portal: a real Ehcache 2 cache behind Spring's adapter, where a miss loads
-        // under the key's write lock and then stores the resource
-        final net.sf.ehcache.CacheManager ehcacheManager =
-                new net.sf.ehcache.CacheManager(
-                        new net.sf.ehcache.config.Configuration()
-                                .name("CachingResourceLoaderImplTest")
-                                .defaultCache(
-                                        new net.sf.ehcache.config.CacheConfiguration(
-                                                "default", 10)));
-        try {
-            ehcacheManager.addCache("resources");
-            final Cache cache = new EhCacheCache(ehcacheManager.getEhcache("resources"));
-            final Resource doc1Resouce = new FileSystemResource(doc1);
-            final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
-            final ResourcesElementsProvider elementsProvider =
-                    createMock(ResourcesElementsProvider.class);
-            expect(elementsProvider.getDefaultIncludedType())
-                    .andReturn(Included.AGGREGATED)
-                    .times(2);
-            replay(elementsProvider);
-            loader.setResourceCache(cache);
-            loader.setResourcesElementsProvider(elementsProvider);
-
-            final CachedResource<String> first =
-                    loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
-            final CachedResource<String> second =
-                    loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
-
-            verify(elementsProvider);
-            assertSame(first, second);
-            assertSame(
-                    first,
-                    ehcacheManager.getEhcache("resources").get(doc1Resouce).getObjectValue());
-        } finally {
-            ehcacheManager.shutdown();
-        }
     }
 
     private static class StringResourceBuilder implements Loader<String> {
