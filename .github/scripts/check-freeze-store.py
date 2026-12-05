@@ -19,9 +19,10 @@ Usage: check-freeze-store.py <base> [<head>]   (head defaults to HEAD)
 
 The store records the uses of the APIs the migration retires (MOD-D29). A change must not make
 that worse: for each rule, the number of recorded uses in <head> may not be larger than in <base>.
-A change may still move a use, for example when it takes a retired type out of a service and
-leaves one call in the adapter that calls it; each added entry is listed as a warning so that
-reviewers see it. Entries are compared the way ArchUnit matches them: line numbers and the numbers
+A change may still move a use, but only into one of the ADAPTERS below: the classes that put a
+retired API behind an interface of uPortal's own, so that the switch away from it replaces them and
+nothing else. An entry added anywhere else fails the check, even when the rule shrinks overall.
+Entries added in an adapter are listed as warnings so that reviewers see them. Entries are compared the way ArchUnit matches them: line numbers and the numbers
 of anonymous classes and lambdas are ignored, so moving code within a file is not a change. A rule
 that is new in <head> is listed but not counted: it records existing uses of an API that a later
 change starts retiring, and reviewers judge it with the rest of that change."""
@@ -31,6 +32,27 @@ import sys
 from collections import Counter
 
 STORE = 'uPortal-webapp/src/test/resources/archunit_store'
+
+# Classes that may gain store entries: each wraps a retired API behind a uPortal interface, and the
+# migration away from that API replaces the class (MOD-D43, notes/cache-api.md).
+ADAPTERS = {
+    'org.apereo.portal.groups.pags.dao.EhcacheSearchMembershipCachePurger',
+    'org.apereo.portal.utils.cache.EhcacheDefaultCaches',
+    'org.apereo.portal.utils.cache.EhcacheEntryExpiry',
+    'org.apereo.portal.utils.cache.EhcacheStatisticsProvider',
+}
+
+
+def origin_class(entry):
+    """The top-level class an entry is recorded for, from its first <...> part."""
+    match = re.match(r'(\w+) <([^>(]*)', entry)
+    if not match:
+        return None
+    kind, name = match.groups()
+    if kind != 'Class':
+        # A member: drop its name (a method, field or constructor) after the last dot
+        name = name.rsplit('.', 1)[0]
+    return name.split('$', 1)[0]
 
 
 def git(*args):
@@ -72,8 +94,15 @@ def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__.splitlines()[2])
     base, head = sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else 'HEAD'
+    for rev in (base, head):
+        # A revision that doesn't exist would read as an empty store and pass
+        if subprocess.run(['git', 'rev-parse', '--verify', '--quiet', f'{rev}^{{commit}}'],
+                          capture_output=True).returncode != 0:
+            print(f'::error title=Freeze store check (MOD-D43)::{rev} is not a commit')
+            sys.exit(2)
     before, after = rules(base), rules(head)
     grew = []
+    added_outside = []
     for name, description in sorted(after.items(), key=lambda item: item[1]):
         now = entries(head, name)
         if name not in before:
@@ -82,16 +111,27 @@ def main():
         then = entries(base, name)
         for line, count in sorted((now - then).items()):
             for _ in range(count):
-                print(f'::warning title=Freeze store entry added (MOD-D43)::{description}: {line}')
+                if origin_class(line) in ADAPTERS:
+                    print(f'::warning title=Freeze store entry added in an adapter (MOD-D43)::'
+                          f'{description}: {line}')
+                else:
+                    added_outside.append(f'{description}: {line}')
         old_total, new_total = sum(then.values()), sum(now.values())
         print(f'{old_total} -> {new_total} recorded uses: {description}')
         if new_total > old_total:
             grew.append(f'{description}: {old_total} -> {new_total}')
+    for line in added_outside:
+        print(f'::error title=Freeze store entry added outside an adapter (MOD-D43)::{line}')
     for line in grew:
         print(f'::error title=Freeze store grew (MOD-D43)::{line}')
+    if added_outside:
+        print(f'{len(added_outside)} new use(s) of retired APIs outside the adapter classes. Use '
+              'the modern API instead, or move the use into an adapter listed in ADAPTERS '
+              '(MOD-D43).')
     if grew:
         print(f'{len(grew)} rule(s) in {STORE} record more uses of retired APIs than before. Use '
               'the modern API instead (MOD-D43); the store may only shrink.')
+    if added_outside or grew:
         sys.exit(1)
     print(f'Freeze store: no rule grew between {base} and {head}.')
 
