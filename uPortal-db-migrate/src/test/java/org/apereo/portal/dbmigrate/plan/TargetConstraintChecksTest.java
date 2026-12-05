@@ -44,16 +44,17 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 /**
  * The plan's length check on an Oracle LONG source column. Oracle refuses SQL functions on LONG
  * (ORA-00932), so the check measures those values row by row. The source here is HSQLDB described
- * as Oracle, with TITLE declared as LONG, and its JdbcTemplate refuses a function on TITLE the way
- * Oracle does.
+ * as Oracle, with TITLE and CODE declared as LONG, as Oracle sites have more than one LONG column
+ * (TOPIC.DESCRP, NEWS_PARAMETER.NEWS_PARAMETER_VALUE). Its JdbcTemplate refuses a function on them
+ * the way Oracle does.
  */
 public class TargetConstraintChecksTest {
 
     private static final AtomicInteger RUN = new AtomicInteger();
 
-    /** A SQL function applied to TITLE, the column this test declares as LONG. */
+    /** A SQL function applied to TITLE or CODE, the columns this test declares as LONG. */
     private static final Pattern FUNCTION_ON_LONG =
-            Pattern.compile("[A-Z_]+\\(\"TITLE\"\\)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("[A-Z_]+\\(\"(TITLE|CODE)\"\\)", Pattern.CASE_INSENSITIVE);
 
     private SingleConnectionDataSource source;
     private SingleConnectionDataSource target;
@@ -71,10 +72,17 @@ public class TargetConstraintChecksTest {
                 Connection t = target.getConnection()) {
             Fixture.createSchema(s, Vendor.HSQLDB);
             Fixture.insertRows(s, Vendor.HSQLDB);
+            try (Statement st = s.createStatement()) {
+                // CODE is CHAR(8) in the fixture; a LONG isn't padded
+                st.execute("ALTER TABLE UP_THING ALTER COLUMN CODE SET DATA TYPE VARCHAR(8)");
+                st.execute("UPDATE UP_THING SET CODE = RTRIM(CODE)");
+            }
             Fixture.createSchema(t, Vendor.HSQLDB);
             try (Statement st = t.createStatement()) {
                 // TITLE values are up to 10 characters long
                 st.execute("ALTER TABLE UP_THING ALTER COLUMN TITLE SET DATA TYPE VARCHAR(5)");
+                // CODE values are C1 to C20, NULL in every third row
+                st.execute("ALTER TABLE UP_THING ALTER COLUMN CODE SET DATA TYPE VARCHAR(2)");
             }
         }
     }
@@ -90,8 +98,8 @@ public class TargetConstraintChecksTest {
     }
 
     @Test
-    public void anOracleLongColumnIsMeasuredRowByRow() {
-        SchemaModel oracle = asOracleWithLongTitle(SchemaReader.read(source, null));
+    public void oracleLongColumnsAreMeasuredRowByRow() {
+        SchemaModel oracle = asOracleWithLongColumns(SchemaReader.read(source, null));
         SchemaProfile profile = SchemaProfile.load("5.17");
         RuleSet rules = RuleSet.parse(Fixture.RULES, "fixture");
         profile.generators().addRules(rules);
@@ -101,15 +109,17 @@ public class TargetConstraintChecksTest {
 
         TargetConstraintChecks.check(plan, new OracleLongRules(source));
 
-        assertEquals(plan.errors().toString(), 1, plan.errors().size());
         assertEquals(
-                "Target column UP_THING.TITLE holds 5 characters, but 19 source rows of"
-                        + " UP_THING.TITLE are longer",
-                plan.errors().get(0));
+                List.of(
+                        "Target column UP_THING.CODE holds 2 characters, but 8 source rows of"
+                                + " UP_THING.CODE are longer",
+                        "Target column UP_THING.TITLE holds 5 characters, but 19 source rows of"
+                                + " UP_THING.TITLE are longer"),
+                plan.errors());
     }
 
-    /** The same tables under an Oracle dialect, with UP_THING.TITLE as a LONG column. */
-    private static SchemaModel asOracleWithLongTitle(SchemaModel hsqldb) {
+    /** The same tables under an Oracle dialect, with UP_THING.TITLE and CODE as LONG columns. */
+    private static SchemaModel asOracleWithLongColumns(SchemaModel hsqldb) {
         Dialect d = hsqldb.dialect();
         SchemaModel oracle =
                 new SchemaModel(
@@ -120,9 +130,11 @@ public class TargetConstraintChecksTest {
         for (Table t : hsqldb.tables()) {
             Table copy = new Table(t.catalog(), t.schema(), t.name());
             for (Column c : t.columns()) {
-                boolean longTitle = "UP_THING".equals(t.name()) && "TITLE".equals(c.name());
+                boolean asLong =
+                        "UP_THING".equals(t.name())
+                                && ("TITLE".equals(c.name()) || "CODE".equals(c.name()));
                 copy.addColumn(
-                        longTitle
+                        asLong
                                 ? new Column(
                                         c.name(),
                                         Types.LONGVARCHAR,
