@@ -25,9 +25,10 @@ import java.util.Map;
 import javax.portlet.PortletMode;
 import javax.portlet.RenderRequest;
 import javax.portlet.WindowState;
-import org.apache.http.HttpResponse;
-import org.apache.http.entity.ByteArrayEntity;
-import org.apache.http.message.BasicHeader;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
+import org.apache.hc.core5.http.message.BasicHeader;
 import org.apereo.portal.soffit.Headers;
 import org.apereo.portal.utils.cache.CacheEntryExpiry;
 import org.junit.Before;
@@ -105,9 +106,10 @@ public class SoffitConnectorControllerCacheTest {
         new SoffitConnectorController().setCacheManager(new ConcurrentMapCacheManager("other"));
     }
 
-    private static HttpResponse response(String cacheControl) {
-        final HttpResponse response = mock(HttpResponse.class);
-        when(response.getEntity()).thenReturn(new ByteArrayEntity("body".getBytes()));
+    private static ClassicHttpResponse response(String cacheControl) {
+        final ClassicHttpResponse response = mock(ClassicHttpResponse.class);
+        when(response.getEntity())
+                .thenReturn(new ByteArrayEntity("body".getBytes(), ContentType.TEXT_HTML));
         when(response.getFirstHeader(Headers.CACHE_CONTROL.getName()))
                 .thenReturn(new BasicHeader(Headers.CACHE_CONTROL.getName(), cacheControl));
         return response;

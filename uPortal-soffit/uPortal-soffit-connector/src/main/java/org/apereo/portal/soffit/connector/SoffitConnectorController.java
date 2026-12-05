@@ -24,16 +24,17 @@ import javax.portlet.PortletPreferences;
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 import org.apache.commons.io.IOUtils;
-import org.apache.http.Header;
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
-import org.apache.http.util.EntityUtils;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.HttpStatus;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.util.Timeout;
 import org.apereo.portal.soffit.Headers;
 import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
 import org.apereo.portal.utils.cache.CacheEntryExpiry;
@@ -75,15 +76,15 @@ public class SoffitConnectorController implements ApplicationContextAware {
             "${org.apereo.portlet.soffit.connector.SoffitConnectorController.maxConnectionsTotal:50}")
     private Integer maxConnectionsTotal;
 
-    private final RequestConfig requestConfig =
-            RequestConfig.custom()
-                    .setSocketTimeout(TIMEOUT_SECONDS * 1000)
-                    .setConnectTimeout(TIMEOUT_SECONDS * 1000)
+    // HttpClient 5 takes these from the connection manager, not from RequestConfig
+    private final ConnectionConfig connectionConfig =
+            ConnectionConfig.custom()
+                    .setSocketTimeout(Timeout.ofSeconds(TIMEOUT_SECONDS))
+                    .setConnectTimeout(Timeout.ofSeconds(TIMEOUT_SECONDS))
                     .build();
 
     private final HttpClientBuilder httpClientBuilder =
             HttpClientBuilder.create()
-                    .setDefaultRequestConfig(requestConfig)
                     .setConnectionManagerShared(
                             true); // Prevents the client from shutting down the pool
 
@@ -120,6 +121,7 @@ public class SoffitConnectorController implements ApplicationContextAware {
                 new PoolingHttpClientConnectionManager();
         poolingHttpClientConnectionManager.setDefaultMaxPerRoute(maxConnectionsPerRoute);
         poolingHttpClientConnectionManager.setMaxTotal(maxConnectionsTotal);
+        poolingHttpClientConnectionManager.setDefaultConnectionConfig(connectionConfig);
         httpClientBuilder.setConnectionManager(poolingHttpClientConnectionManager);
 
         final Map<String, IHeaderProvider> beans =
@@ -159,9 +161,10 @@ public class SoffitConnectorController implements ApplicationContextAware {
                 }
 
                 // Send the request
-                final HttpResponse httpResponse = httpClient.execute(getMethod);
+                final ClassicHttpResponse httpResponse =
+                        httpClient.executeOpen(null, getMethod, null);
                 try {
-                    final int statusCode = httpResponse.getStatusLine().getStatusCode();
+                    final int statusCode = httpResponse.getCode();
                     logger.debug(
                             "HTTP response code for url '{}' was '{}'", serviceUrl, statusCode);
 
@@ -238,7 +241,9 @@ public class SoffitConnectorController implements ApplicationContextAware {
     }
 
     /* package-private for testing */ ResponseWrapper extractResponseAndCacheIfAppropriate(
-            final HttpResponse httpResponse, final RenderRequest req, final String serviceUrl) {
+            final ClassicHttpResponse httpResponse,
+            final RenderRequest req,
+            final String serviceUrl) {
 
         // Extract
         final HttpEntity entity = httpResponse.getEntity();

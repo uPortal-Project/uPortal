@@ -8,7 +8,7 @@ dependencies {
 
     implementation project(':uPortal-spring-portlet')
     implementation "commons-io:commons-io:${commonsIoVersion}"
-    implementation "org.apache.httpcomponents:httpclient:${httpclientVersion}"
+    implementation "org.apache.httpcomponents.client5:httpclient5:${httpclient5Version}"
 
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"

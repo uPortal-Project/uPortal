@@ -216,6 +216,18 @@ manager classes, is gone too.
 
 If your overlay refers to one of these beans, define it in your own Spring XML.
 
+## The Soffit connector uses HttpClient 5
+
+`SoffitConnectorController` fetches a soffit's markup with Apache HttpClient 5 instead of
+HttpClient 4. `IHeaderProvider.createHeader` now returns `org.apache.hc.core5.http.Header`. If
+your overlay has its own header provider, change its imports from `org.apache.http.Header` and
+`org.apache.http.message.BasicHeader` to `org.apache.hc.core5.http.Header` and
+`org.apache.hc.core5.http.message.BasicHeader`.
+
+The timeouts (10 seconds to connect and to read) and the connection limits
+(`maxConnectionsPerRoute` and `maxConnectionsTotal` in `portal.properties`) are the same. The
+requests to the soffit carry HttpClient 5's `User-Agent` and `Accept-Encoding` headers.
+
 ## Spring Framework 5.3
 
 uPortal now runs on these versions:

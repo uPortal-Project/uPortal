@@ -149,6 +149,21 @@ public class MigrationFreezeRulesTest {
                 .check(portalClasses);
     }
 
+    /**
+     * uPortal's own code uses HttpClient 5 (P5-d). Libraries such as person-directory may still
+     * bring HttpClient 4.
+     */
+    @Test
+    public void noHttpClient4() {
+        noClasses()
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("org.apache.http..")
+                .as("no Apache HttpClient 4 (org.apache.http) usage")
+                .because("uPortal uses HttpClient 5 (org.apache.hc)")
+                .check(portalClasses);
+    }
+
     /** Ehcache 2 → JCache (JSR-107). */
     @Test
     public void noNewEhcache2() {

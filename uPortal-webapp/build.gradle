@@ -110,6 +110,13 @@ dependencies {
     runtimeOnly "org.springframework.security:spring-security-config:${springSecurityVersion}"
     runtimeOnly "com.thoughtworks.xstream:xstream:${xstreamVersion}"
 
+    constraints {
+        // uPortal itself uses HttpClient 5. person-directory 1.8.16 asks for HttpClient 4.5.10,
+        // which lacks the fix for CVE-2020-13956, so keep the 4.x releases uPortal shipped before
+        runtimeOnly "org.apache.httpcomponents:httpclient:${httpclientVersion}"
+        runtimeOnly "org.apache.httpcomponents:httpcore:${httpcomponentsVersion}"
+    }
+
     /*
      * The HSQL driver jar should always be provided by uPortal-start;
      * that way, it has complete control over the version in the deployment.
