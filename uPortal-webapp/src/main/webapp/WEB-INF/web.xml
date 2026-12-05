@@ -400,12 +400,7 @@
             <param-value>classpath:properties/contexts/servlet/authenticationServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
-        <!-- Same limits as MVCDispatcherServlet -->
-        <multipart-config>
-            <max-file-size>-1</max-file-size>
-            <max-request-size>100000</max-request-size>
-            <file-size-threshold>10240</file-size-threshold>
-        </multipart-config>
+        <!-- No multipart-config: nothing reads an upload on /Login, so Tomcat leaves the body alone -->
     </servlet>
 
     <servlet>

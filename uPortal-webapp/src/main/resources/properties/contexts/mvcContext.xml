@@ -53,8 +53,8 @@
         </property>
     </bean>
     <!--
-     | Tomcat parses multipart requests. The size limits are in the <multipart-config> of each
-     | DispatcherServlet in web.xml.
+     | Tomcat parses multipart requests. The size limits are in the <multipart-config> of the
+     | DispatcherServlets in web.xml that take uploads.
      +-->
     <bean id="multipartResolver"
         class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>

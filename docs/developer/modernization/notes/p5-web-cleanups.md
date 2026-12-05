@@ -76,6 +76,16 @@ The coordinator asked for `/Login` too. Same portal, multipart `POST /Login`:
 No check got weaker. A sign-in still needs the password, and a CSRF-protected request still needs
 a valid token. The parameter filter got stricter, since it now reads multipart bodies too.
 
+The coordinator then asked to take `<multipart-config>` off `AuthenticationDispatcherServlet`,
+since nothing reads an upload on `/Login`. With that change on the same portal, a urlencoded
+sign-in still works. A multipart sign-in stays guest, as on the tip (302 to `/f/welcome` instead of
+the tip's `/p/login`: the tip's Commons resolver gave the controller the user name without the
+filters having signed in, and now neither sees it). A repeated `ticket` in a multipart body gets
+past the parameter filter again (302), as on the tip. The log doesn't show a multipart exception.
+`MultipartConfigTest` now expects the configuration on the other three servlets only. Seeded
+fault: the previous `web.xml` fails it with "AuthenticationDispatcherServlet expected null, but was:
+<100000/-1/10240>".
+
 The springfox commit is no longer the last code commit. If it's dropped, the review commits
 after it touch `UPGRADING-6.0.md` next to its section, and replaying them may need a manual
 merge of that file.

@@ -37,9 +37,9 @@ import org.w3c.dom.NodeList;
 
 /**
  * P5-a: Tomcat parses multipart requests through StandardServletMultipartResolver. The limits that
- * CommonsMultipartResolver set (100000 bytes per request) are in web.xml, on each DispatcherServlet
- * that uses the root context's resolver. The NoMultipartDispatcherServlets leave the body to the
- * portlets and must not parse it.
+ * CommonsMultipartResolver set (100000 bytes per request) are in web.xml, on the DispatcherServlets
+ * that may get uploads. The NoMultipartDispatcherServlets leave the body to the portlets, and
+ * nothing reads an upload on /Login, so neither parses it.
  */
 public class MultipartConfigTest {
 
@@ -77,7 +77,8 @@ public class MultipartConfigTest {
                                     + text((Element) config.item(0), "max-file-size")
                                     + "/"
                                     + text((Element) config.item(0), "file-size-threshold");
-            if (servletClass.endsWith("NoMultipartDispatcherServlet")) {
+            if (servletClass.endsWith("NoMultipartDispatcherServlet")
+                    || "AuthenticationDispatcherServlet".equals(text(servlet, "servlet-name"))) {
                 assertNull(text(servlet, "servlet-name"), limit);
             } else {
                 limits.put(text(servlet, "servlet-name"), limit);
@@ -86,8 +87,6 @@ public class MultipartConfigTest {
         final String expected = "100000/-1/10240";
         assertEquals(
                 "{AnalyticsEventsServlet="
-                        + expected
-                        + ", AuthenticationDispatcherServlet="
                         + expected
                         + ", HealthCheckServlet="
                         + expected
