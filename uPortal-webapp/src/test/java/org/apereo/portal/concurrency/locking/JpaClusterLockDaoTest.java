@@ -457,6 +457,33 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         assertFalse(execute(() -> dao.getClusterMutex(mutexName)).isLocked());
     }
 
+    /**
+     * Two servers find the same abandoned lock, one after the other. The first unlocks it. The
+     * second finds it already unlocked and leaves it alone.
+     */
+    @Test
+    public void anAbandonedLockIsUnlockedOnce() throws Exception {
+        serverNamed("ServerA");
+        final IClusterLockDao dao = daoWithAbandonedLockAge(TimeUnit.MINUTES.toMillis(1));
+        final JpaClusterLockDao target =
+                (JpaClusterLockDao) ((Advised) dao).getTargetSource().getTarget();
+        final String mutexName = "anAbandonedLockIsUnlockedOnce";
+        assertNotNull(execute(() -> dao.getLock(mutexName)));
+        lastUpdatedAgo(mutexName, Duration.ofSeconds(70));
+
+        for (int server = 0; server < 2; server++) {
+            execute(
+                    new CallableWithoutResult() {
+                        @Override
+                        protected void callWithoutResult() {
+                            target.unlockAbandonedLock(mutexName);
+                        }
+                    });
+        }
+
+        assertFalse(execute(() -> dao.getClusterMutex(mutexName)).isLocked());
+    }
+
     @Test(expected = IllegalMonitorStateException.class)
     public void testUnlockedUpdate() throws Exception {
         // Used to make a 'mutable string'

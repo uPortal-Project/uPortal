@@ -337,8 +337,8 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
                         final EntityManager entityManager = getEntityManager();
                         final ClusterMutex clusterMutex = findClusterMutex(mutexName);
 
-                        if (!isLockAbandoned(clusterMutex)) {
-                            // No longer abandoned
+                        if (!clusterMutex.isLocked() || !isLockAbandoned(clusterMutex)) {
+                            // Already unlocked by another server, or no longer abandoned
                             return;
                         }
 
