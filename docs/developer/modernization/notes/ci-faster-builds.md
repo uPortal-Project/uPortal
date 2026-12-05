@@ -2,8 +2,10 @@
 
 ## Report
 
-Status: in progress. uPortal only: this session can't read uPortal-start's runs or push there
-(below, "uPortal-start").
+Status: ready for review in uPortal. uPortal-start is not done: this session can't read its runs
+or push there (below, "uPortal-start").
+
+Heads: uPortal `ci/faster-builds` at the commit that adds this report. uPortal-start: no branch.
 
 Done on `ci/faster-builds` in uPortal:
 
@@ -152,7 +154,32 @@ kind.
 
 ### Runs
 
-The proof runs follow in the next update of this note.
+Branch `ci/faster-builds`, on the integration tip `f3c9d7873`.
+
+First push, the three CI commits (`9f99eebc5`):
+
+| Run | Result | Runner seconds | Wall | What it shows |
+| --- | --- | --- | --- | --- |
+| CI 47533729097 | failed | 969 | 799 s | Java 25 failed at 15:03:35 on the time zone tests of `uPortal-events`. Java 21 went on to 15:14:15 and showed that it fails too, on the same tests and on `TermDateZoneTest` of `uPortal-io-types` (job 145716469310). Before this change that cell would have been cancelled. No marker, because the run failed |
+| DB integration 47533729156 | passed | 1150 | 522 s | PostgreSQL 18, MariaDB 12.3 and SQL Server 2025. The marker job ran with `db-full` skipped, and uploaded the topic's marker |
+| DB copy tool 47533729170 | passed | 322 | 344 s | Marker uploaded |
+| Workflow lint 47533729118 | passed | | | `staged.test.sh`, 60 rows |
+
+Second push, the note alone (`f5f6ac8e3`):
+
+| Run | Result | Runner seconds | Wall | What it shows |
+| --- | --- | --- | --- | --- |
+| DB integration 47535059245 | passed | 7 | 151 s | Slow jobs skipped. Notice: "skipped: the slow jobs passed for this tree in run 47533729156 on ci/faster-builds" |
+| DB copy tool 47535059347 | passed | 7 | 85 s | Slow jobs skipped, with run 47533729170 in the notice |
+| CI 47535059349 | cancelled | | | The slow jobs ran. The first CI run had failed and so didn't leave a marker, as designed. I cancelled this run after Java 25 failed again, because it tested the same tree |
+
+The wall times of the second push are the wait for a runner for `Staging check` (77 s and 143 s
+at that hour). The skip of CI itself shows once the integration tip passes on Java 21 and 25.
+
+A manual DB integration run on the topic branch without the `canaries` input (run 47536132604):
+the canary job was skipped (job 145725669778), and the five `db` and `db-full` jobs were queued as
+before. I cancelled the run while they waited for runners, since this topic doesn't change what
+they test.
 
 ## Not changed
 
