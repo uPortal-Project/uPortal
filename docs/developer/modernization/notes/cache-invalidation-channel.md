@@ -17,7 +17,7 @@ are built and tested in the new module `uPortal-utils-cache`, which the portal d
 * Commits on `feat/cache-invalidation-channel`, from `f3c9d7873`: the module, the Hibernate,
   marker and unit tests, this note, the restart, late join and key filter tests, and the SpotBugs
   suppression. `git log origin/feat/uportal-6..` lists them.
-* Local results on this machine: `uPortal-utils-cache` 48 of 48 tests and
+* Local results on this machine: `uPortal-utils-cache` 49 of 49 tests and
   `uPortal-security-permissions` 11 of 11 pass on JDK 21 and on JDK 11 (the test JVM was
   `/usr/lib/jvm/java-11-openjdk-amd64`, through a toolchain init script outside the repository).
   The 11 cluster tests passed three runs in a row. `spotlessCheck` and `spotbugsMain` pass for
@@ -147,8 +147,10 @@ is never dropped.
   against a send that failed and against a transport that is less strict than JGroups.
 * **An entry that fails.** The receiver records a batch's number before it applies the entries.
   An entry that throws (a region without a tagger, a key that fails while it is read) is
-  replaced by a clear of its region, or of every region, and the rest of the batch is applied.
-  Otherwise the removals after it would be lost without a gap to show it.
+  replaced by a clear of its region, and the rest of the batch is applied. Otherwise the
+  removals after it would be lost without a gap to show it. For a copy region, and for a clear of
+  every region, the receiver empties every region in its place: a missing timestamp reads as
+  "unchanged", so emptying the timestamps alone would leave the query results looking current.
 * **The sender** keeps running after any failure of a send, and follows it with a clear of every
   region.
 * **Late join and restart.** Caches are empty when a node starts, so it hasn't missed anything
@@ -258,6 +260,7 @@ fence key and the test waits until node B applied it, so it doesn't rely on a sl
 | | An entry that throws, in the target or while its key is read, becomes a clear of its region, and the next entry of the batch is applied | `InvalidationChannelTest.anEntryThatFailsIsReplacedByAClearAndTheRestOfTheBatchIsApplied` |
 | | A READ_WRITE region and a region prefix work across nodes | `HibernateRegionClusterTest.aReadWriteUpdateOnOneNodeReachesTheOther`, `aRegionPrefixQualifiesEveryRegion` |
 | | A copied timestamp only moves forward | `aCopiedTimestampOnlyMovesForward` |
+| | An entry of a copy region that can't be applied empties every region, because a missing timestamp reads as "unchanged" | `InvalidationChannelTest.anEntryOfACopyRegionThatFailsEmptiesEveryRegion` |
 | | The key filter bounds array length and reference count and rejects unlisted classes. A pattern without `!*` is refused | `InvalidationChannelTest.aKeyOverTheFilterLimitsClearsItsRegion`, `aKeyFilterMustRefuseWhatItDoesNotName` |
 | | A size of 0 is refused, and `unbounded()` keeps every entry | `InvalidatingCacheManagerTest.aSizeOfZeroIsRefusedAndUnboundedHasNoLimit` |
 
@@ -289,6 +292,7 @@ least one test fail.
 | F12: the filter doesn't bound array length | `InvalidationChannelTest.aKeyOverTheFilterLimitsClearsItsRegion` |
 | F13: a first batch is accepted at any number | `aFirstBatchThatDoesNotStartAtOneEmptiesTheCaches`, `aLateJoinerStartsEmptyAndAppliesLaterRemovals` |
 | F14: a filter pattern without `!*` is accepted | `InvalidationChannelTest.aKeyFilterMustRefuseWhatItDoesNotName` |
+| F15: an entry of a copy region that fails empties only that region | `InvalidationChannelTest.anEntryOfACopyRegionThatFailsEmptiesEveryRegion` |
 
 In the first round, F2 and F3 seemed to pass, because the runs didn't write any test result. The
 F2 edit didn't compile under NullAway, and F3 hung the run until Gradle's timeout. The script now treats a
@@ -322,8 +326,7 @@ Steps, in order:
    keys use before the channel is wired in. From the review of `b8a68e7b9`, also: refuse a
    pattern that allows every class before its final `!*` (such as `*;!*`); give the
    forward-only rule for copied `Long` values its own region setting in place of the value's
-   type; and when an entry of a `COPY` region can't be applied, clear every region in place of
-   its own, because a missing timestamp reads as "unchanged".
+   type.
 6. **Remove Ehcache.** `ehcache.xml`, `ehcache-no-jgroups.xml`, ehcache-jgroups, the listener
    factory, `ExpiredElementEvictor` (Caffeine expires by itself), `EhcacheManagerBeanConfigurer`,
    `CacheProviderFactory`, Ehcache's JMX registration, and `MergeViewNotifier` in `jgroups.xml`
