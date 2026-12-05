@@ -303,9 +303,9 @@ The rules that agents hit most often:
 * **CI uses the same mirror** (owner, 2026-12-05, prototype only). Every Gradle job of uPortal
   and uPortal-start runs `.github/scripts/central-mirror.sh` after setup-gradle, which copies
   `.github/gradle/central-mirror.init.gradle` into the Gradle user home's `init.d`. That script
-  puts the mirror in place of each Maven Central repository and in front of the Gradle Plugin
-  Portal, and keeps Maven Central last as the fallback for a file the mirror doesn't have. The
-  repository variable `CENTRAL_MIRROR=off` turns it off. Locally you may pass the same file with
+  puts the mirror in place of each Maven Central repository, and in front of the Gradle Plugin
+  Portal for everything but plugin markers. CI doesn't fall back to Maven Central, so a file the
+  mirror lacks fails the job. The repository variable `CENTRAL_MIRROR=off` turns it off. Locally you may pass the same file with
   `-I .github/gradle/central-mirror.init.gradle`.
 * **Refused hosts.** jitpack.io, api.adoptium.net, api.foojay.io, dlcdn.apache.org, the
   Playwright CDN are blocked here. Some sessions also can't reach
