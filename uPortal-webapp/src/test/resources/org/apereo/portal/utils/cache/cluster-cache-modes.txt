@@ -9,14 +9,14 @@
 #                  also when the sending node has no entry for the key
 #   replace        a put that replaces an entry removes the key on the others
 #   copy-new       a put of a new key is copied to the others (a replaced value isn't sent)
-#   copy-replaced  a put that replaces an entry is copied to the others (no cache uses it)
+#   copy-replaced  a put that replaces an entry is copied to the others
 #   sends-nothing  a replicator that sends nothing (no cache uses it)
 #
 # The cache invalidation channel calls these LOCAL (local), REMOVALS (remove) and
 # INVALIDATE (remove replace).
 #
 AggrEvents.default-query-results-region local
-AggrEvents.default-update-timestamps-region remove copy-new
+AggrEvents.default-update-timestamps-region remove copy-replaced copy-new
 AggrEvents.org.apereo.portal.events.aggr.UniqueStrings remove replace
 AggrEvents.org.apereo.portal.events.aggr.UniqueStrings.uniqueStringSegments remove replace
 AggrEvents.org.apereo.portal.events.aggr.UniqueStringsSegment remove replace

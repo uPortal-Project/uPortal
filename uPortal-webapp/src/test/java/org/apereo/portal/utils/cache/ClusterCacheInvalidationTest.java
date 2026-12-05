@@ -188,16 +188,18 @@ public class ClusterCacheInvalidationTest {
     }
 
     /**
-     * The modes without "replace" keep the other nodes' entry when one node replaces it. For the
-     * two permission decision caches that is safe, because a permission change removes their
-     * entries (notes/permission-race.md). For the AggrEvents update timestamps it means that only
-     * the first invalidation of a table reaches the other nodes.
+     * The modes without "replace" or "copy-replaced" keep the other nodes' entry when one node
+     * replaces it. For the two permission decision caches that is safe, because a permission change
+     * removes their entries (notes/permission-race.md).
      */
     @Test
     public void aReplacedEntryStaysOnTheOtherNodesWithoutReplace() {
         checkWithout(
                 "replace",
                 (cache, failures) -> {
+                    if (words(listed.get(cache)).contains("copy-replaced")) {
+                        return;
+                    }
                     final String key = key();
                     nodes.a(cache).put(key, "old");
                     nodes.b(cache).put(key, "old");
@@ -206,6 +208,29 @@ public class ClusterCacheInvalidationTest {
                     nodes.deliver();
                     final Cache.ValueWrapper onB = nodes.b(cache).get(key);
                     if (onB == null || !"old".equals(onB.get())) {
+                        failures.add(cache);
+                    }
+                });
+    }
+
+    /**
+     * A replaced value reaches the other nodes as a copy. The AggrEvents update timestamps need it:
+     * Hibernate serves a cached query result only while no table it reads has a newer change time,
+     * and a node without the newest time keeps serving old results.
+     */
+    @Test
+    public void aReplacedEntryIsCopiedWithCopyReplaced() {
+        check(
+                "copy-replaced",
+                (cache, failures) -> {
+                    final String key = key();
+                    nodes.a(cache).put(key, "old");
+                    nodes.b(cache).put(key, "old");
+                    nodes.deliver();
+                    nodes.a(cache).put(key, "new");
+                    nodes.deliver();
+                    final Cache.ValueWrapper onB = nodes.b(cache).get(key);
+                    if (onB == null || !"new".equals(onB.get())) {
                         failures.add(cache);
                     }
                 });
