@@ -59,11 +59,17 @@ Each JGroups message contains one batch:
 | sequence | long | 1, 2, 3 and so on, per origin |
 | entries | count, then each entry | kind (1 remove, 2 clear, 3 clear every region), region name, and for a removal the key's length and bytes |
 
-Keys are written with Java serialization, as ehcache-jgroups does today. The receiver reads them
+Keys are written with Java serialization, as ehcache-jgroups does today. The nodes that can send
+them are the ones that can join the channel. The channel uses the portal's `jgroups.xml`, which
+as released has `AUTH` (`MD5Token`, from `org.apereo.portal.jgroups.auth.token`) and `ASYM_ENCRYPT`, and
+finds members through `JDBC_PING` in the portal's database: the same nodes that can join today's
+Ehcache replication. The receiver reads them
 through an `ObjectInputFilter` (`InvalidationChannel.DEFAULT_KEY_FILTER`): classes of `java.lang`,
 `java.util`, `java.time`, `java.math`, `org.apereo.portal..` and `org.hibernate..` and Spring's
 `SimpleKey`, at most 20 levels deep and 1 MB. Each `InvalidationChannel` takes its own pattern, so
-a site with keys of other classes can widen it. A key the receiver refuses or can't read clears its
+a site with keys of other classes can widen it. The filter applies to every object in a key, and a
+Hibernate key contains Hibernate `Type` objects and the id's classes, which a region list doesn't
+name. So the allow-list is by package, and S6b can narrow it once the region list exists. A key the receiver refuses or can't read clears its
 region on that node. A key the sender can't serialize is sent as a clear of its region. A removal
 is never dropped.
 
@@ -81,7 +87,12 @@ is never dropped.
 * A removal is sent whether or not the key was in the local cache (G3). A clear empties the
   region on every node (G4) with Caffeine's `invalidateAll()`. G5 (MOD-I405) is for S5 and isn't
   kept or needed here.
-* `putIfAbsent` works on every region, because nothing refuses it any more (G6 goes, MOD-I404).
+* `putIfAbsent` works on every region (G6 goes, MOD-I404). Ehcache 2 refused it on every
+  replicated cache. The permission decisions didn't rely on that refusal. `DecisionCacheMarker`
+  uses a plain `put` because of that refusal. Its guard is the marker: `store` compares the marker
+  before the put and again after it, and takes the result out if the marker changed. That doesn't
+  depend on `putIfAbsent` failing, so allowing it doesn't change any decision path.
+  `DecisionCacheMarkerChannelTest` runs the marker over the channel.
 
 ### Loss, late join, restart, split and merge
 
@@ -180,6 +191,9 @@ fence key and the test waits until node B applied it, so it doesn't rely on a sl
 | | Hibernate regions replicate. An update on A removes the entity on B, and only that one, so Hibernate's key passed the filter. Natural id regions and the legacy query region names work, and a missing region fails with its name | `HibernateRegionClusterTest` |
 | | The decision marker over the channel. A check on B that read the marker before A's change doesn't store its result, and one held in its put during the change takes it out again. A check after the change stores | `DecisionCacheMarkerChannelTest` (security-permissions) |
 | | Expiry, per-entry expiry, eviction notices, statistics, null values | `InvalidatingCacheManagerTest` |
+| | A key of a class outside the filter is never read: its `readObject` doesn't run, and the receiver clears the region in its place | `InvalidationChannelTest.aKeyOfAClassOutsideTheFilterIsNeverInstantiated` |
+| | A restarted node's new origin starts at 1, and the receiver applies its batches as new | `InvalidationChannelTest.aRestartedNodeIsCountedFromOneWithoutAGap` |
+| | A node that joins after a removal starts empty and applies later removals without a gap | `aLateJoinerStartsEmptyAndAppliesLaterRemovals` |
 
 Each fault is placed between two state changes, and the test checks that it is there: the
 split test checks that B applied A's removal and C still holds the key just before the merge, the
