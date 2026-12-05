@@ -40,6 +40,9 @@ layout. Another session's save and a sign-in can remove the node in between. Whe
 changes the layout, a failure is now caught: if one of the request's nodes is gone by then, the
 action answers the same 400 (`goneSinceCheck`), and otherwise the failure is thrown again as
 before. Every such failure comes before `saveUserLayout`. The stored layout stays as it was.
+The session's layout in memory can keep part of the change, as before this topic. Examples are
+the portlets that `changeColumns` moved out of a deleted column before it failed, and the column
+that a move to an empty tab adds first. The session's next save writes those edits.
 `updateAttributes` lost its null check, which could no longer be reached (SpotBugs `RCN`).
 
 `docs/UPGRADING-6.0.md` has the section "Layout actions on a node the layout no longer has answer
@@ -80,8 +83,8 @@ A site notices only that an error page becomes a 400 answer with a JSON body.
   null for the node (`renameTabWhenTheLayoutManagerAnswersNull`), and `addFolderWithABlankSibling`,
   which got 400 at `2f3d86760` and adds the folder now.
 * The same class, for a node that goes after the check: one test per action that catches
-  (`…OfANodeThatGoesAfterTheCheck`, 7 tests), where the first lookup finds the node and the later
-  ones don't. All 7 fail at `cb34e9235` (an escaping `PortalException`, or 500) and pass now.
+  (`…OfANodeThatGoesAfterTheCheck`, 8 tests), where the first lookup finds the node and the later
+  ones don't. All 8 fail at `cb34e9235` (an escaping `PortalException`, or 500) and pass now.
   `otherFailuresAreThrownAsBefore` shows that a failure with every node still there is thrown as
   before.
 * `RDBMDistributedLayoutStoreCharacterizationTest` (uPortal-webapp), two new tests with two real
@@ -146,3 +149,4 @@ again. That was true for the 500 too.
 | MOD-I? | Layout | When one user has several sessions, each saves its own copy of the user's layout, so a later save from one session replaces an earlier session's edit, as in 5.17 (owner decision 2026-12-05: keep it). Pinned in `laterSaveFromAnotherSessionReplacesTheEarlierSessionsEdit`. Open, by decision. |
 | MOD-I? | API | A layout action on a node another session's save removed answered 500, most with a stack trace (`renameTab`, `moveElement`, `addPortlet` and others). **Fixed** on `fix/layout-rename-missing-node`: 400 with the body `updateAttributes` used for an unknown node, and the layout is left as it is. |
 | MOD-I? | UI | A layout action that fails shows the user nothing: `modern-layout-preferences-persistence.js` writes its message into a `.layout-persistence-error-message` element that no template has, and the page keeps the change until it is reloaded. Open, outside the owner's scope for `fix/layout-rename-missing-node`. |
+| MOD-I? | API | A layout action that fails part way leaves its first edits in the session's layout, which the session's next save writes: `changeColumns` with several deleted columns, and a move to an empty tab, which adds a column first. Pre-existing. Open. |

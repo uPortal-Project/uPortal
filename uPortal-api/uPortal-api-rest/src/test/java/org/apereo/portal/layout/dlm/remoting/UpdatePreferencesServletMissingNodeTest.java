@@ -32,10 +32,14 @@ import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.layout.TransientUserLayoutManagerWrapper;
 import org.apereo.portal.layout.node.IUserLayoutFolderDescription;
 import org.apereo.portal.layout.node.IUserLayoutNodeDescription;
+import org.apereo.portal.portlet.om.IPortletDefinition;
+import org.apereo.portal.portlet.om.IPortletDefinitionId;
+import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
+import org.apereo.portal.utils.personalize.IPersonalizer;
 import org.junit.Before;
 import org.junit.Test;
 import org.springframework.context.MessageSource;
@@ -65,6 +69,8 @@ public class UpdatePreferencesServletMissingNodeTest {
 
     private final UpdatePreferencesServlet servlet = new UpdatePreferencesServlet();
     private final IUserLayoutManager ulm = mock(IUserLayoutManager.class);
+    private final IPortletDefinitionRegistry portletDefinitionRegistry =
+            mock(IPortletDefinitionRegistry.class);
     private final IUserLayoutFolderDescription folder = mock(IUserLayoutFolderDescription.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
@@ -81,7 +87,8 @@ public class UpdatePreferencesServletMissingNodeTest {
                 .thenReturn(new TransientUserLayoutManagerWrapper(ulm));
         servlet.setUserInstanceManager(userInstanceManager);
         servlet.setMessageSource(mock(MessageSource.class));
-        servlet.setPortletDefinitionRegistry(mock(IPortletDefinitionRegistry.class));
+        servlet.setPortletDefinitionRegistry(portletDefinitionRegistry);
+        servlet.setPersonalizer(mock(IPersonalizer.class));
 
         when(ulm.getRootFolderId()).thenReturn("s1");
         when(folder.getType()).thenReturn(IUserLayoutNodeDescription.LayoutNodeType.FOLDER);
@@ -227,6 +234,21 @@ public class UpdatePreferencesServletMissingNodeTest {
         vanishesAfterTheCheck();
 
         assertGoneAfterTheCheck(servlet.addFolder(request, response, VANISHING, null, null));
+    }
+
+    @Test
+    public void addPortletToATabThatGoesAfterTheCheck() throws Exception {
+        vanishesAfterTheCheck();
+        final IPortletDefinition definition = mock(IPortletDefinition.class);
+        when(definition.getPortletDefinitionId()).thenReturn(mock(IPortletDefinitionId.class));
+        when(definition.getType()).thenReturn(mock(IPortletType.class));
+        when(definition.getParameters()).thenReturn(Collections.emptySet());
+        when(portletDefinitionRegistry.getPortletDefinitionByFname("snappy"))
+                .thenReturn(definition);
+        request.setParameter("elementID", VANISHING);
+        request.setParameter("fname", "snappy");
+
+        assertGoneAfterTheCheck(servlet.addPortlet(request, response));
     }
 
     @Test
