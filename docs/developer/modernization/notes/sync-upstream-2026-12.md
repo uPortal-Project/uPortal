@@ -93,14 +93,32 @@ retry. The builds below used Google's mirror through an init script outside the 
 
 CI runs:
 
-The runs are added below once they finish.
+uPortal-start's runs are on `56c8c36c99`. The push runs built uPortal `3b1ff4e279`, the head before
+the audience change, and the manual runs built `127ab4458c`.
+
+| Repository | Workflow | Run | uPortal commit | Result |
+| --- | --- | --- | --- | --- |
+| uPortal | CI, push | 47525252420 | `3b1ff4e279` | Failed. Commit messages (job 145690286216) on upstream's messages, and Java 25 (job 145690349436) on the `uPortal-events` zone tests. The Java 21 job was cancelled |
+| uPortal | CI, push | 47526753599 | `127ab4458c` | Failed on Java 25 (job 145694915282), the same four tests. Commit messages passed, because the range of this push contains only the commits of the topic. The Java 21 job was cancelled |
+| uPortal | DB integration, push | 47525252408, 47526753594 | both | Passed |
+| uPortal | DB copy tool, push | 47525252406, 47526753692 | both | Passed |
+| uPortal | Workflow lint, push | 47525252548 | `3b1ff4e279` | Passed |
+| uPortal | DB integration, manual | 47528967723 | `127ab4458c` | Passed: PostgreSQL 18, MariaDB 12.3, MySQL 9.7, SQL Server 2025, Oracle 23 and the canaries |
+| uPortal-start | Integration, push | 47525258795 | `3b1ff4e279` | Passed. Playwright on HSQLDB: 514 passed, none on a retry |
+| uPortal-start | HTTP replay, push | 47525258734 | `3b1ff4e279` | Failed (job 145691163426): the `aud` claim, above |
+| uPortal-start | CI, G-index, Migration equivalence, push | 47525258735, 47525258786, 47525258838 | `3b1ff4e279` | Passed |
+| uPortal-start | HTTP replay, manual | 47528974200 | `127ab4458c` | Passed. "Replay against 5.17" ran (job 145702629878) |
+| uPortal-start | Integration, manual | 47528971025 | `127ab4458c` | Passed on the second attempt. In the first, the MySQL 9.7 harness (job 145702668125) stopped before any test, when Maven Central answered 429 for `mysql-connector-j-8.4.0.pom`. That job was run again once (job 145708940272) and passed. Every other job passed in the first attempt, and Playwright passed without a retry on HSQLDB, PostgreSQL 18 and MariaDB 12.3 |
+
+No CI job ran the module tests on Java 21 for this topic, because the Java 25 failure cancels that
+job. They passed here on JDK 21 for the modules listed above.
 
 ## Proposed LOG rows
 
 | ID | Area | Issue | Resolution / status |
 | --- | --- | --- | --- |
 | MOD-I? | Security | With jjwt 0.13 the portal derives the HMAC key from `org.apereo.portal.soffit.jwt.signatureKey` when the context starts. A key that decodes from Base64 to fewer than 32 bytes now stops the portal at startup with a message that gives the property. With 0.11.5 such a key failed, or was accepted, when the first token was signed. From upstream PR 3010 | **Open**, for the owner: a line in `docs/UPGRADING-6.0.md` under the security heading. The default key and uPortal-start's settings are long enough |
-| MOD-I? | CI | The commit checks fail on a range that contains upstream's commits. With their pull request number, the subjects of six are longer than 72 characters (`514a126290`, `672ee2c30f`, `f0285b6aec`, `c01247abf4`, `fc4d5bc930`, `2484b9a78c`), and `vale.sh commits` flags `f16b5e09cd` for "the tree" and for a trailer that credits a tool. Upstream's history can't be reworded. `vale.sh` can skip commits listed in `.github/vale/commit-exceptions.txt`, and `check-commit-messages.sh` has no such list | **Open**, for the owner. The topic doesn't change the checks. Its Commit messages job is red for this reason alone. The landing needs a decision: list the seven commits as exceptions and make the subject check read the list, or check only the first-parent commits of a range |
+| MOD-I? | CI | The commit checks fail on a range that contains upstream's commits. With their pull request number, the subjects of six are longer than 72 characters (`514a126290`, `672ee2c30f`, `f0285b6aec`, `c01247abf4`, `fc4d5bc930`, `2484b9a78c`), and `vale.sh commits` flags `f16b5e09cd` for "the tree" and for a trailer that credits a tool. Upstream's history can't be reworded. `vale.sh` can skip commits listed in `.github/vale/commit-exceptions.txt`, and `check-commit-messages.sh` has no such list | **Open**, for the owner. The topic doesn't change the checks. The Commit messages job of its first push (run 47525252420) is red for this reason alone, and a staging branch with the merge will fail the same way. The landing needs a decision: list the seven commits as exceptions and make the subject check read the list, or check only the first-parent commits of a range |
 | MOD-I? | Security | Upstream's jjwt 0.13 migration (PR 3010) writes the `aud` claim of the ID token as an array with one element, where 5.17 wrote a string. Found by the HTTP replay (run 47525258734) | **Fixed** in the fork: `IdTokenFactory` writes one audience as a string again, with `IdTokenFactoryTest`. **Open**, for the owner: the same one-line change as a pull request upstream, or the array as an intended difference in 6.0 |
 | MOD-I? | Tests | Tests in `uPortal-events` fail in CI on Temurin 25.0.5+2 (run 47525252420, job 145690349436): `AggregationIntervalJodaParityTest.startsAndEndsAsJodaTimeDid` (58 of 532 cases, all `America/Havana`) and `daysStepForwardThroughHavanasMidnightFallBack`, and `AggregationIntervalHelperImplZoneTest.startsATermOnTheMidnightItWasStoredWith` and `startsAQuarterOnTheMidnightOfTheInstantsOffset`. Havana's midnight on 2026-11-01 and on 2027-01-01 has the offset -04:00 there, where the tests expect -05:00. The merge doesn't touch the module. The same tests pass here on OpenJDK 25.0.5 with tzdata 2026e and on JDK 21. The likely cause is newer time zone data in the runner's JDK, in which Cuba no longer returns to standard time. The tip's last CI run is from 2026-11-10. The Java 21 job of the run was cancelled when the Java 25 job failed | **Open**, not fixed on this topic. The tests need dates or a zone whose rules can't change, such as a fixed recording of the rules. Until then the CI run of every topic is red on Java 25 |
 | MOD-I? | Build | Upstream `master` merged at `f7f0ad4664` (17 commits since `657741e9b3`). The fixes that upstream merged now have upstream's code, and each keeps the fork's extra test where it has one | **Done** on `chore/sync-upstream-master`. The next sync starts from `f7f0ad4664` |
