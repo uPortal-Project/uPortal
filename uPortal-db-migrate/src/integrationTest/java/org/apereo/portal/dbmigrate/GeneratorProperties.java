@@ -15,6 +15,7 @@
 package org.apereo.portal.dbmigrate;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
@@ -31,12 +32,14 @@ import java.util.TreeSet;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
+import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
 import net.jqwik.api.RandomDistribution;
 import net.jqwik.api.ShrinkingMode;
 import net.jqwik.api.lifecycle.AddLifecycleHook;
+import org.apereo.portal.dbmigrate.copy.GeneratorPositioner;
 import org.apereo.portal.dbmigrate.it.DbServer;
 import org.apereo.portal.dbmigrate.it.DbServer.Kind;
 import org.apereo.portal.dbmigrate.it.TestDatabase;
@@ -73,6 +76,16 @@ class GeneratorProperties {
 
     @Provide
     Arbitrary<Ids> ids() {
+        return ids(1);
+    }
+
+    /** As {@link #ids()}, or an empty table. */
+    @Provide
+    Arbitrary<Ids> idsOrNone() {
+        return ids(0);
+    }
+
+    private static Arbitrary<Ids> ids(int minSize) {
         Arbitrary<Long> id =
                 Arbitraries.frequencyOf(
                         net.jqwik.api.Tuple.of(3, Arbitraries.longs().between(1, 50)),
@@ -90,13 +103,15 @@ class GeneratorProperties {
                                 Arbitraries.longs()
                                         .between(1, Integer.MAX_VALUE - 10_000)
                                         .withDistribution(RandomDistribution.uniform())));
-        return Combinators.combine(id.set().ofMinSize(1).ofMaxSize(6), next)
+        return Combinators.combine(id.set().ofMinSize(minSize).ofMaxSize(6), next)
                 .as((s, n) -> new Ids(new TreeSet<>(s), n));
     }
 
     @Property(tries = 4, shrinking = ShrinkingMode.BOUNDED)
     void theNextAllocationsAfterACopyNeverCollide(
-            @ForAll("ids") Ids types, @ForAll("ids") Ids things, @ForAll("ids") Ids events)
+            @ForAll("ids") Ids types,
+            @ForAll("idsOrNone") Ids things,
+            @ForAll("idsOrNone") Ids events)
             throws Exception {
         List<String> problems = new ArrayList<>();
         for (Kind kind : DbServer.enabled()) {
@@ -105,6 +120,49 @@ class GeneratorProperties {
             }
         }
         assertTrue(String.join("\n", problems), problems.isEmpty());
+    }
+
+    /**
+     * A copied id within allocationSize of the largest long leaves no next value above it: the run
+     * fails and reports the generator, on every target server.
+     */
+    @Example
+    void noNextIdAboveTheLargestLongFailsTheRun() throws Exception {
+        long max = Long.MAX_VALUE - 5;
+        for (Kind kind : DbServer.enabled()) {
+            if (kind == Kind.HSQLDB) {
+                continue;
+            }
+            try (TestDatabase s = DbServer.shared(Kind.HSQLDB).create("gsrc");
+                    TestDatabase t = DbServer.shared(kind).create("gtgt")) {
+                try (Connection c = s.connect()) {
+                    Fixture.createSchema(c, Vendor.HSQLDB);
+                }
+                try (Connection c = t.connect()) {
+                    Fixture.createSchema(c, kind.vendor());
+                }
+                insertEvent(s, 1);
+                insertEvent(s, max);
+                ToolRun run = ToolRun.run(s, t, Fixture.RULES);
+                assertEquals(kind + ": " + run, DbMigrate.FAILED, run.status);
+                GeneratorPositioner.Result events =
+                        run.report.generators.stream()
+                                .filter(g -> g.name.equalsIgnoreCase("UP_RAW_EVENTS_SEQ"))
+                                .findFirst()
+                                .orElseThrow();
+                assertFalse(kind + ": " + events.message, events.ok);
+                assertEquals(
+                        kind.toString(),
+                        "no next value is above max id " + max + " with allocationSize 1000",
+                        events.message);
+                // The other generators are still positioned
+                assertTrue(
+                        kind + ": " + run,
+                        run.report.generators.stream()
+                                .filter(g -> g != events)
+                                .allMatch(g -> g.ok));
+            }
+        }
     }
 
     private static List<String> check(Kind kind, Ids types, Ids things, Ids events)
