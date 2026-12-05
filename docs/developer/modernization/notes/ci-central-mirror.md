@@ -87,6 +87,27 @@ script isn't part of the seed.
 Checks: actionlint 1.7.12, zizmor `--offline`, shellcheck, every `*.test.sh` of
 `.github/scripts`, `check-commit-messages.sh`, `vale.sh commits` and `vale.sh docs`.
 
+## Script plugins on Gradle 9 (`ci/central-mirror-script-plugins`)
+
+The uPortal-start session wrote this change, and this branch has the file byte for byte (uPortal-start
+commit `8466b9fef4`, sha256 `d3a67ecf95191013036bad18b2bf9dc762aa1f78ce34f2477e5d3264f452e17b`). A
+replay run of uPortal-start (47565494507) failed on a 429 for `jasypt` from `perf.gradle`.
+
+* On Gradle 9 the init script replaces `mavenCentral()` and `gradlePluginPortal()` on the class of
+  Gradle's repository handlers through the Groovy metaClass. The replacement calls the original
+  method and then gives that handler the mirror, so a script plugin's own `buildscript` block is
+  covered too. Below Gradle 9 it logs a one-line warning and leaves the handlers as they are. If the change fails,
+  it logs a warning and the build goes on as before.
+* Each handler gets the mirror once (`useMirrorOnce`, an identity set), however many paths reach
+  it.
+* The metaClass change lasts as long as the Gradle JVM. CI and agents run with `--no-daemon`. In
+  a daemon that is reused, the change would outlast the build whose init script made it.
+* uPortal has no script plugin with its own `buildscript` block, so only `useMirrorOnce` matters
+  here. Checks on uPortal: the 9-row install test, the offline tests on Gradle 9.8.1 and 6.9.4
+  (the same results as above), and a fresh-home run of every resolvable configuration (913) and
+  `nodeSetup` with `--refresh-dependencies`: 1551 requests to the mirror, 31 to the portal, 0 to
+  Maven Central and 0 unresolved, and the log has no warning from the script.
+
 ## Guide
 
 Section 8 of `agent-guide.md` said the init script is never committed. It now says not to commit
