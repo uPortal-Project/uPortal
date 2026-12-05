@@ -2,12 +2,11 @@
 
 ## Report
 
-Status: ready for review in uPortal. uPortal-start is not done: this session can't read its runs
-or push there (below, "uPortal-start").
+Status: ready for review, with proof runs for the uPortal changes on `ci/faster-builds`. The
+coordinator applies the uPortal-start patches from `.claude/modernization/handoff/ci-faster-builds/`
+on the branch of the same name there. They haven't run yet.
 
-Heads: uPortal `ci/faster-builds` at the commit that adds this report. uPortal-start: no branch.
-
-Done on `ci/faster-builds` in uPortal:
+Done in uPortal:
 
 1. A topic push skips the slow jobs when an earlier push run of the same branch, or a run on the
    integration branch or a staging branch, passed them for the same tree. The tree leaves out the
@@ -16,7 +15,18 @@ Done on `ci/faster-builds` in uPortal:
 2. The CI matrix no longer cancels the other cells when one fails (`fail-fast: false`).
 3. A manual DB integration run on a topic branch runs the three canaries only when asked.
 
-Runs and numbers are under "Changes". Proposals that need a decision are under "Not changed".
+Patches for uPortal-start:
+
+4. The same topic marker change. There the key also covers the uPortal commit, and a topic push
+   that changes only notes in either repository skips Integration, G-index, Migration equivalence
+   and the replay, about 100 minutes of runners and a 40-minute wait when G-index runs.
+5. `install-browsers.sh` stops a Playwright browser install that runs over 300 s and tries it
+   again, at most three times (MOD-I444).
+6. Integration runs at most six G-migrate pairs at a time, so the nightly set (36 pairs) leaves
+   runners for staging and topic runs.
+
+Runs and numbers are under "Changes" and "uPortal-start". Proposals that need a decision are under
+"Not changed".
 
 ## uPortal runs from 2026-11-08 to 2026-12-05
 
@@ -208,12 +218,80 @@ saving there is larger. Decision for the coordinator.
 
 ## uPortal-start
 
-`add_repo` with push access for `ChristianMurphy/uPortal-start` was refused in this session
-("Unauthorized Access"). Read access gives a git clone only. The Actions API answers 403 for that
-repository, and git refuses a push. I asked the
-coordinator on 2026-12-05. The candidates from the brief that live there (Playwright browser
-install hangs MOD-I444, the nightly Integration set flooding the runners, cache size, duplicate
-builds of uPortal) are not measured.
+This session can read uPortal-start with git only. The coordinator read its Actions data on
+2026-12-05 and sent these numbers: 189 runs from 2026-11-09 to 2026-12-05, minutes from the start
+of a run to its last update.
+
+| Workflow | Passed runs | Median | 90th percentile | Cancelled runs |
+| --- | --- | --- | --- | --- |
+| CI | 28 | 9 | 20 | 5 |
+| G-index | 27 | 46 | 68 | 6 |
+| HTTP replay | 27 | 10 | 35 | 6 |
+| Integration | 22 | 32 | 64 | 11 |
+| Migration equivalence | 25 | 18 | 47 | 7 |
+| Workflow lint | 12 | 1 | 6 | |
+
+Jobs of an Integration topic push (run 47525258795, no wait for runners), in minutes: the uPortal
+build 4.0, DB harness on PostgreSQL 18 3.9, G-migrate 9.8, Playwright on HSQLDB with CAS 6.0, Cluster
+11.3, Query budgets 4.9, Playwright on PostgreSQL 18 16.8 and on HSQLDB 14.8. A G-index topic push
+(run 47525258786) built uPortal in 2.9 minutes, then ran its one job for 40.4 minutes. That job is
+the longest wait of a topic push that changes persistence.
+
+Failures outside the change: the browser install hung to the job's time limit in three
+Integration jobs on 2026-11-10 (MOD-I444). A MySQL harness of a manual run (47528971025) failed
+on a Maven Central 429 before any test, and a macOS runner was cancelled before its first step. The
+nightly Integration set of 2026-11-10 started its 36 G-migrate pairs at once and held staging runs
+back for over an hour.
+
+### 4. Topic markers in uPortal-start
+
+Patch 0001. `staged.sh` and `staged.test.sh` are the same as in uPortal, apart from the list of
+workflows. The `Staging check` job of the four workflows that build uPortal now also chooses the
+uPortal commit on a topic push. The key covers it, as on a staging branch. A topic push of
+uPortal-start finds a marker when neither tree changed outside the notes.
+
+On a topic push some needed jobs are skipped by design: the G-index and replay jobs when their paths
+didn't change, and the harnesses, G-migrate pairs and Playwright databases that only staging runs.
+The marker job used to need every job to pass. It now runs when no needed job failed or was
+cancelled, and on a staging branch or the integration branch also when none was skipped, as
+before.
+
+### 5. Browser install with a time limit
+
+Patch 0002. The eight `npx playwright install --with-deps` steps call `install-browsers.sh`. Each
+try has 300 s. When a try runs over, `timeout` stops its whole process group, the script writes a
+warning, and the next of at most three tries starts. The
+install takes 10 to 30 s with the browser cache (`ci-speed.md`). A hang now costs at most 15
+minutes instead of the job's time limit. Tests are not retried.
+
+`install-browsers.test.sh` (8 rows) runs the script with a fake `npx` that hangs, fails or passes.
+Workflow lint runs it. Seeded faults, each reverted after the test failed: `timeout --foreground`,
+which leaves the hanging child running (3 rows failed), one try only (4 rows), and a hang reported
+as an exit status (1 row). The first version of the test counted a stopped child that no parent
+had reaped yet as running. It now reads the process state.
+
+### 6. Six G-migrate pairs at a time
+
+Patch 0003. `max-parallel: 6` on the G-migrate matrix. A push or staging run has six pairs and a
+topic push one, so only the nightly set changes: it runs all 36 pairs, six at a time. At 7 to 20
+minutes a pair that takes about 90 minutes instead of about 25, and the other 14 runners stay
+free for staging and topic runs.
+
+### G-index on topic pushes
+
+The coordinator asked whether G-index must run on every topic push that changes persistence. It
+already runs only then (MOD-I306), and staging runs always include it. A topic push caught a
+fault there that every branch built on Hibernate 5.2 shared. G-index keyed its findings by the
+statement text, and Hibernate renumbered its column aliases (MOD-I240, run 38130071085). The
+findings MOD-I184 to MOD-I189 came from its workload at large-campus scale. I propose no change.
+Most of the 40 minutes is the Playwright workload that drives the audit (1025 s in job
+114547143098, `ci-speed.md`), and a smaller workload would audit fewer statements.
+
+### Not measured
+
+The npm and Gradle downloads of each uPortal-start job, and the time each workflow spends building
+uPortal again, need job logs. Ask the coordinator for the logs of one Integration run to measure
+them.
 
 ## Before you push: local runs
 
@@ -247,3 +325,6 @@ message or prose checks that take seconds locally, and 3 failed on Java 25 alone
 | MOD-I? | CI | A manual DB integration run on a topic branch also ran the three canaries, 309 runner minutes in three days. | They run there only with the `canaries` input |
 | MOD-I? | CI | 65% of the Gradle jobs didn't find a cache entry. Every new branch starts cold, and the 16-minute main cell is the one job that saves. About 50 s a job. | Open. Proposal under "A shared Gradle cache for new branches" |
 | MOD-I? | CI | SpotBugs in the main cell slows the tests of `uPortal-webapp` from 1.9 to 5.6 minutes, so CI takes about 17 minutes against about 10. | Open, for the coordinator (MOD-I302) |
+| MOD-I? | CI | A topic push of uPortal-start that changed only notes, in either repository, ran Integration, G-index, Migration equivalence and the replay again. | uPortal-start patch 0001: the topic markers of uPortal, with the uPortal commit in the key |
+| MOD-I? | CI | MOD-I444: a hanging `npx playwright install --with-deps` held a runner until the job's time limit. | uPortal-start patch 0002: `install-browsers.sh`, 300 s a try, three tries |
+| MOD-I? | CI | The nightly Integration set started 36 G-migrate pairs at once against a limit of 20 jobs for the account, and staging runs waited over an hour. | uPortal-start patch 0003: at most six pairs at a time |
