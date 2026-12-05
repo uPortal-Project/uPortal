@@ -1,0 +1,20 @@
+/ layout dlm:fragmentName="Fixture Ünïcødé" xmlns:dlm="http://www.uportal.org/layout/dlm"
+/1 folder ID="s1" hidden="false" immutable="false" locale="en_US" name="Root folder" type="root" unremovable="true"
+/1/1 folder ID="s2" hidden="true" immutable="true" locale="en_US" name="Page Top folder" type="page-top" unremovable="true"
+/1/1/1 channel ID="n3" chanID="101" description="" fname="dynamic-respondr-skin" hidden="false" immutable="false" locale="en_US" name="dynamic-respondr-skin" timeout="10000" title="dynamic-respondr-skin" typeID="1" unremovable="false"
+/1/1/2 channel ID="n4" chanID="102" description="" fname="fragment-admin-exit" hidden="false" immutable="false" locale="en_US" name="fragment-admin-exit" timeout="10000" title="fragment-admin-exit" typeID="1" unremovable="false"
+/1/2 folder ID="s5" hidden="true" immutable="true" locale="en_US" name="Customize folder" type="customize" unremovable="true"
+/1/2/1 channel ID="n6" chanID="103" description="" fname="personalization-gallery" hidden="false" immutable="false" locale="en_US" name="personalization-gallery" timeout="10000" title="personalization-gallery" typeID="1" unremovable="false"
+/1/3 folder ID="s7" dlm:addChildAllowed="true" dlm:deleteAllowed="false" dlm:editAllowed="true" dlm:moveAllowed="true" hidden="false" immutable="false" locale="en_US" name="Ünïcødé ✨ Tab" type="regular" unremovable="false"
+/1/3/1 folder ID="s8" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/3/1/1 channel ID="n9" chanID="107" description="" dlm:deleteAllowed="false" fname="fixture-rich-content" hidden="false" immutable="false" locale="en_US" name="fixture-rich-content" timeout="10000" title="fixture-rich-content" typeID="1" unremovable="false"
+/1/3/2 folder ID="s11" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/3/2/1 channel ID="n12" chanID="109" description="" fname="phd-comics" hidden="false" immutable="false" locale="en_US" name="phd-comics" timeout="10000" title="phd-comics" typeID="1" unremovable="false"
+/1/3/2/2 channel ID="n13" chanID="110" description="" dlm:moveAllowed="false" fname="word-of-the-day" hidden="false" immutable="false" locale="en_US" name="word-of-the-day" timeout="10000" title="word-of-the-day" typeID="1" unremovable="false"
+/1/4 folder ID="s14" dlm:deleteAllowed="false" dlm:editAllowed="false" dlm:moveAllowed="false" hidden="false" immutable="false" locale="en_US" name="Zweiter Reiter Ω" type="regular" unremovable="false"
+/1/4/1 folder ID="s15" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/4/1/1 channel ID="n16" chanID="111" description="" fname="daily-business-cartoon" hidden="false" immutable="false" locale="en_US" name="daily-business-cartoon" timeout="10000" title="daily-business-cartoon" typeID="1" unremovable="false"
+structure s11 width=30%
+structure s14 externalId=fixture-second
+structure s7 externalId=fixture-unicode
+structure s8 width=70%

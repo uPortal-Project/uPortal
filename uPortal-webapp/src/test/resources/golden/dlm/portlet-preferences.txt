@@ -1,0 +1,5 @@
+/3 preferences
+/3/1 entry channel="xkcd" entity="fixture-lo:/layout/folder/folder[3]/folder/channel[2]" name="size"
+/3/1/1 value text="big"
+-- entities after the import
+entity u10l1n10 size=[big]
