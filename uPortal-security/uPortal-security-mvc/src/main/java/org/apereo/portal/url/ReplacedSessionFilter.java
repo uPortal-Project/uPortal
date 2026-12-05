@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.url;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
@@ -105,18 +106,12 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
 
     private void answer(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        if (isPageLoad(request) && !hasRetryCookie(request)) {
+        final String samePage = samePage(request);
+        if (samePage != null && isPageLoad(request) && !hasRetryCookie(request)) {
             log.debug("Sent a page load with the session id that a sign-in replaced back once");
-            final String contextPath = request.getContextPath();
-            final Cookie retry = new Cookie(RETRY_COOKIE, "1");
-            retry.setPath(contextPath.isEmpty() ? "/" : contextPath);
-            retry.setMaxAge((int) Math.max(1, replacedSessionIds.getWindow().toSeconds()));
-            retry.setHttpOnly(true);
-            retry.setSecure(request.isSecure());
-            response.addCookie(retry);
+            response.addCookie(retryCookie(request));
             response.setHeader("Cache-Control", "no-store");
-            final String query = request.getQueryString();
-            response.sendRedirect(request.getRequestURI() + (query == null ? "" : "?" + query));
+            sendBack(response, samePage);
             return;
         }
         log.debug("Refused a request with the session id that a sign-in replaced");
@@ -124,6 +119,42 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
         response.setHeader("Cache-Control", "no-store");
         response.setContentType("text/plain;charset=UTF-8");
         response.getWriter().write("A sign-in replaced this session. Send the request again.");
+    }
+
+    /**
+     * The path and query of the request, to load the same page again, or null when that isn't a
+     * path on this server: a path that starts with two slashes would leave it.
+     */
+    private static String samePage(HttpServletRequest request) {
+        final String uri = request.getRequestURI();
+        if (uri == null || !uri.startsWith("/") || uri.startsWith("//") || uri.startsWith("/\\")) {
+            return null;
+        }
+        final String query = request.getQueryString();
+        return query == null ? uri : uri + "?" + query;
+    }
+
+    @SuppressFBWarnings(
+            value = "UNVALIDATED_REDIRECT",
+            justification = "The target is the request's own path on this server (samePage)")
+    private static void sendBack(HttpServletResponse response, String samePage) throws IOException {
+        response.sendRedirect(samePage);
+    }
+
+    @SuppressFBWarnings(
+            value = "INSECURE_COOKIE",
+            justification =
+                    "The marker holds no secret: it only stops a second redirect. It must also"
+                            + " reach a portal behind a proxy that ends TLS, where the request"
+                            + " isn't secure")
+    private Cookie retryCookie(HttpServletRequest request) {
+        final String contextPath = request.getContextPath();
+        final Cookie retry = new Cookie(RETRY_COOKIE, "1");
+        retry.setPath(contextPath.isEmpty() ? "/" : contextPath);
+        retry.setMaxAge((int) Math.max(1, replacedSessionIds.getWindow().toSeconds()));
+        retry.setHttpOnly(true);
+        retry.setSecure(request.isSecure());
+        return retry;
     }
 
     private static boolean isPageLoad(HttpServletRequest request) {

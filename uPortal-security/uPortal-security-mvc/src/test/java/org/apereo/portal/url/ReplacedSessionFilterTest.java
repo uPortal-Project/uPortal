@@ -124,6 +124,21 @@ public class ReplacedSessionFilterTest {
     }
 
     @Test
+    public void neverSendsAPageLoadToAnotherHost() throws Exception {
+        // On a portal at the root context, a path with two leading slashes would be read as
+        // another host
+        withReplacedSession();
+        request.setContextPath("");
+        request.setRequestURI("//evil.example/f/welcome");
+        request.addHeader("Accept", "text/html");
+
+        filter.doFilter(request, response, (req, res) -> fail("the request went on"));
+
+        assertEquals(409, response.getStatus());
+        assertNull(response.getRedirectedUrl());
+    }
+
+    @Test
     public void refusesAPostThatAcceptsHtml() throws Exception {
         withReplacedSession();
         request.setMethod("POST");

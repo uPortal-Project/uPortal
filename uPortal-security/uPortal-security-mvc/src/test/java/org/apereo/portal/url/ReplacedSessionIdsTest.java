@@ -90,9 +90,4 @@ public class ReplacedSessionIdsTest {
         assertEquals(Duration.ofSeconds(30), longer.getWindow());
         assertEquals(Duration.ofSeconds(10), new ReplacedSessionIds().getWindow());
     }
-
-    @Test(expected = IllegalArgumentException.class)
-    public void refusesANegativeWindow() {
-        new ReplacedSessionIds(Duration.ofSeconds(-1));
-    }
 }

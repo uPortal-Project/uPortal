@@ -11,6 +11,7 @@ dependencies {
     testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
 
     compileOnly "${servletApiDependency}"
+    compileOnly "com.github.spotbugs:spotbugs-annotations:${spotbugsVersion}"
     compileOnly "org.springframework:spring-web:${springVersion}"
     compileOnly "org.springframework:spring-test:${springVersion}"
 

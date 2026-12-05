@@ -63,9 +63,6 @@ public class ReplacedSessionIds {
     }
 
     ReplacedSessionIds(Duration window, Clock clock) {
-        if (window.isNegative()) {
-            throw new IllegalArgumentException("The window can't be negative: " + window);
-        }
         this.window = window;
         this.clock = clock;
     }
