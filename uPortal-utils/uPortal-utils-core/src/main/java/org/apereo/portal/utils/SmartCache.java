@@ -136,8 +136,8 @@ public class SmartCache extends HashMap {
     }
 
     private class ValueWrapper {
-        private long lCreationTime = System.currentTimeMillis();
-        private long lCacheInterval = iExpirationTimeout;
+        private volatile long lCreationTime = System.currentTimeMillis();
+        private volatile long lCacheInterval = iExpirationTimeout;
         private Object oValue;
 
         protected ValueWrapper(Object oValue) {
