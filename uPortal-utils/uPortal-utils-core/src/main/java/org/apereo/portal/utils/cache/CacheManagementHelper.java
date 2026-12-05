@@ -17,19 +17,17 @@ package org.apereo.portal.utils.cache;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.TreeMap;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Statistics;
-import net.sf.ehcache.Status;
-import net.sf.ehcache.config.CacheConfiguration;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
 /**
- * This class exposes some limited functions around the provided {@link CacheManager}. It is used
- * within SpEL expressions by the Cache Manager portlet.
+ * Lists, describes and clears the portal's caches for the Cache Manager portlet. Clearing goes
+ * through Spring's {@link CacheManager}, and the counts come from the {@link
+ * CacheStatisticsProvider} of the cache provider.
  */
 @Service
 public class CacheManagementHelper {
@@ -46,35 +44,26 @@ public class CacheManagementHelper {
     protected final Log logger = LogFactory.getLog(this.getClass());
 
     private CacheManager cacheManager;
+    private CacheStatisticsProvider statisticsProvider;
 
-    /**
-     * @param cacheManager the cacheManager to set
-     */
     @Autowired
     public void setCacheManager(CacheManager cacheManager) {
         this.cacheManager = cacheManager;
+    }
+
+    @Autowired
+    public void setStatisticsProvider(CacheStatisticsProvider statisticsProvider) {
+        this.statisticsProvider = statisticsProvider;
     }
 
     public Map<String, CacheStatistics> getAllCacheStatistics() {
         final Map<String, CacheStatistics> allCacheStatistics =
                 new TreeMap<>(CaseInsensitiveStringComparator.INSTANCE);
 
-        for (final String cacheName : this.cacheManager.getCacheNames()) {
-            final Cache cache = this.cacheManager.getCache(cacheName);
-
-            if (null != cache && Status.STATUS_ALIVE.equals(cache.getStatus())) {
-                final CacheConfiguration cacheConfiguration = cache.getCacheConfiguration();
-                final Statistics statistics = cache.getStatistics();
-
-                final CacheStatistics cacheStatistics = new CacheStatistics();
-
-                cacheStatistics.hits = statistics.getCacheHits();
-                cacheStatistics.misses = statistics.getCacheMisses();
-                cacheStatistics.size = statistics.getObjectCount();
-                cacheStatistics.maxSize =
-                        (long) cacheConfiguration.getMaxElementsInMemory()
-                                + (long) cacheConfiguration.getMaxElementsOnDisk();
-
+        for (final String cacheName : this.statisticsProvider.getCacheNames()) {
+            final CacheStatistics cacheStatistics =
+                    this.statisticsProvider.getStatistics(cacheName);
+            if (cacheStatistics != null) {
                 allCacheStatistics.put(cacheName, cacheStatistics);
             }
         }
@@ -83,34 +72,23 @@ public class CacheManagementHelper {
     }
 
     /**
-     * @see Status#STATUS_ALIVE
-     * @see Cache#getStatus()
-     * @see Cache#getStatistics()
      * @param cacheName
-     * @return the {@link Statistics} for the specified cache; returns null of cache is not alive or
+     * @return the details of the specified cache; returns null if the cache is not running or
      *     doesn't exist
      */
-    public Statistics getCacheStatistics(String cacheName) {
-        Cache cache = this.cacheManager.getCache(cacheName);
-        if (null != cache && Status.STATUS_ALIVE.equals(cache.getStatus())) {
-            Statistics result = cache.getStatistics();
-            return result;
-        }
-
-        return null;
+    public CacheDetails getCacheStatistics(String cacheName) {
+        return this.statisticsProvider.getDetails(cacheName);
     }
 
     /**
-     * Call {@link Cache#removeAll()} on the specified cache, if it exists and is alive.
+     * Clears the specified cache, if it exists.
      *
-     * @see Status#STATUS_ALIVE
-     * @see Cache#getStatus()
      * @param cacheName
      */
     public void clearCache(String cacheName) {
-        Cache cache = this.cacheManager.getCache(cacheName);
-        if (null != cache && Status.STATUS_ALIVE.equals(cache.getStatus())) {
-            cache.removeAll();
+        final Cache cache = this.cacheManager.getCache(cacheName);
+        if (null != cache) {
+            cache.clear();
             logger.warn("finished removeAll for cache: " + cacheName);
         }
     }
@@ -118,7 +96,7 @@ public class CacheManagementHelper {
     /** Call {@link #clearCache(String)} on ALL caches. */
     public void clearAllCaches() {
         logger.warn("beginning request to clear all caches");
-        for (final String cacheName : this.cacheManager.getCacheNames()) {
+        for (final String cacheName : this.statisticsProvider.getCacheNames()) {
             clearCache(cacheName);
         }
         logger.warn("completed request to clear all caches");
