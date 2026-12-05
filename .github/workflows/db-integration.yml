@@ -14,30 +14,24 @@ name: DB integration
 # only jobs allowed to fail. Credentials are throwaway CI values, the same as uPortal-start's
 # tests/db/vendors/*.properties. No test is skipped on any database.
 #
-# Prototype only (MOD-D30): a workstream branch (<type>/<topic>) runs the db job
-# (PostgreSQL 18, MariaDB 12.3 and SQL Server 2025) and skips db-full (MySQL, Oracle), to spare the
-# account's runners; master, pull requests, the integration branch, a staging branch
-# (staging/landing-<n>) and the schedule run both.
+# Prototype only (MOD-D30): a push to a topic branch (<type>/<topic>) doesn't start this workflow.
+# The staging branch of a landing (staging/landing-<n>) is the proof, and a topic runs it by hand,
+# with db and db-full. master, pull requests, the integration branch, a staging branch and the
+# schedule run both.
 #
 on:
   push:
     branches:
       - master
-      # Prototype only (MOD-I74): run on the modernization
-      # integration branches. Drop this line before upstreaming.
+      # Prototype only (MOD-I74): the integration branch and the staging branches. A topic
+      # branch (<type>/<topic>) runs this workflow only when started by hand; the staging
+      # branch of a landing is its proof. Drop these lines before upstreaming.
       # The names are in .github/scripts/branches.sh, and its table test checks this list.
-      # 'ccr-*' is the scheme from before 2026-11-10. Drop it when those branches are deleted.
-      - 'ccr-*'
-      - 'feat/**'
-      - 'fix/**'
-      - 'ci/**'
-      - 'docs/**'
-      - 'test/**'
-      - 'build/**'
-      - 'refactor/**'
-      - 'chore/**'
-      - 'perf/**'
+      # The ccr-43ba0785-hzlrj5 names are the scheme from before 2026-11-10.
+      - 'feat/uportal-6'
       - 'staging/landing-*'
+      - 'ccr-43ba0785-hzlrj5'
+      - 'ccr-43ba0785-hzlrj5-landing-*'
   pull_request:
     branches:
       - master
@@ -65,10 +59,12 @@ env:
   # default branch and in pull requests every job keeps the action's default.
   GRADLE_CACHE_READ_ONLY_SHARED: ${{ github.event.repository.default_branch != github.ref_name }}
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Prototype only (MOD-D30): a newer push to a workstream branch cancels the older run.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6') }}
-
+  # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
+  # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
+  # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
+  # (this reverses MOD-I500 for staging). A run on the integration branch is never cancelled.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/')) }}
 jobs:
   # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>)
   # or a topic branch, asks whether the slow jobs of this workflow already passed for this tree

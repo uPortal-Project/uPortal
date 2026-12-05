@@ -162,8 +162,10 @@ got=$("$SCRIPT" base feat/uportal-6 "$WORK/cutover")
 result "base: the new name at the tip of the old one is HEAD" "0:$(git_in "$WORK/cutover" rev-parse HEAD)" "$?:$got"
 
 # The push triggers. A workflow can't read branches.sh, so each one that runs on our branches
-# lists them itself: every type as '<type>/**', the staging branches and the old names. Some
-# also run on master.
+# lists them itself. CI and Workflow lint run on every kind: every type as '<type>/**', the staging
+# branches and the old names. The slow workflows run on the integration branch and the staging
+# branches alone; a topic branch starts them by hand. Some also run on master.
+SLOW_WORKFLOWS="db-integration.yml db-migrate.yml"
 triggers() {  # triggers <workflow file>: the branches of its push trigger, one per line
     awk '
         /^  push:/ { push = 1; next }
@@ -173,21 +175,35 @@ triggers() {  # triggers <workflow file>: the branches of its push trigger, one 
         push && branches && /^      - / { gsub(/^      - |'"'"'/, ""); print }
     ' "$1" | grep -vx master
 }
-expected=$(
+expected_all=$(
     {
         echo 'ccr-*'
         "$SCRIPT" types | sed 's|$|/**|'
         echo 'staging/landing-*'
     } | sort
 )
+expected_slow=$(
+    {
+        "$SCRIPT" integration
+        "$SCRIPT" staging | sed 's|$|*|'
+    } | sort
+)
 checked=0
+slow_checked=0
 for workflow in "$WORKFLOWS"/*.yml; do
     got=$(triggers "$workflow" | sort)
     # a workflow that runs on master alone, or has no push trigger, is not one of ours to check
     if [ -z "$got" ]; then continue; fi
     checked=$((checked + 1))
+    expected=$expected_all
+    if [[ " $SLOW_WORKFLOWS " == *" $(basename "$workflow") "* ]]; then
+        expected=$expected_slow
+        slow_checked=$((slow_checked + 1))
+    fi
     result "push trigger of $(basename "$workflow")" "$(tr '\n' ' ' <<< "$expected")" "$(tr '\n' ' ' <<< "$got")"
 done
+result "slow workflows found" 2 "$slow_checked"
+result "the staging prefixes" "staging/landing- ccr-43ba0785-hzlrj5-landing-" "$("$SCRIPT" staging | tr '\n' ' ' | sed 's/ $//')"
 cases=$((cases + 1))
 if [ "$checked" -ge 4 ]; then
     printf 'ok    %-62s %s\n' "workflows with a push trigger for our branches" "$checked"
@@ -196,12 +212,29 @@ else
     failures=$((failures + 1))
 fi
 # Outside the triggers, a workflow gives a branch name only where it can't ask branches.sh: in
-# cancel-in-progress, which is read before any job runs. Such a line has the old topic prefix and
-# leaves out the integration branch. A name anywhere else is a rule that branches.sh doesn't know.
+# cancel-in-progress, which is read before any job runs. That line cancels the older run of a push
+# to a topic or staging branch: it takes a push, leaves out both integration names, then takes the
+# old prefix or a name with a slash. A name anywhere else is a rule that branches.sh doesn't know.
+CANCEL="github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/'))"
+for workflow in "$WORKFLOWS"/*.yml; do
+    [ -n "$(triggers "$workflow")" ] || continue
+    line=$(grep -- 'cancel-in-progress:' "$workflow")
+    got=missing
+    if [[ "$line" == *"$CANCEL"* ]]; then got=topic-and-staging; fi
+    result "cancel-in-progress of $(basename "$workflow")" topic-and-staging "$got"
+    # and the group keeps the event apart, so a push never cancels a manual or scheduled run
+    got=missing
+    if grep -A2 -- '^concurrency:' "$workflow" > /dev/null &&
+        awk '/^concurrency:/ { c = 1 } c && /^[a-z]/ && !/^concurrency:/ { c = 0 } c' "$workflow" | grep -q 'github.event_name }}'; then
+        got=by-event
+    fi
+    result "concurrency group of $(basename "$workflow")" by-event "$got"
+done
 cases=$((cases + 1))
 stray=$(grep -n -- 'ccr-43ba0785-hzlrj5\|feat/uportal-6' "$WORKFLOWS"/*.yml | grep -v '^[^:]*:[0-9]*: *#' |
     grep -v "description: '.*(feat/uportal-6)" |
-    grep -v "cancel-in-progress: .*startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6'")
+    grep -v "^[^:]*:[0-9]*:      - '\(feat/uportal-6\|ccr-43ba0785-hzlrj5\(-landing-\*\)\?\)'$" |
+    grep -vF "$CANCEL")
 if [ -z "$stray" ]; then
     printf 'ok    %-62s none\n' "branch names in the workflows outside cancel-in-progress"
 else

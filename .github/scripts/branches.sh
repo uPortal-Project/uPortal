@@ -17,6 +17,7 @@
 #   branches.sh kind <branch>     prints integration, staging, topic or other
 #   branches.sh integration       prints the integration branch names, the current one first
 #   branches.sh types             prints the types a topic branch may start with
+#   branches.sh staging           prints the prefixes of the staging branches, the current one first
 #   branches.sh integration-ref [<git directory>]
 #       prints the first origin/<integration branch> that the checkout has. Exit status 1 when it
 #       has none
@@ -113,11 +114,12 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         kind) branch_kind "${2:?branch}" ;;
         integration) printf '%s\n' "${INTEGRATION_BRANCHES[@]}" ;;
         types) printf '%s\n' "${TOPIC_TYPES[@]}" ;;
+        staging) printf '%s\n' "$STAGING_PREFIX" "$OLD_STAGING_PREFIX" ;;
         integration-ref) integration_ref "${2:-.}" ;;
         base) new_branch_base "${2:?branch}" "${3:-.}" ;;
         integration-on) integration_on "${2:?URL}" ;;
         *)
-            echo "usage: branches.sh kind <branch> | integration | types | integration-ref [<git directory>] | base <branch> [<git directory>] | integration-on <URL>" >&2
+            echo "usage: branches.sh kind <branch> | integration | types | staging | integration-ref [<git directory>] | base <branch> [<git directory>] | integration-on <URL>" >&2
             exit 2
             ;;
     esac
