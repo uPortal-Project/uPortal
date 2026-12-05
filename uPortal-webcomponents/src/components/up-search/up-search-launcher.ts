@@ -35,6 +35,10 @@ export class UpSearchLauncher extends UpElement {
                 --btn-input-padding-x: 12px;
                 --btn-input-font-size: 14px;
                 --btn-input-line-height: 20px;
+                /* The colors of the 5.17 button, also under the pointer */
+                --search-button-bg: #fff;
+                --search-button-border-color: #ccc;
+                --search-button-color: #333;
             }
 
             up-search-box {

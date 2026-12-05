@@ -60,6 +60,20 @@ export class UpSearchBox extends UpElement {
                 gap: var(--spacer-2);
             }
 
+            /* The colors of an icon-only button, which the launcher sets on its host; the
+               theme's colors where they are not set */
+            .submit.icon-only {
+                --btn-bg: var(--search-button-bg, var(--theme-bg));
+                --btn-color: var(--search-button-color, var(--theme-contrast));
+                --btn-border-color: var(--search-button-border-color, var(--theme-bg));
+                --btn-hover-bg: var(--search-button-bg, var(--theme-bg));
+                --btn-hover-color: var(--search-button-color, var(--theme-contrast));
+                --btn-hover-border-color: var(--search-button-border-color, var(--theme-bg));
+                --btn-active-bg: var(--search-button-bg, var(--theme-bg));
+                --btn-active-color: var(--search-button-color, var(--theme-contrast));
+                --btn-active-border-color: var(--search-button-border-color, var(--theme-bg));
+            }
+
             /* The size of the button text, so the icon follows the box's tokens */
             .icon {
                 width: 1em;
@@ -151,7 +165,10 @@ export class UpSearchBox extends UpElement {
                     @keydown=${this.#onKeydown}
                     @blur=${this.#onBlur}
                 />
-                <button class="btn-solid theme-secondary submit" type="submit">
+                <button
+                    class="btn-solid theme-secondary submit ${this.iconButton ? 'icon-only' : ''}"
+                    type="submit"
+                >
                     <span class=${this.iconButton ? 'visually-hidden' : nothing}
                         >${this.msg('search.submit')}</span
                     >${searchIcon}

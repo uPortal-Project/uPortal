@@ -337,6 +337,20 @@ describe('up-search-launcher in the page header', () => {
         expect(await axeViolations(launcher)).toEqual([]);
     });
 
+    it('has the colors of the 5.17 header search button, also under the pointer', async () => {
+        const launcher = await renderLauncher();
+        const { button } = controls(boxOf(launcher));
+        const colors = () => {
+            const style = getComputedStyle(button);
+            return [style.backgroundColor, style.borderTopColor, style.color];
+        };
+        const expected = ['rgb(255, 255, 255)', 'rgb(204, 204, 204)', 'rgb(51, 51, 51)'];
+
+        expect(colors()).toEqual(expected);
+        await userEvent.hover(button);
+        expect(colors()).toEqual(expected);
+    });
+
     it('shows a focus ring on the field and the button from the keyboard', async () => {
         const launcher = await renderLauncher();
         const { field, button } = controls(boxOf(launcher));
@@ -363,7 +377,8 @@ describe('up-search-launcher in the page header', () => {
     it('takes other sizes from a skin', async () => {
         const skin = document.createElement('style');
         skin.textContent =
-            'up-search-launcher { --btn-input-min-height: 40px; --btn-input-font-size: 16px; }';
+            'up-search-launcher { --btn-input-min-height: 40px; --btn-input-font-size: 16px;' +
+            ' --search-button-bg: #000; }';
         document.head.append(skin);
         try {
             const launcher = await renderLauncher();
@@ -372,6 +387,7 @@ describe('up-search-launcher in the page header', () => {
             expect(getComputedStyle(field).fontSize).toBe('16px');
             expect(field.getBoundingClientRect().height).toBe(40);
             expect(button.getBoundingClientRect().height).toBe(40);
+            expect(getComputedStyle(button).backgroundColor).toBe('rgb(0, 0, 0)');
         } finally {
             skin.remove();
         }
@@ -383,6 +399,7 @@ describe('up-search-launcher in the page header', () => {
 
         expect(getComputedStyle(field).fontSize).toBe('16px');
         expect(button.querySelector('span')?.getBoundingClientRect().width).toBeGreaterThan(1);
+        expect(getComputedStyle(button).backgroundColor).not.toBe('rgb(255, 255, 255)');
     });
 });
 

@@ -53,8 +53,14 @@ baseline.
 The search icon is 1em, so it follows the button text: 14px in the header, as 5.17's
 `fa-search`, and unchanged in the search channel. A review on a 10px root found it at 10px.
 
-The 5.17 button colors (white, `#ccc` border) are not restored: the coordinator asked for the
-size, the width and the icon-only button.
+The button has the 5.17 colors again, a white button with a `#ccc` border and `#333` text. They
+stay the same under the pointer, as 5.17's `!important` rules kept them. The launcher sets them on its host as
+`--search-button-bg`, `--search-button-border-color` and `--search-button-color`, and the box
+uses them for its icon-only button only, with the theme's colors when they aren't set. A skin
+overrides them on the element like the sizes.
+
+5.17's button had no accessible name: `display: none` on its only text took "Search" out of the
+accessibility tree, and the icon is `aria-hidden`. This button keeps "Search" as its name.
 
 ## Evidence
 
@@ -66,12 +72,13 @@ size, the width and the icon-only button.
 | keeps that size, and an icon as large as its text, on the 10px root of Respondr | added after review: fails with the icon at 1rem (10px) | passes, the icon is 1em (14px) |
 | fills the width of its column | fails, 384px (the 24rem cap) | passes |
 | shows only the icon on its button, which keeps Search as its name | fails, the text is 43.5px wide | passes, axe clean |
+| has the colors of the 5.17 header search button, also under the pointer | added after review: fails | passes |
 | shows a focus ring on the field and the button from the keyboard | passes | passes |
 | puts the button at the left of the field right to left | fails on the height | passes |
-| takes other sizes from a skin | fails, 38px | passes |
+| takes other sizes from a skin (and, after review, a button color) | fails, 38px | passes |
 | leaves the box of the search channel as it was | passes | passes |
 
-Local runs: `vp check` passed. `npm run test` passed 50 files and 1541 tests, with the coverage
+Local runs: `vp check` passed. `npm run test` passed 50 files and 1542 tests, with the coverage
 thresholds met, on Chromium revision 1243 through a symlink tree (Playwright 1.64 expects 1248).
 stylelint reports the same 11 findings in `header.scss` as on the tip and none on the changed
 lines. The proof in the portal is the Browsers: visual job of uPortal-start's Integration run on a
@@ -89,5 +96,5 @@ accept the smaller size. This branch leaves it for a decision.
 
 | ID | Row |
 | --- | --- |
-| MOD-I? | The header search lost its 5.17 look when the Search portlet became `<up-search-launcher>` (uPortal `743adbaf9`, uPortal-start `e1f63ac71`). It was 24px tall with 10px text and a "Search" text button, capped at 24rem and near the top of the header, where 5.17 shows a 34px field with 14px text and an icon button across its column, 48px down. The LOG has no row about that change. The visual snapshots found it. **Fixed** (`fix(search)`): the launcher sets the 5.17 sizes as Bootstrap tokens a skin can override, the button shows only its icon, and the skin's offset applies to the launcher. Tests in `up-search.browser.test.ts` fail before the fix |
+| MOD-I? | The header search lost its 5.17 look when the Search portlet became `<up-search-launcher>` (uPortal `743adbaf9`, uPortal-start `e1f63ac71`). It was 24px tall with 10px text and a "Search" text button, capped at 24rem and near the top of the header, where 5.17 shows a 34px field with 14px text and an icon button across its column, 48px down. The LOG has no row about that change. The visual snapshots found it. **Fixed** (`fix(search)`): the launcher sets the 5.17 sizes as Bootstrap tokens a skin can override, the button shows only its icon in the 5.17 colors, and the skin's offset applies to the launcher. Tests in `up-search.browser.test.ts` fail before the fix |
 | MOD-I? | Respondr sets `html { font-size: 10px }`, and Bootstrap 6's tokens are rem. Every web component renders at 62.5 % of Bootstrap 6's size in the portal. The component tests run on a 16px root and don't see it. **Open**, for a decision between dropping the reset and scaling the components' tokens |
