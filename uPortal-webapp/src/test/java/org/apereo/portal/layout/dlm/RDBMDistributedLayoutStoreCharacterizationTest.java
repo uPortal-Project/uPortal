@@ -519,6 +519,73 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         verify("dlm/missing-portlet-siblings.txt", rows);
     }
 
+    /**
+     * Two deleted portlets in a row, ahead of a portlet that still exists and the user's position
+     * set: the save drops both and keeps the column's other nodes.
+     */
+    @Test
+    public void twoDeletedPortletsInARowKeepTheNodesAfterThem() {
+        importAll();
+        final String column =
+                "<channel fname=\"fixture-rich-content\" unremovable=\"false\" hidden=\"false\""
+                        + " immutable=\"false\"/>";
+        final String layout = fixture("fixture-zoe.layout.xml");
+        assertEquals(1, layout.split(column, -1).length - 1);
+        store.importLayout(
+                read(
+                        layout.replace(
+                                column,
+                                "<channel fname=\"bookmarks\" unremovable=\"false\""
+                                        + " hidden=\"false\" immutable=\"false\"/>"
+                                        + "<channel fname=\"calendar\" unremovable=\"false\""
+                                        + " hidden=\"false\" immutable=\"false\"/>"
+                                        + column)));
+        portlets.remove("bookmarks");
+        portlets.remove("calendar");
+
+        final IPerson zoe = person("fixture-zoe", ZOE);
+        final IUserProfile profile = profile(zoe);
+        layout(zoe, profile);
+        store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
+
+        final String stored = String.join("\n", rows(ZOE));
+        assertFalse(stored, stored.contains(" chan=104 "));
+        assertFalse(stored, stored.contains(" chan=105 "));
+        final String richContent = structIdOf(ZOE, "CHAN_ID = 107");
+        assertNotNull(stored, richContent);
+        // The column's first child is now fixture-rich-content, followed by the position set
+        assertTrue(
+                stored,
+                stored.contains(" child=" + richContent + " ext=null chan=null name=Column"));
+        assertTrue(stored, stored.contains("name=u10l1n10 type=dlm:position"));
+    }
+
+    /** A deleted portlet that is its folder's only child leaves the folder, empty, in place */
+    @Test
+    public void deletedPortletThatIsTheOnlyChildLeavesItsFolderEmpty() {
+        importAll();
+        portlets.remove("snappy");
+
+        final IPerson zoe = person("fixture-zoe", ZOE);
+        final IUserProfile profile = profile(zoe);
+        layout(zoe, profile);
+        store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
+
+        final String stored = String.join("\n", rows(ZOE));
+        assertTrue(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 11 next=13 child=0 "));
+        assertFalse(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 12 "));
+        assertTrue(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 13 next=0 child=14 "));
+    }
+
+    private String structIdOf(int userId, String condition) {
+        final List<Integer> ids =
+                jdbc.queryForList(
+                        "SELECT STRUCT_ID FROM UP_LAYOUT_STRUCT WHERE USER_ID = ? AND " + condition,
+                        Integer.class,
+                        userId);
+        return ids.size() == 1 ? String.valueOf(ids.get(0)) : null;
+    }
+
     /** Import refuses a layout that places a portlet the portal doesn't have */
     @Test
     public void importOfAPortletThatDoesNotExist() {

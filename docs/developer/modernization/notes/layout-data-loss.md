@@ -32,6 +32,11 @@ position set and that the position set's rows are kept. Before the fix it failed
 column's `child=0`. The golden `dlm/missing-portlet-siblings.txt` gains the position set's three
 rows.
 
+The review asked for `twoDeletedPortletsInARowKeepTheNodesAfterThem` (two deleted
+portlets ahead of an existing portlet and the position set, which are kept. It fails without the
+fix) and `deletedPortletThatIsTheOnlyChildLeavesItsFolderEmpty` (the folder stays, without a
+child, as it did before the fix).
+
 ## Q2: the export left out the preferences of a user's own portlets
 
 `RDBMDistributedLayoutStore.exportLayout` names each portlet entity's node by pathref
