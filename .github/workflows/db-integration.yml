@@ -44,6 +44,11 @@ on:
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
+    inputs:
+      canaries:
+        description: 'On a topic branch, also run the canaries (they always run on other branches)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -385,9 +390,14 @@ jobs:
 
   # The next server releases, nightly. These are the only jobs allowed to fail (canary: true), so
   # an incompatibility shows up early without blocking anyone; a failure still shows on the run.
+  # Prototype only: a manual run on a topic branch is the evidence for a persistence change
+  # (agent-guide.md, section 2), and a canary can't fail it, so there they run only when asked.
   db-canary:
     name: "DB canary: ${{ matrix.vendor }}"
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    needs: staged
+    if: >-
+      ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch'
+      && (inputs.canaries || needs.staged.outputs.kind != 'topic')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: ${{ matrix.canary }}
