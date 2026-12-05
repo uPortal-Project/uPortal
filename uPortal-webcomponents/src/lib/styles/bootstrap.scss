@@ -46,8 +46,10 @@
     }
 
     // Bootstrap 6 pads a select at its inline end but draws the arrow at the right, over the
-    // value in a right-to-left locale (found by the ar-XB pseudo-locale, MOD-D51)
-    select.form-control:dir(rtl) {
+    // value in a right-to-left locale (found by the ar-XB pseudo-locale, MOD-D51). UpElement sets
+    // `dir` on the host. Not `:dir(rtl)`: the build turns that into `:lang()` selectors, which
+    // Firefox and WebKit don't match inside a shadow root (built-styles.unit.test.ts).
+    :host([dir='rtl']) select.form-control {
         --control-select-bg-position: left 0.75rem center;
     }
 }

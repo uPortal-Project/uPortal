@@ -468,6 +468,9 @@ describe('up-popular-portlets long text', () => {
 describe('up-popular-portlets right to left', () => {
     it.each([
         ['ar', 'left'],
+        // The pseudo-locale of uPortal-start's pseudo-locales.spec.ts
+        ['ar-XB', 'left'],
+        ['he', 'left'],
         ['en-US', 'right'],
     ])('in %s draws each select arrow on the %s, clear of the value', async (locale, side) => {
         const element = await render(ATTRIBUTES.replace('locale="en-US"', `locale="${locale}"`));
