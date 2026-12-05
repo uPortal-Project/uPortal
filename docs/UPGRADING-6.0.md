@@ -38,7 +38,8 @@ place or refuses the row. Neither the warning nor the check after the copy chang
 writes. The check after the copy reports those rows, so they can't pass as copied. Fix the values
 in the source database, then copy again with `--clear-target`. To find them, the tool reads every
 text column of an HSQLDB source, and every `nchar`, `nvarchar` and `ntext` column of a SQL Server
-source, when the target stores UTF-8. It reads each table once, before the copy starts. On HSQLDB,
+source, when the target stores UTF-8 or a character set the tool doesn't know. It reads each table
+once, before the copy starts. On HSQLDB,
 200,000 events (40 million characters) took under 3 seconds.
 
 Dates before 15 October 1582 in an HSQLDB source don't copy exactly. HSQLDB's driver moves them by
