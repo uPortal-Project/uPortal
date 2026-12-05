@@ -1472,6 +1472,9 @@ different servers, a late request can go to a server that doesn't know the id. T
 starts a guest session as in 5.x, so the race can still happen there. Setting
 `windowSeconds` to 0 turns the change off. A negative value stops the portal at startup.
 
+The check is the filter `replacedSessionFilter` in uPortal's `web.xml`, right after
+`ExceptionLoggingFilter`. If your overlay replaces `web.xml`, add the filter there too.
+
 ## Unsafe requests to `/api` need the CSRF token
 
 Every POST, PUT, PATCH and DELETE under `/api` now needs Spring Security's CSRF token, as

@@ -59,6 +59,27 @@ replaced in the last few seconds is answered without starting a session.
 The status is the owner's choice (on the owner's board, with 409 as the recommendation). A 503 with
 `Retry-After` or a 401 would also work for scripts.
 
+### Changes a site can notice
+
+For the owner's review before landing. UPGRADING-6.0 has the same points ("Requests sent just
+before a sign-in").
+
+* For 10 seconds after a sign-in, a background request with the session id from before it gets
+  `409 Conflict`, a short text body, `Cache-Control: no-store` and no session cookie. In 5.17 it
+  got 200 with guest data and a new guest session.
+* A page load (a `GET` that accepts HTML) with that id gets a 302 to the same URL and the new
+  cookie `org.apereo.portal.SESSION_REPLACED_RETRY` (path the context, `Max-Age` the window,
+  `HttpOnly`, `Secure` when the request is). If it comes back with that cookie, it gets 409. In
+  5.17 it went to `/Login`, which ended the signed-in session.
+* The new property `org.apereo.portal.url.ReplacedSessionIds.windowSeconds`, 10 by default. 0
+  turns the check off and gives 5.17's behaviour. A negative value stops the portal at startup.
+* Each server keeps the ids in memory, up to 10,000. Without sticky sessions, or with sessions
+  in Redis, a late request that goes to another server gets a guest session as in 5.17.
+* The filter `replacedSessionFilter` is new in `web.xml`, right after `ExceptionLoggingFilter`.
+  An overlay with its own `web.xml` needs it too.
+* The replay against 5.17 didn't find any difference (local run on the first push). Its requests don't
+  carry a replaced id.
+
 ### What users and scripts see
 
 | Late request | Before the fix | With the fix |
@@ -152,10 +173,12 @@ revision 1243 headless shell, 13.8 GB of memory available:
 | this branch, first commits | 5 pass | 7 pass |
 | this branch with the page-load redirect, uPortal-start with the sign-out test | 7 pass | 7 pass |
 
-The page-load test ran on the tip in its first form, which sent the late request to `/Login` as
-the tip answers it, and failed there ("You are signed in as" not found). The final form follows
-the redirect in the page. On the tip that redirect is `/Login?refUrl=…`, which the earlier
-note's curl run showed ends the signed-in session.
+The final specs (uPortal-start `fix/sign-in-session-race` after review) ran again on both builds:
+
+| uPortal build | `sign-in-race.spec.ts` (7 tests) | `search.spec.ts` (7 tests) |
+| --- | --- | --- |
+| tip `f3c9d78` | 5 fail: the refusal message is gone after the reload, "You are signed in as" is not found in the two signed-in tests and the page-load test, and the planted guest id gets 200 instead of 409 right after the sign-in. The sign-out and made-up id tests pass | the late type-ahead test fails, the suggestion is not found. The 6 others pass |
+| this branch | 7 pass | 7 pass |
 
 The whole `uportal-pw.config.ts` suite with this branch, without retries: 510 passed, 9
 skipped, 1 failed in 11.2 minutes. The failure is `tests/layout/pages.spec.ts:121` "Layout at
