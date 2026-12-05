@@ -5,6 +5,42 @@ Branch `refactor/p5-web-cleanups` in uPortal and uPortal-start, from `feat/uport
 `.claude/modernization/research/jakarta-readiness.md`, section 3. Each item is its own commit, so
 the review can drop any of them.
 
+## Report (2026-12-05)
+
+Heads: uPortal `17b3ea3f8` (plus this note), uPortal-start `a618830`, both on
+`refactor/p5-web-cleanups`. Commits, each droppable at review:
+
+| Commit | Item |
+| --- | --- |
+| `26b6b71ae` | P5-b, `HandlerInterceptor` instead of the adapter, with an ArchUnit rule |
+| `f808eaa58` | P5-a, Tomcat parses multipart with the 100000-byte limit in `web.xml`. commons-fileupload is excluded |
+| `b6857a8ad` | P5-c, `jsonView` on Jackson. json-lib-ext-spring is removed |
+| `0637f8d25` | P5-h, CAS Ehcache ticket storage jar removed |
+| `a8cfbd9c4` | P5-h, Spring-WS removed |
+| `d885831d0` | P5-h, 7 unused HTTP client beans and portlet-ws-util removed |
+| `8c6d5be9a` | P5-d, uPortal's HttpCore 4 uses moved to HttpCore 5 |
+| `c417ad9e0` | P5-d, the Soffit connector on HttpClient 5 (`IHeaderProvider` changes). It adds an ArchUnit rule and keeps HttpClient 4.5.14 for person-directory |
+| `b096e56e1` | P5-c fix, json-lib's null defaults for bean properties (found by the replay) |
+| `a2cadfe58` | P5-c, springfox and the Swagger UI removed (owner's decision), the last code commit |
+| uPortal-start `a618830` | replay entries for the Swagger removal, Swagger flag comment removed |
+
+Each item has a test that fails on a seeded fault, and the WAR's jar list was compared before and
+after each commit. Uploads were checked on a running portal against the tip and the branch. The
+P5-d tests pass on the old and the new code. Local replays against 5.17 found 0 unexplained
+differences.
+The first CI replay (run 47535570695) caught the json-lib null defaults, fixed since. uPortal CI
+is red only on the four known Havana tests in `uPortal-events`. The runs on the final heads were
+queued when this was written.
+
+Added beyond the brief: the ArchUnit rules `noHandlerInterceptorAdapter` and `noHttpClient4`, the
+HttpClient 4.5.14 constraint, `JsonLibCompatibleJsonView`, and the removal of the unused beans that
+held portlet-ws-util in the WAR.
+
+Open: if the Cernunnos spike finds a run-time use of commons-fileupload, drop the exclusion in the
+root `build.gradle`. The CSRF matcher's `/api/swagger-ui.html` exemption is left (see P5-c,
+springfox). Branches to delete after landing: `refactor/p5-web-cleanups` in both repositories.
+My portal, HSQLDB and worktrees are stopped or removed.
+
 ## Status
 
 | Item | State |
