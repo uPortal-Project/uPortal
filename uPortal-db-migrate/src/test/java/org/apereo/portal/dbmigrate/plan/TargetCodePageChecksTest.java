@@ -18,7 +18,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Collections;
 import java.util.List;
@@ -229,6 +236,119 @@ public class TargetCodePageChecksTest {
         assertTrue(
                 plan.warnings().get(0),
                 plan.warnings().get(0).endsWith("THING_ID = 11 has U+D800"));
+    }
+
+    /**
+     * A source whose result sets refuse a column before the last one read in the row, as SQL
+     * Server's adaptive response buffering may after a streamed CLOB or nvarchar(max).
+     */
+    private static final class InOrderJdbc extends JdbcTemplate {
+        InOrderJdbc(SingleConnectionDataSource ds) {
+            super(ds);
+        }
+
+        @Override
+        public <T> T execute(org.springframework.jdbc.core.ConnectionCallback<T> action) {
+            return super.execute(
+                    (org.springframework.jdbc.core.ConnectionCallback<T>)
+                            c -> action.doInConnection(inOrder(c)));
+        }
+
+        private static <T> T proxy(Class<T> type, Object target, InvocationHandler h) {
+            return type.cast(
+                    Proxy.newProxyInstance(
+                            TargetCodePageChecksTest.class.getClassLoader(),
+                            new Class<?>[] {type},
+                            h));
+        }
+
+        private static Object call(Method m, Object target, Object[] args) throws Throwable {
+            try {
+                return m.invoke(target, args);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+        }
+
+        static Connection inOrder(Connection c) {
+            return proxy(
+                    Connection.class,
+                    c,
+                    (p, m, a) -> {
+                        Object r = call(m, c, a);
+                        return r instanceof PreparedStatement
+                                ? statement((PreparedStatement) r)
+                                : r;
+                    });
+        }
+
+        static PreparedStatement statement(PreparedStatement ps) {
+            return proxy(
+                    PreparedStatement.class,
+                    ps,
+                    (p, m, a) -> {
+                        Object r = call(m, ps, a);
+                        return r instanceof ResultSet ? rows((ResultSet) r) : r;
+                    });
+        }
+
+        static ResultSet rows(ResultSet rs) {
+            int[] last = {0};
+            return proxy(
+                    ResultSet.class,
+                    rs,
+                    (p, m, a) -> {
+                        if ("next".equals(m.getName())) {
+                            last[0] = 0;
+                        } else if (m.getName().startsWith("get")
+                                && a != null
+                                && a.length >= 1
+                                && a[0] instanceof Integer) {
+                            int column = (Integer) a[0];
+                            if (column < last[0]) {
+                                throw new SQLException(
+                                        "column " + column + " read after column " + last[0]);
+                            }
+                            last[0] = column;
+                        }
+                        return call(m, rs, a);
+                    });
+        }
+    }
+
+    @Test
+    public void twoLargeTextColumnsAreReadInOrderAfterTheKey() throws Exception {
+        for (SingleConnectionDataSource ds : List.of(source, target)) {
+            new JdbcTemplate(ds).execute("ALTER TABLE UP_THING ADD COLUMN NOTES CLOB(1M)");
+        }
+        JdbcTemplate s = new JdbcTemplate(source);
+        s.update("UPDATE UP_THING SET NOTES = BODY");
+        s.update(
+                "UPDATE UP_THING SET BODY = ? WHERE THING_ID = 4",
+                "body \uD800 " + "x".repeat(9000));
+        s.update(
+                "UPDATE UP_THING SET NOTES = ? WHERE THING_ID = 6",
+                "notes " + "y".repeat(9000) + "\uDC00");
+        s.update("UPDATE UP_THING SET BODY = ? WHERE THING_ID = 8", "\uDBFF body");
+        MigrationPlan plan = plan();
+        TargetCodePageChecks.check(
+                plan,
+                new InOrderJdbc(source),
+                (table, column) -> null,
+                (table, column) -> "UP_THING".equals(table) ? TextEncoding.UTF16 : null);
+        assertEquals(plan.errors().toString(), 0, plan.errors().size());
+        assertEquals(plan.warnings().toString(), 2, plan.warnings().size());
+        String body =
+                plan.warnings().stream().filter(w -> w.contains("UP_THING.BODY")).findFirst().get();
+        assertTrue(body, body.startsWith("2 source rows of UP_THING.BODY"));
+        assertTrue(body, body.endsWith("THING_ID = 4 has U+D800"));
+        String notes =
+                plan.warnings().stream()
+                        .filter(w -> w.contains("UP_THING.NOTES"))
+                        .findFirst()
+                        .get();
+        assertTrue(notes, notes.startsWith("1 source rows of UP_THING.NOTES"));
+        assertTrue(notes, notes.endsWith("THING_ID = 6 has U+DC00"));
     }
 
     @Test
