@@ -31,6 +31,22 @@ function start(
     return { actor, chosen, loadSuggestions };
 }
 
+/** A portlet list request that the test answers, or fails, when it chooses. */
+function held() {
+    const pending: { settle?: (list: Suggestion[] | Error) => void } = {};
+    const load = () =>
+        new Promise<Suggestion[]>((resolve, reject) => {
+            pending.settle = (result) => {
+                if (result instanceof Error) {
+                    reject(result);
+                } else {
+                    resolve(result);
+                }
+            };
+        });
+    return { load, settle: (result: Suggestion[] | Error) => pending.settle?.(result) };
+}
+
 async function ready(actor: ReturnType<typeof start>['actor']) {
     await waitFor(actor, (snapshot) => !snapshot.matches({ source: 'loading' }));
 }
@@ -105,6 +121,46 @@ describe('searchBoxMachine', () => {
 
         await typed(actor, 'cal');
 
+        expect(actor.getSnapshot().matches({ popup: 'closed' })).toBe(true);
+    });
+
+    it('matches once the list arrives when the pause ends before it (MOD-I448)', async () => {
+        const list = held();
+        const { actor } = start(list.load);
+
+        actor.send({ type: 'typed', term: 'cartoo' });
+        await waitFor(actor, (snapshot) => !snapshot.matches({ popup: 'waiting' }));
+        expect(actor.getSnapshot().matches({ source: 'loading', popup: 'listPending' })).toBe(true);
+
+        list.settle([CARTOON, CALENDAR, COURSES]);
+        await waitFor(actor, (snapshot) => snapshot.matches({ popup: 'open' }));
+        expect(actor.getSnapshot().context.matches).toEqual([CARTOON]);
+    });
+
+    it('closes when the list fails after the pause ended before it', async () => {
+        const list = held();
+        const { actor } = start(list.load);
+
+        await typed(actor, 'cal');
+        expect(actor.getSnapshot().matches({ popup: 'listPending' })).toBe(true);
+
+        list.settle(new ApiError('server', 500, 'down'));
+        await waitFor(actor, (snapshot) => snapshot.matches({ popup: 'closed' }));
+        expect(actor.getSnapshot().matches({ source: 'unavailable' })).toBe(true);
+    });
+
+    it('closes on close while it waits for the list', async () => {
+        const list = held();
+        const { actor } = start(list.load);
+
+        await typed(actor, 'c');
+        await typed(actor, 'zz');
+        expect(actor.getSnapshot().matches({ popup: 'listPending' })).toBe(true);
+        actor.send({ type: 'close' });
+        expect(actor.getSnapshot().matches({ popup: 'closed' })).toBe(true);
+
+        list.settle([CARTOON, CALENDAR, COURSES]);
+        await ready(actor);
         expect(actor.getSnapshot().matches({ popup: 'closed' })).toBe(true);
     });
 

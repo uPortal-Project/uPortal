@@ -254,6 +254,8 @@ describe('up-search-box model: shortest paths', () => {
                 )
                 // The suggestions only open once the list has loaded
                 .filter((value) => !/"(loading|unavailable)","popup":"open"/.test(value))
+                // A pause that ends before the list arrives waits for it (MOD-I448)
+                .concat('{"source":"loading","popup":"listPending"}')
                 .toSorted(),
         );
     });

@@ -13,12 +13,13 @@
  * popup
  *   closed         nothing shown
  *   waiting        the user typed; match after a pause
+ *   listPending    the pause is over before the list arrived; match once it has
  *   open           the matches, with an active one or none (-1)
  * ```
  *
  * Choosing a suggestion emits `suggestion.chosen`; the element opens the portlet.
  */
-import { assign, emit, fromPromise, setup } from 'xstate';
+import { and, assign, emit, fromPromise, not, setup, stateIn } from 'xstate';
 import type { ApiClient } from '../../lib/api-client';
 import { fetchSuggestions, matchSuggestions, type Suggestion } from './search-api';
 
@@ -93,6 +94,7 @@ export const searchBoxMachine = setup({
     },
     guards: {
         isBlank,
+        isLoading: stateIn({ source: 'loading' }),
         hasMatches: ({ context }) => matchSuggestions(context.suggestions, context.term).length > 0,
         isMatch: ({ context }, { index }: { index: number }) =>
             index >= 0 && index < context.matches.length,
@@ -165,10 +167,25 @@ export const searchBoxMachine = setup({
                 waiting: {
                     after: {
                         typeAhead: [
+                            { guard: 'isLoading', target: 'listPending' },
                             { guard: 'hasMatches', target: 'open', actions: 'showMatches' },
                             { target: 'closed', actions: 'hide' },
                         ],
                     },
+                    on: {
+                        typed,
+                        close: { target: 'closed', actions: 'hide' },
+                    },
+                },
+                listPending: {
+                    always: [
+                        {
+                            guard: and([not('isLoading'), 'hasMatches']),
+                            target: 'open',
+                            actions: 'showMatches',
+                        },
+                        { guard: not('isLoading'), target: 'closed', actions: 'hide' },
+                    ],
                     on: {
                         typed,
                         close: { target: 'closed', actions: 'hide' },
