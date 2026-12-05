@@ -2221,6 +2221,11 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
     cache, the cluster lock and the preference checks run again, with one cluster lock fix.
   * uPortal-start: the two-session specs (MOD-I553 to MOD-I557, in its
     `notes/two-session-specs.md`) and the replay entries for the changes above.
+  * On staging, the replay reported the headers of a script that no version has: its 404
+    now gets the expires filter's `public, max-age=0`. Replay entries now register that
+    (MOD-I543), and the review of them found MOD-I564. A test of the invalidation channel
+    failed twice on Java 25, since its wait could end before the other node's change
+    arrived. One commit fixed the test, and a review passed it.
 
 ### MOD-D54: servers clear their replicated caches after a healed network split
 
@@ -2822,6 +2827,7 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
 | MOD-I550 | Tests | The lock tests' shared context used a 100 ms abandoned-lock age, below the whole seconds of MySQL and MariaDB lock times, so concurrent lock tests saw fresh locks as abandoned. | **Fixed**: 60 s, the production default |
 | MOD-I551 | Cache | In production no portlet output entry gets a per-entry time to live, because the caches have none to compare with. `CacheEntryExpiry` (landing 18) keeps that rule. For P4-3 to decide whether Caffeine keeps it. | Open |
 | MOD-I552 | Web components | On the Respondr skin (`html { font-size: 10px }`), every web component renders its Bootstrap 6 rem sizes at 62.5 percent. A rem in a shadow root resolves against the page's root. Buttons and inputs have 10 px text and are 24.5 px tall, small buttons 8.75 px text and 20.1 px (5.17 portlets had 14 px and 34 px). The browser tests run on a 16 px root and didn't see it. | **Fixed** in landing 20 with the factor 1.4 (MOD-D63, `notes/web-component-rem-scale.md`). |
+| MOD-I564 | Cache | A missing file on a path with a one-year lifetime (`/**/*.aggr.min.js`, `/**/*.aggr.min.css`, `/webcomponents/assets/**`, `/rs/**`) answers 404 with `Cache-Control: public, max-age=31536000`, as in 5.17. `PathBasedCacheExpirationFilter` sets its headers before Tomcat looks for the file. During a rolling deploy behind a CDN, an old server's 404 for a new aggregated file name could be kept for a year. Found in the review of the replay entries for a missing script. | **Open:** set the headers only when the status is below 400, as a topic of its own |
 
 ## Open questions
 
