@@ -4,7 +4,7 @@ Branch `test/copy-tool-values` (uPortal only), from `feat/uportal-6` at `f3c9d78
 
 ## Report
 
-Done, pending CI. Head `a900361` on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
+Done, pending CI. Head HEAD_SHA on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
 
 Commits:
 
@@ -12,18 +12,25 @@ Commits:
 2. `617c910` fix(db-migrate): verify an unpaired surrogate apart from a question mark
 3. `144b203` test(db-migrate): cover value conversion and generator positioning
 4. `d0ca801` test(db-migrate): raise the copy tool's mutation score floor to 75 %
-5. `a900361` docs(modernization): this note
+5. `a900361`, `0d60c2c` and the last commit: this note
+6. `4167fee` feat(db-migrate): warn before the copy about unpaired surrogates
+7. `e7e5bb3` docs(upgrading): note that HSQLDB moves dates before 1582 in a copy
+8. `0c9edda` test(db-migrate): check that a failed generator fails the run
+9. `813cd00` test(db-migrate): write times with every fraction digit to the servers
+10. `398e955` test(db-migrate): check that HSQLDB text columns read as UTF-16
+
+Commits 6 to 10 answer the coordinator's decisions on the first report.
 
 Results:
 
-* PIT on the copy tool core: 496 of 758 mutants killed (65 %) before, 626 of 782 (80 %) after.
+* PIT on the copy tool core: 496 of 758 mutants killed (65 %) before, 644 of 804 (80 %) after.
   `ValueCodec` went from 59 mutants without coverage to none, and `GeneratorPositioner` from 36 to
   none. Each has one survivor left, and both are equivalent (step 4).
 * The properties found two bugs, both fixed with a test that fails before the fix (step 5). A
   generator next to the largest long passed the check while its next ids were taken. A string with
-  an unpaired surrogate verified as `?`.
-* Open for the coordinator: whether the plan should refuse unpaired surrogates before the copy, and
-  a SQL Server run for `time(7)` values with seven fraction digits.
+  an unpaired surrogate verified as `?`. The plan now also warns about such strings before the copy.
+* Still open: whether SQL Server `time(7)` takes the nine-digit text, which `TimeDigitsIT` answers
+  in the manual DB copy tool run.
 
 Runs: RUNS_RESULT
 
@@ -120,7 +127,9 @@ positioned, although its next ids were taken. Minimal example: `requiredNext(Lon
 10)` returned a negative number. Commit "refuse a generator position above the largest long"
 throws instead, and `run` reports that generator as failed, with the max id and the allocation
 size, and goes on with the others. `GeneratorPositionerTest.noFloorAboveTheLargestLong` and three
-of the new properties fail without the fix.
+of the new properties fail without the fix. The exit status and the summary already counted a failed
+generator. `HsqldbFailClosedTest.anIdTooCloseToTheLargestLongFailsTheRun` now checks both, as the
+coordinator asked, and `GeneratorProperties` checks the same on each server.
 
 ### An unpaired surrogate verified as a question mark
 
@@ -137,9 +146,17 @@ that (`"\uD800"` and `"\uDE00"` normalized alike), and the units are now written
 `ValueCodecProperties.aCopiedStringVerifiesAndAChangedOneDoesNot` fail without the fix.
 
 After the fix, such a row fails the verification as MISMATCH instead of passing with a changed
-value. The plan's code page checks don't look for unpaired surrogates, because they take a UTF-8
-target to store every character. Refusing these strings in the plan, before the copy, is an
-open question for the coordinator.
+value.
+
+The coordinator then asked for an earlier signal as well (commit "warn before the copy about
+unpaired surrogates"). `TextEncoding.UTF16` marks columns that store any UTF-16 string: every
+HSQLDB column, and SQL Server's `nchar`, `nvarchar` and `ntext`. When a source column is UTF-16
+and its target column isn't, the code page check reads the source column and adds a plan warning
+with the number of rows, the key of one of them, and what the target does with them. The copy
+goes on, and the verification still reports each changed row as MISMATCH. A code page target
+(SQL Server `varchar`) already refused the surrogate as a plan error. `UPGRADING-6.0.md` tells
+sites to fix the values in the source and copy again with `--clear-target`. `CopyFaultIT` checks
+the warning on each server and prints what the server stored.
 
 ### Found and left as they are
 
@@ -147,15 +164,14 @@ open question for the coordinator.
   write moves the date by the difference (ten days in 1582). The copy then writes another date than
   it read. The verification reads both sides and reports it, which
   `aDateBeforeTheGregorianCalendarIsReportedNotCopiedSilently` checks. The round-trip properties
-  generate dates from 1582-10-15 on.
+  generate dates from 1582-10-15 on. `UPGRADING-6.0.md` lists it with the copy tool's limits.
 * A timestamp read as a date (Oracle `DATE` or SQL Server `datetime` into a `DATE` column) keeps
   only its date part, and a time read from such a column keeps only its time. 5.17 stores date-only
   and time-only values there at midnight and on 1970-01-01, so nothing is lost for data the portal
   wrote. A value with another time part would lose it without a note.
 * SQL Server `time` is written as `LocalTime.toString()`, which prints nine fraction digits when the
-  seventh is not zero. No server run covers whether `time(7)` takes nine digits, since the
-  integration values stop at microseconds. A SQL Server copy of a `time(7)` value such as
-  `23:59:59.9999999` would answer it.
+  seventh is not zero. The integration values stop at microseconds, so no server run wrote a
+  seventh digit. `TimeDigitsIT` now does, on every server of the run.
 * Booleans in numbers: `getBoolean` reads any nonzero value as true, so a 2 in a `NUMBER(1)`
   boolean column arrives as 1 (or true). Hibernate reads it as true too.
 
@@ -165,11 +181,11 @@ The same PIT run on the branch head, before and after:
 
 | Class | Before: killed, no coverage, survived | After: killed, no coverage, survived |
 | --- | --- | --- |
-| Copy tool core | 496 of 758 (65 %), 219, 43 | 626 of 782 (80 %), 112, 44 |
+| Copy tool core | 496 of 758 (65 %), 219, 43 | 644 of 804 (80 %), 115, 45 |
 | `ValueCodec` | 86, 59, 2 | 167 (one by timeout), 0, 1 |
 | `GeneratorPositioner` | 7, 36, 0 | 45, 0, 1 |
 
-The fixes added 24 mutants. Test strength went from 92 % to 93 %. The survivors left in the two
+The fixes and the plan warning added 46 mutants. Test strength went from 92 % to 93 %. The survivors left in the two
 classes are equivalent:
 
 * `ValueCodec.truncateNanos`, `digits >= 9` changed to `> 9`. At 9 digits the loop multiplies by 1,
@@ -177,7 +193,7 @@ classes are equivalent:
 * `GeneratorPositioner.position`, `max > r.maxId` changed to `>=`. An equal max id is assigned again.
 
 The mutant that changes `text`'s loop increment to `-1` never ends, and PIT counts its timeout as a
-kill. The 112 mutants still without coverage are in other classes, mostly `TableVerifier`,
+kill. The 115 mutants still without coverage are in other classes, mostly `TableVerifier`,
 `TargetCodePageChecks` and `TextEncoding`, whose SQL the excluded HSQLDB tests run.
 
 The build's floor rises from 60 % to 75 %, a few points under the measured 80 % as before.
@@ -198,6 +214,6 @@ JDK 21, HSQLDB in memory, the Google Maven mirror through an init script outside
 | ID | Area | Entry |
 | --- | --- | --- |
 | MOD-I? | Copy tool | Fixed: a copied id within allocationSize of the largest long made the generator floor wrap around, and the positioner reported the generator as positioned. It now fails that generator with the max id. Found by `GeneratorPositionerRunProperties` |
-| MOD-I? | Copy tool | Fixed: the verification normalized a string with an unpaired surrogate to the same bytes as `?`, so a UTF-8 target's `?` verified. Such strings now normalize to their UTF-16 units after a 0xFF byte. Open: refuse them in the plan, or copy them with a note |
-| MOD-I? | Copy tool | Tests: `ValueCodec` and `GeneratorPositioner` mutants. PIT on the copy tool core killed 496 of 758 mutants before and 626 of 782 after (80 %). Both classes have one equivalent survivor left |
-| MOD-I? | Copy tool | Open: SQL Server `time(7)` and a nine-digit fraction from `LocalTime.toString()`. No server run covers it |
+| MOD-I? | Copy tool | Fixed: the verification normalized a string with an unpaired surrogate to the same bytes as `?`, so a UTF-8 target's `?` verified. Such strings now normalize to their UTF-16 units after a 0xFF byte. The plan also warns with the row key before the copy, when the source stores UTF-16 and the target doesn't |
+| MOD-I? | Copy tool | Tests: `ValueCodec` and `GeneratorPositioner` mutants. PIT on the copy tool core killed 496 of 758 mutants before and 644 of 804 after (80 %). Both classes have one equivalent survivor left |
+| MOD-I? | Copy tool | `TimeDigitsIT` writes times at each server's full precision through `ValueCodec`, `time(7)` on SQL Server, which gets the nine-digit text of `LocalTime.toString()`. Result: TIME7_RESULT |
