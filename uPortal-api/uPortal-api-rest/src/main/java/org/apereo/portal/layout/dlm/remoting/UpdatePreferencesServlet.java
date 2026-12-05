@@ -1243,7 +1243,7 @@ public class UpdatePreferencesServlet {
         IUserLayoutManager ulm = upm.getUserLayoutManager();
 
         String elementId = request.getParameter("elementID");
-        IUserLayoutNodeDescription node = isMissing(ulm, elementId) ? null : ulm.getNode(elementId);
+        IUserLayoutNodeDescription node = ulm.getNode(elementId);
 
         if (node == null) {
             logger.warn("Failed to locate node for permissions update");
@@ -1452,15 +1452,15 @@ public class UpdatePreferencesServlet {
     /**
      * Whether the user's layout no longer has the node. The page can still show a node that is
      * gone: another session of the same user saved its whole layout without it, and the later save
-     * wins. DistributedLayoutManager.getNode throws for an id it doesn't have.
+     * wins. DistributedLayoutManager.getNode throws for an id it doesn't have, and the
+     * TransientUserLayoutManagerWrapper around it in the portal returns null instead.
      */
     private boolean isMissing(IUserLayoutManager ulm, String nodeId) {
         if (nodeId == null) {
             return false;
         }
         try {
-            ulm.getNode(nodeId);
-            return false;
+            return ulm.getNode(nodeId) == null;
         } catch (PortalException e) {
             logger.debug("No node with id {} in the layout", nodeId, e);
             return true;

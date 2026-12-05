@@ -29,6 +29,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.UserPreferencesManager;
 import org.apereo.portal.layout.IUserLayoutManager;
+import org.apereo.portal.layout.TransientUserLayoutManagerWrapper;
 import org.apereo.portal.layout.node.IUserLayoutFolderDescription;
 import org.apereo.portal.layout.node.IUserLayoutNodeDescription;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
@@ -49,8 +50,11 @@ import org.springframework.web.servlet.ModelAndView;
  * trace. The servlet now answers 400 with the body {@code updateAttributes} already used for an
  * unknown node, and changes nothing.
  *
- * <p>The layout manager here throws for the missing node as {@code DistributedLayoutManager} does:
- * {@code getNode} throws a {@link PortalException}, {@code getParentId} returns null.
+ * <p>The servlet talks to the {@link TransientUserLayoutManagerWrapper} the portal puts around the
+ * user's layout manager. The layout manager here answers for the missing node as {@code
+ * DistributedLayoutManager} does: {@code getNode} throws a {@link PortalException}, which the
+ * wrapper turns into null, and {@code getParentId} returns null. Before the fix, renameTab failed
+ * with a NullPointerException in the wrapper's canUpdateNode, as in the portal's log.
  */
 public class UpdatePreferencesServletMissingNodeTest {
     private static final String GONE = "s20";
@@ -71,7 +75,8 @@ public class UpdatePreferencesServletMissingNodeTest {
         when(userInstanceManager.getUserInstance(request)).thenReturn(userInstance);
         when(userInstance.getPerson()).thenReturn(mock(IPerson.class));
         when(userInstance.getPreferencesManager()).thenReturn(preferencesManager);
-        when(preferencesManager.getUserLayoutManager()).thenReturn(ulm);
+        when(preferencesManager.getUserLayoutManager())
+                .thenReturn(new TransientUserLayoutManagerWrapper(ulm));
         servlet.setUserInstanceManager(userInstanceManager);
         servlet.setMessageSource(mock(MessageSource.class));
         servlet.setPortletDefinitionRegistry(mock(IPortletDefinitionRegistry.class));

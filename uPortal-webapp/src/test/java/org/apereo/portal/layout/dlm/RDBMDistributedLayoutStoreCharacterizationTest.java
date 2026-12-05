@@ -56,6 +56,7 @@ import org.apereo.portal.events.IPortalLayoutEventFactory;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.jdbc.IDatabaseMetadata;
 import org.apereo.portal.layout.IUserLayoutStore;
+import org.apereo.portal.layout.TransientUserLayoutManagerWrapper;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
 import org.apereo.portal.layout.dlm.remoting.UpdatePreferencesServlet;
@@ -1033,7 +1034,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final UserPreferencesManager preferencesManager = mock(UserPreferencesManager.class);
         when(userInstanceManager.getUserInstance(request)).thenReturn(userInstance);
         when(userInstance.getPreferencesManager()).thenReturn(preferencesManager);
-        when(preferencesManager.getUserLayoutManager()).thenReturn(manager);
+        // The portal's UserLayoutManagerFactory wraps each session's layout manager
+        when(preferencesManager.getUserLayoutManager())
+                .thenReturn(new TransientUserLayoutManagerWrapper(manager));
         final UpdatePreferencesServlet servlet = new UpdatePreferencesServlet();
         servlet.setUserInstanceManager(userInstanceManager);
         servlet.setMessageSource(mock(MessageSource.class));
