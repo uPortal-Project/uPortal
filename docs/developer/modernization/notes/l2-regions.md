@@ -1,8 +1,192 @@
 # Handoff: second-level cache region names and missing regions (P4-3 step S2)
 
+## Report: review and replay onto `feat/l2-regions` (2026-12-05)
+
+The work below was done on the old branch `ccr-43ba0785-hzlrj5-l2-regions` (uPortal `e1757b5ce2`,
+eight commits on `7b24794905`) and never reviewed. This section is the independent review, and the
+replay of the eight commits onto the integration tip `f3c9d7873` as `feat/l2-regions`. The
+commits applied without a conflict. The tip had moved by five commits (the semantic branch names,
+the staging check and docs), and none of them touch the files of this topic. `git diff e1757b5ce2
+<new head>` shows only those five commits. The review adds one fix, for the aggregation unit's
+timestamps region (finding 1), in its own commit after this note.
+
+### Findings, most severe first
+
+1. **Fixed: other nodes didn't learn of later changes to an aggregation table.** The test audit
+   (`test/plan-audit`) raised it through the coordinator, and this topic renames the entry.
+   `AggrEvents.default-update-timestamps-region` replicated with `replicatePuts=true,
+   replicateUpdates=false`, and its comment said "not replicated". Hibernate puts a table's change
+   time into this region twice for each write (before and after it). Only the first put of a key
+   is a put for Ehcache, and every later one is an update, so another node received the first
+   change time of each table and none after it. That node then served its cached aggregation
+   query results as current. The query regions for quarters, terms and the group and interval
+   settings have no expiry at all (`timeToLiveSeconds` and `timeToIdleSeconds` 0), and those of the
+   date and time dimensions and the group, tab and portlet mappings expire after ten idle minutes.
+   An import of the aggregation settings (`EventAggregationConfigurationImporterExporter`) on one
+   node didn't change what the others read until they restarted. The dimension populator and
+   the aggregator write the other tables under a cluster lock, and a node that takes the lock over
+   can start from its own old cached lists.
+
+   Replication by removal doesn't fix it, because Hibernate takes a table without a change time as
+   unchanged. The fix replicates every put and update by copy, which is the setting Ehcache's
+   Hibernate documentation gives for this region. Raw events are written through `RawEventsDb`,
+   which has no second-level cache. The extra messages come mainly from the node that holds the
+   aggregation lock: a few per aggregation pass, sent asynchronously. `ehcache-no-jgroups.xml`
+   has no replicators and keeps its entry as it was. UPGRADING-6.0 tells a site with its own `ehcache.xml` to
+   make the same change.
+
+   `AggregationTimestampsReplicationTest` starts two nodes of `AggrEventsDb` on one in-memory
+   database, each with its own cache manager from `ehcache.xml`. In place of JGroups, a listener
+   applies to node B what the region's replicator settings send. Node A adds a quarter, node B
+   caches the list, node A adds a second quarter, and node B must then see two.
+
+   | Setting of the region | Result |
+   | --- | --- |
+   | `replicateUpdates=false` (before) | fails: "Node B after node A added a second quarter … expected:<2> but was:<1>" |
+   | `replicateUpdates=true, replicateUpdatesViaCopy=false` (seeded, by removal) | fails the same way |
+   | `replicateUpdates=true, replicateUpdatesViaCopy=true` (the fix) | passes |
+
+   The test sets the region factory's lock timeout to 1 ms. With the portal's 60 seconds, node B
+   holds the first change time plus 60 seconds, so for that minute it doesn't use its cached
+   results. The staleness starts after that minute, and the short timeout lets the test check it in milliseconds.
+
+   The same mechanism applies to `PortalDb` in another form, and this topic leaves it alone (see
+   "`PortalDb` query results across nodes" below).
+2. **The guest welcome page goes over its query budget once the portal has aggregated. It is on
+   the tip too.** Measured with `tests/query-budget/run.sh` in uPortal-start `56c8c36`, against
+   uPortal at the tip `f3c9d7873` (`install`, `portalInit`, portal on JDK 11, HSQLDB):
+
+   | Database | guest-welcome first | guest-welcome warm | Budget |
+   | --- | --- | --- | --- |
+   | New, nothing aggregated (what CI measures) | 7 | 4 | 6 and 4, passes with the tolerance |
+   | After the portal ran an aggregation pass | 12 | 10 | 6 and 4, fails (at most 8 and 6) |
+
+   All ten statements of the warm request run in the Portal Activity portlet's render thread: six
+   on `UP_LOGIN_EVENT_AGGR`, three on `UP_CONCURRENT_USER_AGGR` and one on `UP_SEARCH_REQ_AGGR`.
+   They come from `JpaBaseAggregationDao`, which reads aggregations with `createQuery` and never
+   caches them. The other 13 requests stayed within their budgets in both runs. This topic doesn't
+   cause it and doesn't fix it: caching those reads changes the events module and how fresh the
+   portlet's numbers are, which isn't a cache region question. See the last proposed row.
+3. **`HibernateCacheRegionsTest` checks that each region has an entry, and not how the entry
+   replicates.** A new entry copied without its `JGroupsCacheReplicatorFactory` would pass. I
+   compared every entry of the two files with a script: both files list the same 182 names with
+   the same attributes, `ehcache-no-jgroups.xml` has no replicator, and each of the twelve new
+   entries replicates as its neighbours do (the eight `PortalDb` ones by invalidation, the four
+   aggregation ones not at all, like the other aggregation entities). I left the test as it is. A check of the
+   replication settings would need a list of the regions that are meant to be local to a node (the PAGS
+   entities, `JpaTenant.Query` and the timestamps regions replicate nothing today, on purpose), and that
+   belongs to the cache inventory of step S4.
+4. **The scan for query regions reads only `.from(X.class)`.** The note says so under "The tests".
+   I checked it against the code: the files that call `createCachedQuery` have 25 `.from(` calls,
+   all with a class literal (two span lines, which the pattern handles), and they give the 23 roots
+   the test finds. No cached query builds its root another way today.
+
+### For the owner: replication of the aggregation timestamps
+
+The fix is the last commit of the branch, so it can be held back on its own.
+
+* **Today:** on a cluster, aggregation settings imported on one node (quarters, academic terms, the
+  groups and intervals to aggregate) aren't seen by the other nodes until they restart. Those
+  nodes keep their cached lists, which the statistics reports and the aggregator use when it runs
+  there. Those nodes use new date dimensions and group, tab and portlet mappings only after ten
+  minutes without a read.
+* **Change:** every change time of an aggregation table is copied to the other nodes, so they drop
+  their cached query results for that table at once.
+* **Cost:** about two asynchronous JGroups messages for each table an aggregation transaction
+  writes, sent by the node that holds the aggregation lock. Other nodes write to these tables
+  rarely. A portal with one node is unchanged.
+
+### `PortalDb` query results across nodes (not changed here)
+
+`default-update-timestamps-region` of `PortalDb` replicates nothing, by its comment on purpose. A
+cached query keeps the ids it found, and Hibernate loads each entity through the entity regions,
+which JGroups invalidates on every node. So a change to an existing row is seen everywhere. What
+another node doesn't see is a row that was added or deleted, until its query region drops the
+result:
+
+| Query region | What a user may see on another node | Expiry |
+| --- | --- | --- |
+| `PortletDefinitionImpl.Query` (all definitions, by fname) | a newly published or imported portlet missing from the portlet registry, the marketplace and the admin list. A lookup of its fname that ran before the import still finds nothing | 6 h |
+| `PortletTypeImpl.Query` | a new portlet type missing | 6 h |
+| `FragmentDefinition.Query` (all, by name, by owner) | a new fragment not given to its audience | 6 h |
+| `PermissionOwnerImpl.Query`, `MarketplaceRatingImpl.Query` | a new permission owner or rating missing | 6 h |
+| `LocalAccountPersonImpl.Query`, `PortletEntityImpl.Query` | a new local account missing from search; a user's new portlet entity missing, if the user moves to another node | 30 min |
+| `StylesheetUserPreferencesImpl.Query` | a user's new layout or theme preferences missing, if the user moves to another node | 1 h without a read |
+| `MessageImpl.Query`, `StylesheetDescriptorImpl.Query` | a new message or stylesheet descriptor missing | 60 s and 5 min without a read |
+
+A deleted row is the other case. The cached ids still hold it, and the load doesn't find the row. The
+expiries without a read never end for a result that is read more often than that. Worked out from
+the configuration and the code, and not seen in a portal. Sessions that stay on one node hide most
+of the per-user rows. The fix would be the one made here for the aggregation unit, with more
+messages, since every node writes `PortalDb`. That is a decision for step S4.
+
+Checked and confirmed, with no finding:
+
+* **The twelve missing regions.** On the tip, three portal starts logged HHH90001006 for exactly
+  the twelve regions this branch adds, and no other region (portal log of the measurement above).
+  HHH90001007 (old default names) appeared 12 times and HHH90001003 3 times, as the note says.
+* **The renamed default regions** keep every attribute and listener. Only the `name` lines change.
+  `excludedCacheNames` in `cacheContext.xml` has the two new timestamps names, and no file in
+  uPortal or uPortal-start outside the modernization notes still uses the old ones.
+* **The removed entries are unused.** No `@Cache` on `MarketplaceRatingImpl`.
+  `PortletLocalizationData` is an `@Embeddable` in an element collection, which has no region of
+  its own. The three PAGS entities have no `@NaturalId`. The removed `.Query` regions
+  (`PortalCookieImpl` and five aggregation entities) aren't the root of any `createCachedQuery`
+  call, and `JpaBaseAggregationDao` uses `createQuery`. No code sets `org.hibernate.cacheRegion`
+  outside `BaseJpaDao`. `everyRegionHasAnEntry` boots both units with `fail`, so an entity,
+  collection or natural-id region that still needed a removed entry would fail it.
+* **`missing_cache_strategy`.** `fail` is only in `build.gradle`'s test JVMs and in the test.
+  `hibernate.properties` keeps `create-warn`, and no persistence context sets it for the portal.
+* **`@Immutable` on `PortletLifecycleEntryImpl`.** Its constructor sets its fields, and it has no setter.
+  `PortletDefinitionImpl` adds entries and removes the scheduled ones that a new state cancels.
+  `clearLifecycle` empties the list. The import (`ExternalPortletDefinitionUnmarshaller`) clears the
+  lifecycle and adds new entries. The foreign key is written by the collection, which
+  `@Immutable` on the entity doesn't block, and `PortletLifecycleCacheTest` saves and reloads it.
+* **UPGRADING-6.0** gives a site with its own `ehcache.xml` the renames, the twelve entries to
+  copy, the entries it may delete, and how to check its file.
+
+Seeded faults, re-run here on `feat/l2-regions` with JDK 21 and reverted (never committed):
+
+| Fault | Result |
+| --- | --- |
+| `PortletLifecycleEntryImpl` removed from `ehcache.xml` | `everyRegionHasAnEntry` fails: "PortalDb doesn't start with the caches of ehcache.xml. … not supported `[org.apereo.portal.portlet.dao.jpa.PortletLifecycleEntryImpl]`" |
+| `AggrEvents.…QuarterDetailImpl.Query` removed from `ehcache.xml` | `aCachedAggregationQueryUsesItsOwnRegion` fails with "… not supported `[AggrEvents.org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl.Query]`", and `everyRegionHasAnEntry` lists the same region |
+| `PortletList.Query` removed from `ehcache-no-jgroups.xml` only (not in the old table) | `everyRegionHasAnEntry` fails: "Cached queries read these regions, and ehcache-no-jgroups.xml has no <cache> entry for them … `[org.apereo.portal.dao.portletlist.jpa.PortletList.Query]`" |
+
+### Local results on `feat/l2-regions`
+
+* JDK 21: `spotlessCheck` and `test` of every module (without `vpTest`). 1885 tests ran, 77 were
+  skipped, 5 failed: the four Havana tests of `uPortal-events` and
+  `TermDateZoneTest` in `uPortal-io-types` (Havana too). The same five fail on the tip
+  `f3c9d7873` here. `HibernateCacheRegionsTest`, `PortletLifecycleCacheTest`, `PortletPreferencesCacheTest`
+  and `CacheConfigurationCoverageTest` passed.
+* JDK 25: `test` of every module. The same counts and the same five failures.
+* `spotbugsMain` on uPortal-content-portlet, uPortal-groups-pags and uPortal-layout-core passed.
+* The commit message check, Vale on the commits and on the two docs, and the freeze store check
+  passed. `check-placeholders.sh` reports the three `MOD-I?` rows below, for the coordinator to
+  number.
+
+### Heads and runs
+
+* uPortal `feat/l2-regions`: `cea16ecf0f` (the eight commits), then this note and the fix of
+  finding 1.
+* uPortal-start: this session can't push there (`add_repo` with push access was refused). The
+  coordinator pushes uPortal-start's tip under `feat/l2-regions` so its runs build this branch.
+* uPortal push runs on `cea16ecf0f`: CI 47535120304, DB integration 47535120381 (passed), DB copy
+  tool 47535120359 (passed). CI's Java 25 job stopped while Gradle configured the build, on a 429
+  from Maven Central, before any test ran, and its Java 21 job was cancelled with it. Both were
+  started again once. In the second attempt the Java 25 job failed on the four known Havana tests
+  of `uPortal-events` only, and the Java 21 job was cancelled with it.
+* Manual DB integration run 47537287696 on `cea16ecf0f` passed on SQL Server 2025, PostgreSQL 18,
+  MySQL 9.7, MariaDB 12.3 and Oracle 23, with the three canaries.
+* Paired uPortal-start Integration 47535135613 on `cea16ecf0f` (coordinator's report): the cluster job with
+  two nodes, Query budgets and Playwright on HSQLDB passed.
+
+## The original handoff
+
 Branch `ccr-43ba0785-hzlrj5-l2-regions` in uPortal, based on the integration branch at
-`7b24794905`. uPortal-start has a branch of the same name at its tip `39ca485901`, without a
-change, so that its runs build this uPortal branch.
+`7b24794905`. uPortal-start had a branch of the same name at its tip `39ca485901`, without a
+change, so that its runs built that uPortal branch.
 
 The step is S2 of `notes/p4-3-plan.md`, with the owner's answer to Q3 (MOD-D56): configure every
 region in use, delete the dead entries and annotations, `fail` in tests and `create-warn` in
@@ -244,4 +428,6 @@ The CI runs are in the report to the coordinator.
 | MOD-I? | Caching | A named query region is built at the first query that uses it. A missing entry doesn't show at startup, and with `fail` it fails the query | `HibernateCacheRegionsTest` asks for the query region of every entity that a DAO with cached queries selects from. UPGRADING-6.0 tells sites to sign in before they read the log |
 | MOD-I424 (update) | Caching | 14 dead Hibernate entries are removed from both Ehcache files, with `@NaturalIdCache` on the three PAGS entities (they have no `@NaturalId`) and the cache annotations on the embeddable `PortletLocalizationData`. The unused application caches stay for step S4 | Done for the Hibernate regions |
 | MOD-I125 (update) | Runtime | HHH90001006 and HHH90001007 are gone. HHH90001003 is gone: `PortletLifecycleEntryImpl` is `@Immutable`. A cached aggregation query stores its result in the region with the prefix once, and no `AggrEvents.AggrEvents.*` cache exists (`HibernateCacheRegionsTest`). HHH020100 stays until the provider step | Done, apart from HHH020100 (S6) |
-| MOD-I? | Performance | Once an aggregation pass has filled the date and time dimensions, each render of the guest welcome page runs 10 statements, where the budget is 4: the Portal Activity portlet reads the login, concurrent user and search aggregations with uncached queries (`JpaBaseAggregationDao`). Seen locally on `-l2-regions` with `tests/query-budget/run.sh` on a database that had aggregated (12 first, 10 warm). Not caused by that branch: the queries were never cached. The "Query budgets" job measures a new portal, before any aggregation, and passes | Open. Not checked on the tip. Options: cache the portlet's report, or let the budget job wait for one aggregation pass |
+| MOD-I? | Caching | `AggrEvents.default-update-timestamps-region` replicated new keys only (`replicateUpdates=false`). Hibernate writes a table's change time as an update after the first write, so other nodes kept serving cached aggregation queries after later changes. The query regions for quarters, terms and the group and interval settings never expire. After an import of those settings on one node, the other nodes used the old ones until they restarted. Raised by the test audit | **Fixed** in `feat/l2-regions`: every put and update replicated by copy. `AggregationTimestampsReplicationTest` fails with the old setting and with replication by removal. UPGRADING-6.0 tells sites with their own file |
+| MOD-I? | Caching | `PortalDb`'s `default-update-timestamps-region` isn't replicated, by design. Entity regions are invalidated across nodes, so changed rows are seen everywhere, but a cached query result on another node misses added rows and keeps deleted ones until its region expires: 6 h for portlet definitions and types, fragments, permission owners and ratings (a newly published portlet missing from another node's registry and marketplace), 30 min for local accounts and portlet entities, and idle expiries of 60 s to 1 h for messages, stylesheet descriptors and user preferences. Worked out from the configuration and code, not seen in a portal | Open, for step S4. Copy replication as in the aggregation unit costs more messages, since every node writes `PortalDb`. Shorter query regions are the other way |
+| MOD-I? | Performance | Once an aggregation pass has run, each render of the guest welcome page runs 10 statements, where the budget is 4: the Portal Activity portlet reads the login, concurrent user and search aggregations with uncached queries (`JpaBaseAggregationDao`). Measured on the tip `f3c9d7873` with `tests/query-budget/run.sh`. A new database gave 7 and 4. After an aggregation pass it gave 12 and 10, and the warm ten were the portlet's reads of `UP_LOGIN_EVENT_AGGR` (6), `UP_CONCURRENT_USER_AGGR` (3) and `UP_SEARCH_REQ_AGGR` (1). The "Query budgets" job measures a new portal, before any aggregation, and passes | Open. Options: cache the portlet's report, or let the budget job wait for one aggregation pass so it measures this state |
