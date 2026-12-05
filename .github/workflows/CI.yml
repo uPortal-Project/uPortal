@@ -113,6 +113,9 @@ jobs:
         || needs.staged.outputs.kind == 'topic' && github.event_name != 'workflow_dispatch' && '{"platform":["ubuntu-latest"],"java-distribution":["temurin"],"java-version":[21,25]}'
         || '{"platform":["ubuntu-latest"],"java-distribution":["temurin"],"java-version":[21,25],"include":[{"platform":"windows-latest","java-distribution":"temurin","java-version":25},{"platform":"macos-latest","java-distribution":"temurin","java-version":25}]}') }}
     runs-on: ${{ matrix.platform }}
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
     timeout-minutes: 45
     env:
       # The cell that does the work no other cell repeats (MOD-I301): the web component tests, which
@@ -133,6 +136,14 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY == 'true' || (env.GRADLE_CACHE_READ_ONLY_SHARED == 'true' && matrix.platform == 'ubuntu-latest' && !(matrix.java-distribution == 'temurin' && matrix.java-version == 21)) }}
+      # Prototype only: without a cache entry (a new branch), unpack the seed of the integration or a
+      # staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
       - name: Install Chromium for the web component tests
         if: ${{ env.MAIN_CELL == 'true' }}
         run: ./gradlew -S --no-daemon :uPortal-webcomponents:installChromium
@@ -182,6 +193,9 @@ jobs:
     needs: staged
     if: ${{ needs.staged.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -198,9 +212,37 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only: without a cache entry (a new branch), unpack the seed of the integration or a
+      # staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
       - name: SpotBugs
         id: spotbugs
         run: ./gradlew -S --stacktrace --no-daemon --continue -PquietCompile spotbugsMain
+      # Prototype only: the Gradle seed for new branches (.github/scripts/gradle-seed.sh), from a
+      # push run on the integration branch or a staging branch. These steps run only when every
+      # step before them passed, so a failed job uploads none (MOD-I398). This job is the one that
+      # writes it because it doesn't run the tests, so a failing test doesn't stop the seed. It
+      # compiles the tests first, so that the seed holds their dependencies too.
+      - name: Compile the tests for the Gradle seed
+        if: ${{ github.event_name == 'push' && (needs.staged.outputs.kind == 'integration' || needs.staged.outputs.kind == 'staging') }}
+        run: ./gradlew -S --no-daemon -PquietCompile testClasses
+      - name: Pack the Gradle seed
+        if: ${{ github.event_name == 'push' && (needs.staged.outputs.kind == 'integration' || needs.staged.outputs.kind == 'staging') }}
+        run: .github/scripts/gradle-seed.sh pack "$RUNNER_TEMP/seed.tar"
+      - name: Upload the Gradle seed
+        if: ${{ github.event_name == 'push' && (needs.staged.outputs.kind == 'integration' || needs.staged.outputs.kind == 'staging') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-seed-Linux
+          path: ${{ runner.temp }}/seed.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       # The findings of a failed SpotBugs task: its main.txt report is not empty
       - name: Show new findings
         id: findings
