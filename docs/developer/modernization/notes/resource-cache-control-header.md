@@ -39,9 +39,12 @@ and checks the right name.
 ## Open
 
 * Resource responses with an expiration time now carry a `Cache-Control` header, a change in
-  what the portal sends. Under guide section 2 this needs a replay run and entries in
-  `tests/replay/intended-differences.json` in uPortal-start, on a branch with the same name. This
-  session can't push to uPortal-start.
+  what the portal sends. The replay (uPortal-start run 47549299858, job 145788019344, built from
+  uPortal `fecddf405`) found it in 14 exchanges of the Calendar portlet's resource URLs and nowhere
+  else. In each, `header:cache-control` goes from none to `private, max-age=1`.
+  The entry `portlet-resource-cache-control` for `tests/replay/intended-differences.json` went to
+  the coordinator, who commits it on uPortal-start's branch of the same name. It cites the new
+  UPGRADING section "Portlet resources send Cache-Control".
 * In this repository's `portlet.xml`, ExitFragmentAdministration, FragmentAdministration,
   ImportExportPortlet, GoogleAnalytics and TenantManager have `expiration-cache` -1 (so
   `max-age=31536000`), and backgroundPreference has 300. All their resource responses change. Of
