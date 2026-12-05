@@ -1,11 +1,13 @@
 import { css, unsafeCSS } from 'lit';
 import bootstrapCss from './bootstrap.scss?inline';
+import { remScaleHost, scaleRem } from './rem-scale';
 
 /**
  * Bootstrap 6 for shadow roots: one CSSResult, so Lit adopts one shared constructable
- * stylesheet into every component that lists it in `static styles`.
+ * stylesheet into every component that lists it in `static styles`. Its rem lengths are scaled
+ * to the page's root font size (see rem-scale.ts).
  */
-export const bootstrapStyles = unsafeCSS(bootstrapCss);
+export const bootstrapStyles = unsafeCSS(scaleRem(bootstrapCss) + remScaleHost);
 
 /**
  * Host defaults for every component. Bootstrap sets `color-scheme: light dark` on `:host`, which

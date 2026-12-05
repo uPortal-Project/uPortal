@@ -160,8 +160,8 @@ export class UpPopularPortlets extends UpElement {
 
             .sort-icon {
                 flex: none;
-                width: 0.75rem;
-                height: 0.75rem;
+                width: calc(0.75 * var(--up-rem));
+                height: calc(0.75 * var(--up-rem));
             }
 
             .alert p,

@@ -84,7 +84,7 @@ export class UpSearchBox extends UpElement {
                 position: absolute;
                 z-index: 1000;
                 inset-inline: 0;
-                max-block-size: 20rem;
+                max-block-size: calc(20 * var(--up-rem));
                 margin: 0;
                 margin-block-start: var(--spacer-1);
                 overflow-y: auto;

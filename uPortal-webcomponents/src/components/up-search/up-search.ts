@@ -101,8 +101,8 @@ export class UpSearch extends UpElement {
 
             .result .icon {
                 flex: none;
-                width: 2rem;
-                height: 2rem;
+                width: calc(2 * var(--up-rem));
+                height: calc(2 * var(--up-rem));
                 color: var(--fg-2);
             }
 

@@ -93,8 +93,8 @@ export class UpFavorites extends UpElement {
             .icon,
             .favorite-image {
                 flex: none;
-                width: 1.25rem;
-                height: 1.25rem;
+                width: calc(1.25 * var(--up-rem));
+                height: calc(1.25 * var(--up-rem));
             }
 
             .favorite-description {
