@@ -17,7 +17,7 @@ are built and tested in the new module `uPortal-utils-cache`, which the portal d
 * Commits on `feat/cache-invalidation-channel`, from `f3c9d7873`: the module, the Hibernate,
   marker and unit tests, this note, the restart, late join and key filter tests, and the SpotBugs
   suppression. `git log origin/feat/uportal-6..` lists them.
-* Local results on this machine: `uPortal-utils-cache` 37 of 37 tests and
+* Local results on this machine: `uPortal-utils-cache` 40 of 40 tests and
   `uPortal-security-permissions` 11 of 11 pass on JDK 21 and on JDK 11 (the test JVM was
   `/usr/lib/jvm/java-11-openjdk-amd64`, through a toolchain init script outside the repository).
   The 11 cluster tests passed three runs in a row. `spotlessCheck` and `spotbugsMain` pass for
@@ -25,14 +25,16 @@ are built and tested in the new module `uPortal-utils-cache`, which the portal d
 * SpotBugs: FindSecBugs reports the key deserialization (`OBJECT_DESERIALIZATION`). It is
   suppressed at that method with its reason, as `STATIC_ANALYSIS.md` asks, and not added to a
   baseline. The coordinator should review that choice.
-* Beyond the brief: the removal by tag that `refactor/cache-api` asked for, the Hibernate region
+* Beyond the brief: the removal by tag that `refactor/cache-api` asked for, the copy mode for
+  timestamps regions that `feat/l2-regions` asked for, the Hibernate region
   factory and its test, a gap check by sequence number,
   the clear of every region when the queue is full or a send fails, and the key filter.
 * Files outside the new module: one line each in `settings.gradle` and `gradle.properties`
   (`caffeineVersion=3.3.1`), and one test dependency in
   `uPortal-security/uPortal-security-permissions/build.gradle`.
-* Open: everything in "What remains" below. The guarantee G5 (MOD-I405) is for S5. Copying
-  timestamps is a decision for Q5. No uPortal-start change, so no paired runs are needed yet.
+* Open: everything in "What remains" below. The guarantee G5 (MOD-I405) is for S5. Which
+  regions copy is for the region list (S4), with `feat/l2-regions`' finding on the `PortalDb`
+  timestamps region. No uPortal-start change, so no paired runs are needed yet.
 * No processes of this topic are left running.
 
 ## Design
@@ -61,9 +63,14 @@ carry their own time to live, an optional eviction listener, and a replication m
 | `LOCAL` | nothing | no replicator |
 | `REMOVALS` | removals and clears | `replicatePuts=false, replicateUpdates=false` (`PRINCIPAL_HAS_PERMISSION`, `HAS_UNBLOCKED_GRANT`) |
 | `INVALIDATE` | removals, clears, and a removal for each put that replaced an entry | `replicatePuts=false, replicateUpdates=true, replicateUpdatesViaCopy=false` (most caches) |
+| `COPY` | removals, clears, and every put with its value, new or replacing | `replicatePuts=true, replicateUpdates=true, replicateUpdatesViaCopy=true` (the `AggrEventsDb` timestamps region) |
 
-A put of a new key never leaves the node (G1). The one cache that copies today, the aggregation
-timestamps region, has no mode here (S6b, plan question Q5).
+Outside `COPY`, a put of a new key never leaves the node (G1). `COPY` is for Hibernate's update
+timestamps regions. Hibernate reads a missing timestamp as "table unchanged". A timestamps
+region that sends removals, or nothing, lets another node answer a cached query without the rows
+added since (`feat/l2-regions` found this for `PortalDb`, whose timestamps region doesn't
+replicate today). A copied value goes through the same key filter, and a value that can't be
+serialized is sent as a removal of its key. A region with per-entry expiry can't copy.
 
 The regions are built in code from the list, so Hibernate's `##NaturalId` names don't have to be
 valid in a Caffeine configuration file (`spike-jakarta56.md`). The Hibernate test uses `Thing##NaturalId`.
@@ -218,6 +225,8 @@ fence key and the test waits until node B applied it, so it doesn't rely on a sl
 | | Hibernate regions replicate. An update on A removes the entity on B, and only that one, so Hibernate's key passed the filter. Natural id regions and the legacy query region names work, and a missing region fails with its name | `HibernateRegionClusterTest` |
 | | The decision marker over the channel. A check on B that read the marker before A's change doesn't store its result, and one held in its put during the change takes it out again. A check after the change stores | `DecisionCacheMarkerChannelTest` (security-permissions) |
 | | Expiry, per-entry expiry, eviction notices, statistics, null values | `InvalidatingCacheManagerTest` |
+| | A copy region sends every put with its value, in order with removals, also a null value and `putIfAbsent` | `aCopyRegionSendsEveryPutWithItsValue` |
+| | A row added on A is seen by B's cached query once the timestamps region copies. With it `LOCAL`, as `PortalDb`'s is today, B's query still missed the row when the 30 s wait ran out | `HibernateRegionClusterTest.aRowAddedOnOneNodeIsSeenByACachedQueryOnTheOther` |
 | | A removal by tag (a purge by person) removes each node's own entries of that person, also entries the sender didn't hold, and keeps the others | `aRemovalByTagRemovesTheTaggedEntriesOnEveryNode` |
 | | A key of a class outside the filter is never read: its `readObject` doesn't run, and the receiver clears the region in its place | `InvalidationChannelTest.aKeyOfAClassOutsideTheFilterIsNeverInstantiated` |
 | | A restarted node's new origin starts at 1, and the receiver applies its batches as new | `InvalidationChannelTest.aRestartedNodeIsCountedFromOneWithoutAGap` |
@@ -246,6 +255,7 @@ least one test fail.
 | F7: the key filter is off | `aKeyOfAClassOutsideTheFilterIsNeverInstantiated`, `aKeyOfAClassTheFilterRefusesClearsItsRegion` |
 | F8: the last sequence number isn't kept per origin | `aRestartedNodeIsCountedFromOneWithoutAGap` |
 | F9: a receiver ignores a removal by tag | `aRemovalByTagRemovesTheTaggedEntriesOnEveryNode`, `InvalidationChannelTest.entriesAreAppliedInOrder` |
+| F10: a `COPY` region doesn't send its puts | `aCopyRegionSendsEveryPutWithItsValue`, `HibernateRegionClusterTest.aRowAddedOnOneNodeIsSeenByACachedQueryOnTheOther` |
 
 In the first round, F2 and F3 seemed to pass, because the runs didn't write any test result. The
 F2 edit didn't compile under NullAway, and F3 hung the run until Gradle's timeout. The script now treats a
@@ -258,8 +268,8 @@ Steps, in order:
 
 1. **Region list (S4).** One list of every cache with size, expiry, mode and listeners, from
    `ehcache.xml` after S2's renames, checked against `ehcache.xml` until it goes. The modes come
-   from today's replicator settings (table above). Decide the aggregation timestamps region (copy
-   today) and the `PortalDb` timestamps region (Q5).
+   from today's replicator settings (table above). Both timestamps regions are `COPY`, which
+   fixes the `PortalDb` one (Q5, `feat/l2-regions`).
 2. **Interfaces from S3 on `InvalidatingCache`.** Per-entry expiry, tags, statistics and the
    PAGS purge, as S3 defines them. `put(key, value, Duration)` and `getStatistics` are here.
 3. **Spring wiring.** In `cacheContext.xml`: the channel (`JGroupsInvalidationTransport` on
@@ -298,9 +308,10 @@ Risks:
   lock and then the new item, and each replacing put sends a removal, as Ehcache does with
   `replicateUpdates=true`. A `putFromLoad` over an entry that is already there sends one too.
   The cluster job should count the messages per request against today's.
-* **Timestamps regions.** Sent as removals, a timestamp update on node A removes node B's
-  timestamp, and Hibernate counts a missing timestamp as no change. Keep both timestamps regions
-  `LOCAL` (today `PortalDb`'s is not replicated) until Q5 is decided, or add a copy mode.
+* **Timestamps regions.** They must be `COPY`. In `REMOVALS` or `INVALIDATE` a timestamp update on
+  node A removes node B's timestamp, and Hibernate counts a missing timestamp as no change. A
+  `COPY` region sends a message for each table change, which is more traffic than today's
+  `PortalDb` setting.
 * **Merge clears everything but the excluded regions,** as today. A large cluster that splits
   often pays for a full reload each time.
 * **JGroups 3.6** is from 2020, with `MD5Token` and `FD` in `jgroups.xml` (step S6c).
@@ -328,6 +339,7 @@ Risks:
   used by the portal. Its tests prove G1 to G4, G7 and G8 on two and three JGroups nodes in one
   JVM, and the decision marker over it. | Open, for S6b (`notes/cache-invalidation-channel.md`). |
 * `MOD-I?` | Caching | Hibernate's timestamps regions can't use a removal-only mode: a removed
-  timestamp counts as no change, so a cached query result on another node looks current. Today
-  `PortalDb`'s timestamps region doesn't replicate and `AggrEventsDb`'s copies. | Open, with plan
-  question Q5, before S6b. |
+  timestamp counts as no change, so a cached query result on another node looks current. The
+  channel's `COPY` mode copies every put. `HibernateRegionClusterTest` shows the stale query with
+  a `LOCAL` timestamps region, as `PortalDb` has today, and the fresh one with `COPY`. | Open,
+  for the region list (S4) and S6b, with the fix for Ehcache on `feat/l2-regions`. |
