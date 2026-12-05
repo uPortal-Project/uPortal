@@ -7,7 +7,7 @@ the review can drop any of them.
 
 ## Report (2026-12-05)
 
-Heads: uPortal `17b3ea3f8` (plus this note), uPortal-start `a618830`, both on
+Heads: uPortal `d54747959` (plus this note), uPortal-start `a618830`, both on
 `refactor/p5-web-cleanups`. Commits, each droppable at review:
 
 | Commit | Item |
@@ -22,6 +22,8 @@ Heads: uPortal `17b3ea3f8` (plus this note), uPortal-start `a618830`, both on
 | `c417ad9e0` | P5-d, the Soffit connector on HttpClient 5 (`IHeaderProvider` changes). It adds an ArchUnit rule and keeps HttpClient 4.5.14 for person-directory |
 | `b096e56e1` | P5-c fix, json-lib's null defaults for bean properties (found by the replay) |
 | `a2cadfe58` | P5-c, springfox and the Swagger UI removed (owner's decision), the last code commit |
+| `54bece141` | P5-d review fix, HttpClient 4's idle check and keep-alive in the Soffit pool |
+| `d54747959` | review, more UPGRADING entries (see Review) |
 | uPortal-start `a618830` | replay entries for the Swagger removal, Swagger flag comment removed |
 
 Each item has a test that fails on a seeded fault, and the WAR's jar list was compared before and
@@ -40,6 +42,31 @@ Open: if the Cernunnos spike finds a run-time use of commons-fileupload, drop th
 root `build.gradle`. The CSRF matcher's `/api/swagger-ui.html` exemption is left (see P5-c,
 springfox). Branches to delete after landing: `refactor/p5-web-cleanups` in both repositories.
 My portal, HSQLDB and worktrees are stopped or removed.
+
+### Review (2026-12-05)
+
+The reviewer (session `session_01R6xxMp4cBN71bQeQbH4SyD`) listed 3 should-fix items and
+nothing that must be fixed. The changes for each:
+
+1. The Soffit pool lost HttpClient 4's settings. `54bece141` brings back the 2-second idle check and
+   the keep-alive without a limit, with a test. The wait for a pooled connection keeps HttpClient
+   5's 3 minutes: a local test with a pool of one showed that httpclient5 5.6.4 fails the waiting
+   request at once with `Timeout.DISABLED`, and when the other request finishes with
+   `Timeout.INFINITE`. UPGRADING-6.0.md says so.
+2. and 3. `d54747959` adds the UPGRADING entries for `EhcacheBackedProxyGrantingTicketStorageImpl`,
+   `webServiceMessageSender` and the `@Autowired` `restTemplate` of TinCan providers, and fixes
+   the comment in `securityContext.xml`.
+
+Optional points: the multipart `PUT`/`DELETE` parsing, the path in file names and the Jackson
+types are in UPGRADING-6.0.md now. The reviewer asked whether filters see multipart form fields.
+They do: on a local portal a multipart `POST /api/import` with the token only as a `_csrf` form
+field answered 403 on the tip (`f3c9d7873`) and 200 on the branch. Without a token, or with a wrong
+one, both answered 403. Spring Security reads the form field once the container parses the body,
+and the token is still required, so I documented it and left the code as it is.
+
+The springfox commit is no longer the last code commit. If it's dropped, the review commits
+after it touch `UPGRADING-6.0.md` next to its section, and replaying them may need a manual
+merge of that file.
 
 ## Status
 
