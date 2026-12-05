@@ -47,7 +47,16 @@ public class RDBMEntityLockStore implements IEntityLockStore {
     private static String LT = " < ";
     private static String QUOTE = "'";
 
-    private static String allLockColumns;
+    private static final String ALL_LOCK_COLUMNS =
+            ENTITY_TYPE_COLUMN
+                    + ", "
+                    + ENTITY_KEY_COLUMN
+                    + ", "
+                    + LOCK_TYPE_COLUMN
+                    + ", "
+                    + EXPIRATION_TIME_COLUMN
+                    + ", "
+                    + LOCK_OWNER_COLUMN;
     private static String addSql;
     private static String deleteLockSql;
     private static String updateSql;
@@ -211,21 +220,7 @@ public class RDBMEntityLockStore implements IEntityLockStore {
      * @return java.lang.String
      */
     private static java.lang.String getAllLockColumns() {
-        if (allLockColumns == null) {
-            StringBuilder buff = new StringBuilder(100);
-            buff.append(ENTITY_TYPE_COLUMN);
-            buff.append(", ");
-            buff.append(ENTITY_KEY_COLUMN);
-            buff.append(", ");
-            buff.append(LOCK_TYPE_COLUMN);
-            buff.append(", ");
-            buff.append(EXPIRATION_TIME_COLUMN);
-            buff.append(", ");
-            buff.append(LOCK_OWNER_COLUMN);
-
-            allLockColumns = buff.toString();
-        }
-        return allLockColumns;
+        return ALL_LOCK_COLUMNS;
     }
 
     /** SQL for deleting a row on the lock table. */
