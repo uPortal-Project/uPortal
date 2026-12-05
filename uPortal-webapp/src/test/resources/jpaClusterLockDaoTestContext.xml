@@ -49,7 +49,10 @@
     </bean>
 
     <bean id="clusterLockDao" class="org.apereo.portal.concurrency.locking.JpaClusterLockDao">
-        <property name="abandonedLockAge" value="PT0.100S" />
+        <!-- Longer than the whole seconds that MySQL and MariaDB keep the lock times in, and than
+             the lock service's one-second update rate. At 100 ms a lock looked abandoned as soon
+             as it was taken, and the threads of the concurrent tests took it over. -->
+        <property name="abandonedLockAge" value="PT60S" />
     </bean>
     
     <bean id="portalInfoProvider" class="org.apereo.portal.spring.MockitoFactoryBean">
