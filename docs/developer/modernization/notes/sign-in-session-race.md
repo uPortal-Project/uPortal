@@ -30,23 +30,66 @@ This is the design the coordinator recommended. A request with a session id that
 replaced in the last few seconds is answered without starting a session.
 
 * `ReplacedSessionIds` (uPortal-security-mvc, `org.apereo.portal.url`) keeps the ids that a
-  sign-in replaced, each for 10 seconds, in the memory of the server.
+  sign-in replaced, in the memory of the server. Each id stays for the window,
+  `org.apereo.portal.url.ReplacedSessionIds.windowSeconds` (10 by default, documented in
+  `portal.properties`). The list holds at most 10,000 ids and drops the oldest first, so a burst
+  of sign-ins can't grow it without bound. Expired ids are dropped at every sign-in.
 * `PortalPreAuthenticatedProcessingFilter` adds the id to it right before it ends the session.
   Only a sign-in with a valid session does that, so an expired or made-up id is never added.
 * `ReplacedSessionFilter` is mapped to `/*` right after `CharacterEncodingFilter`, before any
-  filter that can start a session. For a request whose id is on the list and has no session
-  any more, it answers 409 with `Cache-Control: no-store`, a short text and no cookie. It lets
-  the sign-in itself through. For every other request with a session id it wraps the request:
-  if the request was running when a sign-in ended its session, and then asks for a new session,
-  the wrapper throws and the filter answers 409 the same way, or leaves the answer alone if it
-  has begun.
+  filter that can start a session. It lets the sign-in itself through. A request whose id is on
+  the list and has no session any more gets one of two answers, both without a session cookie:
+  * A page load (a `GET` whose `Accept` has `text/html`) is sent once with 302 to the same URL.
+    The answer sets the cookie `org.apereo.portal.SESSION_REPLACED_RETRY` (path the context,
+    max age the window, `HttpOnly`). The browser loads the page again with the cookie it has by
+    then, the one from the sign-in. If the marker is already there, the page load gets 409, so
+    the redirect can't loop. One gap is left. If the browser gets the redirect before the answer
+    to `/Login`, the second load still has the old id and gets 409. For that, two answers would
+    have to pass each other within milliseconds.
+  * Any other request gets 409 with `Cache-Control: no-store` and a short text.
+* For every other request with a session id the filter wraps the request. If a sign-in ended
+  its session while it ran and it then asks for a new session, the wrapper throws and the
+  filter gives the same answers, or leaves the answer alone if it has begun.
 * The late request never joins the new session. Letting it join was rejected, because that
   brings session fixation back.
 
-The status is a choice for the owner. 409 says "this request conflicts with the session's
-current state". A 503 with `Retry-After` or a 401 would also work for scripts. A redirect to
-the same URL would retry with the browser's cookie but can loop until `/Login`'s answer arrives.
-Navigations are seldom affected: a browser cancels a navigation when the next one starts.
+The status is the owner's choice (on his board, with 409 as the recommendation). A 503 with
+`Retry-After` or a 401 would also work for scripts.
+
+### What users and scripts see
+
+| Late request | Before the fix | With the fix |
+| --- | --- | --- |
+| Page load with the old id (second tab, slow link, double click) | 302 to `/Login?refUrl=…`, which the browser follows with the new cookie. `/Login` ends the signed-in session and the user gets the page as a guest | 302 to the same URL, then the page as the signed-in user |
+| Background request with the old id | 200 with guest data and a guest `Set-Cookie`. If that cookie arrives last, the user is signed out, or a refused sign-in loses its message | 409, no cookie |
+
+The portal's own callers of the background requests seen in flight at a sign-in, and what a 409
+does to each (survey of the code on this branch):
+
+| Request | Caller | On 409 |
+| --- | --- | --- |
+| `/api/v6-0/session` | `up-session-timeout` (`session-api.ts`) | Quiet. It uses the default timeout. It writes that logout time to the store the tabs share, and the new page writes its own right after |
+| `/api/v6-0/messages` | `lib/i18n.ts` `loadMessages` | Quiet. The component keeps its English texts |
+| `/api/v6-0/background-preference/…` | `up-background-preference` | Shows its danger alert with a reload button, on the page that the sign-in is replacing |
+| `/api/portletList` | `up-search-box` | Quiet. The box works without type-ahead |
+| `/api/portletList` | `modern-portlet-browser.js` (Customize gallery) | `console.error`, empty list. Only opened by a signed-in user |
+| `/api/analytics` (POST) | `scripts/portal-analytics.js` | Quiet. It doesn't read the status |
+| `/api/v4-3/dlm/layout.json` | in uPortal only the Sitemap (`sitemap.jsp`) | An alert paragraph, on the Sitemap page only |
+| `/api/v5-1/userinfo`, `/api/cookiecheck`, `portletRegistry.json?category=` | not in uPortal; from portlets or other web applications | Not checked |
+
+No uPortal code treats a 409 as "signed out" or redirects on it, and there is no global
+`ajaxError` handler. The late requests belong to a page that the sign-in replaces, so a failure
+shows at most until the next page arrives. The browser spec checks the outcome that matters:
+the refusal message and the signed-in user are still there after a reload.
+
+### Sign-out
+
+`/Logout` also ends the session, and it doesn't record the id. A late request with the old id
+after a sign-out gets a new guest session and a cookie, as before. That cookie may replace the
+one from the sign-out. Both belong to guest sessions, and the user is still signed out. The spec
+"leaves a signed-out user signed out" checks it. The owner's upstream fix for the logout race
+(PR 3051, `UserInstanceManagerImpl`) is about the user instance, not the cookie, and is not
+changed here.
 
 ### Sessions on a cluster
 
@@ -57,11 +100,12 @@ Navigations are seldom affected: a browser cancels a navigation when the next on
 * uPortal can store sessions in Redis through Spring Session (`uPortal-session`, enabled with
   `ORG_APEREO_PORTAL_SESSION_STORETYPE=redis`). Its README gives the reason: clustering and
   failover without the container. Then the load balancer can send a late request to another server, which doesn't
-  know the id and starts a guest session as before. That is no worse than today. To cover it,
-  the list would have to be in Redis too. Each replaced id would be a key with a 10 second expiry
-  (`SET uPortal:replaced-session:<id> 1 EX 10`), written at the sign-in and read by the filter,
-  through the connection factory that `RedisSessionConfig` already sets up. This branch doesn't
-  do that.
+  know the id. That server starts a guest session as in 5.17, so the race can still happen
+  there, as often as today. To cover it, the list would have to be in Redis too. Each
+  replaced id would be a key that expires with the window: `SET uPortal:replaced-session:<id> 1
+  EX 10` at the sign-in and `EXISTS` in the filter, through the connection factory that
+  `RedisSessionConfig` already sets up. The retry marker is a cookie and needs nothing on the
+  server. UPGRADING-6.0 says that this branch leaves Redis as it is.
 * uPortal-start's cluster job (`tests/cluster/cluster.sh`) sends each request to a named node
   with its own cookie jar. It has no load balancer and doesn't test either case.
 
@@ -83,7 +127,7 @@ The fix only refuses requests. It never hands an id from a request to a session.
 ### Tests
 
 uPortal unit tests, `./gradlew :uPortal-security:uPortal-security-mvc:test :uPortal-spring:test`
-on JDK 21: 57 and 43 tests pass.
+on JDK 21: 64 and 43 tests pass. `spotlessCheck` and `spotbugsMain` pass for both modules.
 
 uPortal-start `tests/ux/smoke/sign-in-race.spec.ts` forces the order of the race. The late
 request takes the id the browser had before the sign-in, and the portal gets it after `/Login`
@@ -101,7 +145,13 @@ revision 1243 headless shell, 13.8 GB of memory available:
 | uPortal build | `sign-in-race.spec.ts` | `search.spec.ts` |
 | --- | --- | --- |
 | tip `f3c9d78` | 3 race tests fail: no "Invalid username or password" after the reload, and twice "element(s) not found" for "You are signed in as Steven Student". The 2 fixation tests pass | the new test fails, the suggestion is not found. The 6 others pass |
-| this branch | 5 pass | 7 pass |
+| this branch, first commits | 5 pass | 7 pass |
+| this branch with the page-load redirect, uPortal-start with the sign-out test | 7 pass | 7 pass |
+
+The page-load test ran on the tip in its first form, which sent the late request to `/Login` as
+the tip answers it, and failed there ("You are signed in as" not found). The final form follows
+the redirect in the page. On the tip that redirect is `/Login?refUrl=…`, which the earlier
+note's curl run showed ends the signed-in session.
 
 The whole `uportal-pw.config.ts` suite with this branch, without retries: 510 passed, 9
 skipped, 1 failed in 11.2 minutes. The failure is `tests/layout/pages.spec.ts:121` "Layout at
@@ -154,6 +204,10 @@ the matches once the list is there, or closes if there are none or the list fail
 * `up-search-box.model.browser.test.ts` walks the machine with `@xstate/graph` and replays each
   path in the real element. It now reaches `listPending` and the path from it to `open` when the
   list arrives, and checks what the element shows. 27 tests pass.
+* `up-search-box.model.browser.test.ts`, "a portlet list that arrives after the pause": in
+  Chromium, the user types, the pause ends, and only then the list arrives. The test expects
+  the matches, the polite status that counts the 2 results for screen readers, the focus still in the field, and Arrow Down setting `aria-activedescendant`. The
+  popup doesn't take the focus. On the machine from before the fix it fails: no match shows.
 * The whole web component suite (`vp test run --coverage`) passes with 1538 tests in 50 files.
   `vp check` passes too.
 * uPortal-start `search.spec.ts` has a new test that holds `/api/portletList` until a second

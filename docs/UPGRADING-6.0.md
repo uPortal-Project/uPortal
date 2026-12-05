@@ -1441,6 +1441,37 @@ unknown value stops the portal at startup.
 always sending guests to `/Login`. If you wired it in your own Spring files, set `loginUrl`, or
 use `login.refUrlEncoder=local` instead.
 
+## Requests sent just before a sign-in
+
+A sign-in ends the browser's session and starts a new one. Requests that the page sent before
+the answer to the sign-in arrived still have the old session id. In 5.x the portal started a
+guest session for each of them, with a cookie of its own. When such a cookie arrived last, the
+browser kept it: a refused sign-in lost its "Invalid username or password" message, or a user
+was a guest right after signing in.
+
+Now the sign-in records the id it replaced for 10 seconds. A request with that id gets one of
+these answers, without a new session:
+
+* A page load (a `GET` that accepts HTML), such as one from a second tab, is sent once to the
+  same URL. The browser loads the page again with the cookie from the sign-in. The redirect
+  sets the cookie `org.apereo.portal.SESSION_REPLACED_RETRY` for the same 10 seconds. A page
+  load that comes back with it gets 409, so the redirect can't repeat. In 5.x such a page load
+  went to `/Login`, which ended the new session.
+* Any other request, such as a script's background request, gets `409 Conflict` with a short
+  text body and no cookie. uPortal's own scripts and web components treat it as a failed
+  request. A script of your own that treats every error status as "signed out" should leave 409
+  alone, or send the request again.
+
+`org.apereo.portal.url.ReplacedSessionIds.windowSeconds` in `portal.properties` sets the 10
+seconds. Each server keeps the ids in its memory, at most 10,000 of them. With Tomcat's own
+session store a load balancer sends all requests of a browser to one server, so that server
+knows the id.
+
+With sessions in Redis (`uPortal-session`), a late request can go to another server, which
+doesn't know the id. That server starts a guest session as in 5.x, so the race can still happen
+there. A later change can keep the ids in Redis too, as one key per id that expires after the
+window (`SET uPortal:replaced-session:<id> 1 EX 10` at the sign-in, `EXISTS` in the filter).
+
 ## Unsafe requests to `/api` need the CSRF token
 
 Every POST, PUT, PATCH and DELETE under `/api` now needs Spring Security's CSRF token, as
