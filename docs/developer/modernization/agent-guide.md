@@ -48,11 +48,10 @@ repository, and the workflows and scripts ask it which kind a branch is.
   (section 3).
 * Compile and test what you changed before you push. Push when a step has passed locally, not
   after every commit.
-* Each push cancels the runs still going on that branch, and a queued run loses its place in the
-  queue. Most workflows put runs you start by hand in the same group as push runs, so a push
-  cancels those too. uPortal-start's `integration.yml` and uPortal's `db-migrate.yml` are the
-  exceptions. Start a manual run after the last push of a step, and don't push to that branch
-  again until the run finishes.
+* Each push cancels the push runs still going on that branch, and a queued run loses its place in
+  the queue. A push doesn't cancel a run started by hand or by the schedule: each workflow keeps
+  push, manual and scheduled runs in groups of their own. A manual run tests the commit it
+  started on, so start it after the last push of a step.
 * GitHub doesn't start any push run when the head commit's message contains `[skip ci]`. Keep a
   docs-only `[skip ci]` commit off the head of a push that also contains code: push it under your
   next code commit, or leave `[skip ci]` out of its message. A push of docs-only commits may end
@@ -87,12 +86,12 @@ counted as the expected failure.
 
 | Change | Before you push | Runs to send with "ready to merge" |
 | --- | --- | --- |
-| Web component (uPortal API and component, uPortal-start specs and data) | Gradle tests of the changed modules, Vitest, and the characterisation spec, first on the portlet and then on the component | uPortal push runs. uPortal-start push runs on the branch with the same name (`Integration`, `CI`, and the equivalence and replay runs when they start) |
-| Test or script in uPortal-start only | `npm run lint` (tsc, type coverage and ESLint), and the spec against a local portal | uPortal-start push runs. Check which uPortal commit they built (section 3) |
-| Persistence, SQL or schema in uPortal | Gradle tests of the changed modules, with the persistence goldens on HSQLDB | uPortal push runs. A `db-integration.yml` run started by hand on the topic branch (push runs cover PostgreSQL 18, MariaDB 12.3 and SQL Server 2025, and the manual run adds MySQL and Oracle). One uPortal-start `Integration` run on the branch with the same name, with that uPortal build |
-| Copy tool (`uPortal-db-migrate`) | the module's tests | uPortal push runs, and `db-migrate.yml` and `db-integration.yml` started by hand (the manual copy tool run adds the SQL Server and Oracle pairs and the mutation tests). A uPortal-start `Integration` run when G-migrate or `tests/db/migrate.sh` depends on the change |
-| CI workflow | zizmor (`--offline` here) and actionlint pass without findings | a run of the changed workflow on your topic branch in which the changed job ran. For a job that runs only nightly, a temporary push trigger, then a commit that restores the schedule |
-| Anything that changes what the portal sends: markup, JSON, headers or status codes, in uPortal or uPortal-start | Run the replay locally (`tests/replay`) against your uPortal and uPortal-start branches. Register every difference in `tests/replay/intended-differences.json` with `visible` and, if sites can notice it, the UPGRADING-6.0 heading. Seed one fault and show the replay reports it | A uPortal-start `HTTP replay` run in which "Replay against 5.17" ran and passed. On a topic push that job runs only when `tests/replay` changes, so a green run that skipped it isn't evidence. For a change made only in uPortal, push the entries on the uPortal-start branch of the same name |
+| Web component (uPortal API and component, uPortal-start specs and data) | Gradle tests of the changed modules, Vitest, and the characterisation spec, first on the portlet and then on the component | uPortal `CI` push run. uPortal-start `CI` push run on the branch with the same name, and an `Integration` run started by hand there |
+| Test or script in uPortal-start only | `npm run lint` (tsc, type coverage and ESLint), and the spec against a local portal | uPortal-start `CI` push run, and a run started by hand of each workflow the change touches. Check which uPortal commit they built (section 3) |
+| Persistence, SQL or schema in uPortal | Gradle tests of the changed modules, with the persistence goldens on HSQLDB | uPortal `CI` push run. A `db-integration.yml` run started by hand on the topic branch (it runs PostgreSQL 18, MariaDB 12.3, SQL Server 2025, MySQL 9.7 and Oracle 23). One uPortal-start `Integration` run started by hand on the branch with the same name, with that uPortal build, and a `G-index` run started by hand |
+| Copy tool (`uPortal-db-migrate`) | the module's tests | uPortal `CI` push run, and `db-migrate.yml` and `db-integration.yml` started by hand (the manual copy tool run adds the SQL Server and Oracle pairs and the mutation tests). A uPortal-start `Integration` run started by hand when G-migrate or `tests/db/migrate.sh` depends on the change |
+| CI workflow | zizmor (`--offline` here) and actionlint pass without findings | a run of the changed workflow on your topic branch in which the changed job ran, started by hand for a workflow that doesn't run on a topic push. For a job that runs only nightly, a temporary push trigger, then a commit that restores the schedule |
+| Anything that changes what the portal sends: markup, JSON, headers or status codes, in uPortal or uPortal-start | Run the replay locally (`tests/replay`) against your uPortal and uPortal-start branches. Register every difference in `tests/replay/intended-differences.json` with `visible` and, if sites can notice it, the UPGRADING-6.0 heading. Seed one fault and show the replay reports it | A uPortal-start `HTTP replay` run started by hand on the branch with the same name, in which "Replay against 5.17" passed. A manual run always runs that job. For a change made only in uPortal, push the entries on the uPortal-start branch of the same name |
 | Docs only | `vale.sh docs` on the changed files, and `npx remark -f --no-stdout <files>` in uPortal | none. A `[skip ci]` push doesn't start the commit message job. The Prose job of the next run checks every doc in scope |
 
 * For every Java change in uPortal, also run `./gradlew spotbugsMain` before you push. `build`
@@ -117,9 +116,20 @@ counted as the expected failure.
   integration workflow runs uPortal's own tests, and they didn't load a layout through the query
   that lost its table alias (MOD-I224). The portal's PostgreSQL run in uPortal-start would have
   failed before the merge.
-* A uPortal-start push runs G-index only when that branch, or the uPortal branch of the same name,
-  changes persistence, SQL, the schema, the data files or G-index itself (MOD-D55). A batch run,
-  a manual run and the nightly run always include it.
+* The staging branch of a landing is the proof (section 11). A topic push runs `CI` and
+  Workflow lint only. uPortal's DB integration and copy tool, and uPortal-start's Integration,
+  G-index, Migration equivalence and HTTP replay, run on the staging branches, the integration
+  branch, the schedule and by hand. The runs in the table above that a topic push doesn't start,
+  start by hand on the topic branch:
+
+  ```sh
+  gh api -X POST repos/ChristianMurphy/uPortal/actions/workflows/<db-integration|db-migrate>.yml/dispatches -f ref=<topic>
+  gh api -X POST repos/ChristianMurphy/uPortal-start/actions/workflows/<integration|g-index|migration-equivalence|replay>.yml/dispatches -f ref=<topic>
+  ```
+
+  For uPortal-start, add `-f 'inputs[uportal-ref]=<ref>'` to build another uPortal than the
+  branch of the same name. A manual Integration run on a topic branch runs the workstream set,
+  and a manual G-index run its full form.
 * Rules the owner adds for every component (MOD-D49 to MOD-D52) go through one follow-up branch
   each. Don't hold your branch for them. Security and data-loss fixes still go in before the merge.
 * Once the `-i18n` branch is on the integration branch, its check fails the build
