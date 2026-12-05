@@ -351,8 +351,8 @@ the Ehcache 2 removal (S6b) and the Jakarta step, and both get smaller for it.
 
 | ID | Row |
 | --- | --- |
-| MOD-I? | person-directory 1.8.16 runs on Spring 6.2.19, 7.0.11 and 7.1.0 (JDBC, the docs' LDAP bean, merging, additional descriptors) in a spike outside the portal. 3.0.1 needs Java 17 and Spring 6, changes `IPersonAttributeDao`, and dropped the LDAP DAO the docs tell sites to use. |
-| MOD-I? | The 5 person-directory classes 3.x dropped are copied into `uPortal-persondir`. uPortal no longer uses person-directory's `javax.servlet` class. |
-| MOD-I? | Cernunnos 1.4.0 can cross to Jakarta unchanged. Its servlet, portlet and mail classes load only by name from a script, uPortal's 26 scripts use none of them, and the classes that load call Spring APIs that exist in Spring 7.1. |
-| MOD-I? | The resource-server page cache, in uPortal's filter order, sends `Cache-Control: max-age=0` for aggregated JS and CSS in a harness. Its other effect is gzip for files over 48 KB, which pre-compressed files give as fast. Unconfirmed in a running portal. |
-| MOD-I? | resource-server's api jar also uses `javax.xml.bind`, and uPortal uses 15 of its 21 classes. The `rs` taglib is declared in `include.jsp` and never used. |
+| MOD-I457 | person-directory 1.8.16 runs on Spring 6.2.19, 7.0.11 and 7.1.0 (JDBC, the docs' LDAP bean, merging, additional descriptors) in a spike outside the portal. 3.0.1 needs Java 17 and Spring 6, changes `IPersonAttributeDao`, and dropped the LDAP DAO the docs tell sites to use. |
+| MOD-I458 | The 5 person-directory classes 3.x dropped are copied into `uPortal-persondir`. uPortal no longer uses person-directory's `javax.servlet` class. |
+| MOD-I459 | Cernunnos 1.4.0 can cross to Jakarta unchanged. Its servlet, portlet and mail classes load only by name from a script, uPortal's 26 scripts use none of them, and the classes that load call Spring APIs that exist in Spring 7.1. |
+| MOD-I460 | The resource-server page cache, in uPortal's filter order, sends `Cache-Control: max-age=0` for aggregated JS and CSS in a harness. Its other effect is gzip for files over 48 KB, which pre-compressed files give as fast. Unconfirmed in a running portal. |
+| MOD-I461 | resource-server's api jar also uses `javax.xml.bind`, and uPortal uses 15 of its 21 classes. The `rs` taglib is declared in `include.jsp` and never used. |
