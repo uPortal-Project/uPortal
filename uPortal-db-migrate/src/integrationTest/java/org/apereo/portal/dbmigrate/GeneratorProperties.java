@@ -64,8 +64,9 @@ class GeneratorProperties {
             this.sourceNext = sourceNext;
         }
 
+        /** The largest copied id; an empty table has none, so no id collides with it. */
         long max() {
-            return ids.isEmpty() ? 0 : ((TreeSet<Long>) ids).last();
+            return ids.isEmpty() ? Long.MIN_VALUE : ((TreeSet<Long>) ids).last();
         }
 
         @Override
