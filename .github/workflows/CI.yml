@@ -94,6 +94,9 @@ jobs:
     needs: staged
     if: ${{ needs.staged.outputs.skip != 'true' }}
     strategy:
+      # A failed cell doesn't cancel the others, so one run shows whether a failure is specific to
+      # one Java version or platform
+      fail-fast: false
       # Which cells run (MOD-D55; the light topic push is MOD-D30, prototype only):
       #   push to a workstream branch (<type>/<topic>): Linux with Temurin 21 and 25.
       #     Java 25 is there because a test that failed only on Java 25 reached the integration
