@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Checks that commit subjects follow the Conventional Commits rules uPortal uses (AGENTS.md):
 # "type(scope)!: description", lowercase, imperative, no trailing period, at most 72 characters.
-# Merge commits are skipped, as commitlint does. Commits older than this script are not checked.
+# Merge commits are skipped, as commitlint does, and so are the commits a merge brings in: the
+# check follows first parents only, so a merge of upstream's master is not judged by this fork's
+# rules. Commits older than this script are not checked.
 #
 # Usage: check-commit-messages.sh <revision range>    e.g. origin/master..HEAD
 set -euo pipefail
@@ -31,7 +33,7 @@ while IFS=$'\t' read -r sha subject; do
       echo "::error title=Commit ${sha:0:9}::${subject} -- ${p}"
     done
   fi
-done < <(git log --no-merges "${since_args[@]}" --format='%H%x09%s' "${range[@]}")
+done < <(git log --no-merges --first-parent "${since_args[@]}" --format='%H%x09%s' "${range[@]}")
 
 echo "Checked ${checked} commit(s); ${bad} with problems."
 [ "$bad" -eq 0 ]

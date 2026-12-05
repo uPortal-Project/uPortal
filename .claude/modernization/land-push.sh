@@ -19,9 +19,9 @@ git fetch -q origin "$branch"
 git rebase -q "origin/$branch"
 range="origin/$branch..HEAD"
 [ -n "$(git rev-list "$range")" ] || { echo "Nothing to push."; exit 0; }
-others=$(git log "$range" --format='%h %ae %ce' | awk -v o="$owner_email" '$3 != o || ($2 != o && $2 !~ /github-actions/)')
+others=$(git log --first-parent "$range" --format='%h %ae %ce' | awk -v o="$owner_email" '$3 != o || ($2 != o && $2 !~ /github-actions/)')
 [ -z "$others" ] || { echo "Not the owner's commits:"; echo "$others"; exit 1; }
-if git log "$range" --format=%B | grep -qiE '^(Co-Authored-By|Claude-Session):'; then
+if git log --first-parent "$range" --format=%B | grep -qiE '^(Co-Authored-By|Claude-Session):'; then
   echo "A commit message credits a tool."; exit 1
 fi
 if git log -1 --format=%B | grep -qF '[skip ci]'; then

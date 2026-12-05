@@ -2,7 +2,8 @@
 # Prose lint with Vale and the ai-tells rules (MOD-D35).
 #
 #   vale.sh docs [path...]     lint the docs in scope (default: the paths below)
-#   vale.sh commits <range>    lint the messages of the non-merge commits in <range>
+#   vale.sh commits <range>    lint the messages of the non-merge commits in <range>, first
+#                              parents only (not the commits a merge brings in)
 #
 # Downloads the pinned Vale binary and ai-tells styles on first use, checks their SHA-256,
 # and keeps them under .github/vale/ (ignored by git). The uPortal style next to them is ours
@@ -130,7 +131,7 @@ case "${1:-}" in
         continue
       fi
       git log -1 --format=%B "$sha" | grep -vE '^(Co-Authored-By|Signed-off-by):' > "$dir/${sha:0:9}.md"
-    done < <(git log --no-merges "${since[@]}" --format=%H "$@")
+    done < <(git log --no-merges --first-parent "${since[@]}" --format=%H "$@")
     count=$(find "$dir" -name '*.md' | wc -l)
     if [ "$count" -eq 0 ]; then
       echo "No commits to check."
