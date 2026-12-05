@@ -351,6 +351,23 @@ person manager that keeps the person in the session, as `BasePersonManager` does
 It doesn't reproduce MOD-I439. That failure needs the browser's cookie handling, so it belongs in
 the uPortal-start session of section 5.
 
+### Runs
+
+Push runs on `3bcccb6`:
+
+* DB integration 47535175269 passed on PostgreSQL 18, MariaDB 12.3 and SQL Server 2025. Every
+  vendor gave the same mapping golden lines as HSQLDB. MySQL and Oracle run at staging.
+* DB copy tool 47535175279 passed.
+* CI 47535175297 failed in the Java 25 cell (job 145721230360). The only failures are the four
+  known time zone tests in uPortal-events (`AggregationIntervalHelperImplZoneTest` and
+  `AggregationIntervalJodaParityTest`), which `fix/aggregation-zone-tests` fixes. That failure
+  stopped the build before uPortal-spring and uPortal-webapp, and the Java 21 cell was cancelled.
+  So CI hasn't run the new tests yet. Locally they pass on JDK 21 (full uPortal-spring and
+  uPortal-webapp suites) and on JDK 25 (the three new classes, 13 tests).
+
+The `feat/cache-invalidation-channel` branch wasn't on the remote when this was written, so the
+list file hasn't been compared with its region modes yet.
+
 ### Not done
 
 * Gaps 4 to 10. Section 5 has the sessions to start for them.
