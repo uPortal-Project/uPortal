@@ -5,6 +5,12 @@
 # check follows first parents only, so a merge of upstream's master is not judged by this fork's
 # rules. Commits older than this script are not checked.
 #
+# A commit that a merge brings in must not be one of the fork's own, or a topic merged with a
+# merge commit would pass unread. The check fails for such a commit when it has the committer
+# of the newest commit in the range, which may be the merge itself. Replay the topic's commits
+# in place of the merge. Upstream's commits have GitHub's committer, so a commit made on
+# github.com at the head of a range with a merge of upstream fails this check too.
+#
 # Usage: check-commit-messages.sh <revision range>    e.g. origin/master..HEAD
 set -euo pipefail
 
@@ -34,6 +40,17 @@ while IFS=$'\t' read -r sha subject; do
     done
   fi
 done < <(git log --no-merges --first-parent "${since_args[@]}" --format='%H%x09%s' "${range[@]}")
+
+own=$(git log -1 --first-parent --format=%ce "${range[@]}")
+if [ -n "$own" ]; then
+  while IFS=$'\t' read -r sha email subject; do
+    [ "$email" = "$own" ] || continue
+    bad=$((bad + 1))
+    echo "::error title=Commit ${sha:0:9}::${subject} -- one of this fork's commits came in through a merge, so its message was not checked (replay it in place of the merge)"
+  done < <(comm -13 \
+    <(git log --no-merges --first-parent "${since_args[@]}" --format='%H%x09%ce%x09%s' "${range[@]}" | sort) \
+    <(git log --no-merges "${since_args[@]}" --format='%H%x09%ce%x09%s' "${range[@]}" | sort))
+fi
 
 echo "Checked ${checked} commit(s); ${bad} with problems."
 [ "$bad" -eq 0 ]

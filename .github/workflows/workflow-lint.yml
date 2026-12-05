@@ -63,3 +63,5 @@ jobs:
         run: .github/scripts/staged.test.sh
       - name: Test the Gradle seed for new branches
         run: .github/scripts/gradle-seed.test.sh
+      - name: Test the commit subject check
+        run: .github/scripts/check-commit-messages.test.sh

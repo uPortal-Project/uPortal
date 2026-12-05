@@ -276,6 +276,7 @@ jobs:
         env:
           EVENT_BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           BRANCH: ${{ github.ref_name }}
         run: |
           # The commits this push or pull request adds. Prototype only: a new topic or staging
@@ -283,7 +284,9 @@ jobs:
           # integration branch from where it left the older name (.github/scripts/branches.sh).
           # Any other new branch is checked from the commit that added each script onwards.
           if [ -n "$PR_BASE" ]; then
-            range="$PR_BASE..HEAD"
+            # HEAD is the merge commit GitHub makes for a pull request, and the checks follow
+            # first parents, so the range ends at the pull request's own head.
+            range="$PR_BASE..$PR_HEAD"
           elif [ -n "$EVENT_BEFORE" ] && ! [[ "$EVENT_BEFORE" =~ ^0+$ ]] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
             range="$EVENT_BEFORE..HEAD"
           elif base=$(.github/scripts/branches.sh base "$BRANCH"); then
