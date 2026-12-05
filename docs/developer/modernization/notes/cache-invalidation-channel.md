@@ -17,7 +17,7 @@ are built and tested in the new module `uPortal-utils-cache`, which the portal d
 * Commits on `feat/cache-invalidation-channel`, from `f3c9d7873`: the module, the Hibernate,
   marker and unit tests, this note, the restart, late join and key filter tests, and the SpotBugs
   suppression. `git log origin/feat/uportal-6..` lists them.
-* Local results on this machine: `uPortal-utils-cache` 40 of 40 tests and
+* Local results on this machine: `uPortal-utils-cache` 47 of 47 tests and
   `uPortal-security-permissions` 11 of 11 pass on JDK 21 and on JDK 11 (the test JVM was
   `/usr/lib/jvm/java-11-openjdk-amd64`, through a toolchain init script outside the repository).
   The 11 cluster tests passed three runs in a row. `spotlessCheck` and `spotbugsMain` pass for
@@ -78,6 +78,14 @@ added since (`feat/l2-regions` found this for `PortalDb`, whose timestamps regio
 replicate today). A copied value goes through the same key filter, and a value that can't be
 serialized is sent as a removal of its key. A region with per-entry expiry can't copy.
 
+A copied timestamp is stored as it arrives. One node's puts arrive in order. Puts from two nodes
+for one table can interleave with a node's own puts, as with Ehcache's copies today. Keeping the
+larger value would break Hibernate's own sequence: it first puts a timestamp in the future
+(`preInvalidate`) and then replaces it with a smaller one after the commit (`invalidate`).
+
+A region's size must be positive. Caffeine reads 0 as "evict every entry" and Ehcache 2 read it as
+"no limit", so a size of 0 is refused, and `unbounded()` gives a region without a limit.
+
 The regions are built in code from the list, so Hibernate's `##NaturalId` names don't have to be
 valid in a Caffeine configuration file (`spike-jakarta56.md`). The Hibernate test uses `Thing##NaturalId`.
 This branch takes the list as Java objects. Where the list comes from (S4 `-cache-regions`) and
@@ -135,9 +143,17 @@ is never dropped.
   number, batches were lost. The receiver then empties its caches before it applies the batch.
   A repeated number is dropped. JGroups doesn't lose batches inside a view, so this protects
   against a send that failed and against a transport that is less strict than JGroups.
+* **An entry that fails.** The receiver records a batch's number before it applies the entries.
+  An entry that throws (a region without a tagger, a key that fails while it is read) is
+  replaced by a clear of its region, or of every region, and the rest of the batch is applied.
+  Otherwise the removals after it would be lost without a gap to show it.
+* **The sender** keeps running after any failure of a send, and follows it with a clear of every
+  region.
 * **Late join and restart.** Caches are empty when a node starts, so it hasn't missed anything
   that matters. After a restart the node has a new origin, and the others start counting it
-  again. The first batch of an origin is accepted whatever its number.
+  again. A first batch from an origin that doesn't start at 1 counts as a gap: the receiver
+  missed that origin's earlier batches, so it empties its caches. A node that joins late does
+  this once per other node, while its caches are still small.
 * **Split.** Each side of a split sends only to its own members, as today.
 * **Merge.** On a `MergeView` the channel empties every cache of this node apart from the
   excluded ones (G7), on its own thread. The JGroups transport sees the view itself, as the
@@ -236,7 +252,10 @@ fence key and the test waits until node B applied it, so it doesn't rely on a sl
 | | A removal by tag (a purge by person) removes each node's own entries of that person, also entries the sender didn't hold, and keeps the others | `aRemovalByTagRemovesTheTaggedEntriesOnEveryNode` |
 | | A key of a class outside the filter is never read: its `readObject` doesn't run, and the receiver clears the region in its place | `InvalidationChannelTest.aKeyOfAClassOutsideTheFilterIsNeverInstantiated` |
 | | A restarted node's new origin starts at 1, and the receiver applies its batches as new | `InvalidationChannelTest.aRestartedNodeIsCountedFromOneWithoutAGap` |
-| | A node that joins after a removal starts empty and applies later removals without a gap | `aLateJoinerStartsEmptyAndAppliesLaterRemovals` |
+| | A node that joins after a removal starts empty. Its first batch from A empties its caches again before the removal in it is applied | `aLateJoinerStartsEmptyAndAppliesLaterRemovals`, `InvalidationChannelTest.aFirstBatchThatDoesNotStartAtOneEmptiesTheCaches` |
+| | An entry that throws, in the target or while its key is read, becomes a clear of its region, and the next entry of the batch is applied | `InvalidationChannelTest.anEntryThatFailsIsReplacedByAClearAndTheRestOfTheBatchIsApplied` |
+| | A READ_WRITE region and a region prefix work across nodes | `HibernateRegionClusterTest.aReadWriteUpdateOnOneNodeReachesTheOther`, `aRegionPrefixQualifiesEveryRegion` |
+| | A size of 0 is refused, and `unbounded()` keeps every entry | `InvalidatingCacheManagerTest.aSizeOfZeroIsRefusedAndUnboundedHasNoLimit` |
 
 Each fault is placed between two state changes, and the test checks that it is there: the
 split test checks that B applied A's removal and C still holds the key just before the merge, the
