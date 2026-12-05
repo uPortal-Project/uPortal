@@ -10,14 +10,16 @@ workflows, so topic pushes leave them out.
 ## What changed
 
 * **Triggers.** A push to a topic branch no longer starts `db-integration.yml` or
-  `db-migrate.yml`. They still run on a push to `master`, the integration branch and the staging
+  `db-migrate.yml`. This follows the owner's decision of 2026-12-05 that topic pushes don't run the
+  slow sets (MOD-D64, which supersedes MOD-D60 for topic pushes). It removes the SQL Server 2025 cell
+  that MOD-D60 had added to topic pushes. Staging branches still run all three DB integration jobs. They still run on a push to `master`, the integration branch and the staging
   branches, on pull requests, on the schedule and when started manually. `CI.yml` and
   `workflow-lint.yml` keep every trigger.
 * **Concurrency.** Every workflow groups its runs by workflow, ref and event, so a push never
   cancels a run started manually or by the schedule. A newer push to a topic or staging branch
-  cancels the older push run of that branch. A run on the integration branch is never cancelled.
-  This reverses MOD-I500 for staging branches. `CI.yml` and Workflow lint also cancel a superseded
-  pull request run, as before.
+  cancels the older push run of that branch, where a newer staging push used to wait for it. A
+  running integration run is never cancelled. Every workflow also cancels a superseded pull
+  request run, as before.
 * **branches.sh** gets the `staging` command of uPortal-start's copy, so both copies are the same
   file. `branches.test.sh` takes uPortal-start's version with uPortal's slow workflows
   (`db-integration.yml`, `db-migrate.yml`): it checks the full trigger list of CI and Workflow
@@ -51,7 +53,12 @@ workflows, so topic pushes leave them out.
   * This branch as the landing: the commit checks passed, `check-workflows.sh` ran all 6 table
     tests, and the script stopped at the staging check, "Not staged".
   * The same without actionlint on `PATH`: it stopped with the install command.
-  * The scratch integration branch didn't move in any of the three.
+  * Commits with a merge of `origin/feat/uportal-6` after the tip moved (MOD-D32): the script
+    stopped with "Merge f315c0cce ... brings in origin/feat/uportal-6. Replay the topic's own
+    commits onto the tip instead".
+  * Commits with a merge of a side branch that isn't on the integration branch went past that
+    check and stopped at the commit check, as in the first case.
+  * The scratch integration branch didn't move in any of these.
   * The landing check found Vale findings in this branch's first commit messages before they were
     pushed. They were reworded.
 
@@ -59,6 +66,6 @@ workflows, so topic pushes leave them out.
 
 | ID | Area | Finding | Resolution |
 | --- | --- | --- | --- |
-| MOD-I? | CI | A topic push ran uPortal's DB integration and copy tool, about 25 runner minutes, which the staging branch of its landing runs again in full. With about 70 runs waiting for runners, topic runs held back staging runs. | They run on staging, the integration branch, `master`, pull requests, the schedule and manually. The guide gives the dispatch commands for a topic |
-| MOD-I? | CI | A push cancelled a run started manually on the same branch, and a newer push to a staging branch didn't cancel the older one (MOD-I500). | Runs are grouped by workflow, ref and event. A newer push cancels the older push run on topic and staging branches, never on the integration branch |
-| MOD-I? | CI | `land-push.sh` rebased commits whose base was already the integration tip (MOD-I483), and a change to `.github/` landed without actionlint or the table tests run on the landed tree. | It rebases only when needed and runs `check-workflows.sh` for a change to `.github/`, which fails with the install command when actionlint 1.7.12 is missing |
+| MOD-I? | CI | A topic push ran uPortal's DB integration and copy tool, about 25 runner minutes, which the staging branch of its landing runs again in full. With about 70 runs waiting for runners, topic runs held back staging runs. | Following MOD-D64, they run on staging, the integration branch, `master`, pull requests, the schedule and manually, which removes the SQL Server 2025 cell from topic pushes (MOD-D60). The guide gives the dispatch commands for a topic |
+| MOD-I? | CI | A push cancelled a run started manually on the same branch, and a newer push to a staging branch waited for the older run instead of cancelling it. | Runs are grouped by workflow, ref and event. On topic and staging branches a newer push cancels the older push run, while a running integration run is never cancelled |
+| MOD-I? | CI | `land-push.sh` rebased commits whose base was already the integration tip (MOD-I483), and a change to `.github/` landed without actionlint or the table tests run on the landed tree. | It rebases only when needed and refuses a merge of the integration branch (MOD-D32). For a change to `.github/` it runs `check-workflows.sh`, which fails with the install command when actionlint 1.7.12 is missing |

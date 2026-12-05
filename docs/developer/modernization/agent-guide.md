@@ -117,7 +117,8 @@ counted as the expected failure.
   that lost its table alias (MOD-I224). The portal's PostgreSQL run in uPortal-start would have
   failed before the merge.
 * The staging branch of a landing is the proof (section 11). A topic push runs `CI` and
-  Workflow lint only. uPortal's DB integration and copy tool, and uPortal-start's Integration,
+  Workflow lint only (MOD-D64, which replaces MOD-D60 for topic pushes, so SQL Server 2025 no
+  longer runs on one). uPortal's DB integration and copy tool, and uPortal-start's Integration,
   G-index, Migration equivalence and HTTP replay, run on the staging branches, the integration
   branch, the schedule and by hand. The runs in the table above that a topic push doesn't start,
   start by hand on the topic branch:
