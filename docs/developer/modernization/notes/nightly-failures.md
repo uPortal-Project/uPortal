@@ -210,9 +210,19 @@ name (`tests/ux/i18n/pseudo-locales.spec.ts`, "select arrows").
 
 The CI matrix hasn't run the `uPortal-groups-pags` and `uPortal-db-migrate` unit tests or the web
 component tests yet. They need a CI run after the zone fix is merged into the integration branch
-and then into this branch. The local runs above cover them meanwhile. The uPortal-start runs that
-prove the fixes on Oracle, Firefox and WebKit come from the other session and go here when they
-finish.
+and then into this branch. The local runs above cover them meanwhile.
+
+## uPortal-start runs
+
+| Run | Job | Result |
+| --- | --- | --- |
+| Integration nightly 47535788504 (built uPortal 3e99142) | Browsers: webkit, 145724689476 | passed |
+| the same | Browsers: firefox, 145724689578 | passed, 368 tests, "up-popular-portlets in ar-XB is translated, unclipped and mirrored" on the first attempt |
+| the same | G-migrate oracle-xe-21 pairs | pending |
+| Migration equivalence nightly | In place: oracle-23, Copy: sqlserver-2019 to oracle-23, Copy: oracle-xe-21 to hsqldb | pending |
+
+The Firefox and WebKit jobs prove the select arrow fix in both engines. The results of the jobs
+on Oracle go here when the other session sends them.
 
 ## Proposed LOG rows
 
