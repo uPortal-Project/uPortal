@@ -416,13 +416,18 @@ public class RequestAttributeSourceFilter extends GenericFilterBean {
                 logger.info(
                         "No username found as attribute '{}' among {}",
                         usernameAttribute,
-                        attributes);
+                        forLog(attributes));
                 username = null;
             } else {
                 username = usernameAttributes.get(0).toString();
             }
 
-            logger.debug("Adding attributes for user {}, attributes {}", username, attributes);
+            if (logger.isDebugEnabled()) {
+                logger.debug(
+                        "Adding attributes for user {}, attributes {}",
+                        forLog(username),
+                        forLog(attributes));
+            }
 
             this.additionalDescriptors.setName(username);
 
@@ -612,7 +617,7 @@ public class RequestAttributeSourceFilter extends GenericFilterBean {
             } else {
                 logger.info(
                         "Ignoring encoded parameter {} in referring url parameter because it has no value",
-                        parts[0]);
+                        forLog(parts[0]));
             }
         }
         return parameters;
@@ -644,5 +649,10 @@ public class RequestAttributeSourceFilter extends GenericFilterBean {
 
     private List<Object> list(final Object value) {
         return Collections.singletonList(value);
+    }
+
+    /** Request values are logged on one line: CR and LF become '_' (log injection). */
+    private static String forLog(Object value) {
+        return String.valueOf(value).replace('\r', '_').replace('\n', '_');
     }
 }

@@ -908,6 +908,8 @@ Person Directory classes. Person Directory 3 dropped them, and the 1.8.16 filter
 * The DAO's `setDescriptors` no longer has `@Required`. A Spring XML bean of the new DAO class
   without a `descriptors` property starts, and fails when it is first asked for a person.
   uPortal's Java configuration always sets it.
+* The filter's log lines show a CR or LF in a request header, cookie or parameter value as `_`,
+  so a value can't start a new log line. The attributes it stores keep the value as sent.
 
 ## uPortal's caches are looked up through Spring's cache manager
 
