@@ -24,7 +24,6 @@ import javax.management.MalformedObjectNameException;
 import javax.management.NotCompliantMBeanException;
 import javax.management.ObjectName;
 import javax.servlet.http.HttpServletRequest;
-import net.sf.ehcache.hibernate.management.impl.EhcacheHibernateMbeanNames;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.utils.ConcurrentMapUtils;
 import org.apereo.portal.utils.cache.CacheKey;
@@ -183,7 +182,7 @@ public class RequestCacheAspect implements InitializingBean {
             if (this.mBeanExportOperations != null && cacheStatistics == newStats) {
                 final String nameString =
                         "uPortal:section=Cache,RequestCache=RequestCache,name="
-                                + EhcacheHibernateMbeanNames.mbeanSafe(signatureString);
+                                + mbeanSafe(signatureString);
                 try {
                     final ObjectName name = new ObjectName(nameString);
                     registerMbean(cacheStatistics, name);
@@ -257,5 +256,14 @@ public class RequestCacheAspect implements InitializingBean {
         public Throwable getThrowable() {
             return this.t;
         }
+    }
+
+    /**
+     * Replaces the characters that have a meaning in a JMX object name value (comma, colon, equals
+     * sign and line feed) with a period, as Ehcache 2's {@code
+     * EhcacheHibernateMbeanNames.mbeanSafe} did.
+     */
+    static String mbeanSafe(String name) {
+        return name == null ? "" : name.replaceAll(",|:|=|\n", ".");
     }
 }
