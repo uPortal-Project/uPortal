@@ -1155,8 +1155,8 @@ the replicator of `AggrEvents.default-update-timestamps-region`, as uPortal's `e
 does. With `false`, another node learns of the first change to a table and of none after it. It
 then keeps serving cached aggregation queries, and the queries for quarters, terms and the group
 and interval settings never expire. After an import of those settings on one node, the other
-nodes used the old ones until they restarted. Keep `replicateUpdatesViaCopy=true`: replicating by removal doesn't
-work for this region.
+nodes used the old ones until they restarted. Keep `replicateUpdatesViaCopy=true`: replicating
+by removal doesn't work for this region.
 
 **Entries you can delete.** No persistence unit builds these regions, and uPortal's files no
 longer have them. The portal ignores them if you leave them in.

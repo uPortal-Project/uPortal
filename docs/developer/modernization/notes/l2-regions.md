@@ -92,9 +92,13 @@ The fix is the last commit of the branch, so it can be held back on its own.
   minutes without a read.
 * **Change:** every change time of an aggregation table is copied to the other nodes, so they drop
   their cached query results for that table at once.
-* **Cost:** about two asynchronous JGroups messages for each table an aggregation transaction
-  writes, sent by the node that holds the aggregation lock. Other nodes write to these tables
-  rarely. A portal with one node is unchanged.
+* **Cost:** two replicated timestamps for each table that a transaction of the aggregation unit
+  writes, sent asynchronously by the node that writes. A local portal on the tip under
+  steady sign-ins (216 sessions in 5.5 minutes, p6spy with commits and batches logged) ran 7 such
+  transactions: an aggregation pass with new events wrote 9 or 10 tables (about 20 timestamps), a
+  pass or purge without new events wrote 1 (2 timestamps). That is 48 timestamps in 5.5 minutes,
+  about 9 a minute, and JGroups sends asynchronous replication in batches. A portal with one node
+  is unchanged.
 
 ### `PortalDb` query results across nodes (not changed here)
 
@@ -168,8 +172,9 @@ Seeded faults, re-run here on `feat/l2-regions` with JDK 21 and reverted (never 
 
 ### Heads and runs
 
-* uPortal `feat/l2-regions`: `cea16ecf0f` (the eight commits), then this note and the fix of
-  finding 1.
+* uPortal `feat/l2-regions`: `cea16ecf0f` (the eight commits), then this note, then the fix of
+  finding 1 (`1996557a8b`) and a docs commit after it with the message count and a wrapped
+  UPGRADING line. The last two commits go together, and can be held back together.
 * uPortal-start: this session can't push there (`add_repo` with push access was refused). The
   coordinator pushes uPortal-start's tip under `feat/l2-regions` so its runs build this branch.
 * uPortal push runs on `cea16ecf0f`: CI 47535120304, DB integration 47535120381 (passed), DB copy
