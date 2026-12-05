@@ -21,9 +21,6 @@ import javax.portlet.CacheControl;
 import javax.portlet.MimeResponse;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
-import net.sf.ehcache.config.CacheConfiguration;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.portlet.om.IPortletEntity;
@@ -35,12 +32,15 @@ import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.portlet.rendering.PortletRenderResult;
 import org.apereo.portal.url.IPortalRequestInfo;
 import org.apereo.portal.url.IUrlSyntaxProvider;
+import org.apereo.portal.utils.cache.CacheEntryExpiry;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.utils.cache.TaggedCacheEntryPurger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
@@ -56,74 +56,89 @@ public class PortletCacheControlServiceImpl implements IPortletCacheControlServi
     protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     private TaggedCacheEntryPurger taggedCacheEntryPurger;
+    private CacheEntryExpiry cacheEntryExpiry;
 
     private IPortletWindowRegistry portletWindowRegistry;
     private IPortletDefinitionRegistry portletDefinitionRegistry;
     private IUrlSyntaxProvider urlSyntaxProvider;
 
-    private Ehcache privateScopePortletRenderHeaderOutputCache;
-    private Ehcache publicScopePortletRenderHeaderOutputCache;
+    private Cache privateScopePortletRenderHeaderOutputCache;
+    private Cache publicScopePortletRenderHeaderOutputCache;
 
-    private Ehcache privateScopePortletRenderOutputCache;
-    private Ehcache publicScopePortletRenderOutputCache;
+    private Cache privateScopePortletRenderOutputCache;
+    private Cache publicScopePortletRenderOutputCache;
 
-    private Ehcache privateScopePortletResourceOutputCache;
-    private Ehcache publicScopePortletResourceOutputCache;
+    private Cache privateScopePortletResourceOutputCache;
+    private Cache publicScopePortletResourceOutputCache;
 
     // default to 100 KB
     private int cacheSizeThreshold = 102400;
+
+    @Autowired
+    public void setCacheManager(CacheManager cacheManager) {
+        setPrivateScopePortletRenderHeaderOutputCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletRenderHeaderOutputCache"));
+        setPublicScopePortletRenderHeaderOutputCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletRenderHeaderOutputCache"));
+        setPrivateScopePortletRenderOutputCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletRenderOutputCache"));
+        setPublicScopePortletRenderOutputCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletRenderOutputCache"));
+        setPrivateScopePortletResourceOutputCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletResourceOutputCache"));
+        setPublicScopePortletResourceOutputCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletResourceOutputCache"));
+    }
+
+    @Autowired
+    public void setCacheEntryExpiry(CacheEntryExpiry cacheEntryExpiry) {
+        this.cacheEntryExpiry = cacheEntryExpiry;
+    }
 
     @Autowired
     public void setTaggedCacheEntryPurger(TaggedCacheEntryPurger taggedCacheEntryPurger) {
         this.taggedCacheEntryPurger = taggedCacheEntryPurger;
     }
 
-    @Autowired
-    @Qualifier(
-            "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletRenderHeaderOutputCache")
     public void setPrivateScopePortletRenderHeaderOutputCache(
-            Ehcache privateScopePortletRenderHeaderOutputCache) {
+            Cache privateScopePortletRenderHeaderOutputCache) {
         this.privateScopePortletRenderHeaderOutputCache =
                 privateScopePortletRenderHeaderOutputCache;
     }
 
-    @Autowired
-    @Qualifier(
-            "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletRenderHeaderOutputCache")
     public void setPublicScopePortletRenderHeaderOutputCache(
-            Ehcache publicScopePortletRenderHeaderOutputCache) {
+            Cache publicScopePortletRenderHeaderOutputCache) {
         this.publicScopePortletRenderHeaderOutputCache = publicScopePortletRenderHeaderOutputCache;
     }
 
-    @Autowired
-    @Qualifier(
-            "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletRenderOutputCache")
     public void setPrivateScopePortletRenderOutputCache(
-            Ehcache privateScopePortletRenderOutputCache) {
+            Cache privateScopePortletRenderOutputCache) {
         this.privateScopePortletRenderOutputCache = privateScopePortletRenderOutputCache;
     }
 
-    @Autowired
-    @Qualifier(
-            "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletRenderOutputCache")
-    public void setPublicScopePortletRenderOutputCache(
-            Ehcache publicScopePortletRenderOutputCache) {
+    public void setPublicScopePortletRenderOutputCache(Cache publicScopePortletRenderOutputCache) {
         this.publicScopePortletRenderOutputCache = publicScopePortletRenderOutputCache;
     }
 
-    @Autowired
-    @Qualifier(
-            "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletResourceOutputCache")
     public void setPrivateScopePortletResourceOutputCache(
-            Ehcache privateScopePortletResourceOutputCache) {
+            Cache privateScopePortletResourceOutputCache) {
         this.privateScopePortletResourceOutputCache = privateScopePortletResourceOutputCache;
     }
 
-    @Autowired
-    @Qualifier(
-            "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletResourceOutputCache")
     public void setPublicScopePortletResourceOutputCache(
-            Ehcache publicScopePortletResourceOutputCache) {
+            Cache publicScopePortletResourceOutputCache) {
         this.publicScopePortletResourceOutputCache = publicScopePortletResourceOutputCache;
     }
 
@@ -252,8 +267,8 @@ public class PortletCacheControlServiceImpl implements IPortletCacheControlServi
                     HttpServletRequest request,
                     IPortletWindow portletWindow,
                     PublicPortletCacheKey publicCacheKey,
-                    Ehcache publicOutputCache,
-                    Ehcache privateOutputCache,
+                    Cache publicOutputCache,
+                    Cache privateOutputCache,
                     boolean useHttpHeaders) {
 
         // See if there is any cached data for the portlet header request
@@ -350,8 +365,8 @@ public class PortletCacheControlServiceImpl implements IPortletCacheControlServi
                     HttpServletRequest request,
                     IPortletWindow portletWindow,
                     PublicPortletCacheKey publicCacheKey,
-                    Ehcache publicOutputCache,
-                    Ehcache privateOutputCache) {
+                    Cache publicOutputCache,
+                    Cache privateOutputCache) {
 
         final CacheState<D, T> cacheState = new CacheState<D, T>();
         cacheState.setPublicPortletCacheKey(publicCacheKey);
@@ -397,24 +412,18 @@ public class PortletCacheControlServiceImpl implements IPortletCacheControlServi
      */
     @SuppressWarnings("unchecked")
     protected <T extends Serializable> CachedPortletResultHolder<T> getCachedPortletData(
-            Serializable cacheKey, Ehcache outputCache, IPortletWindow portletWindow) {
+            Serializable cacheKey, Cache outputCache, IPortletWindow portletWindow) {
 
-        final Element publicCacheElement = outputCache.get(cacheKey);
-        if (publicCacheElement == null) {
+        // The cache doesn't return an entry past its time to live
+        final CachedPortletResultHolder<T> cachedPortletData =
+                outputCache.get(cacheKey, CachedPortletResultHolder.class);
+        if (cachedPortletData == null) {
             logger.debug("No cached output for key {}", cacheKey);
             return null;
         }
 
-        final CachedPortletResultHolder<T> cachedPortletData =
-                (CachedPortletResultHolder<T>) publicCacheElement.getObjectValue();
-        if (publicCacheElement.isExpired() && cachedPortletData.getEtag() == null) {
-            logger.debug("Cached output for key {} is expired", cacheKey);
-            outputCache.remove(cacheKey);
-            return null;
-        }
-
         logger.debug("Returning cached output with key {} for {}", cacheKey, portletWindow);
-        return (CachedPortletResultHolder<T>) publicCacheElement.getObjectValue();
+        return cachedPortletData;
     }
 
     @Override
@@ -480,8 +489,8 @@ public class PortletCacheControlServiceImpl implements IPortletCacheControlServi
                     HttpServletRequest httpRequest,
                     CacheState<D, T> cacheState,
                     D cachedPortletData,
-                    Ehcache publicOutputCache,
-                    Ehcache privateOutputCache) {
+                    Cache publicOutputCache,
+                    Cache privateOutputCache) {
 
         final IPortletWindow portletWindow =
                 this.portletWindowRegistry.getPortletWindow(httpRequest, portletWindowId);
@@ -512,19 +521,18 @@ public class PortletCacheControlServiceImpl implements IPortletCacheControlServi
     }
 
     /**
-     * Construct an appropriate Cache {@link Element} for the cacheKey and data. The element's ttl
-     * will be set depending on whether expiration or validation method is indicated from the
-     * CacheControl and the cache's configuration.
+     * Store the data under the cacheKey. The entry's ttl will be set depending on whether
+     * expiration or validation method is indicated from the CacheControl and the cache's
+     * configuration.
      */
     protected void cacheElement(
-            Ehcache cache,
+            Cache cache,
             Serializable cacheKey,
             CachedPortletResultHolder<?> data,
             CacheControl cacheControl) {
         // using validation method, ignore expirationTime and defer to cache configuration
         if (cacheControl.getETag() != null) {
-            final Element element = new Element(cacheKey, data);
-            cache.put(element);
+            cache.put(cacheKey, data);
             return;
         }
 
@@ -532,20 +540,18 @@ public class PortletCacheControlServiceImpl implements IPortletCacheControlServi
         // and defer to cache configuration)
         final int expirationTime = cacheControl.getExpirationTime();
         if (expirationTime == -1) {
-            final Element element = new Element(cacheKey, data);
-            cache.put(element);
+            cache.put(cacheKey, data);
             return;
         }
 
         // using expiration method with a positive expiration, set that value as the element's TTL
         // if it is lower than the configured cache TTL
-        final CacheConfiguration cacheConfiguration = cache.getCacheConfiguration();
-        final Element element = new Element(cacheKey, data);
-        final long cacheTTL = cacheConfiguration.getTimeToLiveSeconds();
+        final long cacheTTL = this.cacheEntryExpiry.getTimeToLiveSeconds(cache);
         if (expirationTime < cacheTTL) {
-            element.setTimeToLive(expirationTime);
+            this.cacheEntryExpiry.putWithTimeToLive(cache, cacheKey, data, expirationTime);
+        } else {
+            cache.put(cacheKey, data);
         }
-        cache.put(element);
     }
 
     @Override

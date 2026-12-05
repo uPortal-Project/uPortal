@@ -38,6 +38,7 @@ import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.portlet.rendering.PortletRenderResult;
 import org.apereo.portal.url.IPortalRequestInfo;
 import org.apereo.portal.url.IUrlSyntaxProvider;
+import org.apereo.portal.utils.cache.EhcacheEntryExpiry;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -47,6 +48,7 @@ import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.cache.ehcache.EhCacheCacheManager;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 
@@ -102,16 +104,11 @@ public class PortletCacheControlServiceImplTest {
                 cacheManager.getCache(
                         "org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletResourceOutputCache");
 
-        cacheControlService.setPrivateScopePortletRenderHeaderOutputCache(
-                privateScopeRenderHeaderCache);
-        cacheControlService.setPublicScopePortletRenderHeaderOutputCache(
-                publicScopeRenderHeaderCache);
-
-        cacheControlService.setPrivateScopePortletRenderOutputCache(privateScopeRenderCache);
-        cacheControlService.setPublicScopePortletRenderOutputCache(publicScopeRenderCache);
-
-        cacheControlService.setPrivateScopePortletResourceOutputCache(privateScopeResourceCache);
-        cacheControlService.setPublicScopePortletResourceOutputCache(publicScopeResourceCache);
+        // The service reaches the same Ehcache caches through Spring's cache API
+        final EhCacheCacheManager springCacheManager = new EhCacheCacheManager(cacheManager);
+        springCacheManager.afterPropertiesSet();
+        cacheControlService.setCacheManager(springCacheManager);
+        cacheControlService.setCacheEntryExpiry(new EhcacheEntryExpiry());
     }
 
     @After
