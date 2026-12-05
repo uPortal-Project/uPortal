@@ -111,6 +111,42 @@ public class ValueCodecTest {
         assertEquals("", norm("", pair(vc, vc)));
     }
 
+    /**
+     * HSQLDB and SQL Server's nvarchar can hold an unpaired UTF-16 surrogate; a UTF-8 target
+     * receives '?' for it, which Java's UTF-8 encoder also made of it in the verification: the
+     * changed value verified.
+     */
+    @Test
+    public void anUnpairedSurrogateNeverVerifiesAsAQuestionMark() {
+        ColumnType h = type(Vendor.HSQLDB, Types.VARCHAR, "VARCHAR", 100, null);
+        ColumnType pg = type(Vendor.POSTGRESQL, Types.VARCHAR, "text", Integer.MAX_VALUE, null);
+        ColumnPair p = pair(h, pg);
+        for (String broken : new String[] {"a\uD800", "\uDC00a", "\uDE00\uD83D", "\uD83D"}) {
+            byte[] n = ValueCodec.normalize(broken, p);
+            String question = broken.replaceAll("[\uD800-\uDFFF]", "?");
+            assertTrue(broken, !java.util.Arrays.equals(ValueCodec.normalize(question, p), n));
+            assertEquals((byte) 0xFF, n[0]);
+            assertArrayEquals(n, ValueCodec.normalize(new String(broken), p));
+        }
+        // Two different broken strings stay apart
+        assertTrue(
+                !java.util.Arrays.equals(
+                        ValueCodec.normalize("a\uD800", p), ValueCodec.normalize("b\uD800", p)));
+        assertTrue(
+                !java.util.Arrays.equals(
+                        ValueCodec.normalize("\uD800", p), ValueCodec.normalize("\uDE00", p)));
+        assertArrayEquals(
+                new byte[] {(byte) 0xFF, 0, 'a', (byte) 0xD8, 0},
+                ValueCodec.normalize("a\uD800", p));
+        // A pair, and nothing else, is plain UTF-8
+        assertArrayEquals(
+                "\uD83D\uDE00!".getBytes(StandardCharsets.UTF_8),
+                ValueCodec.normalize("\uD83D\uDE00!", p));
+        assertArrayEquals(
+                "x\uD83D\uDE00".getBytes(StandardCharsets.UTF_8),
+                ValueCodec.normalize("x\uD83D\uDE00", p));
+    }
+
     @Test
     public void timestampsAreInstantsIndependentOfTheJvmZone() {
         ColumnPair p = pair(PG_TIMESTAMP, PG_TIMESTAMP);

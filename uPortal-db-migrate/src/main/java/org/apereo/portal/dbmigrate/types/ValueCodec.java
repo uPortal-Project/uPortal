@@ -339,7 +339,7 @@ public final class ValueCodec {
                     if (pair.emptyStringIsNull() && s.isEmpty()) {
                         return null;
                     }
-                    return s.getBytes(StandardCharsets.UTF_8);
+                    return text(s);
                 }
             case BINARY:
                 {
@@ -408,6 +408,32 @@ public final class ValueCodec {
             end--;
         }
         return s.substring(0, end);
+    }
+
+    /**
+     * UTF-8, which Java encodes an unpaired surrogate in as '?'. A string with one gets its UTF-16
+     * units instead, after a 0xFF byte that UTF-8 never contains, so that it never verifies as the
+     * '?' a UTF-8 target stores for it.
+     */
+    static byte[] text(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (Character.isHighSurrogate(ch)
+                    && i + 1 < s.length()
+                    && Character.isLowSurrogate(s.charAt(i + 1))) {
+                i++;
+            } else if (Character.isSurrogate(ch)) {
+                // By hand: Java's UTF-16 encoder replaces an unpaired surrogate too
+                byte[] units = new byte[1 + 2 * s.length()];
+                units[0] = (byte) 0xFF;
+                for (int k = 0; k < s.length(); k++) {
+                    units[1 + 2 * k] = (byte) (s.charAt(k) >> 8);
+                    units[2 + 2 * k] = (byte) s.charAt(k);
+                }
+                return units;
+            }
+        }
+        return s.getBytes(StandardCharsets.UTF_8);
     }
 
     private static byte[] instant(long epochSecond, int nanos) {

@@ -244,7 +244,22 @@ class ValueCodecProperties {
     Arbitrary<String> texts() {
         return Arbitraries.strings()
                 .ofMaxLength(12)
-                .edgeCases(c -> c.add("", " ", "a ", " a", "  ", "é", "\t"));
+                .edgeCases(
+                        c ->
+                                c.add(
+                                        "",
+                                        " ",
+                                        "a ",
+                                        " a",
+                                        "  ",
+                                        "é",
+                                        "\t",
+                                        "?",
+                                        "\uD800",
+                                        "\uDE00",
+                                        "\uD83D\uDE00",
+                                        "a?",
+                                        "a\uD83D"));
     }
 
     @Property(tries = 1000)
