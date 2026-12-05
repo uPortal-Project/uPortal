@@ -53,7 +53,8 @@ Review of `813cd00` (reviewer session) and the coordinator's decisions on it:
   2. `63d0833` docs(upgrading): say how long the unpaired surrogate check reads
   3. `65bebc9` perf(db-migrate): read each table once in the code page check
   4. `3e12534` docs(upgrading): say that the surrogate checks don't change the copy
-  5. The last commit of the branch, which also names unknown character sets in UPGRADING-6.0
+  5. `6cae794` docs(upgrading): name unknown character sets (its subject ends in `[skip ci]`)
+  6. The last code commit, which reads each row's key first, for SQL Server's adaptive buffering
 
   `e7e5bb3` (HSQLDB dates) sits after the paragraph of `4167fee` in UPGRADING-6.0, so picked
   without it, it differs in context only. The rules forbid rewriting the pushed commits into that order. The check now reads
