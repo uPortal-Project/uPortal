@@ -43,6 +43,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
+import org.springframework.cache.ehcache.EhCacheCache;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 
@@ -228,6 +229,46 @@ public class CachingResourceLoaderImplTest {
         assertNotNull(cachedResource1);
         assertTrue(cachedResource1 == cachedResource);
         assertSame(cachedResource, cache.get(doc1Resouce).get());
+    }
+
+    @Test
+    public void testLoadThroughEhcache() throws Exception {
+        // As in the portal: a real Ehcache 2 cache behind Spring's adapter, where a miss loads
+        // under the key's write lock and then stores the resource
+        final net.sf.ehcache.CacheManager ehcacheManager =
+                new net.sf.ehcache.CacheManager(
+                        new net.sf.ehcache.config.Configuration()
+                                .name("CachingResourceLoaderImplTest")
+                                .defaultCache(
+                                        new net.sf.ehcache.config.CacheConfiguration(
+                                                "default", 10)));
+        try {
+            ehcacheManager.addCache("resources");
+            final Cache cache = new EhCacheCache(ehcacheManager.getEhcache("resources"));
+            final Resource doc1Resouce = new FileSystemResource(doc1);
+            final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
+            final ResourcesElementsProvider elementsProvider =
+                    createMock(ResourcesElementsProvider.class);
+            expect(elementsProvider.getDefaultIncludedType())
+                    .andReturn(Included.AGGREGATED)
+                    .times(2);
+            replay(elementsProvider);
+            loader.setResourceCache(cache);
+            loader.setResourcesElementsProvider(elementsProvider);
+
+            final CachedResource<String> first =
+                    loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
+            final CachedResource<String> second =
+                    loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
+
+            verify(elementsProvider);
+            assertSame(first, second);
+            assertSame(
+                    first,
+                    ehcacheManager.getEhcache("resources").get(doc1Resouce).getObjectValue());
+        } finally {
+            ehcacheManager.shutdown();
+        }
     }
 
     private static class StringResourceBuilder implements Loader<String> {
