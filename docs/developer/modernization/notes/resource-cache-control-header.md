@@ -12,9 +12,14 @@ proxies read only `Cache-Control`. The same method sets `Expires` and `Last-Modi
 a resource response with an expiration time went out with a future `Expires` and no
 `Cache-Control`. A resource the portlet marked private wasn't marked private for shared caches.
 
-The headers are written for resource requests only: by `HeaderSettingCacheControl` when a portlet
-sets an expiration time or a scope during `serveResource`, and again when a cached resource is
-replayed or answered with 304. Render output goes into the page, which the portal sends with
+The headers are written for resource requests only, by `HeaderSettingCacheControl`, which
+`PortletRendererImpl.doServeResource` puts around the response's cache control. Pluto's
+`MimeResponseImpl` constructor sets the expiration time and scope from the portlet descriptor on
+every resource response, so each portlet with a non-zero `expiration-cache` writes them on all its
+resource responses, whatever its own code does. A portlet that sets an expiration time or scope
+itself writes them too, and a cached resource writes them again when it is replayed or answered
+with 304. Setting the expiration time back to 0 after a non-zero value leaves the headers already
+written in place (unchanged by this fix). Render output goes into the page, which the portal sends with
 `Cache-Control: no-cache`. The code is the same in v5.17.9 and upstream `master`.
 
 `HeaderSettingCacheControlTest` was ignored since the move to Gradle in 2017 ("Breaks on move to
@@ -37,9 +42,12 @@ and checks the right name.
   what the portal sends. Under guide section 2 this needs a replay run and entries in
   `tests/replay/intended-differences.json` in uPortal-start, on a branch with the same name. This
   session can't push to uPortal-start.
-* From the uPortal code only, only the GoogleAnalytics configuration resources in this
-  repository set these headers (`expiration-cache` -1). The bundled portlet WARs in
-  uPortal-start aren't checked.
+* In this repository's `portlet.xml`, ExitFragmentAdministration, FragmentAdministration,
+  ImportExportPortlet, GoogleAnalytics and TenantManager have `expiration-cache` -1 (so
+  `max-age=31536000`), and backgroundPreference has 300. All their resource responses change. Of
+  them, only GoogleAnalytics has resource handlers (its configuration data); the others have no
+  `@ResourceMapping` or resource URL. The bundled portlet WARs in uPortal-start aren't checked, and
+  any of them with a non-zero `expiration-cache` changes the same way.
 
 ## Proposed LOG rows
 
