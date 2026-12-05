@@ -14,6 +14,15 @@
 // what this file is for. A file that the mirror lacks fails the resolution. If the mirror
 // misbehaves, the repository variable CENTRAL_MIRROR=off turns this off.
 //
+// A script plugin applied with `apply from:` that has its own buildscript block, such as
+// uPortal-start's gradle/tasks/perf.gradle, gets a repository handler that no public hook reaches.
+// On Gradle 9 this file also replaces mavenCentral() and gradlePluginPortal() on the class of
+// Gradle's repository handlers (a Groovy metaClass change), so that those repositories get the same
+// treatment wherever they are declared. That relies on how Gradle 9 dispatches calls from build
+// scripts; Gradle 6.9 dispatches past the metaClass, so there script plugins still resolve from
+// Maven Central, and the build logs a one-line warning. If the change can't be made, the build
+// logs a warning and goes on as before.
+//
 // The system properties centralMirror.mirror, centralMirror.central and centralMirror.portal
 // change the URLs, for tests only. Works with Gradle 6.9 and 9.
 
@@ -54,11 +63,46 @@ def useMirror = { RepositoryHandler repositories ->
     }
 }
 
+// Each repository handler gets useMirror once, however many paths lead to it
+def mirrored = Collections.newSetFromMap(new IdentityHashMap())
+def useMirrorOnce = { RepositoryHandler repositories ->
+    if (mirrored.add(repositories)) {
+        useMirror(repositories)
+    }
+}
+
+// Script plugins (see the top of this file): from Gradle 9, mavenCentral() and gradlePluginPortal()
+// on any repository handler add the repository as before and then give the handler useMirror
+def scriptPluginsHooked = false
+def hookScriptPlugins = { RepositoryHandler sample ->
+    if (scriptPluginsHooked) {
+        return
+    }
+    scriptPluginsHooked = true
+    if (org.gradle.util.GradleVersion.current().baseVersion < org.gradle.util.GradleVersion.version('9.0')) {
+        logger.warn("Maven Central mirror: script plugins with their own buildscript block resolve from Maven Central on Gradle ${org.gradle.util.GradleVersion.current().version}")
+        return
+    }
+    try {
+        def type = sample.getClass()
+        ['mavenCentral', 'gradlePluginPortal'].each { methodName ->
+            def original = type.getMethod(methodName)
+            type.metaClass."$methodName" = { ->
+                def repository = original.invoke(delegate)
+                useMirrorOnce(delegate)
+                repository
+            }
+        }
+    } catch (Throwable e) {
+        logger.warn("Maven Central mirror: script plugins with their own buildscript block resolve from Maven Central (${e})")
+    }
+}
+
 beforeSettings { settings ->
-    useMirror(settings.pluginManagement.repositories)
+    useMirrorOnce(settings.pluginManagement.repositories)
     // dependencyResolutionManagement exists from Gradle 6.8
     if (settings.hasProperty('dependencyResolutionManagement')) {
-        useMirror(settings.dependencyResolutionManagement.repositories)
+        useMirrorOnce(settings.dependencyResolutionManagement.repositories)
     }
 }
 
@@ -71,6 +115,7 @@ settingsEvaluated { settings ->
 }
 
 allprojects { project ->
-    useMirror(project.buildscript.repositories)
-    useMirror(project.repositories)
+    hookScriptPlugins(project.buildscript.repositories)
+    useMirrorOnce(project.buildscript.repositories)
+    useMirrorOnce(project.repositories)
 }
