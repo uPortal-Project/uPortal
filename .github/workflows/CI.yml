@@ -149,15 +149,12 @@ jobs:
         # side by side (MOD-I347). With --no-parallel they took 327 s in a row, uPortal-webapp
         # 149 s of it.
         run: ./gradlew -S --stacktrace --no-daemon build jacocoAggregateReport
-      # The main cell also runs SpotBugs (MOD-D27, MOD-I302), in the same Gradle call, so that its
-      # tasks run beside the tests instead of in a second call after them (MOD-I346). It fails on
-      # any finding that is not in the module's config/spotbugs/baseline file. --continue lets
-      # every test and every SpotBugs task run when one of them fails, so one run lists all
-      # failures and all new findings, as the separate step did.
-      - name: Build, Test and SpotBugs
-        id: build-main
+      # The main cell runs the web component tests too, and lists the compiler warnings. SpotBugs
+      # has its own job below. --continue lets every test task run when one fails, so one run lists
+      # all failures.
+      - name: Build and Test
         if: ${{ env.MAIN_CELL == 'true' }}
-        run: ./gradlew -S --stacktrace --no-daemon --continue build jacocoAggregateReport spotbugsMain
+        run: ./gradlew -S --stacktrace --no-daemon --continue build jacocoAggregateReport
       - name: Upload coverage to Coveralls
         if: ${{ matrix.platform == 'ubuntu-latest' && matrix.java-distribution == 'temurin' && matrix.java-version == 21 }}
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
@@ -174,10 +171,40 @@ jobs:
       - name: Lint JavaScript
         if: ${{ env.MAIN_CELL == 'true' }}
         run: ./gradlew -S --no-daemon --no-parallel :npm_run_lint-js
+
+  # SpotBugs and FindSecBugs (MOD-D27) in a job of their own, beside the cells. In the main cell
+  # (MOD-I302) they shared its 4 CPUs with the tests: the tests of uPortal-webapp took 5.6 minutes
+  # instead of 1.9, and the cell about 16 minutes instead of about 10. The job fails on any
+  # finding that is not in the module's config/spotbugs/baseline file. --continue lets every
+  # SpotBugs task run when one fails, so one run lists all new findings.
+  spotbugs:
+    name: Static analysis (SpotBugs and FindSecBugs)
+    needs: staged
+    if: ${{ needs.staged.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      - name: SpotBugs
+        id: spotbugs
+        run: ./gradlew -S --stacktrace --no-daemon --continue -PquietCompile spotbugsMain
       # The findings of a failed SpotBugs task: its main.txt report is not empty
       - name: Show new findings
         id: findings
-        if: ${{ !cancelled() && steps.build-main.outcome == 'failure' }}
+        if: ${{ !cancelled() && steps.spotbugs.outcome == 'failure' }}
         run: |
           reports=$(find . -path '*/build/reports/spotbugs/main.txt' -size +0c | sort)
           if [ -n "$reports" ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
@@ -205,7 +232,7 @@ jobs:
   # job it needs passed.
   staged-mark:
     name: Record the pass for this tree
-    needs: [staged, test]
+    needs: [staged, test, spotbugs]
     if: ${{ needs.staged.outputs.mark == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
