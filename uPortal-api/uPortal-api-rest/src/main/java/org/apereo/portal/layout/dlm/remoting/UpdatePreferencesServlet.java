@@ -1243,7 +1243,7 @@ public class UpdatePreferencesServlet {
         IUserLayoutManager ulm = upm.getUserLayoutManager();
 
         String elementId = request.getParameter("elementID");
-        IUserLayoutNodeDescription node = ulm.getNode(elementId);
+        IUserLayoutNodeDescription node = isMissing(ulm, elementId) ? null : ulm.getNode(elementId);
 
         if (node == null) {
             logger.warn("Failed to locate node for permissions update");
@@ -1484,7 +1484,8 @@ public class UpdatePreferencesServlet {
 
     /** The answer for a node the layout doesn't have: 400, and the layout is left as it is */
     private ModelAndView nodeNotFound(HttpServletResponse response, String nodeId) {
-        logger.warn("Unable to locate node with id: {}", nodeId);
+        // The id comes from the request, so it stays out of the log (CRLF injection)
+        logger.warn("A layout action named a node the user's layout doesn't have");
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         return new ModelAndView(
                 "jsonView",

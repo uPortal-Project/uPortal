@@ -156,6 +156,19 @@ public class UpdatePreferencesServletMissingNodeTest {
         assertNodeNotFound(servlet.updateAttributes(request, response, GONE, attributes));
     }
 
+    /** updatePermissions keeps the body it already gave for an unknown node */
+    @Test
+    public void updatePermissions() throws Exception {
+        request.setParameter("elementID", GONE);
+        request.setParameter("movable", "false");
+
+        final ModelAndView view = servlet.updatePermissions(request, response);
+
+        assertEquals(HttpServletResponse.SC_BAD_REQUEST, response.getStatus());
+        assertEquals(Collections.singletonMap("error", "Invalid node id " + GONE), view.getModel());
+        verify(ulm, never()).saveUserLayout();
+    }
+
     /** 400 with the body of an unknown node, and the layout neither changed nor saved */
     private void assertNodeNotFound(ModelAndView view) {
         assertEquals(HttpServletResponse.SC_BAD_REQUEST, response.getStatus());
