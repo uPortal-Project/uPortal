@@ -128,7 +128,7 @@
     </bean>
 
     <!--
-     | Spring-managed instance of EhcacheBackedProxyGrantingTicketStorageImpl.  This setup allows us
+     | Spring-managed instance of ProxyGrantingTicketStorageImpl, which keeps the tickets in memory.  This setup allows us
      | to configure CAS authentication in the preferred approach. This bean is needed to share the proxyGrantingTicket
      | strategy for the ProxyTicketValidationFilter following.
      +-->

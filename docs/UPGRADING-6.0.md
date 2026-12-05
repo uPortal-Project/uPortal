@@ -195,6 +195,15 @@ the same limit. If your overlay changed `maxUploadSize`, set `<max-request-size>
 instead. Tomcat's `maxPartCount` on the connector in `server.xml` still limits the number of
 parts.
 
+Tomcat also parses a multipart `PUT` or `DELETE` to these servlets. Commons parsed `POST` only.
+`MultipartFile.getOriginalFilename()` now returns the name as the browser sent it, path included.
+Commons cut the path.
+
+Filters now see the form fields of a multipart request to these servlets, because Tomcat parses
+the body when a filter calls `getParameter`. So the CSRF check accepts the token as a `_csrf` form
+field in a multipart `POST` to `/api/import`, as well as in the `X-CSRF-TOKEN` header. Before 6.0
+only the header worked there. A request without a valid token is still refused with 403.
+
 ## The `jsonView` bean uses Jackson
 
 The `jsonView` bean in `mvcViews.xml` is now `org.apereo.portal.web.view.JsonLibCompatibleJsonView`,
@@ -207,15 +216,30 @@ instead. The portlet's page doesn't call that URL.
 If your overlay has a view or a controller that uses `net.sf.json.spring.web.servlet.view.JsonView`,
 use `MappingJackson2JsonView` instead. Cernunnos still brings the `json-lib` jar itself.
 
+If your overlay puts its own objects in a `jsonView` model, check types that none of uPortal's
+models use. Jackson writes a `Date` as milliseconds, where json-lib wrote an object of its fields.
+It also writes a `Float` or a `BigDecimal` with its own digits and scale.
+
 ## The HTTP client beans are gone
 
 `servicesContext.xml` no longer defines the beans `httpClient`, `httpConnectionManager`,
-`httpParams`, `httpConnectionParamBean`, `clientParamBean`, `clientHttpRequestFactory` and
-`restTemplate`. Nothing in uPortal or uPortal-start used them, and the TinCan providers build
-their own `RestTemplate`. The `portlet-ws-util` jar, which held the client and the connection
-manager classes, is gone too.
+`httpParams`, `httpConnectionParamBean`, `clientParamBean`, `clientHttpRequestFactory`,
+`restTemplate` and `webServiceMessageSender` (Spring-WS). Nothing in uPortal or uPortal-start used
+them, and the TinCan providers in `tincanAPIContext.xml` build their own `RestTemplate`. The
+`portlet-ws-util` jar, which held the client and the connection manager classes, is gone too.
 
 If your overlay refers to one of these beans, define it in your own Spring XML.
+`DefaultTinCanAPIProvider.setRestTemplate` is `@Autowired`: an overlay that defines a TinCan
+provider without a `restTemplate` property used to get the `restTemplate` bean, and now fails at
+startup. Give it a `restTemplate` property, as `tincanAPIContext.xml` does.
+
+The CAS client jar `cas-client-support-distributed-ehcache` is gone, and with it
+`org.jasig.cas.client.proxy.EhcacheBackedProxyGrantingTicketStorageImpl`. uPortal's
+`securityContext.xml` uses `ProxyGrantingTicketStorageImpl`, which keeps proxy-granting tickets in
+memory. If your overlay wired the Ehcache storage to share the tickets in a cluster, it no longer
+starts. Use `ProxyGrantingTicketStorageImpl` and route a user's CAS proxy callbacks to the node
+that holds the session, or bring the jar back in your overlay until the cache work replaces
+Ehcache.
 
 ## The Swagger UI is gone
 
