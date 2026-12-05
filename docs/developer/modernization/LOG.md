@@ -2226,6 +2226,12 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
     (MOD-I543), and the review of them found MOD-I564. A test of the invalidation channel
     failed twice on Java 25, since its wait could end before the other node's change
     arrived. One commit fixed the test, and a review passed it.
+* **Landing 21 (coordinator, 2026-12-05):** staged on `staging/landing-21` in both
+  repositories. `ci/leaner-topic-runs` (MOD-I558 to MOD-I560, MOD-D64,
+  `notes/ci-leaner-topic-runs.md`): topic pushes run `CI` and `Workflow lint` only, a newer
+  push cancels the older push run of a topic or staging branch, and `land-push.sh` checks
+  workflow changes and refuses a merge of the integration branch. uPortal-start's rows are
+  MOD-I561 to MOD-I563, in its note. A review passed both halves.
 
 ### MOD-D54: servers clear their replicated caches after a healed network split
 
@@ -2362,6 +2368,18 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
     and staged.
   * On MOD-D62 the owner asked what the steering committee wrote. Its minutes name none of the
     three. The answer is still open.
+
+### MOD-D64: topic pushes run only the fast checks
+
+* **Decision (project owner, 2026-12-05):** given in the coordinator's session. A push to a
+  topic branch runs `CI` and `Workflow lint` only. A newer push cancels the older push run of
+  the same topic or staging branch. The landing script checks workflow changes with actionlint.
+* **Supersedes:** MOD-D60 for topic pushes. A topic push no longer runs SQL Server 2025 in
+  uPortal, and in uPortal-start it no longer runs the query budgets or the uPortal build on
+  Java 25. The staging branch of each landing runs all three, and so does a run started
+  manually on a topic branch.
+* **Why:** a topic's slow runs were repeated in full on its staging branch, and with about
+  70 runs waiting for runners they held back the staging runs.
 
 ## Issues
 
@@ -2827,6 +2845,9 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
 | MOD-I550 | Tests | The lock tests' shared context used a 100 ms abandoned-lock age, below the whole seconds of MySQL and MariaDB lock times, so concurrent lock tests saw fresh locks as abandoned. | **Fixed**: 60 s, the production default |
 | MOD-I551 | Cache | In production no portlet output entry gets a per-entry time to live, because the caches have none to compare with. `CacheEntryExpiry` (landing 18) keeps that rule. For P4-3 to decide whether Caffeine keeps it. | Open |
 | MOD-I552 | Web components | On the Respondr skin (`html { font-size: 10px }`), every web component renders its Bootstrap 6 rem sizes at 62.5 percent. A rem in a shadow root resolves against the page's root. Buttons and inputs have 10 px text and are 24.5 px tall, small buttons 8.75 px text and 20.1 px (5.17 portlets had 14 px and 34 px). The browser tests run on a 16 px root and didn't see it. | **Fixed** in landing 20 with the factor 1.4 (MOD-D63, `notes/web-component-rem-scale.md`). |
+| MOD-I558 | CI | A topic push ran uPortal's DB integration and copy tool, about 25 runner minutes, which the staging branch of its landing runs again in full. With about 70 runs waiting for runners, topic runs held back staging runs. | Following MOD-D64, they run on staging, the integration branch, `master`, pull requests, the schedule and manually, which removes the SQL Server 2025 cell from topic pushes (MOD-D60). The guide gives the dispatch commands for a topic |
+| MOD-I559 | CI | A push cancelled a run started manually on the same branch, and a newer push to a staging branch waited for the older run instead of cancelling it. | Runs are grouped by workflow, ref and event. On topic and staging branches a newer push cancels the older push run, while a running integration run is never cancelled |
+| MOD-I560 | CI | `land-push.sh` rebased commits whose base was already the integration tip (MOD-I483), and a change to `.github/` landed without actionlint or the table tests run on the landed tree. | It rebases only when needed and refuses a merge of the integration branch (MOD-D32). For a change to `.github/` it runs `check-workflows.sh`, which fails with the install command when actionlint 1.7.12 is missing |
 | MOD-I564 | Cache | A missing file on a path with a one-year lifetime (`/**/*.aggr.min.js`, `/**/*.aggr.min.css`, `/webcomponents/assets/**`, `/rs/**`) answers 404 with `Cache-Control: public, max-age=31536000`, as in 5.17. `PathBasedCacheExpirationFilter` sets its headers before Tomcat looks for the file. During a rolling deploy behind a CDN, an old server's 404 for a new aggregated file name could be kept for a year. Found in the review of the replay entries for a missing script. | **Open:** set the headers only when the status is below 400, as a topic of its own |
 
 ## Open questions
