@@ -37,7 +37,7 @@ import java.util.Map;
  * servers, a late request can reach a server that doesn't know the id, and gets a new session there
  * as it did before this list existed.
  */
-public class ReplacedSessionIds {
+public final class ReplacedSessionIds {
 
     /** How long an id stays on the list after its sign-in, unless set otherwise. */
     public static final Duration DEFAULT_WINDOW = Duration.ofSeconds(10);
@@ -63,6 +63,12 @@ public class ReplacedSessionIds {
     }
 
     ReplacedSessionIds(Duration window, Clock clock) {
+        if (window.isNegative()) {
+            throw new IllegalArgumentException(
+                    "org.apereo.portal.url.ReplacedSessionIds.windowSeconds can't be negative: "
+                            + window.getSeconds()
+                            + ". Use 0 to turn the check off.");
+        }
         this.window = window;
         this.clock = clock;
     }
@@ -74,6 +80,10 @@ public class ReplacedSessionIds {
 
     /** Records that a sign-in has replaced the session with this id. */
     public synchronized void add(String sessionId) {
+        if (window.isZero()) {
+            // The check is off
+            return;
+        }
         final Instant now = clock.instant();
         forgetOld(now);
         replacedAt.remove(sessionId);
