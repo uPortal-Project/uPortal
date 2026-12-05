@@ -275,3 +275,40 @@ describe('up-search-box model: shortest paths', () => {
         },
     );
 });
+
+describe('up-search-box: a portlet list that arrives after the pause (MOD-I448)', () => {
+    it('shows and announces the matches, and keeps the focus in the field', async () => {
+        const portal = new Portal(server);
+        const element = await fixture<UpSearchBox>(
+            '<up-search-box locale="en-US" context-path="/uPortal"></up-search-box>',
+        );
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const input = field(element);
+        input.focus();
+        await userEvent.fill(input, 'c');
+        vi.advanceTimersByTime(TYPE_AHEAD_DELAY);
+
+        await portal.answer(json(REGISTRY));
+
+        const root = shadow(element);
+        await eventually(() => {
+            expect(
+                [...root.querySelectorAll('[role="option"]')].map(
+                    (option) => option.querySelector('.suggestion-title')?.textContent,
+                ),
+            ).toEqual(['Calendar', 'Courses']);
+        });
+        expect(root.querySelector('[role="listbox"]')?.hasAttribute('hidden')).toBe(false);
+        expect(root.querySelector('[role="status"]')?.textContent?.trim()).toBe(
+            '2 results are available, use up and down arrow keys to navigate.',
+        );
+        expect(root.activeElement).toBe(input);
+        expect(input.value).toBe('c');
+
+        await userEvent.keyboard('{ArrowDown}');
+        await eventually(() => {
+            expect(input.getAttribute('aria-activedescendant')).toBe('suggestion-0');
+        });
+        expect(root.activeElement).toBe(input);
+    });
+});
