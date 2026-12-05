@@ -227,13 +227,6 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
-    <!-- Before any filter that can start a session:  a request with the id of a session that a
-         sign-in has just replaced must not start one (ReplacedSessionFilter) -->
-    <filter-mapping>
-        <filter-name>replacedSessionFilter</filter-name>
-        <url-pattern>/*</url-pattern>
-    </filter-mapping>
-
     <filter-mapping>
         <filter-name>corsFilter</filter-name>
         <url-pattern>/*</url-pattern>
@@ -251,6 +244,16 @@
 
     <filter-mapping>
         <filter-name>ExceptionLoggingFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <!-- Before any filter that can start a session:  a request with the id of a session that a
+         sign-in has just replaced must not start one (ReplacedSessionFilter).  After CORS, so
+         that a refused cross-origin request still has its CORS headers, and after
+         ExceptionLoggingFilter, so that a request refused while it runs isn't logged as an
+         error.  The filters above it don't start a session. -->
+    <filter-mapping>
+        <filter-name>replacedSessionFilter</filter-name>
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
