@@ -48,8 +48,15 @@ Review of `813cd00` (reviewer session) and the coordinator's decisions on it:
   new rows for it fail with the old pattern. Across the repository both patterns find the same 23
   placeholders, all in notes of topics that are already merged.
 * The plan warning about unpaired surrogates stays, and the coordinator replays it as its own feat
-  topic: `4167fee`, `63d0833`, and the last two commits of this branch (the read of each table
-  once, and the UPGRADING wording). The rules forbid rewriting the pushed commits into that order. The check now reads
+  topic. Its commits, in pick order:
+  1. `4167fee` feat(db-migrate): warn before the copy about unpaired surrogates
+  2. `63d0833` docs(upgrading): say how long the unpaired surrogate check reads
+  3. `65bebc9` perf(db-migrate): read each table once in the code page check
+  4. `3e12534` docs(upgrading): say that the surrogate checks don't change the copy
+  5. The last commit of the branch, which also names unknown character sets in UPGRADING-6.0
+
+  `e7e5bb3` (HSQLDB dates) sits after the paragraph of `4167fee` in UPGRADING-6.0, so picked
+  without it, it differs in context only. The rules forbid rewriting the pushed commits into that order. The check now reads
   each table once for all its text columns. On an HSQLDB file database, 200,000 events with 40
   million characters of event JSON took 2.3 to 2.8 seconds over three runs (JDK 21, the
   throwaway timing test is not committed). The uPortal-start harness data isn't reachable from
