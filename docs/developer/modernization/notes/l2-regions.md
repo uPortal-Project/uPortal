@@ -157,7 +157,28 @@ Seeded faults, re-run here on `feat/l2-regions` with JDK 21 and reverted (never 
 | `AggrEvents.…QuarterDetailImpl.Query` removed from `ehcache.xml` | `aCachedAggregationQueryUsesItsOwnRegion` fails with "… not supported `[AggrEvents.org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl.Query]`", and `everyRegionHasAnEntry` lists the same region |
 | `PortletList.Query` removed from `ehcache-no-jgroups.xml` only (not in the old table) | `everyRegionHasAnEntry` fails: "Cached queries read these regions, and ehcache-no-jgroups.xml has no <cache> entry for them … `[org.apereo.portal.dao.portletlist.jpa.PortletList.Query]`" |
 
-### Local results on `feat/l2-regions`
+### Answers to the review (session `01R6xxMo78`)
+
+* **Green CI.** CI on `cea16ecf0f` and on `1996557a8b` failed only on the four Havana tests of
+  `uPortal-events`, before the Java 21 job could run. The branch merges the tip once
+  `fix/aggregation-zone-tests` (landing 14) is on it.
+* **`cluster-cache-modes.txt` and the mapping golden** came with `test/plan-audit` (landing 16),
+  which still used the old region names. Once it is on the tip, the branch merges the tip and
+  adds two commits. The first renames the four default regions with their modes, drops the 14 removed
+  entries, adds the 12 new ones (the 8 `PortalDb` regions `remove replace`, the 4 aggregation
+  regions `local`) and records the two mapping lines that changed: the natural-id region of
+  `ProfileSelection` and `PortletLifecycleEntryImpl` as immutable. The second belongs with the
+  timestamps fix: the aggregation timestamps region becomes `remove copy-replaced copy-new`,
+  `aReplacedEntryStaysOnTheOtherNodesWithoutReplace` skips that mode, and a new check
+  `aReplacedEntryIsCopiedWithCopyReplaced` fails when the region goes back to
+  `replicateUpdates=false` (seeded locally).
+* **The UPGRADING line** of the fix is wrapped at 100 characters.
+* **Message count** of the fix: see "For the owner".
+
+The timestamps group is the fix, the docs commit after it and the second test commit. The
+coordinator can hold the three back together.
+
+
 
 * JDK 21: `spotlessCheck` and `test` of every module (without `vpTest`). 1885 tests ran, 77 were
   skipped, 5 failed: the four Havana tests of `uPortal-events` and
