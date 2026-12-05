@@ -336,6 +336,10 @@ public class ClusterCacheInvalidationTest {
      * recorder that keeps what JGroupsCacheReplicator would send. {@link #deliver()} applies it as
      * JGroupsCacheReceiver does. The events come from Ehcache itself, such as the removal of a key
      * the cache doesn't hold (G3).
+     *
+     * <p>Limits: the keys and values are strings. The real replicator skips a key or value that
+     * can't be serialized and only logs a warning, so a cache whose real keys can't be serialized
+     * would pass here and still not reach the other nodes.
      */
     static final class EhcacheTwoNodes implements TwoNodes {
         private final Map<String, String> modes = new TreeMap<>();
@@ -402,9 +406,13 @@ public class ClusterCacheInvalidationTest {
             return replicated;
         }
 
-        /** JGroupsCacheReplicatorFactory's defaults: every setting is true unless given. */
+        /**
+         * JGroupsCacheReplicatorFactory's defaults (ehcache-jgroups3replication 1.7.4):
+         * replicateUpdatesViaCopy is false unless given, the other settings true.
+         */
         private static boolean setting(Properties replicator, String name) {
-            return PropertyUtil.parseBoolean(replicator.getProperty(name, "true").trim());
+            final String byDefault = "replicateUpdatesViaCopy".equals(name) ? "false" : "true";
+            return PropertyUtil.parseBoolean(replicator.getProperty(name, byDefault).trim());
         }
 
         static String mode(Properties replicator) {
@@ -421,8 +429,9 @@ public class ClusterCacheInvalidationTest {
                                 ? "copy-replaced"
                                 : "replace");
             }
+            // The factory has no setting for how puts are sent: they are always copied
             if (setting(replicator, "replicatePuts")) {
-                words.add(setting(replicator, "replicatePutsViaCopy") ? "copy-new" : "remove-new");
+                words.add("copy-new");
             }
             return words.isEmpty() ? "sends-nothing" : String.join(" ", words);
         }
@@ -526,12 +535,7 @@ public class ClusterCacheInvalidationTest {
         @Override
         public void notifyElementPut(Ehcache cache, Element element) {
             if (replicates(cache, "replicatePuts")) {
-                send(
-                        cache,
-                        element.getObjectKey(),
-                        replicates(cache, "replicatePutsViaCopy")
-                                ? element.getObjectValue()
-                                : null);
+                send(cache, element.getObjectKey(), element.getObjectValue());
             }
         }
 

@@ -9,6 +9,8 @@
 #                  also when the sending node has no entry for the key
 #   replace        a put that replaces an entry removes the key on the others
 #   copy-new       a put of a new key is copied to the others (a replaced value isn't sent)
+#   copy-replaced  a put that replaces an entry is copied to the others (no cache uses it)
+#   sends-nothing  a replicator that sends nothing (no cache uses it)
 #
 # The cache invalidation channel calls these LOCAL (local), REMOVALS (remove) and
 # INVALIDATE (remove replace).
