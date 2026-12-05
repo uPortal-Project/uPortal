@@ -23,10 +23,10 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+import org.springframework.web.servlet.HandlerInterceptor;
 
 /** Manages execution of {@link IRequestParameterProcessor}s. */
-public class RequestParameterProcessorInterceptor extends HandlerInterceptorAdapter {
+public class RequestParameterProcessorInterceptor implements HandlerInterceptor {
     protected final Log logger = LogFactory.getLog(this.getClass());
 
     private List<IRequestParameterProcessor> dynamicRequestParameterProcessors =

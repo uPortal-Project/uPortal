@@ -62,7 +62,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jmx.export.annotation.ManagedResource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.util.WebUtils;
 
 /**
@@ -71,8 +71,9 @@ import org.springframework.web.util.WebUtils;
  */
 @ManagedResource("uPortal:section=Framework,name=PortletExecutionManager")
 @Service("portletExecutionManager")
-public class PortletExecutionManager extends HandlerInterceptorAdapter
-        implements IPortletExecutionManager,
+public class PortletExecutionManager
+        implements HandlerInterceptor,
+                IPortletExecutionManager,
                 IPortletExecutionInterceptor,
                 PortletExecutionManagerMXBean {
 

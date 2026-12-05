@@ -133,6 +133,22 @@ public class MigrationFreezeRulesTest {
                 .check(portalClasses);
     }
 
+    /**
+     * Spring 6 removed {@code HandlerInterceptorAdapter}. Interceptors implement {@code
+     * HandlerInterceptor}, whose methods have defaults since Spring 5.0 (P5-b).
+     */
+    @Test
+    public void noHandlerInterceptorAdapter() {
+        noClasses()
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName(
+                        "org.springframework.web.servlet.handler.HandlerInterceptorAdapter")
+                .as("no Spring HandlerInterceptorAdapter usage")
+                .because("Spring 6 removed it; implement HandlerInterceptor instead")
+                .check(portalClasses);
+    }
+
     /** Ehcache 2 → JCache (JSR-107). */
     @Test
     public void noNewEhcache2() {
