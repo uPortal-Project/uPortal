@@ -118,6 +118,40 @@ public class HsqldbFailClosedTest {
         }
     }
 
+    /**
+     * A generator that can't be positioned fails the run: the exit status and the summary say so,
+     * so a script that checks only the status can't miss it. The other generators are positioned.
+     */
+    @Test
+    public void anIdTooCloseToTheLargestLongFailsTheRun() throws Exception {
+        long max = Long.MAX_VALUE - 5;
+        execute(
+                source,
+                "INSERT INTO UP_RAW_EVENTS (EVENT_ID, EVENT_DATA, \"TIMESTAMP\", AGGREGATED)"
+                        + " VALUES ("
+                        + max
+                        + ", '{}', TIMESTAMP '2026-10-10 12:00:00', FALSE)");
+        assertEquals(output, DbMigrate.FAILED, run());
+        assertFalse(output, output.contains("SUCCESS"));
+        assertTrue(
+                output,
+                output.contains(
+                        "FAILED: no next value is above max id "
+                                + max
+                                + " with allocationSize 1000"));
+        assertTrue(output, output.contains("UP_RAW_EVENTS_SEQ"));
+        // The rows are copied and the other generators moved above them
+        assertEquals(1, count(target, "UP_RAW_EVENTS WHERE EVENT_ID = " + max));
+        try (Statement st = target.createStatement();
+                ResultSet rs =
+                        st.executeQuery(
+                                "SELECT NEXT_VALUE FROM INFORMATION_SCHEMA.SEQUENCES"
+                                        + " WHERE SEQUENCE_NAME = 'UP_THING_SEQ'")) {
+            rs.next();
+            assertTrue(Long.parseLong(rs.getString(1).trim()) > 1);
+        }
+    }
+
     /** The plan is refused for the reason given by its ERROR line, before writing anything. */
     private void assertRefusedBeforeWriting(String expected) throws SQLException {
         assertEquals(output, DbMigrate.PLAN_ERROR, run());
