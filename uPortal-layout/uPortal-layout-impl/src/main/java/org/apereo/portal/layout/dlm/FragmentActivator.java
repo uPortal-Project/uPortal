@@ -23,9 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.constructs.blocking.CacheEntryFactory;
-import net.sf.ehcache.constructs.blocking.SelfPopulatingCache;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.AuthorizationException;
@@ -38,8 +35,10 @@ import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.properties.PropertiesManager;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -64,8 +63,8 @@ public class FragmentActivator {
                                 }
                             });
 
-    private Ehcache userViews;
-    private Ehcache userViewErrors;
+    private Cache userViews;
+    private Cache userViewErrors;
     private IUserIdentityStore identityStore;
     private IUserLayoutStore userLayoutStore;
     private ConfigurationLoader configurationLoader;
@@ -78,40 +77,14 @@ public class FragmentActivator {
     private static final Pattern EXPANDED_PATTERN = Pattern.compile(".*");
 
     @Autowired
-    public void setUserViewErrors(
-            @Qualifier("org.apereo.portal.layout.dlm.FragmentActivator.userViewErrors")
-                    Ehcache userViewErrors) {
-        this.userViewErrors = userViewErrors;
-    }
-
-    @Autowired
-    public void setUserViews(
-            @Qualifier("org.apereo.portal.layout.dlm.FragmentActivator.userViews")
-                    Ehcache userViews) {
+    public void setCacheManager(CacheManager cacheManager) {
         this.userViews =
-                new SelfPopulatingCache(
-                        userViews,
-                        new CacheEntryFactory() {
-                            @Override
-                            public Object createEntry(Object key) throws Exception {
-                                final UserViewKey userViewKey = (UserViewKey) key;
-
-                                // Check if there was an exception the last time a load attempt was
-                                // made and re-throw
-                                final net.sf.ehcache.Element exceptionElement =
-                                        userViewErrors.get(userViewKey);
-                                if (exceptionElement != null) {
-                                    throw (Exception) exceptionElement.getObjectValue();
-                                }
-
-                                try {
-                                    return activateFragment(userViewKey);
-                                } catch (Exception e) {
-                                    userViewErrors.put(new net.sf.ehcache.Element(userViewKey, e));
-                                    throw e;
-                                }
-                            }
-                        });
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.layout.dlm.FragmentActivator.userViews");
+        this.userViewErrors =
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.layout.dlm.FragmentActivator.userViewErrors");
     }
 
     @Autowired
@@ -243,8 +216,45 @@ public class FragmentActivator {
 
     public UserView getUserView(final FragmentDefinition fd, final Locale locale) {
         final UserViewKey userViewKey = new UserViewKey(fd.getOwnerId(), locale);
-        final net.sf.ehcache.Element userViewElement = this.userViews.get(userViewKey);
-        return (UserView) userViewElement.getObjectValue();
+        try {
+            // get with a loader blocks other requests for the same key while one loads it
+            return this.userViews.get(userViewKey, () -> loadUserView(userViewKey));
+        } catch (Cache.ValueRetrievalException e) {
+            if (e.getCause() instanceof NoUserView) {
+                return null;
+            }
+            throw e;
+        }
+    }
+
+    private UserView loadUserView(UserViewKey userViewKey) throws Exception {
+        // Check if there was an exception the last time a load attempt was made and re-throw
+        final Exception lastError = userViewErrors.get(userViewKey, Exception.class);
+        if (lastError != null) {
+            throw lastError;
+        }
+
+        final UserView view;
+        try {
+            view = activateFragment(userViewKey);
+        } catch (Exception e) {
+            userViewErrors.put(userViewKey, e);
+            throw e;
+        }
+        if (view == null) {
+            // Not cached, so the next request tries again, as with Ehcache's SelfPopulatingCache
+            throw new NoUserView();
+        }
+        return view;
+    }
+
+    /** Ends a load that found no view, without caching anything. */
+    private static final class NoUserView extends Exception {
+        private static final long serialVersionUID = 1L;
+
+        NoUserView() {
+            super(null, null, false, false);
+        }
     }
 
     /**
@@ -467,7 +477,7 @@ public class FragmentActivator {
 
         for (final Locale locale : locales) {
             final UserViewKey userViewKey = new UserViewKey(ownerId, locale);
-            userViews.remove(userViewKey);
+            userViews.evict(userViewKey);
         }
     }
 }
