@@ -1,5 +1,9 @@
 /3 preferences
-/3/1 entry channel="xkcd" entity="fixture-lo:/layout/folder/folder[3]/folder/channel[2]" name="size"
-/3/1/1 value text="big"
+/3/1 entry channel="snappy" entity="fixture-zoe:/layout/folder/folder[2]/folder[1]/channel" name="color"
+/3/1/1 value text="red"
+/3/1/2 value text="blue"
+/3/2 entry channel="xkcd" entity="fixture-lo:/layout/folder/folder[3]/folder/channel[2]" name="size"
+/3/2/1 value text="big"
 -- entities after the import
+entity n12 color=[red, blue]
 entity u10l1n10 size=[big]

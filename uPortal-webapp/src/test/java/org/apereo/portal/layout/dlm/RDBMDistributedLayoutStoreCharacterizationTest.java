@@ -746,10 +746,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
      * preference of each portlet entity it can place, named by pathref. The import gives the
      * entities on the layout those preferences and deletes the user's other entities.
      *
-     * <p>Questionable: the export leaves out the preferences of the portlets on the user's own tabs
-     * (here snappy's "color"). It removes the {@code ID} attributes before it looks up each
-     * entity's node, so only entities on fragment nodes are found, and the import then deletes the
-     * others.
+     * <p>The portlets on the user's own tabs keep theirs too (here snappy's "color"). The export
+     * used to remove the {@code ID} attributes before it looked up each entity's node, so only
+     * entities on fragment nodes were found, and the import then deleted the others.
      */
     @Test
     public void portletPreferencesThroughExportAndImport() {
@@ -776,6 +775,10 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         store.importLayout(exported);
         lines.add("-- entities after the import");
         lines.addAll(entityLines());
+        final String all = String.join("\n", lines);
+        assertTrue(all, all.contains("entry channel=\"snappy\""));
+        assertTrue(all, all.contains("entity n12 color=[red, blue]"));
+        assertTrue(all, all.contains("entity u10l1n10 size=[big]"));
         verify("dlm/portlet-preferences.txt", lines);
     }
 

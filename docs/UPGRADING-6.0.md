@@ -1743,3 +1743,12 @@ When a portlet is deleted from the portal, the next save of a user's layout drop
 that placed it. In 5.17 the save also dropped every node after it in the same folder: the other
 portlets in that column, and the user's position directives there. Now only the deleted portlet's
 node is dropped. Layouts that already lost nodes this way don't get them back.
+
+## Layout exports keep the preferences of a user's own portlets
+
+A user's exported layout (`*.layout.xml`) has a `preferences` element with the portlet
+preferences of the portlets on the layout. In 5.17 it listed only the portlets that came from a
+fragment: the export removed the layout's node ids before it matched each portlet to its node,
+and the portlets on the user's own tabs had no match. Importing such a file then deleted their
+preferences. Exports now list both, and their import restores both. Files exported from 5.17
+still lack the preferences of the user's own portlets.
