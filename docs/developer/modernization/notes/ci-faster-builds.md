@@ -25,8 +25,16 @@ Patches for uPortal-start:
 6. Integration runs at most six G-migrate pairs at a time, so the nightly set (36 pairs) leaves
    runners for staging and topic runs.
 
+Second round, asked by the coordinator:
+
+7. SpotBugs runs in a job of its own again, beside the cells, on topic, staging and integration
+   runs. It no longer slows the main cell's tests.
+8. A new branch's first Gradle jobs restore a read-only seed that staging and integration runs
+   upload. The proof waits for a staging run, which I can't push.
+9. One compile per push for the three workflows: measured, not done (below).
+
 Runs and numbers are under "Changes" and "uPortal-start". Proposals that need a decision are under
-"Not changed".
+"Second round".
 
 ## uPortal runs from 2026-11-08 to 2026-12-05
 
@@ -146,6 +154,39 @@ A topic push run uploads a marker when its slow jobs pass.
   test failed: a marker from any topic branch counts (1 row failed), a staging lookup accepts a
   topic's marker (5 rows), a topic push ignores its own markers (4 rows).
 * The job is still named `Staging check`, so `tip-status.sh` and the guide don't change.
+
+The change to `staged.sh`, for a port:
+
+* `find_marker` takes a third argument, the topic branch. A marker whose run is on a topic branch
+  counts only when that branch equals the argument. Integration and staging markers count as
+  before, and without the argument a topic marker never counts. `landing` calls it without one.
+* `check` sets `topic` to the branch when `branch_kind` says topic, accepts `push:topic` beside
+  `push:integration` and `push:staging`, and passes `topic` to `find_marker`.
+* The report for a missing marker reads "no earlier push run passed the slow jobs for this tree".
+
+The rows of `staged.test.sh` that changed or are new (60 rows in all):
+
+| Row | skip | mark |
+| --- | --- | --- |
+| topic branch, marker from a staging branch (was "nothing is asked") | true | false |
+| a branch that only starts like a staging branch, marker from itself | true | false |
+| new names: topic branch, marker from a staging branch | true | false |
+| a topic that starts like the integration branch, marker from itself | true | false |
+| topic branch, no marker | false | true |
+| topic branch, marker from the same topic branch | true | false |
+| topic branch, marker from another topic branch | false | true |
+| topic branch, marker from its own manual run | false | true |
+| topic branch, marker from another workflow | false | true |
+| topic branch, marker from a fork's branch of that name | false | true |
+| topic branch, marker from the integration branch | true | false |
+| topic branch, another topic's first, then its own | true | false |
+| topic branch, the artifacts can't be listed | false | true |
+| manual run on a topic branch | false | false |
+| staging branch, marker from a topic branch | false | true |
+
+In uPortal-start the `Choose the uPortal repository and ref` step of `Staging check` must also
+run on a topic push, or the key leaves out the uPortal commit. Without that step the key is
+empty and the jobs run. The port fails safe. Patch 0001 has both.
 * uPortal-start has a copy of `staged.sh`. It needs the same change, with the uPortal commit in
   the key as today. This session can't push there.
 
@@ -191,30 +232,102 @@ the canary job was skipped (job 145725669778), and the five `db` and `db-full` j
 before. I cancelled the run while they waited for runners, since this topic doesn't change what
 they test.
 
-## Not changed
+## Second round, asked by the coordinator
 
-### SpotBugs makes the main CI cell twice as long
+### 7. SpotBugs in a job of its own
 
-In the main cell, SpotBugs runs in the same Gradle call as the tests (MOD-I346). The runner has 4
-CPUs. In CI job 129951076952 the tests of `uPortal-webapp` took 5.6 minutes while SpotBugs ran
-beside them. In the Java 25 cell of the same run (no SpotBugs, no web component tests) they took
-1.9 minutes. The main cell's Gradle step takes 858 s at the median, the Java 25 cell's 418 s.
+Commit `ci: run SpotBugs in a job of its own again`. In the main cell, SpotBugs ran in the same
+Gradle call as the tests (MOD-I302, MOD-I346), and the runner has 4 CPUs. In CI job 129951076952
+the tests of `uPortal-webapp` took 5.6 minutes while SpotBugs ran beside them, and 1.9 minutes in
+the Java 25 cell of the same run, which runs the Java tests alone. The main
+cell's Gradle step took 858 s at the median and the Java 25 cell's 418 s.
 
-Moving SpotBugs back into its own job would cut the wait for CI from about 17 to about 10 minutes
-on every uPortal push. It costs one more runner start and one more compile, about 5 runner
-minutes a push (the separate job took 598 s in run 38143056177). MOD-I302 moved it into the main
-cell to save runner minutes. Since a uPortal-start Integration run on the same branch
-takes longer than 17 minutes, the shorter wait matters only for pushes to uPortal alone. Decision
-for the coordinator.
+The job `Static analysis (SpotBugs and FindSecBugs)` runs beside the cells on every run that runs
+the cells, so on topic, staging and integration runs, and the marker of a full run needs it. It
+runs `spotbugsMain` with `--continue` and `-PquietCompile`, on Temurin 21, and reads the Gradle
+cache only. The findings step and the `spotbugs-reports` artifact moved with it. The main cell
+keeps `--continue` for its tests. `CI_JOBS.md` and `STATIC_ANALYSIS.md` say where it runs now. The
+owner accepted one more runner per push for the shorter wait.
 
-### A shared Gradle cache for new branches
+Before and after, both on topic pushes of this branch, both with the tip's failing time zone tests
+(so `--continue` ran every test task in both):
 
-A new branch could start from the integration branch's dependencies: a job on the integration
-branch uploads `~/.gradle/caches/modules-2` and the wrapper distribution as an artifact keyed by
-the build files. A job without a cache entry of its own downloads it with
-`actions/download-artifact` and the run id. In uPortal that saves about 50 s in each of the 134
-first-run jobs above. uPortal-start's entry holds 743 MB of portlet wars (`ci-speed.md`), so the
-saving there is larger. Decision for the coordinator.
+| Job | Before: run 47533729097 | After: run 47538517742 |
+| --- | --- | --- |
+| Main cell, Gradle step | 662 s (with SpotBugs) | 591 s |
+| Main cell, `uPortal-webapp:test` | 5.6 min (15:08:20 to 15:13:59) | 2.3 min (16:35:18 to 16:37:33) |
+| Main cell, compile from `uPortal-core` to `uPortal-webapp` | 3.3 min | 5.3 min |
+| Main cell, whole job | 13.0 min | 11.2 min |
+| Static analysis job | | 10.0 min (SpotBugs step 584 s) |
+| Longest job of CI, from its start | 13.0 min | 11.2 min |
+
+The tests of `uPortal-webapp` ran at the speed of the Java 25 cell again. The compile phase of the
+after run was 2 minutes slower on its runner, at an hour when jobs waited up to 20 minutes for one,
+so this pair understates the gain. The medians of passing runs (858 s before) need the tip to pass
+again. The cost is the static analysis job, 10 runner minutes a push, against about 7 minutes that
+SpotBugs added to the main cell.
+
+### 8. A read-only Gradle seed for new branches
+
+Commit `ci: seed a new branch's Gradle cache from the integration branch`.
+
+* **Producer.** On a push run of the integration branch or a staging branch, the static analysis
+  job compiles the tests (`testClasses`), packs `caches/modules-2` and `wrapper/dists` of the
+  Gradle user home without lock files (`gradle-seed.sh pack`), and uploads them as the artifact
+  `gradle-seed-Linux`, uncompressed, kept 14 days. These steps run only when every step before
+  them passed. A failed job uploads none (MOD-I398). That job writes the seed because it
+  doesn't run the tests, so a failing test doesn't stop it. The main cell wouldn't leave a seed
+  while the tip fails its time zone tests.
+* **Consumers.** Every Linux Gradle job of CI, DB integration and the copy tool runs
+  `gradle-seed.sh restore` after setup-gradle. When setup-gradle restored the branch's own entry
+  (`caches/modules-2/files-2.1` exists), it does nothing. Otherwise it downloads the newest seed
+  that counts with `gh run download` and unpacks it. Those jobs got `actions: read`.
+* **What counts.** A seed counts when a push run of `CI.yml` in this repository uploaded it, on
+  the integration branch or a staging branch, and it hasn't expired. The staging markers use the
+  same rules. A seed from a topic
+  branch, a manual run, another workflow or a fork is never used. Only the coordinator pushes to
+  those two kinds of branch, so a topic branch can't change what another branch restores.
+* **Failure.** When nothing counts, GitHub doesn't answer or the download fails, the step writes a
+  notice and ends with success, and Gradle downloads as before.
+* **Saving.** A topic branch still saves its own entry from the main cell, now with the seed's
+  files in it. That entry is visible to that branch alone.
+* `gradle-seed.test.sh` has 19 rows. 16 rows cover which seed counts, a warm home and a failed
+  download. 3 rows pack and unpack. Workflow lint runs it. Seeded faults, each reverted after
+  the test failed: a topic branch's seed counts (3 rows), a warm home downloads the seed too (1),
+  any run's seed counts (2), pack takes the whole `caches` directory (1).
+
+The topic push run (47538517742 and the others of `20ce4aa3a`) took the warm path: the copy tool
+job's notice was "not needed: setup-gradle restored this branch's cache", and the step took under
+a second. The seed itself needs a push run on a staging branch, and the permission check refused my
+push of `staging/landing-proof-seed`. I asked the coordinator to push it, and then a new topic
+branch for the first-run hit rate. Before: 3 of 137 first-run jobs found an entry.
+
+### One compile per push for the three workflows (not done)
+
+In DB integration job 145716451379 of run 47533729156 (PostgreSQL 18), Gradle started at 15:01:23,
+compiled until 15:04:57 and tested until 15:07:26: about 3.5 of the 6 minutes are configuration
+and compiling. A topic push compiles the same modules in six Linux jobs: the two CI cells, the
+static analysis job, three DB integration jobs and the copy tool.
+
+Sharing the compiled classes would need a job that compiles once and hands its outputs on through
+an artifact of the Gradle build cache. The other jobs would then wait for it. Their wall time
+stays about the same. The saving is runner time, about 2.5 minutes in each of the four DB and copy
+tool jobs: about 10 runner minutes per topic push and 15 per staging run.
+
+Against that:
+
+* A job can only wait for a job of the same workflow. DB integration and the copy tool would
+  have to move into `CI.yml`, with their markers, concurrency groups, manual inputs, schedules
+  and check names. Or they would poll for an artifact of another run.
+* The build cache keys hold the compiler arguments and the JDK. The DB jobs compile with
+  `-PquietCompile` on Temurin 21, and the main cell without it, so only the static analysis job
+  would match them.
+* The build cache isn't on in this build (`org.gradle.caching` is unset), so turning it on needs
+  its own check that every task caches correctly.
+
+I propose not to do it now. The seed (item 8) and the topic markers (item 1) save more with less
+coupling. If runner minutes become the limit again, the first step is a measured trial of the
+Gradle build cache on one workflow.
 
 ## uPortal-start
 
@@ -323,8 +436,8 @@ message or prose checks that take seconds locally, and 3 failed on Java 25 alone
 | MOD-I? | CI | A topic push that changed only the modernization notes ran every slow job again, about 50 runner minutes. 8 of 44 later pushes from 2026-11-08 to 2026-12-05 did. | A topic push looks up the markers of `staged.sh` and accepts one from an earlier push of the same branch, the integration branch or a staging branch. uPortal-start needs the same change |
 | MOD-I? | CI | The CI matrix cancelled every cell when one failed: 20 cells in 8 runs, so a Java 25 failure hid the Java 21 result. | `fail-fast: false` |
 | MOD-I? | CI | A manual DB integration run on a topic branch also ran the three canaries, 309 runner minutes in three days. | They run there only with the `canaries` input |
-| MOD-I? | CI | 65% of the Gradle jobs didn't find a cache entry. Every new branch starts cold, and the 16-minute main cell is the one job that saves. About 50 s a job. | Open. Proposal under "A shared Gradle cache for new branches" |
-| MOD-I? | CI | SpotBugs in the main cell slows the tests of `uPortal-webapp` from 1.9 to 5.6 minutes, so CI takes about 17 minutes against about 10. | Open, for the coordinator (MOD-I302) |
+| MOD-I? | CI | 65% of the Gradle jobs didn't find a cache entry. Every new branch starts cold, and the 16-minute main cell is the one job that saves. About 50 s a job. | A read-only seed from staging and integration runs (`gradle-seed.sh`). A topic branch's seed is never used |
+| MOD-I? | CI | SpotBugs in the main cell slowed the tests of `uPortal-webapp` from 1.9 to 5.6 minutes and the cell to about 16 minutes. | SpotBugs runs in its own job again, on every run that runs the cells (reverses the placement of MOD-I302) |
 | MOD-I? | CI | A topic push of uPortal-start that changed only notes, in either repository, ran Integration, G-index, Migration equivalence and the replay again. | uPortal-start patch 0001: the topic markers of uPortal, with the uPortal commit in the key |
 | MOD-I? | CI | MOD-I444: a hanging `npx playwright install --with-deps` held a runner until the job's time limit. | uPortal-start patch 0002: `install-browsers.sh`, 300 s a try, three tries |
 | MOD-I? | CI | The nightly Integration set started 36 G-migrate pairs at once against a limit of 20 jobs for the account, and staging runs waited over an hour. | uPortal-start patch 0003: at most six pairs at a time |
