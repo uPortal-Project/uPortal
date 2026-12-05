@@ -6,7 +6,8 @@ evidence. Part 2 adds tests for the worst gaps.
 
 ## Report
 
-Part 1 (this audit) is done. Part 2 status is at the end of this note.
+Part 1 (the audit) and Part 2 (tests for gaps 1 to 3) are done. Part 2 is described after
+section 5, with the seeded faults each test caught.
 
 **Short answer: no, not yet.** The plan catches what it was built for: schema and data drift
 against 5.17, rendering of each bundled portlet, and request and response changes on one database.
@@ -276,9 +277,80 @@ same way.
    no flow checks), in uPortal-start, after Part 2 is merged.
 5. **Run the nightly sets** (gap 4): the coordinator, once per landing.
 
-## Part 2 status
+## Part 2: tests for the top gaps
 
-In progress. See the section below once it is pushed.
+The tests below change only test code. Each was run against seeded faults on JDK 21 with
+HSQLDB. The faults were reverted and never committed.
+
+### Gap 1: `ClusterCacheInvalidationTest` (uPortal-webapp)
+
+`cluster-cache-modes.txt` lists all 184 caches of `ehcache.xml` with what a change on one node
+does on the others. Of them, 109 are `remove replace` and 72 `local`. The permission decision
+caches are `remove`, and the AggrEvents update timestamps cache is `remove copy-new`. The test checks the
+configuration against the list. On two nodes, through Spring's `Cache` API, it then checks for
+every cache that a removal is applied on the other node also when the sender has no entry (G3),
+that a clear empties the other node (G4), and that a replacement removes the other node's entry
+where the mode says so. New entries must not be copied (G1), and local caches must not send
+anything. Only its nested `EhcacheTwoNodes` class knows Ehcache 2 and JGroups. Step S6a of the P4-3
+plan can add a second class like it on uPortal's own channel and keep the list and the tests.
+
+| Seeded fault | Result |
+| --- | --- |
+| JGroups replicator removed from `PortletDefinitionImpl` in `ehcache.xml` | 5 of 8 tests fail. The mode test says `listed as 'remove replace', configured as 'local'`, and each behavior test gives the cache's name |
+| `replicatePuts=true` on `PortletDefinitionImpl` | 2 fail: the mode test, and `aNewEntryReachesTheOtherNodesOnlyWithCopyNew` with "copied a new entry" |
+| The transport drops "remove all" (the Infinispan fault of MOD-I425) | `aClearEmptiesTheCacheOnTheOtherNodes` fails and lists all 112 caches |
+| The transport sends a removal only for a key in the sender's cache (G3) | `aRemovalReachesTheOtherNodesAlsoWhenTheSenderHasNoEntry` fails and lists all 112 caches |
+
+The test runs in under 2 seconds.
+
+**Finding (not fixed, product code).** The AggrEvents update timestamps cache copies a new key to
+the other nodes, but doesn't send a replaced value (`replicatePuts=true`,
+`replicateUpdates=false`), and its comment in `ehcache.xml` says "not replicated". Hibernate
+stores a table's invalidation time by replacing that key. So after the first change to a table,
+the other nodes don't learn of later changes, and the AggrEvents query cache is on
+(`hibernate-aggr-events.cfg.xml`). On a cluster, a node that doesn't run the aggregation can show
+statistics query results from before the latest aggregation until the entries expire. This is read
+from the configuration and from what the test shows on two nodes. It wasn't seen in a portal. The
+PortalDb timestamps cache isn't replicated at all (MOD-I426). The cache provider switch should
+decide both.
+
+### Gap 2: `EffectiveMappingGoldenTest` (uPortal-webapp)
+
+It writes what Hibernate built for the PortalDb unit to `golden/mapping/PortalDb.txt` (66 lines):
+for each entity the root, the cache region and access type, the natural id cache, whether it is
+versioned or mutable, and the id generator with its sequence or table, initial value, increment and
+optimizer, and for each collection its cache. It compares with the golden through `GoldenFiles`,
+so a change shows as a diff, and the golden is re-recorded on purpose like the others. The lines
+don't depend on the database. The test runs on every vendor of the DB integration workflow.
+
+| Seeded fault | Result |
+| --- | --- |
+| `@Cacheable` and `@Cache` on `GroupMembershipEvaluator` (MOD-I437 put back) | fails: the entity's line changes from `cache=org.apereo.portal.layout.dlm.Evaluator/nonstrict-read-write` to `cache=none` |
+| `allocationSize` 5 to 50 on `MessageImpl`'s generator | fails: `increment=5` becomes `increment=50` |
+
+Limit: it covers the PortalDb unit only. AggrEvents and RawEvents could get the same test with
+their contexts. `CachedEntityHierarchyTest` stays, because it explains why a subclass must not have
+its own `@Cache`.
+
+### Gap 3: `PortalSignInSessionTest` (uPortal-spring)
+
+It runs `PortalPreAuthenticatedProcessingFilter` at `/Login` with Spring's mock sessions and a
+person manager that keeps the person in the session, as `BasePersonManager` does.
+
+| Test | Seeded fault | Result |
+| --- | --- | --- |
+| `aSignInDoesNotKeepTheSessionItArrivedWith` | the `s.invalidate()` before a sign-in removed | fails: "The session the sign-in arrived with is still valid". `aWrongPasswordLeavesAGuestInANewSession` fails too |
+| `aSignInThatFailsLeavesTheErrorAndNoSignedInPerson` | the `invalidate()` in the filter's `catch` removed | fails: "A signed-in person is in the session of a failed sign-in" |
+| `aSignInWithTheCookieOfAnEndedSessionGetsANewSession` | | passes, holds the case after a logout (MOD-I439's flow) |
+
+It doesn't reproduce MOD-I439. That failure needs the browser's cookie handling, so it belongs in
+the uPortal-start session of section 5.
+
+### Not done
+
+* Gaps 4 to 10. Section 5 has the sessions to start for them.
+* uPortal-start: no branch, because attaching the repository was refused here.
+* SpotBugs: not run, since no main code changed.
 
 ## Proposed LOG rows
 
@@ -288,3 +360,5 @@ In progress. See the section below once it is pushed.
 | MOD-I? | Tests | The tests of the portlet output cache, `AuthorizationTester`, `ImportTest` and eight tests of the cluster lock are `@Ignore`d ("Breaks on move to Gradle"). Open: rank 5 and 10 in `notes/plan-audit.md`. |
 | MOD-I? | Tests | `PortletPreferencesRESTControllerTest` has four empty tests for the definition preference authorization. Open. |
 | MOD-I? | CI | uPortal has never had a scheduled run on the fork, and uPortal-start's nightly sets last ran on 2026-10-11 (MOD-I443). Open, for the coordinator. |
+| MOD-I? | Caching | The AggrEvents update timestamps cache copies new keys to the other nodes but not replaced values (`replicatePuts=true`, `replicateUpdates=false`), and its comment says "not replicated". After the first change to a table, other nodes don't learn of later changes while the AggrEvents query cache is on. Found by `ClusterCacheInvalidationTest`, not seen in a portal. Open, for the provider switch with MOD-I426. |
+| MOD-I? | Tests | `ClusterCacheInvalidationTest` pins the cluster mode of each of the 184 caches and checks G1, G3 and G4 on two nodes through Spring's `Cache` API. `EffectiveMappingGoldenTest` records Hibernate's mapping of PortalDb (cache regions, access types, id generators). `PortalSignInSessionTest` checks the session a sign-in leaves the person in. Each fails on seeded faults (`notes/plan-audit.md`, Part 2). |
