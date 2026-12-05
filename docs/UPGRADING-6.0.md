@@ -1778,7 +1778,7 @@ A portlet resource response with an expiration time now has a `Cache-Control` he
 asks for. uPortal 5 wrote these under the header name `CacheControl`, which browsers and proxies
 don't read, so those responses had a future `Expires` and no `Cache-Control`.
 
-Browsers and proxies now follow the portlet's settings. A shared proxy may store a resource the
-portlet marks `public` for its `max-age`, and keeps a `private` one out of its shared cache. Make
-sure that no portlet of yours with per-user data in its resources sets `cache-scope` to `public`.
-A portlet with an `expiration-cache` of 0 doesn't send caching headers, as before.
+Browsers and proxies now follow the portlet's settings. Under uPortal 5 a shared proxy could
+already store these responses until their `Expires`. Now it keeps a `private` one out of its
+shared cache, and stores a `public` one for its `max-age`. Make sure that no portlet of yours with
+per-user data in its resources sets `cache-scope` to `public`. A portlet with an `expiration-cache` of 0 doesn't send caching headers, as before.
