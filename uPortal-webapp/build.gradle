@@ -362,7 +362,7 @@ war {
 
 /*
  * Every Spring jar in WEB-INF/lib comes from the Spring 5.3 bloc at the versions in
- * gradle.properties (P4-1). Third-party jars (cernunnos, json-lib-ext-spring, Pluto 2.1's POMs,
+ * gradle.properties (P4-1). Third-party jars (cernunnos, Pluto 2.1's POMs,
  * portlet-jdbc-util, portlet-ws-util) declare Spring 2.0 to 4.3; a module that nothing newer
  * requests would otherwise keep that old version.
  */

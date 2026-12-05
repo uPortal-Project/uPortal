@@ -195,6 +195,17 @@ the same limit. If your overlay changed `maxUploadSize`, set `<max-request-size>
 instead. Tomcat's `maxPartCount` on the connector in `server.xml` still limits the number of
 parts.
 
+## The `jsonView` bean uses Jackson
+
+The `jsonView` bean in `mvcViews.xml` is now Spring's `MappingJackson2JsonView`, and the
+`json-lib-ext-spring` jar is gone. The layout API (`/api/layout`) and Popular Portlets give the
+same JSON as before. The `getData` resource URL of the Google Analytics configuration portlet now
+answers with the stored configuration. json-lib wrote the getters of Jackson's node class there
+instead. The portlet's page doesn't call that URL.
+
+If your overlay has a view or a controller that uses `net.sf.json.spring.web.servlet.view.JsonView`,
+use `MappingJackson2JsonView` instead. Cernunnos still brings the `json-lib` jar itself.
+
 ## Spring Framework 5.3
 
 uPortal now runs on these versions:

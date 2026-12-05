@@ -36,7 +36,14 @@
     <bean name="dataTableCsvView" class="org.apereo.portal.web.view.ReportTableCsvView" />
     <bean name="dataTableHtmlView" class="org.apereo.portal.web.view.ReportTableHtmlView" />
 
-    <bean name="jsonView" class="net.sf.json.spring.web.servlet.view.JsonView"/>
+    <!--
+     | The JSON view of the layout API and of some portlets. Caching is left on: the security
+     | filters already send Cache-Control, as they did for the json-lib view before 6.0.
+     +-->
+    <bean name="jsonView"
+        class="org.springframework.web.servlet.view.json.MappingJackson2JsonView">
+        <property name="disableCaching" value="false" />
+    </bean>
 
     <bean name="portletDelegationView" class="org.apereo.portal.portlet.delegation.PortletDelegationView" />
 </beans>

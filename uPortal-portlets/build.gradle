@@ -7,9 +7,6 @@ dependencies {
 
     implementation "software.amazon.awssdk:s3:${awsVersion}"
     implementation "javax.mail:mail:${javaxMailVersion}"
-    implementation("net.sf.json-lib:json-lib-ext-spring:${jsonLibExtSpringVersion}") {
-        exclude group: 'javax.servlet', module: 'servlet-api'
-    }
     api "org.antlr:ST4:${stringtemplateVersion}"
     api("org.lesscss:lesscss:${lesscssVersion}") {
         exclude group: 'org.slf4j', module: 'slf4j-simple'
