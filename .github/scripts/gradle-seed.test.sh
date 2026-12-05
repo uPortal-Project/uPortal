@@ -14,7 +14,7 @@ cases=0
 
 # A fake gh: "gh api <path> --jq <filter>" answers from the files in $FAKE. The artifacts file
 # holds the lines that the real filter would print (id, run id, head repository id, branch),
-# newest first; runs/<id> holds a run's event and workflow path. "gh run download <run> ... --dir
+# newest first; runs/<id> holds a run's event, workflow path and conclusion. "gh run download <run> ... --dir
 # <dir>" writes the seed $SEED into <dir> and logs the run. A file named "fail-<name>" makes that
 # call fail.
 mkdir -p "$WORK/bin"
@@ -44,7 +44,7 @@ esac
 EOF
 chmod +x "$WORK/bin/gh"
 
-PUSH="push .github/workflows/CI.yml"
+PUSH="push .github/workflows/CI.yml success"
 
 # row <name> <expected run, or - for none> <artifact lines, ";" between them>
 #     <runs, "id=event path" with "," between them> [files that make calls fail, "," between them]
@@ -85,16 +85,20 @@ tar -C "$WORK/seedhome" -cf "$WORK/seed.tar" caches
 
 row "no seed"                                            -   "" ""
 row "seed from the integration branch"                   101 "11 101 42 feat/uportal-6" "101=$PUSH"
-row "seed from a staging branch"                         101 "11 101 42 staging/landing-14" "101=$PUSH"
+row "seed from a staging branch"                         -   "11 101 42 staging/landing-14" "101=$PUSH"
 row "seed from the old integration name"                 101 "11 101 42 ccr-43ba0785-hzlrj5" "101=$PUSH"
 row "seed from a topic branch"                           -   "11 101 42 fix/topic" "101=$PUSH"
 row "seed from a topic that starts like the integration" -   "11 101 42 feat/uportal-6-x" "101=$PUSH"
 row "seed from master"                                   -   "11 101 42 master" "101=$PUSH"
 row "seed from a fork"                                   -   "11 101 77 feat/uportal-6" "101=$PUSH"
-row "seed from a manual run"                             -   "11 101 42 feat/uportal-6" "101=workflow_dispatch .github/workflows/CI.yml"
-row "seed from another workflow"                         -   "11 101 42 feat/uportal-6" "101=push .github/workflows/other.yml"
-row "a topic's seed first, then a staging branch's"      102 "12 101 42 fix/topic;11 102 42 staging/landing-14" "101=$PUSH,102=$PUSH"
-row "the newest of two that count"                       102 "12 102 42 staging/landing-14;11 101 42 feat/uportal-6" "101=$PUSH,102=$PUSH"
+row "seed from a manual run"                             -   "11 101 42 feat/uportal-6" "101=workflow_dispatch .github/workflows/CI.yml success"
+row "seed from another workflow"                         -   "11 101 42 feat/uportal-6" "101=push .github/workflows/other.yml success"
+row "seed from a run that failed"                        -   "11 101 42 feat/uportal-6" "101=push .github/workflows/CI.yml failure"
+row "seed from a run that was cancelled"                 -   "11 101 42 feat/uportal-6" "101=push .github/workflows/CI.yml cancelled"
+row "seed from a run that hasn't ended"                  -   "11 101 42 feat/uportal-6" "101=push .github/workflows/CI.yml null"
+row "a failed run's seed first, then a passed one's"     101 "12 102 42 feat/uportal-6;11 101 42 feat/uportal-6" "101=$PUSH,102=push .github/workflows/CI.yml failure"
+row "a topic's seed first, then the integration branch's" 102 "12 101 42 fix/topic;11 102 42 feat/uportal-6" "101=$PUSH,102=$PUSH"
+row "the newest of two that count"                       102 "12 102 42 feat/uportal-6;11 101 42 ccr-43ba0785-hzlrj5" "101=$PUSH,102=$PUSH"
 row "the artifacts can't be listed"                      -   "11 101 42 feat/uportal-6" "101=$PUSH" "fail-artifacts"
 row "the repository can't be read"                       -   "11 101 42 feat/uportal-6" "101=$PUSH" "fail-repository"
 row "the run can't be read"                              -   "11 101 42 feat/uportal-6" "101=$PUSH" "fail-run-101"
