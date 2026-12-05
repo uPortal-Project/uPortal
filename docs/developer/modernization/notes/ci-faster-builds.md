@@ -1,0 +1,222 @@
+# Faster CI for every agent (`ci/faster-builds`)
+
+## Report
+
+Status: in progress. uPortal only: this session can't read uPortal-start's runs or push there
+(below, "uPortal-start").
+
+Done on `ci/faster-builds` in uPortal:
+
+1. A topic push skips the slow jobs when an earlier push run of the same branch, or a run on the
+   integration branch or a staging branch, passed them for the same tree. The tree leaves out the
+   modernization notes, as on staging branches. A push that changes only a note no longer costs
+   about 50 runner minutes and a 16 to 18 minute wait.
+2. The CI matrix no longer cancels the other cells when one fails (`fail-fast: false`).
+3. A manual DB integration run on a topic branch runs the three canaries only when asked.
+
+Runs and numbers are under "Changes". Proposals that need a decision are under "Not changed".
+
+## uPortal runs from 2026-11-08 to 2026-12-05
+
+I read every run of the fork in this period with `gh api repos/ChristianMurphy/uPortal/actions/runs`,
+with its jobs. There were 274 runs with 900 jobs that ran.
+The fork had no runs from 2026-10-16 to 2026-11-07, so the busy days are 2026-11-08 to 2026-11-10.
+Times are a job's `started_at` to `completed_at`. The wait is `started_at` minus the job's
+`created_at`, so it includes the wait for a runner and not the wait for an earlier job.
+
+| Workflow and job | Jobs | Median | 90th percentile | Wait, median and 90th | Failed or cancelled |
+| --- | --- | --- | --- | --- | --- |
+| CI, Linux with Temurin 21 (build, tests, SpotBugs, web components, lint) | 71 | 16.5 min | 19.2 min | 0 and 3.7 min | 3 failed, 17 cancelled |
+| CI, Linux with Temurin 25 | 34 | 7.3 min | 8.4 min | 0 and 7.9 min | 3 failed, 8 cancelled |
+| CI, Windows with Temurin 25 | 24 | 8.8 min | 11.6 min | 0.1 and 2.2 min | 4 failed, 4 cancelled |
+| CI, macOS with Temurin 25 | 24 | 8.7 min | 9.4 min | 0.1 and 1.5 min | 1 failed, 6 cancelled |
+| CI, commit messages | 76 | 0.2 min | 0.2 min | | 13 failed |
+| CI, prose | 76 | 0.3 min | 0.4 min | | 6 failed |
+| DB integration, PostgreSQL 18 | 90 | 5.3 min | 6.6 min | 0 and 5.3 min | 2 failed, 18 cancelled |
+| DB integration, MariaDB 12.3 | 90 | 5.5 min | 6.5 min | 0 and 5.3 min | 2 failed, 19 cancelled |
+| DB integration, SQL Server 2025 | 53 | 8.2 min | 9.4 min | 0.1 and 9.2 min | 5 failed, 4 cancelled |
+| DB integration, MySQL 9.7 | 44 | 5.5 min | 6.6 min | | 3 cancelled |
+| DB integration, Oracle 23 | 44 | 7.0 min | 8.0 min | | 2 failed, 3 cancelled |
+| DB integration, three canaries | 60 | 5.3 to 6.0 min | 6.9 min | | 3 failed |
+| DB copy tool, PostgreSQL and MariaDB (topic) | 44 | 4.7 min (step) | 5.4 min (step) | | |
+| DB copy tool, with MySQL | 22 | 6.7 min (step) | 7.4 min (step) | | |
+
+Whole runs of a topic push that passed, from start to the last job: CI median 17.8 min (90th
+percentile 23.7), DB integration 6.5 min (14.3), DB copy tool 5.3 min (9.0). CI sets the wait for a
+uPortal push.
+
+Runner minutes on 2026-11-08 to 2026-11-10:
+
+| Workflow | Minutes |
+| --- | --- |
+| CI | 1564 |
+| DB integration | 1934 |
+| DB copy tool | 434 |
+| The fix branch workflows | 577 |
+| Workflow lint | 6 |
+| Total | 4515, about 1500 a day |
+
+The wait for a runner is short most of the time, but it reached 10 to 31 minutes in the busy hours
+(2026-11-08 13:00, 2026-11-09 21:00 and 22:00, 2026-11-10 04:00, 13:00 and 14:00 UTC), when
+both repositories ran topic, staging and manual runs at once. The account runs at most 20 jobs at
+a time, so every runner minute saved shortens that wait.
+
+### What failed for reasons outside the change
+
+| Cause | Jobs | Runs | Status |
+| --- | --- | --- | --- |
+| The Gradle distribution download from services.gradle.org timed out (10 s) | 8 jobs on 2026-11-08 (Chromium install, PostgreSQL, MariaDB, SQL Server, Oracle, canary) | 42464372528, 42464377318, 42465506392, 42465506399, 42473494660 | Fixed before this topic: the wrapper waits 30 s and tries 6 more times (`gradle-wrapper.properties`). No such failure since |
+| Maven Central 429 or 403 | 0 | | Not seen in CI in this period. It is a problem of the agents' containers (guide section 8) |
+| Runner lost | 0 | | |
+| `fail-fast` cancelled the other cells after one failed | 20 cells | 8 runs, such as 47525252420 and 47526753599 today | Fixed here (change 2) |
+
+The other failures came from the changes themselves: the time zone tests of `uPortal-events` on
+Java 25 (Windows, macOS, Linux), SQL Server deadlocks and lock tests on the `mssql-id-lock` and
+`hibernate56` branches, and commit message and prose findings. The commit message and prose
+failures (19) each cost another push, and so another 50 runner minutes, for a check that takes
+seconds locally.
+
+### Gradle cache
+
+The log of each Gradle job says whether `setup-gradle` restored an entry. Of 436 Gradle jobs that
+passed, 282 (65%) found none and downloaded every dependency and the Gradle distribution.
+
+| Run | Restored | Not restored |
+| --- | --- | --- |
+| First run of a branch | 3 | 134 |
+| Later runs | 151 | 148 |
+
+* A branch reads only its own cache and the default branch's (`master`), and no job saves on
+  `master`. So the first run of every topic and staging branch starts cold.
+* Only the Linux Temurin 21 cell of CI saves, after 16 minutes. The other jobs of the same push
+  start before it saves, and a push that cancels that cell, or a failed cell, saves nothing.
+* A job without an entry took longer in its test step: DB integration 336 s against 278 s, the
+  copy tool 310 s against 268 s (436 s against 338 s with MySQL), the Java 25 cell 478 s against
+  436 s. About 50 s a job, about 70 runner minutes a day.
+
+### Pushes that changed only notes
+
+For each topic branch with more than one push, I compared each push with the one before it
+(`gh api repos/ChristianMurphy/uPortal/compare/<before>...<after>`). Of 44 such pushes, 8 changed
+only Markdown under `docs/developer/modernization` or `.claude/modernization`, and 1 changed only
+other Markdown. Each ran the whole topic set of about 50 runner minutes.
+
+### Canaries in manual runs
+
+A persistence change needs a manual DB integration run (guide section 2). Each one also ran the
+three canaries, which are allowed to fail and so prove nothing for the topic. 57 canary jobs ran
+in manual runs on topic branches, 309 runner minutes in three days.
+
+## Changes
+
+| # | Commit | Saves |
+| --- | --- | --- |
+| 1 | `ci: let a topic push skip the slow jobs that passed for its tree` | About 50 runner minutes and the 16 to 18 minute wait on each push that changes only notes. 8 of 44 pushes in the sample, so about 130 runner minutes a day at the November rate |
+| 2 | `ci: let every cell of the CI matrix finish when one fails` | The push that agents made only to see the other cells. It costs a few runner minutes when a cell fails |
+| 3 | `ci: run the DB canaries on a topic branch only when asked` | About 100 runner minutes a day at the November rate |
+
+### 1. Topic pushes reuse the markers
+
+`staged.sh check` now also runs on a push to a topic branch, with the same key as on a staging
+branch. A marker counts when a push run of this topic branch uploaded it. Markers from the
+integration branch and staging branches count too, since those run more jobs than a topic push.
+A topic push run uploads a marker when its slow jobs pass.
+
+* A staging branch and the integration branch still ignore a topic's marker, so a landing still
+  needs a staging run.
+* A marker from another topic branch doesn't count. In uPortal the jobs of a topic push depend
+  on the tree alone, but in uPortal-start they also depend on the branch.
+* A cancelled run doesn't upload a marker. When a push cancels the run of the push before it,
+  the slow jobs of the new push run, even if it changes only notes.
+* The marker job of DB integration needed `db` and `db-full`, and a topic push skips `db-full`.
+  It now runs when `db` passed and `db-full` passed or was skipped on a topic push.
+* `staged.test.sh` has 60 rows, 12 of them new or changed. Seeded faults, each reverted after the
+  test failed: a marker from any topic branch counts (1 row failed), a staging lookup accepts a
+  topic's marker (5 rows), a topic push ignores its own markers (4 rows).
+* The job is still named `Staging check`, so `tip-status.sh` and the guide don't change.
+* uPortal-start has a copy of `staged.sh`. It needs the same change, with the uPortal commit in
+  the key as today. This session can't push there.
+
+### 2. `fail-fast: false`
+
+The CI matrix used the default, so a failed cell cancelled the others. Today the Java 25 cell
+failed on the time zone tests in runs 47525252420 and 47526753599, and the Java 21 cell was
+cancelled both times. The DB integration matrices already had `fail-fast: false`.
+
+### 3. Canaries on topic branches
+
+`db-integration.yml` has a `canaries` input. A manual run on a topic branch runs the canaries only
+when it is ticked. The schedule, and manual runs on the integration branch, a staging branch and
+any other branch, run them as before. The canary job now needs `Staging check` for the branch
+kind.
+
+### Runs
+
+The proof runs follow in the next update of this note.
+
+## Not changed
+
+### SpotBugs makes the main CI cell twice as long
+
+In the main cell, SpotBugs runs in the same Gradle call as the tests (MOD-I346). The runner has 4
+CPUs. In CI job 129951076952 the tests of `uPortal-webapp` took 5.6 minutes while SpotBugs ran
+beside them. In the Java 25 cell of the same run (no SpotBugs, no web component tests) they took
+1.9 minutes. The main cell's Gradle step takes 858 s at the median, the Java 25 cell's 418 s.
+
+Moving SpotBugs back into its own job would cut the wait for CI from about 17 to about 10 minutes
+on every uPortal push. It costs one more runner start and one more compile, about 5 runner
+minutes a push (the separate job took 598 s in run 38143056177). MOD-I302 moved it into the main
+cell to save runner minutes. Since a uPortal-start Integration run on the same branch
+takes longer than 17 minutes, the shorter wait matters only for pushes to uPortal alone. Decision
+for the coordinator.
+
+### A shared Gradle cache for new branches
+
+A new branch could start from the integration branch's dependencies: a job on the integration
+branch uploads `~/.gradle/caches/modules-2` and the wrapper distribution as an artifact keyed by
+the build files. A job without a cache entry of its own downloads it with
+`actions/download-artifact` and the run id. In uPortal that saves about 50 s in each of the 134
+first-run jobs above. uPortal-start's entry holds 743 MB of portlet wars (`ci-speed.md`), so the
+saving there is larger. Decision for the coordinator.
+
+## uPortal-start
+
+`add_repo` with push access for `ChristianMurphy/uPortal-start` was refused in this session
+("Unauthorized Access"). Read access gives a git clone only. The Actions API answers 403 for that
+repository, and git refuses a push. I asked the
+coordinator on 2026-12-05. The candidates from the brief that live there (Playwright browser
+install hangs MOD-I444, the nightly Integration set flooding the runners, cache size, duplicate
+builds of uPortal) are not measured.
+
+## Before you push: local runs
+
+Each push of a topic branch costs about 50 runner minutes in uPortal and more in uPortal-start, and
+a new push cancels the runs of the one before. In the period above, 19 pushes failed on commit
+message or prose checks that take seconds locally, and 3 failed on Java 25 alone.
+
+1. Run the four checks of guide section 7 on your range before each push. They take under a
+   minute.
+2. Test the modules you changed on Java 21 and on Java 25:
+   `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew --no-daemon :<module>:test`. Several
+   failures reached CI only on Java 25 (MOD-I429, the `uPortal-events` time zone tests).
+3. For a Java change, also run `./gradlew --no-daemon :<module>:spotbugsMain`. Only CI runs it on
+   `build`.
+4. Use the Google mirror init script of guide section 8 and a Maven repository of your own, so the
+   first build doesn't wait on Maven Central's 429s. After the first build, `--offline` skips the
+   lookups.
+5. Let a run finish before you push again. A cancelled run doesn't leave a marker. The next push
+   then runs every slow job, even if it changes only notes.
+6. Push a note update on its own when the code before it has passed. The slow jobs then skip.
+   If the code hasn't passed yet, wait, or put the note in the next code push.
+7. A manual DB integration run on a topic branch no longer runs the canaries. Tick `canaries` only
+   when the change concerns the next server releases.
+
+## Proposed LOG rows
+
+| ID | Area | Finding | Resolution |
+| --- | --- | --- | --- |
+| MOD-I? | CI | A topic push that changed only the modernization notes ran every slow job again, about 50 runner minutes. 8 of 44 later pushes from 2026-11-08 to 2026-12-05 did. | A topic push looks up the markers of `staged.sh` and accepts one from an earlier push of the same branch, the integration branch or a staging branch. uPortal-start needs the same change |
+| MOD-I? | CI | The CI matrix cancelled every cell when one failed: 20 cells in 8 runs, so a Java 25 failure hid the Java 21 result. | `fail-fast: false` |
+| MOD-I? | CI | A manual DB integration run on a topic branch also ran the three canaries, 309 runner minutes in three days. | They run there only with the `canaries` input |
+| MOD-I? | CI | 65% of the Gradle jobs didn't find a cache entry. Every new branch starts cold, and the 16-minute main cell is the one job that saves. About 50 s a job. | Open. Proposal under "A shared Gradle cache for new branches" |
+| MOD-I? | CI | SpotBugs in the main cell slows the tests of `uPortal-webapp` from 1.9 to 5.6 minutes, so CI takes about 17 minutes against about 10. | Open, for the coordinator (MOD-I302) |
