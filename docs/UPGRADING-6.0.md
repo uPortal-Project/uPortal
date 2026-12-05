@@ -293,10 +293,10 @@ The step renames and keeps these packages:
   `javax.transaction` and `javax.xml.bind` as they are. A WAR that uses them keeps packaging those
   APIs, with one exception, `javax.annotation`.
 * Tomcat 9 gave every webapp the JSR-250 API (`javax.annotation.Resource`, `PostConstruct`,
-  `PreDestroy`). Tomcat 10.1 and 11 give only `jakarta.annotation`. The step that moves
-  uPortal-start to Tomcat 10.1 adds `javax.annotation-api` to `shared/lib` for that reason. Until
-  then, and on a site that fills `shared/lib` itself, add `javax.annotation:javax.annotation-api`
-  1.3.2 to `shared/lib`, or package it in the WAR. Without it, Spring ignores `@Resource` and
+  `PreDestroy`). Tomcat 10.1 and 11 give only `jakarta.annotation`. With `-PjakartaTransform`,
+  uPortal-start's `tomcatConfig` puts `javax.annotation-api` 1.3.2 in Tomcat's `shared/lib` for
+  that reason. A site that fills `shared/lib` itself adds that jar there or to its WAR. Without
+  it, Spring ignores `@Resource` and
   `@PostConstruct` without an error. The report says when a WAR uses them without the API.
 * It drops the signature of each jar it changes.
 * It doesn't see class names that your code builds from strings at run time, such as
