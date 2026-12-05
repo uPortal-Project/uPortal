@@ -68,6 +68,25 @@ Findings for P4-3, from reading the code while writing these tests:
 | `testNotAbandoned` | no sleeps. With the lock's last update moved back 50 s in the database against a 60 s age, the lock stays. The owner's update makes it current again |
 | `testAbandoned` | no sleeps. With the last update moved back 70 s, the next server takes the lock over and the mutex records the previous server. The old owner's update and release both fail |
 | `ClusterLockServiceImplDbBackedTest` | runner and `@Test` annotations back |
+| `jpaClusterLockDaoTestContext.xml` | abandoned-lock age 60 s instead of 100 ms (see below) |
+| `anAbandonedLockIsUnlockedOnce` (new) | two servers unlock the same abandoned lock one after the other; the second leaves it alone |
+
+On their first CI run, `testConcurrentCreateLocking` and `testDbOnlyTryLockFunction` failed on
+MariaDB 12.3 (DB integration run 47539743006, job 145740244992), on the MariaDB 13 canary (2 and 3
+holders of a lock that one may hold) and on the MySQL 26 canary. The shared test context set a
+100 ms abandoned-lock age, and MySQL and MariaDB store the lock times in whole seconds. A lock
+stored at the start of its second looked abandoned as soon as it was taken, so each waiting thread
+took it over. Production uses 60 s, which is now the test value too. With `ClusterMutex` cutting
+its times to whole seconds on HSQLDB (a local change, not committed), `testConcurrentCreateLocking`
+fails at 100 ms and every lock test passes at 60 s.
+
+That run also showed a product bug, fixed on this branch in a separate commit. When two servers
+found the same abandoned lock one after the other, the second read the mutex after the first had
+unlocked it. The mutex was still older than the age, so the second unlocked it again and got an
+`IllegalStateException` out of `getLock`, where it should have lost the race quietly. The lock
+service logs that and skips its run, so no lock was held twice. `unlockAbandonedLock` now checks
+that the mutex is still locked. `anAbandonedLockIsUnlockedOnce` failed with "Cannot unlock already
+unlocked mutex" before the fix.
 
 They are in `uPortal-webapp`, so `db-integration.yml` runs them on every vendor with the rest of
 that module's tests.
@@ -122,6 +141,7 @@ Each fault was put in the product code, the test class run, and the file restore
 | A worker that never started is not cancelled | `doInTryLock` | `testLockThreadPoolDead` |
 | The function runs without the database lock | `doInTryLock` | `testDbOnlyTryLockFunction` ("failed with an exception") |
 | A locked mutex is not checked | `JpaClusterLockDao.getLock` | `testConcurrentCreateLocking`, `testNotAbandoned`, `testAbandoned` and others |
+| Lock times in whole seconds, as MySQL and MariaDB keep them, at a 100 ms age | `ClusterMutex.now` | `testConcurrentCreateLocking` ("Cannot unlock already unlocked mutex"). At 60 s nothing fails |
 | A lost create race throws | `findOrCreateClusterMutex` | `testConcurrentCreateLocking`, `testLostCreationRace`, `testConcurrentCreation` |
 | Reading definition preferences skips the check | `getDefinitionPreferences` | `getDefinitionPrefsSessionNonConfig`, `getDefinitionPrefsSingleOnlyNonConfig`, `getDefinitionPrefs`, `definitionPrefsNeedConfigurePermissionOnThatPortlet` |
 | Writing definition preferences skips the check | `putDefinitionPreferences` | `putDefinitionPrefsSessionNonConfig`, `definitionPrefsNeed...` |
@@ -137,7 +157,21 @@ didn't come back.
 
 ## Runs
 
-RUNS_PLACEHOLDER
+Before each push I ran `uPortal-webapp` and `uPortal-api-rest` in full on JDK 21 and 25 with
+`spotlessCheck`. Of 829 tests none failed, and 50 belong to other ignored classes. After the lock
+fix: the lock package and `uPortal-utils-core` on JDK 21 and 25, `spotbugsMain` on
+`uPortal-utils-core`.
+
+First push, uPortal `1078e5b92`:
+
+| Run | Result |
+| --- | --- |
+| CI 47539714699 | red on JDK 21 only from the time zone tests in America/Havana: the four known ones in `uPortal-events` and `TermDateZoneTest` in `uPortal-io-types`. JDK 25 was cancelled after that |
+| DB integration 47539743006 (manual, all vendors) | PostgreSQL 18, MySQL 9.7, Oracle 23, SQL Server 2025 and the PostgreSQL 19 canary passed. MariaDB 12.3 and the MariaDB 13 and MySQL 26 canaries failed the lock tests (see Cluster lock) |
+| DB copy tool 47539714681 | passed |
+| uPortal-start, paired by the coordinator | Integration 47539766393, CI 47539766382, HTTP replay 47539766520, Migration equivalence 47539766412, G-index 47539766392 |
+
+SECOND_RUNS
 
 ## Proposed LOG rows
 
@@ -146,4 +180,6 @@ RUNS_PLACEHOLDER
 | MOD-I? | Tests | The tests of the portlet output cache run again (ignored since 2017). `PortletCacheControlServiceImplTest` goes through the service and checks who gets cached output and until when, and that purging removes it. Only its fixture knows Ehcache. Closes rank 5 of `notes/plan-audit.md`. | Done |
 | MOD-I? | Tests | Each ignored test of the cluster lock runs again. The abandoned-lock tests move the last update back in the database instead of sleeping. Closes rank 10 of `notes/plan-audit.md`. | Done |
 | MOD-I? | Tests | The empty tests of the definition preference checks now go through Spring MVC and check who may read and write definition and entity preferences. Closes rank 8 of `notes/plan-audit.md`. | Done |
+| MOD-I? | Locking | **Bug.** When servers found the same abandoned cluster lock one after the other, the second unlocked the already unlocked mutex again and `getLock` threw `IllegalStateException`, so that server skipped its run with a warning. The lock still had one holder. Found by the revived lock tests on MariaDB (run 47539743006). | **Fixed** on `test/revive-ignored-tests`: `unlockAbandonedLock` checks that the mutex is still locked; `anAbandonedLockIsUnlockedOnce` |
+| MOD-I? | Tests | The lock tests' shared context used a 100 ms abandoned-lock age, below the whole seconds of MySQL and MariaDB lock times, so concurrent lock tests saw fresh locks as abandoned. | **Fixed**: 60 s, the production default |
 | MOD-I? | Cache | In production no portlet output entry gets a per-entry time to live, because the caches have none to compare with. The expired-with-ETag branch of `getCachedPortletData` never runs on Ehcache 2. For P4-3 to decide. | Open |
