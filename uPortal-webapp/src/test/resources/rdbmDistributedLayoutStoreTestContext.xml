@@ -113,6 +113,14 @@
         <property name="cacheManager" ref="layoutStoreEhcacheManager" />
         <property name="cacheName" value="org.apereo.portal.layout.dlm.FragmentActivator.userViewErrors" />
     </bean>
+    <!--
+     | Spring's cache API over the same ehcache manager, as ehCacheManager in cacheContext.xml.
+     | FragmentActivator and the store look their caches up by name here, so they are made first.
+     +-->
+    <bean id="ehCacheManager" class="org.springframework.cache.ehcache.EhCacheCacheManager"
+          depends-on="userViews, userViewErrors, fragmentNodeInfoCache">
+        <property name="cacheManager" ref="layoutStoreEhcacheManager" />
+    </bean>
     <bean id="fragmentNodeInfoCache" class="org.springframework.cache.ehcache.EhCacheFactoryBean">
         <qualifier value="org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache" />
         <property name="cacheManager" ref="layoutStoreEhcacheManager" />
