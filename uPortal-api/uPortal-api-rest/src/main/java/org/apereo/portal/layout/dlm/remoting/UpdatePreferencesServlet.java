@@ -1060,13 +1060,15 @@ public class UpdatePreferencesServlet {
                         .getUserLayoutManager();
         final Locale locale = RequestContextUtils.getLocale(request);
 
-        for (final String nodeId : new String[] {targetId, siblingId}) {
-            if (nodeId != null && isMissing(ulm, nodeId)) {
-                return nodeNotFound(response, nodeId);
-            }
+        final IUserLayoutNodeDescription target = findNode(ulm, targetId);
+        if (target == null) {
+            return nodeNotFound(response, targetId);
+        }
+        if (isMissing(ulm, siblingId)) {
+            return nodeNotFound(response, siblingId);
         }
 
-        if (!ulm.getNode(targetId).isAddChildAllowed()) {
+        if (!target.isAddChildAllowed()) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return new ModelAndView(
                     "jsonView",
@@ -1124,10 +1126,11 @@ public class UpdatePreferencesServlet {
                         .getPreferencesManager()
                         .getUserLayoutManager();
 
-        if (isMissing(ulm, targetId)) {
+        final IUserLayoutNodeDescription target = findNode(ulm, targetId);
+        if (target == null) {
             return nodeNotFound(response, targetId);
         }
-        if (!ulm.getNode(targetId).isEditAllowed()) {
+        if (!target.isEditAllowed()) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return new ModelAndView(
                     "jsonView",
@@ -1140,33 +1143,20 @@ public class UpdatePreferencesServlet {
         }
 
         // Update the attributes based on the supplied JSON (request body name-value pairs)
-        IUserLayoutNodeDescription node = ulm.getNode(targetId);
-        if (node == null) {
-            logger.warn("[updateAttributes()] Unable to locate node with id: " + targetId);
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            return new ModelAndView(
-                    "jsonView",
-                    Collections.singletonMap(
-                            "error", "Unable to locate node with id: " + targetId));
-        } else {
-            setObjectAttributes(node, request, attributes);
+        setObjectAttributes(target, request, attributes);
 
-            final Locale locale = RequestContextUtils.getLocale(request);
-            try {
-                ulm.saveUserLayout();
-            } catch (PortalException e) {
-                return handlePersistError(request, response, e);
-            }
-
-            Map<String, String> model =
-                    Collections.singletonMap(
-                            "success",
-                            getMessage(
-                                    "success.element.update",
-                                    "Updated element attributes",
-                                    locale));
-            return new ModelAndView("jsonView", model);
+        final Locale locale = RequestContextUtils.getLocale(request);
+        try {
+            ulm.saveUserLayout();
+        } catch (PortalException e) {
+            return handlePersistError(request, response, e);
         }
+
+        Map<String, String> model =
+                Collections.singletonMap(
+                        "success",
+                        getMessage("success.element.update", "Updated element attributes", locale));
+        return new ModelAndView("jsonView", model);
     }
 
     /**
@@ -1185,10 +1175,11 @@ public class UpdatePreferencesServlet {
 
         // element ID of the tab to be renamed
         String tabId = request.getParameter("tabId");
-        if (isMissing(ulm, tabId)) {
+        final IUserLayoutNodeDescription found = findNode(ulm, tabId);
+        if (found == null) {
             return nodeNotFound(response, tabId);
         }
-        IUserLayoutFolderDescription tab = (IUserLayoutFolderDescription) ulm.getNode(tabId);
+        IUserLayoutFolderDescription tab = (IUserLayoutFolderDescription) found;
 
         // desired new name
         String tabName = request.getParameter("tabName");
@@ -1456,14 +1447,17 @@ public class UpdatePreferencesServlet {
      * TransientUserLayoutManagerWrapper around it in the portal returns null instead.
      */
     private boolean isMissing(IUserLayoutManager ulm, String nodeId) {
-        if (nodeId == null) {
-            return false;
-        }
+        return StringUtils.isNotBlank(nodeId) && findNode(ulm, nodeId) == null;
+    }
+
+    /** The node, or null when the user's layout doesn't have it (see isMissing) */
+    private IUserLayoutNodeDescription findNode(IUserLayoutManager ulm, String nodeId) {
         try {
-            return ulm.getNode(nodeId) == null;
+            return ulm.getNode(nodeId);
         } catch (PortalException e) {
-            logger.debug("No node with id {} in the layout", nodeId, e);
-            return true;
+            // The id comes from the request, so it stays out of the log (CRLF injection)
+            logger.debug("No node with the requested id in the layout", e);
+            return null;
         }
     }
 

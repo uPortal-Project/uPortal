@@ -84,6 +84,7 @@ public class UpdatePreferencesServletMissingNodeTest {
         when(ulm.getRootFolderId()).thenReturn("s1");
         final IUserLayoutFolderDescription folder = mock(IUserLayoutFolderDescription.class);
         when(folder.getType()).thenReturn(IUserLayoutNodeDescription.LayoutNodeType.FOLDER);
+        when(folder.isAddChildAllowed()).thenReturn(true);
         when(ulm.getNode(anyString())).thenReturn(folder);
         when(ulm.getChildIds(anyString())).thenReturn(Collections.emptyEnumeration());
         when(ulm.getParentId(TAB)).thenReturn("s1");
@@ -159,6 +160,35 @@ public class UpdatePreferencesServletMissingNodeTest {
                 Collections.singletonMap("attributes", Collections.singletonMap("hidden", "true"));
 
         assertNodeNotFound(servlet.updateAttributes(request, response, GONE, attributes));
+    }
+
+    /** A layout manager that answers null for the node, without throwing */
+    @Test
+    public void renameTabWhenTheLayoutManagerAnswersNull() throws Exception {
+        when(ulm.getNode("s21")).thenReturn(null);
+        request.setParameter("tabId", "s21");
+        request.setParameter("tabName", "Renamed");
+
+        final ModelAndView view = servlet.renameTab(request, response);
+
+        assertEquals(HttpServletResponse.SC_BAD_REQUEST, response.getStatus());
+        assertEquals(
+                Collections.singletonMap("error", "Unable to locate node with id: s21"),
+                view.getModel());
+        verify(ulm, never()).updateNode(any());
+        verify(ulm, never()).saveUserLayout();
+    }
+
+    /** A blank optional sibling id is not a missing node: the folder is still added */
+    @Test
+    public void addFolderWithABlankSibling() {
+        // DistributedLayoutManager has no node with the id "" either
+        when(ulm.getNode("")).thenThrow(new PortalException("Element with ID=\"\" doesn't exist"));
+        servlet.addFolder(request, response, TAB, "", null);
+
+        assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+        verify(ulm).addNode(any(), eq(TAB), eq(""));
+        verify(ulm).saveUserLayout();
     }
 
     /** updatePermissions keeps the body it already gave for an unknown node */
