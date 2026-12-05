@@ -5,6 +5,37 @@ Branch `refactor/p5-web-cleanups` in uPortal and uPortal-start, from `feat/uport
 `.claude/modernization/research/jakarta-readiness.md`, section 3. Each item is its own commit, so
 the review can drop any of them.
 
+## Replay onto landing 18 (`refactor/p5-web-cleanups-r2`)
+
+The first branch conflicted with `refactor/cache-api` (landing 18). The 20 reviewed commits are
+replayed in order onto `feat/uportal-6` at `268d79787` (uPortal) and `86a35f0` (uPortal-start) as
+`refactor/p5-web-cleanups-r2`. The old branches stay. The two `[skip ci]` subjects lost the marker.
+Resolution, by commit:
+
+* `refactor: move uPortal's own httpcore 4 uses to httpcore 5`: `gradle.properties` keeps the
+  tip's `jacksonVersion=2.22.3`, adds `httpcore5Version` and drops `httpcomponentsVersion`, as before.
+* `refactor(soffit): fetch soffit markup with httpclient 5`:
+  * `SoffitConnectorController.extractResponseAndCacheIfAppropriate` keeps the tip's
+    package-private visibility (its cache test calls it) and takes HttpCore 5's
+    `ClassicHttpResponse`.
+  * The soffit `build.gradle` is the tip's, with `httpclient5` in place of `httpclient`. The tip
+    had already added the two test dependencies, so my copies are dropped.
+  * The tip's `SoffitConnectorControllerCacheTest` builds its mock response with HttpCore 5 types.
+  * My `SoffitConnectorControllerTest` uses the tip's cache API (`setCacheManager` with a
+    `ConcurrentMapCacheManager`, and a `CacheEntryExpiry` that records the time to live) instead
+    of an Ehcache mock.
+  * The ArchUnit store is the tip's. The cache work removed the connector's Ehcache uses, so the
+    five signature lines my commit changed no longer exist.
+* `fix(soffit): keep httpclient 4's idle check and keep-alive`: the test's imports are the
+  union, without Ehcache.
+
+The other commits applied without conflicts. Checks on JDK 21: spotless, SpotBugs, and the tests
+of `uPortal-url`, `-i18n`, `-web`, `-portlets`, `-api-rest`, `-rendering`, `-events`,
+`-soffit-connector`, `-security-core` and all of `uPortal-webapp`, plus `checkWarSpringJars`. On
+JDK 25: the soffit tests and the freeze, JSON view and multipart tests. Against a WAR of the tip,
+the branch removes the same jars as the first branch did, and HttpClient 4 stays at 4.5.14.
+uPortal-start's commit applied without conflicts, and its replay self-test and `npm run lint` pass.
+
 ## Report (2026-12-05)
 
 Heads: uPortal `d54747959` (plus this note), uPortal-start `a618830`, both on
