@@ -9,12 +9,12 @@ the review can drop any of them.
 
 | Item | State |
 | --- | --- |
-| P5-b `HandlerInterceptorAdapter` | committed |
-| P5-a multipart through Tomcat | committed. Running-portal upload check: see "Open" |
-| P5-c json-lib view to Jackson | committed |
+| P5-b `HandlerInterceptorAdapter` | done |
+| P5-a multipart through Tomcat | done, checked on a running portal before and after |
+| P5-c json-lib view to Jackson | done, two commits (the second keeps json-lib's null defaults, found by the replay) |
 | P5-c springfox | waits for the coordinator (removal changes what sites see) |
-| P5-h CAS Ehcache jar, Spring-WS, portlet-ws-util | committed, three commits |
-| P5-d HttpClient 5 | in progress |
+| P5-h CAS Ehcache jar, Spring-WS, portlet-ws-util | done, three commits |
+| P5-d HttpClient 5 | done, two commits (internal uses, then the Soffit connector) |
 
 ## Corrections to the survey
 
@@ -50,8 +50,8 @@ Seeded fault: `LocaleManagementInterceptor` back on the adapter fails the rule w
 used the Commons resolver (`MVCDispatcherServlet` for `/api/*`, `AuthenticationDispatcherServlet`,
 `HealthCheckServlet`, `AnalyticsEventsServlet`) get `<multipart-config>`. A request may hold
 100000 bytes, the old `maxUploadSize`, which Commons applies to the whole request. Parts up to
-10240 bytes stay in memory, the Commons default. Single files have no limit of their own. The three `NoMultipartDispatcherServlet`s get none, so
-portlet requests keep their raw body.
+10240 bytes stay in memory, the Commons default. Single files have no limit of their own. The
+three `NoMultipartDispatcherServlet`s get none, so portlet requests keep their raw body.
 
 Upload paths found: one, `POST /api/import` (`ImportExportController`, `@RequestParam("file")
 MultipartFile`), used by the Import/Export portlet and by uPortal-start's `importXml` test helper.
@@ -60,8 +60,19 @@ Portlet uploads go through the rendering servlet, which doesn't parse multipart.
 no `portletMultipartResolver` bean is defined.
 
 `MultipartConfigTest` checks the bean, the limits on each servlet, and that the resolver hands an
-upload to the controller as the `file` part. Seeded fault: `max-request-size` 200000 on `MVCDispatcherServlet`
-fails it. WAR diff: only `commons-fileupload-1.2.1.jar` leaves.
+upload to the controller as the `file` part. Seeded fault: `max-request-size` 200000 on
+`MVCDispatcherServlet` fails it. WAR diff: only `commons-fileupload-1.2.1.jar` leaves.
+
+Running portal (uPortal-start on JDK 11, Tomcat 9, HSQLDB), the same script against the tip
+(`f3c9d7873`) and against this branch (`c417ad9e0`). It logs in as admin and posts user files
+to `/api/import` with the CSRF token:
+
+| Request | Tip | Branch |
+| --- | --- | --- |
+| 478 bytes | 200, "Imported : p5small.user.xml" | 200, imported |
+| 99465 bytes | 200, imported | 200, imported |
+| 101465 bytes | 500, `MaxUploadSizeExceededException` (Commons `SizeLimitExceededException`, 101465 > 100000) | 500, `MaxUploadSizeExceededException` (Tomcat `SizeLimitExceededException`, 101465 > 100000) |
+| malformed body (the replay's probe) | 400 | 400 |
 
 ### P5-c, json-lib
 
@@ -83,6 +94,17 @@ values, content type and headers for all of them, except:
 `disableCaching=true` fails three tests with `AssertionError: [no-store]`. WAR diff: only
 `json-lib-ext-spring-1.0.2.jar` leaves.
 
+The HTTP replay on uPortal-start (run 47535570695, job 145727657591, built uPortal `e3dc3955d`)
+then found 25 exchanges of `/api/portletList` and `/api/v4-3/dlm/portletRegistry.json` with
+changed bodies. json-lib writes a null bean property as `""` (text), `0` (number), `false`
+(Boolean) or `[]` (collection or array), and keeps null for other types and for map values and
+list elements. My throwaway models had nulls only in maps. The fix commit adds
+`JsonLibCompatibleJsonView` (uPortal-web), a `MappingJackson2JsonView` whose `ObjectMapper` gives
+bean properties those defaults, and a `JsonViewTest` case with json-lib 2.2.3's recorded output
+for a bean with each kind of null property. Seeded fault: plain `MappingJackson2JsonView` fails
+that case. A local replay of the fixed build against 5.17 compared 2387 exchanges with 0
+unexplained differences (Tomcat 9, JDK 11, HSQLDB, fresh `portalInit`).
+
 ### P5-c, springfox (not done)
 
 `/api/swagger-ui.html` and `/api/webjars/**` are static mappings in `mvcServletContext.xml`, served
@@ -99,12 +121,58 @@ ask. The proposal went to the coordinator, and I wait for the answer.
 | Spring-WS | bean `webServiceMessageSender`, `spring-ws-core` (also excluded from portlet-ws-util) | `spring-ws-core-3.1.8`, `spring-xml-3.1.8` | seeded fault: the bean back without the jar fails `SpringXmlContextsTest.rootContext` with `ClassNotFoundException` |
 | portlet-ws-util | 7 beans in `servicesContext.xml`, `portlet-ws-util` | that jar | no reference to the beans in either repository. `SpringXmlContextsTest` and `checkWarSpringJars` pass |
 
+### P5-d
+
+Direct HttpComponents 4 users in uPortal: the two REST controllers (only the `Content-Type`
+header name), `PortletResourceResponseContextImpl` (parses the Content-Type and Content-Language
+headers a portlet sets), `DefaultTinCanAPIProvider` (form-encodes GET parameters) and the Soffit
+connector with its header providers. The XML beans in `servicesContext.xml` went with P5-h.
+
+* Commit 1: the controllers use Spring's `HttpHeaders`. The other two use HttpCore 5's
+  `ContentType`, `BasicHeaderValueParser` and `WWWFormCodec`. A scratch program compared HttpCore
+  4.4.16 and 5.4.3 on Content-Type values (case, quoted and unknown charsets, extra parameters,
+  lists) and Content-Language values: same results, except that an empty Content-Type throws
+  `NullPointerException` instead of `ParseException` (both unchecked, both propagate). For a plain
+  tag such as `en-US` both give a null element value, and the portal sets a null locale. That is
+  how 5.x behaves, and the change keeps it. Form encoding differs only for `~` (`%7E` before) and
+  `*` (`%2A` now), which decode the same. `PortletResourceResponseContextImplTest` passes on the
+  old code (run in a worktree) and on the new one. `DefaultTinCanAPIProviderTest` pins the old
+  encoding.
+* Commit 2: the Soffit connector and its four header providers use HttpClient 5.
+  `IHeaderProvider.createHeader` now returns HttpCore 5's `Header` (UPGRADING-6.0.md). The
+  timeouts move from `RequestConfig` to the pool's `ConnectionConfig`. `SoffitConnectorControllerTest`
+  runs the connector against a JDK `HttpServer`: markup, the providers' headers, a second render,
+  a 500, and the Cache-Control rules. It passes on the HttpClient 4 code (worktree) and on the new
+  one. A scratch request to a local server shows the only header changes: `User-Agent`
+  (`Apache-HttpClient/5.6.4`) and `Accept-Encoding` (`gzip, deflate, x-gzip` for `gzip,deflate`).
+  New ArchUnit rule `noHttpClient4`. Seeded check: pointed at `org.apache.hc..`, it reports the
+  four moved classes. The Ehcache freeze store gets the connector's new signature (five lines,
+  no growth).
+
+person-directory 1.8.16 still brings HttpClient 4.5.10 and HttpCore 4.4.12. Without uPortal's own
+declarations the WAR would drop to those, below the CVE-2020-13956 fix, so `uPortal-webapp` keeps
+4.5.14 and 4.4.16 through constraints. The WAR's jar list is the same as before P5-d.
+
+I told the coordinator that the connector shuts its pool down on every render, and then withdrew
+it: the connector calls `setConnectionManagerShared(true)`, which my scratch program had left out.
+
+### Runs
+
+| Run | What | Result |
+| --- | --- | --- |
+| uPortal CI 47535562816 (`e3dc3955d`) | build and tests | red only on the four known Havana tests in `uPortal-events` (JDK 25 job). The JDK 21 job was cancelled by fail-fast |
+| uPortal DB copy tool 47535562821 | | failed on a Maven Central 429 while resolving build plugins, before any test |
+| uPortal-start HTTP replay 47535570695 (built `e3dc3955d`) | replay against 5.17 | red: the json-lib null defaults, fixed since |
+| uPortal-start CI 47535570719 | | green |
+
+Local, JDK 21 and JDK 25: spotless, SpotBugs, and the tests of every changed module. On JDK 21
+the same four Havana tests fail in `uPortal-events`. On JDK 25 they passed locally.
+
 ## Open
 
 * Springfox: coordinator's decision.
-* P5-d.
-* Running portal: an upload to `/api/import` and one above 100000 bytes, before and after.
-* Replay against 5.17 on the paired uPortal-start branch.
+* A replay run on CI with the fixed build: uPortal-start doesn't change, so it needs a manual
+  `HTTP replay` run on `refactor/p5-web-cleanups`.
 
 ## Proposed LOG rows
 
@@ -112,5 +180,6 @@ ask. The proposal went to the coordinator, and I wait for the answer.
 | --- | --- | --- | --- |
 | MOD-I? | Spring | The readiness survey counted 13 `HandlerInterceptorAdapter` uses. There were 4 of Spring's class. The other 2 extend uPortal's copied Portlet MVC adapter. | **Fixed** (P5-b): the 4 declare `HandlerInterceptor`. An ArchUnit rule blocks new uses. |
 | MOD-I? | Spring | `CommonsMultipartResolver` is gone in Spring 6. commons-fileupload also came in through Cernunnos. | **Fixed** (P5-a): `StandardServletMultipartResolver` with `<multipart-config>` keeping the 100000-byte limit. commons-fileupload excluded in every configuration. |
-| MOD-I? | Spring | json-lib-ext-spring's `JsonView` (abandoned, `javax` only) rendered the layout API's JSON. | **Fixed** (P5-c): `MappingJackson2JsonView` with caching left on, checked against json-lib's recorded output. |
+| MOD-I? | Spring | json-lib-ext-spring's `JsonView` (abandoned, `javax` only) rendered the layout API's JSON. json-lib writes null bean properties as `""`, `0`, `false` or `[]`. A plain Jackson view changed 25 replay exchanges of the portlet registry. | **Fixed** (P5-c): `JsonLibCompatibleJsonView` keeps json-lib's null defaults and caching headers, checked against json-lib's recorded output and by the replay. |
+| MOD-I? | Build | uPortal called HttpClient 4 directly in 9 classes, and the Soffit `IHeaderProvider` API returned its `Header`. | **Fixed** (P5-d): HttpClient 5 and HttpCore 5. HttpClient 4 stays in the WAR for person-directory, held at 4.5.14 by a constraint. |
 | MOD-I? | Build | portlet-ws-util was called unused, but `servicesContext.xml` built 7 beans from it. None had a user. Spring-WS and the CAS Ehcache ticket storage jar had none either. | **Fixed** (P5-h): the beans and the three dependencies removed. |
