@@ -1,0 +1,171 @@
+/**
+ * Licensed to Apereo under one or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information regarding copyright ownership. Apereo
+ * licenses this file to you under the Apache License, Version 2.0 (the "License"); you may not use
+ * this file except in compliance with the License. You may obtain a copy of the License at the
+ * following location:
+ *
+ * <p>http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * <p>Unless required by applicable law or agreed to in writing, software distributed under the
+ * License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+ * express or implied. See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.apereo.portal.layout.dlm.remoting;
+
+import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Collections;
+import java.util.Map;
+import javax.servlet.http.HttpServletResponse;
+import org.apereo.portal.PortalException;
+import org.apereo.portal.UserPreferencesManager;
+import org.apereo.portal.layout.IUserLayoutManager;
+import org.apereo.portal.layout.node.IUserLayoutFolderDescription;
+import org.apereo.portal.layout.node.IUserLayoutNodeDescription;
+import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
+import org.apereo.portal.security.IPerson;
+import org.apereo.portal.user.IUserInstance;
+import org.apereo.portal.user.IUserInstanceManager;
+import org.junit.Before;
+import org.junit.Test;
+import org.springframework.context.MessageSource;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.servlet.ModelAndView;
+
+/**
+ * A layout action names a node that the user's layout no longer has. One user signed in twice: each
+ * session added a tab and saved, and the later save replaced the stored layout without the earlier
+ * session's tab. That session's page still shows the tab, and renaming it answered 500 with a stack
+ * trace. The servlet now answers 400 with the body {@code updateAttributes} already used for an
+ * unknown node, and changes nothing.
+ *
+ * <p>The layout manager here throws for the missing node as {@code DistributedLayoutManager} does:
+ * {@code getNode} throws a {@link PortalException}, {@code getParentId} returns null.
+ */
+public class UpdatePreferencesServletMissingNodeTest {
+    private static final String GONE = "s20";
+    private static final String TAB = "s10";
+    private static final String COLUMN = "s11";
+    private static final String PORTLET = "n12";
+
+    private final UpdatePreferencesServlet servlet = new UpdatePreferencesServlet();
+    private final IUserLayoutManager ulm = mock(IUserLayoutManager.class);
+    private final MockHttpServletRequest request = new MockHttpServletRequest();
+    private final MockHttpServletResponse response = new MockHttpServletResponse();
+
+    @Before
+    public void setUp() {
+        final IUserInstanceManager userInstanceManager = mock(IUserInstanceManager.class);
+        final IUserInstance userInstance = mock(IUserInstance.class);
+        final UserPreferencesManager preferencesManager = mock(UserPreferencesManager.class);
+        when(userInstanceManager.getUserInstance(request)).thenReturn(userInstance);
+        when(userInstance.getPerson()).thenReturn(mock(IPerson.class));
+        when(userInstance.getPreferencesManager()).thenReturn(preferencesManager);
+        when(preferencesManager.getUserLayoutManager()).thenReturn(ulm);
+        servlet.setUserInstanceManager(userInstanceManager);
+        servlet.setMessageSource(mock(MessageSource.class));
+        servlet.setPortletDefinitionRegistry(mock(IPortletDefinitionRegistry.class));
+
+        when(ulm.getRootFolderId()).thenReturn("s1");
+        final IUserLayoutFolderDescription folder = mock(IUserLayoutFolderDescription.class);
+        when(folder.getType()).thenReturn(IUserLayoutNodeDescription.LayoutNodeType.FOLDER);
+        when(ulm.getNode(anyString())).thenReturn(folder);
+        when(ulm.getChildIds(anyString())).thenReturn(Collections.emptyEnumeration());
+        when(ulm.getParentId(TAB)).thenReturn("s1");
+        when(ulm.getParentId(COLUMN)).thenReturn(TAB);
+        when(ulm.getParentId(PORTLET)).thenReturn(COLUMN);
+        // Each of these looks the node up with getNode in DistributedLayoutManager
+        final PortalException gone =
+                new PortalException("Element with ID=\"" + GONE + "\" doesn't exist for zoe.");
+        when(ulm.getNode(GONE)).thenThrow(gone);
+        when(ulm.getChildIds(GONE)).thenThrow(gone);
+        when(ulm.deleteNode(GONE)).thenThrow(gone);
+        when(ulm.moveNode(eq(GONE), any(), any())).thenThrow(gone);
+        when(ulm.moveNode(any(), eq(GONE), any())).thenThrow(gone);
+    }
+
+    @Test
+    public void renameTab() throws Exception {
+        request.setParameter("tabId", GONE);
+        request.setParameter("tabName", "Renamed");
+
+        assertNodeNotFound(servlet.renameTab(request, response));
+    }
+
+    @Test
+    public void removeElement() throws Exception {
+        request.setParameter("elementID", GONE);
+
+        assertNodeNotFound(servlet.removeElement(request, response));
+    }
+
+    @Test
+    public void moveElementOfANodeThatIsGone() throws Exception {
+        assertNodeNotFound(servlet.moveElement(request, response, GONE, "insertBefore", PORTLET));
+    }
+
+    @Test
+    public void moveElementToANodeThatIsGone() throws Exception {
+        assertNodeNotFound(servlet.moveElement(request, response, PORTLET, "insertBefore", GONE));
+    }
+
+    @Test
+    public void movePortletAjax() {
+        assertNodeNotFound(servlet.movePortletAjax(request, response, PORTLET, "", GONE));
+    }
+
+    @Test
+    public void moveTab() throws Exception {
+        assertNodeNotFound(servlet.moveTab(request, response, GONE, "insertBefore", TAB));
+    }
+
+    @Test
+    public void addPortletToATabThatIsGone() throws Exception {
+        request.setParameter("elementID", GONE);
+        request.setParameter("fname", "snappy");
+
+        assertNodeNotFound(servlet.addPortlet(request, response));
+    }
+
+    @Test
+    public void addFolder() {
+        assertNodeNotFound(servlet.addFolder(request, response, GONE, null, null));
+    }
+
+    @Test
+    public void changeColumns() throws Exception {
+        assertNodeNotFound(
+                servlet.changeColumns(request, response, GONE, new String[] {"100"}, null, null));
+    }
+
+    @Test
+    public void updateAttributes() {
+        final Map<String, Map<String, String>> attributes =
+                Collections.singletonMap("attributes", Collections.singletonMap("hidden", "true"));
+
+        assertNodeNotFound(servlet.updateAttributes(request, response, GONE, attributes));
+    }
+
+    /** 400 with the body of an unknown node, and the layout neither changed nor saved */
+    private void assertNodeNotFound(ModelAndView view) {
+        assertEquals(HttpServletResponse.SC_BAD_REQUEST, response.getStatus());
+        assertEquals(
+                Collections.singletonMap("error", "Unable to locate node with id: " + GONE),
+                view.getModel());
+        verify(ulm, never()).saveUserLayout();
+        verify(ulm, never()).updateNode(any());
+        verify(ulm, never()).deleteNode(any());
+        verify(ulm, never()).moveNode(any(), any(), any());
+        verify(ulm, never()).addNode(any(), any(), any());
+    }
+}

@@ -193,6 +193,9 @@ public class UpdatePreferencesServlet {
             // Delete the requested element node.  This code is the same for
             // all node types, so we can just have a generic action.
             String elementId = request.getParameter("elementID");
+            if (isMissing(ulm, elementId)) {
+                return nodeNotFound(response, elementId);
+            }
             if (!ulm.deleteNode(elementId)) {
                 logger.info(
                         "Failed to remove element ID {} from layout root folder ID {}, delete node returned false",
@@ -293,6 +296,14 @@ public class UpdatePreferencesServlet {
             @RequestParam String previousNodeId,
             @RequestParam String nextNodeId) {
         final Locale locale = RequestContextUtils.getLocale(request);
+        final String missing =
+                missingNode(
+                        request,
+                        sourceId,
+                        StringUtils.isNotBlank(nextNodeId) ? nextNodeId : previousNodeId);
+        if (missing != null) {
+            return nodeNotFound(response, missing);
+        }
         boolean success = false;
         if (StringUtils.isNotBlank(nextNodeId)) {
             success = moveElementInternal(request, sourceId, nextNodeId, "insertBefore");
@@ -391,6 +402,10 @@ public class UpdatePreferencesServlet {
             @RequestParam(value = "elementID") String destinationId)
             throws IOException, PortalException {
         final Locale locale = RequestContextUtils.getLocale(request);
+        final String missing = missingNode(request, sourceId, destinationId);
+        if (missing != null) {
+            return nodeNotFound(response, missing);
+        }
 
         if (moveElementInternal(request, sourceId, destinationId, method)) {
             return new ModelAndView(
@@ -437,6 +452,10 @@ public class UpdatePreferencesServlet {
 
         final UserPreferencesManager upm = (UserPreferencesManager) ui.getPreferencesManager();
         final IUserLayoutManager ulm = upm.getUserLayoutManager();
+
+        if (isMissing(ulm, tabId)) {
+            return nodeNotFound(response, tabId);
+        }
 
         final int newColumnCount = widths.length;
 
@@ -561,6 +580,12 @@ public class UpdatePreferencesServlet {
         // assume we're moving it to the very end of the list.
         String siblingId = null;
         if ("insertBefore".equals(method)) siblingId = destinationId;
+
+        for (final String nodeId : new String[] {sourceId, destinationId}) {
+            if (isMissing(ulm, nodeId)) {
+                return nodeNotFound(response, nodeId);
+            }
+        }
 
         try {
             // move the node as requested and save the layout
@@ -798,6 +823,9 @@ public class UpdatePreferencesServlet {
                 destinationId = getTabIdFromName(ulm.getUserLayout(), tabName);
             }
         }
+        if (destinationId != null && isMissing(ulm, destinationId)) {
+            return nodeNotFound(response, destinationId);
+        }
 
         IPortletDefinition definition;
         if (sourceId != null) definition = portletDefinitionRegistry.getPortletDefinition(sourceId);
@@ -1032,6 +1060,12 @@ public class UpdatePreferencesServlet {
                         .getUserLayoutManager();
         final Locale locale = RequestContextUtils.getLocale(request);
 
+        for (final String nodeId : new String[] {targetId, siblingId}) {
+            if (nodeId != null && isMissing(ulm, nodeId)) {
+                return nodeNotFound(response, nodeId);
+            }
+        }
+
         if (!ulm.getNode(targetId).isAddChildAllowed()) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return new ModelAndView(
@@ -1090,6 +1124,9 @@ public class UpdatePreferencesServlet {
                         .getPreferencesManager()
                         .getUserLayoutManager();
 
+        if (isMissing(ulm, targetId)) {
+            return nodeNotFound(response, targetId);
+        }
         if (!ulm.getNode(targetId).isEditAllowed()) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return new ModelAndView(
@@ -1148,6 +1185,9 @@ public class UpdatePreferencesServlet {
 
         // element ID of the tab to be renamed
         String tabId = request.getParameter("tabId");
+        if (isMissing(ulm, tabId)) {
+            return nodeNotFound(response, tabId);
+        }
         IUserLayoutFolderDescription tab = (IUserLayoutFolderDescription) ulm.getNode(tabId);
 
         // desired new name
@@ -1407,6 +1447,48 @@ public class UpdatePreferencesServlet {
                         structureAttributes.get(name));
             }
         }
+    }
+
+    /**
+     * Whether the user's layout no longer has the node. The page can still show a node that is
+     * gone: another session of the same user saved its whole layout without it, and the later save
+     * wins. DistributedLayoutManager.getNode throws for an id it doesn't have.
+     */
+    private boolean isMissing(IUserLayoutManager ulm, String nodeId) {
+        if (nodeId == null) {
+            return false;
+        }
+        try {
+            ulm.getNode(nodeId);
+            return false;
+        } catch (PortalException e) {
+            logger.debug("No node with id {} in the layout", nodeId, e);
+            return true;
+        }
+    }
+
+    /** The first of the ids, ignoring blank ones, that the user's layout no longer has */
+    private String missingNode(HttpServletRequest request, String... nodeIds) {
+        final IUserLayoutManager ulm =
+                userInstanceManager
+                        .getUserInstance(request)
+                        .getPreferencesManager()
+                        .getUserLayoutManager();
+        for (final String nodeId : nodeIds) {
+            if (StringUtils.isNotBlank(nodeId) && isMissing(ulm, nodeId)) {
+                return nodeId;
+            }
+        }
+        return null;
+    }
+
+    /** The answer for a node the layout doesn't have: 400, and the layout is left as it is */
+    private ModelAndView nodeNotFound(HttpServletResponse response, String nodeId) {
+        logger.warn("Unable to locate node with id: {}", nodeId);
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        return new ModelAndView(
+                "jsonView",
+                Collections.singletonMap("error", "Unable to locate node with id: " + nodeId));
     }
 
     private ModelAndView handlePersistError(
