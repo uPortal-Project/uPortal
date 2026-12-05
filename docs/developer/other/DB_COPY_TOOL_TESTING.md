@@ -155,11 +155,17 @@ run, so they are not mutated.
 | --- | --- | --- | --- | --- | --- |
 | The tests as first pushed (6a014728c) | 622 | 344 | 211 | 55 % | 84 % |
 | With the tests added for the survivors | 622 | 405 | 189 | 65 % | 94 % |
+| Before the value and generator tests (f3c9d78) | 758 | 496 | 219 | 65 % | 92 % |
+| With the value and generator tests | 782 | 626 | 112 | 80 % | 93 % |
 
-Test strength counts only the mutants some test reaches. Most mutants
-without coverage are in code that talks to a database (reading and binding
-values, the verification queries, positioning generators), which the
-excluded tests cover.
+Test strength counts only the mutants some test reaches. The value and
+generator tests run `ValueCodec`'s reading and binding and the generator
+positioning against an in-memory HSQLDB database and recording JDBC fakes,
+which are fast enough for PIT. Each class has one survivor left, and both
+are equivalent: `digits >= 9` against `> 9` in `truncateNanos`, and `>`
+against `>=` where an equal max id is assigned again. Most mutants still
+without coverage are in the verification queries and in the checks of the
+target's code page, which the excluded tests cover.
 
 The tests added for the survivors pin what the properties take as given:
 the flags and notes of each column pair (`ColumnPairTest`), the table
@@ -170,7 +176,7 @@ survivors left are equivalent mutants (a `round` counter the loop never
 reaches, `digits >= 9` against `> 9`, a sum taken by subtraction) or
 change only the wording of messages and `toString`.
 
-The run fails below 60 % mutation score or 90 % test strength, a few points
+The run fails below 75 % mutation score or 90 % test strength, a few points
 under the measured values: a mutant that times out on a loaded machine
 counts differently from run to run. `-PpitestThreshold=N` and
 `-PpitestStrengthThreshold=N` override them.

@@ -224,9 +224,9 @@ pitest {
     threads = 2
     outputFormats = ['HTML', 'XML']
     timestampedReports = false
-    // Measured: 65 % of all mutants killed, 94 % of the covered ones (test strength). The floors sit a
+    // Measured: 80 % of all mutants killed, 93 % of the covered ones (test strength). The floors sit a
     // few points lower, since a mutant that times out under load counts differently from run to run
-    mutationThreshold = providers.gradleProperty('pitestThreshold').map { it as int }.getOrElse(60)
+    mutationThreshold = providers.gradleProperty('pitestThreshold').map { it as int }.getOrElse(75)
     testStrengthThreshold = providers.gradleProperty('pitestStrengthThreshold').map { it as int }.getOrElse(90)
     // The tests' JVM settings, as in tasks.withType(Test) above
     jvmArgs = ['-Duser.timezone=America/New_York', '-Ddbmigrate.pbt.seed=20261010', '-Xmx768m',
