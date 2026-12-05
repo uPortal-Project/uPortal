@@ -9,7 +9,8 @@ branch, so its topic branch is the tip `56c8c36c99` unchanged.
 
 The merge is a merge commit, so upstream's commits keep their ids. The LOG has no entry for an
 earlier sync to copy the message from. The message lists the conflicts and how each was
-resolved. One change that wasn't a conflict follows in its own commit: SpotBugs 4.10.5.
+resolved. Changes that weren't conflicts follow in their own commits: SpotBugs 4.10.5, and the
+audience of the ID token (below).
 
 ## Conflicts
 
@@ -55,6 +56,24 @@ version is untouched.
 | release plugin 3.1.0 to 3.2.0 (#3039) | Already in the fork | |
 | Joda-Time 2.14.3 to 2.15.1 (#3035) | Not taken | The fork has no Joda-Time dependency (ADR 0007). Only the webapp's exclusion of the transitive jar and a freeze rule mention it |
 
+## The audience of the ID token
+
+Upstream's jjwt migration builds the `aud` claim of the OIDC ID token with
+`audience().add(iss).and()`. jjwt 0.13 writes that as a JSON array, so `/api/v5-1/userinfo` returned
+`"aud": ["/uPortal"]` where uPortal 5.17 and the fork's tip return `"aud": "/uPortal"`. The HTTP
+replay found it in run 47525258734 (job 145691163426) for every role:
+
+```
+$.jwtClaims.aud: "/uPortal" -> ["/uPortal"]
+```
+
+Both forms are valid in a JWT. A client that reads the claim as a string doesn't accept the array,
+and jjwt before 0.12 is such a client: its `Claims.getAudience()` returns a `String`. The fork
+keeps the string with `audience().single(iss)`, one line that differs from upstream.
+`IdTokenFactoryTest.testAudienceIsAString` fails on the merged code (`IdTokenFactoryTest.java:59`)
+and passes with the change. The Soffit tokens have no `aud` claim, and the replay didn't report
+another difference.
+
 ## Checks
 
 Local, on this machine. Maven Central answered 429 on the first compile and again on the one
@@ -82,4 +101,6 @@ The runs are added below once they finish.
 | --- | --- | --- | --- |
 | MOD-I? | Security | With jjwt 0.13 the portal derives the HMAC key from `org.apereo.portal.soffit.jwt.signatureKey` when the context starts. A key that decodes from Base64 to fewer than 32 bytes now stops the portal at startup with a message that gives the property. With 0.11.5 such a key failed, or was accepted, when the first token was signed. From upstream PR 3010 | **Open**, for the owner: a line in `docs/UPGRADING-6.0.md` under the security heading. The default key and uPortal-start's settings are long enough |
 | MOD-I? | CI | The commit checks fail on a range that contains upstream's commits. With their pull request number, the subjects of six are longer than 72 characters (`514a126290`, `672ee2c30f`, `f0285b6aec`, `c01247abf4`, `fc4d5bc930`, `2484b9a78c`), and `vale.sh commits` flags `f16b5e09cd` for "the tree" and for a trailer that credits a tool. Upstream's history can't be reworded. `vale.sh` can skip commits listed in `.github/vale/commit-exceptions.txt`, and `check-commit-messages.sh` has no such list | **Open**, for the owner. The topic doesn't change the checks. Its Commit messages job is red for this reason alone. The landing needs a decision: list the seven commits as exceptions and make the subject check read the list, or check only the first-parent commits of a range |
+| MOD-I? | Security | Upstream's jjwt 0.13 migration (PR 3010) writes the `aud` claim of the ID token as an array with one element, where 5.17 wrote a string. Found by the HTTP replay (run 47525258734) | **Fixed** in the fork: `IdTokenFactory` writes one audience as a string again, with `IdTokenFactoryTest`. **Open**, for the owner: the same one-line change as a pull request upstream, or the array as an intended difference in 6.0 |
+| MOD-I? | Tests | Tests in `uPortal-events` fail in CI on Temurin 25.0.5+2 (run 47525252420, job 145690349436): `AggregationIntervalJodaParityTest.startsAndEndsAsJodaTimeDid` (58 of 532 cases, all `America/Havana`) and `daysStepForwardThroughHavanasMidnightFallBack`, and `AggregationIntervalHelperImplZoneTest.startsATermOnTheMidnightItWasStoredWith` and `startsAQuarterOnTheMidnightOfTheInstantsOffset`. Havana's midnight on 2026-11-01 and on 2027-01-01 has the offset -04:00 there, where the tests expect -05:00. The merge doesn't touch the module. The same tests pass here on OpenJDK 25.0.5 with tzdata 2026e and on JDK 21. The likely cause is newer time zone data in the runner's JDK, in which Cuba no longer returns to standard time. The tip's last CI run is from 2026-11-10. The Java 21 job of the run was cancelled when the Java 25 job failed | **Open**, not fixed on this topic. The tests need dates or a zone whose rules can't change, such as a fixed recording of the rules. Until then the CI run of every topic is red on Java 25 |
 | MOD-I? | Build | Upstream `master` merged at `f7f0ad4664` (17 commits since `657741e9b3`). The fixes that upstream merged now have upstream's code, and each keeps the fork's extra test where it has one | **Done** on `chore/sync-upstream-master`. The next sync starts from `f7f0ad4664` |
