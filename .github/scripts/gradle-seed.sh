@@ -5,14 +5,15 @@
 # setup-gradle restores a cache entry saved on the same branch or on the default branch (master),
 # and no job saves one on master. So the first runs of every topic and staging branch downloaded
 # every dependency and the Gradle distribution: 134 of 137 first-run jobs from 2026-11-08 to
-# 2026-12-05. The seed job of a push run on the integration branch packs the downloaded
-# dependencies and the distribution into an artifact, the seed. A job that setup-gradle found no
-# entry for unpacks the newest seed instead.
+# 2026-12-05. The main CI cell of a push run on the integration branch or a staging branch packs
+# the downloaded dependencies and the distribution into an artifact, the seed, after its build,
+# tests and SpotBugs passed. A job that setup-gradle found no entry for unpacks the newest seed
+# instead.
 #
-# A seed counts only when a push run of CI.yml on the integration branch of this repository
-# uploaded it and that run ended with success. Only the coordinator pushes there, so a topic branch
-# can't change what another branch restores. A seed from a staging or topic branch, a manual run,
-# a run that failed or hasn't ended, another workflow or a fork is never used.
+# A seed counts only when a push run of CI.yml on the integration branch or a staging branch of
+# this repository uploaded it and that run ended with success. Only the coordinator pushes there,
+# so a topic branch can't change what another branch restores. A seed from a topic branch, a
+# manual run, a run that failed or hasn't ended, another workflow or a fork is never used.
 #
 #   gradle-seed.sh restore
 #       for a job after setup-gradle. When the job has no dependencies yet, downloads the newest
@@ -54,7 +55,7 @@ find_seed() {  # prints the run id of the newest seed that counts
             continue
         fi
         case "$(branch_kind "$branch")" in
-            integration) ;;
+            integration | staging) ;;
             *)
                 echo "Seed $artifact (run $run) comes from branch '$branch'; not used" >&2
                 continue
@@ -93,7 +94,7 @@ restore() {
                 fi
                 rm -rf "$dir"
                 ;;
-            1) report="no seed from a passed run of the integration branch; dependencies download" ;;
+            1) report="no seed from a passed run of the integration branch or a staging branch; dependencies download" ;;
             *) report="could not ask GitHub for a seed; dependencies download" ;;
         esac
     fi

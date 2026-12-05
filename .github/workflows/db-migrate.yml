@@ -138,7 +138,7 @@ jobs:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
       # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
-      # integration branch (.github/scripts/gradle-seed.sh)
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
       - name: Restore the Gradle seed for a new branch
         if: ${{ runner.os == 'Linux' }}
         env:
@@ -243,7 +243,7 @@ jobs:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
       # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
-      # integration branch (.github/scripts/gradle-seed.sh)
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
       - name: Restore the Gradle seed for a new branch
         if: ${{ runner.os == 'Linux' }}
         env:
@@ -303,7 +303,7 @@ jobs:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
       # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
-      # integration branch (.github/scripts/gradle-seed.sh)
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
       - name: Restore the Gradle seed for a new branch
         if: ${{ runner.os == 'Linux' }}
         env:

@@ -137,7 +137,7 @@ jobs:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY == 'true' || (env.GRADLE_CACHE_READ_ONLY_SHARED == 'true' && matrix.platform == 'ubuntu-latest' && !(matrix.java-distribution == 'temurin' && matrix.java-version == 21)) }}
       # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
-      # integration branch (.github/scripts/gradle-seed.sh)
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
       - name: Restore the Gradle seed for a new branch
         if: ${{ runner.os == 'Linux' }}
         env:
@@ -185,6 +185,22 @@ jobs:
       - name: Lint JavaScript
         if: ${{ env.MAIN_CELL == 'true' }}
         run: ./gradlew -S --no-daemon --no-parallel :npm_run_lint-js
+      # Prototype only: the Gradle seed for new branches (.github/scripts/gradle-seed.sh), from a
+      # push run of the integration branch or a staging branch. These steps run only when the
+      # build, the tests, SpotBugs and the lint passed, and a new branch restores the seed only when
+      # the whole run ended with success (MOD-I398).
+      - name: Pack the Gradle seed
+        if: ${{ env.MAIN_CELL == 'true' && github.event_name == 'push' && (needs.staged.outputs.kind == 'integration' || needs.staged.outputs.kind == 'staging') }}
+        run: .github/scripts/gradle-seed.sh pack "$RUNNER_TEMP/seed.tar"
+      - name: Upload the Gradle seed
+        if: ${{ env.MAIN_CELL == 'true' && github.event_name == 'push' && (needs.staged.outputs.kind == 'integration' || needs.staged.outputs.kind == 'staging') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-seed-Linux
+          path: ${{ runner.temp }}/seed.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       # The findings of a failed SpotBugs task: its main.txt report is not empty
       - name: Show new findings
         id: findings
@@ -209,45 +225,6 @@ jobs:
         with:
           name: spotbugs-reports
           path: '**/build/reports/spotbugs/'
-
-  # Prototype only: the Gradle seed for new branches (.github/scripts/gradle-seed.sh). A push to
-  # the integration branch skips the slow jobs when a staging run passed its tree, so this job runs
-  # on every push there. It compiles the main and the test classes, so that the seed holds their
-  # dependencies, and uploads the dependency cache and the Gradle distribution. A new branch
-  # restores the seed only when this whole run ended with success.
-  seed:
-    name: Gradle seed for new branches
-    needs: staged
-    if: ${{ github.event_name == 'push' && needs.staged.outputs.kind == 'integration' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Setup Java
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          cache-provider: basic
-          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
-      - name: Compile the main and the test classes
-        run: ./gradlew -S --no-daemon -PquietCompile testClasses
-      - name: Pack the Gradle seed
-        run: .github/scripts/gradle-seed.sh pack "$RUNNER_TEMP/seed.tar"
-      - name: Upload the Gradle seed
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: gradle-seed-Linux
-          path: ${{ runner.temp }}/seed.tar
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
 
   # Prototype only: a push run on the integration branch, a staging branch or a topic branch
   # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks

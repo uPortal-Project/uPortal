@@ -85,7 +85,7 @@ tar -C "$WORK/seedhome" -cf "$WORK/seed.tar" caches
 
 row "no seed"                                            -   "" ""
 row "seed from the integration branch"                   101 "11 101 42 feat/uportal-6" "101=$PUSH"
-row "seed from a staging branch"                         -   "11 101 42 staging/landing-14" "101=$PUSH"
+row "seed from a staging branch"                         101 "11 101 42 staging/landing-14" "101=$PUSH"
 row "seed from the old integration name"                 101 "11 101 42 ccr-43ba0785-hzlrj5" "101=$PUSH"
 row "seed from a topic branch"                           -   "11 101 42 fix/topic" "101=$PUSH"
 row "seed from a topic that starts like the integration" -   "11 101 42 feat/uportal-6-x" "101=$PUSH"
@@ -97,6 +97,7 @@ row "seed from a run that failed"                        -   "11 101 42 feat/upo
 row "seed from a run that was cancelled"                 -   "11 101 42 feat/uportal-6" "101=push .github/workflows/CI.yml cancelled"
 row "seed from a run that hasn't ended"                  -   "11 101 42 feat/uportal-6" "101=push .github/workflows/CI.yml null"
 row "a failed run's seed first, then a passed one's"     101 "12 102 42 feat/uportal-6;11 101 42 feat/uportal-6" "101=$PUSH,102=push .github/workflows/CI.yml failure"
+row "a failed staging run's seed is ignored"             -   "11 101 42 staging/landing-14" "101=push .github/workflows/CI.yml failure"
 row "a topic's seed first, then the integration branch's" 102 "12 101 42 fix/topic;11 102 42 feat/uportal-6" "101=$PUSH,102=$PUSH"
 row "the newest of two that count"                       102 "12 102 42 feat/uportal-6;11 101 42 ccr-43ba0785-hzlrj5" "101=$PUSH,102=$PUSH"
 row "the artifacts can't be listed"                      -   "11 101 42 feat/uportal-6" "101=$PUSH" "fail-artifacts"
