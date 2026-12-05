@@ -14,18 +14,11 @@
  */
 package org.apereo.portal.groups.pags.dao;
 
-import java.util.List;
-import javax.annotation.PostConstruct;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.search.Attribute;
-import net.sf.ehcache.search.Query;
-import net.sf.ehcache.search.Result;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.IAuthenticationListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 /**
@@ -38,20 +31,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class PagsMembershipCacheAuthenticationListener implements IAuthenticationListener {
 
-    private static final String SEARCH_ATTRIBUTE_NAME = "memberId";
-
-    @Autowired
-    @Qualifier(
-            value = "org.apereo.portal.groups.pags.dao.EntityPersonAttributesGroupStore.membership")
-    private Cache membershipCache;
-
-    private Attribute<String> usernameSearchAttribute;
+    private PagsMembershipCachePurger membershipCachePurger;
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
-    @PostConstruct
-    public void init() {
-        usernameSearchAttribute = membershipCache.getSearchAttribute(SEARCH_ATTRIBUTE_NAME);
+    @Autowired
+    public void setMembershipCachePurger(PagsMembershipCachePurger membershipCachePurger) {
+        this.membershipCachePurger = membershipCachePurger;
     }
 
     @Override
@@ -64,25 +50,12 @@ public class PagsMembershipCacheAuthenticationListener implements IAuthenticatio
          */
         final long timestamp = System.currentTimeMillis();
 
-        /*
-         * Query the membershipCache (ehcache) for elements that
-         * reference the specified user and remove them.
-         */
-        final Query query =
-                membershipCache
-                        .createQuery()
-                        .includeKeys()
-                        .addCriteria(
-                                usernameSearchAttribute.eq(user.getEntityIdentifier().getKey()))
-                        .end();
-        final List<Result> queryResults = query.execute().all();
-        for (Result r : queryResults) {
-            membershipCache.remove(r.getKey());
-        }
+        final int purged =
+                membershipCachePurger.purgeMemberships(user.getEntityIdentifier().getKey());
 
         logger.debug(
                 "Purged {} PAGS membership cache entries for authenticated user '{}' in {}ms",
-                queryResults.size(),
+                purged,
                 user.getUserName(),
                 Long.toBinaryString(System.currentTimeMillis() - timestamp));
     }
