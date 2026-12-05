@@ -335,11 +335,7 @@ public final class InvalidationChannel implements AutoCloseable {
 
     private static void fallBack(InvalidationTarget local, Invalidation invalidation) {
         try {
-            if (invalidation.getKind() == Invalidation.Kind.CLEAR_ALL) {
-                local.clearAll();
-            } else {
-                local.clear(invalidation.getRegion());
-            }
+            clearInPlaceOf(local, invalidation);
         } catch (RuntimeException | LinkageError e) {
             logger.warn("Failed to empty the region of {}: emptying the caches", invalidation, e);
             local.clearAll();
@@ -351,7 +347,7 @@ public final class InvalidationChannel implements AutoCloseable {
             case REMOVE:
                 final Object key = deserialize(invalidation.getRegion(), invalidation.getKey());
                 if (key == null) {
-                    local.clear(invalidation.getRegion());
+                    clearInPlaceOf(local, invalidation);
                 } else {
                     local.remove(invalidation.getRegion(), key);
                 }
@@ -359,7 +355,7 @@ public final class InvalidationChannel implements AutoCloseable {
             case REMOVE_TAGGED:
                 final Object tag = deserialize(invalidation.getRegion(), invalidation.getKey());
                 if (tag == null) {
-                    local.clear(invalidation.getRegion());
+                    clearInPlaceOf(local, invalidation);
                 } else {
                     local.removeTagged(invalidation.getRegion(), tag);
                 }
@@ -371,10 +367,8 @@ public final class InvalidationChannel implements AutoCloseable {
                         copiedKey == null
                                 ? null
                                 : deserialize(invalidation.getRegion(), invalidation.getValue());
-                if (copiedKey == null) {
-                    local.clear(invalidation.getRegion());
-                } else if (copiedValue == null) {
-                    local.remove(invalidation.getRegion(), copiedKey);
+                if (copiedKey == null || copiedValue == null) {
+                    clearInPlaceOf(local, invalidation);
                 } else {
                     local.put(invalidation.getRegion(), copiedKey, copiedValue);
                 }
@@ -385,6 +379,22 @@ public final class InvalidationChannel implements AutoCloseable {
             default:
                 local.clearAll();
                 break;
+        }
+    }
+
+    /**
+     * Empties what an entry that can't be applied was about: its region, or every region for a
+     * clear of every region or a region that copies. A copy region holds Hibernate's update
+     * timestamps, where a missing entry reads as "table unchanged", so emptying it alone would
+     * leave the query results it guards looking current.
+     */
+    private static void clearInPlaceOf(InvalidationTarget local, Invalidation invalidation) {
+        if (invalidation.getKind() == Invalidation.Kind.CLEAR_ALL
+                || invalidation.getKind() == Invalidation.Kind.COPY
+                || local.copies(invalidation.getRegion())) {
+            local.clearAll();
+        } else {
+            local.clear(invalidation.getRegion());
         }
     }
 

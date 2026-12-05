@@ -26,6 +26,9 @@ interface InvalidationTarget {
     /** Puts another node's value into this node's region, without sending anything. */
     void put(String region, Object key, Object value);
 
+    /** Whether this node's region copies its puts ({@link ReplicationMode#COPY}). */
+    boolean copies(String region);
+
     /** Empties this node's region, without sending anything. */
     void clear(String region);
 

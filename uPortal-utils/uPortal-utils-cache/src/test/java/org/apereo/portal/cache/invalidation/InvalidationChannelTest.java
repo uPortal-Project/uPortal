@@ -252,6 +252,23 @@ public class InvalidationChannelTest {
         assertEquals(0, channel.getGaps());
     }
 
+    /**
+     * In a copy region, which holds Hibernate's update timestamps, a missing entry reads as "table
+     * unchanged". An entry for it that can't be applied empties every region, so the query results
+     * the timestamps guard go too.
+     */
+    @Test
+    public void anEntryOfACopyRegionThatFailsEmptiesEveryRegion() throws Exception {
+        receive(1, copy("timestamps", "table", new FailsWhenRead()), remove("r", "k"));
+        receive(2, copy("timestamps", new FailsWhenRead(), 1L));
+        receive(3, remove("timestamps", new FailsWhenRead()));
+        receive(4, removeTagged("timestamps", "fails"));
+
+        assertEquals(
+                Arrays.asList("clearAll", "remove r k", "clearAll", "clearAll", "clearAll"),
+                target.calls);
+    }
+
     @Test
     public void aFirstBatchThatDoesNotStartAtOneEmptiesTheCaches() throws Exception {
         receive(5, remove("r", "e"));
@@ -292,6 +309,11 @@ public class InvalidationChannelTest {
         @Override
         public void remove(String region, Object key) {
             calls.add("remove " + region + " " + key);
+        }
+
+        @Override
+        public boolean copies(String region) {
+            return "timestamps".equals(region);
         }
 
         @Override

@@ -165,6 +165,12 @@ public final class InvalidatingCacheManager implements CacheManager, AutoCloseab
         }
 
         @Override
+        public boolean copies(String region) {
+            final InvalidatingCache cache = caches.get(region);
+            return cache != null && cache.getRegion().getReplication() == ReplicationMode.COPY;
+        }
+
+        @Override
         public void put(String region, Object key, Object value) {
             final InvalidatingCache cache = caches.get(region);
             if (cache == null) {
