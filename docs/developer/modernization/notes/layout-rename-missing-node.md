@@ -17,48 +17,63 @@ of the user's personal layout (the PLF on the session's person), while all sessi
 cached merged layout. Both sessions added a tab and saved. A save writes that session's whole PLF,
 so the later save replaced the stored layout without the earlier session's tab. After the next
 sign-in evicted the cached layout, the earlier session read the layout again, without its tab.
-Its page still showed the tab, and renaming it called `DistributedLayoutManager.getNode`, which
-throws a `PortalException` for an id the layout doesn't have. `renameTab` didn't catch it.
+Its page still showed the tab. In the portal the servlet calls the
+`TransientUserLayoutManagerWrapper` around the session's `DistributedLayoutManager`.
+`DistributedLayoutManager.getNode` throws a `PortalException` for an id the layout doesn't have,
+and the wrapper turns that into null. `renameTab` passed the null to `canUpdateNode`, which failed
+with a `NullPointerException` (`TransientUserLayoutManagerWrapper.java:228`). That is the error in
+the portal's log in the reproduction by the `test/two-session-specs` session (uPortal-start,
+`tests/ux/smoke/two-session-tab-rename.red.spec.ts`, and by hand with curl on the tip `f3c9d787`).
 
 ## Change
 
 `UpdatePreferencesServlet` checks the node ids of each action first (`isMissing`). A node that
-`getNode` doesn't find gets the answer `updateAttributes` already gave for an unknown node: status
+`getNode` doesn't find (null from the wrapper, or a `PortalException` without it) gets the answer `updateAttributes` already gave for an unknown node: status
 400 and `{"error": "Unable to locate node with id: <id>"}`. The servlet returns before it changes
 or saves the layout. The
 warning in the log leaves the id out, since it comes from the request (SpotBugs `SECCRLFLOG`).
 
 | Action | Before, for a node that is gone | After |
 | --- | --- | --- |
-| `renameTab` | 500, `PortalException` escapes | 400 |
-| `updateAttributes` | 500: its null check never ran, `getNode` throws first | 400 |
-| `addFolder` (target or sibling) | 500, escapes | 400 |
-| `changeColumns` (tab) | 500, escapes | 400 |
-| `moveElement`, `movePortlet` (source or destination) | 500, escapes | 400 |
-| `movePortletAjax` (source or neighbor) | 500, escapes | 400 |
-| `addPortlet` (destination tab or column) | 500, escapes | 400 |
+"Escapes" means an exception leaves the servlet, and the portal answers 500 with its HTML error
+page.
+
+| Action | Before, for a node that is gone (through the wrapper) | After |
+| --- | --- | --- |
+| `renameTab` | 500, `NullPointerException` in `canUpdateNode` escapes | 400 |
+| `updateAttributes` | 500, `NullPointerException` (`isEditAllowed` on null) escapes | 400 |
+| `addFolder` (target or sibling) | 500, `NullPointerException` (`isAddChildAllowed` on null) escapes | 400 |
+| `changeColumns` (tab) | 500, `PortalException` from `getChildIds` escapes | 400 |
+| `moveElement`, `movePortlet` (source or destination) | 500, an exception escapes | 400 |
+| `movePortletAjax` (source or neighbor) | 500, `NullPointerException` escapes | 400 |
+| `addPortlet` (destination tab or column) | 500, `NullPointerException` escapes | 400 |
 | `removeElement` | 500 through `handlePersistError` ("Unable to save attribute changes") | 400 |
 | `moveTab` | 500 through `handlePersistError` | 400 |
-| `updatePermissions` | 500, escapes | 400 with its own existing body, `{"error": "Invalid node id <id>"}` |
 
-Not changed: `removeByFName` (takes an fname), `addFavorite` and `removeFavorite` (take portlet
-ids and find the favorites folder themselves), `addTab` (adds under the root), `chooseSkin`.
+Not changed: `updatePermissions` already answered 400 (`{"error": "Invalid node id <id>"}`)
+through the wrapper's null, and a test now pins it. `removeByFName` takes an fname, `addFavorite`
+and `removeFavorite` take portlet ids and find the favorites folder themselves, `addTab` adds under
+the root, and `chooseSkin` takes no node.
+
+`UpdatePreferencesServletTest.testMovePortletAjax` expected a `NullPointerException` from a layout
+manager without nodes. That request now gets the 400 for a missing node, and the test checks it.
 
 A site notices only that an error page becomes a 400 answer with a JSON body.
 
 ## Evidence
 
-* `UpdatePreferencesServletMissingNodeTest` (uPortal-api-rest): one test per action above, with a
-  layout manager that throws for the missing node as `DistributedLayoutManager` does. Before the
-  fix, all 11 failed: a `PortalException` escaped, or the status was 500. After, they pass, and so
-  do the module's other 331 tests.
+* `UpdatePreferencesServletMissingNodeTest` (uPortal-api-rest): one test per action above, through a
+  real `TransientUserLayoutManagerWrapper` around a layout manager that answers for the missing
+  node as `DistributedLayoutManager` does. On the old servlet the 10 tests of changed actions fail
+  (`renameTab` with the portal's `NullPointerException`), and `updatePermissions` passes. After the
+  fix all 11 pass, and so do the module's other tests.
 * `RDBMDistributedLayoutStoreCharacterizationTest` (uPortal-webapp), two new tests with two real
   `DistributedLayoutManager` instances for one user, which share one layout cache:
   * `laterSaveFromAnotherSessionReplacesTheEarlierSessionsEdit`: the stored rows and a new
     sign-in have the later session's tab only.
   * `renameOfATabAnotherSessionsSaveRemovedAnswers400`: the earlier session renames its tab
-    through `renameTab`. Before the fix: `PortalException: Element with ID="s.." doesn't exist`.
-    After: 400 with the body above, and the stored rows are unchanged.
+    through `renameTab` and the wrapper. Before the fix: the `NullPointerException` from the portal's
+    log. After: 400 with the body above, and the stored rows are unchanged.
 * `spotbugsMain` and `spotlessCheck` of uPortal-api-rest pass.
 
 ## CI
