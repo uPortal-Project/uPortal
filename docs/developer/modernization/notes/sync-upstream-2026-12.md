@@ -9,8 +9,8 @@ branch, so its topic branch is the tip `56c8c36c99` unchanged.
 
 The merge is a merge commit, so upstream's commits keep their ids. The LOG has no entry for an
 earlier sync to copy the message from. The message lists the conflicts and how each was
-resolved. Changes that weren't conflicts follow in their own commits: SpotBugs 4.10.5, and the
-audience of the ID token (below).
+resolved. One change that wasn't a conflict follows in its own commit: the audience of the ID
+token (below). SpotBugs 4.10.5 is left for its own topic.
 
 ## Conflicts
 
@@ -52,7 +52,7 @@ version is untouched.
 | AWS S3 SDK 2.54.17 to 2.59.5 (#3034) | Taken | Java 8 bytecode |
 | xmlunit-legacy 2.13.0 to 2.14.0 (#3036) | Taken | Test scope only |
 | prettier ~3.9.0 to ~3.10.0 (#3056) | Taken | `npm run lint-js` passes with 3.10.1 |
-| SpotBugs 4.10.4 to 4.10.5 (#3055) | Taken, in its own commit | The fork keeps the version in `gradle.properties`, which the merge didn't touch |
+| SpotBugs 4.10.4 to 4.10.5 (#3055) | Not taken yet | The fork keeps the version in `gradle.properties`, which the merge didn't touch. On staging, 4.10.5 reported 27 findings that 4.10.4 doesn't, in `uPortal-events`, `uPortal-rdbm`, `uPortal-groups-core`, `uPortal-groups-smartldap` and `uPortal-utils-core` (CI run 47541438078). They are lazy initialization of static fields, and fields shared between threads. The update needs its own topic, which fixes them or adds them to the baseline with a reason |
 | release plugin 3.1.0 to 3.2.0 (#3039) | Already in the fork | |
 | Joda-Time 2.14.3 to 2.15.1 (#3035) | Not taken | The fork has no Joda-Time dependency (ADR 0007). Only the webapp's exclusion of the transitive jar and a freeze rule mention it |
 
@@ -85,8 +85,9 @@ retry. The builds below used Google's mirror through an init script outside the 
   `uPortal-security-core`, `uPortal-spring`, `uPortal-web`, `uPortal-layout-impl`,
   `uPortal-io-core`, `uPortal-api-rest`, `uPortal-api-internal`, `uPortal-portlets`,
   `uPortal-webapp`): passed on JDK 21 and on JDK 25. Each run had 1698 tests, of which 152 were skipped.
-* `spotlessCheck`, and `spotbugsMain` with SpotBugs 4.10.5 on the six modules whose main code the
-  merge changes: passed. CI runs SpotBugs on the other modules.
+* `spotlessCheck`, and `spotbugsMain` on the six modules whose main code the merge changes:
+  passed, with SpotBugs 4.10.5 at the time. CI runs SpotBugs on the other modules, and that is
+  where 4.10.5 failed.
 * The freeze store check: no rule grew.
 * `check-commit-messages.sh` and `vale.sh commits` fail on the range, on upstream's own messages.
   The second proposed row has the list.
