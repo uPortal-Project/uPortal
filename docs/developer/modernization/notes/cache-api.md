@@ -12,6 +12,36 @@ Each commit moves one module or one group of callers, so a commit can be left ou
 uPortal-start branch of the same name has no commit of its own. The coordinator pushes it so that
 its Integration run builds this branch (the session can't push to uPortal-start).
 
+## Report (2026-12-05)
+
+* **Head:** uPortal `refactor/cache-api` at `36d5b3331` (31 commits on `f3c9d7873`). uPortal-start
+  `refactor/cache-api` is the integration tip, pushed by the coordinator, and its Integration,
+  Migration equivalence and CI runs build `36d5b3331`.
+* **Done:** every uPortal caller of Ehcache 2 moved onto Spring's `Cache` and `CacheManager`, apart
+  from the `Map` view over the entity caches (plan under "Open"). Four small uPortal interfaces
+  cover what Spring's `Cache` lacks: `CacheStatisticsProvider`, `CacheEntryExpiry`,
+  `PagsMembershipCachePurger`, and `EhcacheDefaultCaches` for the group store's fallback. Regions,
+  lifetimes, sizes and replication are unchanged, and the Ehcache files aren't edited.
+* **Freeze store:** the Ehcache rule went from 335 entries to 152. The other two rules are
+  unchanged (table under "Freeze store"). `check-freeze-store.py` now fails on an entry added outside the adapter classes.
+* **Evidence:** module tests and all of uPortal-webapp on JDK 21 (499 tests, 76 skipped, 0
+  failures) and on JDK 25 (at `048271151`), spotless, SpotBugs on all modules, the cache-mode
+  contract test from `test/plan-audit`, and seven seeded faults (tables below). uPortal runs:
+  DB integration 47536488287 and DB copy tool 47536488779 passed on `777d071e4`. The CI runs of
+  `777d071e4` and `048271151` were cancelled by later pushes before they started. CI 47544403715
+  on `36d5b3331` failed only on the known red: four Havana zone tests in `uPortal-events` on
+  Java 25 (job 145755431455), which `fix/aggregation-zone-tests` fixes. Its JDK 21 job was
+  cancelled by fail-fast, and the other jobs and Workflow lint passed. The paired uPortal-start
+  runs are still in the queue.
+* **For the owner (site-visible b to e):** see "Site-visible changes for the owner". At landing:
+  reword `12275588a` without `!` (its fallback is back in `b4551bf02`).
+* **Beyond the brief:** the freeze check change (`31f062480`), the PAGS purge interface, and the
+  fix of the user view removal that the review found.
+* **Open:** the `Map` view over the entity caches, S4 (plan below), and the gaps of the freeze
+  check (XML, JSPs, other packages).
+* **Processes:** nothing of mine is running apart from the wait on CI. The worktree
+  `/home/user/wt/cache-api-audit` holds the contract test run.
+
 ## Status
 
 S3 is done for every caller except the `Map` view over the entity caches (see "Open").
