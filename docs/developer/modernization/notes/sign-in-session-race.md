@@ -36,8 +36,11 @@ replaced in the last few seconds is answered without starting a session.
   of sign-ins can't grow it without bound. Expired ids are dropped at every sign-in.
 * `PortalPreAuthenticatedProcessingFilter` adds the id to it right before it ends the session.
   Only a sign-in with a valid session does that, so an expired or made-up id is never added.
-* `ReplacedSessionFilter` is mapped to `/*` right after `CharacterEncodingFilter`, before any
-  filter that can start a session. It lets the sign-in itself through. A request whose id is on
+* `ReplacedSessionFilter` is mapped to `/*` right after `ExceptionLoggingFilter`, before any
+  filter that can start a session. The filters before it (`CharacterEncodingFilter`,
+  `corsFilter`, `webSecurityFilter`, and the CAS filter on `/Login` only) don't start one. Being
+  after CORS, a refused cross-origin request keeps its CORS headers. Being after
+  `ExceptionLoggingFilter`, a request refused while it runs isn't logged as an error. It lets the sign-in itself through. A request whose id is on
   the list and has no session any more gets one of two answers, both without a session cookie:
   * A page load (a `GET` whose `Accept` has `text/html`) is sent once with 302 to the same URL.
     The answer sets the cookie `org.apereo.portal.SESSION_REPLACED_RETRY` (path the context,
@@ -53,7 +56,7 @@ replaced in the last few seconds is answered without starting a session.
 * The late request never joins the new session. Letting it join was rejected, because that
   brings session fixation back.
 
-The status is the owner's choice (on his board, with 409 as the recommendation). A 503 with
+The status is the owner's choice (on the owner's board, with 409 as the recommendation). A 503 with
 `Retry-After` or a 401 would also work for scripts.
 
 ### What users and scripts see
@@ -105,7 +108,8 @@ changed here.
   replaced id would be a key that expires with the window: `SET uPortal:replaced-session:<id> 1
   EX 10` at the sign-in and `EXISTS` in the filter, through the connection factory that
   `RedisSessionConfig` already sets up. The retry marker is a cookie and needs nothing on the
-  server. UPGRADING-6.0 says that this branch leaves Redis as it is.
+  server. UPGRADING-6.0 says only that the race can still happen there. This design is for the
+  follow-up the owner chose (2026-12-05).
 * uPortal-start's cluster job (`tests/cluster/cluster.sh`) sends each request to a named node
   with its own cookie jar. It has no load balancer and doesn't test either case.
 
@@ -156,8 +160,13 @@ note's curl run showed ends the signed-in session.
 The whole `uportal-pw.config.ts` suite with this branch, without retries: 510 passed, 9
 skipped, 1 failed in 11.2 minutes. The failure is `tests/layout/pages.spec.ts:121` "Layout at
 320px, guest": a 13 px spill in the search portlet's form on the guest login page. It failed
-again when run alone. This branch doesn't change markup or styles, and the local Chromium is
-revision 1243 where CI uses 1248, so I left it to the CI run (see the runs below).
+again when run alone, and it fails the same way on a portal built from the tip `f3c9d78`
+(content 13 px past its box, same selectors). So it doesn't come from this branch. The local
+Chromium is revision 1243, where CI uses 1248. The CI runs below show whether CI sees it.
+
+With the final uPortal commit (`66a665f`) and uPortal-start `3fa350c`, the race, search,
+reset password and sign-in specs (`sign-in-race`, `search`, `reset-password`, `tests/ux/auth`)
+pass locally on the first try: 26 tests.
 
 ### Not covered
 

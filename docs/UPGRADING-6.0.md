@@ -1467,10 +1467,10 @@ seconds. Each server keeps the ids in its memory, at most 10,000 of them. With T
 session store a load balancer sends all requests of a browser to one server, so that server
 knows the id.
 
-With sessions in Redis (`uPortal-session`), a late request can go to another server, which
-doesn't know the id. That server starts a guest session as in 5.x, so the race can still happen
-there. A later change can keep the ids in Redis too, as one key per id that expires after the
-window (`SET uPortal:replaced-session:<id> 1 EX 10` at the sign-in, `EXISTS` in the filter).
+With sessions in Redis (`uPortal-session`), or any setup where a browser's requests can go to
+different servers, a late request can go to a server that doesn't know the id. That server
+starts a guest session as in 5.x, so the race can still happen there. A value of 0 or less for
+`windowSeconds` turns the change off.
 
 ## Unsafe requests to `/api` need the CSRF token
 
