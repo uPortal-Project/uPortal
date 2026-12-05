@@ -78,7 +78,7 @@ MOD-I409, MOD-I410, MOD-I421, MOD-I428, MOD-I438, MOD-I440 to MOD-I447, MOD-I449
 | MOD-I437 | Hibernate 5.6 left 8 `Evaluator` subclasses uncached | tip, Query budgets | landing 10 (run 42743207405) | every unit test and every topic run |
 | MOD-I439 | Failed sign-in message missing after a logout | retry, `reset-password` | open, cause unknown | |
 | MOD-I448 | Header type-ahead slower than 5 seconds | retry, `search` | open, not looked into | |
-| `aud` claim | jjwt changed the token's `aud` claim | HTTP replay, according to the brief | | No LOG row in this range or record in uPortal mentions it. Its source should be checked |
+| `aud` claim | jjwt 0.13.0 (upstream PR 3010) writes `aud` as a one-element array where 5.17 wrote a string | HTTP replay on `/api/v5-1/userinfo` (uPortal-start run 47525258734, job 145691163426) | on the upstream sync branch, before the merge | every unit test. Recorded in `notes/sync-upstream-2026-12.md` on `chore/sync-upstream-master` |
 
 Counted by first detector (43 rows, MOD-I378 and MOD-I400 counted apart): review 19, retry 11,
 topic 5, tip 4, local matrix 2, Cluster job 1, replay 1. What it shows:
@@ -303,6 +303,11 @@ plan can add a second class like it on uPortal's own channel and keep the list a
 
 The test runs in under 2 seconds.
 
+The words map to the modes of the `feat/cache-invalidation-channel` topic: `local` is LOCAL,
+`remove` is REMOVALS and `remove replace` is INVALIDATE. That branch wasn't pushed when this was
+written, so the mapping is taken from the coordinator's description. `remove copy-new` has no
+counterpart there. Appendix A lists each cache that sends anything today, from `ehcache.xml`.
+
 **Finding (not fixed, product code).** The AggrEvents update timestamps cache copies a new key to
 the other nodes, but doesn't send a replaced value (`replicatePuts=true`,
 `replicateUpdates=false`), and its comment in `ehcache.xml` says "not replicated". Hibernate
@@ -351,6 +356,129 @@ the uPortal-start session of section 5.
 * Gaps 4 to 10. Section 5 has the sessions to start for them.
 * uPortal-start: no branch, because attaching the repository was refused here.
 * SpotBugs: not run, since no main code changed.
+
+## Appendix A: caches that send changes to other nodes today
+
+From `ehcache.xml` on the integration tip (`f3c9d7873`). Every cache below replicates
+asynchronously through JGroups. The 72 caches not listed are local. `cluster-cache-modes.txt`
+has the same list, and `ClusterCacheInvalidationTest` checks both the configuration and the
+behavior against it. This is the specification the provider switch has to meet, or change on
+purpose.
+
+| Cache | Mode in the list | Channel name | Removal and clear | Replaced value | New key |
+| --- | --- | --- | --- | --- | --- |
+| `AggrEvents.org.apereo.portal.events.aggr.UniqueStrings` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.UniqueStrings.uniqueStringSegments` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.UniqueStringsSegment` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.UniqueStringsSegment.uniqueStrings` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl.excludedGroups` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl.includedGroups` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl.excludedIntervals` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl.includedIntervals` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.EventAggregatorStatusImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.portlets.AggregatedPortletMappingImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.portlets.AggregatedPortletMappingImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.portlets.AggregatedPortletMappingImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.tabs.AggregatedTabMappingImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.tabs.AggregatedTabMappingImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.apereo.portal.events.aggr.tabs.AggregatedTabMappingImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `AggrEvents.org.hibernate.cache.spi.UpdateTimestampsCache` | `remove copy-new` | REMOVALS, and new keys copied | removed on the others | not sent | copied |
+| `org.apereo.portal.EntityTypes.ALL` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.EntityTypes.CLASS_BY_ID` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.EntityTypes.ID_BY_CLASS` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.concurrency.locking.ClusterMutex-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.groups.EntityGroupImpl.children` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.groups.GroupMemberImpl.parentGroups` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.groups.IEntity` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.groups.IEntityGroup` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.i18n.dao.jpa.MessageImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.i18n.dao.jpa.MessageImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.LayoutAttributeDescriptorImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.LayoutAttributeDescriptorImpl.targetElementNames` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.LayoutNodeAttributesImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.LayoutNodeAttributesImpl.attributes` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.OutputPropertyDescriptorImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl.layoutAttributes` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl.outputProperties` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl.stylesheetParameters` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetParameterDescriptorImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl.layoutAttributes` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl.outputProperties` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl.parameters` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.Evaluator` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.FragmentActivator.userViews` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.FragmentDefinition.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.FragmentDefinition.evaluators` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.LAYOUT_CACHE` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.providers.AllUsersEvaluatorFactory` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.providers.AttributeEvaluator` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.providers.EvaluatorGroup.evaluators` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.providers.GroupMembershipEvaluator` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.providers.GuestUserEvaluatorFactory` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.providers.Paren.evaluators` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.layout.dlm.providers.ProfileEvaluator` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.permission.dao.jpa.PermissionActivityImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.permission.dao.jpa.PermissionOwnerImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.permission.dao.jpa.PermissionOwnerImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.permission.dao.jpa.PermissionOwnerImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.permission.dao.jpa.PermissionOwnerImpl.activities` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.persondir.dao.jpa.LocalAccountPersonAttributeImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.persondir.dao.jpa.LocalAccountPersonAttributeImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.persondir.dao.jpa.LocalAccountPersonAttributeImpl.values` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.persondir.dao.jpa.LocalAccountPersonImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.persondir.dao.jpa.LocalAccountPersonImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.persondir.dao.jpa.LocalAccountPersonImpl.attributes` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.MarketplaceRatingImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.MarketplaceRatingImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortalCookieImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortalCookieImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortalCookieImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortalCookieImpl.portletCookies` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletCookieImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl.localizations` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl.parameters` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletDefinitionParameterImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletEntityImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletEntityImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletEntityImpl.windowStates` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl.values` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletPreferencesImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletPreferencesImpl.portletPreferences` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletTypeImpl` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletTypeImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.portlet.dao.jpa.PortletTypeImpl.Query` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.security.IPermissionSet` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT` | `remove` | REMOVALS | removed on the others | not sent | not sent |
+| `org.apereo.portal.security.provider.AuthorizationImpl.PRINCIPAL_HAS_PERMISSION` | `remove` | REMOVALS | removed on the others | not sent | not sent |
+| `org.apereo.portal.tenants.JpaTenant` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.tenants.JpaTenant.attributes` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
+| `org.apereo.portal.version.dao.jpa.VersionImpl-NaturalId` | `remove replace` | INVALIDATE | removed on the others | removed on the others | not sent |
 
 ## Proposed LOG rows
 

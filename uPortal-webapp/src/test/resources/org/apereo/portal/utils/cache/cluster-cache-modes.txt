@@ -10,6 +10,9 @@
 #   replace        a put that replaces an entry removes the key on the others
 #   copy-new       a put of a new key is copied to the others (a replaced value isn't sent)
 #
+# The cache invalidation channel calls these LOCAL (local), REMOVALS (remove) and
+# INVALIDATE (remove replace).
+#
 AggrEvents.org.apereo.portal.events.aggr.UniqueStrings remove replace
 AggrEvents.org.apereo.portal.events.aggr.UniqueStrings.uniqueStringSegments remove replace
 AggrEvents.org.apereo.portal.events.aggr.UniqueStringsSegment remove replace
