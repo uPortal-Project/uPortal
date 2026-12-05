@@ -90,7 +90,8 @@ Checks: actionlint 1.7.12, zizmor `--offline`, shellcheck, every `*.test.sh` of
 ## Script plugins on Gradle 9 (`ci/central-mirror-script-plugins`)
 
 The uPortal-start session wrote this change, and this branch has the file byte for byte (uPortal-start
-commit `8466b9fef4`, sha256 `d3a67ecf95191013036bad18b2bf9dc762aa1f78ce34f2477e5d3264f452e17b`). A
+commit `4b5fdb54a4`, sha256 `85aa121b16fad24eba2f6b4e8e88479997bcea7610eede2ef9a819c2c07a9bc5`,
+after the review of the first version `8466b9fef4`). A
 replay run of uPortal-start (47565494507) failed on a 429 for `jasypt` from `perf.gradle`.
 
 * On Gradle 9 the init script replaces `mavenCentral()` and `gradlePluginPortal()` on the class of
@@ -100,8 +101,13 @@ replay run of uPortal-start (47565494507) failed on a 429 for `jasypt` from `per
   it logs a warning and the build goes on as before.
 * Each handler gets the mirror once (`useMirrorOnce`, an identity set), however many paths reach
   it.
+* Only the Groovy calls without arguments are covered. `mavenCentral { ... }`, `maven { url ... }`
+  with Central's URL and Kotlin script plugins aren't, and the file's header says so.
 * The metaClass change lasts as long as the Gradle JVM. CI and agents run with `--no-daemon`. In
-  a daemon that is reused, the change would outlast the build whose init script made it.
+  a daemon that is reused, a later build without this file still sends those two calls through the
+  mirror, and the header says so too. The hook is made again before the settings of each build
+  that has the file, and a handler that already has the mirror in front of the portal doesn't get
+  a second one.
 * uPortal has no script plugin with its own `buildscript` block, so only `useMirrorOnce` matters
   here. Checks on uPortal: the 9-row install test, the offline tests on Gradle 9.8.1 and 6.9.4
   (the same results as above), and a fresh-home run of every resolvable configuration (913) and
