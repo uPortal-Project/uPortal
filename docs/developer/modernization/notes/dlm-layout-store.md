@@ -5,19 +5,19 @@ product code changes.
 
 ## Report
 
-Done, waiting for CI. The new test class pins what `RDBMDistributedLayoutStore` and
+Done. The second push fixes what the first CI round found on the other databases (see "CI"). The new test class pins what `RDBMDistributedLayoutStore` and
 `RDBMUserLayoutStore` read, save, import and export today, on a real database, and runs on every
 vendor of the DB integration workflow without a workflow change.
 
 * Coverage of the two store classes and the `dlm` package went up as in the table below.
   `RDBMDistributedLayoutStore` went from 0 to 652 of 934 lines.
-* 23 faults were seeded in the product code. 22 were caught. The one left is dead code (F18).
+* 24 faults were seeded in the product code. 23 were caught. The one left is dead code (F18).
 * Behavior that looks like a bug is pinned as it is and marked "Questionable" in the tests (Q1 to
   Q4 below). A deleted portlet takes the rest of its column with it at the next save (Q1), and the
   export leaves out the preferences of the portlets on a user's own tabs (Q2). Both lose user data
   and are on upstream `master` too.
 
-Runs: see "CI" below.
+Runs and their results: see "CI" below.
 
 ## Why
 
@@ -47,10 +47,15 @@ audiences are "all users", because the group service isn't in the test.
 
 The layout tables come from the 5.17 schema of the database the test runs on
 (`org/apereo/portal/hibernate/ddl/<vendor>.sql`). The DB integration workflow runs all of
-uPortal-webapp's tests, so these run on PostgreSQL, MariaDB and SQL Server on each push, and on
-MySQL and Oracle in a manual run. The goldens are recorded on HSQLDB with `GoldenFiles`. On SQL
-Server each golden line goes through the database's `varchar` conversion, as the 5.17 columns
-store it.
+uPortal-webapp's tests, so these run on PostgreSQL, MariaDB, SQL Server, MySQL and Oracle. The
+goldens are recorded on HSQLDB with `GoldenFiles`, and the test reads each golden line as the
+database would return it: SQL Server converts the text of its `varchar` columns to its code page (MOD-I372),
+and Oracle stores an empty string as null.
+
+On MySQL and MariaDB the store needs `lower_case_table_names=1`, as the portal does (MOD-I73):
+some of its SQL names tables in lower case (`up_user`) and most in upper case. The DB integration
+containers can't set that server option. Where table names are case sensitive, the test creates
+the tables with lower-case names and upper-case views over them.
 
 The test does what the portal does at startup and in a request:
 
@@ -75,7 +80,7 @@ The test does what the portal does at startup and in a request:
 | `importOfAPortletThatDoesNotExist`, `importOfAnUnknownUser` | the import's error messages, rows unchanged |
 | `fragmentThatWasRemoved` | Q3 (`dlm/removed-fragment.txt`) |
 | `profiles` | lookup, copy, update, system profiles, unknown profile name |
-| `nodeFlagsAreReadFromTheirOwnColumns` | hidden, immutable and unremovable columns |
+| `nodeFlagsAreReadFromTheirOwnColumns` | hidden, immutable and unremovable columns, read and saved |
 | `importOfAStructureAttributeOnAFragmentNode` | a structure attribute on a fragment node is stored under its noderef |
 | `exportOfAPortletThatNoLongerExists` | the export writes the placeholder channel (`dlm/export-missing-portlet.txt`) |
 | `fragmentOwnersOwnLayout` | an owner's view: hidden folders kept, deleted portlet left out (`dlm/fragment-owner-layout.txt`) |
@@ -138,9 +143,10 @@ the change. Script: `faults.py` in the session scratchpad, not committed.
 | F21 export keeps database ids | `portletPreferences…`, `exportOfAPortletThatNoLongerExists` |
 | F22 export skips preferences | `portletPreferences…` |
 | F23 import keeps entities not in the file | `portletPreferences…` |
+| F24 save writes hidden to the immutable column | `nodeFlagsAreReadFromTheirOwnColumns` |
 
 The first round left F2, F10, F13 and F19 uncaught. Tests were added for each and the faults run
-again.
+again. F24 came from the review: the flags test checked only the read, and now saves too.
 
 ## Coverage
 
@@ -168,18 +174,31 @@ audit's whole-build numbers were 216 of 3342 lines for `dlm` and 0 of 943 for th
   layout check, structure parameter overrides of a portlet definition, and the outer join
   fallback path.
 * Group audiences: every fragment applies to every user here.
-* Oracle and MySQL run only in the manual DB integration run. Oracle stores an empty string as
-  null, and the directive folders have `name=""`.
 
 ## CI
 
-To be filled in after the push.
+First push, head `798d4933b`:
+
+* CI 47539969721: JDK 25 failed on the four known time zone tests in `uPortal-events`
+  (`AggregationIntervalHelperImplZoneTest`, `AggregationIntervalJodaParityTest`, being fixed on
+  `fix/aggregation-zone-tests`). JDK 21 was cancelled with it, so uPortal-webapp's tests didn't
+  run there. DB copy tool 47539969842 passed.
+* DB integration 47539980445 (manual, five vendors and the canaries): PostgreSQL 18 and the
+  PostgreSQL 19 canary passed. The new class failed elsewhere, for test reasons:
+  * MySQL 9.7, MariaDB 12.3 and the MySQL 26 and MariaDB 13 canaries: `Table 'uportal.up_user'
+    doesn't exist`. The table names are case sensitive there (see above).
+  * Oracle 23: the row goldens of four tests, where an empty `NAME` or `TYPE` reads back as null.
+    The merged layouts and the export matched.
+  * SQL Server 2025: the export test compared the exported names, converted to the code page, with
+    the file's. Every other test matched.
+
+Second push: the fixes above and the save check of the node flags. Runs: to be added.
 
 ## Proposed LOG rows
 
 | Row | Area | Text |
 | --- | --- | --- |
-| MOD-I? | Tests | `RDBMDistributedLayoutStoreCharacterizationTest` pins what `RDBMDistributedLayoutStore` reads, saves, imports and exports on each vendor, with the portal's own layout files and a 5.17 export (`notes/dlm-layout-store.md`). Coverage of `RDBMDistributedLayoutStore` went from 0 to 652 of 934 lines. 22 of 23 seeded faults are caught. The other is dead code. |
+| MOD-I? | Tests | `RDBMDistributedLayoutStoreCharacterizationTest` pins what `RDBMDistributedLayoutStore` reads, saves, imports and exports on each vendor, with the portal's own layout files and a 5.17 export (`notes/dlm-layout-store.md`). Coverage of `RDBMDistributedLayoutStore` went from 0 to 652 of 934 lines. 23 of 24 seeded faults are caught. The other is dead code. |
 | MOD-I? | Layout | A layout node whose portlet was deleted is dropped at the next save together with every node after it in the same folder (`saveStructure` returns before it saves the next sibling). Pre-existing, also on upstream `master`. Pinned in `deletedPortletTakesItsFollowingSiblingsWithItOnSave`. Open. |
 | MOD-I? | Import/export | The layout export leaves out the portlet preferences of the user's own portlets, because it removes the node ids before it resolves each entity's node. The import then deletes those entities. Pre-existing, also on upstream `master`. Pinned in `portletPreferencesThroughExportAndImport`. Open. |
 | MOD-I? | Layout | When a fragment is removed or stops applying to a user, the next read saves the user's layout without the delete and position directives for that fragment. The tab order goes with them. Pinned in `fragmentThatWasRemoved`. Open: is it intended? |
