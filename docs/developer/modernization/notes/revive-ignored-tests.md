@@ -1,13 +1,40 @@
 # Ignored and empty tests brought back
 
-Branch `test/revive-ignored-tests` in uPortal, made from `feat/uportal-6` at `f3c9d7873`. Tests
-only. The test plan audit (`notes/plan-audit.md`, ranks 5, 8 and 10) found these tests ignored or
+Branch `test/revive-ignored-tests-r2` in uPortal, made from `feat/uportal-6` at `268d79787`. It
+replays the reviewed `test/revive-ignored-tests` (head `2df0e6229`, made from `f3c9d7873`) onto
+that tip. Tests only, apart from one lock fix. The test plan audit (`notes/plan-audit.md`, ranks 5, 8 and 10) found these tests ignored or
 empty in code the next phases change. P4-3 moves the cache of portlet output to Caffeine, and the
 cluster lock and the portlet preference checks change with the persistence and security steps.
 
 ## Report
 
-REPORT_PLACEHOLDER
+Replayed onto `268d79787` after landings 14 to 18. Landing 18 (`refactor/cache-api`,
+`00fd7d798`) moved `PortletCacheControlServiceImpl` to Spring's `Cache` with a `CacheEntryExpiry`
+for per-entry time to live, and changed the ignored `PortletCacheControlServiceImplTest`. That file
+was the one conflict. I kept my test and changed only its fixture: `newCache` wraps each Ehcache
+cache in Spring's `EhCacheCache`, and `setUp` gives the service `EhcacheEntryExpiry`. The tests
+themselves are unchanged and pass on the new service. The other commits applied as they were,
+and the two `[skip ci]` subjects lost that tag. The runs of the first branch are below, and the
+runs of this one are in "Runs, second branch".
+
+* Portlet output cache: `CachingPortletOutputHandlerTest`, `CachingPortletResourceOutputHandlerTest`
+  and `PortletCacheControlServiceImplTest` run again. The service test goes through the service and
+  checks scope, expiry, per-entry time to live, ETags and purging. Only its fixture knows Ehcache.
+  `HeaderSettingCacheControlTest` stays ignored here. Its revival found the bug fixed on
+  `fix/resource-cache-control-header`, which has its own note.
+* Cluster lock: the eight ignored tests run again, without sleeps for the abandoned-lock ones. They
+  run on every vendor in `db-integration.yml`. Their first CI run failed on MariaDB and MySQL. The
+  cause was the test context's 100 ms abandoned-lock age, now 60 s. They also found a product bug
+  in `unlockAbandonedLock`, fixed in `7925b1f04` (`58597b442` on the first branch) with two new tests.
+* Portlet preferences: the four empty tests and four new ones check through Spring MVC who may
+  read and write definition and entity preferences. No denied case is allowed.
+* Every revived or new test fails on at least one seeded fault (table below). Survivors are
+  explained there.
+* Added beyond the brief: the lock fix `7925b1f04` (kept here by the coordinator) and the 60 s test
+  age. Also the separate header fix branch, and findings for P4-3 on per-entry time to live.
+* Open: proposed LOG rows need numbers. `test/revive-ignored-tests` is replaced by this branch and
+  can be deleted. My processes are stopped. The worktrees under `/home/user/wt` are kept. The local
+  branches `rebuild-revive`, `local/resource-cache-header` and `r2-backup` can go.
 
 ## Ignored since
 
@@ -25,8 +52,10 @@ REPORT_PLACEHOLDER
 
 ### Portlet output cache
 
-`PortletCacheControlServiceImplTest` goes through the service's own methods. Only the fixture
-(`newCache` and the tag listener) knows Ehcache. The next provider needs a new fixture and the
+`PortletCacheControlServiceImplTest` goes through the service's own methods, which take Spring
+caches since `00fd7d798`. Only the fixture knows Ehcache: `newCache` wraps an Ehcache cache in
+Spring's `EhCacheCache`, and `setUp` adds `EhcacheEntryExpiry` and the tag listener. The next
+provider needs a new fixture and the
 same tests. The fixture uses the production settings of `ehcache.xml`: no time to live, an idle
 time of 300 s for private output and 600 s for public. The test's own `ehcache.xml` is gone.
 
@@ -49,14 +78,14 @@ caches, which `ehcache.xml` lists. `InsufficientSizeCacheEventListenerTest` in
 
 Findings for P4-3, from reading the code while writing these tests:
 
-* In production the caches for portlet output have `timeToLiveSeconds="0"`. `cacheElement` sets an
-  entry's time to live only when it is shorter than the cache's, so in production no entry gets a
-  per-entry time to live. Output stays until it is idle for 5 or 10 minutes or is evicted, and the
-  output's own expiration time decides whether it is replayed. Caffeine's per-entry expiry would
-  change this unless P4-3 keeps the rule.
-* `getCachedPortletData` keeps an expired entry that has an ETag. Ehcache 2 drops an expired
-  entry when it is read, so that branch never runs. The test pins what happens today: an ETag
-  doesn't keep output past the cache's time to live.
+* In production the caches for portlet output have `timeToLiveSeconds="0"`. An entry gets its own
+  time to live only when it is shorter than the cache's, so in production no entry gets one.
+  Output stays until it is idle for 5 or 10 minutes or is evicted, and the output's own expiration
+  time decides whether it is replayed. Landing 18 keeps this rule in `CacheEntryExpiry`. Caffeine's
+  per-entry expiry would change it unless P4-3 keeps the rule there too.
+* `getCachedPortletData` kept an expired entry that had an ETag. Ehcache 2 drops an expired entry
+  when it is read, so that branch never ran. Landing 18 (`00fd7d798`) removed it. The test pins the
+  behavior: an ETag doesn't keep output past the cache's time to live.
 
 ### Cluster lock
 
@@ -141,7 +170,7 @@ Each fault was put in the product code, the test class run, and the file restore
 | An expiration time of 0 is cached | `shouldOutputBeCached` | `outputWithNoExpirationTimeIsNotCached` |
 | The cached ETag is not offered | `getPortletState` | `expiredOutputIsNotReplayedButItsETagIsOffered`, `shortLived...` |
 | Resources use the render caches | `getPortletResourceState` | `eachRenderPhaseHasItsOwnCache`, `aResourceMatching...` |
-| Expired entries with an ETag are dropped | `getCachedPortletData` | none: the branch never runs on Ehcache 2 (see the findings above) |
+| Expired entries with an ETag are dropped | `getCachedPortletData` | none: the branch never ran on Ehcache 2, and `00fd7d798` removed it |
 | Header output uses the render caches | `getPortletRenderHeaderState` | none: header and render output have different keys, so nothing a caller sees changes |
 | A lock is never abandoned | `JpaClusterLockDao.isLockAbandoned` | `testAbandoned` ("70 s old, over the 60 s age"), `anAbandonedLockIsTakenOver` |
 | The age counts from the lock's start, not its last update | `isLockAbandoned` | `testAbandoned` only |
@@ -184,7 +213,23 @@ First push, uPortal `1078e5b92`:
 | DB copy tool 47539714681 | passed |
 | uPortal-start, paired by the coordinator | Integration 47539766393, CI 47539766382, HTTP replay 47539766520, Migration equivalence 47539766412, G-index 47539766392 |
 
-SECOND_RUNS
+First branch, final code, uPortal `8391b484a`:
+
+| Run | Result |
+| --- | --- |
+| CI 47547437241 | red on JDK 25 only from the four time zone tests in `uPortal-events`, fixed on the integration branch since landing 14 (MOD-I450). JDK 21 was cancelled after that |
+| DB integration 47547469721 (manual) | passed on every vendor: PostgreSQL 18, MySQL 9.7, MariaDB 12.3, Oracle 23, SQL Server 2025, and the PostgreSQL 19, MySQL 26 and MariaDB 13 canaries |
+| DB copy tool 47547437161 | passed |
+
+## Runs, second branch
+
+Local, on the replayed code: `uPortal-webapp`, `uPortal-api-rest`, `uPortal-utils-core` and
+`uPortal-rendering` in full with `spotlessCheck`, on JDK 21 and 25. Of 1560 tests none failed,
+and 113 belong to other ignored classes. `spotbugsMain` on `uPortal-utils-core` passed. On the new
+Spring cache code, two seeded faults fail the service test: writing an entry without its own time
+to live fails `shortLivedOutputLeavesACacheWithATimeToLive` ("removed after 1 s"), and a private
+key without the session fails `privateOutputIsReplayedOnlyInTheSessionThatRenderedIt`. The CI
+runs of this branch go to the coordinator with its head.
 
 ## Proposed LOG rows
 
@@ -195,4 +240,4 @@ SECOND_RUNS
 | MOD-I? | Tests | The empty tests of the definition preference checks now go through Spring MVC and check who may read and write definition and entity preferences. Closes rank 8 of `notes/plan-audit.md`. | Done |
 | MOD-I? | Locking | **Bug.** When servers found the same abandoned cluster lock one after the other, the second unlocked the already unlocked mutex again and `getLock` threw `IllegalStateException`, so that server skipped its run with a warning. The lock still had one holder. Found by the revived lock tests on MariaDB (run 47539743006). | **Fixed** on `test/revive-ignored-tests`: `unlockAbandonedLock` checks that the mutex is still locked; `anAbandonedLockIsUnlockedOnce` |
 | MOD-I? | Tests | The lock tests' shared context used a 100 ms abandoned-lock age, below the whole seconds of MySQL and MariaDB lock times, so concurrent lock tests saw fresh locks as abandoned. | **Fixed**: 60 s, the production default |
-| MOD-I? | Cache | In production no portlet output entry gets a per-entry time to live, because the caches have none to compare with. The expired-with-ETag branch of `getCachedPortletData` never runs on Ehcache 2. For P4-3 to decide. | Open |
+| MOD-I? | Cache | In production no portlet output entry gets a per-entry time to live, because the caches have none to compare with. `CacheEntryExpiry` (landing 18) keeps that rule. For P4-3 to decide whether Caffeine keeps it. | Open |
