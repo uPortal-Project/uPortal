@@ -884,6 +884,31 @@ If your overlay defines its own caching person attribute DAO:
 * The `cacheKeyAttributes`, `nullResultsObject`, `getQueries()` and `getMisses()` members are not
   carried over. Cache hit and miss counts are in the Cache Manager portlet.
 
+## The request attribute classes moved into uPortal
+
+uPortal's request attribute filter and the beans behind it now use uPortal's own copies of five
+Person Directory classes. Person Directory 3 dropped them, and the 1.8.16 filter uses
+`javax.servlet`. The bean ids and what the beans do are unchanged.
+
+| Old name | New name |
+| --- | --- |
+| `org.apereo.services.persondir.support.web.RequestAttributeSourceFilter` | `org.apereo.portal.persondir.support.RequestAttributeSourceFilter` |
+| `org.apereo.services.persondir.support.AdditionalDescriptors` | `org.apereo.portal.persondir.support.AdditionalDescriptors` |
+| `org.apereo.services.persondir.support.IAdditionalDescriptors` | `org.apereo.portal.persondir.support.IAdditionalDescriptors` |
+| `org.apereo.services.persondir.support.MediatingAdditionalDescriptors` | `org.apereo.portal.persondir.support.MediatingAdditionalDescriptors` |
+| `org.apereo.services.persondir.support.AdditionalDescriptorsPersonAttributeDao` | `org.apereo.portal.persondir.support.AdditionalDescriptorsPersonAttributeDao` |
+
+* If your overlay redefines `sessionScopeAdditionalDescriptors`, `requestAdditionalDescriptors`,
+  `requestAttributesDao` or `requestAttributeSourceFilter`, use the new names.
+  `CasAssertionSecurityContext` casts the session bean to the new interface, so a bean of an old
+  class fails at login with `ClassCastException`.
+* The classes log under the new names. If your `logback.xml` sets a level for
+  `org.apereo.services.persondir.support` or `org.apereo.services.persondir.support.web`, set it
+  for `org.apereo.portal.persondir.support` too. uPortal's own logging files name neither.
+* The DAO's `setDescriptors` no longer has `@Required`. A Spring XML bean of the new DAO class
+  without a `descriptors` property starts, and fails when it is first asked for a person.
+  uPortal's Java configuration always sets it.
+
 ## uPortal's caches are looked up through Spring's cache manager
 
 uPortal is moving its own caching onto Spring's cache abstraction, so that a later release can
