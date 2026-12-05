@@ -118,14 +118,50 @@ Seeded faults (edited, run, reverted):
   cache in place of `<searchable>`, and the purge at login as today. Site impact: a site
   `ehcache.xml` without the listener would no longer purge at login. Waiting for the answer.
 * **`CacheFactory`, `CacheProviderFactory`, `MapCacheProvider`** (23 entries): a `Map` view of
-  six caches, which creates a missing cache from `defaultCache`. Work on it hasn't started.
+  six caches. `CacheFactoryEntityCachingService` names a cache after each entity type it is asked
+  for, and `CacheProviderFactory` creates a missing one from `defaultCache`. One of those caches is
+  the `IPermissionSet` cache, whose removals the permission race guard depends on (MOD-I403, G2 and
+  G3 of the P4-3 plan). I left the family for a follow-up topic rather than change that path late
+  in the day. The plan for it:
+  1. `MapCacheProvider` wraps a Spring `Cache`: `get`, `put`, `putAll`, `remove` and `clear` map to
+     `get`, `put`, `evict` and `clear`, which make the same Ehcache calls (an `evict` of an absent
+     key still sends the removal, so G3 holds). The main code calls only these and `size()`
+     (`MapBackedEntityCache.size()`, which nothing in uPortal calls). `size`, `isEmpty`,
+     `containsKey` and `containsValue` need the provider: either a third small interface, or
+     `UnsupportedOperationException` with an UPGRADING line. `isEmpty()` returns `size() > 0`
+     today, the wrong way round.
+  2. `CacheProviderFactory` stays the Ehcache adapter that creates a missing cache from
+     `defaultCache` (the entity type names aren't a fixed list), and hands out the new
+     `MapCacheProvider` over `EhCacheCache`. Whether an unknown name should fail instead is a site
+     decision for the owner.
+  3. Checks: `PermissionDecisionCacheRaceTest` and `AuthorizationImplCacheTest` unchanged and
+     passing, a seeded fault (drop the `evict` in `remove`) that the race test catches, and the
+     Cluster job's `invalidation-permission`, `permission-rounds` and `split-heal`.
 * **Adapters that stay until the provider switch (S6):** `SpringCacheEventListenerFactory`,
   `TagTrackingCacheEventListener`, `InsufficientSizeCacheEventListener`, `ExpiredElementEvictor`,
   `EhcacheManagerBeanConfigurer`, `EhcacheStatisticsProvider`, `EhcacheEntryExpiry` and
   `SpringBeanEhCacheRegionFactory`. `EhcacheManagerBeanConfigurer` can go once nothing injects a
   cache bean by name; on this branch nothing in uPortal's main code does any more, but site
   overlays may.
-* UPGRADING-6.0 rows for the classes moved here (only `RDBMEntityGroupStore` has one so far).
+
+## S4, one region list: plan
+
+Not started on this branch. The steps:
+
+1. A file `uPortal-webapp/src/main/resources/properties/cache-regions.csv` (or `.properties`)
+   with one row per application cache: name, `maxElementsInMemory`, TTL, TTI, replication
+   (`none`, `invalidate`, `removals-only`, `copy`), listeners (`tag`, `size`) and the reason
+   for its size. It starts as a transcript of today's `ehcache.xml`, so it doesn't change any setting.
+2. `CacheRegionListTest` in uPortal-webapp parses both Ehcache files with the DOM code
+   `CacheConfigurationCoverageTest` already has, and fails, naming the cache and the field, when an
+   entry differs from the list or is missing from either side. `ehcache-no-jgroups.xml` is
+   compared without the replication column.
+3. `CacheConfigurationCoverageTest` checks the names it collects from the code against the list in
+   place of the two XML files.
+4. Seeded faults: change one TTL in `ehcache.xml`, and remove one row from the list. Each must fail
+   with the cache's name in the message.
+5. The Hibernate regions join the list after S2 has renamed them, so that the two topics don't
+   edit the same entries.
 
 ## Overlap with S2 (`feat/l2-regions`)
 
