@@ -230,6 +230,8 @@ Blocking and self-populating caches are gone from uPortal's code: `FragmentActiv
 | 4: the freeze check only warns on added entries | it fails on an entry added outside the four adapter classes, and on a revision that isn't a commit (`31f062480`, seeded faults in its body) |
 | 5: stale commit IDs in this note | fixed |
 | 6: overlays that inject Ehcache beans into the changed setters | UPGRADING-6.0 line added |
+| Re-review of `f4f420347`, must-fix: the PAGS purger read the search attribute at each sign-in, so a cache without `<searchable>` would fail every sign-in in place of stopping startup | read once in `@PostConstruct` again (`ec5082de4`), with a test |
+| Re-review, optional: `FragmentActivator` evicts after the key lock is released, so it can drop a view another thread has just loaded | not changed. It costs one reload |
 
 ## Overlap with S2 (`feat/l2-regions`)
 
