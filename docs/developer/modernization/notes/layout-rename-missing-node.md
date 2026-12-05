@@ -27,11 +27,20 @@ the portal's log in the reproduction by the `test/two-session-specs` session (uP
 
 ## Change
 
-`UpdatePreferencesServlet` checks the node ids of each action first (`isMissing`). A node that
-`getNode` doesn't find (null from the wrapper, or a `PortalException` without it) gets the answer `updateAttributes` already gave for an unknown node: status
+`UpdatePreferencesServlet` checks the node ids of each action first (`isMissing`, which skips a
+blank optional id such as `addFolder`'s `siblingId=""`). A node that `getNode` doesn't find (null
+from the wrapper, or a `PortalException` without it) gets the answer `updateAttributes` already gave for an unknown node: status
 400 and `{"error": "Unable to locate node with id: <id>"}`. The servlet returns before it changes
 or saves the layout. The
-warning in the log leaves the id out, since it comes from the request (SpotBugs `SECCRLFLOG`).
+log leaves the id out, since it comes from the request (SpotBugs `SECCRLFLOG`).
+
+`renameTab`, `updateAttributes` and `addFolder` look the node up once and use that lookup, so a
+node that goes between the check and the action can't fail them. `updateAttributes` lost its
+null check, which could no longer be reached (SpotBugs `RCN`). The other actions check the id and
+then pass it to the layout manager, which looks the node up again. If another session's save and
+a sign-in evict the cached layout between the two lookups, the action still answers 500, and
+nothing is saved. Closing that window means catching the failure in each action. The owner's
+decision limits this topic to the 500 on rename, so it is left open, with a LOG row.
 
 | Action | Before, for a node that is gone | After |
 | --- | --- | --- |
@@ -66,7 +75,9 @@ A site notices only that an error page becomes a 400 answer with a JSON body.
   real `TransientUserLayoutManagerWrapper` around a layout manager that answers for the missing
   node as `DistributedLayoutManager` does. On the old servlet the 10 tests of changed actions fail
   (`renameTab` with the portal's `NullPointerException`), and `updatePermissions` passes. After the
-  fix all 11 pass, and so do the module's other tests.
+  fix all 11 pass, and so do the module's other tests. Also tested: a layout manager that answers
+  null for the node (`renameTabWhenTheLayoutManagerAnswersNull`), and `addFolderWithABlankSibling`,
+  which got 400 at `2f3d86760` and adds the folder now.
 * `RDBMDistributedLayoutStoreCharacterizationTest` (uPortal-webapp), two new tests with two real
   `DistributedLayoutManager` instances for one user, which share one layout cache:
   * `laterSaveFromAnotherSessionReplacesTheEarlierSessionsEdit`: the stored rows and a new
@@ -75,6 +86,15 @@ A site notices only that an error page becomes a 400 answer with a JSON body.
     through `renameTab` and the wrapper. Before the fix: the `NullPointerException` from the portal's
     log. After: 400 with the body above, and the stored rows are unchanged.
 * `spotbugsMain` and `spotlessCheck` of uPortal-api-rest pass.
+
+## HTTP replay
+
+This topic has no replay run. Guide section 2 requires one, and an entry in
+`tests/replay/intended-differences.json`, for a change to a status code. The replay sends one
+session's requests against a portal, and this change affects only a request for a node that
+another session's save removed, which the replay doesn't send. So no response in the replay
+changes, and there is nothing to register. Running it here needs a uPortal-start branch, which
+this session can't push. Whether to run it is up to the coordinator.
 
 ## CI
 
@@ -85,4 +105,5 @@ To be added after the push.
 | Row | Area | Text |
 | --- | --- | --- |
 | MOD-I? | Layout | When one user has several sessions, each saves its own copy of the user's layout, so a later save from one session replaces an earlier session's edit, as in 5.17 (owner decision 2026-12-05: keep it). Pinned in `laterSaveFromAnotherSessionReplacesTheEarlierSessionsEdit`. Open, by decision. |
+| MOD-I? | API | The layout actions that check a node id and then pass it on (`removeElement`, `moveElement`, `movePortletAjax`, `moveTab`, `changeColumns`, `addPortlet`) still answer 500 if another session's save and a sign-in remove the node between the check and the action. The layout is left as it was. Open, outside the owner's scope for `fix/layout-rename-missing-node`. |
 | MOD-I? | API | A layout action on a node another session's save removed answered 500, most with a stack trace (`renameTab`, `moveElement`, `addPortlet` and others). **Fixed** on `fix/layout-rename-missing-node`: 400 with the body `updateAttributes` used for an unknown node, and the layout is left as it is. |
