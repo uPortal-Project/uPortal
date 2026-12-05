@@ -35,7 +35,10 @@ Server's `nvarchar` columns can store one, and PostgreSQL, MySQL, MariaDB and Or
 copy tool warns about these values before it copies, with the column, the number of rows and the
 key of one of them, and then copies the rest. The target stores a replacement character in their
 place or refuses the row, and the check after the copy fails for those rows. Fix the values in the
-source database, then copy again with `--clear-target`.
+source database, then copy again with `--clear-target`. To find them, the tool reads every text
+column of an HSQLDB source, and every `nchar`, `nvarchar` and `ntext` column of a SQL Server
+source, once before the copy starts, when the target stores UTF-8. A large SQL Server source with
+such columns takes that much longer to start copying.
 
 Dates before 15 October 1582 in an HSQLDB source don't copy exactly. HSQLDB's driver moves them by
 the difference between the Julian and Gregorian calendars, and the check after the copy reports
