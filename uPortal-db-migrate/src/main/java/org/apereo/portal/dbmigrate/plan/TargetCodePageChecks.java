@@ -25,6 +25,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 import org.apereo.portal.dbmigrate.schema.Column;
 import org.apereo.portal.dbmigrate.schema.Dialect;
 import org.apereo.portal.dbmigrate.schema.Names;
@@ -43,6 +44,10 @@ import org.springframework.jdbc.core.JdbcOperations;
  * or refused, which verification only finds after the whole copy. A plan error names the target
  * column, its encoding, the number of source rows that don't fit, and the key and the first
  * unencodable character of one of them.
+ *
+ * <p>A source that stores UTF-16 ({@link TextEncoding#UTF16}) can hold a string with an unpaired
+ * surrogate, which a UTF-8 target can't store. Such values get a plan warning, not an error, with
+ * the number of rows and the key of one of them; verification reports each changed row.
  *
  * <p>Not covered, so still found by verification: PostgreSQL text columns that hold large object
  * OIDs (the text is in the large object), and columns copied through a transform.
@@ -89,14 +94,23 @@ public final class TargetCodePageChecks {
                     continue;
                 }
                 TextEncoding te = targetEncodings.of(m.target().name(), cm.target());
+                TextEncoding se = sourceEncodings.of(m.source().name(), cm.source());
                 if (te == null || te.isUnicode()) {
+                    if (se == TextEncoding.UTF16 && te != TextEncoding.UTF16) {
+                        warnUnpairedSurrogates(plan, source, m, cm);
+                    }
                     continue;
                 }
-                TextEncoding se = sourceEncodings.of(m.source().name(), cm.source());
                 if (se != null && se.name().equals(te.name())) {
                     continue; // the source column holds the same characters
                 }
-                Finding f = scan(plan.source().dialect(), source, m, cm.source().name(), te);
+                Finding f =
+                        scan(
+                                plan.source().dialect(),
+                                source,
+                                m,
+                                cm.source().name(),
+                                te::firstUnencodable);
                 if (f.rows > 0) {
                     plan.error(
                             "Target column "
@@ -118,6 +132,35 @@ public final class TargetCodePageChecks {
         }
     }
 
+    private static void warnUnpairedSurrogates(
+            MigrationPlan plan, JdbcOperations source, TableMapping m, ColumnMapping cm) {
+        Finding f =
+                scan(
+                        plan.source().dialect(),
+                        source,
+                        m,
+                        cm.source().name(),
+                        TextEncoding::firstUnpairedSurrogate);
+        if (f.rows > 0) {
+            plan.warn(
+                    f.rows
+                            + " source rows of "
+                            + m.source().name()
+                            + "."
+                            + cm.source().name()
+                            + " have an unpaired UTF-16 surrogate, which "
+                            + plan.target().vendor().displayName()
+                            + " can't store in "
+                            + m.target().name()
+                            + "."
+                            + cm.target().name()
+                            + ": its driver writes a replacement character or refuses the row, and"
+                            + " verification reports the row as MISMATCH. Fix them in the source,"
+                            + " then copy; "
+                            + f.example);
+        }
+    }
+
     // ------------------------------------------------------------------ the source values
 
     private static final class Finding {
@@ -126,7 +169,11 @@ public final class TargetCodePageChecks {
     }
 
     private static Finding scan(
-            Dialect sd, JdbcOperations source, TableMapping m, String column, TextEncoding te) {
+            Dialect sd,
+            JdbcOperations source,
+            TableMapping m,
+            String column,
+            ToIntFunction<String> firstBad) {
         List<String> key = m.source().primaryKey();
         List<String> selected = new ArrayList<>();
         for (String k : key) {
@@ -152,7 +199,7 @@ public final class TargetCodePageChecks {
         source.execute(
                 (ConnectionCallback<Void>)
                         c -> {
-                            read(c, sd, sql, key, te, f);
+                            read(c, sd, sql, key, firstBad, f);
                             return null;
                         });
         return f;
@@ -166,7 +213,12 @@ public final class TargetCodePageChecks {
                             + " plan's large-object filter, which the tool builds from those names."
                             + " No row value or command-line text enters it.")
     private static void read(
-            Connection c, Dialect sd, String sql, List<String> key, TextEncoding te, Finding f)
+            Connection c,
+            Dialect sd,
+            String sql,
+            List<String> key,
+            ToIntFunction<String> firstBad,
+            Finding f)
             throws SQLException {
         // PostgreSQL streams only inside a transaction
         boolean autoCommit = c.getAutoCommit();
@@ -179,7 +231,7 @@ public final class TargetCodePageChecks {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     String value = rs.getString(key.size() + 1);
-                    int cp = value == null ? -1 : te.firstUnencodable(value);
+                    int cp = value == null ? -1 : firstBad.applyAsInt(value);
                     if (cp < 0) {
                         continue;
                     }
@@ -244,7 +296,13 @@ public final class TargetCodePageChecks {
                             }
                         },
                         d.schema());
-                return (table, column) -> sqlServer.get(columnKey(table, column.name()));
+                return (table, column) ->
+                        column.typeName() != null
+                                        && column.typeName()
+                                                .toLowerCase(Locale.ROOT)
+                                                .startsWith("n")
+                                ? TextEncoding.UTF16
+                                : sqlServer.get(columnKey(table, column.name()));
             case MYSQL:
             case MARIADB:
                 Map<String, TextEncoding> mysql = new HashMap<>();
@@ -293,6 +351,8 @@ public final class TargetCodePageChecks {
                                                 .startsWith("N")
                                 ? nchars
                                 : chars;
+            case HSQLDB:
+                return (table, column) -> TextEncoding.UTF16;
             default:
                 return (table, column) -> null;
         }

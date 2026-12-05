@@ -41,6 +41,14 @@ public final class TextEncoding {
     public static final TextEncoding BMP_ONLY =
             new TextEncoding("Unicode without supplementary characters", null, true);
 
+    /**
+     * Every UTF-16 string, unpaired surrogates included: HSQLDB, and SQL Server's {@code nchar},
+     * {@code nvarchar} and {@code ntext}. Other Unicode columns store UTF-8, which has no unpaired
+     * surrogates.
+     */
+    public static final TextEncoding UTF16 =
+            new TextEncoding("UTF-16, unpaired surrogates included", null, false);
+
     private final String name;
     private final Charset charset;
     private final boolean bmpOnly;
@@ -86,6 +94,21 @@ public final class TextEncoding {
                 .filter(cp -> !encoder.canEncode(new String(Character.toChars(cp))))
                 .findFirst()
                 .orElse(-1);
+    }
+
+    /** The first unpaired UTF-16 surrogate in {@code value}, or -1 if it has none. */
+    public static int firstUnpairedSurrogate(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (Character.isHighSurrogate(ch)
+                    && i + 1 < value.length()
+                    && Character.isLowSurrogate(value.charAt(i + 1))) {
+                i++;
+            } else if (Character.isSurrogate(ch)) {
+                return ch;
+            }
+        }
+        return -1;
     }
 
     @Override

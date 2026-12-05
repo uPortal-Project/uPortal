@@ -125,13 +125,73 @@ public class TargetCodePageChecksTest {
         assertEquals(plan.errors().toString(), 0, plan.errors().size());
     }
 
+    /** An unpaired surrogate in rows 9 and 12. */
+    private void unpairedSurrogates() {
+        JdbcTemplate s = new JdbcTemplate(source);
+        s.update("UPDATE UP_THING SET TITLE = ? WHERE THING_ID = 9", "Thing 9 \uD800");
+        s.update("UPDATE UP_THING SET TITLE = ? WHERE THING_ID = 12", "\uDF31 Thing 12");
+    }
+
+    private MigrationPlan check(TextEncoding targetTitle, TextEncoding sourceTitle) {
+        MigrationPlan plan = plan();
+        TargetCodePageChecks.check(
+                plan,
+                new JdbcTemplate(source),
+                (table, column) -> "TITLE".equals(column.name()) ? targetTitle : null,
+                (table, column) -> "TITLE".equals(column.name()) ? sourceTitle : null);
+        return plan;
+    }
+
+    @Test
+    public void anUnpairedSurrogateForAUtf8TargetIsAWarningWithTheRowKey() {
+        unpairedSurrogates();
+        for (TextEncoding utf8 : new TextEncoding[] {null, TextEncoding.UNICODE}) {
+            MigrationPlan plan = check(utf8, TextEncoding.UTF16);
+            assertEquals(plan.errors().toString(), 0, plan.errors().size());
+            assertEquals(plan.warnings().toString(), 1, plan.warnings().size());
+            assertEquals(
+                    "2 source rows of UP_THING.TITLE have an unpaired UTF-16 surrogate, which"
+                            + " HSQLDB can't store in UP_THING.TITLE: its driver writes a"
+                            + " replacement character or refuses the row, and verification"
+                            + " reports the row as MISMATCH. Fix them in the source, then copy;"
+                            + " the one with THING_ID = 9 has U+D800",
+                    plan.warnings().get(0));
+        }
+    }
+
+    @Test
+    public void unpairedSurrogatesAreLookedForOnlyWhereTheSourceCanHoldThem() {
+        unpairedSurrogates();
+        // A UTF-16 target stores them as they are
+        assertTrue(check(TextEncoding.UTF16, TextEncoding.UTF16).warnings().isEmpty());
+        // A UTF-8 source has none to find
+        assertTrue(check(null, null).warnings().isEmpty());
+        assertTrue(check(null, TextEncoding.UNICODE).warnings().isEmpty());
+        // Without any, nothing is reported
+        new JdbcTemplate(source)
+                .update("UPDATE UP_THING SET TITLE = 'Thing' WHERE THING_ID IN (9, 12)");
+        assertTrue(check(null, TextEncoding.UTF16).warnings().isEmpty());
+    }
+
+    @Test
+    public void anUnpairedSurrogateForACodePageTargetFailsThePlan() {
+        unpairedSurrogates();
+        MigrationPlan plan = check(CP1252, TextEncoding.UTF16);
+        assertEquals(plan.errors().toString(), 1, plan.errors().size());
+        assertTrue(plan.errors().get(0), plan.errors().get(0).endsWith("THING_ID = 9 has U+D800"));
+    }
+
     @Test
     public void hsqldbHoldsEveryCharacter() throws Exception {
         new JdbcTemplate(source)
                 .update("UPDATE UP_THING SET TITLE = 'Thing 9 🌱' WHERE THING_ID = 9");
         MigrationPlan plan = plan();
+        new JdbcTemplate(source)
+                .update("UPDATE UP_THING SET TITLE = ? WHERE THING_ID = 12", "Thing 12 \uD800");
         TargetCodePageChecks.check(plan, new JdbcTemplate(source), new JdbcTemplate(target));
         assertEquals(plan.errors().toString(), 0, plan.errors().size());
+        // Unpaired surrogates included
+        assertTrue(plan.warnings().toString(), plan.warnings().isEmpty());
         assertTrue(
                 plan.warnings().toString(),
                 plan.warnings().stream().noneMatch(w -> w.contains("character set")));

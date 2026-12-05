@@ -30,6 +30,13 @@ Server's default collation, `varchar` columns keep only windows-1252, so emoji o
 group names, portlet titles, layout names or user attributes doesn't fit. The tool then stops
 and reports each such column, the number of rows and the key of one of them.
 
+A text value can also hold half of a character, an unpaired UTF-16 surrogate. HSQLDB and SQL
+Server's `nvarchar` columns can store one, and PostgreSQL, MySQL, MariaDB and Oracle can't. The
+copy tool warns about these values before it copies, with the column, the number of rows and the
+key of one of them, and then copies the rest. The target stores a replacement character in their
+place or refuses the row, and the check after the copy fails for those rows. Fix the values in the
+source database, then copy again with `--clear-target`.
+
 A 6.0 portal on SQL Server still creates those `varchar` columns. Until they become `nvarchar`
 (MOD-D44), SQL Server changes text that people enter outside windows-1252. A portlet list named
 "Λίστα" is stored as "??sta", and each character that has no windows-1252 form becomes `?`.

@@ -933,6 +933,68 @@ public class CopyFaultIT {
                 "UP_THING.TITLE holds Unicode without supplementary characters only");
     }
 
+    /**
+     * HSQLDB can hold a string with an unpaired UTF-16 surrogate, which a UTF-8 target can't store.
+     * The plan warns with the row key, and the row never verifies as copied unless the target holds
+     * the same string. SQL Server's varchar in windows-1252 refuses it in the plan.
+     */
+    @Test
+    public void anUnpairedSurrogateIsReportedAndNeverCopiedSilently() throws Exception {
+        String title = "Thing 9 \uD800";
+        if (kind == Kind.SQLSERVER) {
+            assertPlanRefused(
+                    s -> unpairedSurrogateTitle(s, title),
+                    CopyFaultIT::noChange,
+                    "the one with THING_ID = 9 has U+D800");
+            return;
+        }
+        try (TestDatabase s = source();
+                TestDatabase t = target()) {
+            unpairedSurrogateTitle(s, title);
+            ToolRun run = ToolRun.run(s, t, rules());
+            assertTrue(
+                    run.toString(),
+                    run.output.contains(
+                            "1 source rows of UP_THING.TITLE have an unpaired UTF-16 surrogate"));
+            assertTrue(run.toString(), run.output.contains("THING_ID = 9 has U+D800"));
+            String arrived = null;
+            try (Connection c = t.connect();
+                    Statement st = c.createStatement();
+                    ResultSet rs =
+                            st.executeQuery("SELECT TITLE FROM UP_THING WHERE THING_ID = 9")) {
+                if (rs.next()) {
+                    arrived = rs.getString(1);
+                }
+            }
+            if (run.status == DbMigrate.OK) {
+                assertEquals(run.toString(), title, arrived);
+            } else {
+                assertEquals(run.toString(), DbMigrate.FAILED, run.status);
+                assertFalse(run.toString(), run.output.contains("SUCCESS"));
+            }
+            // Recorded for the note: what this server made of it
+            System.out.println(
+                    kind
+                            + ": status "
+                            + run.status
+                            + ", stored "
+                            + (arrived == null
+                                    ? "nothing"
+                                    : arrived.chars()
+                                            .mapToObj(Integer::toHexString)
+                                            .collect(java.util.stream.Collectors.joining(" "))));
+        }
+    }
+
+    private static void unpairedSurrogateTitle(TestDatabase s, String title) throws SQLException {
+        try (Connection c = s.connect();
+                PreparedStatement ps =
+                        c.prepareStatement("UPDATE UP_THING SET TITLE = ? WHERE THING_ID = 9")) {
+            ps.setString(1, title);
+            assertEquals(1, ps.executeUpdate());
+        }
+    }
+
     private String addColumn(String table, String column, String type, boolean notNull) {
         String t = kind == Kind.SQLSERVER ? "N" + type : type;
         return "ALTER TABLE "

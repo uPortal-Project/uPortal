@@ -67,6 +67,18 @@ public class TextEncodingTest {
     }
 
     @Test
+    public void unpairedSurrogatesAreFoundAndPairsAreNot() {
+        assertEquals(-1, TextEncoding.firstUnpairedSurrogate("x \uD83C\uDF31 \u7814"));
+        assertEquals(-1, TextEncoding.firstUnpairedSurrogate(""));
+        assertEquals(0xD800, TextEncoding.firstUnpairedSurrogate("Thing 9 \uD800"));
+        assertEquals(0xDF31, TextEncoding.firstUnpairedSurrogate("\uDF31\uD83C"));
+        assertEquals(0xD83C, TextEncoding.firstUnpairedSurrogate("\uD83C\uD83C\uDF31"));
+        assertEquals(0xDC00, TextEncoding.firstUnpairedSurrogate("\uD83C\uDF31\uDC00"));
+        assertTrue(TextEncoding.UTF16.isUnicode());
+        assertEquals(-1, TextEncoding.UTF16.firstUnencodable("\uD800"));
+    }
+
+    @Test
     public void eachDatabaseNamesWindows1252ItsOwnWay() {
         assertEquals("windows-1252", TextEncoding.forMySql("latin1").name());
         assertEquals("windows-1252", TextEncoding.forPostgres("WIN1252").name());
