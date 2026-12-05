@@ -290,8 +290,13 @@ The step renames and keeps these packages:
   `javax.security.auth.message`, in classes, string constants, descriptors, TLDs, JSPs,
   properties and service files.
 * It leaves `javax.portlet`, `javax.persistence`, `javax.mail`, `javax.annotation`,
-  `javax.transaction` and `javax.xml.bind` as they are. Your WAR keeps packaging its own copies of
-  those APIs.
+  `javax.transaction` and `javax.xml.bind` as they are. A WAR that uses them keeps packaging those
+  APIs, with one exception, `javax.annotation`.
+* Tomcat 9 gave every webapp the JSR-250 API (`javax.annotation.Resource`, `PostConstruct`,
+  `PreDestroy`). Tomcat 10.1 and 11 give only `jakarta.annotation`. uPortal-start puts
+  `javax.annotation-api` in Tomcat's `shared/lib` for that reason. A site that fills `shared/lib`
+  itself adds that jar there or to its WAR. Without it, Spring ignores `@Resource` and
+  `@PostConstruct` without an error. The report says when a WAR uses them without the API.
 * It drops the signature of each jar it changes.
 * It doesn't see class names that your code builds from strings at run time, such as
   `"javax." + "servlet"`. Search your source for them.
