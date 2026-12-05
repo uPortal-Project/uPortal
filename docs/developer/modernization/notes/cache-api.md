@@ -171,7 +171,9 @@ Of the 152, 39 are the three new Ehcache implementations, which the provider swi
 
 ## S4, one region list: plan
 
-Not started on this branch. The steps:
+Not started on this branch. `test/plan-audit` adds `cluster-cache-modes.txt`, one line per cache
+with its replication mode, checked by `ClusterCacheInvalidationTest`. S4 should grow that file into
+the region list (adding size, TTL, TTI and listeners) rather than start a second one. The steps:
 
 1. A file `uPortal-webapp/src/main/resources/properties/cache-regions.csv` (or `.properties`)
    with one row per application cache: name, `maxElementsInMemory`, TTL, TTI, replication
