@@ -100,10 +100,14 @@ case "$path" in
     repos/owner/uPortal)
         [ -e "$FAKE/fail-repository" ] && { echo "HTTP 500" >&2; exit 1; }
         echo 42 ;;
-    repos/owner/uPortal/actions/artifacts\?name=staged-CI-*)
+    repos/owner/uPortal/actions/artifacts\?name=staged-*)
         [ -e "$FAKE/fail-artifacts" ] && { echo "HTTP 403" >&2; exit 1; }
         echo "$path" >> "$FAKE/asked"
-        cat "$FAKE/artifacts" ;;
+        # RUN in an artifact line stands for the run of that workflow (landing rows)
+        workflow=${path#*name=staged-}
+        workflow=${workflow%-*}
+        case "$workflow" in CI) id=101 ;; db-integration) id=102 ;; *) id=103 ;; esac
+        sed "s/RUN/$id/" "$FAKE/artifacts" ;;
     repos/owner/uPortal/actions/runs/*)
         run=${path##*/}
         [ -e "$FAKE/fail-run-$run" ] && { echo "HTTP 404" >&2; exit 1; }
@@ -205,6 +209,25 @@ row "topic branch, the artifacts can't be listed"            false true  push fi
 row "manual run on a topic branch"                           false false workflow_dispatch fix/topic "11 101 42 fix/topic" "101=$PUSH"
 row "staging branch, marker from a topic branch"             false true  push "$NEW_STAGING" "11 101 42 fix/topic" "101=$PUSH"
 
+# "staged.sh landing" (land-push.sh) accepts the markers of staging and integration runs only. A
+# topic's own marker for the same tree doesn't let a landing through.
+landing_row() {  # landing_row <name> <expected exit status> <artifact line>
+    local name="$1" expected="$2" fake="$WORK/case$cases" got
+    cases=$((cases + 1))
+    mkdir -p "$fake/runs"
+    echo "$3" > "$fake/artifacts"
+    echo "push .github/workflows/CI.yml" > "$fake/runs/101"
+    echo "push .github/workflows/db-integration.yml" > "$fake/runs/102"
+    echo "push .github/workflows/db-migrate.yml" > "$fake/runs/103"
+    (cd "$WORK/own" && env PATH="$WORK/bin:$PATH" FAKE="$fake" OWNER=owner "$SCRIPT" landing > "$fake/out" 2>&1)
+    got=$?
+    if [ "$got" = "$expected" ]; then
+        printf 'ok    %-62s exit %s\n' "$name" "$got"
+    else
+        printf 'FAIL  %-62s expected exit %s, got %s\n%s\n' "$name" "$expected" "$got" "$(cat "$fake/out")"
+        failures=$((failures + 1))
+    fi
+}
 # Outside a repository there is no key: the jobs run, and no marker is promised
 cases=$((cases + 1))
 mkdir -p "$WORK/empty" "$WORK/none"
@@ -218,6 +241,11 @@ else
     printf 'FAIL  %-62s got %s\n' "no key" "$(tr '\n' ' ' < "$WORK/none/output")"
     failures=$((failures + 1))
 fi
+
+landing_row "landing: markers from a staging branch"                 0 "11 RUN 42 staging/landing-7"
+landing_row "landing: markers from the integration branch"             0 "11 RUN 42 feat/uportal-6"
+landing_row "landing: markers from a topic branch only"                1 "11 RUN 42 fix/topic"
+landing_row "landing: no markers"                                      1 ""
 
 echo "$cases rows, $failures failed"
 [ "$failures" -eq 0 ]
