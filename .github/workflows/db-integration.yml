@@ -190,6 +190,14 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
       # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
       # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
       - name: Restore the Gradle seed for a new branch
@@ -319,6 +327,14 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
       # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
       # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
       - name: Restore the Gradle seed for a new branch
@@ -487,6 +503,14 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
       # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
       # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
       - name: Restore the Gradle seed for a new branch
