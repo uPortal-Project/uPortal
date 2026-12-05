@@ -37,6 +37,10 @@ key of one of them, and then copies the rest. The target stores a replacement ch
 place or refuses the row, and the check after the copy fails for those rows. Fix the values in the
 source database, then copy again with `--clear-target`.
 
+Dates before 15 October 1582 in an HSQLDB source don't copy exactly. HSQLDB's driver moves them by
+the difference between the Julian and Gregorian calendars, and the check after the copy reports
+those rows.
+
 A 6.0 portal on SQL Server still creates those `varchar` columns. Until they become `nvarchar`
 (MOD-D44), SQL Server changes text that people enter outside windows-1252. A portlet list named
 "Λίστα" is stored as "??sta", and each character that has no windows-1252 form becomes `?`.
