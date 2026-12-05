@@ -26,6 +26,7 @@ import javax.portlet.RenderResponse;
 import org.apache.commons.io.IOUtils;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
@@ -34,6 +35,7 @@ import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.util.TimeValue;
 import org.apache.hc.core5.util.Timeout;
 import org.apereo.portal.soffit.Headers;
 import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
@@ -76,15 +78,23 @@ public class SoffitConnectorController implements ApplicationContextAware {
             "${org.apereo.portlet.soffit.connector.SoffitConnectorController.maxConnectionsTotal:50}")
     private Integer maxConnectionsTotal;
 
-    // HttpClient 5 takes these from the connection manager, not from RequestConfig
+    // HttpClient 5 takes these from the connection manager, not from RequestConfig. Idle
+    // connections are checked after 2 seconds, HttpClient 4's default.
     private final ConnectionConfig connectionConfig =
             ConnectionConfig.custom()
                     .setSocketTimeout(Timeout.ofSeconds(TIMEOUT_SECONDS))
                     .setConnectTimeout(Timeout.ofSeconds(TIMEOUT_SECONDS))
+                    .setValidateAfterInactivity(TimeValue.ofSeconds(2))
                     .build();
+
+    // Keep a connection without a Keep-Alive header open, as HttpClient 4 did (HttpClient 5
+    // closes it after 3 minutes)
+    private final RequestConfig requestConfig =
+            RequestConfig.custom().setConnectionKeepAlive(TimeValue.NEG_ONE_MILLISECOND).build();
 
     private final HttpClientBuilder httpClientBuilder =
             HttpClientBuilder.create()
+                    .setDefaultRequestConfig(requestConfig)
                     .setConnectionManagerShared(
                             true); // Prevents the client from shutting down the pool
 

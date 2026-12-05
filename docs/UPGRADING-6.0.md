@@ -242,9 +242,12 @@ your overlay has its own header provider, change its imports from `org.apache.ht
 `org.apache.http.message.BasicHeader` to `org.apache.hc.core5.http.Header` and
 `org.apache.hc.core5.http.message.BasicHeader`.
 
-The timeouts (10 seconds to connect and to read) and the connection limits
-(`maxConnectionsPerRoute` and `maxConnectionsTotal` in `portal.properties`) are the same. The
-requests to the soffit carry HttpClient 5's `User-Agent` and `Accept-Encoding` headers.
+The connector still allows 10 seconds to connect and to read, and keeps the connection limits
+(`maxConnectionsPerRoute` and `maxConnectionsTotal` in `portal.properties`). It checks a pooled
+connection that has been idle for 2 seconds before using it, and keeps idle connections open until
+the soffit closes them, as before. One limit is new: a render that waits for a free pooled connection gives up
+after 3 minutes, HttpClient 5's default. HttpClient 4 waited without a limit. The requests to the
+soffit carry HttpClient 5's `User-Agent` and `Accept-Encoding` headers.
 
 ## Spring Framework 5.3
 

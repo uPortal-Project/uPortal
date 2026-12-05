@@ -36,7 +36,11 @@ import javax.portlet.PortletPreferences;
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 import javax.portlet.WindowState;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.core5.http.message.BasicHeader;
+import org.apache.hc.core5.util.TimeValue;
+import org.apache.hc.core5.util.Timeout;
 import org.apereo.portal.utils.cache.CacheEntryExpiry;
 import org.junit.After;
 import org.junit.Before;
@@ -186,5 +190,18 @@ public class SoffitConnectorControllerTest {
         final Rendered rendered = render();
         assertEquals(0, rendered.bytes.size());
         assertEquals("", rendered.text.toString());
+    }
+
+    /** HttpClient 4's settings where HttpClient 5's defaults differ. */
+    @Test
+    public void keepsHttpClient4sConnectionSettings() {
+        final ConnectionConfig connection =
+                (ConnectionConfig) ReflectionTestUtils.getField(controller, "connectionConfig");
+        assertEquals(Timeout.ofSeconds(10), connection.getConnectTimeout());
+        assertEquals(Timeout.ofSeconds(10), connection.getSocketTimeout());
+        assertEquals(TimeValue.ofSeconds(2), connection.getValidateAfterInactivity());
+        final RequestConfig request =
+                (RequestConfig) ReflectionTestUtils.getField(controller, "requestConfig");
+        assertEquals(TimeValue.NEG_ONE_MILLISECOND, request.getConnectionKeepAlive());
     }
 }
