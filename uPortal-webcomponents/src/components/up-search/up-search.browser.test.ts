@@ -264,6 +264,114 @@ describe('up-search-launcher', () => {
     });
 });
 
+/** The search field and submit button of a search box. */
+function controls(box: UpSearchBox): { field: HTMLInputElement; button: HTMLButtonElement } {
+    const button = shadow(box).querySelector('button[type="submit"]');
+    if (!(button instanceof HTMLButtonElement)) {
+        throw new TypeError('no submit button');
+    }
+    return { field: input(box), button };
+}
+
+/** Whether an element shows something where it has the focus: an outline or a box shadow. */
+function focusRing(element: Element): boolean {
+    const style = getComputedStyle(element);
+    return (
+        (style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) > 0) ||
+        style.boxShadow !== 'none'
+    );
+}
+
+describe('up-search-launcher in the page header', () => {
+    // The header search of 5.17 (Respondr search.scss and header.scss): a field 34px tall with
+    // 14px text, 6px 12px padding, and a button that shows only the icon
+    it('has the size of the 5.17 header search', async () => {
+        const launcher = await renderLauncher();
+        const { field, button } = controls(boxOf(launcher));
+
+        expect(field.getBoundingClientRect().height).toBe(34);
+        expect(button.getBoundingClientRect().height).toBe(34);
+        const style = getComputedStyle(field);
+        expect([style.fontSize, style.paddingBlockStart, style.paddingInlineStart]).toEqual([
+            '14px',
+            '6px',
+            '12px',
+        ]);
+    });
+
+    it('fills the width of its column', async () => {
+        const launcher = await renderLauncher();
+        const column = launcher.parentElement;
+        if (!column) {
+            throw new Error('no column');
+        }
+        column.style.width = '480px';
+
+        await expect.poll(() => launcher.getBoundingClientRect().width).toBe(480);
+    });
+
+    it('shows only the icon on its button, which keeps Search as its name', async () => {
+        const launcher = await renderLauncher();
+        const { button } = controls(boxOf(launcher));
+
+        await expect
+            .element(page.elementLocator(launcher).getByRole('button', { name: 'Search' }))
+            .toBeVisible();
+        const label = button.querySelector('span');
+        expect(label?.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+        expect(button.querySelector('svg')?.getBoundingClientRect().width).toBeGreaterThan(1);
+        expect(await axeViolations(launcher)).toEqual([]);
+    });
+
+    it('shows a focus ring on the field and the button from the keyboard', async () => {
+        const launcher = await renderLauncher();
+        const { field, button } = controls(boxOf(launcher));
+
+        await userEvent.tab();
+        expect(shadow(boxOf(launcher)).activeElement).toBe(field);
+        expect(focusRing(field)).toBe(true);
+        await userEvent.tab();
+        expect(shadow(boxOf(launcher)).activeElement).toBe(button);
+        expect(focusRing(button)).toBe(true);
+    });
+
+    it('puts the button at the left of the field right to left', async () => {
+        const launcher = await renderLauncher(ATTRIBUTES.replace('locale="en-US"', 'locale="ar"'));
+        const { field, button } = controls(boxOf(launcher));
+
+        await expect.poll(() => launcher.getAttribute('dir')).toBe('rtl');
+        expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
+            field.getBoundingClientRect().left + 1,
+        );
+        expect(field.getBoundingClientRect().height).toBe(34);
+    });
+
+    it('takes other sizes from a skin', async () => {
+        const skin = document.createElement('style');
+        skin.textContent =
+            'up-search-launcher { --btn-input-min-height: 40px; --btn-input-font-size: 16px; }';
+        document.head.append(skin);
+        try {
+            const launcher = await renderLauncher();
+            const { field, button } = controls(boxOf(launcher));
+
+            expect(getComputedStyle(field).fontSize).toBe('16px');
+            expect(field.getBoundingClientRect().height).toBe(40);
+            expect(button.getBoundingClientRect().height).toBe(40);
+        } finally {
+            skin.remove();
+        }
+    });
+
+    it('leaves the box of the search channel as it was', async () => {
+        const element = await renderSearch(ATTRIBUTES);
+        const { field, button } = controls(boxOf(element));
+
+        expect(getComputedStyle(field).fontSize).toBe('16px');
+        expect(button.querySelector('span')?.getBoundingClientRect().width).toBeGreaterThan(1);
+    });
+});
+
 describe('type-ahead', () => {
     it('suggests portlets after a pause, and announces how many', async () => {
         const launcher = await renderLauncher();

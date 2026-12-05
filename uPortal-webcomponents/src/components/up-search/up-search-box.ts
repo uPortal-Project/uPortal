@@ -33,11 +33,14 @@ export type SuggestionChosenDetail = Omit<SearchBoxEmitted, 'type'>;
  * was; `aria-autocomplete`, `aria-controls` and `aria-activedescendant` connect it to the list of
  * suggestions, and a live region says how many there are.
  *
- * Attributes: those of {@link UpElement}, plus `value`, the query shown in the field.
+ * Attributes: those of {@link UpElement}, plus `value`, the query shown in the field, and
+ * `icon-button`, which shows only the icon on the submit button and keeps its text as the
+ * button's name.
  */
 export class UpSearchBox extends UpElement {
     static override properties: PropertyDeclarations = {
         value: {},
+        iconButton: { type: Boolean, attribute: 'icon-button' },
     };
 
     static override styles = [
@@ -93,6 +96,8 @@ export class UpSearchBox extends UpElement {
 
     declare value: string;
 
+    declare iconButton: boolean;
+
     readonly #typeAhead = new ActorController(this, searchBoxMachine, {
         input: () => ({ api: this.api }),
         events: { 'suggestion.chosen': 'up-suggestion-chosen' },
@@ -101,6 +106,7 @@ export class UpSearchBox extends UpElement {
     constructor() {
         super();
         this.value = '';
+        this.iconButton = false;
     }
 
     protected override get defaultMessages(): Messages {
@@ -145,7 +151,9 @@ export class UpSearchBox extends UpElement {
                     @blur=${this.#onBlur}
                 />
                 <button class="btn-solid theme-secondary submit" type="submit">
-                    <span>${this.msg('search.submit')}</span>${searchIcon}
+                    <span class=${this.iconButton ? 'visually-hidden' : nothing}
+                        >${this.msg('search.submit')}</span
+                    >${searchIcon}
                 </button>
             </div>
             <ul

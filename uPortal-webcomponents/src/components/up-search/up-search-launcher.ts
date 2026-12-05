@@ -26,9 +26,23 @@ export class UpSearchLauncher extends UpElement {
     static override styles = [
         ...UpElement.styles,
         css`
+            /* The size of the 5.17 header search (Respondr search.scss), in px: Respondr sets the
+               root font size to 10px, so Bootstrap's rem tokens would make it 24px tall with
+               10px text. A skin sets other values on the element. */
             :host {
-                max-width: 24rem;
-                margin-inline-start: auto;
+                --btn-input-min-height: 34px;
+                --btn-input-padding-y: 6px;
+                --btn-input-padding-x: 12px;
+                --btn-input-font-size: 14px;
+                --btn-input-line-height: 20px;
+            }
+
+            up-search-box {
+                --btn-input-min-height: inherit;
+                --btn-input-padding-y: inherit;
+                --btn-input-padding-x: inherit;
+                --btn-input-font-size: inherit;
+                --btn-input-line-height: inherit;
             }
         `,
     ];
@@ -37,6 +51,7 @@ export class UpSearchLauncher extends UpElement {
 
     override render(): TemplateResult {
         return html`<up-search-box
+            icon-button
             locale=${this.locale ?? nothing}
             context-path=${this.contextPath ?? nothing}
             @up-search-submitted=${this.#onSubmitted}

@@ -142,7 +142,9 @@ h1.portal-logo a:hover {
   text-decoration: none;
 }
 
-#webSearchContainer {
+/* The Search portlet's launcher in 5.17; <up-search-launcher> since 6.0 */
+#webSearchContainer,
+up-search-launcher {
   margin: 48px 0 8px;
 }
 
@@ -177,7 +179,8 @@ h1.portal-logo a:hover {
       }
     }
 
-    #webSearchContainer {
+    #webSearchContainer,
+    up-search-launcher {
       margin-top: 48px;
     }
 
