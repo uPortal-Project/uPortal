@@ -64,6 +64,18 @@ field answered 403 on the tip (`f3c9d7873`) and 200 on the branch. Without a tok
 one, both answered 403. Spring Security reads the form field once the container parses the body,
 and the token is still required, so I documented it and left the code as it is.
 
+The coordinator asked for `/Login` too. Same portal, multipart `POST /Login`:
+
+| Request | Tip (`f3c9d7873`) | Branch |
+| --- | --- | --- |
+| `userName=admin`, `password=admin` as multipart fields | 302 to the login page, still guest | 302 to the admin's layout, signed in |
+| the same, urlencoded (control) | signed in | signed in |
+| `ticket` twice as multipart fields | 302, the parameter filter doesn't see them | 500, refused by `RequestParameterPolicyEnforcementFilter` |
+| `ticket` twice, urlencoded (control) | 500 | 500 |
+
+No check got weaker. A sign-in still needs the password, and a CSRF-protected request still needs
+a valid token. The parameter filter got stricter, since it now reads multipart bodies too.
+
 The springfox commit is no longer the last code commit. If it's dropped, the review commits
 after it touch `UPGRADING-6.0.md` next to its section, and replaying them may need a manual
 merge of that file.
