@@ -298,8 +298,15 @@ The rules that agents hit most often:
 
 * **Maven Central** answers 429 to most requests from these containers. Use Google's mirror
   (`https://maven-central.storage-download.googleapis.com/maven2`) through a Gradle init script
-  kept outside the repositories (`./gradlew -I <path>`). Never commit the script. If your
-  session's permission check refuses it, follow the rule for permission refusals below.
+  kept outside the repositories (`./gradlew -I <path>`). Don't commit a script of your own. If
+  your session's permission check refuses it, follow the rule for permission refusals below.
+* **CI uses the same mirror** (owner, 2026-12-05, prototype only). Every Gradle job of uPortal
+  and uPortal-start runs `.github/scripts/central-mirror.sh` after setup-gradle, which copies
+  `.github/gradle/central-mirror.init.gradle` into the Gradle user home's `init.d`. That script
+  puts the mirror in place of each Maven Central repository and in front of the Gradle Plugin
+  Portal, and keeps Maven Central last as the fallback for a file the mirror doesn't have. The
+  repository variable `CENTRAL_MIRROR=off` turns it off. Locally you may pass the same file with
+  `-I .github/gradle/central-mirror.init.gradle`.
 * **Refused hosts.** jitpack.io, api.adoptium.net, api.foojay.io, dlcdn.apache.org, the
   Playwright CDN are blocked here. Some sessions also can't reach
   dl.k6.io or GitHub release downloads. Report a refusal with the host and the command. Don't
