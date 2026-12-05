@@ -34,16 +34,17 @@ from the wrapper, or a `PortalException` without it) gets the answer `updateAttr
 or saves the layout. The
 log leaves the id out, since it comes from the request (SpotBugs `SECCRLFLOG`).
 
-`renameTab`, `updateAttributes` and `addFolder` look the node up once and use that lookup, so a
-node that goes between the check and the action can't fail them. `updateAttributes` lost its
-null check, which could no longer be reached (SpotBugs `RCN`). The other actions check the id and
-then pass it to the layout manager, which looks the node up again. If another session's save and
-a sign-in evict the cached layout between the two lookups, the action still answers 500, and
-nothing is saved. Closing that window means catching the failure in each action. The owner's
-decision limits this topic to the 500 on rename, so it is left open, with a LOG row.
+`renameTab`, `updateAttributes` and `addFolder` look the node up once and use that lookup. The
+other actions check the ids, and the layout manager looks the node up again when it changes the
+layout. Another session's save and a sign-in can remove the node in between. Where each action
+changes the layout, a failure is now caught: if one of the request's nodes is gone by then, the
+action answers the same 400 (`goneSinceCheck`), and otherwise the failure is thrown again as
+before. Every such failure comes before `saveUserLayout`. The stored layout stays as it was.
+`updateAttributes` lost its null check, which could no longer be reached (SpotBugs `RCN`).
 
-| Action | Before, for a node that is gone | After |
-| --- | --- | --- |
+`docs/UPGRADING-6.0.md` has the section "Layout actions on a node the layout no longer has answer
+400", with the log line that replaces the stack trace.
+
 "Escapes" means an exception leaves the servlet, and the portal answers 500 with its HTML error
 page.
 
@@ -78,6 +79,11 @@ A site notices only that an error page becomes a 400 answer with a JSON body.
   fix all 11 pass, and so do the module's other tests. Also tested: a layout manager that answers
   null for the node (`renameTabWhenTheLayoutManagerAnswersNull`), and `addFolderWithABlankSibling`,
   which got 400 at `2f3d86760` and adds the folder now.
+* The same class, for a node that goes after the check: one test per action that catches
+  (`…OfANodeThatGoesAfterTheCheck`, 7 tests), where the first lookup finds the node and the later
+  ones don't. All 7 fail at `cb34e9235` (an escaping `PortalException`, or 500) and pass now.
+  `otherFailuresAreThrownAsBefore` shows that a failure with every node still there is thrown as
+  before.
 * `RDBMDistributedLayoutStoreCharacterizationTest` (uPortal-webapp), two new tests with two real
   `DistributedLayoutManager` instances for one user, which share one layout cache:
   * `laterSaveFromAnotherSessionReplacesTheEarlierSessionsEdit`: the stored rows and a new
@@ -89,21 +95,54 @@ A site notices only that an error page becomes a 400 answer with a JSON body.
 
 ## HTTP replay
 
-This topic has no replay run. Guide section 2 requires one, and an entry in
-`tests/replay/intended-differences.json`, for a change to a status code. The replay sends one
-session's requests against a portal, and this change affects only a request for a node that
-another session's save removed, which the replay doesn't send. So no response in the replay
-changes, and there is nothing to register. Running it here needs a uPortal-start branch, which
-this session can't push. Whether to run it is up to the coordinator.
+The replay sends one request this change answers differently. Its routes
+(`tests/replay/routes.json` in uPortal-start `56c8c36`) include the CSRF probe `POST
+/uPortal/api/layout?action=removeElement&elementID=u999l1n999` ("unknown element"). 5.17 answered
+401 for the guest and 500 for student, staff, faculty and admin (`fixtures/5.17/security-matrix.json`,
+`crawl.json`, `security.json`). With this change the signed-in roles get 400 with the JSON body.
+A search of `tests/replay` for the other actions (`renameTab`, `moveElement`, `movePortlet`,
+`movePortletAjax`, `moveTab`, `changeColumns`, `addPortlet`, `addFolder`, `updateAttributes`,
+`updatePermissions`) doesn't find any request.
+
+So uPortal-start needs entries in `tests/replay/intended-differences.json` on its branch
+`fix/layout-rename-missing-node`, which this session can't push. A draft, in the file's format:
+
+```json
+{
+  "id": "layout-missing-node-400",
+  "path": "/uPortal/api/layout?action=removeElement*",
+  "field": "status",
+  "from": 500,
+  "to": 400,
+  "reason": "A layout action on a node the user's layout doesn't have answered 500 with the error page; it now answers 400 with a JSON body and leaves the layout unchanged (uPortal fix/layout-rename-missing-node).",
+  "log": "MOD-I?",
+  "visible": true,
+  "upgrading": "Layout actions on a node the layout no longer has answer 400"
+}
+```
+
+with matching entries for `header:content-type` (HTML to `application/json`) and `body`, and a
+`security` entry if the CSRF matrix records the outcome "server-error" as a check. No replay ran
+here. The staging replay shows whether these are all.
 
 ## CI
 
 To be added after the push.
+
+## Finding: the page doesn't show a failed layout action
+
+No change here: the owner limited this topic to the 500. Respondr's layout scripts send these
+actions through `ModernLayoutPreferencesPersistence.update`
+(`media/skins/common/javascript/uportal/modern-layout-preferences-persistence.js`). On an answer
+that isn't 2xx it logs to the browser console and calls `showErrorMessage`, which writes into a
+`.layout-persistence-error-message` element. No template has that element. The user sees
+nothing, and the page keeps showing the change, such as the new tab name, until it is loaded
+again. That was true for the 500 too.
 
 ## Proposed LOG rows
 
 | Row | Area | Text |
 | --- | --- | --- |
 | MOD-I? | Layout | When one user has several sessions, each saves its own copy of the user's layout, so a later save from one session replaces an earlier session's edit, as in 5.17 (owner decision 2026-12-05: keep it). Pinned in `laterSaveFromAnotherSessionReplacesTheEarlierSessionsEdit`. Open, by decision. |
-| MOD-I? | API | The layout actions that check a node id and then pass it on (`removeElement`, `moveElement`, `movePortletAjax`, `moveTab`, `changeColumns`, `addPortlet`) still answer 500 if another session's save and a sign-in remove the node between the check and the action. The layout is left as it was. Open, outside the owner's scope for `fix/layout-rename-missing-node`. |
 | MOD-I? | API | A layout action on a node another session's save removed answered 500, most with a stack trace (`renameTab`, `moveElement`, `addPortlet` and others). **Fixed** on `fix/layout-rename-missing-node`: 400 with the body `updateAttributes` used for an unknown node, and the layout is left as it is. |
+| MOD-I? | UI | A layout action that fails shows the user nothing: `modern-layout-preferences-persistence.js` writes its message into a `.layout-persistence-error-message` element that no template has, and the page keeps the change until it is reloaded. Open, outside the owner's scope for `fix/layout-rename-missing-node`. |

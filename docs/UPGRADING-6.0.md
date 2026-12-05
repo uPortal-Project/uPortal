@@ -1752,3 +1752,21 @@ fragment: the export removed the layout's node ids before it matched each portle
 and the portlets on the user's own tabs had no match. Importing such a file then deleted their
 preferences. Exports now list both, and their import restores both. Files exported from 5.17
 still lack the preferences of the user's own portlets.
+
+## Layout actions on a node the layout no longer has answer 400
+
+A user who is signed in twice can change the layout from both sessions. Each session saves its
+own copy of the user's layout. The later save replaces a change made in the earlier session, as
+in 5.17. The earlier session's page can still show the lost node, such as a tab it added.
+
+When the layout API (`/api/layout`) is asked to change such a node, it now answers 400 with the
+JSON body `{"error": "Unable to locate node with id: <id>"}` and leaves the layout as it is. It
+used to answer 500 with the portal's error page, and the log had the stack trace of a
+`NullPointerException` or of a `PortalException` "Element with ID=... doesn't exist". The log now
+has the warning "A layout action asked for a node the user's layout doesn't have", without the id.
+The actions are `renameTab`, `removeElement`, `moveElement`, `movePortlet`, `movePortletAjax`,
+`moveTab`, `changeColumns`, `addPortlet`, `addFolder` and `updateAttributes`. `updatePermissions`
+already answered 400 with `{"error": "Invalid node id <id>"}`.
+
+The page doesn't tell the user that the change failed, and it shows the change until the page is
+loaded again.
