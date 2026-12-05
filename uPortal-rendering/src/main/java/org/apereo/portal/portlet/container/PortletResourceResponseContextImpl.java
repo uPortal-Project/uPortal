@@ -20,9 +20,10 @@ import javax.portlet.ResourceResponse;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.lang.LocaleUtils;
-import org.apache.http.HeaderElement;
-import org.apache.http.entity.ContentType;
-import org.apache.http.message.BasicHeaderValueParser;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.HeaderElement;
+import org.apache.hc.core5.http.message.BasicHeaderValueParser;
+import org.apache.hc.core5.http.message.ParserCursor;
 import org.apache.pluto.container.PortletContainer;
 import org.apache.pluto.container.PortletResourceResponseContext;
 import org.apereo.portal.portlet.container.properties.IRequestPropertiesManager;
@@ -128,7 +129,9 @@ public class PortletResourceResponseContextImpl extends PortletMimeResponseConte
             return true;
         }
         if ("Content-Language".equals(key)) {
-            final HeaderElement[] parts = BasicHeaderValueParser.parseElements(value, null);
+            final HeaderElement[] parts =
+                    BasicHeaderValueParser.INSTANCE.parseElements(
+                            value, new ParserCursor(0, value.length()));
             if (parts.length > 0) {
                 final String localeStr = parts[0].getValue();
                 final Locale locale = LocaleUtils.toLocale(localeStr);

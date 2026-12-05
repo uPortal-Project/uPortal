@@ -8,7 +8,7 @@ dependencies {
     // below); uPortal-api-search used to provide it
     api "javax.xml.bind:jaxb-api:${jaxbApiVersion}"
 
-    implementation "org.apache.httpcomponents:httpcore:${httpcomponentsVersion}"
+    implementation "org.apache.httpcomponents.core5:httpcore5:${httpcore5Version}"
     implementation "org.apache.commons:commons-pool2:${commonsPoolVersion}"
     api(project(':uPortal-pluto:uPortal-pluto-container')) {
         exclude group: 'javax.xml.bind', module: 'jaxb-api'
