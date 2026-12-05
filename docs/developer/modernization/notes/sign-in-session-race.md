@@ -8,7 +8,10 @@ Branch `fix/sign-in-session-race` in uPortal and in uPortal-start, from the inte
 ## Report
 
 Both parts are fixed at the cause, with tests that fail on the tip and pass with the fix.
-CI runs are pending (see "Runs").
+In CI on uPortal `43242e4` and uPortal-start `5316b25`, the Integration run passes all 521
+Playwright tests on HSQLDB, among them the race and late type-ahead tests. The uPortal CI run
+stops at the four Havana time zone tests in uPortal-events (fixed on the integration branch
+since), so it doesn't reach this topic's modules. They pass locally (see "Runs").
 
 ## A. A request with the session id that a sign-in replaced (MOD-I439)
 
@@ -273,4 +276,22 @@ The type-ahead fix is for the web components, which only this fork has.
 
 ## Runs
 
-Pending.
+uPortal `43242e4`:
+
+| Run | Result |
+| --- | --- |
+| CI 47543467334 | Vale, commit messages and staging check pass. JDK 25 fails on the four Havana tests in `uPortal-events:test`, the task where the build stops, so the modules of this topic are not tested there. JDK 21 was cancelled |
+| DB integration 47543467340 | pass |
+| DB copy tool 47543467330 | pass |
+
+uPortal-start `5316b25`:
+
+| Run | Result |
+| --- | --- |
+| Integration 47543470025, with uPortal `43242e4` | Playwright on HSQLDB passes all 521 tests with none flaky. Among them are the 6 race tests, the late type-ahead test and "Layout at 320px, guest". So the local 13 px spill comes from the local Chromium. Playwright on HSQLDB with CAS: passes, with its 5 expected failures under `ux/auth/`. DB harness, migration, cluster and query budgets pass. Playwright on PostgreSQL 18 failed before any test ran, because Maven Central answered 429 Too Many Requests while resolving the dependencies of `buildSrc`. Not run again |
+| CI 47543470012 | Lint, Vale and the JDK 11 build pass. Commit messages fails on "by hand" in the second race commit, to be reworded at landing |
+| G-index 47543470029, HTTP replay 47543470000, Migration equivalence 47543470004 | pass |
+
+Local checks on uPortal `43242e4`: the security-mvc and spring tests, `spotlessCheck` and
+`spotbugsMain` pass. `./gradlew :uPortal-webapp:test` runs 495 tests with no failure, and 76
+of them are skipped.
