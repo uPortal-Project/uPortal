@@ -55,12 +55,12 @@ version it builds with.
 4. `fix(utils): mark the smartcache entry times volatile`
 5. `build(deps): update spotbugs to 4.10.5`
 
-## Proposed LOG rows (MOD-I? numbers to be set by the coordinator)
+## LOG rows
 
 | ID | Area | Finding | Resolution |
 | --- | --- | --- | --- |
-| MOD-I? | Static analysis | SpotBugs 4.10.5 reports 25 findings that 4.10.4 doesn't (staging run 47541438078). The 17 `LI_LAZY_INIT_STATIC` findings are SQL strings that `RDBMEntityGroupStore` and `RDBMEntityLockStore` build on first use. The 6 `AT_STALE_THREAD_WRITE_OF_PRIMITIVE` findings are settings that Spring sets through setters. The 2 `AT_NONATOMIC_64BIT_PRIMITIVE` findings are long fields in `SmartCache`. | **Fixed** (`spotbugs-4-10-5`). The SQL strings became `static final` constants, and new tests pin their text. The other fields became `volatile`. The baselines keep their content. |
-| MOD-I? | Build | SpotBugs update from 4.10.4 to 4.10.5 (upstream pull request 3055). | **Done** (`spotbugs-4-10-5`). |
+| MOD-I494 | Static analysis | SpotBugs 4.10.5 reports 25 findings that 4.10.4 doesn't (staging run 47541438078). The 17 `LI_LAZY_INIT_STATIC` findings are SQL strings that `RDBMEntityGroupStore` and `RDBMEntityLockStore` build on first use. The 6 `AT_STALE_THREAD_WRITE_OF_PRIMITIVE` findings are settings that Spring sets through setters. The 2 `AT_NONATOMIC_64BIT_PRIMITIVE` findings are long fields in `SmartCache`. | **Fixed** (`spotbugs-4-10-5`). The SQL strings became `static final` constants, and new tests pin their text. The other fields became `volatile`. The baselines keep their content. |
+| MOD-I495 | Build | SpotBugs update from 4.10.4 to 4.10.5 (upstream pull request 3055). | **Done** (`spotbugs-4-10-5`). |
 
 ## Runs
 

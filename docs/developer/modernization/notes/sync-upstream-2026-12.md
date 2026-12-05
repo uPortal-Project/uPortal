@@ -52,7 +52,7 @@ version is untouched.
 | AWS S3 SDK 2.54.17 to 2.59.5 (#3034) | Taken | Java 8 bytecode |
 | xmlunit-legacy 2.13.0 to 2.14.0 (#3036) | Taken | Test scope only |
 | prettier ~3.9.0 to ~3.10.0 (#3056) | Taken | `npm run lint-js` passes with 3.10.1 |
-| SpotBugs 4.10.4 to 4.10.5 (#3055) | Not taken yet | The fork keeps the version in `gradle.properties`, which the merge didn't touch. On staging, 4.10.5 reported 27 findings that 4.10.4 doesn't, in `uPortal-events`, `uPortal-rdbm`, `uPortal-groups-core`, `uPortal-groups-smartldap` and `uPortal-utils-core` (CI run 47541438078). They are lazy initialization of static fields, and fields shared between threads. The update needs its own topic, which fixes them or adds them to the baseline with a reason |
+| SpotBugs 4.10.4 to 4.10.5 (#3055) | Taken in landing 17 | Its own topic, `build/spotbugs-4-10-5` (MOD-I494, MOD-I495). 4.10.5 reports 25 findings that 4.10.4 doesn't; `notes/spotbugs-4-10-5.md` says what happened to each |
 | release plugin 3.1.0 to 3.2.0 (#3039) | Already in the fork | |
 | Joda-Time 2.14.3 to 2.15.1 (#3035) | Not taken | The fork has no Joda-Time dependency (ADR 0007). Only the webapp's exclusion of the transitive jar and a freeze rule mention it |
 

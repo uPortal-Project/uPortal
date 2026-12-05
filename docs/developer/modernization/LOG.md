@@ -2163,6 +2163,20 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
   * `fix/nightly-failures` (MOD-I462 to MOD-I464, MOD-I471 to MOD-I473): the PAGS export and
     the copy tool's length check on Oracle, and the select arrow in right-to-left locales.
   MOD-I483 records what the landing script did with landing 15's merge.
+* **Landing 17 (coordinator, 2026-12-05):** staged on `staging/landing-17` in both
+  repositories. Each topic had an independent review:
+  * `ci/faster-builds` (MOD-I486 to MOD-I493, `notes/ci-faster-builds.md`): a topic push that
+    changes only notes reuses an earlier pass, the CI matrix no longer cancels its other cells,
+    the canaries run on a topic branch only when asked for, and jobs start from a read-only
+    Gradle seed.
+  * `build/spotbugs-4-10-5` (MOD-I494, MOD-I495): SpotBugs 4.10.5 and its 25 new findings.
+  * The commit check (MOD-I496): the gap that the review of landing 15 found.
+  * `ci/central-mirror` (MOD-I485, `notes/ci-central-mirror.md`): CI resolves Maven Central
+    through Google's mirror, for the prototype only (MOD-D61). On staging the mirror step
+    failed in uPortal-start's jobs that build uPortal, and two commits there fixed it
+    (MOD-I497). A review passed both. MOD-I498 is the gap that remains.
+  uPortal-start's rows for faster CI are MOD-I499 to MOD-I507, in its
+  `notes/ci-faster-builds-start.md`. MOD-D63 records the owner's answers of the evening.
 
 ### MOD-D54: servers clear their replicated caches after a healed network split
 
@@ -2286,6 +2300,19 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
 * **Open, for the project owner:** whether 6.0 stops bundling esup-filemanager,
   cas-proxy-test-portlet and ResourceServingWebapp 1.0.48. The WAR transform doesn't block any
   of them (uPortal-start `notes/war-transform.md`, step 5).
+
+### MOD-D63: owner decisions of 2026-12-05, evening
+
+* **Decision (project owner, 2026-12-05):** given in the coordinator's session.
+  * The web components are scaled by 1.4 on a skin with a 10 px root.
+  * Both layout data-loss bugs that the layout store's tests pinned are fixed. A deleted
+    portlet dropped the nodes after it at the next save. A layout export dropped the
+    preferences of a user's own portlets. The edit that two sessions can lose stays as
+    MOD-D61 left it.
+  * The coordinator may cancel the queued runs of a topic branch once the topic is reviewed
+    and staged.
+  * On MOD-D62 the owner asked what the steering committee wrote. Its minutes name none of the
+    three. The answer is still open.
 
 ## Issues
 
@@ -2691,6 +2718,20 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
 | MOD-I481 | Portlets | Tomcat 10.1 and 11 don't provide `javax.annotation`, which Tomcat 9's `annotations-api.jar` did. FeedbackPortlet, ResourceServingWebapp, basiclti-portlet, cas-proxy-test-portlet, esup-filemanager and pluto-testsuite package no such API. Spring then doesn't register `CommonAnnotationBeanPostProcessor`, and esup-filemanager's `@Resource` field is never injected, without an error. `javax.annotation-api` 1.3.2 goes in `shared/lib` (P6-2). Found by the review of `build/war-transform`. (uPortal-start `notes/war-transform.md`) | Recorded in landing 16 |
 | MOD-I482 | Portlets | FeedbackPortlet 1.3.2's `META-INF/context.xml` sets `disableURLRewriting`, which Tomcat 10 removed ("failed to set property"). Its `web.xml` declares Servlet 2.3, which has no `<tracking-mode>`. P6-2 needs an overlay descriptor with `<tracking-mode>COOKIE</tracking-mode>`. (uPortal-start `notes/war-transform.md`) | Recorded in landing 16 |
 | MOD-I483 | CI | `land-push.sh` rebases the landing onto the integration branch with a plain `git rebase`. A landing with a merge of upstream in it is then replayed commit by commit, without the merge, and stops on a conflict, though the branch's tip is already its ancestor. Seen at landing 15. | Landing 15 went in with `rebase.rebaseMerges` set in the coordinator's clone, which leaves such a landing as it is. Open: the script skips the rebase when the landing already contains the tip |
+| MOD-I485 | CI | Maven Central answered 429 to the CI runners, and jobs failed before any test ran (uPortal-start run 47528971025). The Gradle Plugin Portal redirects many requests to Maven Central too. | Every Gradle job installs an init script that puts the mirror in place of Maven Central, and in front of the portal for everything but plugin markers. No fallback to Maven Central. `CENTRAL_MIRROR=off` turns it off. A script plugin's own `buildscript` block isn't covered (uPortal-start's docker and perf tasks) |
+| MOD-I486 | CI | A topic push that changed only the modernization notes ran every slow job again, about 50 runner minutes. 8 of 44 later pushes from 2026-11-08 to 2026-12-05 did. | A topic push looks up the markers of `staged.sh` and accepts one from an earlier push of the same branch, the integration branch or a staging branch. uPortal-start needs the same change |
+| MOD-I487 | CI | The CI matrix cancelled every cell when one failed: 20 cells in 8 runs, so a Java 25 failure hid the Java 21 result. | `fail-fast: false` |
+| MOD-I488 | CI | A manual DB integration run on a topic branch also ran the three canaries, 309 runner minutes in three days. | They run there only with the `canaries` input |
+| MOD-I489 | CI | 65% of the Gradle jobs didn't find a cache entry. Every new branch starts cold, and the 16-minute main cell is the one job that saves. About 50 s a job. | A read-only seed from the last passed push run of the integration branch or a staging branch, uploaded by the main cell after its tests (`gradle-seed.sh`). A seed from any other branch or run is never used |
+| MOD-I490 | CI | SpotBugs in the main cell slows the tests of `uPortal-webapp` from 1.9 to 5.6 minutes and the cell to about 16 minutes. | Won't fix for now: a job of its own would add about 15 percent to a topic push's CI job minutes while runner concurrency is the limit. Tried and reverted on `ci/faster-builds` |
+| MOD-I491 | CI | A topic push of uPortal-start that changed only notes, in either repository, ran Integration, G-index, Migration equivalence and the replay again. | uPortal-start patch 0001: the topic markers of uPortal, with the uPortal commit in the key |
+| MOD-I492 | CI | MOD-I444: a hanging `npx playwright install --with-deps` held a runner until the job's time limit. | uPortal-start patch 0002: `install-browsers.sh`, 300 s a try, three tries |
+| MOD-I493 | CI | The nightly Integration set started 36 G-migrate pairs at once against a limit of 20 jobs for the account, and staging runs waited over an hour. | uPortal-start patch 0003: at most six pairs at a time |
+| MOD-I494 | Static analysis | SpotBugs 4.10.5 reports 25 findings that 4.10.4 doesn't (staging run 47541438078). The 17 `LI_LAZY_INIT_STATIC` findings are SQL strings that `RDBMEntityGroupStore` and `RDBMEntityLockStore` build on first use. The 6 `AT_STALE_THREAD_WRITE_OF_PRIMITIVE` findings are settings that Spring sets through setters. The 2 `AT_NONATOMIC_64BIT_PRIMITIVE` findings are long fields in `SmartCache`. | **Fixed** (`spotbugs-4-10-5`). The SQL strings became `static final` constants, and new tests pin their text. The other fields became `volatile`. The baselines keep their content. |
+| MOD-I495 | Build | SpotBugs update from 4.10.4 to 4.10.5 (upstream pull request 3055). | **Done** (`spotbugs-4-10-5`). |
+| MOD-I496 | CI | Review of landing 15: the first-parent commit check (MOD-I454) left a pull request's commits and a topic merged with a merge commit unread. No commit passed that way, since this process has no pull requests on the fork and replays topics. | **Done** (landing 17): the pull request range is the base to the head, and a merged-in commit by this fork's committer fails the check. `check-commit-messages.test.sh` has seven rows |
+| MOD-I497 | CI | In uPortal-start's four jobs that build uPortal, the mirror step ran `plan/.github/scripts/central-mirror.sh` after the uPortal checkout had emptied the workspace, and failed with exit code 127 (run 47556776905). The first fix left the path unquoted for the shell, and the workflow lint failed (SC2086). | **Done** (landing 17, uPortal-start `5547b869d7` and `d8fb58cb4a`): the jobs copy the mirror's files to the runner's temporary directory first, and `central-mirror-steps.test.sh` checks the order |
+| MOD-I498 | CI | The mirror's init script doesn't change the repositories of a script plugin applied with `apply from:` that has its own `buildscript` block. uPortal-start's `gradle/tasks/perf.gradle` and `docker.gradle` still resolve from Maven Central, and a job failed on a 429 with the mirror on (run 47565494507). uPortal has no such script. | **Open:** `ci/central-mirror-script-plugins`, reviewed in both repositories, lands next. It covers Gradle 9 only |
 
 ## Open questions
 
