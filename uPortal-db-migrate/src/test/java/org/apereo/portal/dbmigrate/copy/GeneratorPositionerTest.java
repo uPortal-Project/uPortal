@@ -16,6 +16,7 @@ package org.apereo.portal.dbmigrate.copy;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,6 +75,24 @@ public class GeneratorPositionerTest {
         assertEquals(21, GeneratorPositioner.requiredNext(20L, 1));
         assertEquals(1030 + 1000, GeneratorPositioner.requiredNext(1030L, 1000));
         assertEquals(6, GeneratorPositioner.requiredNext(5L, 0)); // unknown allocation counts as 1
+    }
+
+    /**
+     * A copied id within allocationSize of the largest long leaves no next value above it. The sum
+     * wrapped around to a negative floor, and the generator passed the check while it would hand
+     * out ids that are taken.
+     */
+    @Test
+    public void noFloorAboveTheLargestLong() {
+        assertEquals(Long.MAX_VALUE, GeneratorPositioner.requiredNext(Long.MAX_VALUE - 10, 10));
+        try {
+            GeneratorPositioner.requiredNext(Long.MAX_VALUE - 9, 10);
+            fail("the floor wrapped around");
+        } catch (ArithmeticException e) {
+            assertEquals(
+                    "no next value is above max id 9223372036854775798 with allocationSize 10",
+                    e.getMessage());
+        }
     }
 
     @Test

@@ -45,12 +45,24 @@ public final class GeneratorPositioner {
 
     private GeneratorPositioner() {}
 
-    /** The lowest next value that cannot collide with {@code maxId} (null: no rows). */
+    /**
+     * The lowest next value that cannot collide with {@code maxId} (null: no rows).
+     *
+     * @throws ArithmeticException when that value is above the largest long
+     */
     public static long requiredNext(Long maxId, int allocationSize) {
         if (maxId == null) {
             return 1;
         }
-        return maxId + Math.max(1, allocationSize);
+        int allocation = Math.max(1, allocationSize);
+        if (maxId > Long.MAX_VALUE - allocation) {
+            throw new ArithmeticException(
+                    "no next value is above max id "
+                            + maxId
+                            + " with allocationSize "
+                            + allocation);
+        }
+        return maxId + allocation;
     }
 
     /** The next value to set: the floor, but never below the source's or the target's own. */
@@ -95,7 +107,7 @@ public final class GeneratorPositioner {
                                         plan.target().dialect(),
                                         target,
                                         apply));
-            } catch (DataAccessException e) {
+            } catch (DataAccessException | ArithmeticException e) {
                 r.ok = false;
                 r.message = DataSources.describe(e);
             }
