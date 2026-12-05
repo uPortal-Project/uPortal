@@ -197,7 +197,17 @@ public class UpdatePreferencesServlet {
             if (isMissing(ulm, elementId)) {
                 return nodeNotFound(response, elementId);
             }
-            if (!ulm.deleteNode(elementId)) {
+            final boolean removed;
+            try {
+                removed = ulm.deleteNode(elementId);
+            } catch (PortalException e) {
+                // Gone after the check above. A failure of the save below is not.
+                if (isMissing(ulm, elementId)) {
+                    return nodeNotFound(response, elementId);
+                }
+                throw e;
+            }
+            if (!removed) {
                 logger.info(
                         "Failed to remove element ID {} from layout root folder ID {}, delete node returned false",
                         elementId,
@@ -218,10 +228,6 @@ public class UpdatePreferencesServlet {
             return new ModelAndView("jsonView", Collections.emptyMap());
 
         } catch (PortalException e) {
-            final String missing = missingNode(request, request.getParameter("elementID"));
-            if (missing != null) {
-                return nodeNotFound(response, missing);
-            }
             return handlePersistError(request, response, e);
         }
     }
@@ -476,6 +482,8 @@ public class UpdatePreferencesServlet {
         final int newColumnCount = widths.length;
         final List<String> columnList = new ArrayList<>();
         final Map<String, Object> model = new HashMap<>();
+        // The columns this request deleted: gone because of it, not since the check
+        final List<String> deletedHere = new ArrayList<>();
         try {
 
             // build a list of the current columns for this tab
@@ -523,6 +531,7 @@ public class UpdatePreferencesServlet {
 
                     // delete the column from the user's layout
                     ulm.deleteNode(columnId);
+                    deletedHere.add(columnId);
 
                     columnList.remove(columnId);
                 }
@@ -533,6 +542,7 @@ public class UpdatePreferencesServlet {
             nodeIds.add(acceptor);
             if (deleted != null) {
                 nodeIds.addAll(Arrays.asList(deleted));
+                nodeIds.removeAll(deletedHere);
             }
             return nodeNotFound(
                     response, goneSinceCheck(request, e, nodeIds.toArray(new String[0])));

@@ -18,12 +18,15 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.Map;
 import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.PortalException;
@@ -258,6 +261,42 @@ public class UpdatePreferencesServletMissingNodeTest {
         assertGoneAfterTheCheck(
                 servlet.changeColumns(
                         request, response, VANISHING, new String[] {"100"}, null, null));
+    }
+
+    /** A node this request removed itself is not "gone": a failed save stays a 500 */
+    @Test
+    public void removeElementWhoseSaveFails() throws Exception {
+        final PortalException deleted =
+                new PortalException("Element with ID=\"s40\" doesn't exist");
+        when(ulm.getNode("s40")).thenReturn(folder).thenThrow(deleted);
+        when(ulm.deleteNode("s40")).thenReturn(true);
+        doThrow(new PortalException("the save failed")).when(ulm).saveUserLayout();
+        request.setParameter("elementID", "s40");
+
+        servlet.removeElement(request, response);
+
+        assertEquals(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, response.getStatus());
+    }
+
+    /**
+     * changeColumns deletes the request's columns itself: a later failure with the tab, the
+     * acceptor and the other columns still there is thrown as before, not answered as a missing
+     * node
+     */
+    @Test(expected = IllegalStateException.class)
+    public void changeColumnsFailureAfterItsOwnDelete() throws Exception {
+        when(ulm.getChildIds(TAB)).thenReturn(enumeration(COLUMN, "s41", "s42"));
+        when(ulm.getChildIds("s41")).thenReturn(Collections.emptyEnumeration());
+        when(ulm.deleteNode("s41")).thenReturn(true);
+        when(ulm.getNode("s41")).thenThrow(new PortalException("deleted by this request"));
+        when(ulm.getChildIds("s42")).thenThrow(new IllegalStateException("not a missing node"));
+
+        servlet.changeColumns(
+                request, response, TAB, new String[] {"100"}, new String[] {"s41", "s42"}, COLUMN);
+    }
+
+    private static Enumeration<String> enumeration(String... values) {
+        return Collections.enumeration(Arrays.asList(values));
     }
 
     /** A failure while every node is still there is not a missing node: it is thrown as before */

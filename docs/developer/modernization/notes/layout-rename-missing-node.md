@@ -40,6 +40,10 @@ layout. Another session's save and a sign-in can remove the node in between. Whe
 changes the layout, a failure is now caught: if one of the request's nodes is gone by then, the
 action answers the same 400 (`goneSinceCheck`), and otherwise the failure is thrown again as
 before. Every such failure comes before `saveUserLayout`. The stored layout stays as it was.
+A node that the request removes itself doesn't count: `removeElement` checks only the failure of
+`deleteNode`, so a failed save still answers 500 through `handlePersistError`, and
+`changeColumns` leaves out the columns it has already deleted (tests
+`removeElementWhoseSaveFails` and `changeColumnsFailureAfterItsOwnDelete`).
 The session's layout in memory can keep part of the change, as before this topic. Examples are
 the portlets that `changeColumns` moved out of a deleted column before it failed, and the column
 that a move to an empty tab adds first. The session's next save writes those edits.
