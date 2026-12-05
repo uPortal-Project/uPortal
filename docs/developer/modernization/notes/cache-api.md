@@ -1,0 +1,141 @@
+<!-- markdownlint-disable -->
+
+# S3: uPortal's callers onto Spring's cache API
+
+Branch `refactor/cache-api` in uPortal, from `feat/uportal-6` at `f3c9d7873`. This is step S3
+of `notes/p4-3-plan.md`: the code that called Ehcache 2 directly now calls Spring's `Cache` and
+`CacheManager`, so that the provider can change later (Caffeine with uPortal's own invalidation
+channel, MOD-D56) without touching these callers. Ehcache 2 is still the provider. Regions,
+lifetimes, sizes and replication are the same, and `ehcache.xml` doesn't change on this branch.
+
+Each commit moves one module or one group of callers, so a commit can be left out at review. The
+uPortal-start branch of the same name has no commit of its own. The coordinator pushes it so that
+its Integration run builds this branch (the session can't push to uPortal-start).
+
+## Status
+
+Work in progress. See "Open" for what is left.
+
+## Callers, what they relied on, and the change
+
+Most callers used only get, put and remove. Spring's Ehcache adapter (`EhCacheCache` in
+spring-context-support 5.3.39) makes the same Ehcache calls: `put` builds the same `Element`,
+`evict` calls `remove`, `clear` calls `removeAll`, and `get(key, loader)` takes Ehcache's write
+lock on the key while one thread loads (read from the class file). So replication, tag tracking
+and the size listener see the same events.
+
+Every moved class now gets Spring's `CacheManager` (the `ehCacheManager` bean, found by type) and
+looks its cache up with `CacheLookup.requireCache`, which fails at startup with the cache's name
+when it is missing, as P3-3 did.
+
+| Commit | Caller | Relied on | Now |
+| --- | --- | --- | --- |
+| `377d84715` | `GroupMemberImpl`, `EntityGroupImpl`, `LocalGroupsCacheAuthenticationListener` | get, put, remove | Spring `Cache` |
+| `12275588a` | `RDBMEntityGroupStore` | created its 3 search caches from `defaultCache` when missing | required; **site-visible**, see below |
+| `a4e303d9e` | `EntityPersonAttributesGroupStore`, `AdHocGroupTester` | get, put, remove; `getQuiet` for the recursion guard | Spring `Cache`. The guard's cache has a TTL and no TTI, so a counted `get` keeps the same lifetime |
+| `8b23fb4d1` | `RDBMDistributedLayoutStore` | get, put | Spring `Cache` |
+| `8cf2c38a3` | `CachingPipelineComponent`, `RenderingPipelineConfiguration`, `jsonRenderingPipelineContext.xml` | get, put | Spring `Cache`; the XML calls `CacheLookup.requireCache` as a factory method |
+| `803dc5d8f` | `EntityManagerCacheImpl` | get, put (purge by tag) | Spring `Cache`; the two test contexts use `NoOpCacheManager`, which misses like the Ehcache mock they had |
+| `f642d3c75` | `MarketplaceService`, `PortletMarketplaceController` | get, put | Spring `Cache` (they share the category cache, so one commit) |
+| `3f079cba7` | `SqlQueryPortletController` | the static `CacheManager.getInstance()` singleton | injected Spring `CacheManager`; an unknown name throws as before |
+| `777d071e4` | `RequestCacheAspect` | `EhcacheHibernateMbeanNames.mbeanSafe` | the same replacement in a small method |
+| `fccc2b02a` | `FragmentActivator` | `SelfPopulatingCache` with an error cache; a null view isn't stored | `Cache.get(key, loader)`; the loader signals "no view" with an exception that the activator turns back into null, so nothing is stored |
+| `0e9a02888` | `CachingResourceLoaderImpl` | `SelfPopulatingCache` with `ThreadLocalCacheEntryFactory` | `Cache.get(key, loader)` with a lambda; `ThreadLocalCacheEntryFactory` had no other user and is removed |
+| `68e6db9b0` | `CacheManagementHelper` (Cache Manager portlet) | Ehcache `Statistics`, `CacheConfiguration`, `removeAll` | new `CacheStatisticsProvider` interface, `EhcacheStatisticsProvider` behind it. Clearing goes through Spring. The JSPs keep the same property names |
+| `29cf682ec` | `PortletCacheControlServiceImpl` | per-entry TTL, shorter than the cache's TTL | new `CacheEntryExpiry` interface, `EhcacheEntryExpiry` behind it |
+| `8ebc8d4a3` | `SoffitConnectorController` | per-entry TTL from Cache-Control `max-age` (the cache has no expiry of its own) | `CacheEntryExpiry` |
+
+Smaller differences, each in its commit body:
+
+* A failed user view load now throws Spring's `Cache.ValueRetrievalException` in place of
+  Ehcache's `CacheException`, and so does a failed resource load. No caller catches either.
+* `PortletCacheControlServiceImpl` no longer checks `Element.isExpired()` after a get. Ehcache's
+  `get` already drops an expired element, so that branch couldn't run.
+* The portlet output caches in uPortal's `ehcache.xml` set a TTI and no TTL. The service only
+  shortens an entry's life when the cache has a TTL above the portlet's expiration, so with
+  uPortal's file it never does. The cached data's own expiration time decides. That was already the
+  case and is kept, and the new test pins it.
+
+### New interfaces
+
+* `CacheStatisticsProvider`: the running caches' names, the summary per cache (hits, misses,
+  size, maximum) and the details page. Caffeine's `stats()` or JCache's statistics bean can back it
+  after the switch.
+* `CacheEntryExpiry`: a cache's own TTL, and a put with a per-entry TTL. Caffeine can back it with
+  a per-entry `Expiry`. Each caller decides when to use it, with the same rule as before.
+
+`EhcacheStatisticsProvider` and `EhcacheEntryExpiry` contain the Ehcache code that the provider switch replaces, so
+the freeze store records them in place of the callers.
+
+### Site-visible: `RDBMEntityGroupStore`'s caches are required (coordinator, 2026-12-05)
+
+`RDBMEntityGroupStore` created `...RDBMEntityGroupStore.search`, `.parentGroupEntity` and
+`.parentGroupEntityGroup` from `defaultCache` when a site's `ehcache.xml` lacked them. Spring's
+`CacheManager` can't create caches. The coordinator chose to require them, as P3-3 did for the
+other callers, in its own commit (`12275588a`, marked `!`) with a line in UPGRADING-6.0, for the
+owner to confirm at landing. Dropping that commit needs a fallback instead.
+
+## Tests
+
+Each moved caller has a test of what it relies on. New test classes:
+`AdHocGroupTesterCacheTest`, `EntityPersonAttributesGroupStoreCacheTest`,
+`RDBMDistributedLayoutStoreFragmentNodeInfoTest`, `MarketplaceServiceCacheTest`,
+`SqlQueryPortletControllerCacheTest`, `RequestCacheAspectMbeanNameTest`,
+`FragmentActivatorUserViewCacheTest`, `CacheManagementHelperTest`,
+`EhcacheStatisticsProviderTest`, `EhcacheEntryExpiryTest` (a real entry expiring after its own
+TTL), `PortletCacheControlServiceExpiryTest`, `SoffitConnectorControllerCacheTest`. Changed:
+`RDBMSEntityGroupStoreTest`, `GroupsCacheAuthenticationListenerTest` (also checks that another
+user's entries stay), `EntityManagerCacheImplTest`, the two caching pipeline component tests and
+`CachingResourceLoaderImplTest` (real Spring caches in place of Ehcache mocks, and they check what
+was stored).
+
+Local runs, JDK 21 (`/usr/lib/jvm/java-21-openjdk-amd64`):
+
+* Module tests of every changed module pass. `uPortal-webapp` in full at `803dc5d8f`: 494 tests,
+  76 skipped (as on the tip), 0 failures.
+* `MigrationFreezeRulesTest`, `CacheConfigurationCoverageTest`, `spotlessCheck` and
+  `spotbugsMain` (all modules) pass. SpotBugs found two possible null dereferences of
+  `ValueWrapper.get()` in the groups commit, fixed in the code.
+
+Seeded faults (edited, run, reverted):
+
+| Fault | Test that failed |
+| --- | --- |
+| `AdHocGroupTester` keeps its guard entry (no `evict`) | `AdHocGroupTesterCacheTest`: "the guard entry is removed" |
+| `FragmentActivator` returns null from the loader, so null is stored | `FragmentActivatorUserViewCacheTest.fragmentWithoutAudienceHasNoViewAndIsNotCached`: getFragmentByOwnerId wanted 2 times, was 1 |
+| `PortletCacheControlServiceImpl` always sets the per-entry TTL | `PortletCacheControlServiceExpiryTest`: two cases, "expected null, but was 900" and "was 30" |
+
+## Freeze store
+
+`archunit_store/bc2ac94a-…` (Ehcache 2 rule): 335 at the tip, 152 at `8ebc8d4a3`.
+`check-freeze-store.py` passes on each commit.
+
+## Open
+
+* **PAGS membership purge** (`PagsMembershipCacheAuthenticationListener`,
+  `EhcacheMemberIdAttributeExtractor`, 16 entries): it uses Ehcache's search API. The proposal
+  (sent to the coordinator) is a tag of its own on `MembershipCacheKey`, the tag listener on that
+  cache in place of `<searchable>`, and the purge at login as today. Site impact: a site
+  `ehcache.xml` without the listener would no longer purge at login. Waiting for the answer.
+* **`CacheFactory`, `CacheProviderFactory`, `MapCacheProvider`** (23 entries): a `Map` view of
+  six caches, which creates a missing cache from `defaultCache`. Work on it hasn't started.
+* **Adapters that stay until the provider switch (S6):** `SpringCacheEventListenerFactory`,
+  `TagTrackingCacheEventListener`, `InsufficientSizeCacheEventListener`, `ExpiredElementEvictor`,
+  `EhcacheManagerBeanConfigurer`, `EhcacheStatisticsProvider`, `EhcacheEntryExpiry` and
+  `SpringBeanEhCacheRegionFactory`. `EhcacheManagerBeanConfigurer` can go once nothing injects a
+  cache bean by name; on this branch nothing in uPortal's main code does any more, but site
+  overlays may.
+* UPGRADING-6.0 rows for the classes moved here (only `RDBMEntityGroupStore` has one so far).
+
+## Overlap with S2 (`feat/l2-regions`)
+
+None so far: this branch doesn't edit `ehcache.xml`, `ehcache-no-jgroups.xml` or
+`cacheContext.xml`. The PAGS proposal above would edit one application cache entry in both
+Ehcache files, away from the Hibernate regions S2 renames.
+
+## Proposed LOG rows
+
+| ID | Area | Finding | Resolution |
+| --- | --- | --- | --- |
+| MOD-I? | Caching | uPortal code called Ehcache 2 in 32 main files (P4-3 plan, section 1.4), which ties it to a provider that Spring 6 and Hibernate 6 drop. | S3 on `refactor/cache-api`: the callers use Spring's `Cache` and `CacheManager`. Per-entry expiry and statistics go through two small uPortal interfaces backed by Ehcache 2. Freeze store 335 to 152. |
+| MOD-I? | Caching | **Site-visible.** `RDBMEntityGroupStore` created its three search caches from `defaultCache` when a site `ehcache.xml` lacked them. | The caches are required, and startup fails with the missing name (`12275588a`, UPGRADING-6.0). Owner to confirm at landing. |
