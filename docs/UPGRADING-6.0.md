@@ -197,8 +197,9 @@ parts.
 
 ## The `jsonView` bean uses Jackson
 
-The `jsonView` bean in `mvcViews.xml` is now Spring's `MappingJackson2JsonView`, and the
-`json-lib-ext-spring` jar is gone. The layout API (`/api/layout`) and Popular Portlets give the
+The `jsonView` bean in `mvcViews.xml` is now `org.apereo.portal.web.view.JsonLibCompatibleJsonView`,
+a `MappingJackson2JsonView` that writes null bean properties as json-lib did (`""`, `0`, `false`
+or `[]`, by type). The `json-lib-ext-spring` jar is gone. The layout API (`/api/layout`) and Popular Portlets give the
 same JSON as before. The `getData` resource URL of the Google Analytics configuration portlet now
 answers with the stored configuration. json-lib wrote the getters of Jackson's node class there
 instead. The portlet's page doesn't call that URL.

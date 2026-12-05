@@ -17,10 +17,15 @@ package org.apereo.portal.web.view;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.apereo.portal.portlets.popular.PortletUsage;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -120,5 +125,119 @@ public class JsonViewTest {
                         Arrays.asList(
                                 new PortletUsage(42L, "fname", "Title é", null),
                                 new PortletUsage(7L, "f2", "T2", "desc"))));
+    }
+
+    public enum Color {
+        RED
+    }
+
+    public static class Inner {
+        public String getX() {
+            return null;
+        }
+    }
+
+    /** Null properties of every kind json-lib treats differently, as the portlet registry has. */
+    public static class Bean {
+        public String getS() {
+            return null;
+        }
+
+        public Double getD() {
+            return null;
+        }
+
+        public Integer getI() {
+            return null;
+        }
+
+        public Long getL() {
+            return null;
+        }
+
+        public BigDecimal getBd() {
+            return null;
+        }
+
+        public Boolean getB() {
+            return null;
+        }
+
+        public Character getC() {
+            return null;
+        }
+
+        public List<String> getList() {
+            return null;
+        }
+
+        public Set<String> getSet() {
+            return null;
+        }
+
+        public String[] getArr() {
+            return null;
+        }
+
+        public Map<String, String> getMap() {
+            return null;
+        }
+
+        public Inner getInner() {
+            return null;
+        }
+
+        public Object getObj() {
+            return null;
+        }
+
+        public Color getColor() {
+            return null;
+        }
+
+        public Date getDate() {
+            return null;
+        }
+
+        public double getPd() {
+            return 1.5;
+        }
+
+        public List<Inner> getInners() {
+            return Arrays.asList(new Inner(), null);
+        }
+
+        public Map<String, Object> getMapWithNull() {
+            final Map<String, Object> map = new LinkedHashMap<>();
+            map.put("k", null);
+            map.put("b", new Inner());
+            return map;
+        }
+
+        public Color getRed() {
+            return Color.RED;
+        }
+
+        public String getEmpty() {
+            return "";
+        }
+    }
+
+    /**
+     * json-lib wrote a null bean property as "" (text), 0 (number), false (Boolean) or []
+     * (collection or array), and kept null for other types, map values and list elements.
+     */
+    @Test
+    public void nullBeanPropertiesAsJsonLibWroteThem() throws Exception {
+        final String bean =
+                "{\"arr\":[],\"date\":null,\"b\":false,\"bd\":0,\"c\":\"\","
+                        + "\"mapWithNull\":{\"k\":null,\"b\":{\"x\":\"\"}},\"set\":[],"
+                        + "\"color\":null,\"d\":0,\"i\":0,\"l\":0,\"list\":[],\"inner\":null,"
+                        + "\"empty\":\"\",\"red\":\"RED\",\"inners\":[{\"x\":\"\"},null],"
+                        + "\"s\":\"\",\"pd\":1.5,\"obj\":null,\"map\":null}";
+        final Map<String, Object> model = new LinkedHashMap<>();
+        model.put("bean", new Bean());
+        model.put("list", Collections.singletonList(new Bean()));
+        assertWrites("{\"bean\":" + bean + ",\"list\":[" + bean + "]}", model);
     }
 }

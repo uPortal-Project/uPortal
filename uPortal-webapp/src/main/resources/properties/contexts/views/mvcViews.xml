@@ -37,11 +37,11 @@
     <bean name="dataTableHtmlView" class="org.apereo.portal.web.view.ReportTableHtmlView" />
 
     <!--
-     | The JSON view of the layout API and of some portlets. Caching is left on: the security
-     | filters already send Cache-Control, as they did for the json-lib view before 6.0.
+     | The JSON view of the layout API and of some portlets. It writes null bean properties as
+     | json-lib did before 6.0. Caching is left on: the security filters already send
+     | Cache-Control, as they did for the json-lib view.
      +-->
-    <bean name="jsonView"
-        class="org.springframework.web.servlet.view.json.MappingJackson2JsonView">
+    <bean name="jsonView" class="org.apereo.portal.web.view.JsonLibCompatibleJsonView">
         <property name="disableCaching" value="false" />
     </bean>
 
