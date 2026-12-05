@@ -1444,7 +1444,9 @@
     <!--
      | Caches last updated timestamp for each hibernate managed table
      | - 1 x hibernate managed table
-     | - not replicated - used to track local modifications to tables
+     | - replicated by copy, every put and update: a cached query result on another node is
+     |   current only while that node has the newest change time of the tables it reads. A
+     |   removal would not do: Hibernate takes a table without a time as unchanged.
      +-->
     <cache name="AggrEvents.default-update-timestamps-region"
         eternal="false" overflowToDisk="false" diskPersistent="false"
@@ -1453,7 +1455,7 @@
             class="net.sf.ehcache.distribution.jgroups.JGroupsCacheReplicatorFactory"
             properties="replicateAsynchronously=true,
                 replicatePuts=true,
-                replicateUpdates=false, replicateUpdatesViaCopy=true,
+                replicateUpdates=true, replicateUpdatesViaCopy=true,
                 replicateRemovals=true "/>
     </cache>
 
