@@ -484,6 +484,70 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         assertFalse(execute(() -> dao.getClusterMutex(mutexName)).isLocked());
     }
 
+    /**
+     * Two servers read the same abandoned lock at the same moment, both still locked. A unlocks it
+     * and commits first. B's unlock then matches no row, because the version moved on: an
+     * optimistic lock failure that B swallows, so B loses the race quietly.
+     */
+    @Test
+    public void anAbandonedLockUnlockedAtTheSameMomentIsUnlockedOnce() throws Exception {
+        serverNamed("ServerA");
+        final String mutexName = "anAbandonedLockUnlockedAtTheSameMomentIsUnlockedOnce";
+        assertNotNull(execute(() -> clusterLockDao.getLock(mutexName)));
+        lastUpdatedAgo(mutexName, Duration.ofSeconds(70));
+
+        final CountDownLatch read = new CountDownLatch(1);
+        final CountDownLatch resume = new CountDownLatch(1);
+        PausingJpaClusterLockDao.read = read;
+        PausingJpaClusterLockDao.resume = resume;
+        final IClusterLockDao pausing =
+                (IClusterLockDao)
+                        beanFactory.createBean(
+                                PausingJpaClusterLockDao.class,
+                                AutowireCapableBeanFactory.AUTOWIRE_NO,
+                                false);
+        final JpaClusterLockDao serverB =
+                (JpaClusterLockDao) ((Advised) pausing).getTargetSource().getTarget();
+        final JpaClusterLockDao serverA =
+                (JpaClusterLockDao) ((Advised) clusterLockDao).getTargetSource().getTarget();
+        final AtomicReference<Throwable> errorOfB = new AtomicReference<>();
+        final Thread threadB =
+                new Thread(
+                        () -> {
+                            try {
+                                executeInTransaction(
+                                        () -> {
+                                            serverB.unlockAbandonedLock(mutexName);
+                                            return null;
+                                        });
+                            } catch (Throwable t) {
+                                errorOfB.set(t);
+                            }
+                        },
+                        "JpaClusterLockDaoTest-serverB");
+        threadB.start();
+        assertTrue("B read the locked mutex", read.await(30, TimeUnit.SECONDS));
+
+        execute(
+                new CallableWithoutResult() {
+                    @Override
+                    protected void callWithoutResult() {
+                        serverA.unlockAbandonedLock(mutexName);
+                    }
+                });
+        assertFalse(execute(() -> clusterLockDao.getClusterMutex(mutexName)).isLocked());
+
+        resume.countDown();
+        threadB.join(TimeUnit.SECONDS.toMillis(30));
+        assertFalse(threadB.isAlive());
+        if (errorOfB.get() != null) {
+            throw new AssertionError("B failed instead of losing the race", errorOfB.get());
+        }
+        final ClusterMutex mutex = execute(() -> clusterLockDao.getClusterMutex(mutexName));
+        assertFalse(mutex.isLocked());
+        assertEquals("ServerA", mutex.getPreviousServerId());
+    }
+
     @Test(expected = IllegalMonitorStateException.class)
     public void testUnlockedUpdate() throws Exception {
         // Used to make a 'mutable string'
