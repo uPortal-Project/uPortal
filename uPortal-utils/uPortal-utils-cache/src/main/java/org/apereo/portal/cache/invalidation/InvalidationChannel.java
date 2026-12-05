@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.cache.invalidation;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -332,6 +333,12 @@ public final class InvalidationChannel implements AutoCloseable {
     }
 
     /** The key of a removal, or null if this node can't or may not read it. */
+    @SuppressFBWarnings(
+            value = "OBJECT_DESERIALIZATION",
+            justification =
+                    "Only cluster members that pass JGroups AUTH send keys, and the stream reads"
+                            + " them through keyFilter, an allow-list ending in !* that is checked"
+                            + " before any object of the key is created (InvalidationChannelTest)")
     private @Nullable Object deserialize(Invalidation invalidation) {
         try (ObjectInputStream in =
                 new ObjectInputStream(new ByteArrayInputStream(invalidation.getKey()))) {
