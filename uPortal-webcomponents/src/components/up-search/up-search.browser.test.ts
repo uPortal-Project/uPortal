@@ -299,6 +299,20 @@ describe('up-search-launcher in the page header', () => {
         ]);
     });
 
+    it('keeps that size, and an icon as large as its text, on the 10px root of Respondr', async () => {
+        document.documentElement.style.fontSize = '10px';
+        try {
+            const launcher = await renderLauncher();
+            const { field, button } = controls(boxOf(launcher));
+
+            expect(field.getBoundingClientRect().height).toBe(34);
+            expect(getComputedStyle(field).fontSize).toBe('14px');
+            expect(button.querySelector('svg')?.getBoundingClientRect().width).toBe(14);
+        } finally {
+            document.documentElement.style.fontSize = '';
+        }
+    });
+
     it('fills the width of its column', async () => {
         const launcher = await renderLauncher();
         const column = launcher.parentElement;

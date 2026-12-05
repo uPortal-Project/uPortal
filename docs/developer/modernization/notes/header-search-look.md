@@ -50,6 +50,9 @@ baseline.
 * Respondr's `header.scss` applies the 5.17 offset (`margin: 48px 0 8px`, and `margin-top: 48px`
   from 576px up) to `up-search-launcher` as well as to `#webSearchContainer`.
 
+The search icon is 1em, so it follows the button text: 14px in the header, as 5.17's
+`fa-search`, and unchanged in the search channel. A review on a 10px root found it at 10px.
+
 The 5.17 button colors (white, `#ccc` border) are not restored: the coordinator asked for the
 size, the width and the icon-only button.
 
@@ -60,6 +63,7 @@ size, the width and the icon-only button.
 | Test | Before | After |
 | --- | --- | --- |
 | has the size of the 5.17 header search | fails, 38px (Bootstrap's 2.375rem on the test page's 16px root) | passes |
+| keeps that size, and an icon as large as its text, on the 10px root of Respondr | added after review: fails with the icon at 1rem (10px) | passes, the icon is 1em (14px) |
 | fills the width of its column | fails, 384px (the 24rem cap) | passes |
 | shows only the icon on its button, which keeps Search as its name | fails, the text is 43.5px wide | passes, axe clean |
 | shows a focus ring on the field and the button from the keyboard | passes | passes |
@@ -67,7 +71,7 @@ size, the width and the icon-only button.
 | takes other sizes from a skin | fails, 38px | passes |
 | leaves the box of the search channel as it was | passes | passes |
 
-Local runs: `vp check` passed. `npm run test` passed 50 files and 1540 tests, with the coverage
+Local runs: `vp check` passed. `npm run test` passed 50 files and 1541 tests, with the coverage
 thresholds met, on Chromium revision 1243 through a symlink tree (Playwright 1.64 expects 1248).
 stylelint reports the same 11 findings in `header.scss` as on the tip and none on the changed
 lines. The proof in the portal is the Browsers: visual job of uPortal-start's Integration run on a
