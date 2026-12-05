@@ -25,7 +25,8 @@ are built and tested in the new module `uPortal-utils-cache`, which the portal d
 * SpotBugs: FindSecBugs reports the key deserialization (`OBJECT_DESERIALIZATION`). It is
   suppressed at that method with its reason, as `STATIC_ANALYSIS.md` asks, and not added to a
   baseline. The coordinator should review that choice.
-* Beyond the brief: the Hibernate region factory and its test, a gap check by sequence number,
+* Beyond the brief: the removal by tag that `refactor/cache-api` asked for, the Hibernate region
+  factory and its test, a gap check by sequence number,
   the clear of every region when the queue is full or a send fails, and the key filter.
 * Files outside the new module: one line each in `settings.gradle` and `gradle.properties`
   (`caffeineVersion=3.3.1`), and one test dependency in
@@ -78,7 +79,7 @@ Each JGroups message contains one batch:
 | version | byte | 1. A receiver that can't read a batch empties its caches |
 | origin | UUID | the sending channel, new each time a node starts |
 | sequence | long | 1, 2, 3 and so on, per origin |
-| entries | count, then each entry | kind (1 remove, 2 clear, 3 clear every region), region name, and for a removal the key's length and bytes |
+| entries | count, then each entry | kind (1 remove, 2 clear, 3 clear every region, 4 remove tagged), region name, and for a removal the key's or tag's length and bytes |
 
 Keys are written with Java serialization, as ehcache-jgroups does today. The nodes that can send
 them are the ones that can join the channel. The channel uses the portal's `jgroups.xml`, which
@@ -176,6 +177,11 @@ numbers catch what it loses.
 * An eviction because the region is full reaches the region's `EvictionListener`, from Caffeine's
   `RemovalCause.SIZE` (`InsufficientSizeCacheEventListener`, MOD-D43). Expiry and removals don't
   call it.
+* A region can tag its entries (`CacheRegion.Builder.taggedBy`, an `EntryTagger` of key and
+  value). `InvalidatingCache.evictTagged(tag)` removes the entries with that tag on this node and
+  sends one message, and each other node removes its own entries with that tag. The PAGS
+  membership purge at sign-in needs this (from `refactor/cache-api`), because Ehcache's search removes
+  only the keys of the signing-in node.
 * Every region records statistics. `InvalidatingCacheManager.getStatistics(name)` gives hits,
   misses, evictions and the estimated size, for the Cache Manager portlet.
 
@@ -212,6 +218,7 @@ fence key and the test waits until node B applied it, so it doesn't rely on a sl
 | | Hibernate regions replicate. An update on A removes the entity on B, and only that one, so Hibernate's key passed the filter. Natural id regions and the legacy query region names work, and a missing region fails with its name | `HibernateRegionClusterTest` |
 | | The decision marker over the channel. A check on B that read the marker before A's change doesn't store its result, and one held in its put during the change takes it out again. A check after the change stores | `DecisionCacheMarkerChannelTest` (security-permissions) |
 | | Expiry, per-entry expiry, eviction notices, statistics, null values | `InvalidatingCacheManagerTest` |
+| | A removal by tag (a purge by person) removes each node's own entries of that person, also entries the sender didn't hold, and keeps the others | `aRemovalByTagRemovesTheTaggedEntriesOnEveryNode` |
 | | A key of a class outside the filter is never read: its `readObject` doesn't run, and the receiver clears the region in its place | `InvalidationChannelTest.aKeyOfAClassOutsideTheFilterIsNeverInstantiated` |
 | | A restarted node's new origin starts at 1, and the receiver applies its batches as new | `InvalidationChannelTest.aRestartedNodeIsCountedFromOneWithoutAGap` |
 | | A node that joins after a removal starts empty and applies later removals without a gap | `aLateJoinerStartsEmptyAndAppliesLaterRemovals` |
@@ -238,6 +245,7 @@ least one test fail.
 | F6: a gap doesn't clear | `InvalidationChannelTest.aGapInTheSequenceEmptiesTheCaches` |
 | F7: the key filter is off | `aKeyOfAClassOutsideTheFilterIsNeverInstantiated`, `aKeyOfAClassTheFilterRefusesClearsItsRegion` |
 | F8: the last sequence number isn't kept per origin | `aRestartedNodeIsCountedFromOneWithoutAGap` |
+| F9: a receiver ignores a removal by tag | `aRemovalByTagRemovesTheTaggedEntriesOnEveryNode`, `InvalidationChannelTest.entriesAreAppliedInOrder` |
 
 In the first round, F2 and F3 seemed to pass, because the runs didn't write any test result. The
 F2 edit didn't compile under NullAway, and F3 hung the run until Gradle's timeout. The script now treats a
