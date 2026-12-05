@@ -18,6 +18,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.IOException;
@@ -25,6 +26,7 @@ import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import org.junit.Before;
 import org.junit.Test;
@@ -83,6 +85,72 @@ public class ReplacedSessionFilterTest {
         filter.doFilter(request, response, (req, res) -> fail("the request went on"));
 
         assertEquals(409, response.getStatus());
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void sendsAPageLoadBackOnceWithAMarker() throws Exception {
+        withReplacedSession();
+        request.setRequestURI("/uPortal/f/welcome/normal/render.uP");
+        request.setServletPath("/f");
+        request.setQueryString("a=1");
+        request.addHeader("Accept", "text/html,application/xhtml+xml,*/*;q=0.8");
+
+        filter.doFilter(request, response, (req, res) -> fail("the request went on"));
+
+        assertEquals(302, response.getStatus());
+        assertEquals("/uPortal/f/welcome/normal/render.uP?a=1", response.getRedirectedUrl());
+        final Cookie marker = response.getCookie(ReplacedSessionFilter.RETRY_COOKIE);
+        assertNotNull(marker);
+        assertEquals("/uPortal", marker.getPath());
+        assertEquals(10, marker.getMaxAge());
+        assertTrue(marker.isHttpOnly());
+        assertNull(response.getCookie("JSESSIONID"));
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void refusesAPageLoadThatWasSentBackAlready() throws Exception {
+        withReplacedSession();
+        request.setRequestURI("/uPortal/f/welcome/normal/render.uP");
+        request.setServletPath("/f");
+        request.addHeader("Accept", "text/html");
+        request.setCookies(new Cookie(ReplacedSessionFilter.RETRY_COOKIE, "1"));
+
+        filter.doFilter(request, response, (req, res) -> fail("the request went on"));
+
+        assertEquals(409, response.getStatus());
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void refusesAPostThatAcceptsHtml() throws Exception {
+        withReplacedSession();
+        request.setMethod("POST");
+        request.addHeader("Accept", "text/html");
+
+        filter.doFilter(request, response, (req, res) -> fail("the request went on"));
+
+        assertEquals(409, response.getStatus());
+    }
+
+    @Test
+    public void sendsARunningPageLoadBackOnce() throws Exception {
+        request.setRequestedSessionId(OLD);
+        request.setRequestedSessionIdValid(true);
+        request.addHeader("Accept", "text/html");
+
+        filter.doFilter(
+                request,
+                response,
+                (req, res) -> {
+                    replacedSessionIds.add(OLD);
+                    request.setRequestedSessionIdValid(false);
+                    ((HttpServletRequest) req).getSession(true);
+                });
+
+        assertEquals(302, response.getStatus());
+        assertNotNull(response.getCookie(ReplacedSessionFilter.RETRY_COOKIE));
         assertNull(request.getSession(false));
     }
 

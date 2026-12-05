@@ -17,8 +17,9 @@ package org.apereo.portal.url;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * The session ids that a sign-in replaced in the last few seconds.
@@ -28,40 +29,84 @@ import java.util.concurrent.ConcurrentMap;
  * uses this list to answer them without starting yet another session, whose cookie would replace
  * the one from the sign-in.
  *
+ * <p>An id stays on the list for the window (10 seconds unless set otherwise), and the list holds
+ * at most {@link #MAX_IDS} ids: when it is full, the oldest id leaves it first.
+ *
  * <p>The list is kept in the memory of this server. That is enough when every request of a browser
  * reaches the same server, as it must with Tomcat's own session store. With sessions shared between
- * servers, a late request can reach a server that doesn't know the id.
+ * servers, a late request can reach a server that doesn't know the id, and gets a new session there
+ * as it did before this list existed.
  */
 public class ReplacedSessionIds {
 
-    /** How long an id stays on the list after its sign-in. */
-    static final Duration WINDOW = Duration.ofSeconds(10);
+    /** How long an id stays on the list after its sign-in, unless set otherwise. */
+    public static final Duration DEFAULT_WINDOW = Duration.ofSeconds(10);
 
-    private final ConcurrentMap<String, Instant> replacedAt = new ConcurrentHashMap<>();
+    /** The most ids the list holds. */
+    static final int MAX_IDS = 10_000;
+
+    /** Ids in the order they were added, each with the time it was added. */
+    private final LinkedHashMap<String, Instant> replacedAt = new LinkedHashMap<>();
+
     private final Clock clock;
+    private final Duration window;
 
     public ReplacedSessionIds() {
-        this(Clock.systemUTC());
+        this(DEFAULT_WINDOW);
     }
 
-    ReplacedSessionIds(Clock clock) {
+    /**
+     * @param window how long an id stays on the list after its sign-in
+     */
+    public ReplacedSessionIds(Duration window) {
+        this(window, Clock.systemUTC());
+    }
+
+    ReplacedSessionIds(Duration window, Clock clock) {
+        if (window.isNegative()) {
+            throw new IllegalArgumentException("The window can't be negative: " + window);
+        }
+        this.window = window;
         this.clock = clock;
     }
 
-    /** Records that a sign-in has replaced the session with this id. */
-    public void add(String sessionId) {
-        final Instant now = clock.instant();
-        replacedAt.values().removeIf(at -> isOver(at, now));
-        replacedAt.put(sessionId, now);
+    /** How long an id stays on the list after its sign-in. */
+    public Duration getWindow() {
+        return window;
     }
 
-    /** Whether a sign-in replaced the session with this id in the last few seconds. */
-    public boolean contains(String sessionId) {
+    /** Records that a sign-in has replaced the session with this id. */
+    public synchronized void add(String sessionId) {
+        final Instant now = clock.instant();
+        forgetOld(now);
+        replacedAt.remove(sessionId);
+        replacedAt.put(sessionId, now);
+        final Iterator<String> oldest = replacedAt.keySet().iterator();
+        while (replacedAt.size() > MAX_IDS) {
+            oldest.next();
+            oldest.remove();
+        }
+    }
+
+    /** Whether a sign-in replaced the session with this id within the window. */
+    public synchronized boolean contains(String sessionId) {
         final Instant at = replacedAt.get(sessionId);
         return at != null && !isOver(at, clock.instant());
     }
 
-    private static boolean isOver(Instant at, Instant now) {
-        return at.plus(WINDOW).isBefore(now);
+    synchronized int size() {
+        return replacedAt.size();
+    }
+
+    /** Drops the ids whose window is over; they are the oldest, at the start of the map. */
+    private void forgetOld(Instant now) {
+        final Iterator<Map.Entry<String, Instant>> entries = replacedAt.entrySet().iterator();
+        while (entries.hasNext() && isOver(entries.next().getValue(), now)) {
+            entries.remove();
+        }
+    }
+
+    private boolean isOver(Instant at, Instant now) {
+        return at.plus(window).isBefore(now);
     }
 }

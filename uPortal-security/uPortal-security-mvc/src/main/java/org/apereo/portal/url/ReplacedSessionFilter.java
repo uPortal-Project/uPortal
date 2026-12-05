@@ -17,6 +17,7 @@ package org.apereo.portal.url;
 import java.io.IOException;
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletRequestWrapper;
 import javax.servlet.http.HttpServletResponse;
@@ -33,16 +34,29 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * arrives last, so the user could end up a guest right after signing in, or lose the message of a
  * refused sign-in.
  *
- * <p>This filter answers such a request with 409 and no cookie. The browser keeps the session of
- * the sign-in, and the next request uses it. A request that was still running when the sign-in
- * ended its session gets the same answer, at the moment it would start a new session. The request
- * never joins the new session, so whoever knew the old id gains nothing (session fixation).
+ * <p>This filter answers such a request without a session cookie, so the browser keeps the session
+ * of the sign-in:
+ *
+ * <ul>
+ *   <li>A page load (a GET that accepts HTML) is sent once to the same URL, with a marker cookie
+ *       that lasts as long as the window. The browser loads the page again with the cookie it has
+ *       by then, the one from the sign-in. If the marker is already there, the browser had no newer
+ *       cookie the first time either, and the load gets 409, so it can't loop.
+ *   <li>Any other request, such as a script's background request, gets 409.
+ * </ul>
+ *
+ * <p>A request that was still running when the sign-in ended its session gets the same answer, at
+ * the moment it would start a new session. The request never joins the new session, so whoever knew
+ * the old id gains nothing (session fixation).
  *
  * <p>The sign-in records the ids it replaces in {@link ReplacedSessionIds}. The sign-in request
  * itself isn't filtered: it replaces the session on purpose.
  */
 @Slf4j
 public class ReplacedSessionFilter extends OncePerRequestFilter {
+
+    /** Marks a page load that this filter has already sent back once. */
+    static final String RETRY_COOKIE = "org.apereo.portal.SESSION_REPLACED_RETRY";
 
     private final ReplacedSessionIds replacedSessionIds;
 
@@ -70,7 +84,7 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
         final String requestedSessionId = request.getRequestedSessionId();
         if (!request.isRequestedSessionIdValid()
                 && replacedSessionIds.contains(requestedSessionId)) {
-            refuse(response);
+            answer(request, response);
             return;
         }
         try {
@@ -83,17 +97,51 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
             if (response.isCommitted()) {
                 log.debug("A sign-in replaced the session of a request that has begun its answer");
             } else {
-                refuse(response);
+                response.reset();
+                answer(request, response);
             }
         }
     }
 
-    private void refuse(HttpServletResponse response) throws IOException {
+    private void answer(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        if (isPageLoad(request) && !hasRetryCookie(request)) {
+            log.debug("Sent a page load with the session id that a sign-in replaced back once");
+            final String contextPath = request.getContextPath();
+            final Cookie retry = new Cookie(RETRY_COOKIE, "1");
+            retry.setPath(contextPath.isEmpty() ? "/" : contextPath);
+            retry.setMaxAge((int) Math.max(1, replacedSessionIds.getWindow().toSeconds()));
+            retry.setHttpOnly(true);
+            retry.setSecure(request.isSecure());
+            response.addCookie(retry);
+            response.setHeader("Cache-Control", "no-store");
+            final String query = request.getQueryString();
+            response.sendRedirect(request.getRequestURI() + (query == null ? "" : "?" + query));
+            return;
+        }
         log.debug("Refused a request with the session id that a sign-in replaced");
         response.setStatus(HttpServletResponse.SC_CONFLICT);
         response.setHeader("Cache-Control", "no-store");
         response.setContentType("text/plain;charset=UTF-8");
         response.getWriter().write("A sign-in replaced this session. Send the request again.");
+    }
+
+    private static boolean isPageLoad(HttpServletRequest request) {
+        final String accept = request.getHeader("Accept");
+        return "GET".equals(request.getMethod()) && accept != null && accept.contains("text/html");
+    }
+
+    private static boolean hasRetryCookie(HttpServletRequest request) {
+        final Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return false;
+        }
+        for (Cookie cookie : cookies) {
+            if (RETRY_COOKIE.equals(cookie.getName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean causedBySessionReplaced(Throwable e) {

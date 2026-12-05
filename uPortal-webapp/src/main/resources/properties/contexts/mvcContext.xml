@@ -27,7 +27,13 @@
 
     <bean id="minimizedStateHandlerInterceptor" class="org.apereo.portal.portlets.MinimizedStateHandlerInterceptor" />
 
-    <bean id="replacedSessionIds" class="org.apereo.portal.url.ReplacedSessionIds" />
+    <bean id="replacedSessionIds" class="org.apereo.portal.url.ReplacedSessionIds">
+        <constructor-arg>
+            <bean class="java.time.Duration" factory-method="ofSeconds">
+                <constructor-arg value="${org.apereo.portal.url.ReplacedSessionIds.windowSeconds:10}" />
+            </bean>
+        </constructor-arg>
+    </bean>
     <bean id="replacedSessionFilter" class="org.apereo.portal.url.ReplacedSessionFilter">
         <constructor-arg ref="replacedSessionIds" />
     </bean>
