@@ -8,6 +8,7 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -36,6 +37,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.ApplicationContext;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -247,6 +249,13 @@ public class RDBMSEntityGroupStoreTest {
         cacheManager.addCache(parentGroupEntityCache);
         cacheManager.addCache(parentGroupEntityGroupCache);
         when(context.getBean("cacheManager", CacheManager.class)).thenReturn(cacheManager);
+        // The groups the store builds look up their own caches through Spring's cache API
+        lenient()
+                .when(context.getBean(org.springframework.cache.CacheManager.class))
+                .thenReturn(
+                        new ConcurrentMapCacheManager(
+                                "org.apereo.portal.groups.GroupMemberImpl.parentGroups",
+                                "org.apereo.portal.groups.EntityGroupImpl.children"));
     }
 
     private Cache createNewCache(String cacheName) {

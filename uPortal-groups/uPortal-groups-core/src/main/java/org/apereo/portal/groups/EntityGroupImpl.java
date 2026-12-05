@@ -20,14 +20,14 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
 import javax.naming.Name;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Element;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IBasicEntity;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
 
 /**
@@ -77,9 +77,10 @@ public class EntityGroupImpl extends GroupMemberImpl implements IEntityGroup {
             throw new GroupsException("Unknown entity type: " + entityType);
         }
         ApplicationContext context = ApplicationContextLocator.getApplicationContext();
-        CacheManager cacheManager = context.getBean("cacheManager", CacheManager.class);
+        CacheManager cacheManager = context.getBean(CacheManager.class);
         this.childrenCache =
-                cacheManager.getCache("org.apereo.portal.groups.EntityGroupImpl.children");
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.groups.EntityGroupImpl.children");
     }
 
     /**
@@ -315,16 +316,16 @@ public class EntityGroupImpl extends GroupMemberImpl implements IEntityGroup {
     public Set<IGroupMember> getChildren() throws GroupsException {
 
         final EntityIdentifier cacheKey = getUnderlyingEntityIdentifier();
-        Element element = childrenCache.get(cacheKey);
+        final Cache.ValueWrapper cached = childrenCache.get(cacheKey);
 
-        if (element == null) {
+        if (cached == null) {
             final Set<IGroupMember> children = buildChildrenSet();
-            element = new Element(cacheKey, children);
-            childrenCache.put(element);
+            childrenCache.put(cacheKey, children);
+            return children;
         }
 
         @SuppressWarnings("unchecked")
-        final Set<IGroupMember> result = (Set<IGroupMember>) element.getObjectValue();
+        final Set<IGroupMember> result = (Set<IGroupMember>) cached.get();
         return result;
     }
 
@@ -429,15 +430,13 @@ public class EntityGroupImpl extends GroupMemberImpl implements IEntityGroup {
      */
     private void primAddMember(IGroupMember gm) throws GroupsException {
         final EntityIdentifier cacheKey = getUnderlyingEntityIdentifier();
-        Element element = childrenCache.get(cacheKey);
-
         @SuppressWarnings("unchecked")
-        final Set<IGroupMember> set =
-                element != null ? (Set<IGroupMember>) element.getObjectValue() : buildChildrenSet();
+        final Set<IGroupMember> cached = childrenCache.get(cacheKey, Set.class);
+        final Set<IGroupMember> set = cached != null ? cached : buildChildrenSet();
 
         final Set<IGroupMember> children = new HashSet<>(set);
         children.add(gm);
-        childrenCache.put(new Element(cacheKey, children));
+        childrenCache.put(cacheKey, children);
     }
 
     /**
@@ -467,15 +466,13 @@ public class EntityGroupImpl extends GroupMemberImpl implements IEntityGroup {
      */
     private void primRemoveMember(IGroupMember gm) throws GroupsException {
         final EntityIdentifier cacheKey = getUnderlyingEntityIdentifier();
-        Element element = childrenCache.get(cacheKey);
-
         @SuppressWarnings("unchecked")
-        final Set<IGroupMember> set =
-                element != null ? (Set<IGroupMember>) element.getObjectValue() : buildChildrenSet();
+        final Set<IGroupMember> cached = childrenCache.get(cacheKey, Set.class);
+        final Set<IGroupMember> set = cached != null ? cached : buildChildrenSet();
 
         final Set<IGroupMember> children = new HashSet<>(set);
         children.remove(gm);
-        childrenCache.put(new Element(cacheKey, children));
+        childrenCache.put(cacheKey, children);
     }
 
     /**
