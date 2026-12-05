@@ -261,6 +261,46 @@ same classes. `tomcatConfig` removes the Pluto jars an earlier run put in `share
 copies the new ones. `-PsharedPluto=apache` keeps Apache's jars, and uPortal-start uses them by
 default with a released uPortal 5.17, which doesn't publish uPortal's.
 
+## Portlet WARs are transformed from javax to jakarta
+
+uPortal 6 is moving to Tomcat 10.1 and later, where the Servlet, JSP, EL and WebSocket APIs are in
+`jakarta` packages. Portlets keep compiling against `javax.portlet` and `javax.servlet`: a portlet
+built for uPortal 5 is built the same way for uPortal 6. uPortal-start transforms each portlet WAR
+to the `jakarta` names when it builds it (ADR 0011), and the portal provides a `javax.portlet` API
+in Tomcat's `shared/lib` that is compiled against `jakarta.servlet`.
+
+For now the step is opt-in, because uPortal itself is still on `javax`: `./gradlew
+-PjakartaTransform assemble` writes each bundled portlet's transformed WAR to
+`overlays/<name>/build/jakarta`. For a portlet WAR you build or deploy yourself, run the same step:
+
+```sh
+./gradlew -PjakartaTransform jakartaTransformWar -PjakartaWar=/path/to/MyPortlet.war
+```
+
+It writes `build/jakarta/MyPortlet.war` and a report, `build/reports/jakarta-transform-MyPortlet.txt`.
+Read the report's "Needs a look" list. The step fails when a class, JSP, descriptor or service file
+in the output still names `javax.servlet`, `javax.el` or `javax.websocket`. If nothing loads that
+file in your deployment, accept it with a reason in uPortal-start's
+`overlays/jakarta-transform-excludes.txt`. Otherwise fix the WAR. uPortal-start's
+`docs/jakarta-war-transform.md` describes the report and the excludes.
+
+The step renames and keeps these packages:
+
+* It renames `javax.servlet` (with JSP and JSTL), `javax.el`, `javax.websocket` and
+  `javax.security.auth.message`, in classes, string constants, descriptors, TLDs, JSPs,
+  properties and service files.
+* It leaves `javax.portlet`, `javax.persistence`, `javax.mail`, `javax.annotation`,
+  `javax.transaction` and `javax.xml.bind` as they are. Your WAR keeps packaging its own copies of
+  those APIs.
+* It drops the signature of each jar it changes.
+* It doesn't see class names that your code builds from strings at run time, such as
+  `"javax." + "servlet"`. Search your source for them.
+
+Your WAR must not package the Servlet, JSP, EL or Portlet API jars. The report lists any it finds.
+The Servlet 6 and Pages 4.0 removals still apply to a transformed WAR: a method that Tomcat 10.1
+or 11 removed, such as `HttpSession.getValue`, fails at run time. uPortal-start's
+`removedApiScan` lists such uses in the bundled WARs.
+
 ## Fixes made after uPortal 5.17.9
 
 * The portal's analytics script (`scripts/portal-analytics.js`) no longer stops Bootstrap drop-down
