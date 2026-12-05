@@ -89,6 +89,8 @@ public class RDBMUserLayoutStoreConcurrencyTest {
     @Before
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(dataSource);
+        // The five tables a layout save reads and writes, with only the columns it uses and
+        // the primary keys of the real schema. The full definitions are in tables.xml.
         runSql(
                 "CREATE TABLE UP_USER (USER_ID integer NOT NULL, USER_NAME varchar(100),"
                         + " NEXT_STRUCT_ID integer, LST_CHAN_UPDT_DT timestamp,"
@@ -409,8 +411,12 @@ public class RDBMUserLayoutStoreConcurrencyTest {
     /**
      * Saves one structure row and one parameter row per layout, stops one thread before a given
      * statement until the test lets it go on, tells the test when another thread sends its first
-     * statement, and records the isolation level of every prepared statement's connection. The DLM
-     * methods are left abstract: the test creates it with Mockito, which calls the real methods.
+     * statement, and records the isolation level of every prepared statement's connection.
+     *
+     * <p>RDBMUserLayoutStore is abstract, and its only subclass in the portal is the DLM store,
+     * which needs most of the portal's beans. This class leaves the DLM methods abstract, and the
+     * test creates it with Mockito's CALLS_REAL_METHODS, so the save under test is the real code
+     * and the methods it never calls need no body.
      */
     abstract static class PausingLayoutStore extends RDBMUserLayoutStore {
         final CountDownLatch paused = new CountDownLatch(1);

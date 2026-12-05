@@ -93,8 +93,10 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
 
         /*
          * A layout save locks all of the user's profile rows in one statement
-         * (RDBMUserLayoutStore). Lock them the same way before updating them one at a time, in
-         * the map's order: taking them in another order than the save could deadlock with it.
+         * (RDBMUserLayoutStore). Lock them the same way before updating them one at a time:
+         * taking them in another order than the save could deadlock with it. The
+         * reset-user-layout flow names this method as the choice for sites that reset every
+         * profile.
          */
         Objects.requireNonNull(getJdbcTemplate(), "No DataSource for the profile lock")
                 .update(LOCK_USER_PROFILES, uid);

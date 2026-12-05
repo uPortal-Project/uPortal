@@ -126,6 +126,13 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
          * same user may save at once: the later save must replace the rows the earlier one
          * committed, as READ COMMITTED does everywhere. Under REPEATABLE READ, MariaDB 11.6+ by
          * default refuses that with "Record has changed since last read" (error 1020) instead.
+         *
+         * The template serves every transaction of this store, so the reads and the profile
+         * updates run under READ COMMITTED too. The level applies only when the template starts
+         * the transaction. A call that joins a caller's transaction keeps the caller's level:
+         * importLayout and StylesheetUserPreferencesServiceImpl's setLayoutAttribute and
+         * removeLayoutAttribute are @Transactional and can save a layout. The profile lock
+         * orders those saves as well.
          */
         layoutTransactionTemplate.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         transactionOperations = layoutTransactionTemplate;
