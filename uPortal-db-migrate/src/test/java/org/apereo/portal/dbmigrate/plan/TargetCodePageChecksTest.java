@@ -15,6 +15,7 @@
 package org.apereo.portal.dbmigrate.plan;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
@@ -179,6 +180,18 @@ public class TargetCodePageChecksTest {
         MigrationPlan plan = check(CP1252, TextEncoding.UTF16);
         assertEquals(plan.errors().toString(), 1, plan.errors().size());
         assertTrue(plan.errors().get(0), plan.errors().get(0).endsWith("THING_ID = 9 has U+D800"));
+    }
+
+    @Test
+    public void hsqldbColumnsStoreUtf16() {
+        MigrationPlan plan = plan();
+        List<String> unknown = new java.util.ArrayList<>();
+        TargetCodePageChecks.Encodings e =
+                TargetCodePageChecks.read(plan.source(), new JdbcTemplate(source), unknown);
+        assertSame(
+                TextEncoding.UTF16,
+                e.of("UP_THING", plan.source().table("UP_THING").column("TITLE")));
+        assertTrue(unknown.isEmpty());
     }
 
     @Test
