@@ -25,12 +25,11 @@ Linux with Temurin 21 is in every set. It alone also runs:
 * **The web component tests.** They run in Chromium, so this cell installs it. The other cells pass
   `-PskipWebComponentTests`, which skips the `vpTest` task, so they don't need a browser.
 * **The JavaScript lint** (`:npm_run_lint-js`).
+* **SpotBugs and FindSecBugs**, after Build and Test, on the classes that step compiled. It fails
+  on any finding that the module's `config/spotbugs/baseline` doesn't list. It runs even if Build
+  and Test failed. A failed run uploads the reports as the `spotbugs-reports` artifact.
+  `docs/developer/other/STATIC_ANALYSIS.md` has the details.
 * **The Coveralls upload.**
-
-SpotBugs and FindSecBugs run in a job of their own, `Static analysis (SpotBugs and FindSecBugs)`,
-beside the cells, on every run that runs the cells. The job fails on any finding that the module's
-`config/spotbugs/baseline` doesn't list, and a failed run uploads the reports as the
-`spotbugs-reports` artifact. `docs/developer/other/STATIC_ANALYSIS.md` has the details.
 
 ## Jobs that run on every push
 
