@@ -323,6 +323,75 @@ The Servlet 6 and Pages 4.0 removals still apply to a transformed WAR: a method 
 or 11 removed, such as `HttpSession.getValue`, fails at run time. uPortal-start's
 `removedApiScan` lists such uses in the bundled WARs.
 
+## The resource-server classes are part of uPortal, and the page cache is gone
+
+The uPortal WAR no longer contains the `resource-server-api` and `resource-server-utils` jars,
+which have no Jakarta release. uPortal has its own copy of the classes it used:
+
+| resource-server 1.5.3 | uPortal 6.0 |
+| --- | --- |
+| `org.jasig.resourceserver.aggr.ResourcesDao`, `ResourcesDaoImpl`, `AggregationException` | `org.apereo.portal.utils.web.resource` |
+| `org.jasig.resourceserver.aggr.om.*` (the `skin.xml` model) | `org.apereo.portal.utils.web.resource.om` |
+| `org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider`, `ResourcesElementsProviderImpl`, `ResourcesElementsProviderUtils` | `org.apereo.portal.utils.web.resource` |
+| `org.jasig.resourceserver.utils.filter.PathBasedCacheExpirationFilter` | `org.apereo.portal.utils.web.resource` |
+
+Change the imports and the class names in Spring XML of your own code that uses them. The classes
+behave as before. The `skin.xml` format and its namespace don't change. The system property that
+turns aggregation off keeps its name, `org.jasig.resourceserver.utils.aggr.aggregated_theme`. The
+servlet context attribute that holds the provider is now named after the new class,
+`org.apereo.portal.utils.web.resource.ResourcesElementsProvider`.
+
+The other resource-server classes are gone from the portal:
+
+* The `rs` JSP taglib (`http://www.jasig.org/resource-server`). uPortal's `include.jsp` no longer
+  declares it, and no uPortal JSP used it. A JSP of yours that declares it or uses an `rs:` tag
+  doesn't compile any more. Remove the declaration and the tags.
+* The page cache filter (`ConfigurablePageCachingFilter`). It kept every script and stylesheet
+  response in memory when aggregation was on. Its cache,
+  `org.apereo.portal.utils.cache.ConfigurablePageCachingFilter.PAGE_CACHE`, is gone from
+  `ehcache.xml`. If you keep your own `ehcache.xml`, delete that entry.
+
+### Your own `web.xml`
+
+* Remove the `pageCachingFilter` filter and its mapping. With them the portal doesn't start,
+  because the Spring bean they point to is gone.
+* Add the declaration of the servlet named `default` from uPortal's `web.xml`. It turns on
+  `precompressed` (below). It replaces the declaration in Tomcat's `conf/web.xml`, so if you
+  changed the default servlet there (such as `sendfileSize` or `fileEncoding`), repeat those
+  settings in it. It names Tomcat's servlet class. The WAR runs on Tomcat only.
+
+### Compression
+
+The page cache compressed scripts and stylesheets itself. Tomcat compresses responses only up to
+the size where it switches to sendfile (48 KB by default), so without the page cache the large
+files would be sent uncompressed. Instead the build writes a `.gz` copy beside the aggregated
+files (`*.aggr.min.js`, `*.aggr.min.css`) and the compiled Respondr skins
+(`media/skins/respondr/*.css`, such as the 512 KB `defaultSkin.css`). Tomcat sends the copy to a
+client that accepts gzip, and the plain file to one that doesn't.
+
+* A skin of your own that uPortal's build compiles gets its copy too. A skin compiled somewhere
+  else, such as by the Dynamic Respondr Skin portlet at run time, has none. Over 48 KB it is sent
+  uncompressed, unless you write `<file>.gz` beside it (`gzip -k <file>`), let a proxy compress
+  it, or set `useSendfile="false"` on the connector. Tomcat then compresses large files on each
+  request, which costs CPU.
+* A proxy or CDN in front of the portal must keep one copy per `Accept-Encoding`. The responses
+  now say `Vary: accept-encoding`.
+
+### Headers
+
+The page cache also replaced the headers of the aggregated files. For `*.aggr.min.js` and
+`*.aggr.min.css`, uPortal now sends:
+
+* `Cache-Control: public, max-age=31536000` and an `Expires` a year ahead, where it sent
+  `max-age=0` and an `Expires` of the request time. Browsers and proxies keep these files for a
+  year. Their names change with their content, so a new release doesn't reuse a cached copy.
+* Tomcat's weak `ETag` (`W/"<length>-<date>"`) and the file's `Last-Modified`, where the page cache
+  sent its own strong `ETag` and the time it cached the response.
+* `Vary: accept-encoding`.
+
+Other scripts and stylesheets, such as `defaultSkin.css`, still say `max-age=0`, now as
+`public, max-age=0`, so browsers check them on each use as before.
+
 ## Fixes made after uPortal 5.17.9
 
 * The portal's analytics script (`scripts/portal-analytics.js`) no longer stops Bootstrap drop-down

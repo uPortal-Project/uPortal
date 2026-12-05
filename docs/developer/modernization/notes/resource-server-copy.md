@@ -1,0 +1,276 @@
+# Copy the resource-server classes into uPortal, drop the page cache
+
+Topic branch `refactor/resource-server-copy` in uPortal, from `feat/uportal-6` at `f3c9d78`. It
+follows "Brief for the resource-server copy" in `notes/jakarta-library-spikes.md` on branch
+`docs/jakarta-library-spikes`. The owner hasn't yet chosen between this copy and asking upstream
+for a Jakarta release. This branch shows the copy so he can judge it. Everything stays on `javax`.
+
+## Report
+
+* **Status:** ready for review, apart from the checks in a running portal, which need
+  uPortal-start (below).
+* **Commits:**
+  1. `7563984` `refactor(utils): copy the resource-server classes into uportal`, a pure move.
+  2. `40cf4af` `perf(webapp): serve pre-compressed skin files without the page cache`, the behavior change.
+  3. `docs(modernization): add the resource-server copy note and upgrade section`.
+* **Runs:** see "CI runs" below.
+* **Local tests:** the full suites of uPortal-utils-core, uPortal-io-jaxb, uPortal-web,
+  uPortal-rendering and uPortal-webapp pass on JDK 21. `spotbugsMain` passes on those modules and
+  `spotlessCheck` passes. The commit message and Vale checks pass, and so do `vale.sh docs` and
+  remark on the changed docs.
+* **Added beyond the brief:**
+  * The `.gz` copies also cover the compiled skin CSS (`defaultSkin.css`, 512 KB, and
+    `defaultSkin-rtl.css`). The Dynamic Respondr Skin portlet links it on every page, so the page
+    cache was compressing it too. The aggregated files alone are 130 KB of JavaScript and 545
+    bytes of CSS.
+  * Entries for `/**/*.js` and `/**/*.css` with max-age 0 at the end of the expires filter's map.
+    Without them, `defaultSkin.css` would lose the `max-age=0` that the page cache gave it.
+    Browsers would then cache it by their own rules and could show an old skin after an upgrade.
+  * `jaxb-impl` 2.3.3 declared in uPortal-utils-core. resource-server-api brought it, and
+    without it the WAR would get person-directory's 2.2.7.
+  * The system property that turns aggregation off keeps its old name (commit 1).
+  * An embedded Tomcat test of the real `web.xml` servlet declaration
+    (`PrecompressedSkinFilesTest`), with `tomcat-embed-core` 9.0.124 as a test dependency.
+* **Open:**
+  * The headers of a real portal, before and after, and the HTTP replay. I can't reach
+    uPortal-start. The steps for the coordinator are below.
+  * The new package isn't `@NullMarked`. That needs changes to the copied code, so it would be a
+    later commit.
+  * A skin that uPortal's build doesn't compile (such as one the Dynamic Respondr Skin portlet
+    compiles at run time, or one an overlay builds) gets no `.gz`. UPGRADING-6.0 says what a site
+    can do. Whether uPortal-start's own skin build should write one is a question for its owner.
+* **Processes:** none left running. Worktree `/home/user/wt/rs-tip` (the tip, detached, for the
+  dependency comparison) can be removed.
+
+## What uPortal used
+
+uPortal used 14 classes of `resource-server-api` and `-utils` 1.5.3, as the spike found (it counted
+`package-info` too, so 15). Copied:
+
+| 1.5.3 | uPortal |
+| --- | --- |
+| `org.jasig.resourceserver.aggr.ResourcesDao`, `ResourcesDaoImpl`, `AggregationException` | `org.apereo.portal.utils.web.resource` in uPortal-utils-core |
+| `org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider`, `ResourcesElementsProviderImpl`, `ResourcesElementsProviderUtils` | the same package |
+| `org.jasig.resourceserver.utils.filter.PathBasedCacheExpirationFilter` | the same package |
+| `org.jasig.resourceserver.aggr.om.*` (7 classes and `package-info`) | `org.apereo.portal.utils.web.resource.om`, generated in uPortal-io-jaxb |
+
+Not copied: the page cache filters (removed, below), uPortal's own `AggregationAwareFilterBean`
+stays, `CacheExpirationFilter` and the three JSP tags (unused).
+
+## Commit 1: the move
+
+* `resource-server-copy/copy.py` makes the 7 classes from the 1.5.3 sources jars.
+  `resource-server-copy/check-copy.sh` runs it on freshly downloaded jars and diffs the result with
+  the committed files. It prints "The copies match resource-server 1.5.3." on this branch. With a
+  seeded edit (`+ "x"` on `ResourcesDaoImpl` line 194) it prints the diff and exits 1.
+* The copy changes only the package, the imports, the license header layout (an older second
+  Jasig header in `ResourcesElementsProviderImpl` goes) and the formatting. These lines differ in
+  substance:
+  * commons-lang's `StringUtils` becomes commons-lang3's. Only `isNotBlank` is used, and it is the
+    same.
+  * `AGGREGATED_THEME_PARAMETER` was `ResourcesElementsProvider.class.getPackage().getName() +
+    ".aggregated_theme"`. A rename would have changed the system property that sites set to turn
+    aggregation off, and the old page cache filter would have read a different property than the
+    copy in the commit between. It is now the literal old name.
+* `RESOURCES_ELEMENTS_PROVIDER`, the servlet context attribute, is still built from the class
+  name, so it changes. Until commit 2, the old filter for the page cache doesn't find the copied
+  provider. It makes its own (resource-server's fallback) and logs a warning at startup. Nothing in
+  uPortal reads the attribute by its old name.
+* The model is generated from `skin-configuration-v1.2.xsd`, the schema that `skin.xml` names in
+  `schemaLocation`. I downloaded it from `https://source.jasig.org/schemas/resource-server/skin-configuration/skin-configuration-v1.2.xsd`.
+  This session can read only this repository on GitHub, and I couldn't open the 1.5.3 tag. I
+  checked the XSD against the 1.5.3 classes:
+  * `javap -p` of the generated classes and of the 1.5.3 classes gives the same members. The
+    only difference is the `$values()` method that newer javac adds to enums.
+  * Their code differs only in `@Override` annotations and in `JAXBEqualsStrategy.INSTANCE` where
+    1.5.3 calls `getInstance()`, which returns that same object in jaxb2-basics-runtime 1.11.1.
+* The model is generated in a second XJC run in the existing `xjc` task. uPortal's
+  `bindings.xjb` sets global bindings (`xjc:simple`, `serializable`) that would rename the
+  properties (`getParameter()` to `getParameters()`), so the skin schema can't share that run. Ant's
+  `XJC2Task` didn't find the jaxb2-basics plugins for the `-X` arguments ("unrecognized parameter
+  -XtoString"). The task runs `XJCFacade` in a forked JVM with the same classpath.
+* `CopiedResourceServerClassesTest` (uPortal-webapp, which has the skin files) runs each copy next
+  to the original: the DAO on uPortal's `skin.xml` and `common_skin.xml` in each scope, the XML
+  it writes, `equals` and `hashCode`, the provider's HTML and XML fragments with and without
+  aggregation (with an aggregated skin file that has a parameter, a media attribute, a conditional
+  comment and a resource path), and the expires filter's headers on 6 paths. The originals are a
+  test dependency only.
+* `ResourcesElementsXsltcHelperTest` (the MOD-I408 fix) passes unchanged. Only its imports
+  changed.
+* SpotBugs findings in the copied and generated code went into the module baselines with
+  `spotbugsBaseline`, as for Pluto: 9 entries for uPortal-utils-core, 5 `EQ_UNUSUAL` for the
+  generated `equals` methods in a new `uPortal-io-jaxb.xml`.
+* The WAR's runtime classpath, compared with the tip's (`dependencies --configuration
+  runtimeClasspath`, versions included): after commit 2 it lacks resource-server-api, -core and
+  -utils, ehcache-web 2.0.4 and esbuild-java-bundle-original 1.5.2, and commons-compress is 1.27.1
+  (uPortal's `commonsCompressVersion`) instead of 1.28.0. Everything else is the same.
+
+## Commit 2: no page cache
+
+### The page cache on the integration branch
+
+`cacheContext.xml` wrapped `ConfigurablePageCachingFilter` in uPortal's `AggregationAwareFilterBean`,
+and `web.xml` mapped it to `*.js` and `*.css` ahead of `CacheExpiresFilter`. It ran only with
+aggregation on, which is the default. It kept whole gzipped responses in memory and sent them again
+with its own headers.
+
+The files a page loads from uPortal itself, from a build of this branch:
+
+| File | Size | `.gz` |
+| --- | --- | --- |
+| `media/skins/respondr/<hash>.aggr.min.js` | 130,606 | 29,027 |
+| `media/skins/common/css/<hash>.aggr.min.css` | 545 | 272 |
+| `media/skins/respondr/defaultSkin.css` (linked by the Dynamic Respondr Skin portlet) | 512,520 | 60,962 |
+| `media/skins/respondr/defaultSkin-rtl.css` (in a right-to-left locale) | 511,758 | 60,779 |
+
+The rest of the aggregated skin (jQuery, Bootstrap and the other libraries) comes from the
+resource-server webapp, which has its own filters.
+
+### The change
+
+* `compressSkinFiles` in `uPortal-webapp/build.gradle` writes `<file>.gz` beside each
+  `*.aggr.min.js`, `*.aggr.min.css` and `media/skins/respondr/*.css` with `GZIPOutputStream`, after
+  `aggregateRespondrSkins` (which runs after the right-to-left CSS). Its inputs and outputs are
+  declared. The aggregation task doesn't declare outputs and runs in every build, rewriting the files
+  with new dates. `compressSkinFiles` then stays up to date, because the content is the same.
+* `web.xml` declares the servlet named `default` again, with Tomcat's settings and
+  `precompressed=true`. Tomcat merges it over the one in its `conf/web.xml` and keeps that file's
+  mapping to `/`. I chose `web.xml` over uPortal-start's `conf/web.xml`, as the spike suggested:
+  the setting is then in the same repository as the build step that writes the files.
+* The `pageCachingFilter` bean, its filter and mapping, and the two `ehcache.xml` entries are gone.
+  `CacheConfigurationCoverageTest` passes.
+* The expires filter gets `/**/*.js` and `/**/*.css` with max-age 0, after the other entries. So
+  everything the page cache said `max-age=0` for still says it, except the files that the filter
+  already gave a year: `*.aggr.min.*`, `*.min.*`, `/rs/**` and `/webcomponents/assets/**`.
+* The `rs` taglib line goes from `include.jsp`.
+
+### Evidence
+
+`PrecompressedSkinFilesTest` (uPortal-webapp) serves this build's skin directory from an embedded
+Tomcat 9.0.124 with a cut-down `conf/web.xml`, the `default` servlet declaration taken from
+uPortal's `web.xml`, and the expires filter with the map taken from `cacheContext.xml`. It checks
+that each `.gz` exists and unzips to its file, that a client that accepts gzip gets the `.gz`
+bytes with `Content-Encoding: gzip` and `Vary: accept-encoding`, that a client with
+`Accept-Encoding: identity` gets the plain file, that an aggregated file says
+`public, max-age=31536000`, and that `defaultSkin.css` says `public, max-age=0` and answers 304 to
+its ETag. With `precompressed` set to `false` in `web.xml` (not committed), two of its tests fail:
+the `.gz` check (it found a stale date, since removed from the check) and the gzip one
+(`expected:<gzip> but was:<null>`).
+
+The harness in `resource-server-copy/harness/` measures before and after in the same embedded
+Tomcat 9.0.124, with connector compression on. "before" is the integration branch: the 1.5.3 page
+cache, then the 1.5.3 expires filter, configured as `cacheContext.xml` and `ehcache.xml` configure
+them there. "after" is this branch: the copied expires filter and the `default` servlet from this
+branch's `web.xml`. The files are this build's. Second request of each pair, local loopback, JDK
+21:
+
+| File, client | before | after |
+| --- | --- | --- |
+| aggregated JS, gzip | 29,027 bytes gzip; `Cache-Control: max-age=0`; `Expires` = now; `ETag: "<cache time ms>"`; `Last-Modified` = cache time | 29,027 bytes gzip; `public, max-age=31536000`; `Expires` + 1 year; `ETag: W/"130606-<file ms>"`; `Last-Modified` = file date; `Vary: accept-encoding` |
+| aggregated JS, identity | 130,606 bytes; headers as above | 130,606 bytes; headers as above |
+| aggregated CSS, gzip | 272 bytes gzip; as the JS | 272 bytes gzip; as the JS |
+| `defaultSkin.css`, gzip | 60,962 bytes gzip; `max-age=0`; `Expires` = now; strong ETag | 60,962 bytes gzip; `public, max-age=0`; `Expires` = now; weak ETag; `Vary: accept-encoding` |
+| `defaultSkin.css`, identity | 512,520 bytes | 512,520 bytes |
+
+Every conditional request with the ETag and the date answered 304. The page cache's gzip and the
+`.gz` file have the same size, since both use Java's default deflate level. Requests per second,
+gzip, the last of 3 rounds, 1 thread and 8 threads:
+
+| File | before | after |
+| --- | --- | --- |
+| `defaultSkin.css` | 3,134 / 13,019 | 3,132 / 13,260 |
+| aggregated JS | 4,895 / 16,454 | 5,381 / 16,416 |
+
+With `precompressed=false` (seeded, not committed), "after" sends `defaultSkin.css` as 512,520
+bytes and the JS as 130,606 bytes to a client that accepts gzip, as the spike found for files over
+48 KB.
+
+## For the coordinator: checks in a running portal
+
+uPortal-start builds the uPortal branch with the same name. Please push an empty-diff
+uPortal-start branch `refactor/resource-server-copy` (or run these locally), and send me the output.
+
+1. On the integration tip (uPortal-start `feat/uportal-6`), after `portalInit` and `tomcatStart`
+   on JDK 11:
+
+   ```sh
+   base=http://localhost:8080
+   curl -s "$base/uPortal/f/welcome" | grep -oE '/uPortal/media/skins/[^"]+\.(css|js)' | sort -u > /tmp/skin-urls
+   cat /tmp/skin-urls
+   for u in $(cat /tmp/skin-urls); do
+     for enc in gzip identity; do
+       curl -s -o /dev/null -H "Accept-Encoding: $enc" "$base$u"
+       echo "== $u $enc"
+       curl -s -o /tmp/body -D - -H "Accept-Encoding: $enc" "$base$u" | tr -d '\r' \
+         | grep -iE '^(HTTP|cache-control|expires|etag|last-modified|vary|content-encoding|content-length|transfer-encoding)'
+       wc -c < /tmp/body
+     done
+   done
+   u=$(grep aggr.min.js /tmp/skin-urls | head -1)
+   time (for i in $(seq 500); do curl -s -o /dev/null -H 'Accept-Encoding: gzip' "$base$u"; done)
+   ```
+
+   Also send the `compression`, `useSendfile` and `sendfileSize` settings of the HTTP connector in
+   `.gradle/tomcat/conf/server.xml`, and the `default` servlet in `.gradle/tomcat/conf/web.xml`.
+2. The same on `refactor/resource-server-copy` after `tomcatStop`, `tomcatDeploy`, `tomcatStart`.
+   Check in `.gradle/tomcat/webapps/uPortal/` that the `.gz` files are there and that
+   `WEB-INF/lib` has no `resource-server-*.jar`.
+3. The HTTP replay: run `tests/replay` against 5.17 on the integration tip first and look at what
+   it records for the aggregated files and `defaultSkin.css`. If 5.17 and the tip show the
+   one-year `Cache-Control` already, another filter is at work, and the harness result needs a
+   second look. Tell me before registering anything.
+
+### Differences for the replay to register
+
+If step 1 shows what the harness shows, these are the differences, all `visible`, with the
+UPGRADING-6.0 heading "The resource-server classes are part of uPortal, and the page cache is
+gone" (anchor `#the-resource-server-classes-are-part-of-uportal-and-the-page-cache-is-gone`).
+They apply when aggregation is on. It is on by default.
+
+* `*.aggr.min.js` and `*.aggr.min.css` under `/uPortal/media/skins/`:
+  * `Cache-Control`: `max-age=0` becomes `public, max-age=31536000`.
+  * `Expires`: the request time becomes a year after it.
+  * `ETag`: a strong `"<digits>"` becomes a weak `W/"<length>-<digits>"`.
+  * `Last-Modified`: the time the page cache stored the response becomes the file's date.
+  * `Vary`: `accept-encoding` is new.
+  * `Content-Length` of a gzip response: the same in the harness. If the replay compares it,
+    allow a small difference.
+* Other scripts and stylesheets served by uPortal, such as `/uPortal/media/skins/respondr/defaultSkin.css`:
+  * `Cache-Control`: `max-age=0` becomes `public, max-age=0`.
+  * `ETag`, `Last-Modified` and `Vary`: as above.
+* The file names of the aggregated files and the page markup don't change.
+
+## Where other topics touch this one
+
+* `refactor/cache-api` moves the Ehcache callers. The page cache filter took the Ehcache 2
+  `cacheManager` bean in `cacheContext.xml`. That use is gone here, so their list can drop it. The
+  freeze store count for Ehcache 2 doesn't change (335 to 335), because the filter's use was in
+  XML only.
+* `feat/l2-regions` edits `ehcache.xml` and `ehcache-no-jgroups.xml`. This branch removes only the
+  `ConfigurablePageCachingFilter.PAGE_CACHE` entry and its comment from each, between the
+  `PortletEntityImpl.idParseCache` and `CachingResourceLoader` entries. A merge conflict there means
+  keeping both edits.
+
+## How to repeat
+
+* Maven Central answers 429 here. All builds used Google's mirror through an init script outside
+  the repository (agent guide, section 8).
+* The copy check: `docs/developer/modernization/notes/resource-server-copy/check-copy.sh` from the
+  repository root.
+* The harness: `./gradlew :uPortal-webapp:war`, then `harness/prepare-webroot.sh`, then
+  `../../../../../gradlew -p harness run` (`-Pmode=after` for one mode). It reads the `default`
+  servlet from `uPortal-webapp/src/main/webapp/WEB-INF/web.xml` and needs the compiled classes of
+  uPortal-utils-core and uPortal-io-jaxb.
+
+## CI runs
+
+To be filled in after the push.
+
+## Proposed LOG rows
+
+| ID | Row |
+| --- | --- |
+| MOD-I? | The 14 resource-server 1.5.3 classes uPortal used are copied into uPortal. 7 are in `org.apereo.portal.utils.web.resource` (uPortal-utils-core), and `check-copy.sh` checks them against the sources jars. The `skin.xml` model is generated from `skin-configuration-v1.2.xsd` in uPortal-io-jaxb with the same members. `CopiedResourceServerClassesTest` compares each with the original. The aggregation system property keeps its old name. |
+| MOD-I? | resource-server-api was what put the JAXB runtime `jaxb-impl` 2.3.3 in the WAR. Without it person-directory's 2.2.7 wins, so uPortal-utils-core now declares 2.3.3. |
+| MOD-I? | The resource-server page cache is removed. The build writes `.gz` copies of the aggregated files and the compiled skin CSS, and `web.xml` turns on the default servlet's `precompressed`. In an embedded Tomcat 9 the responses are the same size and as fast as with the page cache. The aggregated files now send `public, max-age=31536000`, a weak ETag and `Vary: accept-encoding` instead of the page cache's `max-age=0`. Other scripts and stylesheets keep `max-age=0`. Unconfirmed in a running portal. |
+| MOD-I? | The rs taglib, resource-server-core, ehcache-web 2.0.4 and esbuild-java-bundle leave the WAR. commons-compress goes from 1.28.0 to uPortal's declared 1.27.1. |
