@@ -32,7 +32,6 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
-import net.sf.ehcache.Ehcache;
 import org.apache.commons.lang.StringUtils;
 import org.apereo.portal.*;
 import org.apereo.portal.io.xml.IPortalDataHandlerService;
@@ -61,6 +60,7 @@ import org.apereo.portal.utils.DocumentFactory;
 import org.apereo.portal.utils.IFragmentDefinitionUtils;
 import org.apereo.portal.utils.MapPopulator;
 import org.apereo.portal.utils.Tuple;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.xml.XmlUtilitiesImpl;
 import org.dom4j.Namespace;
 import org.dom4j.io.DOMReader;
@@ -71,6 +71,7 @@ import org.dom4j.io.XMLWriter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.CacheManager;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,7 +99,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
     private FragmentActivator fragmentActivator;
 
-    private Ehcache fragmentNodeInfoCache;
+    private org.springframework.cache.Cache fragmentNodeInfoCache;
 
     private boolean errorOnMissingPortlet = true;
     private boolean errorOnMissingUser = true;
@@ -160,10 +161,14 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
     }
 
     @Autowired
-    public void setFragmentNodeInfoCache(
-            @Qualifier(
-                            "org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache")
-                    Ehcache fragmentNodeInfoCache) {
+    public void setCacheManager(CacheManager cacheManager) {
+        setFragmentNodeInfoCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache"));
+    }
+
+    public void setFragmentNodeInfoCache(org.springframework.cache.Cache fragmentNodeInfoCache) {
         this.fragmentNodeInfoCache = fragmentNodeInfoCache;
     }
 
@@ -1516,9 +1521,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         final List<FragmentDefinition> fragments = this.fragmentUtils.getFragmentDefinitions();
         final Locale defaultLocale = localeManagerFactory.getPortalLocales().get(0);
 
-        final net.sf.ehcache.Element element = this.fragmentNodeInfoCache.get(sId);
-        FragmentNodeInfo info =
-                element != null ? (FragmentNodeInfo) element.getObjectValue() : null;
+        FragmentNodeInfo info = this.fragmentNodeInfoCache.get(sId, FragmentNodeInfo.class);
 
         if (info == null) {
             for (final FragmentDefinition fragmentDefinition : fragments) {
@@ -1539,7 +1542,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     } else {
                         info = new FragmentNodeInfo(node);
                     }
-                    this.fragmentNodeInfoCache.put(new net.sf.ehcache.Element(sId, info));
+                    this.fragmentNodeInfoCache.put(sId, info);
                     break;
                 }
             }
