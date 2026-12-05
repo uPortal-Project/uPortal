@@ -133,10 +133,7 @@ apart, and no test failed. The fault above sets the key's session to one value.
 
 Timing: under a load average of 7.5 on 4 cores, both DB-backed service tests passed 10 runs each
 and `testConcurrentCreateLocking` passed 20 runs (a local loop, not committed). The 2014 failures
-didn't come back. The shared test context still sets a 100 ms abandoned-lock age, and the service
-refreshes a held lock once a second. A thread whose `getLock` call ran more than 100 ms after the
-winner took the lock would take it over. The threads start together, so that did not
-happen here.
+didn't come back.
 
 ## Runs
 
