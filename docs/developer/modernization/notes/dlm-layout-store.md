@@ -5,7 +5,7 @@ product code changes.
 
 ## Report
 
-Done. The second push fixes what the first CI round found on the other databases (see "CI"). The new test class pins what `RDBMDistributedLayoutStore` and
+Done and reviewed. The second push fixes what the first CI round found on the other databases, and its DB integration run passed on all five vendors (see "CI"). The new test class pins what `RDBMDistributedLayoutStore` and
 `RDBMUserLayoutStore` read, save, import and export today, on a real database, and runs on every
 vendor of the DB integration workflow without a workflow change.
 
@@ -192,7 +192,16 @@ First push, head `798d4933b`:
   * SQL Server 2025: the export test compared the exported names, converted to the code page, with
     the file's. Every other test matched.
 
-Second push: the fixes above and the save check of the node flags. Runs: to be added.
+Second push, head `5f7cd0fb3`: the fixes above and the save check of the node flags.
+
+* DB integration 47546768865 (manual): every job passed. PostgreSQL 18, MariaDB 12.3, SQL Server
+  2025, MySQL 9.7, Oracle 23, and the PostgreSQL 19, MariaDB 13 and MySQL 26 canaries.
+* CI 47546741077: JDK 25 failed on the same four known time zone tests in `uPortal-events`, and
+  JDK 21 was cancelled with it. uPortal-webapp's tests didn't run in this workflow. Locally the
+  whole uPortal-webapp suite passed with the new class (JDK 21, HSQLDB).
+* DB copy tool 47546741084 passed.
+* The independent review (session_01R6xxMnQSVTkWiqQMSMYVVa) approved `5f7cd0fb3`, on condition
+  that these runs pass and are recorded here.
 
 ## Proposed LOG rows
 
