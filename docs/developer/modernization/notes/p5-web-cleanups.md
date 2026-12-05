@@ -12,7 +12,7 @@ the review can drop any of them.
 | P5-b `HandlerInterceptorAdapter` | done |
 | P5-a multipart through Tomcat | done, checked on a running portal before and after |
 | P5-c json-lib view to Jackson | done, two commits (the second keeps json-lib's null defaults, found by the replay) |
-| P5-c springfox | waits for the coordinator (removal changes what sites see) |
+| P5-c springfox | done, as the last code commit, so it can be dropped. The owner chose removal (2026-12-05) |
 | P5-h CAS Ehcache jar, Spring-WS, portlet-ws-util | done, three commits |
 | P5-d HttpClient 5 | done, two commits (internal uses, then the Soffit connector) |
 
@@ -20,8 +20,10 @@ the review can drop any of them.
 
 * P5-b: 4 uses of Spring's `HandlerInterceptorAdapter`, not 13. Two more portlet interceptors
   extend uPortal's own copy in `uPortal-spring-portlet`, which Spring 6 doesn't affect.
-* P5-a: commons-fileupload doesn't come only from the resolver. Cernunnos 1.4.0 declares it, and
-  only Cernunnos's `CernunnosServlet` and `CernunnosPortlet` use it. uPortal never loads those two.
+* P5-a: commons-fileupload doesn't come only from the resolver. Cernunnos 1.4.0 declares it. A
+  scan of the jar's classes finds references only in `CernunnosServlet` and `CernunnosPortlet`,
+  which uPortal never loads. The build excludes the jar. If the Cernunnos spike finds a run-time
+  use, drop the exclusion from the root `build.gradle` and keep the rest of the commit.
 * P5-c: json-lib (not the Spring extension) also comes from Cernunnos, so `json-lib` 2.2.3 stays
   in the WAR. Its `json` phrases are in Cernunnos's grammar.
 * P5-h: `portlet-ws-util` is not unused. `servicesContext.xml` names two of its classes
@@ -105,13 +107,31 @@ for a bean with each kind of null property. Seeded fault: plain `MappingJackson2
 that case. A local replay of the fixed build against 5.17 compared 2387 exchanges with 0
 unexplained differences (Tomcat 9, JDK 11, HSQLDB, fresh `portalInit`).
 
-### P5-c, springfox (not done)
+### P5-c, springfox
 
-`/api/swagger-ui.html` and `/api/webjars/**` are static mappings in `mvcServletContext.xml`, served
-whatever `SwaggerConfiguration.enabled` says. The 5.17 replay records `swagger-ui.html` as 200 and
-`/api/swagger-resources` as 200 `[]` for every role, and `/api/v2/api-docs` as 404 with the flag
-off. Removing springfox changes those responses. In that case my instructions are to propose and
-ask. The proposal went to the coordinator, and I wait for the answer.
+For the owner, with the flag `org.apereo.portal.rest.swagger.SwaggerConfiguration.enabled`:
+
+* Today, flag off (the default): `/api/swagger-ui.html` serves the Swagger UI page with no APIs,
+  `/api/swagger-resources` answers `[]`, and `/api/v2/api-docs` answers 404. Flag on: the page
+  lists the APIs and `/api/v2/api-docs` gives the OpenAPI 2 description.
+* After the removal: all three paths and `/api/webjars/**` answer 404, whatever the flag says.
+* A replacement (springdoc) needs Spring 6 or later, so it can come after the Jakarta step. Nothing
+  in uPortal or uPortal-start reads `api-docs` or `swagger-resources`: the only mentions are
+  `docs/developer/other/API.md` (and its French copy), the property comment in uPortal-start's
+  `uPortal.properties` and the replay's routes. A site loses the browsable page only.
+
+The commit removes the dependencies, `SwaggerConfiguration`, the two static mappings and the nine
+`@ApiParam` annotations. The request body format they described for the two preference PUT
+endpoints moves to the Javadoc. The WAR loses the 7 springfox jars, `swagger-annotations`,
+`swagger-models`, the 2 `spring-plugin` jars and `mapstruct`. The CSRF matcher still exempts
+`/api/swagger-ui.html` from the token check. That only matters for unsafe methods on a path that
+now answers 404, and removing it would change a cell of the replay's CSRF table, so I left it.
+
+uPortal-start (same branch name): two intended differences, `springfox-removed` and
+`springfox-removed-api-docs`, point to the UPGRADING-6.0 section. `spring53-cors-vary` matched only
+`swagger-ui.html`'s CORS headers, so it is gone. The property comment in `uPortal.properties` is
+gone. A local replay without the entries reported the 15 crawl exchanges and 10 matrix cells, and
+with them it reports none (see "Runs").
 
 ### P5-h
 
@@ -155,6 +175,10 @@ declarations the WAR would drop to those, below the CVE-2020-13956 fix, so `uPor
 
 I told the coordinator that the connector shuts its pool down on every render, and then withdrew
 it: the connector calls `setConnectionManagerShared(true)`, which my scratch program had left out.
+The builder is a final field of the controller, a singleton bean, with one pool created in
+`init()`. `SoffitConnectorControllerTest.writesTheSoffitsMarkupAndSendsTheProvidersHeaders`
+renders twice through the real controller, and both renders pass on the HttpClient 4 code of the
+tip and on this branch. So the bug doesn't exist, and nothing goes upstream.
 
 ### Runs
 
@@ -164,6 +188,8 @@ it: the connector calls `setConnectionManagerShared(true)`, which my scratch pro
 | uPortal DB copy tool 47535562821 | | failed on a Maven Central 429 while resolving build plugins, before any test |
 | uPortal-start HTTP replay 47535570695 (built `e3dc3955d`) | replay against 5.17 | red: the json-lib null defaults, fixed since |
 | uPortal-start CI 47535570719 | | green |
+| local replay, branch with the springfox commit | without the uPortal-start entries | 15 exchanges and 10 matrix cells reported as lost access, as expected |
+| local replay, same build | with the entries | 2387 exchanges, 0 unexplained differences |
 
 Local, JDK 21 and JDK 25: spotless, SpotBugs, and the tests of every changed module. On JDK 21
 the same four Havana tests fail in `uPortal-events`. On JDK 25 they passed locally.
