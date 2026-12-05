@@ -17,6 +17,7 @@ package org.apereo.portal.cache.invalidation;
 import static org.apereo.portal.cache.invalidation.TestNode.await;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -91,7 +92,7 @@ public class InvalidationChannelTest {
     @Test
     public void entriesAreAppliedInOrder() throws Exception {
         receive(
-                7,
+                1,
                 remove("r", "a"),
                 Invalidation.clear("s"),
                 removeTagged("r", "t"),
@@ -242,6 +243,49 @@ public class InvalidationChannelTest {
         }
     }
 
+    @Test
+    public void anEntryThatFailsIsReplacedByAClearAndTheRestOfTheBatchIsApplied() throws Exception {
+        receive(1, removeTagged("r", "fails"), remove("r", "k"));
+        receive(2, remove("s", new FailsWhenRead()), remove("s", "k"));
+
+        assertEquals(Arrays.asList("clear r", "remove r k", "clear s", "remove s k"), target.calls);
+        assertEquals(0, channel.getGaps());
+    }
+
+    @Test
+    public void aFirstBatchThatDoesNotStartAtOneEmptiesTheCaches() throws Exception {
+        receive(5, remove("r", "e"));
+
+        assertEquals(Arrays.asList("clearAll", "remove r e"), target.calls);
+        assertEquals(1, channel.getGaps());
+    }
+
+    @Test
+    public void aKeyOverTheFilterLimitsClearsItsRegion() throws Exception {
+        receive(1, remove("r", new long[20_000]), remove("r", "k"));
+        assertEquals(Arrays.asList("clear r", "remove r k"), target.calls);
+    }
+
+    @Test
+    public void aKeyFilterMustRefuseWhatItDoesNotName() {
+        try {
+            new InvalidationChannel(transport, 10, "java.lang.*");
+            fail();
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("!*"));
+        }
+    }
+
+    /** A key class the filter allows, whose reading fails with an unchecked exception. */
+    static final class FailsWhenRead implements Serializable {
+        private static final long serialVersionUID = 1L;
+
+        private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+            in.defaultReadObject();
+            throw new IllegalStateException("seeded failure while reading");
+        }
+    }
+
     private static final class Recorder implements InvalidationTarget {
         final List<String> calls = new CopyOnWriteArrayList<>();
 
@@ -257,6 +301,9 @@ public class InvalidationChannelTest {
 
         @Override
         public void removeTagged(String region, Object tag) {
+            if ("fails".equals(tag)) {
+                throw new IllegalStateException("seeded failure in the target");
+            }
             calls.add("removeTagged " + region + " " + tag);
         }
 

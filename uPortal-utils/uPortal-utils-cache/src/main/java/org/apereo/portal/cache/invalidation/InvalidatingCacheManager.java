@@ -122,10 +122,10 @@ public final class InvalidatingCacheManager implements CacheManager, AutoCloseab
 
     private static Cache<Object, Object> build(CacheRegion region, Executor executor) {
         final Caffeine<Object, Object> builder =
-                Caffeine.newBuilder()
-                        .maximumSize(region.getMaximumSize())
-                        .recordStats()
-                        .executor(executor);
+                Caffeine.newBuilder().recordStats().executor(executor);
+        if (region.getMaximumSize() != CacheRegion.UNBOUNDED) {
+            builder.maximumSize(region.getMaximumSize());
+        }
         final Duration timeToLive = region.getTimeToLive();
         final Duration timeToIdle = region.getTimeToIdle();
         if (region.hasPerEntryExpiry()) {

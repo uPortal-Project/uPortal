@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.apereo.portal.cache.hibernate.Counter;
 import org.apereo.portal.cache.hibernate.InvalidatingRegionFactory;
 import org.apereo.portal.cache.hibernate.Thing;
 import org.hibernate.Session;
@@ -193,6 +194,91 @@ public class HibernateRegionClusterTest {
         try (Session session = factory.openSession()) {
             return session.createQuery("from Thing", Thing.class).setCacheable(true).list().size();
         }
+    }
+
+    /** A session factory with a region prefix, as the aggregation unit has, for these classes. */
+    private SessionFactory sessionFactory(
+            TestNode node, boolean createSchema, String prefix, Class<?>... classes) {
+        final StandardServiceRegistry registry =
+                new StandardServiceRegistryBuilder()
+                        .applySetting(AvailableSettings.URL, database)
+                        .applySetting(AvailableSettings.USER, "sa")
+                        .applySetting(AvailableSettings.PASS, "")
+                        .applySetting(
+                                AvailableSettings.HBM2DDL_AUTO, createSchema ? "create" : "none")
+                        .applySetting(AvailableSettings.USE_SECOND_LEVEL_CACHE, true)
+                        .applySetting(AvailableSettings.CACHE_REGION_PREFIX, prefix)
+                        .applySetting(
+                                AvailableSettings.CACHE_REGION_FACTORY,
+                                new InvalidatingRegionFactory(node.caches))
+                        .build();
+        final MetadataSources sources = new MetadataSources(registry);
+        for (Class<?> annotated : classes) {
+            sources.addAnnotatedClass(annotated);
+        }
+        final SessionFactory factory = sources.buildMetadata().buildSessionFactory();
+        closeables.add(factory);
+        return factory;
+    }
+
+    private static int count(SessionFactory factory, long id) {
+        try (Session session = factory.openSession()) {
+            return session.get(Counter.class, id).getCount();
+        }
+    }
+
+    /**
+     * A READ_WRITE region: Hibernate puts a lock over the cached item, then the new item. Each
+     * replacing put removes the entry on the other node, which then reads the new state.
+     */
+    @Test
+    public void aReadWriteUpdateOnOneNodeReachesTheOther() throws Exception {
+        final TestNode a = node("A", regions("Counter"));
+        final TestNode b = node("B", regions("Counter"));
+        awaitView(a, b);
+        final SessionFactory onA = sessionFactory(a, true, "", Counter.class);
+        final SessionFactory onB = sessionFactory(b, false, "", Counter.class);
+        try (Session session = onA.openSession()) {
+            final Transaction tx = session.beginTransaction();
+            session.persist(new Counter(1L));
+            tx.commit();
+        }
+        assertEquals(0, count(onB, 1L));
+        assertEquals("B cached it", 1, b.cache("Counter").getNativeCache().estimatedSize());
+
+        try (Session session = onA.openSession()) {
+            final Transaction tx = session.beginTransaction();
+            session.get(Counter.class, 1L).increment();
+            tx.commit();
+        }
+
+        await("B reads the new count", () -> count(onB, 1L) == 1);
+        assertEquals(0, b.channel.getGaps());
+    }
+
+    /** With a region prefix, the regions are named with it, natural id regions included. */
+    @Test
+    public void aRegionPrefixQualifiesEveryRegion() throws Exception {
+        final TestNode a = node("A", regions("Aggr.Thing", "Aggr.Thing##NaturalId"));
+        final TestNode b = node("B", regions("Aggr.Thing", "Aggr.Thing##NaturalId"));
+        awaitView(a, b);
+        final SessionFactory onA = sessionFactory(a, true, "Aggr", Thing.class);
+        final SessionFactory onB = sessionFactory(b, false, "Aggr", Thing.class);
+        try (Session session = onA.openSession()) {
+            final Transaction tx = session.beginTransaction();
+            session.persist(new Thing(1L, "one", "old"));
+            tx.commit();
+        }
+        assertEquals("old", labelByCode(onB));
+        assertEquals(1, b.cache("Aggr.Thing##NaturalId").getNativeCache().estimatedSize());
+
+        try (Session session = onA.openSession()) {
+            final Transaction tx = session.beginTransaction();
+            session.get(Thing.class, 1L).setLabel("new");
+            tx.commit();
+        }
+
+        await("B reads the new label", () -> "new".equals(label(onB)));
     }
 
     @Test

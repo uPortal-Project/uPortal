@@ -25,6 +25,9 @@ import org.jspecify.annotations.Nullable;
  */
 public final class CacheRegion {
 
+    /** The size of a region without a limit on its entries. */
+    public static final long UNBOUNDED = -1;
+
     private final String name;
     private final long maximumSize;
     private final @Nullable Duration timeToLive;
@@ -53,6 +56,7 @@ public final class CacheRegion {
         return name;
     }
 
+    /** The most entries the region keeps, or {@link #UNBOUNDED}. */
     public long getMaximumSize() {
         return maximumSize;
     }
@@ -115,11 +119,25 @@ public final class CacheRegion {
             this.name = Objects.requireNonNull(name, "name");
         }
 
+        /**
+         * The most entries the region keeps. It must be positive: Caffeine reads 0 as "keep
+         * nothing", where Ehcache 2 read it as "no limit". Use {@link #unbounded()} for that.
+         */
         public Builder maximumSize(long maximumSize) {
-            if (maximumSize < 0) {
-                throw new IllegalArgumentException(name + ": negative size " + maximumSize);
+            if (maximumSize < 1) {
+                throw new IllegalArgumentException(
+                        name
+                                + ": size "
+                                + maximumSize
+                                + " must be positive; use unbounded() for no limit");
             }
             this.maximumSize = maximumSize;
+            return this;
+        }
+
+        /** No limit on the number of entries, as Ehcache 2's size 0. */
+        public Builder unbounded() {
+            this.maximumSize = UNBOUNDED;
             return this;
         }
 

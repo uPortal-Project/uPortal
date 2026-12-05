@@ -461,7 +461,8 @@ public class InvalidationClusterTest {
 
     /**
      * Node C joins after A removed a key. C starts empty, so it can't hold the entry that removal
-     * was about, and it applies A's later removals without counting a gap.
+     * was about. A's next batch doesn't start at 1, so C also empties its caches, and then applies
+     * the removal.
      */
     @Test
     public void aLateJoinerStartsEmptyAndAppliesLaterRemovals() throws Exception {
@@ -481,6 +482,6 @@ public class InvalidationClusterTest {
         a.cache(REMOVALS).evict("after");
 
         await("C applied the later removal", () -> !c.holds(REMOVALS, "after"));
-        assertEquals(0, c.channel.getGaps());
+        assertEquals("C's first batch from A doesn't start at 1", 1, c.channel.getGaps());
     }
 }

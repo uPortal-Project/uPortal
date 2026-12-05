@@ -150,6 +150,24 @@ public class InvalidatingCacheManagerTest {
     }
 
     @Test
+    public void aSizeOfZeroIsRefusedAndUnboundedHasNoLimit() {
+        try {
+            CacheRegion.named("zero").maximumSize(0);
+            fail();
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("unbounded()"));
+        }
+        final InvalidatingCache cache =
+                manager(CacheRegion.named("all").unbounded().build()).getCache("all");
+        for (int i = 0; i < 5000; i++) {
+            cache.put(i, i);
+        }
+        cache.getNativeCache().cleanUp();
+        assertEquals(5000, cache.getNativeCache().estimatedSize());
+        assertFalse(cache.getNativeCache().policy().eviction().isPresent());
+    }
+
+    @Test
     public void aRegionListedTwiceIsRefused() {
         try {
             manager(CacheRegion.named("twice").build(), CacheRegion.named("twice").build());

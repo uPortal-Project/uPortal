@@ -56,7 +56,7 @@ public final class InvalidationChannel implements AutoCloseable {
      * {@code !*}.
      */
     public static final String DEFAULT_KEY_FILTER =
-            "maxdepth=20;maxbytes=1048576;"
+            "maxdepth=20;maxbytes=1048576;maxarray=10000;maxrefs=10000;"
                     + "java.lang.*;java.util.*;java.time.*;java.math.*;"
                     + "org.apereo.portal.**;org.hibernate.**;"
                     + "org.springframework.cache.interceptor.SimpleKey;"
@@ -99,12 +99,16 @@ public final class InvalidationChannel implements AutoCloseable {
     /**
      * @param queueCapacity how many invalidations may wait to be sent before they are replaced by
      *     one that empties every region
-     * @param keyFilter the {@link ObjectInputFilter} patterns for received keys
+     * @param keyFilter the {@link ObjectInputFilter} patterns for received keys, ending with {@code
+     *     !*} so that a class the patterns don't name is refused
      */
     public InvalidationChannel(
             InvalidationTransport transport, int queueCapacity, String keyFilter) {
         if (queueCapacity < 1) {
             throw new IllegalArgumentException("Queue capacity " + queueCapacity);
+        }
+        if (!keyFilter.trim().endsWith("!*")) {
+            throw new IllegalArgumentException("The key filter must end with !*: " + keyFilter);
         }
         this.transport = transport;
         this.queueCapacity = queueCapacity;
@@ -249,8 +253,10 @@ public final class InvalidationChannel implements AutoCloseable {
             try {
                 transport.send(batch.encode());
                 backoff = 0;
-            } catch (Exception e) {
-                // The others will see this sequence number skipped, and clear. Send a clear of
+            } catch (Exception | Error e) {
+                // Whatever went wrong, the sender must go on: an Error here would otherwise stop
+                // this node's invalidations for good. The others will see this sequence number
+                // skipped, and clear. Send a clear of
                 // every region as well, in case nothing else is sent for a while.
                 logger.warn(
                         "Failed to send {} cache invalidations, will send a clear",
@@ -286,6 +292,16 @@ public final class InvalidationChannel implements AutoCloseable {
             return;
         }
         final Long last = lastSequences.get(batch.getOrigin());
+        if (last == null && batch.getSequence() != 1) {
+            // The first batch this node sees from that origin, after others it missed, as when
+            // this node joined late. Its caches may hold entries those batches removed.
+            gaps.incrementAndGet();
+            logger.info(
+                    "First cache invalidations from {} start at {}: emptying the caches",
+                    batch.getOrigin(),
+                    batch.getSequence());
+            local.clearAll();
+        }
         if (last != null) {
             if (batch.getSequence() <= last) {
                 logger.debug(
@@ -306,7 +322,27 @@ public final class InvalidationChannel implements AutoCloseable {
         }
         lastSequences.put(batch.getOrigin(), batch.getSequence());
         for (Invalidation invalidation : batch.getEntries()) {
-            apply(local, invalidation);
+            try {
+                apply(local, invalidation);
+            } catch (RuntimeException | LinkageError e) {
+                // The batch's sequence number is recorded, so a lost entry would never be seen
+                // as a gap. Empty what the entry was about in its place.
+                logger.warn("Failed to apply {}: emptying in its place", invalidation, e);
+                fallBack(local, invalidation);
+            }
+        }
+    }
+
+    private static void fallBack(InvalidationTarget local, Invalidation invalidation) {
+        try {
+            if (invalidation.getKind() == Invalidation.Kind.CLEAR_ALL) {
+                local.clearAll();
+            } else {
+                local.clear(invalidation.getRegion());
+            }
+        } catch (RuntimeException | LinkageError e) {
+            logger.warn("Failed to empty the region of {}: emptying the caches", invalidation, e);
+            local.clearAll();
         }
     }
 
@@ -386,14 +422,15 @@ public final class InvalidationChannel implements AutoCloseable {
     @SuppressFBWarnings(
             value = "OBJECT_DESERIALIZATION",
             justification =
-                    "Only cluster members that pass JGroups AUTH send keys, and the stream reads"
-                            + " them through keyFilter, an allow-list ending in !* that is checked"
-                            + " before any object of the key is created (InvalidationChannelTest)")
+                    "The stream reads keys only through keyFilter: an allow-list of classes that"
+                            + " must end in !*, with limits on depth, size, array length and"
+                            + " references, checked before any object is created"
+                            + " (InvalidationChannelTest). Any failure clears the region")
     private @Nullable Object deserialize(String region, byte[] bytes) {
         try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
             in.setObjectInputFilter(keyFilter);
             return in.readObject();
-        } catch (IOException | ClassNotFoundException e) {
+        } catch (Exception | LinkageError | OutOfMemoryError | StackOverflowError e) {
             logger.warn(
                     "Can't read a key or value of {}: removing it or clearing the region",
                     region,
