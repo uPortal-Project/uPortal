@@ -74,7 +74,12 @@
 
     <bean id="jsonStructureCachingComponent" class="org.apereo.portal.rendering.cache.CachingStAXPipelineComponent">
         <property name="wrappedComponent" ref="jsonPostStructureTransformLogger" />
-        <property name="cache" ref="org.apereo.portal.rendering.STRUCTURE_TRANSFORM" />
+        <property name="cache">
+            <bean class="org.apereo.portal.utils.cache.CacheLookup" factory-method="requireCache">
+                <constructor-arg ref="ehCacheManager" />
+                <constructor-arg value="org.apereo.portal.rendering.STRUCTURE_TRANSFORM" />
+            </bean>
+        </property>
     </bean>
 
     <!-- portlet window attribute incorporation -->
@@ -190,7 +195,12 @@
 
     <bean id="jsonThemeCachingComponent" class="org.apereo.portal.rendering.cache.CachingCharacterPipelineComponent">
         <property name="wrappedComponent" ref="jsonWrapperFilteringCharacterPipelineComponent" />
-        <property name="cache" ref="org.apereo.portal.rendering.THEME_TRANSFORM" />
+        <property name="cache">
+            <bean class="org.apereo.portal.utils.cache.CacheLookup" factory-method="requireCache">
+                <constructor-arg ref="ehCacheManager" />
+                <constructor-arg value="org.apereo.portal.rendering.THEME_TRANSFORM" />
+            </bean>
+        </property>
     </bean>
 
     <!-- portlet rendering initiation.  Not needed for JSON layout.  We don't want to actually render the portlets

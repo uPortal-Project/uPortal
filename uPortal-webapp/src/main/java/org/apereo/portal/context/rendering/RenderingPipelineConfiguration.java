@@ -27,7 +27,6 @@ import javax.annotation.Resource;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import net.sf.ehcache.Cache;
 import org.apereo.portal.character.stream.CharacterEventSource;
 import org.apereo.portal.character.stream.PortletContentPlaceholderEventSource;
 import org.apereo.portal.character.stream.PortletHeaderPlaceholderEventSource;
@@ -55,6 +54,7 @@ import org.apereo.portal.rendering.xslt.TransformerSource;
 import org.apereo.portal.rendering.xslt.UserImpersonationTransformerConfigurationSource;
 import org.apereo.portal.rendering.xslt.XSLTComponent;
 import org.apereo.portal.url.xml.XsltPortalUrlProvider;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.web.skin.ResourcesElementsXsltcHelper;
 import org.jasig.resourceserver.aggr.ResourcesDao;
 import org.jasig.resourceserver.aggr.ResourcesDaoImpl;
@@ -65,6 +65,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -116,8 +117,7 @@ public class RenderingPipelineConfiguration {
     @Value("${org.apereo.portal.version}")
     private String uPortalVersion;
 
-    @Resource(name = "org.apereo.portal.rendering.STRUCTURE_TRANSFORM")
-    private Cache structureTransformCache;
+    @Autowired private CacheManager cacheManager;
 
     @Autowired private XsltPortalUrlProvider xslPortalUrlProvider;
 
@@ -138,9 +138,6 @@ public class RenderingPipelineConfiguration {
 
     @Value("${org.apereo.portal.layout.useTabsSize:#{null}}")
     private String useTabsSize;
-
-    @Resource(name = "org.apereo.portal.rendering.THEME_TRANSFORM")
-    private Cache themeTransformCache;
 
     @Autowired(required = false)
     private List<RenderingPipelineBranchPoint> branchPoints;
@@ -378,7 +375,9 @@ public class RenderingPipelineConfiguration {
     public StAXPipelineComponent getStructureCachingComponent() {
         final CachingStAXPipelineComponent result = new CachingStAXPipelineComponent();
         result.setWrappedComponent(getPostStructureTransformLogger());
-        result.setCache(structureTransformCache);
+        result.setCache(
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.rendering.STRUCTURE_TRANSFORM"));
         return result;
     }
 
@@ -609,7 +608,9 @@ public class RenderingPipelineConfiguration {
     public CharacterPipelineComponent getThemeCachingComponent() {
         final CachingCharacterPipelineComponent result = new CachingCharacterPipelineComponent();
         result.setWrappedComponent(getPostSerializerLogger());
-        result.setCache(themeTransformCache);
+        result.setCache(
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.rendering.THEME_TRANSFORM"));
         return result;
     }
 

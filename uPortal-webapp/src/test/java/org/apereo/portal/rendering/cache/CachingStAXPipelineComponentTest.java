@@ -16,8 +16,6 @@ package org.apereo.portal.rendering.cache;
 
 import static org.easymock.EasyMock.createMock;
 import static org.easymock.EasyMock.expect;
-import static org.easymock.EasyMock.expectLastCall;
-import static org.easymock.EasyMock.notNull;
 import static org.easymock.EasyMock.replay;
 import static org.easymock.EasyMock.verify;
 
@@ -25,8 +23,6 @@ import java.util.Collections;
 import java.util.List;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.events.XMLEvent;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
 import org.apereo.portal.rendering.PipelineEventReader;
 import org.apereo.portal.rendering.PipelineEventReaderImpl;
 import org.apereo.portal.rendering.StAXPipelineComponent;
@@ -36,6 +32,8 @@ import org.jasig.resourceserver.aggr.om.Included;
 import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
 import org.junit.Assert;
 import org.junit.Test;
+import org.springframework.cache.Cache;
+import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -51,19 +49,16 @@ public class CachingStAXPipelineComponentTest {
                 new PipelineEventReaderImpl<XMLEventReader, XMLEvent>(
                         new XMLEventBufferReader(eventBuffer.listIterator()));
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = new ConcurrentMapCache("transform");
         final StAXPipelineComponent targetComponent = createMock(StAXPipelineComponent.class);
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
         expect(targetComponent.getCacheKey(mockReq, mockRes)).andReturn(cacheKey);
-        expect(cache.get(cacheKey)).andReturn(null);
         expect(targetComponent.getEventReader(mockReq, mockRes)).andReturn(eventReader);
-        cache.put((Element) notNull());
-        expectLastCall();
 
-        replay(cache, targetComponent, elementsProvider);
+        replay(targetComponent, elementsProvider);
 
         final CachingStAXPipelineComponent cachingComponent = new CachingStAXPipelineComponent();
         cachingComponent.setCache(cache);
@@ -77,7 +72,8 @@ public class CachingStAXPipelineComponentTest {
         Assert.assertNotNull(actualEventReader.getEventReader());
         Assert.assertFalse(actualEventReader.getEventReader().hasNext());
 
-        verify(cache, targetComponent, elementsProvider);
+        Assert.assertNotNull("the events are cached", cache.get(cacheKey));
+        verify(targetComponent, elementsProvider);
     }
 
     @Test
@@ -87,18 +83,17 @@ public class CachingStAXPipelineComponentTest {
         final CacheKey cacheKey = CacheKey.build("testCacheKey");
         final CachedEventReader<XMLEvent> eventReader =
                 new CachedEventReader<XMLEvent>(Collections.EMPTY_LIST, Collections.EMPTY_MAP);
-        final Element cacheElement = new Element(cacheKey, eventReader);
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = new ConcurrentMapCache("transform");
         final StAXPipelineComponent targetComponent = createMock(StAXPipelineComponent.class);
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
         expect(targetComponent.getCacheKey(mockReq, mockRes)).andReturn(cacheKey);
-        expect(cache.get(cacheKey)).andReturn(cacheElement);
+        cache.put(cacheKey, eventReader);
 
-        replay(cache, targetComponent, elementsProvider);
+        replay(targetComponent, elementsProvider);
 
         final CachingStAXPipelineComponent cachingComponent = new CachingStAXPipelineComponent();
         cachingComponent.setCache(cache);
@@ -112,6 +107,6 @@ public class CachingStAXPipelineComponentTest {
         Assert.assertNotNull(actualEventReader.getEventReader());
         Assert.assertFalse(actualEventReader.getEventReader().hasNext());
 
-        verify(cache, targetComponent, elementsProvider);
+        verify(targetComponent, elementsProvider);
     }
 }

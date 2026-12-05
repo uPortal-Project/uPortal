@@ -16,15 +16,11 @@ package org.apereo.portal.rendering.cache;
 
 import static org.easymock.EasyMock.createMock;
 import static org.easymock.EasyMock.expect;
-import static org.easymock.EasyMock.expectLastCall;
-import static org.easymock.EasyMock.notNull;
 import static org.easymock.EasyMock.replay;
 import static org.easymock.EasyMock.verify;
 
 import java.util.Collections;
 import java.util.List;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
 import org.apereo.portal.character.stream.CharacterEventBufferReader;
 import org.apereo.portal.character.stream.CharacterEventReader;
 import org.apereo.portal.character.stream.events.CharacterEvent;
@@ -36,6 +32,8 @@ import org.jasig.resourceserver.aggr.om.Included;
 import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
 import org.junit.Assert;
 import org.junit.Test;
+import org.springframework.cache.Cache;
+import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -51,7 +49,7 @@ public class CachingCharacterPipelineComponentTest {
                 new PipelineEventReaderImpl<CharacterEventReader, CharacterEvent>(
                         new CharacterEventBufferReader(eventBuffer.listIterator()));
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = new ConcurrentMapCache("transform");
         final CharacterPipelineComponent targetComponent =
                 createMock(CharacterPipelineComponent.class);
         final ResourcesElementsProvider elementsProvider =
@@ -59,12 +57,9 @@ public class CachingCharacterPipelineComponentTest {
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
         expect(targetComponent.getCacheKey(mockReq, mockRes)).andReturn(cacheKey);
-        expect(cache.get(cacheKey)).andReturn(null);
         expect(targetComponent.getEventReader(mockReq, mockRes)).andReturn(eventReader);
-        cache.put((Element) notNull());
-        expectLastCall();
 
-        replay(cache, targetComponent, elementsProvider);
+        replay(targetComponent, elementsProvider);
 
         final CachingCharacterPipelineComponent cachingComponent =
                 new CachingCharacterPipelineComponent();
@@ -79,7 +74,8 @@ public class CachingCharacterPipelineComponentTest {
         Assert.assertNotNull(actualEventReader.getEventReader());
         Assert.assertFalse(actualEventReader.getEventReader().hasNext());
 
-        verify(cache, targetComponent, elementsProvider);
+        Assert.assertNotNull("the events are cached", cache.get(cacheKey));
+        verify(targetComponent, elementsProvider);
     }
 
     @Test
@@ -90,9 +86,8 @@ public class CachingCharacterPipelineComponentTest {
         final CachedEventReader<CharacterEvent> eventReader =
                 new CachedEventReader<CharacterEvent>(
                         Collections.EMPTY_LIST, Collections.EMPTY_MAP);
-        final Element cacheElement = new Element(cacheKey, eventReader);
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = new ConcurrentMapCache("transform");
         final CharacterPipelineComponent targetComponent =
                 createMock(CharacterPipelineComponent.class);
         final ResourcesElementsProvider elementsProvider =
@@ -100,9 +95,9 @@ public class CachingCharacterPipelineComponentTest {
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
         expect(targetComponent.getCacheKey(mockReq, mockRes)).andReturn(cacheKey);
-        expect(cache.get(cacheKey)).andReturn(cacheElement);
+        cache.put(cacheKey, eventReader);
 
-        replay(cache, targetComponent, elementsProvider);
+        replay(targetComponent, elementsProvider);
 
         final CachingCharacterPipelineComponent cachingComponent =
                 new CachingCharacterPipelineComponent();
@@ -117,6 +112,6 @@ public class CachingCharacterPipelineComponentTest {
         Assert.assertNotNull(actualEventReader.getEventReader());
         Assert.assertFalse(actualEventReader.getEventReader().hasNext());
 
-        verify(cache, targetComponent, elementsProvider);
+        verify(targetComponent, elementsProvider);
     }
 }

@@ -21,8 +21,6 @@ import java.util.ListIterator;
 import java.util.Map;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
 import org.apereo.portal.rendering.PipelineComponentWrapper;
 import org.apereo.portal.rendering.PipelineEventReader;
 import org.apereo.portal.rendering.PipelineEventReaderImpl;
@@ -33,6 +31,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.BeanNameAware;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
 
 /** Component that caches events from a wrapped component */
 public abstract class CachingPipelineComponent<R, E> extends PipelineComponentWrapper<R, E>
@@ -40,7 +39,7 @@ public abstract class CachingPipelineComponent<R, E> extends PipelineComponentWr
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
     private ResourcesElementsProvider resourcesElementsProvider;
-    private Ehcache cache;
+    private Cache cache;
     private String beanName;
 
     @Autowired
@@ -48,7 +47,7 @@ public abstract class CachingPipelineComponent<R, E> extends PipelineComponentWr
         this.resourcesElementsProvider = resourcesElementsProvider;
     }
 
-    public final void setCache(Ehcache cache) {
+    public final void setCache(Cache cache) {
         this.cache = cache;
     }
 
@@ -78,11 +77,7 @@ public abstract class CachingPipelineComponent<R, E> extends PipelineComponentWr
 
         // Get the key for this request from the target component and see if there is a cache entry
         final CacheKey cacheKey = this.wrappedComponent.getCacheKey(request, response);
-        Element element = this.cache.get(cacheKey);
-        CachedEventReader<E> cachedEventReader = null;
-        if (element != null) {
-            cachedEventReader = (CachedEventReader<E>) element.getObjectValue();
-        }
+        CachedEventReader<E> cachedEventReader = this.cache.get(cacheKey, CachedEventReader.class);
 
         // If there was a cached reader return it immediately
         if (cachedEventReader == null) {
@@ -107,8 +102,7 @@ public abstract class CachingPipelineComponent<R, E> extends PipelineComponentWr
                             eventCache, new LinkedHashMap<String, String>(outputProperties));
 
             // Cache the buffer
-            element = new Element(cacheKey, cachedEventReader);
-            this.cache.put(element);
+            this.cache.put(cacheKey, cachedEventReader);
             logger.debug(
                     "{} - Cached {} events for key {}", this.beanName, eventCache.size(), cacheKey);
         } else {
