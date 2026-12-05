@@ -7,10 +7,10 @@
 # modernization notes on top. Land uPortal first: uPortal-start's check uses the tip of uPortal's
 # integration branch.
 #
-# It refuses a commit that isn't the owner's, a commit message that credits a tool, a head whose
-# message has [skip ci] (such a push starts no runs), a change to .github/ that fails actionlint or
-# a table test (.github/scripts/check-workflows.sh), and a tree whose slow jobs haven't passed on
-# a staging branch (.github/scripts/staged.sh landing).
+# It refuses a merge of the integration branch, a commit that isn't the owner's, a commit message
+# that credits a tool, a head whose message has [skip ci] (such a push starts no runs), a change to
+# .github/ that fails actionlint or a table test (.github/scripts/check-workflows.sh), and a tree
+# whose slow jobs haven't passed on a staging branch (.github/scripts/staged.sh landing).
 set -euo pipefail
 # shellcheck source=.github/scripts/branches.sh
 . .github/scripts/branches.sh
@@ -24,6 +24,17 @@ if ! git merge-base --is-ancestor "origin/$branch" HEAD; then
 fi
 range="origin/$branch..HEAD"
 [ -n "$(git rev-list "$range")" ] || { echo "Nothing to push."; exit 0; }
+# The integration branch keeps a linear history (MOD-D32): a merge of the integration branch into
+# a topic stays out of a landing. A merge of anything else, such as upstream, may land.
+for merge in $(git rev-list --merges "$range"); do
+  for parent in $(git rev-list --no-walk --parents "$merge" | cut -d' ' -f3-); do
+    if git merge-base --is-ancestor "$parent" "origin/$branch"; then
+      echo "Merge $(git log -1 --format='%h %s' "$merge") brings in origin/$branch. Replay the"
+      echo "topic's own commits onto the tip instead (MOD-D32)."
+      exit 1
+    fi
+  done
+done
 others=$(git log --first-parent "$range" --format='%h %ae %ce' | awk -v o="$owner_email" '$3 != o || ($2 != o && $2 !~ /github-actions/)')
 [ -z "$others" ] || { echo "Not the owner's commits:"; echo "$others"; exit 1; }
 if git log --first-parent "$range" --format=%B | grep -qiE '^(Co-Authored-By|Claude-Session):'; then
