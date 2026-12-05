@@ -70,6 +70,7 @@ Findings for P4-3, from reading the code while writing these tests:
 | `ClusterLockServiceImplDbBackedTest` | runner and `@Test` annotations back |
 | `jpaClusterLockDaoTestContext.xml` | abandoned-lock age 60 s instead of 100 ms (see below) |
 | `anAbandonedLockIsUnlockedOnce` (new) | two servers unlock the same abandoned lock one after the other; the second leaves it alone |
+| `anAbandonedLockUnlockedAtTheSameMomentIsUnlockedOnce` (new) | both read it locked at the same moment; the second's unlock fails its version check and is swallowed |
 
 On their first CI run, `testConcurrentCreateLocking` and `testDbOnlyTryLockFunction` failed on
 MariaDB 12.3 (DB integration run 47539743006, job 145740244992), on the MariaDB 13 canary (2 and 3
@@ -87,6 +88,17 @@ unlocked it. The mutex was still older than the age, so the second unlocked it a
 service logs that and skips its run, so no lock was held twice. `unlockAbandonedLock` now checks
 that the mutex is still locked. `anAbandonedLockIsUnlockedOnce` failed with "Cannot unlock already
 unlocked mutex" before the fix.
+
+When two servers act at the same moment, both read the mutex as locked and abandoned in their own
+transactions. The new check passes for both, and both unlock it. The first commits. The second's
+update carries the version it read, which has moved on, so it matches no row. Hibernate raises an
+`OptimisticLockException`, `unlockAbandonedLock` catches it, and the transaction rolls back
+quietly. The second server loses the race without an error, before and after the fix.
+`getLock` then tries again with a fresh read, and the version check lets one server take the lock.
+`anAbandonedLockUnlockedAtTheSameMomentIsUnlockedOnce` pauses the second server after its read and
+checks this. It fails when the `OptimisticLockException` is rethrown. Operators have nothing to
+do: the fix only replaces a warning and a skipped run with a lost race, so a LOG row is enough
+and UPGRADING doesn't need a line.
 
 They are in `uPortal-webapp`, so `db-integration.yml` runs them on every vendor with the rest of
 that module's tests.
@@ -142,6 +154,7 @@ Each fault was put in the product code, the test class run, and the file restore
 | The function runs without the database lock | `doInTryLock` | `testDbOnlyTryLockFunction` ("failed with an exception") |
 | A locked mutex is not checked | `JpaClusterLockDao.getLock` | `testConcurrentCreateLocking`, `testNotAbandoned`, `testAbandoned` and others |
 | Lock times in whole seconds, as MySQL and MariaDB keep them, at a 100 ms age | `ClusterMutex.now` | `testConcurrentCreateLocking` ("Cannot unlock already unlocked mutex"). At 60 s nothing fails |
+| The second unlock at the same moment rethrows its optimistic lock failure | `unlockAbandonedLock` | `anAbandonedLockUnlockedAtTheSameMomentIsUnlockedOnce` ("B failed instead of losing the race") |
 | A lost create race throws | `findOrCreateClusterMutex` | `testConcurrentCreateLocking`, `testLostCreationRace`, `testConcurrentCreation` |
 | Reading definition preferences skips the check | `getDefinitionPreferences` | `getDefinitionPrefsSessionNonConfig`, `getDefinitionPrefsSingleOnlyNonConfig`, `getDefinitionPrefs`, `definitionPrefsNeedConfigurePermissionOnThatPortlet` |
 | Writing definition preferences skips the check | `putDefinitionPreferences` | `putDefinitionPrefsSessionNonConfig`, `definitionPrefsNeed...` |
