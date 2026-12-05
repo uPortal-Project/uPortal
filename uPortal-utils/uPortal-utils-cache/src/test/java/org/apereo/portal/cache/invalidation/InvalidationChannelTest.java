@@ -76,6 +76,18 @@ public class InvalidationChannelTest {
         return Invalidation.removeTagged(region, bytes.toByteArray());
     }
 
+    private static Invalidation copy(String region, Object key, Object value) throws IOException {
+        return Invalidation.copy(region, bytes(key), bytes(value));
+    }
+
+    private static byte[] bytes(Object object) throws IOException {
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(object);
+        }
+        return bytes.toByteArray();
+    }
+
     @Test
     public void entriesAreAppliedInOrder() throws Exception {
         receive(
@@ -83,11 +95,17 @@ public class InvalidationChannelTest {
                 remove("r", "a"),
                 Invalidation.clear("s"),
                 removeTagged("r", "t"),
+                copy("r", "c", 7L),
                 remove("r", "b"),
                 Invalidation.CLEAR_ALL);
         assertEquals(
                 Arrays.asList(
-                        "remove r a", "clear s", "removeTagged r t", "remove r b", "clearAll"),
+                        "remove r a",
+                        "clear s",
+                        "removeTagged r t",
+                        "put r c=7",
+                        "remove r b",
+                        "clearAll"),
                 target.calls);
     }
 
@@ -170,6 +188,7 @@ public class InvalidationChannelTest {
                                 remove("r", "a"),
                                 Invalidation.clear("s"),
                                 removeTagged("r", "t"),
+                                copy("r", "c", 7L),
                                 Invalidation.CLEAR_ALL));
         final InvalidationBatch read = InvalidationBatch.decode(batch.encode());
         assertEquals(other, read.getOrigin());
@@ -229,6 +248,11 @@ public class InvalidationChannelTest {
         @Override
         public void remove(String region, Object key) {
             calls.add("remove " + region + " " + key);
+        }
+
+        @Override
+        public void put(String region, Object key, Object value) {
+            calls.add("put " + region + " " + key + "=" + value);
         }
 
         @Override

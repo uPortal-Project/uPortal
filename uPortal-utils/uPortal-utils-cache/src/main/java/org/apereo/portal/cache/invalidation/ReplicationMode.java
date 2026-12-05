@@ -14,7 +14,10 @@
  */
 package org.apereo.portal.cache.invalidation;
 
-/** What a cache region sends to the other nodes of a cluster. A put of a new key is never sent. */
+/**
+ * What a cache region sends to the other nodes of a cluster. Only a {@link #COPY} region sends a
+ * put of a new key.
+ */
 public enum ReplicationMode {
     /** Nothing. Each node keeps its own entries. */
     LOCAL,
@@ -27,5 +30,12 @@ public enum ReplicationMode {
      * Removals, clears, and a removal for each put that replaced an entry, as with {@code
      * replicateUpdates=true, replicateUpdatesViaCopy=false} in uPortal 5's {@code ehcache.xml}.
      */
-    INVALIDATE
+    INVALIDATE,
+    /**
+     * Removals, clears, and a copy of each put, new or replacing, as with {@code
+     * replicatePuts=true, replicateUpdates=true, replicateUpdatesViaCopy=true}. For Hibernate's
+     * update timestamps regions, where a missing entry reads as "table unchanged" and a removal
+     * would hide a change.
+     */
+    COPY
 }

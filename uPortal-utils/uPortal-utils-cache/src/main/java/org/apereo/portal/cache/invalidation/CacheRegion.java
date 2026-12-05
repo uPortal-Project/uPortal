@@ -163,6 +163,10 @@ public final class CacheRegion {
         }
 
         public CacheRegion build() {
+            if (perEntryExpiry && replication == ReplicationMode.COPY) {
+                throw new IllegalArgumentException(
+                        name + ": a region with per-entry expiry can't copy its puts");
+            }
             if (perEntryExpiry && timeToIdle != null) {
                 throw new IllegalArgumentException(
                         name + ": a region with per-entry expiry can't have a time to idle");

@@ -74,24 +74,29 @@ public final class InvalidatingCache extends AbstractValueAdaptingCache {
     @Override
     @SuppressWarnings("unchecked")
     public <T> @Nullable T get(Object key, Callable<T> valueLoader) {
-        return (T)
-                fromStoreValue(
-                        unwrap(
-                                store.get(
-                                        key,
-                                        k -> {
-                                            try {
-                                                return toStoreValue(valueLoader.call());
-                                            } catch (Exception e) {
-                                                throw new ValueRetrievalException(
-                                                        k, valueLoader, e);
-                                            }
-                                        })));
+        final Object[] loaded = new Object[1];
+        final Object stored =
+                store.get(
+                        key,
+                        k -> {
+                            try {
+                                loaded[0] = toStoreValue(valueLoader.call());
+                                return loaded[0];
+                            } catch (Exception e) {
+                                throw new ValueRetrievalException(k, valueLoader, e);
+                            }
+                        });
+        if (loaded[0] != null) {
+            // A load is a put of a new key: only a COPY region sends it
+            replaced(key, null, loaded[0]);
+        }
+        return (T) fromStoreValue(unwrap(stored));
     }
 
     @Override
     public void put(Object key, @Nullable Object value) {
-        replaced(key, store.asMap().put(key, toStoreValue(value)));
+        final Object stored = toStoreValue(value);
+        replaced(key, store.asMap().put(key, stored), stored);
     }
 
     /**
@@ -107,12 +112,18 @@ public final class InvalidatingCache extends AbstractValueAdaptingCache {
             evict(key);
             return;
         }
-        replaced(key, store.asMap().put(key, new Expiring(toStoreValue(value), timeToLive)));
+        final Object stored = new Expiring(toStoreValue(value), timeToLive);
+        replaced(key, store.asMap().put(key, stored), stored);
     }
 
     @Override
     public @Nullable ValueWrapper putIfAbsent(Object key, @Nullable Object value) {
-        return toValueWrapper(unwrap(store.asMap().putIfAbsent(key, toStoreValue(value))));
+        final Object stored = toStoreValue(value);
+        final Object present = store.asMap().putIfAbsent(key, stored);
+        if (present == null) {
+            replaced(key, null, stored);
+        }
+        return toValueWrapper(unwrap(present));
     }
 
     @Override
@@ -185,12 +196,20 @@ public final class InvalidatingCache extends AbstractValueAdaptingCache {
         store.invalidateAll();
     }
 
-    private void replaced(Object key, @Nullable Object previous) {
-        if (previous != null
-                && channel != null
-                && region.getReplication() == ReplicationMode.INVALIDATE) {
+    private void replaced(Object key, @Nullable Object previous, Object stored) {
+        if (channel == null) {
+            return;
+        }
+        if (region.getReplication() == ReplicationMode.COPY) {
+            channel.publishCopy(region.getName(), key, stored);
+        } else if (previous != null && region.getReplication() == ReplicationMode.INVALIDATE) {
             channel.publishRemove(region.getName(), key);
         }
+    }
+
+    /** Applies another node's put, of a value in its stored form. */
+    void putLocally(Object key, Object value) {
+        store.put(key, value);
     }
 
     static @Nullable Object unwrap(@Nullable Object stored) {

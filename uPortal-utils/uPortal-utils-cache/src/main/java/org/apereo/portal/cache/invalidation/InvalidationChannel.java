@@ -59,7 +59,8 @@ public final class InvalidationChannel implements AutoCloseable {
             "maxdepth=20;maxbytes=1048576;"
                     + "java.lang.*;java.util.*;java.time.*;java.math.*;"
                     + "org.apereo.portal.**;org.hibernate.**;"
-                    + "org.springframework.cache.interceptor.SimpleKey;!*";
+                    + "org.springframework.cache.interceptor.SimpleKey;"
+                    + "org.springframework.cache.support.NullValue;!*";
 
     public static final int DEFAULT_QUEUE_CAPACITY = 10_000;
 
@@ -154,6 +155,23 @@ public final class InvalidationChannel implements AutoCloseable {
                 serialized == null
                         ? Invalidation.clear(region)
                         : Invalidation.removeTagged(region, serialized));
+    }
+
+    /**
+     * Sends a put to the other nodes, for a {@link ReplicationMode#COPY} region. A value that can't
+     * be serialized is sent as a removal of its key.
+     */
+    void publishCopy(String region, Object key, Object value) {
+        final byte[] serializedKey = serialize(region, key);
+        if (serializedKey == null) {
+            enqueue(Invalidation.clear(region));
+            return;
+        }
+        final byte[] serializedValue = serialize(region, value);
+        enqueue(
+                serializedValue == null
+                        ? Invalidation.remove(region, serializedKey)
+                        : Invalidation.copy(region, serializedKey, serializedValue));
     }
 
     void publishClear(String region) {
@@ -295,7 +313,7 @@ public final class InvalidationChannel implements AutoCloseable {
     private void apply(InvalidationTarget local, Invalidation invalidation) {
         switch (invalidation.getKind()) {
             case REMOVE:
-                final Object key = deserialize(invalidation);
+                final Object key = deserialize(invalidation.getRegion(), invalidation.getKey());
                 if (key == null) {
                     local.clear(invalidation.getRegion());
                 } else {
@@ -303,11 +321,26 @@ public final class InvalidationChannel implements AutoCloseable {
                 }
                 break;
             case REMOVE_TAGGED:
-                final Object tag = deserialize(invalidation);
+                final Object tag = deserialize(invalidation.getRegion(), invalidation.getKey());
                 if (tag == null) {
                     local.clear(invalidation.getRegion());
                 } else {
                     local.removeTagged(invalidation.getRegion(), tag);
+                }
+                break;
+            case COPY:
+                final Object copiedKey =
+                        deserialize(invalidation.getRegion(), invalidation.getKey());
+                final Object copiedValue =
+                        copiedKey == null
+                                ? null
+                                : deserialize(invalidation.getRegion(), invalidation.getValue());
+                if (copiedKey == null) {
+                    local.clear(invalidation.getRegion());
+                } else if (copiedValue == null) {
+                    local.remove(invalidation.getRegion(), copiedKey);
+                } else {
+                    local.put(invalidation.getRegion(), copiedKey, copiedValue);
                 }
                 break;
             case CLEAR:
@@ -349,22 +382,21 @@ public final class InvalidationChannel implements AutoCloseable {
         return bytes.toByteArray();
     }
 
-    /** The key of a removal, or null if this node can't or may not read it. */
+    /** A received key, tag or value, or null if this node can't or may not read it. */
     @SuppressFBWarnings(
             value = "OBJECT_DESERIALIZATION",
             justification =
                     "Only cluster members that pass JGroups AUTH send keys, and the stream reads"
                             + " them through keyFilter, an allow-list ending in !* that is checked"
                             + " before any object of the key is created (InvalidationChannelTest)")
-    private @Nullable Object deserialize(Invalidation invalidation) {
-        try (ObjectInputStream in =
-                new ObjectInputStream(new ByteArrayInputStream(invalidation.getKey()))) {
+    private @Nullable Object deserialize(String region, byte[] bytes) {
+        try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
             in.setObjectInputFilter(keyFilter);
             return in.readObject();
         } catch (IOException | ClassNotFoundException e) {
             logger.warn(
-                    "Can't read a key of {}: clearing the region on this node",
-                    invalidation.getRegion(),
+                    "Can't read a key or value of {}: removing it or clearing the region",
+                    region,
                     e);
             return null;
         }

@@ -47,6 +47,7 @@ public class InvalidationClusterTest {
     private static final String LOCAL = "local";
     private static final String FENCE = "fence";
     private static final String TAGGED = "tagged";
+    private static final String COPY = "copy";
 
     /** A writer that waits, or a node that hangs, fails the test in place of hanging the build. */
     @Rule public final Timeout timeout = Timeout.seconds(120);
@@ -83,6 +84,7 @@ public class InvalidationClusterTest {
                                 CacheRegion.named(FENCE)
                                         .replication(ReplicationMode.REMOVALS)
                                         .build(),
+                                CacheRegion.named(COPY).replication(ReplicationMode.COPY).build(),
                                 // Keys "person:entry", tagged by person
                                 CacheRegion.named(TAGGED)
                                         .replication(ReplicationMode.REMOVALS)
@@ -406,6 +408,33 @@ public class InvalidationClusterTest {
                 "the slowest write took " + slowest / 1_000_000 + " ms", slowest < 1_000_000_000L);
         assertTrue(writes + " writes took " + totalMillis + " ms", totalMillis < 10_000);
         return keys;
+    }
+
+    /**
+     * A copy region, as for Hibernate's update timestamps: every put reaches the other node with
+     * its value, new or replacing, in order with the removals, and so does a null value.
+     */
+    @Test
+    public void aCopyRegionSendsEveryPutWithItsValue() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+
+        a.cache(COPY).put("table", 1L);
+        await("B has the new key", () -> b.holds(COPY, "table"));
+        a.cache(COPY).put("table", 2L);
+        a.cache(COPY).evict("removed");
+        a.cache(COPY).put("removed", 3L);
+        a.cache(COPY).evict("removed");
+        a.cache(COPY).put("null", null);
+        a.cache(COPY).putIfAbsent("absent", 4L);
+        fence(a, b);
+
+        assertEquals(2L, b.cache(COPY).get("table").get());
+        assertFalse(b.holds(COPY, "removed"));
+        assertNull(b.cache(COPY).get("null").get());
+        assertEquals(4L, b.cache(COPY).get("absent").get());
+        assertEquals("A's own puts aren't sent back", 0, a.wire.entries().size());
     }
 
     /**

@@ -18,8 +18,8 @@ import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One entry of a batch: remove a key or the entries of a tag, clear a region, or clear every
- * region.
+ * One entry of a batch: remove a key or the entries of a tag, copy a value, clear a region, or
+ * clear every region.
  */
 final class Invalidation {
 
@@ -27,7 +27,8 @@ final class Invalidation {
         REMOVE(1),
         CLEAR(2),
         CLEAR_ALL(3),
-        REMOVE_TAGGED(4);
+        REMOVE_TAGGED(4),
+        COPY(5);
 
         /** The kind's byte in a batch. */
         final byte code;
@@ -46,30 +47,37 @@ final class Invalidation {
         }
     }
 
-    static final Invalidation CLEAR_ALL = new Invalidation(Kind.CLEAR_ALL, "", null);
+    static final Invalidation CLEAR_ALL = new Invalidation(Kind.CLEAR_ALL, "", null, null);
 
     private final Kind kind;
     private final String region;
     private final byte @Nullable [] key;
+    private final byte @Nullable [] value;
 
-    private Invalidation(Kind kind, String region, byte @Nullable [] key) {
+    private Invalidation(Kind kind, String region, byte @Nullable [] key, byte @Nullable [] value) {
         this.kind = kind;
         this.region = region;
         this.key = key;
+        this.value = value;
     }
 
     /** A removal of the key whose Java serialized form is {@code key}. */
     static Invalidation remove(String region, byte[] key) {
-        return new Invalidation(Kind.REMOVE, region, key.clone());
+        return new Invalidation(Kind.REMOVE, region, key.clone(), null);
     }
 
     /** A removal of every entry whose tag, in Java serialized form, is {@code tag}. */
     static Invalidation removeTagged(String region, byte[] tag) {
-        return new Invalidation(Kind.REMOVE_TAGGED, region, tag.clone());
+        return new Invalidation(Kind.REMOVE_TAGGED, region, tag.clone(), null);
     }
 
     static Invalidation clear(String region) {
-        return new Invalidation(Kind.CLEAR, region, null);
+        return new Invalidation(Kind.CLEAR, region, null, null);
+    }
+
+    /** A put of the value whose serialized form is {@code value}, for a {@code COPY} region. */
+    static Invalidation copy(String region, byte[] key, byte[] value) {
+        return new Invalidation(Kind.COPY, region, key.clone(), value.clone());
     }
 
     Kind getKind() {
@@ -89,18 +97,30 @@ final class Invalidation {
         return key.clone();
     }
 
+    /** The serialized value of a {@link Kind#COPY}. */
+    byte[] getValue() {
+        if (value == null) {
+            throw new IllegalStateException(kind + " has no value");
+        }
+        return value.clone();
+    }
+
     @Override
     public boolean equals(@Nullable Object other) {
         if (!(other instanceof Invalidation)) {
             return false;
         }
         final Invalidation that = (Invalidation) other;
-        return kind == that.kind && region.equals(that.region) && Arrays.equals(key, that.key);
+        return kind == that.kind
+                && region.equals(that.region)
+                && Arrays.equals(key, that.key)
+                && Arrays.equals(value, that.value);
     }
 
     @Override
     public int hashCode() {
-        return 31 * (31 * kind.hashCode() + region.hashCode()) + Arrays.hashCode(key);
+        return 31 * (31 * (31 * kind.hashCode() + region.hashCode()) + Arrays.hashCode(key))
+                + Arrays.hashCode(value);
     }
 
     @Override

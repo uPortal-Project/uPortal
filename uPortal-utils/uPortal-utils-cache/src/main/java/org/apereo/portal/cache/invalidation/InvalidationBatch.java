@@ -29,8 +29,8 @@ import java.util.UUID;
  * order they were made.
  *
  * <p>The format: version byte (1), origin UUID (two longs), sequence (long), entry count (int),
- * then each entry as kind (byte: 1 remove, 2 clear, 3 clear all, 4 remove tagged), region (modified
- * UTF-8) and, for a removal, the key's length (int) and its Java serialized bytes.
+ * then each entry as kind (byte: 1 remove, 2 clear, 3 clear all, 4 remove tagged, 5 copy), region
+ * (modified UTF-8) and, for a removal, the key's length (int) and its Java serialized bytes.
  */
 final class InvalidationBatch {
 
@@ -74,6 +74,13 @@ final class InvalidationBatch {
                     final byte[] key = entry.getKey();
                     out.writeInt(key.length);
                     out.write(key);
+                } else if (entry.getKind() == Invalidation.Kind.COPY) {
+                    final byte[] key = entry.getKey();
+                    out.writeInt(key.length);
+                    out.write(key);
+                    final byte[] value = entry.getValue();
+                    out.writeInt(value.length);
+                    out.write(value);
                 }
             }
         } catch (IOException e) {
@@ -107,16 +114,16 @@ final class InvalidationBatch {
                 switch (kind) {
                     case REMOVE:
                     case REMOVE_TAGGED:
-                        final int length = in.readInt();
-                        if (length < 0 || length > batch.length) {
-                            throw new IOException("Bad key length " + length);
-                        }
-                        final byte[] key = new byte[length];
-                        in.readFully(key);
+                        final byte[] key = readBytes(in, batch.length);
                         entries.add(
                                 kind == Invalidation.Kind.REMOVE
                                         ? Invalidation.remove(region, key)
                                         : Invalidation.removeTagged(region, key));
+                        break;
+                    case COPY:
+                        final byte[] copiedKey = readBytes(in, batch.length);
+                        entries.add(
+                                Invalidation.copy(region, copiedKey, readBytes(in, batch.length)));
                         break;
                     case CLEAR:
                         entries.add(Invalidation.clear(region));
@@ -131,5 +138,15 @@ final class InvalidationBatch {
             }
             return new InvalidationBatch(origin, sequence, entries);
         }
+    }
+
+    private static byte[] readBytes(DataInputStream in, int limit) throws IOException {
+        final int length = in.readInt();
+        if (length < 0 || length > limit) {
+            throw new IOException("Bad length " + length);
+        }
+        final byte[] bytes = new byte[length];
+        in.readFully(bytes);
+        return bytes;
     }
 }

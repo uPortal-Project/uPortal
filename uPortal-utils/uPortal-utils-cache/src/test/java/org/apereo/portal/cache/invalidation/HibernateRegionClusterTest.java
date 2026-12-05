@@ -71,6 +71,10 @@ public class HibernateRegionClusterTest {
     }
 
     private SessionFactory sessionFactory(TestNode node, boolean createSchema) {
+        return sessionFactory(node, createSchema, false);
+    }
+
+    private SessionFactory sessionFactory(TestNode node, boolean createSchema, boolean queryCache) {
         final StandardServiceRegistry registry =
                 new StandardServiceRegistryBuilder()
                         .applySetting(AvailableSettings.URL, database)
@@ -79,6 +83,7 @@ public class HibernateRegionClusterTest {
                         .applySetting(
                                 AvailableSettings.HBM2DDL_AUTO, createSchema ? "create" : "none")
                         .applySetting(AvailableSettings.USE_SECOND_LEVEL_CACHE, true)
+                        .applySetting(AvailableSettings.USE_QUERY_CACHE, queryCache)
                         .applySetting(
                                 AvailableSettings.CACHE_REGION_FACTORY,
                                 new InvalidatingRegionFactory(node.caches))
@@ -144,6 +149,50 @@ public class HibernateRegionClusterTest {
         assertEquals(0, b.channel.getGaps());
         assertEquals("new", label(onB));
         assertEquals("new", labelByCode(onB));
+    }
+
+    /**
+     * Node B caches a query. Node A adds a row. The update timestamps region copies A's timestamp
+     * for the table to B, so B runs the query again and sees the row. The query results region is
+     * local, as each node computes its own results.
+     */
+    @Test
+    public void aRowAddedOnOneNodeIsSeenByACachedQueryOnTheOther() throws Exception {
+        final List<CacheRegion> regions = regions(ENTITY, NATURAL_ID);
+        regions.add(CacheRegion.named("default-query-results-region").build());
+        regions.add(
+                CacheRegion.named("default-update-timestamps-region")
+                        .replication(ReplicationMode.COPY)
+                        .build());
+        final TestNode a = node("A", regions);
+        final TestNode b = node("B", new ArrayList<>(regions));
+        awaitView(a, b);
+        final SessionFactory onA = sessionFactory(a, true, true);
+        final SessionFactory onB = sessionFactory(b, false, true);
+        insert(onA, new Thing(1L, "one", "first"));
+        assertEquals(1, count(onB));
+        assertEquals(1, count(onB));
+        assertTrue(
+                "B answered from its query cache",
+                b.caches.getStatistics("default-query-results-region").getHits() > 0);
+
+        insert(onA, new Thing(2L, "two", "second"));
+
+        await("B's cached query has A's new row", () -> count(onB) == 2);
+    }
+
+    private static void insert(SessionFactory factory, Thing thing) {
+        try (Session session = factory.openSession()) {
+            final Transaction tx = session.beginTransaction();
+            session.persist(thing);
+            tx.commit();
+        }
+    }
+
+    private static int count(SessionFactory factory) {
+        try (Session session = factory.openSession()) {
+            return session.createQuery("from Thing", Thing.class).setCacheable(true).list().size();
+        }
     }
 
     @Test

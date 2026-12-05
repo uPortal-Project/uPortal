@@ -23,6 +23,9 @@ interface InvalidationTarget {
     /** Removes the region's entries tagged {@code tag} on this node, without sending anything. */
     void removeTagged(String region, Object tag);
 
+    /** Puts another node's value into this node's region, without sending anything. */
+    void put(String region, Object key, Object value);
+
     /** Empties this node's region, without sending anything. */
     void clear(String region);
 
