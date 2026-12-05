@@ -193,17 +193,25 @@ public final class TargetCodePageChecks {
                         + String.join(" OR ", notNull)
                         + ")"
                         + (m.sourceFilter() == null ? "" : " AND (" + m.sourceFilter() + ")")
-                        // Each example is the offending row with the lowest key
-                        + (key.isEmpty()
-                                ? ""
-                                : " ORDER BY "
-                                        + String.join(", ", selected.subList(0, key.size())));
+                        // Each example is the offending row with the lowest key. By position:
+                        // a key column that is also probed is selected twice, and Oracle
+                        // refuses to order by that name (ORA-00960).
+                        + (key.isEmpty() ? "" : " ORDER BY " + positions(key.size()));
         source.execute(
                 (ConnectionCallback<Void>)
                         c -> {
                             read(c, sd, sql, key, probes);
                             return null;
                         });
+    }
+
+    /** "1, 2, ..., n", the select list positions of the key columns. */
+    private static String positions(int n) {
+        List<String> out = new ArrayList<>();
+        for (int i = 1; i <= n; i++) {
+            out.add(Integer.toString(i));
+        }
+        return String.join(", ", out);
     }
 
     @SuppressFBWarnings(

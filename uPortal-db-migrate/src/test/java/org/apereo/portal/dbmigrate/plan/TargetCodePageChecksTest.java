@@ -26,10 +26,13 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLSyntaxErrorException;
 import java.sql.Statement;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.apereo.portal.dbmigrate.Fixture;
 import org.apereo.portal.dbmigrate.Vendor;
 import org.apereo.portal.dbmigrate.schema.SchemaReader;
@@ -377,5 +380,73 @@ public class TargetCodePageChecksTest {
         assertTrue(
                 plan.warnings().toString(),
                 plan.warnings().stream().noneMatch(w -> w.contains("character set")));
+    }
+
+    /**
+     * A text column in the primary key is selected as a key and as a probed value. Oracle refuses
+     * to order by a name that appears twice in the select list (ORA-00960), which the copy from
+     * oracle-xe-21 into SQL Server met.
+     */
+    @Test
+    public void aTextColumnInThePrimaryKeyIsReadOnOracle() {
+        new JdbcTemplate(source)
+                .update(
+                        "UPDATE UP_SEQUENCE SET SEQUENCE_NAME = ? WHERE SEQUENCE_NAME = 'UP_GROUP'",
+                        "UP_GROUP \uD83C\uDF31");
+        MigrationPlan plan = plan();
+        TargetCodePageChecks.check(
+                plan,
+                new OracleOrderByRules(source),
+                (table, column) ->
+                        "UP_SEQUENCE".equals(table) && "SEQUENCE_NAME".equals(column.name())
+                                ? CP1252
+                                : null,
+                (table, column) -> null);
+        assertEquals(plan.errors().toString(), 1, plan.errors().size());
+        String error = plan.errors().get(0);
+        assertTrue(error, error.contains("1 source rows of UP_SEQUENCE.SEQUENCE_NAME"));
+        assertTrue(error, error.endsWith("SEQUENCE_NAME = UP_GROUP \uD83C\uDF31 has U+1F331"));
+    }
+
+    /** Refuses ORDER BY a column name that the select list has twice, as Oracle does. */
+    private static final class OracleOrderByRules extends JdbcTemplate {
+        private static final Pattern SELECT =
+                Pattern.compile("SELECT (.*) FROM .* ORDER BY (.*)", Pattern.DOTALL);
+
+        OracleOrderByRules(SingleConnectionDataSource ds) {
+            super(ds);
+        }
+
+        private static void refuseAmbiguousOrder(String sql) throws SQLSyntaxErrorException {
+            Matcher m = SELECT.matcher(sql);
+            if (!m.matches()) {
+                return;
+            }
+            List<String> selected = List.of(m.group(1).split(", "));
+            for (String order : m.group(2).split(", ")) {
+                if (selected.indexOf(order) != selected.lastIndexOf(order)) {
+                    throw new SQLSyntaxErrorException(
+                            "ORA-00960: ambiguous column naming in select list");
+                }
+            }
+        }
+
+        @Override
+        public <T> T execute(org.springframework.jdbc.core.ConnectionCallback<T> action) {
+            return super.execute(
+                    (org.springframework.jdbc.core.ConnectionCallback<T>)
+                            c ->
+                                    action.doInConnection(
+                                            InOrderJdbc.proxy(
+                                                    Connection.class,
+                                                    c,
+                                                    (p, m, a) -> {
+                                                        if ("prepareStatement"
+                                                                .equals(m.getName())) {
+                                                            refuseAmbiguousOrder((String) a[0]);
+                                                        }
+                                                        return InOrderJdbc.call(m, c, a);
+                                                    })));
+        }
     }
 }
