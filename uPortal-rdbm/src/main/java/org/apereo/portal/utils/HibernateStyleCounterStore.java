@@ -90,8 +90,8 @@ public class HibernateStyleCounterStore implements ICounterStore {
             new ConcurrentHashMap<String, Callable<Optimizer>>();
     private TransactionOperations transactionOperations;
     private JdbcOperations jdbcOperations;
-    private int incrementSize = 50;
-    private int initialValue = 10;
+    private volatile int incrementSize = 50;
+    private volatile int initialValue = 10;
 
     @Resource(name = TRANSACTION_OPERATIONS_BEAN_ID)
     public void setTransactionOperations(TransactionOperations transactionOperations) {

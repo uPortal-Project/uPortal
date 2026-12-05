@@ -95,7 +95,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         this.ldapContext = ldapContext;
     }
 
-    private boolean resolveMemberGroups = false; // default
+    private volatile boolean resolveMemberGroups = false; // default
 
     public void setResolveMemberGroups(boolean resolveMemberGroups) {
         this.resolveMemberGroups = resolveMemberGroups;

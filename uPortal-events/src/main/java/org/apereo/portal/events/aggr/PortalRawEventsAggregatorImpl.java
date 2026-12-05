@@ -91,8 +91,8 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
     private List<ApplicationEventFilter<PortalEvent>> applicationEventFilters =
             Collections.emptyList();
 
-    private int eventAggregationBatchSize = 10000;
-    private int intervalAggregationBatchSize = 5;
+    private volatile int eventAggregationBatchSize = 10000;
+    private volatile int intervalAggregationBatchSize = 5;
     private int cleanUnclosedAggregationsBatchSize = 1000;
     private int cleanUnclosedIntervalsBatchSize = 315;
     private TemporalAmount aggregationDelay = Duration.ofSeconds(30);
