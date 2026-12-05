@@ -38,7 +38,8 @@ import org.junit.Test;
 
 /**
  * The helper's intervals in zones whose daylight saving change isn't on a local hour or repeats
- * midnight. The expected values were recorded on uPortal 47d6333e2 with Joda-Time 2.14.3.
+ * midnight. The expected values were recorded on uPortal 47d6333e2 with Joda-Time 2.14.3. Every
+ * date is in 2020 or 2021, years whose time zone rules are settled.
  */
 public class AggregationIntervalHelperImplZoneTest {
     private static final ZoneId CHATHAM = ZoneId.of("Pacific/Chatham");
@@ -65,7 +66,7 @@ public class AggregationIntervalHelperImplZoneTest {
     /** A statistics report of five-minute intervals for Chatham's fall-back day */
     @Test(timeout = 30000)
     public void listsTheFiveMinuteIntervalsOfChathamsFallBackDay() {
-        final ZonedDateTime start = LocalDate.of(2026, 4, 5).atStartOfDay(CHATHAM);
+        final ZonedDateTime start = LocalDate.of(2020, 4, 5).atStartOfDay(CHATHAM);
         final ZonedDateTime end = start.plusDays(1).minusSeconds(1);
         final List<ZonedDateTime> starts =
                 this.helper.getIntervalStartDateTimesBetween(
@@ -84,33 +85,33 @@ public class AggregationIntervalHelperImplZoneTest {
                                 quarter("--05-01", "--08-01", 1),
                                 quarter("--08-01", "--11-01", 2),
                                 quarter("--11-01", "--02-01", 3)));
-        // 2026-11-01: 01:00 -04:00 becomes 00:00 -05:00
+        // 2020-11-01: 01:00 -04:00 becomes 00:00 -05:00
         assertInterval(
                 AggregationInterval.CALENDAR_QUARTER,
-                "2026-12-01T00:30-05:00",
-                "2026-11-01T00:00-05:00",
-                "2027-02-01T00:00-05:00");
+                "2020-12-01T00:30-05:00",
+                "2020-11-01T00:00-05:00",
+                "2021-02-01T00:00-05:00");
         assertInterval(
                 AggregationInterval.CALENDAR_QUARTER,
-                "2026-10-01T01:30-04:00",
-                "2026-08-01T00:00-04:00",
-                "2026-11-01T00:00-05:00");
+                "2020-10-01T01:30-04:00",
+                "2020-08-01T00:00-04:00",
+                "2020-11-01T00:00-05:00");
     }
 
     @Test
     public void startsATermOnTheMidnightItWasStoredWith() {
         TimeZone.setDefault(TimeZone.getTimeZone(HAVANA));
-        // As the import stores a term that starts on 2026-11-01 in Havana: the second midnight
+        // As the import stores a term that starts on 2020-11-01 in Havana: the second midnight
         final AcademicTermDetail term =
                 new AcademicTermDetailImpl(
-                        at("2026-11-01T00:00-05:00"), at("2027-03-14T01:00-04:00"), "winter");
+                        at("2020-11-01T00:00-05:00"), at("2021-03-14T01:00-04:00"), "winter");
         when(this.managementDao.getAcademicTermDetails())
                 .thenReturn(Collections.singletonList(term));
         assertInterval(
                 AggregationInterval.ACADEMIC_TERM,
-                "2026-11-15T12:00-05:00",
-                "2026-11-01T00:00-05:00",
-                "2027-03-14T01:00-04:00");
+                "2020-11-15T12:00-05:00",
+                "2020-11-01T00:00-05:00",
+                "2021-03-14T01:00-04:00");
     }
 
     private void assertInterval(

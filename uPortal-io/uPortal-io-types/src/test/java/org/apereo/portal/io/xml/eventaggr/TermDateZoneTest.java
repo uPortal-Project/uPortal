@@ -43,7 +43,7 @@ import org.mockito.ArgumentCaptor;
  * DateMidnight. The term's date is a day in the zone the file gives, or in the JVM's zone without
  * one. Where that day's midnight repeats, the stored start keeps the file's offset, and the export
  * writes the stored midnight with its offset. The expected values were recorded on uPortal
- * 47d6333e2 with Joda-Time 2.14.3.
+ * 47d6333e2 with Joda-Time 2.14.3. The dates are in 2020, a year whose time zone rules are settled.
  */
 @RunWith(Parameterized.class)
 public class TermDateZoneTest {
@@ -54,23 +54,23 @@ public class TermDateZoneTest {
                     // a term date at +10:00 imported in New York: the day in the file's zone
                     {
                         "America/New_York",
-                        "2026-09-06+10:00",
-                        "2026-09-05T14:00:00Z",
-                        "2026-09-05-04:00"
+                        "2020-09-06+10:00",
+                        "2020-09-05T14:00:00Z",
+                        "2020-09-05-04:00"
                     },
-                    {"America/New_York", "2026-11-01", "2026-11-01T04:00:00Z", "2026-11-01-04:00"},
+                    {"America/New_York", "2020-11-01", "2020-11-01T04:00:00Z", "2020-11-01-04:00"},
                     // 01:00 -04:00 becomes 00:00 -05:00: the second midnight, as Joda-Time stored
                     // it
-                    {"America/Havana", "2026-11-01", "2026-11-01T05:00:00Z", "2026-11-01-05:00"},
+                    {"America/Havana", "2020-11-01", "2020-11-01T05:00:00Z", "2020-11-01-05:00"},
                     // the day starts in a gap, at 01:00 -04:00
-                    {"America/Havana", "2026-03-08", "2026-03-08T05:00:00Z", "2026-03-08-04:00"},
+                    {"America/Havana", "2020-03-08", "2020-03-08T05:00:00Z", "2020-03-08-04:00"},
                     // 01:00 +00:00 becomes 00:00 -01:00
-                    {"Atlantic/Azores", "2026-10-25", "2026-10-25T01:00:00Z", "2026-10-25-01:00"},
+                    {"Atlantic/Azores", "2020-10-25", "2020-10-25T01:00:00Z", "2020-10-25-01:00"},
                     {
                         "Atlantic/Azores",
-                        "2026-11-01-05:00",
-                        "2026-11-01T05:00:00Z",
-                        "2026-11-01-01:00"
+                        "2020-11-01-05:00",
+                        "2020-11-01T05:00:00Z",
+                        "2020-11-01-01:00"
                     },
                 });
     }
@@ -111,7 +111,7 @@ public class TermDateZoneTest {
         final ExternalTermDetail externalTerm = new ExternalTermDetail();
         externalTerm.setName("term");
         externalTerm.setStart(DatatypeConverter.parseDate(this.startText));
-        externalTerm.setEnd(DatatypeConverter.parseDate("2026-12-15"));
+        externalTerm.setEnd(DatatypeConverter.parseDate("2020-12-15"));
         final ExternalEventAggregationConfiguration data =
                 new ExternalEventAggregationConfiguration();
         data.getTermDetails().add(externalTerm);

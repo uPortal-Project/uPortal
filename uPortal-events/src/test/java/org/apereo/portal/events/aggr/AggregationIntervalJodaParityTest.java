@@ -27,6 +27,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.zone.ZoneRulesProvider;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +37,10 @@ import org.junit.Test;
  * The interval starts and ends equal the ones uPortal 5.17 computed with Joda-Time, also in zones
  * whose daylight saving change isn't on a local hour (Pacific/Chatham, Australia/Lord_Howe) or
  * repeats midnight (America/Havana, Atlantic/Azores). Stepping through a day always moves forward.
+ *
+ * <p>Every date is in 2020, a year whose time zone rules are settled. A rule for a date still to
+ * come can change with a JDK update: tzdata 2026f, released on 2026-10-27, cancelled Cuba's
+ * fall-back of 2026-11-01, and the 2026 dates this test used gave other results on a JDK with it.
  */
 public class AggregationIntervalJodaParityTest {
     private static final String JODA_RESULTS = "joda-interval-results.txt";
@@ -89,7 +94,9 @@ public class AggregationIntervalJodaParityTest {
                     differences.size()
                             + " of "
                             + checked
-                            + " differ from Joda-Time, such as\n"
+                            + " differ from Joda-Time with the JVM's time zone data "
+                            + ZoneRulesProvider.getVersions("UTC").lastKey()
+                            + ", such as\n"
                             + String.join(
                                     "\n",
                                     differences.subList(0, Math.min(10, differences.size()))));
@@ -98,52 +105,52 @@ public class AggregationIntervalJodaParityTest {
 
     @Test
     public void fiveMinutesStepForwardThroughChathamsFallBack() {
-        // 2026-04-05: 03:45 +13:45 becomes 02:45 +12:45, a day of 25 hours. Joda-Time gave 300
+        // 2020-04-05: 03:45 +13:45 becomes 02:45 +12:45, a day of 25 hours. Joda-Time gave 300
         // intervals.
         assertEquals(
                 300,
-                stepThroughDay(AggregationInterval.FIVE_MINUTE, "Pacific/Chatham", 2026, 4, 5));
+                stepThroughDay(AggregationInterval.FIVE_MINUTE, "Pacific/Chatham", 2020, 4, 5));
     }
 
     @Test
     public void fiveMinutesStepForwardThroughChathamsSpringForward() {
-        // 2026-09-27: 02:45 +12:45 becomes 03:45 +13:45, a day of 23 hours
+        // 2020-09-27: 02:45 +12:45 becomes 03:45 +13:45, a day of 23 hours
         assertEquals(
                 276,
-                stepThroughDay(AggregationInterval.FIVE_MINUTE, "Pacific/Chatham", 2026, 9, 27));
+                stepThroughDay(AggregationInterval.FIVE_MINUTE, "Pacific/Chatham", 2020, 9, 27));
     }
 
     @Test
     public void fiveMinutesStepForwardThroughLordHowesFallBack() {
-        // 2026-04-05: 02:00 +11:00 becomes 01:30 +10:30, a day of 24.5 hours
+        // 2020-04-05: 02:00 +11:00 becomes 01:30 +10:30, a day of 24.5 hours
         assertEquals(
                 294,
-                stepThroughDay(AggregationInterval.FIVE_MINUTE, "Australia/Lord_Howe", 2026, 4, 5));
+                stepThroughDay(AggregationInterval.FIVE_MINUTE, "Australia/Lord_Howe", 2020, 4, 5));
     }
 
     @Test
     public void daysStepForwardThroughHavanasMidnightFallBack() {
-        // 2026-11-01: 01:00 -04:00 becomes 00:00 -05:00. An instant in the repeated hour belongs to
+        // 2020-11-01: 01:00 -04:00 becomes 00:00 -05:00. An instant in the repeated hour belongs to
         // the day that starts at the second midnight, as with Joda-Time.
         final ZoneId havana = ZoneId.of("America/Havana");
         final ZonedDateTime repeated =
-                OffsetDateTime.parse("2026-11-01T00:30-05:00").atZoneSameInstant(havana);
+                OffsetDateTime.parse("2020-11-01T00:30-05:00").atZoneSameInstant(havana);
         assertEquals(
-                "2026-11-01T00:00:00.000-05:00",
+                "2020-11-01T00:00:00.000-05:00",
                 FORMAT.format(AggregationInterval.DAY.determineStart(repeated)));
-        assertEquals(1, stepThroughDay(AggregationInterval.DAY, "America/Havana", 2026, 11, 1));
+        assertEquals(1, stepThroughDay(AggregationInterval.DAY, "America/Havana", 2020, 11, 1));
     }
 
     @Test
     public void daysStepForwardThroughAzoresMidnightFallBack() {
-        // 2026-10-25: 01:00 +00:00 becomes 00:00 -01:00
+        // 2020-10-25: 01:00 +00:00 becomes 00:00 -01:00
         final ZoneId azores = ZoneId.of("Atlantic/Azores");
         final ZonedDateTime repeated =
-                OffsetDateTime.parse("2026-10-25T00:30-01:00").atZoneSameInstant(azores);
+                OffsetDateTime.parse("2020-10-25T00:30-01:00").atZoneSameInstant(azores);
         assertEquals(
-                "2026-10-25T00:00:00.000-01:00",
+                "2020-10-25T00:00:00.000-01:00",
                 FORMAT.format(AggregationInterval.DAY.determineStart(repeated)));
-        assertEquals(1, stepThroughDay(AggregationInterval.DAY, "Atlantic/Azores", 2026, 10, 25));
+        assertEquals(1, stepThroughDay(AggregationInterval.DAY, "Atlantic/Azores", 2020, 10, 25));
     }
 
     /**
