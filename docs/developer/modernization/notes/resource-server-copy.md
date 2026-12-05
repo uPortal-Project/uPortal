@@ -1,16 +1,23 @@
 # Copy the resource-server classes into uPortal, drop the page cache
 
-Topic branch `refactor/resource-server-copy` in uPortal, from `feat/uportal-6` at `f3c9d78`. It
+Topic branch `refactor/resource-server-copy` in uPortal, from `feat/uportal-6` at `f3c9d78`, and
+its replay `refactor/resource-server-copy-r2` onto `268d797` (landing 18, see "Replay onto landing
+18"). It
 follows "Brief for the resource-server copy" in `notes/jakarta-library-spikes.md` on branch
 `docs/jakarta-library-spikes`. The owner chose this copy on 2026-12-05 ("Copy the 15 classes in,
-drop the page cache, serve pre-compressed files"). Changes a site would notice wait for his look
-before they are merged. Everything stays on `javax`.
+drop the page cache, serve pre-compressed files"). Changes a site would notice wait for the owner's
+look before they are merged. Everything stays on `javax`.
 
 ## Report
 
-* **Status:** the review of `58f7322` is answered (section "Review of 58f7322"). The uPortal-start
-  side is 2 patches for the coordinator to apply (section "uPortal-start patches"). The checks in
-  a running portal and the replay run are the coordinator's.
+* **Status:** the review of `58f7322` is answered (section "Review of 58f7322"), and the reviewer
+  found `5731a8e` ready to land. Landing 18 made the branch stale, so `-r2` replays it on
+  `268d797`. Its resolution waits for a re-review. The uPortal-start side is 2 patches, which the
+  coordinator applied (section "uPortal-start patches"). The checks in a running portal and the
+  replay run are the coordinator's.
+* **Replay:** `refactor/resource-server-copy-r2` has the same 6 commits on `268d797`, with the
+  resolution described in "Replay onto landing 18". The commit hashes below are the first
+  branch's.
 * **Commits:**
   1. `7563984` `refactor(utils): copy the resource-server classes into uportal`, a pure move.
   2. `40cf4af` `perf(webapp): serve pre-compressed skin files without the page cache`, the behavior change.
@@ -367,9 +374,37 @@ Commit 5 answers the uPortal side. The uPortal-start side is a patch set under
    so the replay onto it (`-r2`) drops the constraint and its property: the WAR gets 1.28.0 from
    uPortal-io-core. The runtime classpath now differs from the tip's only by the jars that left.
 
+## Replay onto landing 18
+
+Landing 18 brought `refactor/cache-api`, and the first branch no longer applied. The replay
+(`refactor/resource-server-copy-r2`, on `268d797`) keeps both topics' intent. It changes these:
+
+* **Commit 1.** `CachingResourceLoaderImpl`, `RenderingPipelineConfiguration` and
+  `CachingResourceLoaderImplTest` conflicted on imports only. cache-api replaced the Ehcache
+  imports with `CacheLookup` and Spring's `Cache`. This topic replaced the
+  `org.jasig.resourceserver` imports with the copied classes. The resolution keeps cache-api's
+  imports and code and swaps each `org.jasig.resourceserver` import for the copied class.
+* **Commit 2.** cache-api added `cluster-cache-modes.txt`, which `ClusterCacheInvalidationTest`
+  checks against every cache in `ehcache.xml`. It listed
+  `ConfigurablePageCachingFilter.PAGE_CACHE` as `local`, so the 3 tests of that class failed once
+  the cache was gone. Commit 2 now also removes that line. The commit message says so, and no longer
+  says that commons-compress drops to 1.27.1.
+* **Commit 3.** `UPGRADING-6.0.md` conflicted because both topics add a section after the same
+  one. Both sections stay: "Portlet WARs are transformed from javax to jakarta" first, then this
+  topic's.
+* **Commit 5.** Landing 18 raised `commonsCompressVersion` to 1.28.0. The constraint that kept
+  1.28.0 in the WAR and its property `commonsCompressWarVersion` are no longer needed, so the
+  replay drops them. Point 8 of the review, the commit message and the proposed LOG row say so.
+* **uPortal-start.** The coordinator applied the 2 patches unchanged with `git am -3` on
+  `86a35f05c8`, as `refactor/resource-server-copy-r2` at `ff36873752`.
+
+On the replay, the tests of uPortal-utils-core, uPortal-io-jaxb, uPortal-web, uPortal-rendering and
+uPortal-webapp pass, `spotlessCheck` and `spotbugsMain` pass, `check-copy.sh` finds the copies equal
+to resource-server 1.5.3, and the commit message and Vale checks pass.
+
 ## Where other topics touch this one
 
-* `refactor/cache-api` moves the Ehcache callers. The page cache filter took the Ehcache 2
+* `refactor/cache-api` (landed in 18) moves the Ehcache callers. The page cache filter took the Ehcache 2
   `cacheManager` bean in `cacheContext.xml`. That use is gone here, so their list can drop it. The
   freeze store count for Ehcache 2 doesn't change (335 to 335), because the filter's use was in
   XML only.
@@ -391,7 +426,16 @@ Commit 5 answers the uPortal side. The uPortal-start side is a patch set under
 
 ## CI runs
 
-To be filled in after the push.
+On the first branch's head `5731a8e`:
+
+* uPortal CI 47543718542 failed in the JDK 25 job on 4 uPortal-events time zone tests, as on
+  every branch that day. That is MOD-I450, fixed by landing 14.
+* uPortal DB integration 47543718548 failed before its tests, on a 429 from Maven Central.
+* uPortal DB copy tool 47543718474 passed.
+* uPortal-start CI 47543782810 passed. Its Integration and HTTP replay runs were still queued when
+  landing 18 made the branch stale.
+
+The runs of the `-r2` branches in both repositories are the coordinator's.
 
 ## Proposed LOG rows
 
