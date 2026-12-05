@@ -68,7 +68,10 @@ Smaller differences, each in its commit body:
   should be a tag of its own type (not `username`, whose purge at sign-in would also empty the
   person's layouts and permissions) on `MembershipCacheKey`, with the purge at sign-in as today and
   on every node. `PagsMembershipCachePurgeTest` goes through the interface and carries over. The
-  invalidation channel topic (`feat/cache-invalidation-channel`) has been told of this need.
+  invalidation channel topic (`feat/cache-invalidation-channel`) has a matching call:
+  `InvalidatingCache.evictTagged(tag)` on a region tagged with `EntryTagger`, which removes the
+  tagged entries on every node. The purge becomes `evictTagged(personKey)` on the membership region,
+  tagged by `MembershipCacheKey.getMemberId().getKey()` for `IPerson` members.
 
 `EhcacheStatisticsProvider`, `EhcacheEntryExpiry` and `EhcacheSearchMembershipCachePurger` contain the Ehcache code that the provider switch replaces, so
 the freeze store records them in place of the callers.
