@@ -806,6 +806,15 @@ in the JVM's default zone, as 5.17 did. What changed about that zone:
 * The zone rules now come from the JDK's time zone data, not from Joda-Time's copy. Joda-Time
   2.14.3 had tzdata 2026c. Update the JDK, or its time zone data with Oracle's `tzupdater`, when
   a zone's rules change. The portal uses the new rules only after that.
+* A term's start and end are stored as instants: the JVM zone's midnight under the rules the
+  portal had when the term was imported. 5.17 did the same. When the rules for such a date
+  change later, the stored instant is an hour away from that day's midnight. If it is an hour
+  after midnight, the term keeps its dates, and the events of that hour count as outside the term
+  at its start and inside it at its end. If it is an hour before midnight, the term's date reads
+  as the day before. Compared with 5.17's Joda-Time 2.14.3, a JDK with tzdata 2026f has new rules
+  from November 2026 for Cuba, Manitoba and Canada's Northwest Territories. Check the terms in
+  the event aggregation configuration after such a change, and import the file again if a date
+  moved. Importing it again wasn't tried against a running portal.
 
 ## spring-modules-cache is gone; the user attribute cache uses Spring's cache API
 
@@ -1441,6 +1450,14 @@ while its portlets render, and each portlet render takes another.
 Set PostgreSQL's `max_connections` to at least 150, or size it from your own peak. uPortal-start
 `docs/connection-budget.md` lists every pool, the measurements, and how to read your peak from the
 pools' JMX beans (`uPortal:section=DataSource,name=PortalDb`) or from `pg_stat_activity`.
+
+## A short Soffit signing key stops the portal at startup
+
+uPortal 6.0 uses jjwt 0.13. The portal now builds the signing key from
+`org.apereo.portal.soffit.jwt.signatureKey` when it starts. A key that decodes from Base64 to
+fewer than 32 bytes stops the startup, with a message that gives the property. In 5.17 such a
+key failed, or was accepted, when the first token was signed. The default key and uPortal-start's
+settings are long enough. If you set your own key, check its length before the upgrade.
 
 ## Respondr reads right to left in Arabic, Hebrew, Persian and Urdu
 
