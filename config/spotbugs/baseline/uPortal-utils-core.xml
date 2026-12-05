@@ -75,6 +75,15 @@
     <Match><Class name="org.apereo.portal.utils.web.AbstractHttpServletResponseWrapper"/><Method name="sendError"/><Bug pattern="XSS_SERVLET"/></Match>
     <Match><Class name="org.apereo.portal.utils.web.AbstractHttpServletResponseWrapper"/><Method name="sendRedirect"/><Bug pattern="UNVALIDATED_REDIRECT"/></Match>
     <Match><Class name="org.apereo.portal.utils.web.AbstractHttpServletResponseWrapper"/><Method name="setStatus"/><Bug pattern="XSS_SERVLET"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesDaoImpl"/><Field name="schemaLocation"/><Bug pattern="UWF_UNWRITTEN_FIELD"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesDaoImpl"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesDaoImpl"/><Method name="loadIncludes"/><Bug pattern="PATH_TRAVERSAL_IN"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesDaoImpl"/><Method name="readResources"/><Bug pattern="PATH_TRAVERSAL_IN"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesElementsProviderImpl"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesElementsProviderImpl"/><Method name="&lt;init&gt;"/><Bug pattern="XXE_DTD_TRANSFORM_FACTORY"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesElementsProviderImpl"/><Method name="&lt;init&gt;"/><Bug pattern="XXE_XSLT_TRANSFORM_FACTORY"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesElementsProviderImpl"/><Method name="getResources"/><Bug pattern="PATH_TRAVERSAL_IN"/></Match>
+    <Match><Class name="org.apereo.portal.utils.web.resource.ResourcesElementsProviderImpl"/><Method name="getResources"/><Bug pattern="SF_SWITCH_FALLTHROUGH"/></Match>
     <Match><Class name="org.apereo.portal.xml.XmlUtilitiesImpl"/><Method name="&lt;clinit&gt;"/><Bug pattern="XXE_DTD_TRANSFORM_FACTORY"/></Match>
     <Match><Class name="org.apereo.portal.xml.XmlUtilitiesImpl"/><Method name="&lt;clinit&gt;"/><Bug pattern="XXE_XSLT_TRANSFORM_FACTORY"/></Match>
     <Match><Class name="org.apereo.portal.xml.XmlUtilitiesImpl"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>

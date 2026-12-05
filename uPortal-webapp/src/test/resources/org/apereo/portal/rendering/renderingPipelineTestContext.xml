@@ -214,7 +214,7 @@
     </bean>
 
     <bean id="resourcesElementsProvider" class="org.apereo.portal.spring.MockitoFactoryBean">
-        <constructor-arg value="org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider" />
+        <constructor-arg value="org.apereo.portal.utils.web.resource.ResourcesElementsProvider" />
     </bean>
 
     <bean id="xalanMessageHelperBean" class="org.apereo.portal.spring.MockitoFactoryBean">

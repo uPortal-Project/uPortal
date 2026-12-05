@@ -55,11 +55,11 @@ import org.apereo.portal.rendering.xslt.UserImpersonationTransformerConfiguratio
 import org.apereo.portal.rendering.xslt.XSLTComponent;
 import org.apereo.portal.url.xml.XsltPortalUrlProvider;
 import org.apereo.portal.utils.cache.CacheLookup;
+import org.apereo.portal.utils.web.resource.ResourcesDao;
+import org.apereo.portal.utils.web.resource.ResourcesDaoImpl;
+import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.ResourcesElementsProviderImpl;
 import org.apereo.portal.web.skin.ResourcesElementsXsltcHelper;
-import org.jasig.resourceserver.aggr.ResourcesDao;
-import org.jasig.resourceserver.aggr.ResourcesDaoImpl;
-import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
-import org.jasig.resourceserver.utils.aggr.ResourcesElementsProviderImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

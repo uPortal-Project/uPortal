@@ -93,6 +93,11 @@ dependencies {
     testImplementation "org.spockframework:spock-core:${spockVersion}"
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"
+    // The originals, for CopiedResourceServerClassesTest only
+    testImplementation("org.jasig.resourceserver:resource-server-utils:${resourceServerVersion}") {
+        exclude group: 'org.springframework'
+        exclude group: 'org.slf4j'
+    }
 
     runtimeOnly "ch.qos.logback:logback-classic:${logbackVersion}"
     runtimeOnly "org.aspectj:aspectjweaver:${aspectjVersion}"
@@ -111,6 +116,12 @@ dependencies {
     runtimeOnly "org.slf4j:log4j-over-slf4j:${slf4jVersion}"
     runtimeOnly "org.springframework.security:spring-security-config:${springSecurityVersion}"
     runtimeOnly "com.thoughtworks.xstream:xstream:${xstreamVersion}"
+    // Only for the page cache filter in cacheContext.xml and the rs taglib in include.jsp,
+    // until both are removed. uPortal's code uses the copies in uPortal-utils-core.
+    runtimeOnly("org.jasig.resourceserver:resource-server-utils:${resourceServerVersion}") {
+        exclude group: 'org.springframework'
+        exclude group: 'org.slf4j'
+    }
 
     /*
      * The HSQL driver jar should always be provided by uPortal-start;

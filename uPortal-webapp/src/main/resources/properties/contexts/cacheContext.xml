@@ -105,7 +105,7 @@
 
     <bean id="CacheExpiresFilter" class="org.apereo.portal.web.skin.AggregationAwareFilterBean">
         <property name="filter">
-            <bean class="org.jasig.resourceserver.utils.filter.PathBasedCacheExpirationFilter">
+            <bean class="org.apereo.portal.utils.web.resource.PathBasedCacheExpirationFilter">
                 <property name="cacheMaxAges">
                     <map value-type="java.lang.Long">
                         <entry key="/**/*.aggr.min.js" value="31536000"/>

@@ -24,8 +24,8 @@ import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.jasig.resourceserver.aggr.om.Included;
-import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.om.Included;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** Pays attention to the state of skin aggregation and only applies the filter if it is disabled */
