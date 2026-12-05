@@ -56,4 +56,4 @@ and checks the right name.
 
 | ID | Area | Entry | Status |
 | --- | --- | --- | --- |
-| MOD-I? | Cache | **Bug.** Portlet resource responses with an expiration time sent their scope and max-age under the header name `CacheControl`, which clients don't read, with a future `Expires` and no `Cache-Control`. A private resource wasn't marked private for shared caches. In every 5.x release, including v5.17.9. Found when `HeaderSettingCacheControlTest`, which asserted the wrong name, was revived. | **Fixed** on `fix/resource-cache-control-header`. Replay entries in uPortal-start still to add |
+| MOD-I484 | Cache | **Bug.** Portlet resource responses with an expiration time sent their scope and max-age under the header name `CacheControl`, which clients don't read, with a future `Expires` and no `Cache-Control`. A private resource wasn't marked private for shared caches. In every 5.x release, including v5.17.9. Found when `HeaderSettingCacheControlTest`, which asserted the wrong name, was revived. | **Fixed** on `fix/resource-cache-control-header`. Replay entries in uPortal-start still to add |

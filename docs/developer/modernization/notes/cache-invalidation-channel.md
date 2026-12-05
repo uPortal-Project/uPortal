@@ -382,11 +382,11 @@ Risks:
 
 ## Proposed LOG rows
 
-* `MOD-I?` | Caching | The uPortal cache invalidation channel (P4-3 option (d), MOD-D56) exists
+* `MOD-I519` | Caching | The uPortal cache invalidation channel (P4-3 option (d), MOD-D56) exists
   as `uPortal-utils-cache`, with a Caffeine `CacheManager` and a Hibernate region factory, not yet
   used by the portal. Its tests prove G1 to G4, G7 and G8 on two and three JGroups nodes in one
   JVM, and the decision marker over it. | Open, for S6b (`notes/cache-invalidation-channel.md`). |
-* `MOD-I?` | Caching | Hibernate's timestamps regions can't use a removal-only mode: a removed
+* `MOD-I520` | Caching | Hibernate's timestamps regions can't use a removal-only mode: a removed
   timestamp counts as no change, so a cached query result on another node looks current. The
   channel's `COPY` mode copies every put. `HibernateRegionClusterTest` shows the stale query with
   a `LOCAL` timestamps region, as `PortalDb` has today, and the fresh one with `COPY`. | Open,

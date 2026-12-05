@@ -267,12 +267,12 @@ test changes.
 
 ## Proposed LOG rows
 
-* MOD-I? Issue: on the Respondr skin (`html { font-size: 10px }`), every web component renders its
+* MOD-I552 Issue: on the Respondr skin (`html { font-size: 10px }`), every web component renders its
   Bootstrap 6 rem sizes at 62.5 percent. A rem in a shadow root resolves against the page's root.
   Buttons and inputs have 10 px text and are 24.5 px tall, small buttons 8.75 px text and 20.1 px
   (5.17 portlets had 14 px and 34 px). The browser tests run on a 16 px root and didn't see it.
   Fixed on `fix/web-component-rem-scale-r2`, `notes/web-component-rem-scale.md`.
-* MOD-D? The owner chose scale on the host: the components multiply their rem lengths by
+* MOD-D63 The owner chose scale on the host: the components multiply their rem lengths by
   `--up-rem-scale` (default 1), and Respondr's `common.scss` sets it on `:root` beside its 10 px
   root. The owner set the factor to 1.4, the 5.17 sizes (2026-12-05). With 1.6 the components
   would match Bootstrap 6.

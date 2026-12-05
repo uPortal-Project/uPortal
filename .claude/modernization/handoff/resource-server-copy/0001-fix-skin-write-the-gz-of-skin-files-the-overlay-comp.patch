@@ -22,7 +22,7 @@ a .gz in uPortal.war doesn't unzip to its file or has no file.
 
 PrecompressedFilesTest in buildSrc seeds a stale and an orphan copy.
 
-Refs MOD-I?
+Refs MOD-I545
 ---
  .../portal/start/skin/PrecompressedFiles.java | 154 ++++++++++++++++++
  .../start/skin/PrecompressedFilesTest.java    | 128 +++++++++++++++

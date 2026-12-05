@@ -13,7 +13,7 @@ new Vary: accept-encoding, and Tomcat's weak ETag instead of the page
 cache's strong one. Each entry covers one URL group, one header and
 status 200.
 
-Refs MOD-I?
+Refs MOD-I543
 ---
  tests/replay/intended-differences.json | 108 +++++++++++++++++++++++++
  1 file changed, 108 insertions(+)
@@ -35,7 +35,7 @@ index 5ef5254..8eedac2 100644
 +            "from": "max-age=0",
 +            "to": "public, max-age=0",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is the compiled skin CSS (defaultSkin.css), which the Dynamic Respondr Skin portlet links on every page. Its .gz comes from uPortal's build. The page cache wrote max-age=0. The expires filter (CacheExpiresFilter in cacheContext.xml) now sends its own value for these files, public, max-age=0: their names stay the same when their content changes, so browsers check them on each use, as before. Only the aggregated files and the web component modules, whose names change with their content, get a year, and the replay fetches neither.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
 +        },
@@ -47,7 +47,7 @@ index 5ef5254..8eedac2 100644
 +            "from": null,
 +            "to": "accept-encoding",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is the compiled skin CSS (defaultSkin.css), which the Dynamic Respondr Skin portlet links on every page. Its .gz comes from uPortal's build. Tomcat says Vary: accept-encoding when it chooses between the file and its gzip, from the .gz (precompressed in uPortal's web.xml) or from the connector's compression. The page cache sent gzip without Vary. Caches and proxies now keep one copy per Accept-Encoding.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
 +        },
@@ -59,7 +59,7 @@ index 5ef5254..8eedac2 100644
 +            "fromMatch": "^\"\\{hash:13\\}\"$",
 +            "toMatch": "^W/\"\\{hash:[0-9]+\\}\"$",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is the compiled skin CSS (defaultSkin.css), which the Dynamic Respondr Skin portlet links on every page. Its .gz comes from uPortal's build. The page cache sent a strong ETag made of the time it stored the response (13 digits). Tomcat sends its weak ETag of the file's length and date. Conditional requests still answer 304.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
 +        },
@@ -71,7 +71,7 @@ index 5ef5254..8eedac2 100644
 +            "from": "max-age=0",
 +            "to": "public, max-age=0",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is jstree.min.js, which the aggregated skin loads from uPortal itself (resource=\"true\" in common_skin.xml). Its .gz comes from uPortal's build. The page cache wrote max-age=0. The expires filter (CacheExpiresFilter in cacheContext.xml) now sends its own value for these files, public, max-age=0: their names stay the same when their content changes, so browsers check them on each use, as before. Only the aggregated files and the web component modules, whose names change with their content, get a year, and the replay fetches neither.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
 +        },
@@ -83,7 +83,7 @@ index 5ef5254..8eedac2 100644
 +            "from": null,
 +            "to": "accept-encoding",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is jstree.min.js, which the aggregated skin loads from uPortal itself (resource=\"true\" in common_skin.xml). Its .gz comes from uPortal's build. Tomcat says Vary: accept-encoding when it chooses between the file and its gzip, from the .gz (precompressed in uPortal's web.xml) or from the connector's compression. The page cache sent gzip without Vary. Caches and proxies now keep one copy per Accept-Encoding.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
 +        },
@@ -95,7 +95,7 @@ index 5ef5254..8eedac2 100644
 +            "fromMatch": "^\"\\{hash:13\\}\"$",
 +            "toMatch": "^W/\"\\{hash:[0-9]+\\}\"$",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is jstree.min.js, which the aggregated skin loads from uPortal itself (resource=\"true\" in common_skin.xml). Its .gz comes from uPortal's build. The page cache sent a strong ETag made of the time it stored the response (13 digits). Tomcat sends its weak ETag of the file's length and date. Conditional requests still answer 304.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
 +        },
@@ -107,7 +107,7 @@ index 5ef5254..8eedac2 100644
 +            "from": "max-age=0",
 +            "to": "public, max-age=0",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is uPortal's own small scripts (portal-analytics.js, session-timeout.js), which the connector compresses as before. The page cache wrote max-age=0. The expires filter (CacheExpiresFilter in cacheContext.xml) now sends its own value for these files, public, max-age=0: their names stay the same when their content changes, so browsers check them on each use, as before. Only the aggregated files and the web component modules, whose names change with their content, get a year, and the replay fetches neither.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
 +        },
@@ -119,7 +119,7 @@ index 5ef5254..8eedac2 100644
 +            "from": null,
 +            "to": "accept-encoding",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is uPortal's own small scripts (portal-analytics.js, session-timeout.js), which the connector compresses as before. Tomcat says Vary: accept-encoding when it chooses between the file and its gzip, from the .gz (precompressed in uPortal's web.xml) or from the connector's compression. The page cache sent gzip without Vary. Caches and proxies now keep one copy per Accept-Encoding.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
 +        },
@@ -131,7 +131,7 @@ index 5ef5254..8eedac2 100644
 +            "fromMatch": "^\"\\{hash:13\\}\"$",
 +            "toMatch": "^W/\"\\{hash:[0-9]+\\}\"$",
 +            "reason": "uPortal no longer runs the resource-server page cache in front of scripts and stylesheets (uPortal \"perf(webapp): serve pre-compressed skin files without the page cache\"). With aggregation on, that cache answered every .js and .css from memory with its own headers. Tomcat's default servlet now serves the file, or its .gz to a client that accepts gzip. This group is uPortal's own small scripts (portal-analytics.js, session-timeout.js), which the connector compresses as before. The page cache sent a strong ETag made of the time it stored the response (13 digits). Tomcat sends its weak ETag of the file's length and date. Conditional requests still answer 304.",
-+            "log": "MOD-I?",
++            "log": "MOD-I543",
 +            "visible": true,
 +            "upgrading": "The resource-server classes are part of uPortal, and the page cache is gone"
          }

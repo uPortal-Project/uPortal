@@ -70,4 +70,4 @@ change. The test above is the evidence until then.
 
 | ID | Row |
 | --- | --- |
-| MOD-I? | The copy tool's code page check failed on an Oracle source whose text column is also its primary key (`UP_SEQUENCE.SEQUENCE_NAME`), with a SQL Server target. It selected the column twice and ordered by its name, which Oracle refuses (ORA-00960). Found by G-migrate oracle-xe-21 to sqlserver-2025, job 145724690106. **Fixed** (`fix(db-migrate)`): the scan orders by the key columns' positions. `TargetCodePageChecksTest` fails before the fix. Oracle proof waits for the next nightly run |
+| MOD-I521 | The copy tool's code page check failed on an Oracle source whose text column is also its primary key (`UP_SEQUENCE.SEQUENCE_NAME`), with a SQL Server target. It selected the column twice and ordered by its name, which Oracle refuses (ORA-00960). Found by G-migrate oracle-xe-21 to sqlserver-2025, job 145724690106. **Fixed** (`fix(db-migrate)`): the scan orders by the key columns' positions. `TargetCodePageChecksTest` fails before the fix. Oracle proof waits for the next nightly run |

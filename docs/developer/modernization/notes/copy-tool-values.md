@@ -258,12 +258,12 @@ JDK 21, HSQLDB in memory, the Google Maven mirror through an init script outside
 
 | ID | Area | Entry |
 | --- | --- | --- |
-| MOD-I? | Copy tool | Fixed: a copied id within allocationSize of the largest long made the generator floor wrap around, and the positioner reported the generator as positioned. It now fails that generator with the max id. Found by `GeneratorPositionerRunProperties` |
-| MOD-I? | Copy tool | Fixed: the verification normalized a string with an unpaired surrogate to the same bytes as `?`, so a UTF-8 target's `?` verified. Such strings now normalize to their UTF-16 units after a 0xFF byte. The plan also warns with the row key before the copy, when the source stores UTF-16 and the target doesn't |
-| MOD-I? | Copy tool | Tests: `ValueCodec` and `GeneratorPositioner` mutants. PIT on the copy tool core killed 496 of 758 mutants before and 644 of 804 after (80 %). Both classes have one equivalent survivor left |
-| MOD-I? | Copy tool | Open: `GeneratorPositioner.java:142` casts a sequence's increment to `int` when the catalog has no allocationSize. An increment above 2,147,483,647 would wrap. It was there before `test/copy-tool-values` |
-| MOD-I? | CI | `check-placeholders.sh` also catches an upper-case placeholder that ends in `_PLACEHOLDER`, `_RESULT`, `_RESULTS`, `_SHA`, `_TODO`, `_TBD` or `_FIXME`. A note was reviewed with `RUNS_RESULT` still in it |
-| MOD-I? | Copy tool | `TimeDigitsIT` writes times at each server's full precision through `ValueCodec`, `time(7)` on SQL Server, which gets the nine-digit text of `LocalTime.toString()`. It passes on PostgreSQL, MariaDB, MySQL, SQL Server and Oracle |
+| MOD-I522 | Copy tool | Fixed: a copied id within allocationSize of the largest long made the generator floor wrap around, and the positioner reported the generator as positioned. It now fails that generator with the max id. Found by `GeneratorPositionerRunProperties` |
+| MOD-I523 | Copy tool | Fixed: the verification normalized a string with an unpaired surrogate to the same bytes as `?`, so a UTF-8 target's `?` verified. Such strings now normalize to their UTF-16 units after a 0xFF byte. The plan also warns with the row key before the copy, when the source stores UTF-16 and the target doesn't |
+| MOD-I524 | Copy tool | Tests: `ValueCodec` and `GeneratorPositioner` mutants. PIT on the copy tool core killed 496 of 758 mutants before and 644 of 804 after (80 %). Both classes have one equivalent survivor left |
+| MOD-I525 | Copy tool | Open: `GeneratorPositioner.java:142` casts a sequence's increment to `int` when the catalog has no allocationSize. An increment above 2,147,483,647 would wrap. It was there before `test/copy-tool-values` |
+| MOD-I526 | CI | `check-placeholders.sh` also catches an upper-case placeholder that ends in `_PLACEHOLDER`, `_RESULT`, `_RESULTS`, `_SHA`, `_TODO`, `_TBD` or `_FIXME`. A note was reviewed with `RUNS_RESULT` still in it |
+| MOD-I527 | Copy tool | `TimeDigitsIT` writes times at each server's full precision through `ValueCodec`, `time(7)` on SQL Server, which gets the nine-digit text of `LocalTime.toString()`. It passes on PostgreSQL, MariaDB, MySQL, SQL Server and Oracle |
 
 ## Runs
 

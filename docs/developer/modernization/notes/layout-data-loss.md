@@ -74,5 +74,5 @@ To be added after the push.
 
 | Row | Area | Text |
 | --- | --- | --- |
-| MOD-I? | Layout | A layout node whose portlet was deleted was dropped at the next save together with every node after it in the same folder, as in 5.17 and upstream `master`. **Fixed** on `fix/layout-data-loss` (`549bdcb3a`): only the deleted portlet's node is dropped. Test `deletedPortletKeepsItsFollowingSiblingsOnSave`. |
-| MOD-I? | Import/export | The layout export left out the portlet preferences of the user's own portlets, and the import of that file then deleted them, as in 5.17 and upstream `master`. **Fixed** on `fix/layout-data-loss` (`0c8d06647`): the node ids are removed after the preferences are matched. Test `portletPreferencesThroughExportAndImport`. |
+| MOD-I529 | Layout | A layout node whose portlet was deleted was dropped at the next save together with every node after it in the same folder, as in 5.17 and upstream `master`. **Fixed** on `fix/layout-data-loss` (`549bdcb3a`): only the deleted portlet's node is dropped. Test `deletedPortletKeepsItsFollowingSiblingsOnSave`. |
+| MOD-I530 | Import/export | The layout export left out the portlet preferences of the user's own portlets, and the import of that file then deleted them, as in 5.17 and upstream `master`. **Fixed** on `fix/layout-data-loss` (`0c8d06647`): the node ids are removed after the preferences are matched. Test `portletPreferencesThroughExportAndImport`. |
