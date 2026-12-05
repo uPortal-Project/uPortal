@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd">
+    <bean id="defaultLdapContext" class="org.springframework.ldap.core.support.LdapContextSource">
+        <property name="url" value="${ldap.url}"/>
+        <property name="base" value="dc=example,dc=edu"/>
+        <property name="userDn" value=""/>
+        <property name="password" value=""/>
+        <property name="anonymousReadOnly" value="true"/>
+    </bean>
+    <bean id="uPortalLdapAttributeSource" class="org.apereo.services.persondir.support.ldap.LdapPersonAttributeDao">
+        <property name="contextSource" ref="defaultLdapContext" />
+        <property name="baseDN" value="ou=people"/>
+        <property name="queryAttributeMapping">
+            <map>
+                <entry key="username" value="uid" />
+                <entry key="cn"  value="cn" />
+                <entry key="givenName" value="givenName"/>
+                <entry key="sn" value="sn" />
+                <entry key="mail" value="mail" />
+            </map>
+        </property>
+        <property name="queryType" value="OR"/>
+        <property name="resultAttributeMapping">
+            <map>
+                <entry key="uid">
+                    <set><value>uid</value><value>username</value><value>user.login.id</value></set>
+                </entry>
+                <entry key="cn"><value>cn</value></entry>
+                <entry key="givenName">
+                    <set><value>givenName</value><value>user.name.given</value></set>
+                </entry>
+                <entry key="mail">
+                    <set><value>mail</value><value>user.home-info.online.email</value></set>
+                </entry>
+                <entry key="sn">
+                    <set><value>sn</value><value>user.name.family</value></set>
+                </entry>
+            </map>
+        </property>
+    </bean>
+    <bean class="org.springframework.context.support.PropertySourcesPlaceholderConfigurer"/>
+</beans>
