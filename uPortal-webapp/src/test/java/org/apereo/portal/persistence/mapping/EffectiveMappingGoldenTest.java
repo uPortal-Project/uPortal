@@ -115,8 +115,12 @@ public class EffectiveMappingGoldenTest extends BasePortalJpaDaoTest {
                 + generator(persister.getIdentifierGenerator());
     }
 
+    /**
+     * The region and the class that implements the access strategy. The class, because Hibernate
+     * 5.6's {@code CollectionNonStrictReadWriteAccess.getAccessType()} answers READ_WRITE.
+     */
     private static String cache(CachedDomainDataAccess access) {
-        return access.getRegion().getName() + "/" + access.getAccessType().getExternalName();
+        return access.getRegion().getName() + "/" + access.getClass().getSimpleName();
     }
 
     private static String generator(IdentifierGenerator generator) {
