@@ -17,6 +17,7 @@ package org.apereo.portal.layout.dlm.remoting;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -217,6 +218,10 @@ public class UpdatePreferencesServlet {
             return new ModelAndView("jsonView", Collections.emptyMap());
 
         } catch (PortalException e) {
+            final String missing = missingNode(request, request.getParameter("elementID"));
+            if (missing != null) {
+                return nodeNotFound(response, missing);
+            }
             return handlePersistError(request, response, e);
         }
     }
@@ -305,10 +310,15 @@ public class UpdatePreferencesServlet {
             return nodeNotFound(response, missing);
         }
         boolean success = false;
-        if (StringUtils.isNotBlank(nextNodeId)) {
-            success = moveElementInternal(request, sourceId, nextNodeId, "insertBefore");
-        } else {
-            success = moveElementInternal(request, sourceId, previousNodeId, "appendAfter");
+        try {
+            if (StringUtils.isNotBlank(nextNodeId)) {
+                success = moveElementInternal(request, sourceId, nextNodeId, "insertBefore");
+            } else {
+                success = moveElementInternal(request, sourceId, previousNodeId, "appendAfter");
+            }
+        } catch (RuntimeException e) {
+            return nodeNotFound(
+                    response, goneSinceCheck(request, e, sourceId, nextNodeId, previousNodeId));
         }
         if (success) {
             return new ModelAndView(
@@ -407,7 +417,13 @@ public class UpdatePreferencesServlet {
             return nodeNotFound(response, missing);
         }
 
-        if (moveElementInternal(request, sourceId, destinationId, method)) {
+        final boolean moved;
+        try {
+            moved = moveElementInternal(request, sourceId, destinationId, method);
+        } catch (RuntimeException e) {
+            return nodeNotFound(response, goneSinceCheck(request, e, sourceId, destinationId));
+        }
+        if (moved) {
             return new ModelAndView(
                     "jsonView",
                     Collections.singletonMap(
@@ -458,57 +474,68 @@ public class UpdatePreferencesServlet {
         }
 
         final int newColumnCount = widths.length;
-
-        // build a list of the current columns for this tab
-        final Enumeration<String> columns = ulm.getChildIds(tabId);
         final List<String> columnList = new ArrayList<>();
-        while (columns.hasMoreElements()) {
-            columnList.add(columns.nextElement());
-        }
-        final int oldColumnCount = columnList.size();
-
         final Map<String, Object> model = new HashMap<>();
+        try {
 
-        // if the new layout has more columns
-        if (newColumnCount > oldColumnCount) {
-            final List<String> newColumnIds = new ArrayList<>();
-            for (int i = columnList.size(); i < newColumnCount; i++) {
-
-                // create new column element
-                final IUserLayoutFolderDescription newColumn = new UserLayoutFolderDescription();
-                newColumn.setName("Column");
-                newColumn.setId("tbd");
-                newColumn.setFolderType(IUserLayoutFolderDescription.REGULAR_TYPE);
-                newColumn.setHidden(false);
-                newColumn.setUnremovable(false);
-                newColumn.setImmutable(false);
-
-                // add the column to our layout
-                final IUserLayoutNodeDescription node = ulm.addNode(newColumn, tabId, null);
-                newColumnIds.add(node.getId());
-
-                model.put("newColumnIds", newColumnIds);
-                columnList.add(node.getId());
+            // build a list of the current columns for this tab
+            final Enumeration<String> columns = ulm.getChildIds(tabId);
+            while (columns.hasMoreElements()) {
+                columnList.add(columns.nextElement());
             }
+            final int oldColumnCount = columnList.size();
 
-        }
+            // if the new layout has more columns
+            if (newColumnCount > oldColumnCount) {
+                final List<String> newColumnIds = new ArrayList<>();
+                for (int i = columnList.size(); i < newColumnCount; i++) {
 
-        // if the new layout has fewer columns
-        else if (deleted != null && deleted.length > 0) {
+                    // create new column element
+                    final IUserLayoutFolderDescription newColumn =
+                            new UserLayoutFolderDescription();
+                    newColumn.setName("Column");
+                    newColumn.setId("tbd");
+                    newColumn.setFolderType(IUserLayoutFolderDescription.REGULAR_TYPE);
+                    newColumn.setHidden(false);
+                    newColumn.setUnremovable(false);
+                    newColumn.setImmutable(false);
 
-            for (String columnId : deleted) {
+                    // add the column to our layout
+                    final IUserLayoutNodeDescription node = ulm.addNode(newColumn, tabId, null);
+                    newColumnIds.add(node.getId());
 
-                // move all channels in the current column to the last valid column
-                final Enumeration channels = ulm.getChildIds(columnId);
-                while (channels.hasMoreElements()) {
-                    ulm.addNode(ulm.getNode((String) channels.nextElement()), acceptor, null);
+                    model.put("newColumnIds", newColumnIds);
+                    columnList.add(node.getId());
                 }
 
-                // delete the column from the user's layout
-                ulm.deleteNode(columnId);
-
-                columnList.remove(columnId);
             }
+
+            // if the new layout has fewer columns
+            else if (deleted != null && deleted.length > 0) {
+
+                for (String columnId : deleted) {
+
+                    // move all channels in the current column to the last valid column
+                    final Enumeration channels = ulm.getChildIds(columnId);
+                    while (channels.hasMoreElements()) {
+                        ulm.addNode(ulm.getNode((String) channels.nextElement()), acceptor, null);
+                    }
+
+                    // delete the column from the user's layout
+                    ulm.deleteNode(columnId);
+
+                    columnList.remove(columnId);
+                }
+            }
+        } catch (RuntimeException e) {
+            final List<String> nodeIds = new ArrayList<>();
+            nodeIds.add(tabId);
+            nodeIds.add(acceptor);
+            if (deleted != null) {
+                nodeIds.addAll(Arrays.asList(deleted));
+            }
+            return nodeNotFound(
+                    response, goneSinceCheck(request, e, nodeIds.toArray(new String[0])));
         }
 
         /*
@@ -603,6 +630,10 @@ public class UpdatePreferencesServlet {
             }
             ulm.saveUserLayout();
         } catch (PortalException e) {
+            final String missing = missingNode(request, sourceId, destinationId);
+            if (missing != null) {
+                return nodeNotFound(response, missing);
+            }
             return handlePersistError(request, response, e);
         }
 
@@ -843,26 +874,31 @@ public class UpdatePreferencesServlet {
                         getPerson(ui, response), definition, request.getSession(), personalizer);
 
         IUserLayoutNodeDescription node;
-        if (isTab(ulm, destinationId)) {
-            node = addNodeToTab(ulm, channel, destinationId);
+        try {
+            if (isTab(ulm, destinationId)) {
+                node = addNodeToTab(ulm, channel, destinationId);
 
-        } else {
-            boolean isInsert = method != null && method.equals("insertBefore");
+            } else {
+                boolean isInsert = method != null && method.equals("insertBefore");
 
-            // If neither an insert or type folder - Can't "insert into" non-folder
-            if (!(isInsert || isFolder(ulm, destinationId))) {
-                logger.error("Cannot insert into portlet element");
-                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                return new ModelAndView(
-                        "jsonView",
-                        Collections.singletonMap("error", "Cannot insert into portlet element"));
+                // If neither an insert or type folder - Can't "insert into" non-folder
+                if (!(isInsert || isFolder(ulm, destinationId))) {
+                    logger.error("Cannot insert into portlet element");
+                    response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    return new ModelAndView(
+                            "jsonView",
+                            Collections.singletonMap(
+                                    "error", "Cannot insert into portlet element"));
+                }
+
+                String siblingId = isInsert ? destinationId : null;
+                String target = isInsert ? ulm.getParentId(destinationId) : destinationId;
+
+                // move the channel into the column
+                node = ulm.addNode(channel, target, siblingId);
             }
-
-            String siblingId = isInsert ? destinationId : null;
-            String target = isInsert ? ulm.getParentId(destinationId) : destinationId;
-
-            // move the channel into the column
-            node = ulm.addNode(channel, target, siblingId);
+        } catch (RuntimeException e) {
+            return nodeNotFound(response, goneSinceCheck(request, e, destinationId));
         }
 
         if (node == null) {
@@ -1088,7 +1124,11 @@ public class UpdatePreferencesServlet {
             setObjectAttributes(newFolder, request, attributes);
         }
 
-        ulm.addNode(newFolder, targetId, siblingId);
+        try {
+            ulm.addNode(newFolder, targetId, siblingId);
+        } catch (RuntimeException e) {
+            return nodeNotFound(response, goneSinceCheck(request, e, targetId, siblingId));
+        }
 
         try {
             ulm.saveUserLayout();
@@ -1205,7 +1245,12 @@ public class UpdatePreferencesServlet {
          * Update the tab and save the layout
          */
         tab.setName(StringUtils.isBlank(tabName) ? DEFAULT_TAB_NAME : tabName);
-        final boolean updated = ulm.updateNode(tab);
+        final boolean updated;
+        try {
+            updated = ulm.updateNode(tab);
+        } catch (RuntimeException e) {
+            return nodeNotFound(response, goneSinceCheck(request, e, tabId));
+        }
 
         if (updated) {
             try {
@@ -1476,10 +1521,25 @@ public class UpdatePreferencesServlet {
         return null;
     }
 
+    /**
+     * After a layout change failed: the first of the action's node ids that the layout no longer
+     * has. Another session's save and a sign-in can remove a node after the action checked it. When
+     * every node is still there, the failure has another cause, and it is thrown again.
+     */
+    private String goneSinceCheck(
+            HttpServletRequest request, RuntimeException failure, String... nodeIds) {
+        final String missing = missingNode(request, nodeIds);
+        if (missing == null) {
+            throw failure;
+        }
+        logger.debug("A node of the layout action went away after its check", failure);
+        return missing;
+    }
+
     /** The answer for a node the layout doesn't have: 400, and the layout is left as it is */
     private ModelAndView nodeNotFound(HttpServletResponse response, String nodeId) {
         // The id comes from the request, so it stays out of the log (CRLF injection)
-        logger.warn("A layout action named a node the user's layout doesn't have");
+        logger.warn("A layout action asked for a node the user's layout doesn't have");
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         return new ModelAndView(
                 "jsonView",

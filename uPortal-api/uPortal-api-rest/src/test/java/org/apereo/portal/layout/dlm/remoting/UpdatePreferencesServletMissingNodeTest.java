@@ -58,12 +58,14 @@ import org.springframework.web.servlet.ModelAndView;
  */
 public class UpdatePreferencesServletMissingNodeTest {
     private static final String GONE = "s20";
+    private static final String VANISHING = "s30";
     private static final String TAB = "s10";
     private static final String COLUMN = "s11";
     private static final String PORTLET = "n12";
 
     private final UpdatePreferencesServlet servlet = new UpdatePreferencesServlet();
     private final IUserLayoutManager ulm = mock(IUserLayoutManager.class);
+    private final IUserLayoutFolderDescription folder = mock(IUserLayoutFolderDescription.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -82,7 +84,6 @@ public class UpdatePreferencesServletMissingNodeTest {
         servlet.setPortletDefinitionRegistry(mock(IPortletDefinitionRegistry.class));
 
         when(ulm.getRootFolderId()).thenReturn("s1");
-        final IUserLayoutFolderDescription folder = mock(IUserLayoutFolderDescription.class);
         when(folder.getType()).thenReturn(IUserLayoutNodeDescription.LayoutNodeType.FOLDER);
         when(folder.isAddChildAllowed()).thenReturn(true);
         when(ulm.getNode(anyString())).thenReturn(folder);
@@ -160,6 +161,101 @@ public class UpdatePreferencesServletMissingNodeTest {
                 Collections.singletonMap("attributes", Collections.singletonMap("hidden", "true"));
 
         assertNodeNotFound(servlet.updateAttributes(request, response, GONE, attributes));
+    }
+
+    // ---------------------------------------------------------- the node goes after the check
+
+    /**
+     * Another session's save and a sign-in remove the node between the action's check and its
+     * change: the first lookup finds it, every later one doesn't.
+     */
+    private void vanishesAfterTheCheck() {
+        final PortalException gone =
+                new PortalException("Element with ID=\"" + VANISHING + "\" doesn't exist for zoe.");
+        when(ulm.getNode(VANISHING)).thenReturn(folder).thenThrow(gone);
+        when(ulm.canUpdateNode(any())).thenReturn(true);
+        when(ulm.updateNode(any())).thenThrow(gone);
+        when(ulm.deleteNode(VANISHING)).thenThrow(gone);
+        when(ulm.moveNode(eq(VANISHING), any(), any())).thenThrow(gone);
+        when(ulm.addNode(any(), eq(VANISHING), any())).thenThrow(gone);
+        when(ulm.getChildIds(VANISHING)).thenThrow(gone);
+        when(ulm.getParentId(VANISHING)).thenReturn(TAB);
+    }
+
+    @Test
+    public void renameTabOfANodeThatGoesAfterTheCheck() throws Exception {
+        vanishesAfterTheCheck();
+        when(folder.getId()).thenReturn(VANISHING);
+        request.setParameter("tabId", VANISHING);
+        request.setParameter("tabName", "Renamed");
+
+        assertGoneAfterTheCheck(servlet.renameTab(request, response));
+    }
+
+    @Test
+    public void removeElementOfANodeThatGoesAfterTheCheck() throws Exception {
+        vanishesAfterTheCheck();
+        request.setParameter("elementID", VANISHING);
+
+        assertGoneAfterTheCheck(servlet.removeElement(request, response));
+    }
+
+    @Test
+    public void moveElementOfANodeThatGoesAfterTheCheck() throws Exception {
+        vanishesAfterTheCheck();
+
+        assertGoneAfterTheCheck(
+                servlet.moveElement(request, response, VANISHING, "insertBefore", PORTLET));
+    }
+
+    @Test
+    public void movePortletAjaxOfANodeThatGoesAfterTheCheck() {
+        vanishesAfterTheCheck();
+
+        assertGoneAfterTheCheck(servlet.movePortletAjax(request, response, VANISHING, "", PORTLET));
+    }
+
+    @Test
+    public void moveTabOfANodeThatGoesAfterTheCheck() throws Exception {
+        vanishesAfterTheCheck();
+
+        assertGoneAfterTheCheck(servlet.moveTab(request, response, VANISHING, "insertBefore", TAB));
+    }
+
+    @Test
+    public void addFolderToANodeThatGoesAfterTheCheck() {
+        vanishesAfterTheCheck();
+
+        assertGoneAfterTheCheck(servlet.addFolder(request, response, VANISHING, null, null));
+    }
+
+    @Test
+    public void changeColumnsOfATabThatGoesAfterTheCheck() throws Exception {
+        vanishesAfterTheCheck();
+
+        assertGoneAfterTheCheck(
+                servlet.changeColumns(
+                        request, response, VANISHING, new String[] {"100"}, null, null));
+    }
+
+    /** A failure while every node is still there is not a missing node: it is thrown as before */
+    @Test(expected = IllegalStateException.class)
+    public void otherFailuresAreThrownAsBefore() throws Exception {
+        when(ulm.canUpdateNode(any())).thenReturn(true);
+        when(ulm.updateNode(any())).thenThrow(new IllegalStateException("not a missing node"));
+        when(folder.getId()).thenReturn(TAB);
+        request.setParameter("tabId", TAB);
+        request.setParameter("tabName", "Renamed");
+
+        servlet.renameTab(request, response);
+    }
+
+    private void assertGoneAfterTheCheck(ModelAndView view) {
+        assertEquals(HttpServletResponse.SC_BAD_REQUEST, response.getStatus());
+        assertEquals(
+                Collections.singletonMap("error", "Unable to locate node with id: " + VANISHING),
+                view.getModel());
+        verify(ulm, never()).saveUserLayout();
     }
 
     /** A layout manager that answers null for the node, without throwing */
