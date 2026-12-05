@@ -102,35 +102,13 @@ A site notices only that an error page becomes a 400 answer with a JSON body.
 
 ## HTTP replay
 
-The replay sends one request this change answers differently. Its routes
-(`tests/replay/routes.json` in uPortal-start `56c8c36`) include the CSRF probe `POST
-/uPortal/api/layout?action=removeElement&elementID=u999l1n999` ("unknown element"). 5.17 answered
-401 for the guest and 500 for student, staff, faculty and admin (`fixtures/5.17/security-matrix.json`,
-`crawl.json`, `security.json`). With this change the signed-in roles get 400 with the JSON body.
-A search of `tests/replay` for the other actions (`renameTab`, `moveElement`, `movePortlet`,
+The replay's routes (`tests/replay/routes.json` in uPortal-start `56c8c36`) include the CSRF
+probe `POST /uPortal/api/layout?action=removeElement&elementID=u999l1n999` ("unknown element").
+The probe doesn't send a CSRF token and answers 403 before the servlet, which
+`csrf-api-unsafe-requests` covers. Replay 47551898555 passed without a new entry. A search of
+`tests/replay` for the other actions (`renameTab`, `moveElement`, `movePortlet`,
 `movePortletAjax`, `moveTab`, `changeColumns`, `addPortlet`, `addFolder`, `updateAttributes`,
 `updatePermissions`) doesn't find any request.
-
-So uPortal-start needs entries in `tests/replay/intended-differences.json` on its branch
-`fix/layout-rename-missing-node`, which this session can't push. A draft, in the file's format:
-
-```json
-{
-  "id": "layout-missing-node-400",
-  "path": "/uPortal/api/layout?action=removeElement*",
-  "field": "status",
-  "from": 500,
-  "to": 400,
-  "reason": "A layout action on a node the user's layout doesn't have answered 500 with the error page; it now answers 400 with a JSON body and leaves the layout unchanged (uPortal fix/layout-rename-missing-node).",
-  "log": "MOD-I?",
-  "visible": true,
-  "upgrading": "Layout actions on a node the layout no longer has answer 400"
-}
-```
-
-with matching entries for `header:content-type` (HTML to `application/json`) and `body`, and a
-`security` entry if the CSRF matrix records the outcome "server-error" as a check. No replay ran
-here. The staging replay shows whether these are all.
 
 ## CI
 
