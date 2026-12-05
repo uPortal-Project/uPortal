@@ -298,8 +298,19 @@ plan can add a second class like it on uPortal's own channel and keep the list a
 | --- | --- |
 | JGroups replicator removed from `PortletDefinitionImpl` in `ehcache.xml` | 5 of 8 tests fail. The mode test says `listed as 'remove replace', configured as 'local'`, and each behavior test gives the cache's name |
 | `replicatePuts=true` on `PortletDefinitionImpl` | 2 fail: the mode test, and `aNewEntryReachesTheOtherNodesOnlyWithCopyNew` with "copied a new entry" |
-| The transport drops "remove all" (the Infinispan fault of MOD-I425) | `aClearEmptiesTheCacheOnTheOtherNodes` fails and lists all 112 caches |
-| The transport sends a removal only for a key in the sender's cache (G3) | `aRemovalReachesTheOtherNodesAlsoWhenTheSenderHasNoEntry` fails and lists all 112 caches |
+| The test's recorder drops "remove all", as Infinispan does (MOD-I425) | `aClearEmptiesTheCacheOnTheOtherNodes` fails and lists all 112 caches |
+| The test's recorder sends a removal only for a key in the sender's cache (G3) | `aRemovalReachesTheOtherNodesAlsoWhenTheSenderHasNoEntry` fails and lists all 112 caches |
+
+The last two faults change the test's stand-in for JGroups, not uPortal. They show what the
+channel of step S6a must do, since that channel takes the recorder's place.
+
+Limits: the test's keys and values are strings. The real replicator skips a key or value that
+can't be serialized and only logs a warning, so a cache whose real keys can't be serialized
+passes here and still doesn't reach the other nodes. The modes follow the defaults of
+ehcache-jgroups3replication 1.7.4, read from its jar: `replicateUpdatesViaCopy` is false unless
+set, the other settings are true, and puts are always sent as copies. Every cache in `ehcache.xml`
+sets these values itself today. `PermissionDecisionCacheRaceTest` assumes every default is true,
+which doesn't matter while the values are set.
 
 The test runs in under 2 seconds.
 
@@ -330,8 +341,15 @@ don't depend on the database. The test runs on every vendor of the DB integratio
 
 | Seeded fault | Result |
 | --- | --- |
-| `@Cacheable` and `@Cache` on `GroupMembershipEvaluator` (MOD-I437 put back) | fails: the entity's line changes from `cache=org.apereo.portal.layout.dlm.Evaluator/nonstrict-read-write` to `cache=none` |
+| `@Cacheable` and `@Cache` on `GroupMembershipEvaluator` (MOD-I437 put back) | fails: the entity's line changes from `cache=org.apereo.portal.layout.dlm.Evaluator/EntityNonStrictReadWriteAccess` to `cache=none` |
 | `allocationSize` 5 to 50 on `MessageImpl`'s generator | fails: `increment=5` becomes `increment=50` |
+| `PortletList.items` from NONSTRICT_READ_WRITE to READ_WRITE (the reviewer's fault) | fails: `CollectionNonStrictReadWriteAccess` becomes `CollectionReadWriteAccess` |
+
+The golden records the class of each access strategy, such as `CollectionNonStrictReadWriteAccess`,
+because Hibernate 5.6's collection classes report READ_WRITE as their access type for the
+nonstrict strategy too. The first version recorded that type, and a reviewer showed that changing
+`PortletList.items` from NONSTRICT_READ_WRITE to READ_WRITE passed it. With the class recorded, the
+same change fails the test.
 
 Limit: it covers the PortalDb unit only. AggrEvents and RawEvents could get the same test with
 their contexts. `CachedEntityHierarchyTest` stays, because it explains why a subclass must not have
