@@ -4,7 +4,7 @@ Branch `test/copy-tool-values` (uPortal only), from `feat/uportal-6` at `f3c9d78
 
 ## Report
 
-Done. The last manual DB copy tool run is below in "Runs". The head is the last commit on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
+Done, and the runs on the head passed apart from the events zone tests of the base ("Runs"). The head is the last commit on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
 
 Commits:
 
@@ -37,7 +37,7 @@ Results:
   an unpaired surrogate verified as `?`. The plan now also warns about such strings before the copy.
 * SQL Server `time(7)` takes the nine-digit text: `TimeDigitsIT` passed on every server.
 * The manual run on `a047b91` failed one property of mine on every server, a fault in the test's
-  model and not in the tool. `2d18c54` fixes it ("Runs").
+  model and not in the tool. `2d18c54` fixes it, and the manual run on `4738a6a` passed.
 
 Runs: every run before the last code push was cancelled by the next push or by me while still
 queued. The runs on the head are in "Runs" at the end of this note, with their results once they
@@ -293,4 +293,13 @@ On `a047b91`:
   from 2026-11-01 where the tests expect -05:00. It belongs to the events topic.
 * DB integration, manual (47544368328): passed.
 
-On the head: I started the DB copy tool workflow by hand to test `2d18c54`. Its result follows below.
+On `4738a6a`:
+
+* DB copy tool, manual (47552938658): passed. Each server job, both PIT jobs and the push job
+  passed, `GeneratorProperties` included.
+* DB copy tool, push (47552930658) and DB integration, push (47552930603): passed.
+* CI (47552930583): the same four `uPortal-events` zone tests failed on JDK 25, and the JDK 21 job
+  was cancelled after it. Landing 14 (`9104e88`, MOD-I450) fixes them on `feat/uportal-6`. This
+  branch doesn't merge it, because the replay onto staging picks it up.
+
+The last commit, this note, is docs only with `[skip ci]`, so it doesn't start any runs.
