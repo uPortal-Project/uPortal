@@ -18,6 +18,7 @@ import static junit.framework.Assert.assertNotNull;
 import static junit.framework.Assert.assertNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -25,19 +26,18 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.concurrent.Callable;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import junit.framework.Assert;
 import org.apereo.portal.IPortalInfoProvider;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.ThreadGroupRunner;
 import org.apereo.portal.utils.threading.ThrowingRunnable;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -293,19 +293,13 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         assertFalse(mutex.isLocked());
     }
 
-    /**
-     * This test turns out to be nondeterministic under load and so can yield false-negatives
-     * (failures that don't seem to actually indicate a regression).
-     *
-     * @throws InterruptedException
-     */
+    /** Three threads lock a mutex that doesn't exist yet: one creates and locks it. */
     @Test
-    @Ignore
     public void testConcurrentCreateLocking() throws InterruptedException {
         reset(portalInfoProvider);
         when(portalInfoProvider.getUniqueServerName()).thenReturn("ServerA");
 
-        final String mutexName = "testConcurrentLocking";
+        final String mutexName = "testConcurrentCreateLocking";
         final ThreadGroupRunner threadGroupRunner =
                 new ThreadGroupRunner("JpaClusterLockDaoTest-", true);
 
@@ -353,167 +347,114 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         assertFalse(mutex.isLocked());
     }
 
-    /**
-     * Ignoring this test because it is nondeterministic.
-     *
-     * @throws Exception
-     */
-    @Test
-    @Ignore
-    public void testNotAbandoned() throws Exception {
-        // Used to make a 'mutable string'
-        final AtomicReference<String> currentServer = new AtomicReference<String>("ServerA");
-        final String mutexName = "testNotAbandoned";
-
+    /** Answers the server names the test sets, starting with the given one. */
+    private AtomicReference<String> serverNamed(String name) {
+        final AtomicReference<String> server = new AtomicReference<>(name);
         reset(portalInfoProvider);
-        when(portalInfoProvider.getUniqueServerName())
-                .thenAnswer(
-                        new Answer<String>() {
-                            @Override
-                            public String answer(InvocationOnMock invocation) throws Throwable {
-                                return currentServer.get();
-                            }
-                        });
-
-        // get/create the mutex
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        final ClusterMutex mutex = clusterLockDao.getClusterMutex(mutexName);
-                        assertNotNull(mutex);
-                    }
-                });
-
-        // lock serverA
-        currentServer.set("ServerA");
-        final ClusterMutex lockedMutex =
-                execute(
-                        new Callable<ClusterMutex>() {
-                            @Override
-                            public ClusterMutex call() throws Exception {
-                                final ClusterMutex mutex = clusterLockDao.getLock(mutexName);
-                                assertNotNull(mutex);
-                                return mutex;
-                            }
-                        });
-
-        // test context configures a 100ms abandoned lock timeout, spin in tryLock/updateLock for
-        // 110ms
-        while (lockedMutex.getLockStart() + 110 > System.currentTimeMillis()) {
-            // try lock ServerB
-            currentServer.set("ServerB");
-            execute(
-                    new CallableWithoutResult() {
-                        @Override
-                        protected void callWithoutResult() {
-                            final ClusterMutex mutex = clusterLockDao.getLock(mutexName);
-                            assertNull(mutex);
-                        }
-                    });
-            TimeUnit.MILLISECONDS.sleep(1);
-            // ServerA update ping
-            currentServer.set("ServerA");
-            execute(
-                    new CallableWithoutResult() {
-                        @Override
-                        protected void callWithoutResult() {
-                            clusterLockDao.updateLock(mutexName);
-                        }
-                    });
-            TimeUnit.MILLISECONDS.sleep(1);
-        }
-
-        currentServer.set("ServerA");
-
-        ClusterMutex mutex = clusterLockDao.getClusterMutex(mutexName);
-        assertTrue(mutex.isLocked());
-
-        clusterLockDao.releaseLock(mutexName);
-
-        mutex = clusterLockDao.getClusterMutex(mutexName);
-        assertFalse(mutex.isLocked());
+        when(portalInfoProvider.getUniqueServerName()).thenAnswer(invocation -> server.get());
+        return server;
     }
 
     /**
-     * Ignoring this test because it is nondeterministic.
-     *
-     * @throws Exception
+     * Moves the lock's last update back in the database, as if its server had stopped updating it
+     * that long ago. The tests then don't wait for the lock to age.
+     */
+    private void lastUpdatedAgo(String mutexName, Duration age) {
+        final int updated =
+                executeInTransaction(
+                        () ->
+                                getEntityManager()
+                                        .createQuery(
+                                                "UPDATE ClusterMutex m SET m.lastUpdate = :lastUpdate"
+                                                        + " WHERE m.name = :name")
+                                        .setParameter("lastUpdate", Instant.now().minus(age))
+                                        .setParameter("name", mutexName)
+                                        .executeUpdate());
+        assertEquals(1, updated);
+    }
+
+    private void updateLock(IClusterLockDao dao, String mutexName) {
+        execute(
+                new CallableWithoutResult() {
+                    @Override
+                    protected void callWithoutResult() {
+                        dao.updateLock(mutexName);
+                    }
+                });
+    }
+
+    private void releaseLock(IClusterLockDao dao, String mutexName) {
+        execute(
+                new CallableWithoutResult() {
+                    @Override
+                    protected void callWithoutResult() {
+                        dao.releaseLock(mutexName);
+                    }
+                });
+    }
+
+    /**
+     * A lock whose server last updated it less than the abandoned-lock age ago stays with that
+     * server, and the server's update makes it current again. The margins are seconds, wider than
+     * the whole-second times of MySQL and MariaDB.
      */
     @Test
-    @Ignore
-    public void testAbandoned() throws Exception {
-        // Used to make a 'mutable string'
-        final AtomicReference<String> currentServer = new AtomicReference<String>("ServerA");
+    public void testNotAbandoned() throws Exception {
+        final AtomicReference<String> server = serverNamed("ServerA");
+        final IClusterLockDao dao = daoWithAbandonedLockAge(TimeUnit.MINUTES.toMillis(1));
         final String mutexName = "testNotAbandoned";
+        assertNotNull(execute(() -> dao.getLock(mutexName)));
 
-        reset(portalInfoProvider);
-        when(portalInfoProvider.getUniqueServerName())
-                .thenAnswer(
-                        new Answer<String>() {
-                            @Override
-                            public String answer(InvocationOnMock invocation) throws Throwable {
-                                return currentServer.get();
-                            }
-                        });
+        lastUpdatedAgo(mutexName, Duration.ofSeconds(50));
+        server.set("ServerB");
+        assertNull("50 s old, under the 60 s age", execute(() -> dao.getLock(mutexName)));
 
-        // get/create the mutex
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        final ClusterMutex mutex = clusterLockDao.getClusterMutex(mutexName);
-                        Assert.assertNotNull(mutex);
-                    }
-                });
+        server.set("ServerA");
+        updateLock(dao, mutexName);
+        final ClusterMutex updated = execute(() -> dao.getClusterMutex(mutexName));
+        assertTrue(
+                "the update moved the last update to now",
+                updated.getLastUpdate() > System.currentTimeMillis() - 10_000);
 
-        // lock serverA
-        currentServer.set("ServerA");
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        final ClusterMutex mutex = clusterLockDao.getLock(mutexName);
-                        Assert.assertNotNull(mutex);
-                    }
-                });
-
-        final AtomicInteger lockFailCount = new AtomicInteger(0);
-        final AtomicBoolean serverBLocked = new AtomicBoolean(false);
-
-        currentServer.set("ServerB");
-
-        // test context configures a 100ms abandoned lock timeout, wait 110 between tests
-        for (int i = 0; i < 5 && !serverBLocked.get(); i++) {
-            // try lock ServerB
-            execute(
-                    new CallableWithoutResult() {
-                        @Override
-                        protected void callWithoutResult() {
-                            final ClusterMutex mutex = clusterLockDao.getLock(mutexName);
-                            if (mutex == null) {
-                                lockFailCount.incrementAndGet();
-                            } else {
-                                serverBLocked.set(true);
-                            }
-                        }
-                    });
-
-            TimeUnit.MILLISECONDS.sleep(110);
-        }
-
-        assertTrue(serverBLocked.get());
-        assertEquals(1, lockFailCount.get());
-
-        currentServer.set("ServerB");
-
-        ClusterMutex mutex = clusterLockDao.getClusterMutex(mutexName);
+        server.set("ServerB");
+        assertNull(execute(() -> dao.getLock(mutexName)));
+        final ClusterMutex mutex = execute(() -> dao.getClusterMutex(mutexName));
         assertTrue(mutex.isLocked());
+        assertEquals("ServerA", mutex.getServerId());
 
-        clusterLockDao.releaseLock(mutexName);
+        server.set("ServerA");
+        releaseLock(dao, mutexName);
+        assertFalse(execute(() -> dao.getClusterMutex(mutexName)).isLocked());
+    }
 
-        mutex = clusterLockDao.getClusterMutex(mutexName);
-        assertFalse(mutex.isLocked());
+    /**
+     * A lock whose server last updated it more than the abandoned-lock age ago goes to the next
+     * server that asks. The old server has lost it: its update and its release both fail.
+     */
+    @Test
+    public void testAbandoned() throws Exception {
+        final AtomicReference<String> server = serverNamed("ServerA");
+        final IClusterLockDao dao = daoWithAbandonedLockAge(TimeUnit.MINUTES.toMillis(1));
+        final String mutexName = "testAbandoned";
+        assertNotNull(execute(() -> dao.getLock(mutexName)));
+
+        lastUpdatedAgo(mutexName, Duration.ofSeconds(70));
+        server.set("ServerB");
+        final ClusterMutex taken = execute(() -> dao.getLock(mutexName));
+        assertNotNull("70 s old, over the 60 s age", taken);
+        assertEquals("ServerB", taken.getServerId());
+        assertEquals("ServerA", taken.getPreviousServerId());
+
+        server.set("ServerA");
+        assertThrows(IllegalMonitorStateException.class, () -> updateLock(dao, mutexName));
+        assertThrows(IllegalMonitorStateException.class, () -> releaseLock(dao, mutexName));
+
+        server.set("ServerB");
+        final ClusterMutex mutex = execute(() -> dao.getClusterMutex(mutexName));
+        assertTrue(mutex.isLocked());
+        assertEquals("ServerB", mutex.getServerId());
+        releaseLock(dao, mutexName);
+        assertFalse(execute(() -> dao.getClusterMutex(mutexName)).isLocked());
     }
 
     @Test(expected = IllegalMonitorStateException.class)
