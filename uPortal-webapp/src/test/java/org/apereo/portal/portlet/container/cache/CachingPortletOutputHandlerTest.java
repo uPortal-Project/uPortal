@@ -26,14 +26,12 @@ import java.io.PrintWriter;
 import org.apache.commons.io.output.NullOutputStream;
 import org.apache.commons.io.output.NullWriter;
 import org.apereo.portal.portlet.rendering.PortletOutputHandler;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 /** Test CachingPortletOutputHandler */
-@Ignore // Breaks on move to Gradle
 @RunWith(MockitoJUnitRunner.class)
 public class CachingPortletOutputHandlerTest {
     @Mock private PortletOutputHandler portletOutputHandler;
