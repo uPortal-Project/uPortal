@@ -30,6 +30,7 @@ import org.apereo.portal.dbmigrate.schema.Names;
 import org.apereo.portal.dbmigrate.types.ColumnType;
 import org.apereo.portal.dbmigrate.types.ColumnType.Family;
 import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.jdbc.core.RowCallbackHandler;
 
 /**
  * Checks, before anything is written, that the source rows fit the constraints the target declares
@@ -105,7 +106,14 @@ public final class TargetConstraintChecks {
                     && size > 0
                     && size < Integer.MAX_VALUE
                     && (st.largeText() || st.column().size() <= 0 || st.column().size() > size)) {
-                long n = count(source, sd, m, lengthExpression(sd, col, false) + " > " + size);
+                long n =
+                        sqlMeasuresLength(sd, st)
+                                ? count(
+                                        source,
+                                        sd,
+                                        m,
+                                        lengthExpression(sd, col, false) + " > " + size)
+                                : countLonger(source, sd, m, col, size);
                 if (n > 0) {
                     plan.error(
                             "Target column "
@@ -124,6 +132,15 @@ public final class TargetConstraintChecks {
                 }
             }
         }
+    }
+
+    /**
+     * Whether a SQL length function accepts the column. Oracle refuses every function on a LONG
+     * column (ORA-00932), so its values are measured row by row. LONG RAW is binary and has no
+     * length check.
+     */
+    static boolean sqlMeasuresLength(Dialect d, ColumnType t) {
+        return !(d.vendor() == Vendor.ORACLE && "long".equals(t.column().typeName()));
     }
 
     /**
@@ -322,6 +339,33 @@ public final class TargetConstraintChecks {
         String where = and(condition, m.sourceFilter());
         return scalar(
                 jdbc, "SELECT COUNT(*) FROM " + d.qualify(m.source().name()) + " WHERE " + where);
+    }
+
+    /**
+     * The rows whose value has more than {@code size} characters, read one by one. Oracle's LENGTH
+     * counts characters, so this counts code points.
+     */
+    @SuppressFBWarnings(
+            value = "SQL_INJECTION_SPRING_JDBC",
+            justification =
+                    "Table and column names come from the source database's own metadata, quoted by"
+                            + " Dialect.quote and Dialect.qualify; the only condition besides the"
+                            + " fixed SQL is the plan's large-object filter, which the tool builds"
+                            + " from those names. No row value or command-line text enters it.")
+    private static long countLonger(
+            JdbcOperations jdbc, Dialect d, TableMapping m, String column, int size) {
+        String where = and(column + " IS NOT NULL", m.sourceFilter());
+        long[] n = {0};
+        jdbc.query(
+                "SELECT " + column + " FROM " + d.qualify(m.source().name()) + " WHERE " + where,
+                (RowCallbackHandler)
+                        rs -> {
+                            String s = rs.getString(1);
+                            if (s != null && s.codePointCount(0, s.length()) > size) {
+                                n[0]++;
+                            }
+                        });
+        return n[0];
     }
 
     @SuppressFBWarnings(
