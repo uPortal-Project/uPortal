@@ -20,7 +20,9 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.Collections;
@@ -159,6 +161,52 @@ public class InvalidationChannelTest {
         assertEquals(other, read.getOrigin());
         assertEquals(42, read.getSequence());
         assertEquals(batch.getEntries(), read.getEntries());
+    }
+
+    @Test
+    public void aRestartedNodeIsCountedFromOneWithoutAGap() throws Exception {
+        receive(1, remove("r", "a"));
+        receive(2, remove("r", "b"));
+        final UUID restarted = UUID.randomUUID();
+        transport
+                .receiver()
+                .receive(
+                        new InvalidationBatch(restarted, 1, Arrays.asList(remove("r", "c")))
+                                .encode());
+        transport
+                .receiver()
+                .receive(
+                        new InvalidationBatch(restarted, 2, Arrays.asList(remove("r", "d")))
+                                .encode());
+
+        assertEquals(
+                Arrays.asList("remove r a", "remove r b", "remove r c", "remove r d"),
+                target.calls);
+        assertEquals(0, channel.getGaps());
+    }
+
+    @Test
+    public void aKeyOfAClassOutsideTheFilterIsNeverInstantiated() throws Exception {
+        channel.close();
+        channel = new InvalidationChannel(transport, 10, "java.lang.*;!*");
+        channel.start(target);
+        Tripwire.reads.set(0);
+
+        receive(1, remove("r", new Tripwire()), remove("r", "allowed"));
+
+        assertEquals(0, Tripwire.reads.get());
+        assertEquals(Arrays.asList("clear r", "remove r allowed"), target.calls);
+    }
+
+    /** Counts how often a stream reads one. */
+    static final class Tripwire implements Serializable {
+        private static final long serialVersionUID = 1L;
+        static final AtomicInteger reads = new AtomicInteger();
+
+        private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+            in.defaultReadObject();
+            reads.incrementAndGet();
+        }
     }
 
     private static final class Recorder implements InvalidationTarget {

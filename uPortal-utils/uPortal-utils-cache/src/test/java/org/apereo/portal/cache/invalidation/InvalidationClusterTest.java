@@ -27,7 +27,9 @@ import java.util.List;
 import java.util.UUID;
 import org.jgroups.View;
 import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.Timeout;
 import org.springframework.cache.Cache;
 
 /**
@@ -44,6 +46,9 @@ public class InvalidationClusterTest {
     private static final String INVALIDATE = "invalidate";
     private static final String LOCAL = "local";
     private static final String FENCE = "fence";
+
+    /** A writer that waits, or a node that hangs, fails the test in place of hanging the build. */
+    @Rule public final Timeout timeout = Timeout.seconds(120);
 
     private final String cluster = "invalidation-test-" + UUID.randomUUID();
     private final List<TestNode> nodes = new ArrayList<>();
@@ -395,5 +400,30 @@ public class InvalidationClusterTest {
                 "the slowest write took " + slowest / 1_000_000 + " ms", slowest < 1_000_000_000L);
         assertTrue(writes + " writes took " + totalMillis + " ms", totalMillis < 10_000);
         return keys;
+    }
+
+    /**
+     * Node C joins after A removed a key. C starts empty, so it can't hold the entry that removal
+     * was about, and it applies A's later removals without counting a gap.
+     */
+    @Test
+    public void aLateJoinerStartsEmptyAndAppliesLaterRemovals() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        b.cache(REMOVALS).put("before", "b");
+        a.cache(REMOVALS).evict("before");
+        await("B applied the removal", () -> !b.holds(REMOVALS, "before"));
+
+        final TestNode c = node("C");
+        awaitView(a, b, c);
+        for (String region : c.caches.getCacheNames()) {
+            assertTrue(region + " on C", c.cache(region).getNativeCache().asMap().isEmpty());
+        }
+        c.cache(REMOVALS).put("after", "c");
+        a.cache(REMOVALS).evict("after");
+
+        await("C applied the later removal", () -> !c.holds(REMOVALS, "after"));
+        assertEquals(0, c.channel.getGaps());
     }
 }
