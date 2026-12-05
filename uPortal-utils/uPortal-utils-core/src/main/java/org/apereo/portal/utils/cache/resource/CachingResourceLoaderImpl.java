@@ -18,17 +18,16 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
-import net.sf.ehcache.constructs.blocking.SelfPopulatingCache;
-import org.apereo.portal.utils.cache.ThreadLocalCacheEntryFactory;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.jasig.resourceserver.aggr.om.Included;
 import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
@@ -37,18 +36,21 @@ import org.springframework.stereotype.Service;
 public class CachingResourceLoaderImpl implements CachingResourceLoader {
     protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
-    private final CachedResourceEntryFactory entryFactory = new CachedResourceEntryFactory();
-
     private long checkInterval = TimeUnit.MINUTES.toMillis(1);
 
-    private Ehcache resourceCache;
+    private Cache resourceCache;
     private ResourcesElementsProvider resourcesElementsProvider;
 
     @Autowired
-    public void setResourceCache(
-            @Qualifier("org.apereo.portal.utils.cache.resource.CachingResourceLoader")
-                    Ehcache resourceCache) {
-        this.resourceCache = new SelfPopulatingCache(resourceCache, this.entryFactory);
+    public void setCacheManager(CacheManager cacheManager) {
+        setResourceCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.utils.cache.resource.CachingResourceLoader"));
+    }
+
+    public void setResourceCache(Cache resourceCache) {
+        this.resourceCache = resourceCache;
     }
 
     @Autowired
@@ -84,13 +86,12 @@ public class CachingResourceLoaderImpl implements CachingResourceLoader {
             return this.loadResource(resource, builder);
         }
 
-        // Look for the resource in the cache, since it has been wrapped with a SelfPopulatingCache
-        // it should never return null.
-        final GetResourceArguments<T> arguments = new GetResourceArguments<T>(resource, builder);
-        final Element element =
-                this.entryFactory.getWithData(this.resourceCache, resource, arguments);
-
-        CachedResource<T> cachedResource = (CachedResource<T>) element.getObjectValue();
+        // Look for the resource in the cache. A miss loads it while other requests for the same
+        // resource wait, so it never returns null.
+        CachedResource<T> cachedResource =
+                Objects.requireNonNull(
+                        this.resourceCache.get(
+                                resource, () -> this.loadResource(resource, builder)));
         if (this.logger.isTraceEnabled()) {
             this.logger.trace("Found " + cachedResource + " in cache");
         }
@@ -119,8 +120,8 @@ public class CachingResourceLoaderImpl implements CachingResourceLoader {
         final boolean resourceModified = this.checkIfModified(cachedResource);
         if (!resourceModified) {
             cachedResource.setLastCheckTime(System.currentTimeMillis());
-            this.resourceCache.put(
-                    element); // do a cache put to notify the cache the object has been modified
+            // do a cache put to notify the cache the object has been modified
+            this.resourceCache.put(resource, cachedResource);
             return cachedResource;
         }
 
@@ -128,7 +129,7 @@ public class CachingResourceLoaderImpl implements CachingResourceLoader {
         cachedResource = this.loadResource(resource, builder);
 
         // Cache the loaded resource
-        this.resourceCache.put(new Element(resource, cachedResource));
+        this.resourceCache.put(resource, cachedResource);
 
         if (this.logger.isDebugEnabled()) {
             this.logger.debug("Loaded and cached " + cachedResource);
@@ -210,25 +211,5 @@ public class CachingResourceLoaderImpl implements CachingResourceLoader {
 
         // Create the CachedResource based on if digesting was enabled
         return new CachedResourceImpl<T>(resource, loadedResource, lastLoadTime, cacheKey);
-    }
-
-    private static class GetResourceArguments<T> {
-        public final Resource resource;
-        public final Loader<T> builder;
-
-        public GetResourceArguments(Resource resource, Loader<T> builder) {
-            this.resource = resource;
-            this.builder = builder;
-        }
-    }
-
-    private class CachedResourceEntryFactory
-            extends ThreadLocalCacheEntryFactory<GetResourceArguments<?>> {
-
-        @Override
-        protected Object createEntry(Object key, GetResourceArguments<?> threadData)
-                throws Exception {
-            return loadResource(threadData.resource, threadData.builder);
-        }
     }
 }
