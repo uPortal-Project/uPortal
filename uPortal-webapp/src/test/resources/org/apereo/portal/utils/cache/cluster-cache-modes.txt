@@ -1,0 +1,196 @@
+# What a change to each cache of ehcache.xml does on the other nodes of a cluster.
+# ClusterCacheInvalidationTest checks the configuration against this list, and checks the
+# behavior of each mode on two nodes. Change a line only on purpose: a cache that stops
+# removing entries on the other nodes serves old data there (notes/p4-3-plan.md, section 2).
+#
+# Modes, one or more words:
+#   local          nothing is sent to the other nodes
+#   remove         a removal or a clear removes the key, or empties the cache, on the others,
+#                  also when the sending node has no entry for the key
+#   replace        a put that replaces an entry removes the key on the others
+#   copy-new       a put of a new key is copied to the others (a replaced value isn't sent)
+#
+AggrEvents.org.apereo.portal.events.aggr.UniqueStrings remove replace
+AggrEvents.org.apereo.portal.events.aggr.UniqueStrings.uniqueStringSegments remove replace
+AggrEvents.org.apereo.portal.events.aggr.UniqueStringsSegment remove replace
+AggrEvents.org.apereo.portal.events.aggr.UniqueStringsSegment.uniqueStrings remove replace
+AggrEvents.org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregationImpl local
+AggrEvents.org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregationImpl-NaturalId local
+AggrEvents.org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregationImpl.Query local
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl.Query remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl.Query remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl.excludedGroups remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl.includedGroups remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl.Query remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl.excludedIntervals remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl.includedIntervals remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl-NaturalId remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl.Query remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.EventAggregatorStatusImpl-NaturalId remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl.Query remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl-NaturalId remove replace
+AggrEvents.org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl.Query remove replace
+AggrEvents.org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl-NaturalId remove replace
+AggrEvents.org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl.Query remove replace
+AggrEvents.org.apereo.portal.events.aggr.login.LoginAggregationImpl local
+AggrEvents.org.apereo.portal.events.aggr.login.LoginAggregationImpl-NaturalId local
+AggrEvents.org.apereo.portal.events.aggr.login.LoginAggregationImpl.Query local
+AggrEvents.org.apereo.portal.events.aggr.portletexec.PortletExecutionAggregationImpl local
+AggrEvents.org.apereo.portal.events.aggr.portletexec.PortletExecutionAggregationImpl-NaturalId local
+AggrEvents.org.apereo.portal.events.aggr.portletexec.PortletExecutionAggregationImpl.Query local
+AggrEvents.org.apereo.portal.events.aggr.portlets.AggregatedPortletMappingImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.portlets.AggregatedPortletMappingImpl-NaturalId remove replace
+AggrEvents.org.apereo.portal.events.aggr.portlets.AggregatedPortletMappingImpl.Query remove replace
+AggrEvents.org.apereo.portal.events.aggr.session.EventSessionImpl local
+AggrEvents.org.apereo.portal.events.aggr.session.EventSessionImpl-NaturalId local
+AggrEvents.org.apereo.portal.events.aggr.session.EventSessionImpl.Query local
+AggrEvents.org.apereo.portal.events.aggr.session.EventSessionImpl.groupMappings local
+AggrEvents.org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl local
+AggrEvents.org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl-NaturalId local
+AggrEvents.org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl.Query local
+AggrEvents.org.apereo.portal.events.aggr.tabs.AggregatedTabMappingImpl remove replace
+AggrEvents.org.apereo.portal.events.aggr.tabs.AggregatedTabMappingImpl-NaturalId remove replace
+AggrEvents.org.apereo.portal.events.aggr.tabs.AggregatedTabMappingImpl.Query remove replace
+AggrEvents.org.hibernate.cache.internal.StandardQueryCache local
+AggrEvents.org.hibernate.cache.spi.UpdateTimestampsCache remove copy-new
+SpELExpressionCache local
+org.apereo.portal.EntityTypes.ALL remove replace
+org.apereo.portal.EntityTypes.CLASS_BY_ID remove replace
+org.apereo.portal.EntityTypes.ID_BY_CLASS remove replace
+org.apereo.portal.RDBMUserIdentityStore.userLockCache local
+org.apereo.portal.concurrency.locking.ClusterMutex-NaturalId remove replace
+org.apereo.portal.events.aggr.tabrender.TabRenderAggregator.layoutNodeIdNameResolver local
+org.apereo.portal.events.tincan.LrsActorCache local
+org.apereo.portal.groups.EntityGroupImpl.children remove replace
+org.apereo.portal.groups.GroupMemberImpl.parentGroups remove replace
+org.apereo.portal.groups.IEntity remove replace
+org.apereo.portal.groups.IEntityGroup remove replace
+org.apereo.portal.groups.RDBMEntityGroupStore.parentGroupEntity local
+org.apereo.portal.groups.RDBMEntityGroupStore.parentGroupEntityGroup local
+org.apereo.portal.groups.RDBMEntityGroupStore.search local
+org.apereo.portal.groups.pags.dao.EntityPersonAttributesGroupStore.entityGroup local
+org.apereo.portal.groups.pags.dao.EntityPersonAttributesGroupStore.membership local
+org.apereo.portal.groups.pags.dao.EntityPersonAttributesGroupStore.pagsGroup local
+org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupDefinitionImpl local
+org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupDefinitionImpl.Query local
+org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupDefinitionImpl.members local
+org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupDefinitionImpl.testGroups local
+org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupTestDefinitionImpl local
+org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupTestGroupDefinitionImpl local
+org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupTestGroupDefinitionImpl.tests local
+org.apereo.portal.groups.pags.testers.AdHocGroupTester local
+org.apereo.portal.i18n.RDBMLocaleStore.userLocales local
+org.apereo.portal.i18n.dao.jpa.MessageImpl remove replace
+org.apereo.portal.i18n.dao.jpa.MessageImpl.Query remove replace
+org.apereo.portal.jpa.cache.EntityManagerCache local
+org.apereo.portal.layout.dao.jpa.LayoutAttributeDescriptorImpl remove replace
+org.apereo.portal.layout.dao.jpa.LayoutAttributeDescriptorImpl.targetElementNames remove replace
+org.apereo.portal.layout.dao.jpa.LayoutNodeAttributesImpl remove replace
+org.apereo.portal.layout.dao.jpa.LayoutNodeAttributesImpl.attributes remove replace
+org.apereo.portal.layout.dao.jpa.OutputPropertyDescriptorImpl remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl-NaturalId remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl.Query remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl.layoutAttributes remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl.outputProperties remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl.stylesheetParameters remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetParameterDescriptorImpl remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl.Query remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl.layoutAttributes remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl.outputProperties remove replace
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl.parameters remove replace
+org.apereo.portal.layout.dlm.Evaluator remove replace
+org.apereo.portal.layout.dlm.FragmentActivator.userViewErrors local
+org.apereo.portal.layout.dlm.FragmentActivator.userViews remove replace
+org.apereo.portal.layout.dlm.FragmentDefinition.Query remove replace
+org.apereo.portal.layout.dlm.FragmentDefinition.evaluators remove replace
+org.apereo.portal.layout.dlm.LAYOUT_CACHE remove replace
+org.apereo.portal.layout.dlm.NODEREF_CACHE local
+org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache local
+org.apereo.portal.layout.dlm.providers.AllUsersEvaluatorFactory remove replace
+org.apereo.portal.layout.dlm.providers.AttributeEvaluator remove replace
+org.apereo.portal.layout.dlm.providers.EvaluatorGroup.evaluators remove replace
+org.apereo.portal.layout.dlm.providers.GroupMembershipEvaluator remove replace
+org.apereo.portal.layout.dlm.providers.GuestUserEvaluatorFactory remove replace
+org.apereo.portal.layout.dlm.providers.Paren.evaluators remove replace
+org.apereo.portal.layout.dlm.providers.ProfileEvaluator remove replace
+org.apereo.portal.permission.dao.jpa.PermissionActivityImpl remove replace
+org.apereo.portal.permission.dao.jpa.PermissionOwnerImpl remove replace
+org.apereo.portal.permission.dao.jpa.PermissionOwnerImpl-NaturalId remove replace
+org.apereo.portal.permission.dao.jpa.PermissionOwnerImpl.Query remove replace
+org.apereo.portal.permission.dao.jpa.PermissionOwnerImpl.activities remove replace
+org.apereo.portal.persondir.dao.jpa.LocalAccountPersonAttributeImpl remove replace
+org.apereo.portal.persondir.dao.jpa.LocalAccountPersonAttributeImpl.Query remove replace
+org.apereo.portal.persondir.dao.jpa.LocalAccountPersonAttributeImpl.values remove replace
+org.apereo.portal.persondir.dao.jpa.LocalAccountPersonImpl remove replace
+org.apereo.portal.persondir.dao.jpa.LocalAccountPersonImpl.Query remove replace
+org.apereo.portal.persondir.dao.jpa.LocalAccountPersonImpl.attributes remove replace
+org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletRenderHeaderOutputCache local
+org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletRenderOutputCache local
+org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.privateScopePortletResourceOutputCache local
+org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletRenderHeaderOutputCache local
+org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletRenderOutputCache local
+org.apereo.portal.portlet.container.cache.PortletCacheControlServiceImpl.publicScopePortletResourceOutputCache local
+org.apereo.portal.portlet.dao.jpa.MarketplaceRatingImpl remove replace
+org.apereo.portal.portlet.dao.jpa.MarketplaceRatingImpl.Query remove replace
+org.apereo.portal.portlet.dao.jpa.PortalCookieImpl remove replace
+org.apereo.portal.portlet.dao.jpa.PortalCookieImpl-NaturalId remove replace
+org.apereo.portal.portlet.dao.jpa.PortalCookieImpl.Query remove replace
+org.apereo.portal.portlet.dao.jpa.PortalCookieImpl.portletCookies remove replace
+org.apereo.portal.portlet.dao.jpa.PortletCookieImpl remove replace
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl remove replace
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl-NaturalId remove replace
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl.Query remove replace
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl.localizations remove replace
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl.parameters remove replace
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionParameterImpl remove replace
+org.apereo.portal.portlet.dao.jpa.PortletEntityImpl remove replace
+org.apereo.portal.portlet.dao.jpa.PortletEntityImpl.Query remove replace
+org.apereo.portal.portlet.dao.jpa.PortletEntityImpl.idParseCache local
+org.apereo.portal.portlet.dao.jpa.PortletEntityImpl.windowStates remove replace
+org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl remove replace
+org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl.values remove replace
+org.apereo.portal.portlet.dao.jpa.PortletPreferencesImpl remove replace
+org.apereo.portal.portlet.dao.jpa.PortletPreferencesImpl.portletPreferences remove replace
+org.apereo.portal.portlet.dao.jpa.PortletTypeImpl remove replace
+org.apereo.portal.portlet.dao.jpa.PortletTypeImpl-NaturalId remove replace
+org.apereo.portal.portlet.dao.jpa.PortletTypeImpl.Query remove replace
+org.apereo.portal.portlet.marketplace.MarketplaceService.marketplaceCategoryCache local
+org.apereo.portal.portlet.marketplace.MarketplaceService.marketplacePortletDefinitionCache local
+org.apereo.portal.portlet.marketplace.MarketplaceService.marketplaceUserPortletDefinitionCache local
+org.apereo.portal.portlet.registry.PersistentPortletEntityWrapper.windowStates local
+org.apereo.portal.portlet.rendering.SupportedEventCache local
+org.apereo.portal.portlets.portletadmin.PortletAdministrationHelper.CPD_CACHE local
+org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults local
+org.apereo.portal.rendering.STRUCTURE_TRANSFORM local
+org.apereo.portal.rendering.THEME_TRANSFORM local
+org.apereo.portal.security.IPermissionSet remove replace
+org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT remove
+org.apereo.portal.security.provider.AuthorizationImpl.AUTH_PRINCIPAL_CACHE local
+org.apereo.portal.security.provider.AuthorizationImpl.ENTITY_PARENTS_CACHE local
+org.apereo.portal.security.provider.AuthorizationImpl.PRINCIPAL_HAS_PERMISSION remove
+org.apereo.portal.skinManager.failureCache local
+org.apereo.portal.tenants.JpaTenant remove replace
+org.apereo.portal.tenants.JpaTenant.Query local
+org.apereo.portal.tenants.JpaTenant.attributes remove replace
+org.apereo.portal.utils.ResourceLoader.RESOURCE_URL_CACHE local
+org.apereo.portal.utils.ResourceLoader.RESOURCE_URL_NOT_FOUND_CACHE local
+org.apereo.portal.utils.cache.ConfigurablePageCachingFilter.PAGE_CACHE local
+org.apereo.portal.utils.cache.resource.CachingResourceLoader local
+org.apereo.portal.version.dao.jpa.VersionImpl-NaturalId remove replace
+org.apereo.portal.web.skin.Resources local
+org.apereo.portal.web.skin.Resources_DocumentFragment local
+org.apereo.portlet.soffit.connector.SoffitConnectorController.RESPONSE_CACHE local
+org.apereo.services.persondir.USER_INFO.merged local
+org.hibernate.cache.internal.StandardQueryCache local
+org.hibernate.cache.spi.UpdateTimestampsCache local
+org.jasig.cas.client.proxy.EhcacheBackedProxyGrantingTicketStorageImpl.cache local
+portletSpELExpressionCache local
