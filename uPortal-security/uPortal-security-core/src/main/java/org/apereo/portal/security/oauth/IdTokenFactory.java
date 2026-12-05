@@ -289,9 +289,9 @@ public class IdTokenFactory {
                 Jwts.builder()
                         .issuer(iss)
                         .subject(username)
+                        // One audience as a JSON string, as jjwt 0.11 and uPortal 5 wrote it
                         .audience()
-                        .add(iss)
-                        .and()
+                        .single(iss)
                         .expiration(expires)
                         .issuedAt(now);
 
