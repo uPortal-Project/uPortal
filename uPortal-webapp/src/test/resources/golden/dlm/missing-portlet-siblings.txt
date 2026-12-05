@@ -8,7 +8,10 @@ UP_LAYOUT_STRUCT 20 1 4 next=0 child=0 ext=null chan=null name=name type=dlm:edi
 UP_LAYOUT_STRUCT 20 1 10 next=18 child=11 ext=null chan=null name=Mine ✓ « » & type=regular flags=NNN
 UP_LAYOUT_STRUCT 20 1 11 next=13 child=12 ext=null chan=null name=Column type=regular flags=NNN
 UP_LAYOUT_STRUCT 20 1 12 next=0 child=0 ext=null chan=112 name=null type= flags=NNN
-UP_LAYOUT_STRUCT 20 1 13 next=0 child=0 ext=null chan=null name=Column type=regular flags=NNN
+UP_LAYOUT_STRUCT 20 1 13 next=0 child=15 ext=null chan=null name=Column type=regular flags=NNN
+UP_LAYOUT_STRUCT 20 1 15 next=0 child=16 ext=null chan=null name= type=dlm:positionSet flags=NNN
+UP_LAYOUT_STRUCT 20 1 16 next=17 child=0 ext=null chan=null name=n14 type=dlm:position flags=NNN
+UP_LAYOUT_STRUCT 20 1 17 next=0 child=0 ext=null chan=null name=u10l1n10 type=dlm:position flags=NNN
 UP_LAYOUT_STRUCT 20 1 18 next=0 child=19 ext=null chan=null name=_favorite type=favorites flags=NNN
 UP_LAYOUT_STRUCT 20 1 19 next=0 child=20 ext=null chan=null name=Column type=favorite_column flags=NNN
 UP_LAYOUT_STRUCT 20 1 20 next=0 child=0 ext=null chan=109 name=null type= flags=NNN

@@ -1736,3 +1736,10 @@ npx rtlcss mySkin.css mySkin-rtl.css
 
 To offer a right-to-left language, add its locale to `portal_locales` and a message bundle for
 it, as for any language.
+
+## A deleted portlet no longer takes the rest of its column with it
+
+When a portlet is deleted from the portal, the next save of a user's layout drops the layout node
+that placed it. In 5.17 the save also dropped every node after it in the same folder: the other
+portlets in that column, and the user's position directives there. Now only the deleted portlet's
+node is dropped. Layouts that already lost nodes this way don't get them back.

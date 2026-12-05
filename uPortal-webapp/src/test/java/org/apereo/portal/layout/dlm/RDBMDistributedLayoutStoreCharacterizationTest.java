@@ -495,13 +495,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
     }
 
     /**
-     * Questionable: when a deleted portlet is not the last node of its folder, the next save drops
-     * every node after it in that folder too. Here fixture-rich-content in zoe's second column is
-     * followed by her position set (which places the moved xkcd), and the rows of both are gone.
-     * The save returns 0 for the missing portlet before it saves the next sibling.
+     * A deleted portlet that is not the last node of its folder: the next save drops its node and
+     * keeps the nodes after it. Here fixture-rich-content in zoe's second column is followed by her
+     * position set, which places the xkcd portlet she moved there. The save used to return before
+     * it saved the next sibling, and every node after the deleted portlet was lost.
      */
     @Test
-    public void deletedPortletTakesItsFollowingSiblingsWithItOnSave() {
+    public void deletedPortletKeepsItsFollowingSiblingsOnSave() {
         importAll();
         portlets.remove("fixture-rich-content");
 
@@ -510,7 +510,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         layout(zoe, profile);
         store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
 
-        verify("dlm/missing-portlet-siblings.txt", rows(ZOE));
+        final List<String> rows = rows(ZOE);
+        final String stored = String.join("\n", rows);
+        assertTrue(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 13 next=0 child=15 "));
+        assertFalse(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 14 "));
+        assertTrue(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 15 next=0 child=16 "));
+        assertTrue(stored, stored.contains("name=u10l1n10 type=dlm:position"));
+        verify("dlm/missing-portlet-siblings.txt", rows);
     }
 
     /** Import refuses a layout that places a portlet the portal doesn't have */
