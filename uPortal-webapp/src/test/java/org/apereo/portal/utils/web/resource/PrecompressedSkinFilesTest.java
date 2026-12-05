@@ -82,7 +82,9 @@ public class PrecompressedSkinFilesTest {
                             p ->
                                     p.endsWith(".aggr.min.js")
                                             || p.endsWith(".aggr.min.css")
-                                            || p.matches("media/skins/respondr/[^/]+\\.css"))
+                                            || p.matches("media/skins/respondr/[^/]+\\.css")
+                                            // loaded from uPortal itself (resource="true")
+                                            || p.equals("webjars/jstree/dist/jstree.min.js"))
                     .sorted()
                     .collect(Collectors.toList());
         }
@@ -106,6 +108,7 @@ public class PrecompressedSkinFilesTest {
         final List<String> files = compressedFiles();
         assertTrue(files.toString(), files.contains(SKINS + "defaultSkin.css"));
         assertTrue(files.toString(), files.contains(SKINS + "defaultSkin-rtl.css"));
+        assertTrue(files.toString(), files.contains("webjars/jstree/dist/jstree.min.js"));
         assertTrue(files.toString(), files.stream().anyMatch(p -> p.endsWith(".aggr.min.js")));
         assertTrue(files.toString(), files.stream().anyMatch(p -> p.endsWith(".aggr.min.css")));
         for (String path : files) {
@@ -116,6 +119,20 @@ public class PrecompressedSkinFilesTest {
                     path,
                     Files.readAllBytes(file.toPath()),
                     gunzip(Files.readAllBytes(gz.toPath())));
+        }
+    }
+
+    /** Tomcat would send a .gz whose plain file is gone. */
+    @Test
+    public void buildLeavesNoGzipCopyWithoutItsFile() throws IOException {
+        final Path base = SKIN_WEBAPP.toPath();
+        try (Stream<Path> files = Files.walk(base)) {
+            final List<String> orphans =
+                    files.map(Path::toString)
+                            .filter(p -> p.endsWith(".gz"))
+                            .filter(p -> !new File(p.substring(0, p.length() - 3)).isFile())
+                            .collect(Collectors.toList());
+            assertEquals(new ArrayList<String>(), orphans);
         }
     }
 

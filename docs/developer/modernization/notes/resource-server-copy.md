@@ -2,8 +2,9 @@
 
 Topic branch `refactor/resource-server-copy` in uPortal, from `feat/uportal-6` at `f3c9d78`. It
 follows "Brief for the resource-server copy" in `notes/jakarta-library-spikes.md` on branch
-`docs/jakarta-library-spikes`. The owner hasn't yet chosen between this copy and asking upstream
-for a Jakarta release. This branch shows the copy so he can judge it. Everything stays on `javax`.
+`docs/jakarta-library-spikes`. The owner chose this copy on 2026-12-05 ("Copy the 15 classes in,
+drop the page cache, serve pre-compressed files"). Changes a site would notice wait for his look
+before they are merged. Everything stays on `javax`.
 
 ## Report
 
@@ -13,8 +14,9 @@ for a Jakarta release. This branch shows the copy so he can judge it. Everything
   1. `7563984` `refactor(utils): copy the resource-server classes into uportal`, a pure move.
   2. `40cf4af` `perf(webapp): serve pre-compressed skin files without the page cache`, the behavior change.
   3. `d253179` `docs(modernization): add the resource-server copy note and upgrade text`.
-  4. `fix(webapp): give a year only to skin files named by their content`, after the
+  4. `58f7322` `fix(webapp): give a year only to skin files named by their content`, after the
      coordinator asked whether a year is safe (see "Is a year safe?").
+  5. `fix(webapp): answer the review of the resource-server copy` (review findings below).
 * **Runs:** see "CI runs" below.
 * **Local tests:** the full suites of uPortal-utils-core, uPortal-io-jaxb, uPortal-web,
   uPortal-rendering and uPortal-webapp pass on JDK 21. `spotbugsMain` passes on those modules and
@@ -106,8 +108,9 @@ stays, `CacheExpirationFilter` and the three JSP tags (unused).
   generated `equals` methods in a new `uPortal-io-jaxb.xml`.
 * The WAR's runtime classpath, compared with the tip's (`dependencies --configuration
   runtimeClasspath`, versions included): after commit 2 it lacks resource-server-api, -core and
-  -utils, ehcache-web 2.0.4 and esbuild-java-bundle-original 1.5.2, and commons-compress is 1.27.1
-  (uPortal's `commonsCompressVersion`) instead of 1.28.0. Everything else is the same.
+  -utils, ehcache-web 2.0.4 and esbuild-java-bundle-original 1.5.2. On the first base
+  commons-compress was 1.27.1 (uPortal's `commonsCompressVersion`) instead of 1.28.0, and point 8
+  of the review says what changed. Everything else is the same.
 
 ## Commit 2: no page cache
 
@@ -277,6 +280,44 @@ They apply when aggregation is on. It is on by default.
   * `ETag`, `Last-Modified` and `Vary`: as above.
 * The file names of the aggregated files and the page markup don't change.
 
+## Review of 58f7322
+
+The review by session `01R6xxMosMGptuNL4rHpVsAC` found 2 must-fix, 2 should-fix and 4 small points.
+Commit 5 answers the uPortal side. The uPortal-start side is a patch set under
+`.claude/modernization/handoff/resource-server-copy/`, for the coordinator to apply.
+
+1. **Stale `.gz`** (must-fix). Tomcat 9.0.124 sends `<file>.gz` whenever it exists and takes the
+   ETag and Last-Modified from `<file>`. uPortal-start's overlay unpacks uPortal's WAR, `.gz` files
+   included, and compiles a site's skins over `<skin>.css`. A site's own `defaultSkin.scss` would
+   then send uPortal's `defaultSkin.css.gz` to gzip browsers. Fixed in the uPortal-start patch: one
+   step after the skins are compiled and copied rewrites the `.gz` of each `.css` and `.js` the
+   overlay compiles or replaces, and deletes a `.gz` whose file is gone or newer, with a check
+   that fails on a `.gz` that is older than its file or doesn't unzip to it. In uPortal,
+   `compressSkinFiles` deletes a `.gz` whose file is gone (`buildLeavesNoGzipCopyWithoutItsFile`
+   fails on a seeded orphan and passes after the build), and UPGRADING-6.0 says a replaced file
+   needs its `.gz` rewritten or deleted.
+2. **Replay** (must-fix). The intended-differences entries are in the uPortal-start patch set.
+3. **Site skins without a `.gz`** (should-fix). The same uPortal-start step writes them. UPGRADING no
+   longer says a skin of your own gets one from uPortal's build.
+   The replay fixtures showed that pages load `/uPortal/webjars/jstree/dist/jstree.min.js`
+   (142 KB) from uPortal itself, since `common_skin.xml` marks it `resource="true"`. The page cache
+   compressed it too. `compressSkinFiles` now also writes a `.gz` for each local `resource="true"`
+   entry of `skin.aggr.xml` that exists in the skin directory.
+4. **Aggregation off** (should-fix). A file with a `.gz` now goes out compressed with
+   `Vary: accept-encoding` with aggregation off too. Before, the page cache did nothing then and
+   `defaultSkin.css` went out plain (512 KB). UPGRADING says so.
+5. **304 without `Vary`.** Tomcat's 304 answer doesn't repeat `Vary`. RFC 9110 says a 304 should
+   send the `Vary` a 200 would. Caches keep the `Vary` of the stored 200 response, so this costs
+   nothing in practice. UPGRADING mentions it.
+6. **License headers** on the copy and check scripts and on the harness files.
+7. **NOTICE** lists the copied resource-server code as source code in uPortal, and no longer lists
+   the API and Utilities jars.
+8. **commons-compress.** The WAR had 1.28.0 only because resource-server-core asked for it.
+   On the branch's first base uPortal declared 1.27.1 (`commonsCompressVersion`), so a constraint
+   in uPortal-webapp kept 1.28.0 in the WAR. Landing 18 raised `commonsCompressVersion` to 1.28.0,
+   so the replay onto it (`-r2`) drops the constraint and its property: the WAR gets 1.28.0 from
+   uPortal-io-core. The runtime classpath now differs from the tip's only by the jars that left.
+
 ## Where other topics touch this one
 
 * `refactor/cache-api` moves the Ehcache callers. The page cache filter took the Ehcache 2
@@ -310,4 +351,5 @@ To be filled in after the push.
 | MOD-I? | The 14 resource-server 1.5.3 classes uPortal used are copied into uPortal. 7 are in `org.apereo.portal.utils.web.resource` (uPortal-utils-core), and `check-copy.sh` checks them against the sources jars. The `skin.xml` model is generated from `skin-configuration-v1.2.xsd` in uPortal-io-jaxb with the same members. `CopiedResourceServerClassesTest` compares each with the original. The aggregation system property keeps its old name. |
 | MOD-I? | resource-server-api was what put the JAXB runtime `jaxb-impl` 2.3.3 in the WAR. Without it person-directory's 2.2.7 wins, so uPortal-utils-core now declares 2.3.3. |
 | MOD-I? | The resource-server page cache is removed. The build writes `.gz` copies of the aggregated files and the compiled skin CSS, and `web.xml` turns on the default servlet's `precompressed`. In an embedded Tomcat 9 the responses are the same size and as fast as with the page cache. The aggregated files now send `public, max-age=31536000`, a weak ETag and `Vary: accept-encoding` instead of the page cache's `max-age=0`. Other scripts and stylesheets keep `max-age=0`. Unconfirmed in a running portal. |
-| MOD-I? | The rs taglib, resource-server-core, ehcache-web 2.0.4 and esbuild-java-bundle leave the WAR. commons-compress goes from 1.28.0 to uPortal's declared 1.27.1. |
+| MOD-I? | The rs taglib, resource-server-core, ehcache-web 2.0.4 and esbuild-java-bundle leave the WAR. The WAR keeps commons-compress 1.28.0, which uPortal now declares. |
+| MOD-I? | Tomcat's `precompressed` sends `<file>.gz` whenever it exists, without comparing it with `<file>`, and with `<file>`'s ETag and Last-Modified. A skin file compiled or edited over one of uPortal's must have its `.gz` rewritten or deleted. uPortal's build deletes a `.gz` without its file, and uPortal-start's overlay rewrites the `.gz` of each file it compiles or copies. |

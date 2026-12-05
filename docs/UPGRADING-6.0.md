@@ -365,17 +365,25 @@ The other resource-server classes are gone from the portal:
 The page cache compressed scripts and stylesheets itself. Tomcat compresses responses only up to
 the size where it switches to sendfile (48 KB by default), so without the page cache the large
 files would be sent uncompressed. Instead the build writes a `.gz` copy beside the aggregated
-files (`*.aggr.min.js`, `*.aggr.min.css`) and the compiled Respondr skins
-(`media/skins/respondr/*.css`, such as the 512 KB `defaultSkin.css`). Tomcat sends the copy to a
+files (`*.aggr.min.js`, `*.aggr.min.css`), the files the aggregated skin loads from uPortal itself
+(`resource="true"` in `skin.xml`, such as the 142 KB `/webjars/jstree/dist/jstree.min.js`), and the
+compiled Respondr skins (`media/skins/respondr/*.css`, such as the 512 KB `defaultSkin.css`). Tomcat sends the copy to a
 client that accepts gzip, and the plain file to one that doesn't.
 
-* A skin of your own that uPortal's build compiles gets its copy too. A skin compiled somewhere
-  else, such as by the Dynamic Respondr Skin portlet at run time, has none. Over 48 KB it is sent
-  uncompressed, unless you write `<file>.gz` beside it (`gzip -k <file>`), let a proxy compress
-  it, or set `useSendfile="false"` on the connector. Tomcat then compresses large files on each
-  request, which costs CPU.
+* Tomcat sends `<file>.gz` whenever it exists. It doesn't compare it with `<file>`, and it takes
+  the `ETag` and `Last-Modified` from `<file>`. So when you replace or edit a script or stylesheet
+  in the deployed portal, or your build compiles a skin over one of uPortal's (such as your own
+  `defaultSkin.scss`), write its `.gz` again (`gzip -kf <file>`) or delete it. Otherwise browsers
+  that accept gzip get the old content.
+* uPortal-start's build rewrites the `.gz` of each skin file it compiles or copies, and deletes a
+  `.gz` whose file is gone. A skin compiled somewhere else, such as by the Dynamic Respondr Skin
+  portlet at run time, has none. Over 48 KB it is sent uncompressed, unless you write
+  `<file>.gz` beside it, let a proxy compress it, or set `useSendfile="false"` on the connector.
+  Tomcat then compresses large files on each request, which costs CPU.
 * A proxy or CDN in front of the portal must keep one copy per `Accept-Encoding`. The responses
-  now say `Vary: accept-encoding`.
+  now say `Vary: accept-encoding`. A `304 Not Modified` answer doesn't repeat it.
+* With aggregation turned off, the page cache did nothing. Now a file that has a `.gz`, such as
+  `defaultSkin.css`, also goes out compressed with `Vary: accept-encoding` then.
 
 ### Headers
 
@@ -389,9 +397,10 @@ The page cache also replaced the headers of the aggregated files. For `*.aggr.mi
   sent its own strong `ETag` and the time it cached the response.
 * `Vary: accept-encoding`.
 
-The name of each aggregated file is a hash of its content. A changed skin gets new URLs. Web component modules under `/webcomponents/assets/` also have hashed names and get the same
-year. Every other script and stylesheet, such as `defaultSkin.css`, a skin you build yourself and
-the libraries under `/webjars/` and `/rs/`, keeps its name when it changes. These still say
+The name of each aggregated file is a hash of its content. A changed skin gets new URLs. Web
+component modules under `/webcomponents/assets/` also have hashed names and get the same year.
+Every other script and stylesheet, such as `defaultSkin.css`, a skin you build yourself and the
+libraries under `/webjars/` and `/rs/`, keeps its name when it changes. These still say
 `max-age=0`, now as `public, max-age=0`, so browsers check them on each use as before. With
 aggregation turned off, uPortal sends no `Cache-Control` for any of them, as before.
 

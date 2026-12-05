@@ -48,6 +48,12 @@ This project includes:
  uPortal-pluto modules (see uPortal-pluto/NOTICE)
  https://portals.apache.org/pluto/
 
+ Source code from Resource Server API and Resource Server Utilities 1.5.3,
+ Copyright Apereo Foundation, under the Apache License, Version 2.0, with
+ changed package names, in the uPortal-utils-core module, and the skin
+ configuration schema from the same project in the uPortal-io-jaxb module
+ https://github.com/uPortal-Project/resource-server
+
   A Hibernate O/RM Module under GNU Lesser General Public License
   An open source csv parser for Java. under The Apache Software License, Version 2.0
   Antlr 3 Runtime under BSD License
@@ -157,9 +163,7 @@ This project includes:
   Portlet JDBC Utilities under Apache License Version 2.0
   Portlet Web Service Utilities under Apache License Version 2.0
   quartz under The Apache Software License, Version 2.0
-  Resource Server API under Apache License Version 2.0
   Resource Server Core under Apache License Version 2.0
-  Resource Server Utilities under Apache License Version 2.0
   SLF4J API Module under MIT License
   Spock Framework - Core Module under The Apache Software License, Version 2.0
   Spring AOP under The Apache Software License, Version 2.0

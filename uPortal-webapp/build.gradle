@@ -298,13 +298,21 @@ aggregateRespondrSkins.dependsOn('npm_run_compile-scss', 'npm_run_compile-rtl-cs
 processResources.dependsOn(aggregateRespondrSkins)
 
 // Write a .gz copy beside each file that every page loads: the aggregated JavaScript and CSS,
-// and the compiled skin CSS that the Dynamic Respondr Skin portlet links. Tomcat's default
-// servlet sends the copy to clients that accept gzip (precompressed in web.xml). It doesn't
-// compress files over 48 KB on the fly, because it sends those with sendfile.
+// the files the aggregated skin loads from uPortal itself (resource="true", such as jstree), and
+// the compiled skin CSS that the Dynamic Respondr Skin portlet links. Tomcat's default servlet
+// sends the copy to clients that accept gzip (precompressed in web.xml). It doesn't compress
+// files over 48 KB on the fly, because it sends those with sendfile.
 def skinWebappDir = file("${buildDir}/generated-sources/skin/main/webapp")
 def precompressedSkinFiles = {
+    final File aggregatedSkin = new File(skinWebappDir, 'media/skins/respondr/defaultSkin/skin.aggr.xml')
+    final List<String> localResources = !aggregatedSkin.isFile() ? [] :
+            new groovy.xml.XmlSlurper().parse(aggregatedSkin).children()
+                    .findAll { it.@resource.text() == 'true' && it.text().startsWith('/') }
+                    .collect { it.text().substring(1) }
+                    .findAll { new File(skinWebappDir, it).isFile() }
     fileTree(skinWebappDir) {
         include '**/*.aggr.min.js', '**/*.aggr.min.css', 'media/skins/respondr/*.css'
+        include localResources
     }
 }
 tasks.register('compressSkinFiles') {
@@ -312,6 +320,12 @@ tasks.register('compressSkinFiles') {
     inputs.files(precompressedSkinFiles).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.files({ precompressedSkinFiles().files.collect { new File("${it}.gz") } })
     doLast {
+        // Tomcat sends a .gz even when its file is gone or newer, so drop copies left behind
+        fileTree(skinWebappDir) { include '**/*.gz' }.each { File gz ->
+            if (!new File(gz.path - '.gz').isFile()) {
+                gz.delete()
+            }
+        }
         precompressedSkinFiles().each { File file ->
             final File gz = new File("${file}.gz")
             file.withInputStream { input ->
