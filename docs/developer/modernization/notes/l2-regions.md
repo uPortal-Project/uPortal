@@ -160,12 +160,12 @@ Seeded faults, re-run here on `feat/l2-regions` with JDK 21 and reverted (never 
 ### Answers to the review (session `01R6xxMo78`)
 
 * **Green CI.** CI on `cea16ecf0f` and on `1996557a8b` failed only on the four Havana tests of
-  `uPortal-events`, before the Java 21 job could run. The branch merges the tip once
-  `fix/aggregation-zone-tests` (landing 14) is on it.
+  `uPortal-events`, before the Java 21 job could run. At the coordinator's request the branch has
+  merged `staging/landing-16` (`f036766ffd`). It has the zone fix of landing 14, the upstream sync
+  of landing 15 and the plan audit of landing 16.
 * **`cluster-cache-modes.txt` and the mapping golden** came with `test/plan-audit` (landing 16),
-  which still used the old region names. Once it is on the tip, the branch merges the tip and
-  adds two commits. The first renames the four default regions with their modes, drops the 14 removed
-  entries, adds the 12 new ones (the 8 `PortalDb` regions `remove replace`, the 4 aggregation
+  which still used the old region names. After the merge the branch has two commits for them. The
+  first renames the four default regions with their modes, drops the 14 removed entries, adds the 12 new ones (the 8 `PortalDb` regions `remove replace`, the 4 aggregation
   regions `local`) and records the two mapping lines that changed: the natural-id region of
   `ProfileSelection` and `PortletLifecycleEntryImpl` as immutable. The second belongs with the
   timestamps fix: the aggregation timestamps region becomes `remove copy-replaced copy-new`,
@@ -180,11 +180,17 @@ coordinator can hold the three back together.
 
 
 
+### Local results on `feat/l2-regions`
+
+* After the merge of `staging/landing-16` and the two list commits, on JDK 21: `spotlessCheck`
+  and the tests of uPortal-webapp (513 ran, 76 skipped, none failed), uPortal-events (27) and
+  uPortal-io-types (12) passed, with `ClusterCacheInvalidationTest` (9 tests) and
+  `EffectiveMappingGoldenTest`. The results below are from before the merge.
 * JDK 21: `spotlessCheck` and `test` of every module (without `vpTest`). 1885 tests ran, 77 were
-  skipped, 5 failed: the four Havana tests of `uPortal-events` and
-  `TermDateZoneTest` in `uPortal-io-types` (Havana too). The same five fail on the tip
-  `f3c9d7873` here. `HibernateCacheRegionsTest`, `PortletLifecycleCacheTest`, `PortletPreferencesCacheTest`
-  and `CacheConfigurationCoverageTest` passed.
+  skipped, 5 failed: the four Havana tests of `uPortal-events` and `TermDateZoneTest` in
+  `uPortal-io-types` (Havana too). The same five fail on the tip `f3c9d7873` here.
+  `HibernateCacheRegionsTest`, `PortletLifecycleCacheTest`, `PortletPreferencesCacheTest` and
+  `CacheConfigurationCoverageTest` passed.
 * JDK 25: `test` of every module. The same counts and the same five failures.
 * `spotbugsMain` on uPortal-content-portlet, uPortal-groups-pags and uPortal-layout-core passed.
 * The commit message check, Vale on the commits and on the two docs, and the freeze store check
