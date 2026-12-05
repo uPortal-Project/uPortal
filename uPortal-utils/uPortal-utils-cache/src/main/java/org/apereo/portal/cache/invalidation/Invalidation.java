@@ -17,13 +17,17 @@ package org.apereo.portal.cache.invalidation;
 import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 
-/** One entry of a batch: remove a key, clear a region, or clear every region. */
+/**
+ * One entry of a batch: remove a key or the entries of a tag, clear a region, or clear every
+ * region.
+ */
 final class Invalidation {
 
     enum Kind {
         REMOVE(1),
         CLEAR(2),
-        CLEAR_ALL(3);
+        CLEAR_ALL(3),
+        REMOVE_TAGGED(4);
 
         /** The kind's byte in a batch. */
         final byte code;
@@ -59,6 +63,11 @@ final class Invalidation {
         return new Invalidation(Kind.REMOVE, region, key.clone());
     }
 
+    /** A removal of every entry whose tag, in Java serialized form, is {@code tag}. */
+    static Invalidation removeTagged(String region, byte[] tag) {
+        return new Invalidation(Kind.REMOVE_TAGGED, region, tag.clone());
+    }
+
     static Invalidation clear(String region) {
         return new Invalidation(Kind.CLEAR, region, null);
     }
@@ -72,7 +81,7 @@ final class Invalidation {
         return region;
     }
 
-    /** The serialized key of a {@link Kind#REMOVE}. */
+    /** The serialized key of a {@link Kind#REMOVE}, or tag of a {@link Kind#REMOVE_TAGGED}. */
     byte[] getKey() {
         if (key == null) {
             throw new IllegalStateException(kind + " has no key");

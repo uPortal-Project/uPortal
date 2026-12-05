@@ -165,6 +165,16 @@ public final class InvalidatingCacheManager implements CacheManager, AutoCloseab
         }
 
         @Override
+        public void removeTagged(String region, Object tag) {
+            final InvalidatingCache cache = caches.get(region);
+            if (cache == null) {
+                logger.debug("Tag removal for unknown region {}", region);
+            } else {
+                cache.removeTaggedLocally(tag);
+            }
+        }
+
+        @Override
         public void clear(String region) {
             final InvalidatingCache cache = caches.get(region);
             if (cache == null) {

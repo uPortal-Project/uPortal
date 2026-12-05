@@ -147,6 +147,15 @@ public final class InvalidationChannel implements AutoCloseable {
                         : Invalidation.remove(region, serialized));
     }
 
+    /** Sends a removal of the region's entries tagged {@code tag}, on each node. */
+    void publishRemoveTagged(String region, Object tag) {
+        final byte[] serialized = serialize(region, tag);
+        enqueue(
+                serialized == null
+                        ? Invalidation.clear(region)
+                        : Invalidation.removeTagged(region, serialized));
+    }
+
     void publishClear(String region) {
         enqueue(Invalidation.clear(region));
     }
@@ -291,6 +300,14 @@ public final class InvalidationChannel implements AutoCloseable {
                     local.clear(invalidation.getRegion());
                 } else {
                     local.remove(invalidation.getRegion(), key);
+                }
+                break;
+            case REMOVE_TAGGED:
+                final Object tag = deserialize(invalidation);
+                if (tag == null) {
+                    local.clear(invalidation.getRegion());
+                } else {
+                    local.removeTagged(invalidation.getRegion(), tag);
                 }
                 break;
             case CLEAR:

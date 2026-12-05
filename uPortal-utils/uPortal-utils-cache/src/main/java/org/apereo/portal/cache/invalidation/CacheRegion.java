@@ -32,6 +32,7 @@ public final class CacheRegion {
     private final boolean perEntryExpiry;
     private final ReplicationMode replication;
     private final @Nullable EvictionListener evictionListener;
+    private final @Nullable EntryTagger tagger;
 
     private CacheRegion(Builder builder) {
         this.name = builder.name;
@@ -41,6 +42,7 @@ public final class CacheRegion {
         this.perEntryExpiry = builder.perEntryExpiry;
         this.replication = builder.replication;
         this.evictionListener = builder.evictionListener;
+        this.tagger = builder.tagger;
     }
 
     public static Builder named(String name) {
@@ -78,6 +80,11 @@ public final class CacheRegion {
         return evictionListener;
     }
 
+    /** What {@link InvalidatingCache#evictTagged(Object)} groups the entries by, or null. */
+    public @Nullable EntryTagger getTagger() {
+        return tagger;
+    }
+
     @Override
     public String toString() {
         return name
@@ -102,6 +109,7 @@ public final class CacheRegion {
         private boolean perEntryExpiry;
         private ReplicationMode replication = ReplicationMode.LOCAL;
         private @Nullable EvictionListener evictionListener;
+        private @Nullable EntryTagger tagger;
 
         private Builder(String name) {
             this.name = Objects.requireNonNull(name, "name");
@@ -142,6 +150,15 @@ public final class CacheRegion {
 
         public Builder onEviction(EvictionListener evictionListener) {
             this.evictionListener = Objects.requireNonNull(evictionListener, "evictionListener");
+            return this;
+        }
+
+        /**
+         * Lets {@link InvalidatingCache#evictTagged(Object)} remove every entry with a tag, such as
+         * every entry of one person, on every node.
+         */
+        public Builder taggedBy(EntryTagger tagger) {
+            this.tagger = Objects.requireNonNull(tagger, "tagger");
             return this;
         }
 

@@ -29,8 +29,8 @@ import java.util.UUID;
  * order they were made.
  *
  * <p>The format: version byte (1), origin UUID (two longs), sequence (long), entry count (int),
- * then each entry as kind (byte: 1 remove, 2 clear, 3 clear all), region (modified UTF-8) and, for
- * a removal, the key's length (int) and its Java serialized bytes.
+ * then each entry as kind (byte: 1 remove, 2 clear, 3 clear all, 4 remove tagged), region (modified
+ * UTF-8) and, for a removal, the key's length (int) and its Java serialized bytes.
  */
 final class InvalidationBatch {
 
@@ -69,7 +69,8 @@ final class InvalidationBatch {
             for (Invalidation entry : entries) {
                 out.writeByte(entry.getKind().code);
                 out.writeUTF(entry.getRegion());
-                if (entry.getKind() == Invalidation.Kind.REMOVE) {
+                if (entry.getKind() == Invalidation.Kind.REMOVE
+                        || entry.getKind() == Invalidation.Kind.REMOVE_TAGGED) {
                     final byte[] key = entry.getKey();
                     out.writeInt(key.length);
                     out.write(key);
@@ -105,13 +106,17 @@ final class InvalidationBatch {
                 final String region = in.readUTF();
                 switch (kind) {
                     case REMOVE:
+                    case REMOVE_TAGGED:
                         final int length = in.readInt();
                         if (length < 0 || length > batch.length) {
                             throw new IOException("Bad key length " + length);
                         }
                         final byte[] key = new byte[length];
                         in.readFully(key);
-                        entries.add(Invalidation.remove(region, key));
+                        entries.add(
+                                kind == Invalidation.Kind.REMOVE
+                                        ? Invalidation.remove(region, key)
+                                        : Invalidation.removeTagged(region, key));
                         break;
                     case CLEAR:
                         entries.add(Invalidation.clear(region));

@@ -147,6 +147,34 @@ public final class InvalidatingCache extends AbstractValueAdaptingCache {
         return notEmpty;
     }
 
+    /**
+     * Removes every entry whose tag ({@link CacheRegion.Builder#taggedBy}) equals {@code tag}, on
+     * this node and, unless the region is local, on the others. Each node removes the entries it
+     * holds, whether or not this node held any.
+     */
+    public void evictTagged(Object tag) {
+        removeTaggedLocally(tag);
+        if (channel != null) {
+            channel.publishRemoveTagged(region.getName(), tag);
+        }
+    }
+
+    /** Applies another node's removal by tag. */
+    void removeTaggedLocally(Object tag) {
+        final EntryTagger tagger = region.getTagger();
+        if (tagger == null) {
+            throw new IllegalStateException(region.getName() + " has no tagger");
+        }
+        store.asMap()
+                .entrySet()
+                .removeIf(
+                        entry ->
+                                tag.equals(
+                                        tagger.tagOf(
+                                                entry.getKey(),
+                                                fromStoreValue(unwrap(entry.getValue())))));
+    }
+
     /** Applies another node's removal. */
     void removeLocally(Object key) {
         store.invalidate(key);

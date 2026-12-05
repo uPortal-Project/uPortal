@@ -46,6 +46,7 @@ public class InvalidationClusterTest {
     private static final String INVALIDATE = "invalidate";
     private static final String LOCAL = "local";
     private static final String FENCE = "fence";
+    private static final String TAGGED = "tagged";
 
     /** A writer that waits, or a node that hangs, fails the test in place of hanging the build. */
     @Rule public final Timeout timeout = Timeout.seconds(120);
@@ -81,6 +82,11 @@ public class InvalidationClusterTest {
                                 CacheRegion.named(LOCAL).build(),
                                 CacheRegion.named(FENCE)
                                         .replication(ReplicationMode.REMOVALS)
+                                        .build(),
+                                // Keys "person:entry", tagged by person
+                                CacheRegion.named(TAGGED)
+                                        .replication(ReplicationMode.REMOVALS)
+                                        .taggedBy((key, value) -> ((String) key).split(":")[0])
                                         .build()),
                         queueCapacity);
         nodes.add(node);
@@ -400,6 +406,28 @@ public class InvalidationClusterTest {
                 "the slowest write took " + slowest / 1_000_000 + " ms", slowest < 1_000_000_000L);
         assertTrue(writes + " writes took " + totalMillis + " ms", totalMillis < 10_000);
         return keys;
+    }
+
+    /**
+     * A purge by person, as at sign-in: node A removes every entry of one person, and node B
+     * removes its own entries of that person, which A never held, and keeps the others.
+     */
+    @Test
+    public void aRemovalByTagRemovesTheTaggedEntriesOnEveryNode() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        a.cache(TAGGED).put("student:own", "a");
+        for (String key : Arrays.asList("student:groups", "student:attributes", "faculty:groups")) {
+            b.cache(TAGGED).put(key, "b");
+        }
+
+        a.cache(TAGGED).evictTagged("student");
+
+        assertFalse("A removed its own", a.holds(TAGGED, "student:own"));
+        await("B removed the student's entries", () -> !b.holds(TAGGED, "student:groups"));
+        assertFalse(b.holds(TAGGED, "student:attributes"));
+        assertTrue("B kept the other person's entry", b.holds(TAGGED, "faculty:groups"));
     }
 
     /**

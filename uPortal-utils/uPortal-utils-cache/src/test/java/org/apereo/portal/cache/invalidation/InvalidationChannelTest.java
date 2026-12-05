@@ -68,16 +68,27 @@ public class InvalidationChannelTest {
         return Invalidation.remove(region, bytes.toByteArray());
     }
 
+    private static Invalidation removeTagged(String region, Object tag) throws IOException {
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(tag);
+        }
+        return Invalidation.removeTagged(region, bytes.toByteArray());
+    }
+
     @Test
     public void entriesAreAppliedInOrder() throws Exception {
         receive(
                 7,
                 remove("r", "a"),
                 Invalidation.clear("s"),
+                removeTagged("r", "t"),
                 remove("r", "b"),
                 Invalidation.CLEAR_ALL);
         assertEquals(
-                Arrays.asList("remove r a", "clear s", "remove r b", "clearAll"), target.calls);
+                Arrays.asList(
+                        "remove r a", "clear s", "removeTagged r t", "remove r b", "clearAll"),
+                target.calls);
     }
 
     @Test
@@ -156,7 +167,10 @@ public class InvalidationChannelTest {
                         other,
                         42,
                         Arrays.asList(
-                                remove("r", "a"), Invalidation.clear("s"), Invalidation.CLEAR_ALL));
+                                remove("r", "a"),
+                                Invalidation.clear("s"),
+                                removeTagged("r", "t"),
+                                Invalidation.CLEAR_ALL));
         final InvalidationBatch read = InvalidationBatch.decode(batch.encode());
         assertEquals(other, read.getOrigin());
         assertEquals(42, read.getSequence());
@@ -215,6 +229,11 @@ public class InvalidationChannelTest {
         @Override
         public void remove(String region, Object key) {
             calls.add("remove " + region + " " + key);
+        }
+
+        @Override
+        public void removeTagged(String region, Object tag) {
+            calls.add("removeTagged " + region + " " + tag);
         }
 
         @Override
