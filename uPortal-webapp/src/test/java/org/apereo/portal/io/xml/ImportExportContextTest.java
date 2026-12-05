@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
@@ -49,6 +50,12 @@ import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupConstants.SearchMethod;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinition;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinitionDao;
+import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinitionDao;
+import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestGroupDefinition;
+import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestGroupDefinitionDao;
+import org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupDefinitionImpl;
+import org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupTestDefinitionImpl;
+import org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupTestGroupDefinitionImpl;
 import org.apereo.portal.io.xml.IPortalDataHandlerService.BatchExportOptions;
 import org.apereo.portal.io.xml.IPortalDataHandlerService.BatchImportOptions;
 import org.apereo.portal.io.xml.crn.CernunnosDataExporter;
@@ -60,6 +67,7 @@ import org.apereo.portal.io.xml.group.GroupMembershipPortalDataType;
 import org.apereo.portal.io.xml.layout.FragmentLayoutPortalDataType;
 import org.apereo.portal.io.xml.layout.LayoutPortalDataType;
 import org.apereo.portal.io.xml.layout.ProfilePortalDataType;
+import org.apereo.portal.io.xml.pags.PersonAttributesGroupStoreDataFunction;
 import org.apereo.portal.io.xml.pags.PersonAttributesGroupStoreExporter;
 import org.apereo.portal.io.xml.pags.PersonAttributesGroupStorePortalDataType;
 import org.apereo.portal.io.xml.permission.PermissionOwnerPortalDataType;
@@ -154,9 +162,6 @@ public class ImportExportContextTest {
             Arrays.asList(
                     "entityTypes",
                     "fragmentDefinitionDao",
-                    "personAttributesGroupDefinitionDao",
-                    "personAttributesGroupTestDefinitionDao",
-                    "personAttributesGroupTestGroupDefinitionDao",
                     "stylesheetDescriptorDao",
                     "stylesheetUserPreferencesDao");
 
@@ -170,6 +175,9 @@ public class ImportExportContextTest {
     private JdbcTemplate jdbcTemplate;
     private DefaultListableBeanFactory beanFactory;
     private List<IPortalDataType> portalDataTypes;
+    private IPersonAttributesGroupDefinitionDao pagsGroupDao;
+    private IPersonAttributesGroupTestGroupDefinitionDao pagsTestGroupDao;
+    private IPersonAttributesGroupTestDefinitionDao pagsTestDao;
 
     @Before
     public void setUp() {
@@ -203,6 +211,14 @@ public class ImportExportContextTest {
         for (final String name : UNUSED_SCRIPT_ATTRIBUTES) {
             beanFactory.registerSingleton(name, new Object());
         }
+        // The PAGS import script's DAOs
+        pagsGroupDao = mock(IPersonAttributesGroupDefinitionDao.class);
+        pagsTestGroupDao = mock(IPersonAttributesGroupTestGroupDefinitionDao.class);
+        pagsTestDao = mock(IPersonAttributesGroupTestDefinitionDao.class);
+        beanFactory.registerSingleton("personAttributesGroupDefinitionDao", pagsGroupDao);
+        beanFactory.registerSingleton(
+                "personAttributesGroupTestGroupDefinitionDao", pagsTestGroupDao);
+        beanFactory.registerSingleton("personAttributesGroupTestDefinitionDao", pagsTestDao);
 
         // The data types, found the way the portal's component scan finds them
         final ClassPathBeanDefinitionScanner scanner =
@@ -281,6 +297,63 @@ public class ImportExportContextTest {
         }
 
         assertEquals(exportedPermissions, readPermissions());
+    }
+
+    /**
+     * dataExport of a PAGS group, then dataImport of the exported file. Oracle stores an empty
+     * string as NULL, so the "All Users" group's empty description, attribute name and test value
+     * read back as null there. The export writes empty elements for them, and the import passes
+     * empty strings to the DAOs: Oracle stores NULL again, and the other databases store the empty
+     * strings their rows held.
+     */
+    @Test
+    public void testPagsGroupWithNullColumnsExportsAndImportsAgain() throws Exception {
+        final String tester = "org.apereo.portal.groups.pags.testers.AlwaysTrueTester";
+        final PersonAttributesGroupDefinitionImpl group =
+                new PersonAttributesGroupDefinitionImpl("All Users", null);
+        final PersonAttributesGroupTestGroupDefinitionImpl testGroup =
+                new PersonAttributesGroupTestGroupDefinitionImpl(group);
+        testGroup.setTests(
+                Collections.singleton(
+                        new PersonAttributesGroupTestDefinitionImpl(
+                                testGroup, null, tester, null)));
+        group.setTestGroups(
+                Collections.<IPersonAttributesGroupTestGroupDefinition>singleton(testGroup));
+        when(pagsGroupDao.getPersonAttributesGroupDefinitions())
+                .thenReturn(Collections.singleton(group));
+        when(pagsGroupDao.getPersonAttributesGroupDefinitionByName("All Users"))
+                .thenReturn(Collections.singleton(group));
+        when(pagsGroupDao.updatePersonAttributesGroupDefinition(group)).thenReturn(group);
+        when(pagsTestGroupDao.createPersonAttributesGroupTestGroupDefinition(group))
+                .thenAnswer(invocation -> new PersonAttributesGroupTestGroupDefinitionImpl(group));
+
+        final JaxbPortalDataHandlerService dataHandlerService = newDataHandlerService();
+        final File exportDirectory = tempFolder.newFolder("export");
+        final File logDirectory = tempFolder.newFolder("logs");
+
+        dataHandlerService.exportAllDataOfType(
+                Collections.singleton("pags-group"),
+                exportDirectory,
+                new BatchExportOptions().setLogDirectoryParent(logDirectory));
+        assertEquals(
+                "exported files: " + exportedFiles(exportDirectory),
+                1,
+                exportedFiles(exportDirectory).size());
+
+        try {
+            dataHandlerService.importDataDirectory(
+                    exportDirectory,
+                    null,
+                    new BatchImportOptions().setLogDirectoryParent(logDirectory));
+        } catch (RuntimeException e) {
+            throw new AssertionError(
+                    e.getMessage() + importFailures(new File(logDirectory, "data-import-reports")),
+                    e);
+        }
+
+        assertEquals("", group.getDescription());
+        verify(pagsTestDao)
+                .createPersonAttributesGroupTestDefinition(any(), eq(""), eq(tester), eq(""));
     }
 
     /**
@@ -408,6 +481,17 @@ public class ImportExportContextTest {
         final CernunnosDataExporter permissionSetExporter =
                 beanFactory.getBean("permissionSetExporter", CernunnosDataExporter.class);
         permissionSetExporter.setXmlUtilities(xmlUtilities);
+        final PersonAttributesGroupStoreExporter pagsExporter =
+                beanFactory.getBean(
+                        "personAttributesGroupStoreExporter",
+                        PersonAttributesGroupStoreExporter.class);
+        pagsExporter.setXmlUtilities(xmlUtilities);
+        pagsExporter.setpersonAttributesGroupDefinitionDao(pagsGroupDao);
+        beanFactory
+                .getBean(
+                        "personAttributesGroupStoreDataFunction",
+                        PersonAttributesGroupStoreDataFunction.class)
+                .setPersonAttributesGroupDefinitionDao(pagsGroupDao);
 
         final JaxbPortalDataHandlerService dataHandlerService = new JaxbPortalDataHandlerService();
         dataHandlerService.setXmlUtilities(xmlUtilities);
@@ -424,7 +508,7 @@ public class ImportExportContextTest {
         dataHandlerService.setDataImporters(importers);
         dataHandlerService.setDataUpgraders(beansOfType(IDataUpgrader.class));
         dataHandlerService.setDataExporters(
-                Collections.<IDataExporter<?>>singletonList(permissionSetExporter));
+                Arrays.<IDataExporter<?>>asList(permissionSetExporter, pagsExporter));
         dataHandlerService.init();
         return dataHandlerService;
     }

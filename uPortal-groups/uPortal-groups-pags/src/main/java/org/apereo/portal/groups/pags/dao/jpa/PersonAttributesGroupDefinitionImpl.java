@@ -18,6 +18,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -250,7 +251,8 @@ public class PersonAttributesGroupDefinitionImpl implements IPersonAttributesGro
         }
 
         parent.addElement("name").addText(this.getName());
-        parent.addElement("description").addText(this.getDescription());
+        // Oracle reads an empty string back as null; dom4j refuses null text
+        parent.addElement("description").addText(Objects.toString(getDescription(), ""));
         if (!members.isEmpty()) {
             org.dom4j.Element elementMembers = DocumentHelper.createElement(new QName("members"));
             for (IPersonAttributesGroupDefinition member : members) {
