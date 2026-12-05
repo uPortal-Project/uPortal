@@ -167,10 +167,9 @@
 
 
     <bean class="org.apereo.portal.jpa.cache.EntityManagerCacheImpl">
-        <property name="contentCache">
-            <bean class="org.apereo.portal.spring.MockitoFactoryBean">
-                <constructor-arg value="net.sf.ehcache.Ehcache" />
-            </bean>
+        <!-- Every lookup misses, as the Ehcache mock used here before did -->
+        <property name="cacheManager">
+            <bean class="org.springframework.cache.support.NoOpCacheManager" />
         </property>
     </bean>
     <bean id="taggedCacheEntryPurger" class="org.apereo.portal.spring.MockitoFactoryBean">

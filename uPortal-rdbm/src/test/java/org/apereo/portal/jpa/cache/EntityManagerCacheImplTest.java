@@ -18,6 +18,8 @@
  */
 package org.apereo.portal.jpa.cache;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -25,9 +27,11 @@ import static org.mockito.Mockito.verify;
 
 import org.apereo.portal.jpa.EntityManagerClosingEvent;
 import org.apereo.portal.jpa.EntityManagerCreatedEvent;
+import org.apereo.portal.utils.cache.SimpleCacheEntryTag;
 import org.apereo.portal.utils.cache.TaggedCacheEntryPurger;
 import org.junit.Before;
 import org.junit.Test;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 /**
  * Tests that {@link EntityManagerCacheImpl} survives a close it has no record of (MOD-I102). It
@@ -44,6 +48,33 @@ public class EntityManagerCacheImplTest {
     @Before
     public void setUp() {
         cache.setTaggedCacheEntryPurger(purger);
+        cache.setCacheManager(
+                new ConcurrentMapCacheManager("org.apereo.portal.jpa.cache.EntityManagerCache"));
+    }
+
+    @Test
+    public void entriesAreScopedToTheCurrentEntityManager() {
+        cache.onApplicationEvent(created(6L, PERSISTENCE_UNIT));
+        cache.put(PERSISTENCE_UNIT, "key", "outer");
+        assertEquals("outer", cache.get(PERSISTENCE_UNIT, "key"));
+
+        // A nested EntityManager doesn't see the outer one's entries
+        cache.onApplicationEvent(created(7L, PERSISTENCE_UNIT));
+        assertNull(cache.get(PERSISTENCE_UNIT, "key"));
+        cache.onApplicationEvent(closing(7L, PERSISTENCE_UNIT));
+
+        assertEquals("outer", cache.get(PERSISTENCE_UNIT, "key"));
+        cache.onApplicationEvent(closing(6L, PERSISTENCE_UNIT));
+
+        // Closing purges the EntityManager's entries by its tag
+        verify(purger)
+                .purgeCacheEntries(
+                        new SimpleCacheEntryTag("entityManagerId", PERSISTENCE_UNIT + ".6"));
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void missingCacheFailsFast() {
+        new EntityManagerCacheImpl().setCacheManager(new ConcurrentMapCacheManager("other"));
     }
 
     @Test

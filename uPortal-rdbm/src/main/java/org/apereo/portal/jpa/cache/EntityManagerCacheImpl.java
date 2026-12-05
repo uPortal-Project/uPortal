@@ -25,19 +25,19 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.persistence.EntityManager;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
 import org.apereo.portal.jpa.AbstractEntityManagerEvent;
 import org.apereo.portal.jpa.EntityManagerClosingEvent;
 import org.apereo.portal.jpa.EntityManagerCreatedEvent;
 import org.apereo.portal.utils.cache.CacheKey;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.utils.cache.SimpleCacheEntryTag;
 import org.apereo.portal.utils.cache.TaggedCacheEntryPurger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationListener;
 import org.springframework.stereotype.Service;
 
@@ -70,12 +70,17 @@ public class EntityManagerCacheImpl
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
-    private Ehcache contentCache;
+    private Cache contentCache;
     private TaggedCacheEntryPurger taggedCacheEntryPurger;
 
     @Autowired
-    @Qualifier("org.apereo.portal.jpa.cache.EntityManagerCache")
-    public void setContentCache(Ehcache contentCache) {
+    public void setCacheManager(CacheManager cacheManager) {
+        setContentCache(
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.jpa.cache.EntityManagerCache"));
+    }
+
+    public void setContentCache(Cache contentCache) {
         this.contentCache = contentCache;
     }
 
@@ -114,7 +119,7 @@ public class EntityManagerCacheImpl
                 new SimpleCacheEntryTag(CACHE_TAG, entityManagerId);
         final CacheKey cacheKey =
                 CacheKey.buildTagged(CACHE_KEY_SOURCE, entityManagerIdTag, entityManagerId, key);
-        this.contentCache.put(new Element(cacheKey, value));
+        this.contentCache.put(cacheKey, value);
     }
 
     @Override
@@ -147,13 +152,13 @@ public class EntityManagerCacheImpl
                 new SimpleCacheEntryTag(CACHE_TAG, entityManagerId);
         final CacheKey cacheKey =
                 CacheKey.buildTagged(CACHE_KEY_SOURCE, entityManagerIdTag, entityManagerId, key);
-        final Element element = this.contentCache.get(cacheKey);
+        final Cache.ValueWrapper cached = this.contentCache.get(cacheKey);
 
-        if (element == null) {
+        if (cached == null) {
             return null;
         }
 
-        return (T) element.getObjectValue();
+        return (T) cached.get();
     }
 
     @Override

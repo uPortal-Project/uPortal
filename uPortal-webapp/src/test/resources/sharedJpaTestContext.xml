@@ -121,10 +121,9 @@
     <bean class="org.springframework.orm.jpa.support.PersistenceAnnotationBeanPostProcessor" lazy-init="false" />
 
     <bean class="org.apereo.portal.jpa.cache.EntityManagerCacheImpl">
-        <property name="contentCache">
-            <bean id="portalInfoProvider" class="org.apereo.portal.spring.MockitoFactoryBean">
-                <constructor-arg value="net.sf.ehcache.Ehcache" />
-            </bean>
+        <!-- Every lookup misses, as the Ehcache mock used here before did -->
+        <property name="cacheManager">
+            <bean class="org.springframework.cache.support.NoOpCacheManager" />
         </property>
     </bean>
 
