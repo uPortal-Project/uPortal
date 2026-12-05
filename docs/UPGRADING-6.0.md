@@ -195,14 +195,17 @@ the same limit. If your overlay changed `maxUploadSize`, set `<max-request-size>
 instead. Tomcat's `maxPartCount` on the connector in `server.xml` still limits the number of
 parts.
 
-Tomcat also parses a multipart `PUT` or `DELETE` to these servlets. Commons parsed `POST` only.
+Spring now hands a multipart `PUT`, `PATCH` or `DELETE` to these servlets to Tomcat to parse.
+Commons parsed `POST` only.
 `MultipartFile.getOriginalFilename()` now returns the name as the browser sent it, path included.
 Commons cut the path.
 
 Filters now see the form fields of a multipart request to these servlets, because Tomcat parses
 the body when a filter calls `getParameter`. So the CSRF check accepts the token as a `_csrf` form
 field in a multipart `POST` to `/api/import`, as well as in the `X-CSRF-TOKEN` header. Before 6.0
-only the header worked there. A request without a valid token is still refused with 403.
+only the header worked there. A request without a valid token is still refused with 403. In the
+same way, `/Login` accepts the user name and password as multipart form fields, and the filter that
+refuses a repeated `ticket` parameter now checks multipart bodies too.
 
 ## The `jsonView` bean uses Jackson
 
