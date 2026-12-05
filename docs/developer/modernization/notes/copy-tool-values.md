@@ -18,7 +18,10 @@ Commits:
 8. `0c9edda` test(db-migrate): check that a failed generator fails the run
 9. `813cd00` test(db-migrate): write times with every fraction digit to the servers
 10. `398e955` test(db-migrate): check that HSQLDB text columns read as UTF-16
-11. The UPGRADING-6.0 paragraph on how long the surrogate scan takes
+11. `63d0833` docs(upgrading): say how long the unpaired surrogate check reads
+12. `0fbd370` ci(scripts): catch upper-case placeholders of any name in notes
+13. docs(modernization): this note
+14. The plan warning's two commits, last: the read of each table once, and the UPGRADING wording
 
 Commits 6 to 10 answer the coordinator's decisions on the first report.
 
@@ -37,11 +40,30 @@ Runs: every run before the last code push was cancelled by the next push or by m
 queued. The runs on the head are in "Runs" at the end of this note, with their results once they
 finish.
 
-Review of `813cd00` (reviewer session): the must-fix was this report, which this commit brings up
-to date. Should-fix: the time the surrogate scan takes is now in `UPGRADING-6.0.md`. Whether the
-plan warning (`4167fee`) moves to a topic of its own is for the coordinator. Small: the `(int)` cast
-of a sequence increment at `GeneratorPositioner.java:142` was there before this branch and is left
-as it is.
+Review of `813cd00` (reviewer session) and the coordinator's decisions on it:
+
+* The report is up to date, with every commit listed and no placeholder left.
+  `check-placeholders.sh` now also catches an upper-case name that ends in `_PLACEHOLDER`,
+  `_RESULT`, `_RESULTS`, `_SHA`, `_TODO`, `_TBD` or `_FIXME`, such as `RUNS_RESULT`. The table test's
+  new rows for it fail with the old pattern. Across the repository both patterns find the same 23
+  placeholders, all in notes of topics that are already merged.
+* The plan warning about unpaired surrogates stays, and the coordinator replays it as its own feat
+  topic: `4167fee`, `63d0833`, and the last two commits of this branch (the read of each table
+  once, and the UPGRADING wording). The rules forbid rewriting the pushed commits into that order. The check now reads
+  each table once for all its text columns. On an HSQLDB file database, 200,000 events with 40
+  million characters of event JSON took 2.3 to 2.8 seconds over three runs (JDK 21, the
+  throwaway timing test is not committed). The uPortal-start harness data isn't reachable from
+  this session, so this is a synthetic table of the size of a busy `UP_RAW_EVENTS`.
+* The surrogate fix doesn't change the bytes the copy writes. It changes the verification, which
+  now reports the row. `UPGRADING-6.0.md` says so. Proposed body for `617c910` when it is replayed:
+  "HSQLDB and SQL Server's nvarchar can hold a string with an unpaired UTF-16 surrogate. A UTF-8
+  target receives '?' for it. The verification encoded both sides with Java's UTF-8 encoder, which
+  also turns the surrogate into '?', so the changed value passed. The copy still writes the same
+  bytes. Only the verification changes. Text with an unpaired surrogate now normalizes to its UTF-16
+  units after a 0xFF byte. UTF-8 never contains that byte. Such a row is reported as MISMATCH.
+  A string without an unpaired surrogate keeps its UTF-8 bytes, and its row hash doesn't change."
+* The `(int)` cast of a sequence increment at `GeneratorPositioner.java:142` was there before this
+  branch. It has a proposed row below.
 
 Beyond the brief: the PIT floor rises from 60 % to 75 %, and `DB_COPY_TOOL_TESTING.md` records the
 new score. No process of mine is left running. The private Maven repository and the Gradle init
@@ -225,6 +247,8 @@ JDK 21, HSQLDB in memory, the Google Maven mirror through an init script outside
 | MOD-I? | Copy tool | Fixed: a copied id within allocationSize of the largest long made the generator floor wrap around, and the positioner reported the generator as positioned. It now fails that generator with the max id. Found by `GeneratorPositionerRunProperties` |
 | MOD-I? | Copy tool | Fixed: the verification normalized a string with an unpaired surrogate to the same bytes as `?`, so a UTF-8 target's `?` verified. Such strings now normalize to their UTF-16 units after a 0xFF byte. The plan also warns with the row key before the copy, when the source stores UTF-16 and the target doesn't |
 | MOD-I? | Copy tool | Tests: `ValueCodec` and `GeneratorPositioner` mutants. PIT on the copy tool core killed 496 of 758 mutants before and 644 of 804 after (80 %). Both classes have one equivalent survivor left |
+| MOD-I? | Copy tool | Open: `GeneratorPositioner.java:142` casts a sequence's increment to `int` when the catalog has no allocationSize. An increment above 2,147,483,647 would wrap. It was there before `test/copy-tool-values` |
+| MOD-I? | CI | `check-placeholders.sh` also catches an upper-case placeholder that ends in `_PLACEHOLDER`, `_RESULT`, `_RESULTS`, `_SHA`, `_TODO`, `_TBD` or `_FIXME`. A note was reviewed with `RUNS_RESULT` still in it |
 | MOD-I? | Copy tool | `TimeDigitsIT` writes times at each server's full precision through `ValueCodec`, `time(7)` on SQL Server, which gets the nine-digit text of `LocalTime.toString()`. The result is in "Runs" at the end of this note |
 
 ## Runs
