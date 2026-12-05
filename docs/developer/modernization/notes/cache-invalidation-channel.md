@@ -35,6 +35,12 @@ are built and tested in the new module `uPortal-utils-cache`, which the portal d
 * Open: everything in "What remains" below. The guarantee G5 (MOD-I405) is for S5. Which
   regions copy is for the region list (S4), with `feat/l2-regions`' finding on the `PortalDb`
   timestamps region. No uPortal-start change, so no paired runs are needed yet.
+* CI on code head `55a92c39a`: DB copy tool run 47540207873 passed. DB integration run
+  47540207832 passed on attempt 2: attempt 1's `postgres-18` job stopped while Gradle configured
+  the build, with HTTP 429 from Maven Central, before any test ran (job 145740785602). CI run
+  47540207814 failed only on the known red: the four time zone tests in `uPortal-events` on Java
+  25 (job 145740845235, fixed on `fix/aggregation-zone-tests`). Fail-fast then cancelled the
+  Java 21 job, so CI hasn't run this module's tests yet. They need a CI run once the tip is green.
 * No processes of this topic are left running.
 
 ## Design
