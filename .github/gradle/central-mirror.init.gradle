@@ -5,14 +5,14 @@
 //
 // CI copies this file into the Gradle user home's init.d (.github/scripts/central-mirror.sh). For
 // every Maven repository of every build (settings, buildscript, project, buildSrc and included
-// builds) whose URL is Maven Central's, it puts the mirror in that repository's place and adds
-// Maven Central once at the end of the same list as the fallback. It also puts the mirror in
-// front of the Gradle Plugin Portal, declared or not, since the portal redirects many requests to
-// Maven Central.
+// builds) whose URL is Maven Central's, it puts the mirror in that repository's place. It also
+// puts the mirror in front of the Gradle Plugin Portal, declared or not, since the portal
+// redirects many requests to Maven Central.
 //
-// The fallback helps only when the mirror doesn't have a file: Gradle tries the next repository
-// after a 404. A 429, a 5xx or a timeout from the mirror fails the resolution and does not fall
-// back. Turn the step off with the repository variable CENTRAL_MIRROR=off.
+// There is no fallback to Maven Central. Gradle asks the next repository for every version list
+// and every module that the earlier ones don't have, and a 429 there fails the build, which is
+// what this file is for. A file that the mirror lacks fails the resolution. If the mirror
+// misbehaves, the repository variable CENTRAL_MIRROR=off turns this off.
 //
 // The system properties centralMirror.mirror, centralMirror.central and centralMirror.portal
 // change the URLs, for tests only. Works with Gradle 6.9 and 9.
@@ -21,48 +21,34 @@
 def normalize = { String url -> url.replaceAll('/+$', '').replaceFirst('^file:///', 'file:/') }
 def central = normalize(System.getProperty('centralMirror.central') ?: 'https://repo.maven.apache.org/maven2')
 def mirror = System.getProperty('centralMirror.mirror') ?: 'https://maven-central.storage-download.googleapis.com/maven2'
-def fallbackName = 'mavenCentralAfterMirror'
 // The Gradle Plugin Portal answers many requests with a redirect to Maven Central
 def portal = normalize(System.getProperty('centralMirror.portal') ?: 'https://plugins.gradle.org/m2')
 def beforePortalName = 'mavenCentralMirrorBeforePluginPortal'
 
 def useMirror = { RepositoryHandler repositories ->
-    def fallback = null
     def moving = false
     repositories.all { repository ->
-        // The callback runs for the fallback too, when it is created and when it moves
-        if (moving || repository.is(fallback) || repository.name in [fallbackName, beforePortalName]) {
+        // The callback runs for the mirror in front of the portal too, and when the portal moves
+        if (moving || repository.name == beforePortalName || !(repository instanceof MavenArtifactRepository)) {
             return
         }
-        if (repository instanceof MavenArtifactRepository && normalize(repository.url.toString()) == portal) {
+        def repositoryUrl = normalize(repository.url.toString())
+        if (repositoryUrl == central) {
+            repository.url = mirror
+        } else if (repositoryUrl == portal) {
             // Put the mirror right before the portal, so that what the portal would send on to
-            // Maven Central comes from the mirror. Plugin markers are only on the portal: the
-            // mirror answers 404 for them, and Gradle goes on to the portal.
+            // Maven Central comes from the mirror. Plugin markers (<id>.gradle.plugin) always come
+            // from the portal: the mirror holds some of them, but not all.
             moving = true
             repositories.remove(repository)
             repositories.maven {
                 name = beforePortalName
                 url = mirror
+                content {
+                    excludeModuleByRegex('.*', '.*\\.gradle\\.plugin')
+                }
             }
             repositories.add(repository)
-            moving = false
-        }
-        if (repository instanceof MavenArtifactRepository && normalize(repository.url.toString()) == central) {
-            repository.url = mirror
-            if (fallback == null) {
-                fallback = repositories.maven {
-                    name = fallbackName
-                    url = System.getProperty('centralMirror.central') ?: 'https://repo.maven.apache.org/maven2'
-                }
-                return
-            }
-        }
-        // Keep the fallback last, so that an artifact of a repository declared after Maven Central
-        // doesn't send a request to Maven Central first
-        if (fallback != null) {
-            moving = true
-            repositories.remove(fallback)
-            repositories.add(fallback)
             moving = false
         }
     }
