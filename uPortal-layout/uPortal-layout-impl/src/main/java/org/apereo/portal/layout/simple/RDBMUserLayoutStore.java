@@ -409,7 +409,7 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                                          * Increment first, then read: the update locks the row
                                          * until the commit, so two requests of the same user
                                          * never get the same id, and no read comes before the
-                                         * write (MOD-I361).
+                                         * write.
                                          */
                                         try (Statement stmt = con.createStatement()) {
                                             String sUpdate =

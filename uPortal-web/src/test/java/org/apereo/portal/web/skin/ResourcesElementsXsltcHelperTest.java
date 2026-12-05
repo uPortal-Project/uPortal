@@ -50,7 +50,7 @@ import org.w3c.dom.NodeList;
  * per skin and returns it to every request, as the provider here does. Reading one DOM node list
  * from several threads corrupts the cursor the document keeps for it, and {@code item(int)} returns
  * {@code null} or the wrong element. A page render then failed in {@code skinResources} with a
- * {@code NullPointerException} (uPortal-start run 42485157612, job 128746222969).
+ * {@code NullPointerException}.
  */
 public class ResourcesElementsXsltcHelperTest {
     private static final String SKIN = "/media/skins/respondr/defaultSkin/skin.xml";
