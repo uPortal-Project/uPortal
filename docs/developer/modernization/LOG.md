@@ -2232,6 +2232,11 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
   push cancels the older push run of a topic or staging branch, and `land-push.sh` checks
   workflow changes and refuses a merge of the integration branch. uPortal-start's rows are
   MOD-I561 to MOD-I563, in its note. A review passed both halves.
+* **Landing 22 (coordinator, 2026-12-06):** staged on `staging/landing-22`. uPortal-start
+  only: `fix/nightly-failures` records the phone baselines of the student home, admin home and
+  portlet manager pages again, from the visual run on landing 20, where the old baselines
+  had the navigation bar over the title. A review compared each image with that run's.
+  MOD-I565 is still open.
 
 ### MOD-D54: servers clear their replicated caches after a healed network split
 
@@ -2849,6 +2854,7 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
 | MOD-I559 | CI | A push cancelled a run started manually on the same branch, and a newer push to a staging branch waited for the older run instead of cancelling it. | Runs are grouped by workflow, ref and event. On topic and staging branches a newer push cancels the older push run, while a running integration run is never cancelled |
 | MOD-I560 | CI | `land-push.sh` rebased commits whose base was already the integration tip (MOD-I483), and a change to `.github/` landed without actionlint or the table tests run on the landed tree. | It rebases only when needed and refuses a merge of the integration branch (MOD-D32). For a change to `.github/` it runs `check-workflows.sh`, which fails with the install command when actionlint 1.7.12 is missing |
 | MOD-I564 | Cache | A missing file on a path with a one-year lifetime (`/**/*.aggr.min.js`, `/**/*.aggr.min.css`, `/webcomponents/assets/**`, `/rs/**`) answers 404 with `Cache-Control: public, max-age=31536000`, as in 5.17. `PathBasedCacheExpirationFilter` sets its headers before Tomcat looks for the file. During a rolling deploy behind a CDN, an old server's 404 for a new aggregated file name could be kept for a year. Found in the review of the replay entries for a missing script. | **Open:** set the headers only when the status is below 400, as a topic of its own |
+| MOD-I565 | UI | On a phone, the links in a maximized portlet's content and in the footer are underlined (uPortal, Apereo, Welcome, Academics, LMS, Campus, Powered by uPortal), which 5.17 didn't do. Seen in the visual run 47577150697 on landing 20. The cause wasn't looked for. The 4 px shift of the tab labels (about 0.05 % of the pixels) can't be measured because a passing test doesn't keep its images (uPortal-start `notes/nightly-failures.md`, "Not done"). | **Open:** waits for an owner decision on the underlines. Until then the phone baseline of that page keeps its 5.17 image and its test fails |
 
 ## Open questions
 
