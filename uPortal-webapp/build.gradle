@@ -378,8 +378,6 @@ def checkWarSpringJars = tasks.register('checkWarSpringJars') {
             (~/spring-session-[a-z-]+/)                     : springSessionVersion,
             (~/spring-ldap-[a-z-]+/)                        : springLdapVersion,
             (~/spring-data-(commons|keyvalue|redis)/)       : springDataRedisVersion,
-            // Spring Plugin is not part of Spring Framework; springfox 2.9.2 picks its version
-            (~/spring-plugin-(core|metadata)/)              : null,
     ]
     doLast {
         def problems = []

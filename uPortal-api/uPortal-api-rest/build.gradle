@@ -8,8 +8,6 @@ dependencies {
     compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
 
     implementation "commons-beanutils:commons-beanutils:${commonsBeanutilsVersion}"
-    implementation "io.springfox:springfox-swagger2:${springfoxSwaggerVersion}"
-    implementation "io.springfox:springfox-swagger-ui:${springfoxSwaggerVersion}"
     implementation "org.apache.lucene:lucene-queryparser:${luceneVersion}"
     implementation "org.json:json:${orgJsonVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"

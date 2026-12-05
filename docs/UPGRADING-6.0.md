@@ -217,6 +217,23 @@ manager classes, is gone too.
 
 If your overlay refers to one of these beans, define it in your own Spring XML.
 
+## The Swagger UI is gone
+
+uPortal 6.0 no longer contains springfox, so it doesn't serve the Swagger UI or a generated
+description of its REST APIs. springfox is no longer maintained and has no release for Spring 6.
+
+| Path | uPortal 5.17, flag off (the default) | uPortal 5.17, flag on | uPortal 6.0 |
+| --- | --- | --- | --- |
+| `/uPortal/api/swagger-ui.html` | the Swagger UI page, with no APIs listed | the Swagger UI page | 404 |
+| `/uPortal/api/swagger-resources` | `[]` | the list of API descriptions | 404 |
+| `/uPortal/api/v2/api-docs` | 404 | the OpenAPI 2 description | 404 |
+| `/uPortal/api/webjars/**` | the Swagger UI's scripts and styles | the same | 404 |
+
+The flag is `org.apereo.portal.rest.swagger.SwaggerConfiguration.enabled`. It no longer does
+anything, so remove it from `uPortal.properties`. Nothing in uPortal or uPortal-start reads the
+generated description. A replacement, such as springdoc, needs Spring 6 or later, so it can come
+only after the Jakarta step. `docs/developer/other/API.md` describes the APIs meanwhile.
+
 ## The Soffit connector uses HttpClient 5
 
 `SoffitConnectorController` fetches a soffit's markup with Apache HttpClient 5 instead of
