@@ -188,7 +188,6 @@ org.apereo.portal.tenants.JpaTenant.Query local
 org.apereo.portal.tenants.JpaTenant.attributes remove replace
 org.apereo.portal.utils.ResourceLoader.RESOURCE_URL_CACHE local
 org.apereo.portal.utils.ResourceLoader.RESOURCE_URL_NOT_FOUND_CACHE local
-org.apereo.portal.utils.cache.ConfigurablePageCachingFilter.PAGE_CACHE local
 org.apereo.portal.utils.cache.resource.CachingResourceLoader local
 org.apereo.portal.version.dao.jpa.VersionImpl-NaturalId remove replace
 org.apereo.portal.web.skin.Resources local

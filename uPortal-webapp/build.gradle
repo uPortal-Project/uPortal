@@ -93,6 +93,7 @@ dependencies {
     testImplementation "org.spockframework:spock-core:${spockVersion}"
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-core:${tomcatEmbedVersion}"
     // The originals, for CopiedResourceServerClassesTest only
     testImplementation("org.jasig.resourceserver:resource-server-utils:${resourceServerVersion}") {
         exclude group: 'org.springframework'
@@ -116,12 +117,6 @@ dependencies {
     runtimeOnly "org.slf4j:log4j-over-slf4j:${slf4jVersion}"
     runtimeOnly "org.springframework.security:spring-security-config:${springSecurityVersion}"
     runtimeOnly "com.thoughtworks.xstream:xstream:${xstreamVersion}"
-    // Only for the page cache filter in cacheContext.xml and the rs taglib in include.jsp,
-    // until both are removed. uPortal's code uses the copies in uPortal-utils-core.
-    runtimeOnly("org.jasig.resourceserver:resource-server-utils:${resourceServerVersion}") {
-        exclude group: 'org.springframework'
-        exclude group: 'org.slf4j'
-    }
 
     /*
      * The HSQL driver jar should always be provided by uPortal-start;
@@ -301,6 +296,33 @@ project.tasks.getByName('npm_run_compile-scss').dependsOn(prepareSkinResources)
 project.tasks.getByName('npm_run_compile-rtl-css').dependsOn('npm_run_compile-scss')
 aggregateRespondrSkins.dependsOn('npm_run_compile-scss', 'npm_run_compile-rtl-css')
 processResources.dependsOn(aggregateRespondrSkins)
+
+// Write a .gz copy beside each file that every page loads: the aggregated JavaScript and CSS,
+// and the compiled skin CSS that the Dynamic Respondr Skin portlet links. Tomcat's default
+// servlet sends the copy to clients that accept gzip (precompressed in web.xml). It doesn't
+// compress files over 48 KB on the fly, because it sends those with sendfile.
+def skinWebappDir = file("${buildDir}/generated-sources/skin/main/webapp")
+def precompressedSkinFiles = {
+    fileTree(skinWebappDir) {
+        include '**/*.aggr.min.js', '**/*.aggr.min.css', 'media/skins/respondr/*.css'
+    }
+}
+tasks.register('compressSkinFiles') {
+    dependsOn aggregateRespondrSkins
+    inputs.files(precompressedSkinFiles).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.files({ precompressedSkinFiles().files.collect { new File("${it}.gz") } })
+    doLast {
+        precompressedSkinFiles().each { File file ->
+            final File gz = new File("${file}.gz")
+            file.withInputStream { input ->
+                new java.util.zip.GZIPOutputStream(gz.newOutputStream()).withStream { out ->
+                    out << input
+                }
+            }
+        }
+    }
+}
+processResources.dependsOn('compressSkinFiles')
 
 war {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE

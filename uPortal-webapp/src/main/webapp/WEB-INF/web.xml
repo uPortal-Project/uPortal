@@ -121,15 +121,6 @@
     </filter>
 
     <filter>
-        <filter-name>pageCachingFilter</filter-name>
-        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
-        <init-param>
-            <param-name>targetFilterLifecycle</param-name>
-            <param-value>true</param-value>
-        </init-param>
-    </filter>
-
-    <filter>
         <filter-name>CacheExpiresFilter</filter-name>
         <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
     </filter>
@@ -318,13 +309,6 @@
         <servlet-name>RenderingDispatcherServlet</servlet-name>
     </filter-mapping>
 
-    <!-- Temporarily commenting out this filter for development purposes -->
-    <filter-mapping>
-        <filter-name>pageCachingFilter</filter-name>
-        <url-pattern>*.js</url-pattern>
-        <url-pattern>*.css</url-pattern>
-    </filter-mapping>
-
     <filter-mapping>
         <filter-name>CacheExpiresFilter</filter-name>
         <url-pattern>/media/*</url-pattern>
@@ -355,6 +339,30 @@
         <filter-name>remoteCookieCheckFilter</filter-name>
         <url-pattern>/Login</url-pattern>
     </filter-mapping>
+
+    <!--
+     | Tomcat's static file servlet, declared again to send the .gz copy of a skin file to clients
+     | that accept gzip (precompressed). The build writes the .gz copies. This declaration replaces
+     | the one in Tomcat's conf/web.xml, so it repeats Tomcat's settings. The mapping to / still
+     | comes from conf/web.xml.
+     +-->
+    <servlet>
+        <servlet-name>default</servlet-name>
+        <servlet-class>org.apache.catalina.servlets.DefaultServlet</servlet-class>
+        <init-param>
+            <param-name>debug</param-name>
+            <param-value>0</param-value>
+        </init-param>
+        <init-param>
+            <param-name>listings</param-name>
+            <param-value>false</param-value>
+        </init-param>
+        <init-param>
+            <param-name>precompressed</param-name>
+            <param-value>true</param-value>
+        </init-param>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
 
     <!-- Supports view rendering -->
     <servlet>
