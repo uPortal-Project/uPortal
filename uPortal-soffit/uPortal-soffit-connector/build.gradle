@@ -8,8 +8,10 @@ dependencies {
 
     implementation project(':uPortal-spring-portlet')
     implementation "commons-io:commons-io:${commonsIoVersion}"
-    implementation "net.sf.ehcache:ehcache-core:${ehcacheVersion}"
     implementation "org.apache.httpcomponents:httpclient:${httpclientVersion}"
+
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    testImplementation "${servletApiDependency}"
 
     compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
     compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')

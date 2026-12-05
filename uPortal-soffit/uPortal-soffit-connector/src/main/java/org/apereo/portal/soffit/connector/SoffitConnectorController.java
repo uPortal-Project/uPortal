@@ -23,8 +23,6 @@ import javax.annotation.PostConstruct;
 import javax.portlet.PortletPreferences;
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.Element;
 import org.apache.commons.io.IOUtils;
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
@@ -38,13 +36,16 @@ import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 import org.apache.http.util.EntityUtils;
 import org.apereo.portal.soffit.Headers;
 import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
+import org.apereo.portal.utils.cache.CacheEntryExpiry;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.stereotype.Controller;
@@ -89,10 +90,22 @@ public class SoffitConnectorController implements ApplicationContextAware {
     private ApplicationContext applicationContext;
     private List<IHeaderProvider> headerProviders;
 
-    @Autowired
-    @Qualifier(
-            value = "org.apereo.portlet.soffit.connector.SoffitConnectorController.RESPONSE_CACHE")
     private Cache responseCache;
+    private CacheEntryExpiry cacheEntryExpiry;
+
+    @Autowired
+    public void setCacheManager(CacheManager cacheManager) {
+        this.responseCache =
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portlet.soffit.connector.SoffitConnectorController.RESPONSE_CACHE");
+    }
+
+    /** The response cache has no expiry of its own: each entry expires at its max-age. */
+    @Autowired
+    public void setCacheEntryExpiry(CacheEntryExpiry cacheEntryExpiry) {
+        this.cacheEntryExpiry = cacheEntryExpiry;
+    }
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -191,7 +204,7 @@ public class SoffitConnectorController implements ApplicationContextAware {
      * Implementation
      */
 
-    private ResponseWrapper fetchContentFromCacheIfAvailable(
+    /* package-private for testing */ ResponseWrapper fetchContentFromCacheIfAvailable(
             final RenderRequest req, final String serviceUrl) {
 
         ResponseWrapper result = null; // default
@@ -215,9 +228,8 @@ public class SoffitConnectorController implements ApplicationContextAware {
                         req.getWindowState().toString()));
 
         for (CacheTuple key : cacheKeysToTry) {
-            final Element cacheElement = this.responseCache.get(key);
-            if (cacheElement != null) {
-                result = (ResponseWrapper) cacheElement.getObjectValue();
+            result = this.responseCache.get(key, ResponseWrapper.class);
+            if (result != null) {
                 break;
             }
         }
@@ -225,7 +237,7 @@ public class SoffitConnectorController implements ApplicationContextAware {
         return result;
     }
 
-    private ResponseWrapper extractResponseAndCacheIfAppropriate(
+    /* package-private for testing */ ResponseWrapper extractResponseAndCacheIfAppropriate(
             final HttpResponse httpResponse, final RenderRequest req, final String serviceUrl) {
 
         // Extract
@@ -294,9 +306,8 @@ public class SoffitConnectorController implements ApplicationContextAware {
                                     cacheTuple,
                                     cacheControlValue);
                             if (cacheTuple != null) {
-                                final Element element = new Element(cacheTuple, result);
-                                element.setTimeToLive(timeToLive);
-                                responseCache.put(element);
+                                cacheEntryExpiry.putWithTimeToLive(
+                                        responseCache, cacheTuple, result, timeToLive);
                             } else {
                                 logger.warn(
                                         "The remote soffit specified cacheControlValue='{}', "
