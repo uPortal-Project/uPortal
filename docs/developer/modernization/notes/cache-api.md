@@ -14,9 +14,15 @@ its Integration run builds this branch (the session can't push to uPortal-start)
 
 ## Report (2026-12-05)
 
-* **Head:** uPortal `refactor/cache-api` at `36d5b3331` (31 commits on `f3c9d7873`). uPortal-start
-  `refactor/cache-api` is the integration tip, pushed by the coordinator, and its Integration,
-  Migration equivalence and CI runs build `36d5b3331`.
+* **Head:** uPortal `refactor/cache-api`: 32 commits of this topic on `f3c9d7873`, with
+  `feat/l2-regions` at `e3fae358c` (S2, merged with `staging/landing-16`) merged in by
+  `ef8b4ddd3`, and this note on top. The coordinator lands this topic after S2. The reviewer's
+  verdict at `36d5b3331` was ready to land once CI is green and `12275588a` is reworded at replay
+  (the coordinator has the new message). uPortal-start `refactor/cache-api` is the integration tip,
+  pushed by the coordinator.
+* **After the S2 merge (local, JDK 21):** spotless, SpotBugs on all modules, and the tests of the 10
+  touched modules pass, uPortal-webapp with 518 tests, 76 skipped, 0 failures. That includes S2's
+  `HibernateCacheRegionsTest` and the cache-mode contract test `ClusterCacheInvalidationTest`.
 * **Done:** every uPortal caller of Ehcache 2 moved onto Spring's `Cache` and `CacheManager`, apart
   from the `Map` view over the entity caches (plan under "Open"). Four small uPortal interfaces
   cover what Spring's `Cache` lacks: `CacheStatisticsProvider`, `CacheEntryExpiry`,
