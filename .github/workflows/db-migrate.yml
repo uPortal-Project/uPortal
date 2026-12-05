@@ -66,10 +66,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6') }}
 
 jobs:
-  # Prototype only: on the integration branch and on a staging branch
-  # (staging/landing-<n>), asks whether the slow jobs of this workflow already passed
-  # for this tree (.github/scripts/staged.sh). They are skipped when they did, and the notice of
-  # this job gives the run that passed.
+  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>)
+  # or a topic branch, asks whether the slow jobs of this workflow already passed for this tree
+  # (.github/scripts/staged.sh), such as before a push that changed only the notes. They are
+  # skipped when they did, and the notice of this job gives the run that passed.
   staged:
     name: Staging check
     runs-on: ubuntu-latest
@@ -153,9 +153,10 @@ jobs:
             uPortal-db-migrate/build/reports/tests/
             uPortal-db-migrate/build/test-results/
 
-  # Prototype only: a full run on the integration branch or a staging branch records that the slow
-  # jobs passed for this tree. The marker is an artifact that staged.sh looks for. This job runs
-  # only when every job it needs passed.
+  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
+  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
+  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
+  # job it needs passed.
   staged-mark:
     name: Record the pass for this tree
     needs: [staged, copy-tool]
