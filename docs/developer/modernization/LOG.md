@@ -2138,6 +2138,12 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
   legs and uPortal-start's CI and G-index passed. Migration equivalence 42823124306 failed in
   four jobs, three of them with Oracle, and Integration 42823115932 failed in the Firefox,
   WebKit and visual jobs and in one migration pair. The logs are not read yet.
+* **Landing 14 (coordinator, 2026-12-05):** `fix/aggregation-zone-tests` (MOD-I450 to
+  MOD-I452), staged on `staging/landing-14`. Tests and their recorded files only. The tip had
+  turned red without a push: the runner's JDKs took time zone data 2026f, which changed Cuba's
+  rules for a date the tests had recorded. Reviewed inline. The replayed tree equals the topic's
+  code head `fcb5e7b45f`. The paragraph for UPGRADING-6.0 (MOD-I451) follows in the next
+  landing, since a change to that file needs its own staging runs.
 
 ### MOD-D54: servers clear their replicated caches after a healed network split
 
@@ -2606,6 +2612,9 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
 | MOD-I447 | CI | The first push of a new integration branch name would check every commit message since the scripts were added, and five old ones fail (run 42755635976). `branches.sh base` gives the commit where the new name left the old one. The cut-over then checks an empty range. |
 | MOD-I448 | Tests | Open: `tests/ux/smoke/search.spec.ts:146` (type-ahead in the header) passed only on its retry in Integration run 42826113950, job 129888198852, on HSQLDB. The suggestion didn't appear within 5 seconds. Possibly the slow `/api/portletList` of MOD-I340. Not looked into. |
 | MOD-I449 | CI | Open: the cut-over. Push `feat/uportal-6` at the tip in both repositories, uPortal first, move the open topics onto it, then remove the old names in a follow-up topic. The owner deletes the old branches and may make `feat/uportal-6` the default branch. Steps are in `notes/semantic-branches.md`. |
+| MOD-I450 | Tests | Zone tests compared with values recorded for dates still to come, and a JDK update changed the rules for them. tzdata 2026f (2026-10-27) keeps Cuba on -04:00 from 2026-11-01 to 2027-11-07. The Temurin 21 and 25 builds on runner image `ubuntu26/20261129.15` have it, and `AggregationIntervalJodaParityTest` (2 tests) and `AggregationIntervalHelperImplZoneTest` (2 tests) failed on Java 25 in CI runs 47525252420 and 47526753599. `TermDateZoneTest` failed with them on Java 21 in run 47533729097, which ran without fail-fast. Fixed: the tests and `joda-interval-results.txt` use 2020 dates, recorded again from Joda-Time 2.14.3 and the code of `47d6333e2`. `joda-period-results.txt` moved to 2020 too, since it had results up to 2029. Rule for new tests: compare a real zone with recorded values only on dates years in the past. (`notes/aggregation-zone-tests.md`) |
+| MOD-I451 | Time zones | A term's start and end are stored as instants, the JVM zone's midnight under the rules at the import, as in 5.17. When the rules for such a date change later, the stored instant is an hour off midnight. An hour after it, the term keeps its dates and one hour of events falls on the other side of each boundary. An hour before it, the term's date reads as the day before. Between Joda-Time 2.14.3 (2026c) and tzdata 2026f this applies to Cuba, Manitoba and the Northwest Territories, all an hour after midnight. Open: add the proposed paragraph to UPGRADING-6.0, next to MOD-I420's. (`notes/aggregation-zone-tests.md`) |
+| MOD-I452 | Events | For a quarter that starts on a fall-back day whose midnight repeats and that isn't the first of its month, Joda-Time gave the first midnight for an instant between 00:00 and 01:00 on the first of a later month, and the second midnight for other instants. `java.time` gives the second for all (Havana, a quarter from 2025-11-02). Accepted: 6.0 is consistent, and no site is known to have such quarters. (`notes/aggregation-zone-tests.md`) |
 
 ## Open questions
 

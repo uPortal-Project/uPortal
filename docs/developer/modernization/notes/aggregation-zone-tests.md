@@ -63,11 +63,13 @@ the JVM's tzdata version.
 
 A local run on a JDK with 2026f data was not possible. The session's permission check refused the
 command that would have built a `tzdb.dat` from the JDK's 2026f sources, and no other way was
-tried. The Java 25 job of the topic's CI run is the proof.
+tried. The Java 25 and Java 21 jobs of the topic's CI run are the proof.
 
-The next CI run of the integration tip would have failed in the same way. Its Java 21 job would
-probably fail too. The Java 21 jobs of both runs were cancelled when the Java 25 job failed, and by
-the same reading of the version the new image's Java 21 is 21.0.13.1+2, with tzdata 2026f.
+The failure doesn't depend on the Java version. In the two runs above, the Java 21 job was
+cancelled when the Java 25 job failed. CI run 47533729097 on `ci/faster-builds` (the integration
+tip plus CI commits, without fail-fast) ran it: job 145716469310, on Temurin `21.0.13+2`, failed
+the same four tests and `TermDateZoneTest`'s case for 2026-11-01 in Havana. The next CI run of the
+integration tip would have failed in the same way.
 
 ## What changed
 
@@ -86,7 +88,7 @@ Cuba's repeated midnight, because the 2025 fall-back was on 2025-11-02.
 | `AggregationIntervalJodaParityTest.startsAndEndsAsJodaTimeDid` | The 532 lines of `joda-interval-results.txt` moved back 2191 days (313 weeks), recorded from Joda-Time for 2020 | The test compares with 5.17, so the expected values must come from Joda-Time. Values computed from the JVM's own rules would compare `java.time` with itself |
 | The step tests in the same class (Chatham twice, Lord Howe, Havana, Azores) | 2020 dates. Joda-Time gives the same counts (300, 276, 294, 1, 1) and the same second midnights | the same |
 | `AggregationIntervalHelperImplZoneTest`, three tests | 2020 dates, and 2021 for the quarter's and the term's end. Joda-Time's `QuarterDetailImpl` and `DateMidnight` expressions give the same values with the year changed | the same |
-| `TermDateZoneTest`, six cases (uPortal-io-types) | 2020 dates. The Havana case for 2026-11-01 would fail on tzdata 2026f, but the CI job stopped before that module's tests | the same |
+| `TermDateZoneTest`, six cases (uPortal-io-types) | 2020 dates. The Havana case for 2026-11-01 failed in job 145716469310. In the first two runs the build stopped before that module's tests | the same |
 | `TemporalAmountEditorTest` with `joda-period-results.txt` (uPortal-spring) | The 360 lines recorded again with every start instant in 2020. The results lie between 2019 and 2021 | It didn't fail. 72 of its lines had results in 2027 to 2029 in America/New_York or Europe/London, which a rule change in either country would break |
 
 With the old floors seeded into `AggregationInterval` (a day's start from `atStartOfDay`, and five
@@ -158,12 +160,22 @@ and an instant between 00:00 and 01:00. 6.0 is the consistent one, and nothing w
   on JDK 21 (tzdata 2026b) and JDK 25 (tzdata 2026e), each in UTC, America/New_York and
   Australia/Sydney: all six runs passed, 37 tests each.
 * `spotbugsMain` was not run, because the topic doesn't change main code.
-* CI: the topic's push runs are listed below once they finish.
+* CI on the runner's JDKs with tzdata 2026f, uPortal `fcb5e7b45f`: see the table.
 
-## Proposed LOG rows
-
-| ID | Area | Finding | Status |
+| Repository | Run | Workflow | Result |
 | --- | --- | --- | --- |
-| MOD-I? | Tests | Zone tests compared with values recorded for dates still to come, and a JDK update changed the rules for them. tzdata 2026f (2026-10-27) keeps Cuba on -04:00 from 2026-11-01 to 2027-11-07. Temurin 25.0.5.1+2 on runner image `ubuntu26/20261129.15` has it, and `AggregationIntervalJodaParityTest` (2 tests) and `AggregationIntervalHelperImplZoneTest` (2 tests) failed on Java 25 in CI runs 47525252420 and 47526753599. `TermDateZoneTest` would have failed next. | **Fixed**: the tests and `joda-interval-results.txt` use 2020 dates, recorded again from Joda-Time 2.14.3 and the code of `47d6333e2`. `joda-period-results.txt` moved to 2020 too, since it had results up to 2029. Rule for new tests: compare a real zone with recorded values only on dates years in the past. (`notes/aggregation-zone-tests.md`) |
-| MOD-I? | Time zones | A term's start and end are stored as instants, the JVM zone's midnight under the rules at the import, as in 5.17. When the rules for such a date change later, the stored instant is an hour off midnight. An hour after it, the term keeps its dates and one hour of events falls on the other side of each boundary. An hour before it, the term's date reads as the day before. Between Joda-Time 2.14.3 (2026c) and tzdata 2026f this applies to Cuba, Manitoba and the Northwest Territories, all an hour after midnight. | **Open**: add the proposed paragraph to UPGRADING-6.0, next to MOD-I420's. (`notes/aggregation-zone-tests.md`) |
-| MOD-I? | Events | For a quarter that starts on a fall-back day whose midnight repeats and that isn't the first of its month, Joda-Time gave the first midnight for an instant between 00:00 and 01:00 on the first of a later month, and the second midnight for other instants. `java.time` gives the second for all (Havana, a quarter from 2025-11-02). | **Accepted**: 6.0 is consistent, and no site is known to have such quarters. (`notes/aggregation-zone-tests.md`) |
+| uPortal | 47533811706 | CI | passed. Java 25 (job 145716732985, Temurin `25.0.5+2`) and Java 21 (job 145716732426, Temurin `21.0.13+2`) ran the whole build. uPortal-events passed 27 tests, uPortal-io-types 12 and uPortal-spring 41 |
+| uPortal | 47533811782 | DB integration | passed |
+| uPortal | 47533811772 | DB copy tool | passed |
+| uPortal-start | 47533818665 | CI | passed |
+| uPortal-start | 47533818714 | HTTP replay | passed |
+| uPortal-start | 47533818840 | Integration | passed |
+| uPortal-start | 47533818978 | G-index | passed |
+| uPortal-start | 47533818753 | Migration equivalence | passed |
+
+The uPortal-start branch equals the integration tip `56c8c36c99`, and its runs built uPortal
+`fcb5e7b45f` (the notice of job 145716775235).
+
+## LOG rows
+
+The rows are MOD-I450 to MOD-I452 in `LOG.md`.
