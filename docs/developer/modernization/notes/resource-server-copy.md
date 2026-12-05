@@ -8,15 +8,17 @@ before they are merged. Everything stays on `javax`.
 
 ## Report
 
-* **Status:** ready for review, apart from the checks in a running portal, which need
-  uPortal-start (below).
+* **Status:** the review of `58f7322` is answered (section "Review of 58f7322"). The uPortal-start
+  side is 2 patches for the coordinator to apply (section "uPortal-start patches"). The checks in
+  a running portal and the replay run are the coordinator's.
 * **Commits:**
   1. `7563984` `refactor(utils): copy the resource-server classes into uportal`, a pure move.
   2. `40cf4af` `perf(webapp): serve pre-compressed skin files without the page cache`, the behavior change.
   3. `d253179` `docs(modernization): add the resource-server copy note and upgrade text`.
   4. `58f7322` `fix(webapp): give a year only to skin files named by their content`, after the
      coordinator asked whether a year is safe (see "Is a year safe?").
-  5. `fix(webapp): answer the review of the resource-server copy` (review findings below).
+  5. `fix(webapp): answer the review of the resource-server copy`.
+  6. `docs(modernization): add the uportal-start patches for the copy`.
 * **Runs:** see "CI runs" below.
 * **Local tests:** the full suites of uPortal-utils-core, uPortal-io-jaxb, uPortal-web,
   uPortal-rendering and uPortal-webapp pass on JDK 21. `spotbugsMain` passes on those modules and
@@ -42,11 +44,13 @@ before they are merged. Everything stays on `javax`.
     uPortal-start. The steps for the coordinator are below.
   * The new package isn't `@NullMarked`. That needs changes to the copied code, so it would be a
     later commit.
-  * A skin that uPortal's build doesn't compile (such as one the Dynamic Respondr Skin portlet
-    compiles at run time, or one an overlay builds) gets no `.gz`. UPGRADING-6.0 says what a site
-    can do. Whether uPortal-start's own skin build should write one is a question for its owner.
-* **Processes:** none left running. Worktree `/home/user/wt/rs-tip` (the tip, detached, for the
-  dependency comparison) can be removed.
+  * A skin that the Dynamic Respondr Skin portlet compiles at run time doesn't get a `.gz`. UPGRADING-6.0
+    says what a site can do. uPortal-start's overlay writes one for the skins it compiles (patch 1).
+  * The uPortal-start patches aren't built in uPortal-start itself yet. Their first CI run will
+    show it.
+* **Processes:** none left running. Worktrees `/home/user/wt/rs-tip` (the tip, for the dependency
+  comparison), `/home/user/wt/ups` (the handoff files) and `/home/user/wt/ups-patch` (the scratch
+  repository the patches came from) can be removed.
 
 ## What uPortal used
 
@@ -259,26 +263,71 @@ uPortal-start branch `refactor/resource-server-copy` (or run these locally), and
 
 ### Differences for the replay to register
 
-If step 1 shows what the harness shows, these are the differences, all `visible`, with the
-UPGRADING-6.0 heading "The resource-server classes are part of uPortal, and the page cache is
-gone" (anchor `#the-resource-server-classes-are-part-of-uportal-and-the-page-cache-is-gone`).
-They apply when aggregation is on. It is on by default.
+The 5.17 fixtures fetch 5 scripts and stylesheets from uPortal itself, and no aggregated file and
+no web component module. 5.17 sent the same headers for all 5: `Cache-Control: max-age=0`, gzip, a
+strong 13-digit ETag, and no `Vary` (the page cache's answers). `Expires` and `Last-Modified` are
+masked as dates, and an ETag is compared by strength and length only.
 
-* `*.aggr.min.js` and `*.aggr.min.css` under `/uPortal/media/skins/`:
-  * `Cache-Control`: `max-age=0` becomes `public, max-age=31536000`.
-  * `Expires`: the request time becomes a year after it.
-  * `ETag`: a strong `"<digits>"` becomes a weak `W/"<length>-<digits>"`.
-  * `Last-Modified`: the time the page cache stored the response becomes the file's date.
-  * `Vary`: `accept-encoding` is new.
-  * `Content-Length` of a gzip response: the same in the harness. If the replay compares it,
-    allow a small difference.
-* `/uPortal/webcomponents/assets/*.js` and `.css`: as the aggregated files, if the replay requests
-  them.
-* Other scripts and stylesheets served by uPortal, such as `/uPortal/media/skins/respondr/defaultSkin.css`
-  and anything under `/uPortal/webjars/` or `/uPortal/rs/`:
-  * `Cache-Control`: `max-age=0` becomes `public, max-age=0`.
-  * `ETag`, `Last-Modified` and `Vary`: as above.
-* The file names of the aggregated files and the page markup don't change.
+`0002-test-replay-...patch` adds 9 entries, 3 headers for each of 3 URL groups, each limited to
+status 200, all `visible`, with the UPGRADING-6.0 heading "The resource-server classes are part of
+uPortal, and the page cache is gone":
+
+| URL group | `Cache-Control` | `Vary` | `ETag` |
+| --- | --- | --- | --- |
+| `/uPortal/media/skins/respondr/*.css` (`defaultSkin.css`) | `max-age=0` to `public, max-age=0` | none to `accept-encoding` | `"{hash:13}"` to `W/"{hash:<n>}"` |
+| `/uPortal/webjars/*` (`jstree.min.js`) | the same | the same | the same |
+| `/uPortal/scripts/*.js` (`portal-analytics.js`, `session-timeout.js`) | the same | the same | the same |
+
+`Content-Encoding` stays gzip: from the `.gz` for the first two groups, and from the connector's
+compression for the small scripts. A one-year `Cache-Control` on any of these paths matches no
+entry and fails the replay. `/uPortal/scripts/search/autosuggestHandler.js` is gone with the
+Search portlet (its status already differs). The entries leave it out. Checked with the
+replay's own `loadRegistry` against this branch's UPGRADING-6.0: no problems, and each expected
+difference matches exactly one entry.
+
+### Before and after, for the owner
+
+With aggregation on (the default), for the scripts and stylesheets that uPortal serves itself:
+
+| | 5.17 and the integration branch | This branch |
+| --- | --- | --- |
+| Who answers | the page cache, from memory | Tomcat, from the file or its `.gz` |
+| Aggregated skin files (names change with their content) | checked again on every page view (`max-age=0`) | kept for a year (`public, max-age=31536000`) |
+| Web component modules (names change with their content) | checked again on every page view | kept for a year |
+| `defaultSkin.css`, jstree, uPortal's scripts, other library files | checked again on every page view (`max-age=0`) | the same, written `public, max-age=0` |
+| Compression for a browser that accepts gzip | yes | yes, from the `.gz` written at build time (or on the fly for files under 48 KB) |
+| Compression for a client that doesn't accept gzip | the plain file | the plain file |
+| `Vary: accept-encoding` | not sent | sent (not on a 304) |
+| ETag | strong, the time the page cache stored the response | weak, the file's length and date |
+| Last-Modified | the time the page cache stored the response | the file's date |
+| Speed (embedded Tomcat 9, 8 threads) | about 13,000 requests a second for `defaultSkin.css` | about the same |
+
+With aggregation off, nothing changes in `Cache-Control`. A file with a `.gz` now goes out
+compressed with `Vary: accept-encoding`, where it went out plain.
+
+## uPortal-start patches
+
+`.claude/modernization/handoff/resource-server-copy/` holds 2 patches, written against uPortal-start
+`feat/uportal-6` at `56c8c36c99` (from the files on the reference branch
+`refactor/resource-server-copy-handoff`). `git am` applies them to a copy of those files.
+
+1. `fix(skin): write the gz of skin files the overlay compiles or replaces`
+   * `buildSrc`: `PrecompressedFiles` rewrites the `.gz` of each script and stylesheet in a
+     directory and deletes orphans, writes a `.gz` for each overlay file that replaces an upstream
+     file with a `.gz`, and lists the `.gz` entries of a WAR that don't unzip to their file or
+     have none. `PrecompressedFilesTest` (JUnit 5, in `:buildSrc:test`, which CI runs) seeds a
+     stale and an orphan copy. Its 4 tests pass here, run with the JUnit console launcher. With
+     the content comparison removed, `findsAStaleAndAnOrphanCopy` fails (`expected: <2> but was:
+     <1>`).
+   * `overlays/uPortal/build.gradle`: `precompressSkinFiles` runs after the skins are compiled and
+     before `war` and `skinDeployFiles`. `precompressReplacedFiles` writes its `.gz` files into a
+     directory that the WAR reads before the upstream WAR (`WarOverlayPlugin` keeps the first copy
+     of a path). `verifyPrecompressedFiles` checks `uPortal.war`, and `check` and `tomcatDeploy`
+     depend on it. In a minimal Gradle 9.8 project with the configuration cache on, an overlay file
+     replacing `jstree.min.js` got a new `.gz` in the WAR and the check passed. Without the
+     rewritten copy the check failed with "webjars/jstree/dist/jstree.min.js.gz: doesn't unzip to
+     webjars/jstree/dist/jstree.min.js". I couldn't build uPortal-start itself here.
+2. `test(replay): register the headers of skin files without the page cache`: the 9 entries above.
 
 ## Review of 58f7322
 

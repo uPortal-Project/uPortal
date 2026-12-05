@@ -1,0 +1,414 @@
+From 770e09ca4d1041b04f5e1e8f13739b06487647cd Mon Sep 17 00:00:00 2001
+From: Christian Murphy <christian.murphy.42@gmail.com>
+Date: Sat, 5 Dec 2026 16:42:35 +0000
+Subject: [PATCH 1/2] fix(skin): write the gz of skin files the overlay
+ compiles or replaces
+
+uPortal's WAR now holds a <file>.gz beside the skin files every page
+loads, and its web.xml turns on the precompressed option of Tomcat's
+default servlet. Tomcat sends the .gz whenever it exists, without
+comparing it with <file>, and with <file>'s ETag and Last-Modified.
+The overlay unpacks uPortal's WAR, .gz files included, and compiles a
+site's skins over it. A site's own defaultSkin.scss would then reach
+gzip clients as uPortal's defaultSkin.css.gz, and a site's skin over
+48 KB would go out uncompressed.
+
+After the skins are compiled, precompressSkinFiles writes the .gz of
+every script and stylesheet in the compiled skin directory again and
+deletes a .gz whose file is gone. precompressReplacedFiles writes a
+.gz for each file in src/main/webapp that replaces one of uPortal's
+with a .gz. verifyPrecompressedFiles fails check and tomcatDeploy when
+a .gz in uPortal.war doesn't unzip to its file or has no file.
+
+PrecompressedFilesTest in buildSrc seeds a stale and an orphan copy.
+
+Refs MOD-I?
+---
+ .../portal/start/skin/PrecompressedFiles.java | 154 ++++++++++++++++++
+ .../start/skin/PrecompressedFilesTest.java    | 128 +++++++++++++++
+ overlays/uPortal/build.gradle                 |  66 ++++++++
+ 3 files changed, 348 insertions(+)
+ create mode 100644 buildSrc/src/main/java/org/apereo/portal/start/skin/PrecompressedFiles.java
+ create mode 100644 buildSrc/src/test/java/org/apereo/portal/start/skin/PrecompressedFilesTest.java
+
+diff --git a/buildSrc/src/main/java/org/apereo/portal/start/skin/PrecompressedFiles.java b/buildSrc/src/main/java/org/apereo/portal/start/skin/PrecompressedFiles.java
+new file mode 100644
+index 0000000..8d2ef07
+--- /dev/null
++++ b/buildSrc/src/main/java/org/apereo/portal/start/skin/PrecompressedFiles.java
+@@ -0,0 +1,154 @@
++package org.apereo.portal.start.skin;
++
++import java.io.ByteArrayOutputStream;
++import java.io.File;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Enumeration;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Set;
++import java.util.stream.Collectors;
++import java.util.stream.Stream;
++import java.util.zip.GZIPInputStream;
++import java.util.zip.GZIPOutputStream;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipFile;
++
++/**
++ * Keeps the {@code .gz} copies of scripts and stylesheets in the uPortal WAR true to their files.
++ *
++ * <p>uPortal's WAR holds a {@code <file>.gz} beside the skin files every page loads, and its
++ * web.xml turns on the precompressed option of Tomcat's default servlet.  Tomcat then sends the
++ * {@code .gz} to every client that accepts gzip, whenever it exists:  it doesn't compare it with
++ * {@code <file>}, and it takes the ETag and Last-Modified from {@code <file>}.  So a file that the
++ * overlay compiles over one of uPortal's (a site's own defaultSkin.scss) or replaces in
++ * src/main/webapp needs its {@code .gz} written again, or gzip clients get uPortal's old content.
++ */
++public final class PrecompressedFiles {
++
++    private static final List<String> EXTENSIONS = Arrays.asList(".css", ".js");
++
++    private PrecompressedFiles() {}
++
++    private static boolean compressible(String name) {
++        return EXTENSIONS.stream().anyMatch(name::endsWith);
++    }
++
++    private static List<Path> walk(Path dir) throws IOException {
++        if (!Files.isDirectory(dir)) {
++            return new ArrayList<>();
++        }
++        try (Stream<Path> paths = Files.walk(dir)) {
++            return paths.filter(Files::isRegularFile).sorted().collect(Collectors.toList());
++        }
++    }
++
++    /** Writes {@code target} as the gzip of {@code source}. */
++    public static void gzip(Path source, Path target) throws IOException {
++        Files.createDirectories(target.getParent());
++        try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(target))) {
++            Files.copy(source, out);
++        }
++    }
++
++    /**
++     * Writes the {@code .gz} of every script and stylesheet in {@code dir} again, and deletes each
++     * {@code .gz} whose file is gone.  Returns the files it compressed, relative to {@code dir}.
++     */
++    public static List<String> rewrite(File dir) throws IOException {
++        final Path base = dir.toPath();
++        final List<String> written = new ArrayList<>();
++        for (Path path : walk(base)) {
++            final String name = path.getFileName().toString();
++            if (name.endsWith(".gz")) {
++                final Path file = path.resolveSibling(name.substring(0, name.length() - 3));
++                if (!Files.isRegularFile(file)) {
++                    Files.delete(path);
++                }
++            } else if (compressible(name)) {
++                gzip(path, path.resolveSibling(name + ".gz"));
++                written.add(base.relativize(path).toString().replace(File.separatorChar, '/'));
++            }
++        }
++        return written;
++    }
++
++    /**
++     * For each script and stylesheet in the overlay's {@code webappDir} that replaces a file of
++     * {@code upstreamWar} with a {@code .gz}, writes a new {@code .gz} under {@code outputDir}, at
++     * the same path.  Paths under {@code skip} (a directory prefix, such as the compiled skins that
++     * {@link #rewrite} handles) are left out.  Returns the paths it wrote.
++     */
++    public static List<String> replacements(File webappDir, File upstreamWar, File outputDir, String skip)
++            throws IOException {
++        final Set<String> upstreamGz = new HashSet<>();
++        try (ZipFile war = new ZipFile(upstreamWar)) {
++            for (Enumeration<? extends ZipEntry> e = war.entries(); e.hasMoreElements(); ) {
++                final String name = e.nextElement().getName();
++                if (name.endsWith(".gz")) {
++                    upstreamGz.add(name);
++                }
++            }
++        }
++        final Path base = webappDir.toPath();
++        final List<String> written = new ArrayList<>();
++        for (Path path : walk(base)) {
++            final String relative = base.relativize(path).toString().replace(File.separatorChar, '/');
++            if (compressible(relative)
++                    && !(skip != null && relative.startsWith(skip))
++                    && upstreamGz.contains(relative + ".gz")) {
++                gzip(path, outputDir.toPath().resolve(relative + ".gz"));
++                written.add(relative);
++            }
++        }
++        return written;
++    }
++
++    private static byte[] read(ZipFile zip, ZipEntry entry, boolean gunzip) throws IOException {
++        try (InputStream raw = zip.getInputStream(entry);
++                InputStream in = gunzip ? new GZIPInputStream(raw) : raw) {
++            final ByteArrayOutputStream out = new ByteArrayOutputStream();
++            in.transferTo(out);
++            return out.toByteArray();
++        }
++    }
++
++    /**
++     * The {@code .gz} entries of {@code war} that Tomcat would send wrongly:  one without its file,
++     * and one that doesn't unzip to its file.  Empty when every copy is true to its file.
++     */
++    public static List<String> problems(File war) throws IOException {
++        final List<String> problems = new ArrayList<>();
++        try (ZipFile zip = new ZipFile(war)) {
++            for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
++                final ZipEntry gz = e.nextElement();
++                final String name = gz.getName();
++                if (!name.endsWith(".gz") || !compressible(name.substring(0, name.length() - 3))) {
++                    continue;
++                }
++                final ZipEntry file = zip.getEntry(name.substring(0, name.length() - 3));
++                if (file == null) {
++                    problems.add(name + ": no " + name.substring(0, name.length() - 3) + " beside it");
++                    continue;
++                }
++                final byte[] unzipped;
++                try {
++                    unzipped = read(zip, gz, true);
++                } catch (IOException ex) {
++                    problems.add(name + ": not a gzip file (" + ex.getMessage() + ")");
++                    continue;
++                }
++                if (!Arrays.equals(unzipped, read(zip, file, false))) {
++                    problems.add(name + ": doesn't unzip to " + file.getName() + ", which changed after it was written");
++                }
++            }
++        }
++        return problems;
++    }
++}
+diff --git a/buildSrc/src/test/java/org/apereo/portal/start/skin/PrecompressedFilesTest.java b/buildSrc/src/test/java/org/apereo/portal/start/skin/PrecompressedFilesTest.java
+new file mode 100644
+index 0000000..e5076a0
+--- /dev/null
++++ b/buildSrc/src/test/java/org/apereo/portal/start/skin/PrecompressedFilesTest.java
+@@ -0,0 +1,128 @@
++package org.apereo.portal.start.skin;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import java.io.ByteArrayOutputStream;
++import java.io.IOException;
++import java.io.OutputStream;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.Arrays;
++import java.util.Collections;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.zip.GZIPInputStream;
++import java.util.zip.GZIPOutputStream;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipOutputStream;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.io.TempDir;
++
++/**
++ * Seeded faults:  a .gz that no longer matches its file, and one whose file is gone, must be found
++ * in a WAR and put right in the overlay's directories.
++ */
++class PrecompressedFilesTest {
++
++    @TempDir Path dir;
++
++    private static byte[] gzip(String text) throws IOException {
++        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
++        try (OutputStream out = new GZIPOutputStream(bytes)) {
++            out.write(text.getBytes(StandardCharsets.UTF_8));
++        }
++        return bytes.toByteArray();
++    }
++
++    private static String gunzip(Path gz) throws IOException {
++        try (GZIPInputStream in = new GZIPInputStream(Files.newInputStream(gz))) {
++            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
++        }
++    }
++
++    private Path war(Map<String, byte[]> entries) throws IOException {
++        final Path war = dir.resolve("uPortal.war");
++        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(war))) {
++            for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
++                zip.putNextEntry(new ZipEntry(entry.getKey()));
++                zip.write(entry.getValue());
++                zip.closeEntry();
++            }
++        }
++        return war;
++    }
++
++    private Path write(String path, String text) throws IOException {
++        final Path file = dir.resolve(path);
++        Files.createDirectories(file.getParent());
++        Files.write(file, text.getBytes(StandardCharsets.UTF_8));
++        return file;
++    }
++
++    @Test
++    void warWithTrueCopiesHasNoProblems() throws IOException {
++        final Map<String, byte[]> entries = new LinkedHashMap<>();
++        entries.put("media/skins/respondr/defaultSkin.css", "body{}".getBytes(StandardCharsets.UTF_8));
++        entries.put("media/skins/respondr/defaultSkin.css.gz", gzip("body{}"));
++        entries.put("WEB-INF/lib/archive.tar.gz", new byte[] {1, 2, 3});
++        assertEquals(Collections.emptyList(), PrecompressedFiles.problems(war(entries).toFile()));
++    }
++
++    @Test
++    void findsAStaleAndAnOrphanCopy() throws IOException {
++        final Map<String, byte[]> entries = new LinkedHashMap<>();
++        // A site's skin compiled over uPortal's, next to uPortal's .gz
++        entries.put("media/skins/respondr/defaultSkin.css", "body{color:red}".getBytes(StandardCharsets.UTF_8));
++        entries.put("media/skins/respondr/defaultSkin.css.gz", gzip("body{}"));
++        entries.put("media/skins/respondr/gone.css.gz", gzip("a{}"));
++        final List<String> problems = PrecompressedFiles.problems(war(entries).toFile());
++        assertEquals(2, problems.size(), problems.toString());
++        assertTrue(problems.get(0).startsWith("media/skins/respondr/defaultSkin.css.gz: doesn't unzip"), problems.toString());
++        assertTrue(problems.get(1).startsWith("media/skins/respondr/gone.css.gz: no "), problems.toString());
++    }
++
++    @Test
++    void rewriteCompressesEveryScriptAndStylesheetAndDropsOrphans() throws IOException {
++        final Path skins = dir.resolve("respondr");
++        write("respondr/defaultSkin.css", "body{color:red}");
++        Files.write(dir.resolve("respondr/defaultSkin.css.gz"), gzip("body{}"));
++        write("respondr/mySkin.css", "p{}");
++        write("respondr/abc.aggr.min.js", "x()");
++        Files.write(dir.resolve("respondr/gone.css.gz"), gzip("a{}"));
++        write("respondr/skin.xml", "<resources/>");
++
++        final List<String> written = PrecompressedFiles.rewrite(skins.toFile());
++
++        assertEquals(Arrays.asList("abc.aggr.min.js", "defaultSkin.css", "mySkin.css"), written);
++        assertEquals("body{color:red}", gunzip(skins.resolve("defaultSkin.css.gz")));
++        assertEquals("p{}", gunzip(skins.resolve("mySkin.css.gz")));
++        assertFalse(Files.exists(skins.resolve("gone.css.gz")));
++        assertFalse(Files.exists(skins.resolve("skin.xml.gz")));
++    }
++
++    @Test
++    void replacementsCompressFilesThatReplaceOnesWithACopy() throws IOException {
++        final Map<String, byte[]> upstream = new LinkedHashMap<>();
++        upstream.put("webjars/jstree/dist/jstree.min.js", "old()".getBytes(StandardCharsets.UTF_8));
++        upstream.put("webjars/jstree/dist/jstree.min.js.gz", gzip("old()"));
++        upstream.put("media/skins/respondr/defaultSkin.css.gz", gzip("body{}"));
++        final Path war = war(upstream);
++        write("webapp/webjars/jstree/dist/jstree.min.js", "new()");
++        write("webapp/scripts/own.js", "own()");
++        write("webapp/media/skins/respondr/defaultSkin.css", "body{color:red}");
++
++        final Path out = dir.resolve("out");
++        final List<String> written =
++                PrecompressedFiles.replacements(
++                        dir.resolve("webapp").toFile(), war.toFile(), out.toFile(), "media/skins/respondr/");
++
++        assertEquals(Collections.singletonList("webjars/jstree/dist/jstree.min.js"), written);
++        assertEquals("new()", gunzip(out.resolve("webjars/jstree/dist/jstree.min.js.gz")));
++        assertFalse(Files.exists(out.resolve("scripts/own.js.gz")));
++        assertFalse(Files.exists(out.resolve("media/skins/respondr/defaultSkin.css.gz")));
++    }
++}
+diff --git a/overlays/uPortal/build.gradle b/overlays/uPortal/build.gradle
+index bcbde2c..f18e6d2 100644
+--- a/overlays/uPortal/build.gradle
++++ b/overlays/uPortal/build.gradle
+@@ -41,6 +41,56 @@ war {
+     exclude 'WEB-INF/lib/hsqldb-*.jar'
+ }
+ 
++/*
++ * Pre-compressed files.  uPortal's WAR holds a <file>.gz beside the skin files every page loads,
++ * and Tomcat sends it to clients that accept gzip whenever it exists, with <file>'s ETag.  A file
++ * this overlay replaces needs its .gz written again (PrecompressedFiles in buildSrc).  The compiled
++ * skins are done in precompressSkinFiles below;  this task does the other files in src/main/webapp.
++ * The WAR takes the first copy of each path, so these come before the upstream WAR's.
++ */
++import org.apereo.portal.start.skin.PrecompressedFiles
++File replacedGzDir = layout.buildDirectory.dir('tmp/precompressed').get().asFile
++task precompressReplacedFiles {
++    group = 'Skin'
++    description = 'Writes a .gz for each script or stylesheet in src/main/webapp that replaces one of uPortal\'s with a .gz'
++    inputs.files fileTree('src/main/webapp') { include '**/*.css', '**/*.js' }
++    inputs.files configurations.runtimeClasspath
++    outputs.dir replacedGzDir
++    // Captured here:  the task action doesn't reach the project
++    File overlayWebappDir = file('src/main/webapp')
++    FileCollection runtimeFiles = configurations.runtimeClasspath
++    doLast { Task task ->
++        replacedGzDir.deleteDir()
++        replacedGzDir.mkdirs()
++        File uPortalWar = runtimeFiles.find { it.name ==~ /uPortal-webapp-.+\.war/ }
++        PrecompressedFiles.replacements(overlayWebappDir, uPortalWar, replacedGzDir, 'media/skins/respondr/').each {
++            task.logger.lifecycle("Wrote a new .gz for ${it}, which replaces uPortal's")
++        }
++    }
++}
++war {
++    dependsOn precompressReplacedFiles
++    from replacedGzDir
++}
++
++// Fails the build when a .gz in uPortal.war doesn't unzip to its file, or has no file
++task verifyPrecompressedFiles {
++    group = 'Verification'
++    description = 'Checks that every .gz of a script or stylesheet in uPortal.war unzips to its file'
++    dependsOn war
++    Provider<RegularFile> warFile = war.archiveFile
++    doLast {
++        List<String> problems = PrecompressedFiles.problems(warFile.get().asFile)
++        if (!problems.isEmpty()) {
++            throw new GradleException("Tomcat would send these .gz files instead of their files to " +
++                    "clients that accept gzip.  Write each .gz again (gzip -kf <file>) or delete it:\n  " +
++                    problems.join('\n  '))
++        }
++    }
++}
++tasks.named('check') { dependsOn verifyPrecompressedFiles }
++tasks.matching { it.name == 'tomcatDeploy' }.configureEach { dependsOn verifyPrecompressedFiles }
++
+ /*
+  * Skinning Support
+  */
+@@ -305,6 +355,22 @@ else {
+     }
+ 
+     war.dependsOn tasks.matching { task -> task.name.startsWith('compileLess') || task.name.startsWith('compileScss') }
++
++    // Step 5:  Write the .gz of every compiled or copied script and stylesheet again, after the
++    // skins are compiled, and drop a .gz whose file is gone.  Without it a site's skin compiled
++    // over uPortal's defaultSkin.css would be sent as uPortal's defaultSkin.css.gz.
++    task precompressSkinFiles {
++        group = 'Skin'
++        description = 'Writes the .gz of each compiled skin file again'
++        dependsOn prepareSkinResources
++        dependsOn tasks.matching { task -> task.name.startsWith('compileLess') || task.name.startsWith('compileScss') }
++        File compiledSkinsDir = file(skinTmpDir)
++        doLast { Task task ->
++            PrecompressedFiles.rewrite(compiledSkinsDir).each { task.logger.info("Compressed ${it}") }
++        }
++    }
++    war.dependsOn precompressSkinFiles
++    skinDeployFiles.dependsOn precompressSkinFiles
+ }
+ 
+ /*
+-- 
+2.43.0
+
