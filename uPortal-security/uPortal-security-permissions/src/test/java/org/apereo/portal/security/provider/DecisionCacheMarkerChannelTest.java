@@ -57,6 +57,7 @@ public class DecisionCacheMarkerChannelTest {
 
     private static final long WAIT_SECONDS = 30;
     private static final String DECISION = "student may subscribe";
+    private static final String SENTINEL = "sentinel";
 
     private final String cluster = "decision-marker-" + UUID.randomUUID();
     private final List<InvalidatingCacheManager> managers = new ArrayList<>();
@@ -89,13 +90,24 @@ public class DecisionCacheMarkerChannelTest {
         a.decisions.clear();
     }
 
+    /**
+     * Makes the change on A and waits until B applied all of it. B may hold no marker before the
+     * change, so a marker missing on B doesn't show that the change arrived. The change ends with a
+     * clear of the decisions, and the channel applies A's steps on B in order, so a sentinel
+     * decision gone from B shows that every step was applied.
+     */
+    private void changeOnAAndAwaitItOnB() {
+        b.decisions.put(SENTINEL, true);
+        changeOnA();
+        await("B applied the whole change", () -> b.decisions.get(SENTINEL) == null);
+    }
+
     @Test
     public void aCheckOnBThatReadItsInputsBeforeTheChangeDoesNotStoreItsResult() {
         final String marker = b.marker.current();
         assertNull("A holds no marker", a.unblockedGrants.get(DecisionCacheMarker.KEY));
 
-        changeOnA();
-        await("B applied the change", () -> b.unblockedGrants.get(DecisionCacheMarker.KEY) == null);
+        changeOnAAndAwaitItOnB();
         // The change landed between the check's read of the marker and its store
         b.marker.store(
                 marker, () -> b.decisions.put(DECISION, false), () -> b.decisions.evict(DECISION));
@@ -129,8 +141,7 @@ public class DecisionCacheMarkerChannelTest {
                         });
         assertTrue("the check reached its put", inPut.await(WAIT_SECONDS, TimeUnit.SECONDS));
 
-        changeOnA();
-        await("B applied the change", () -> b.unblockedGrants.get(DecisionCacheMarker.KEY) == null);
+        changeOnAAndAwaitItOnB();
         changed.countDown();
         check.get(WAIT_SECONDS, TimeUnit.SECONDS);
 
@@ -140,8 +151,7 @@ public class DecisionCacheMarkerChannelTest {
 
     @Test
     public void aCheckOnBAfterTheChangeStoresItsResult() {
-        changeOnA();
-        await("B applied the change", () -> b.unblockedGrants.get(DecisionCacheMarker.KEY) == null);
+        changeOnAAndAwaitItOnB();
 
         final String marker = b.marker.current();
         b.marker.store(
