@@ -937,6 +937,18 @@ portal fails to start. This applies to these classes and caches:
 | `JpaAggregatedTabLookupDao` | `org.apereo.portal.events.aggr.tabrender.TabRenderAggregator.layoutNodeIdNameResolver` |
 | `FileSystemDynamicSkinService`, `AwsS3DynamicSkinService` | `org.apereo.portal.skinManager.failureCache` |
 | `RDBMEntityGroupStore` | `org.apereo.portal.groups.RDBMEntityGroupStore.search`, `...parentGroupEntity`, `...parentGroupEntityGroup` |
+| `GroupMemberImpl`, `LocalGroupsCacheAuthenticationListener` | `org.apereo.portal.groups.GroupMemberImpl.parentGroups` |
+| `EntityGroupImpl`, `LocalGroupsCacheAuthenticationListener` | `org.apereo.portal.groups.EntityGroupImpl.children` |
+| `EntityPersonAttributesGroupStore` | `...EntityPersonAttributesGroupStore.entityGroup`, `...pagsGroup`, `...membership` |
+| `AdHocGroupTester` | `org.apereo.portal.groups.pags.testers.AdHocGroupTester` |
+| `RDBMDistributedLayoutStore` | `org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache` |
+| `FragmentActivator` | `org.apereo.portal.layout.dlm.FragmentActivator.userViews`, `...userViewErrors` |
+| `RenderingPipelineConfiguration`, `jsonRenderingPipelineContext.xml` | `org.apereo.portal.rendering.STRUCTURE_TRANSFORM`, `...THEME_TRANSFORM` |
+| `EntityManagerCacheImpl` | `org.apereo.portal.jpa.cache.EntityManagerCache` |
+| `MarketplaceService`, `PortletMarketplaceController` | `...MarketplaceService.marketplacePortletDefinitionCache`, `...marketplaceUserPortletDefinitionCache`, `...marketplaceCategoryCache` |
+| `CachingResourceLoaderImpl` | `org.apereo.portal.utils.cache.resource.CachingResourceLoader` |
+| `PortletCacheControlServiceImpl` | the six `...PortletCacheControlServiceImpl.*OutputCache` caches |
+| `SoffitConnectorController` | `org.apereo.portlet.soffit.connector.SoffitConnectorController.RESPONSE_CACHE` |
 
 `RDBMEntityGroupStore` used to create its three caches from `defaultCache` when `ehcache.xml`
 had no entry for them. It no longer does, so an `ehcache.xml` without them stops the portal at
@@ -947,6 +959,23 @@ these caches by defining a bean with the cache's name, that bean is no longer us
 the cache in `ehcache.xml` instead. In Java code, the `setXCache` setters of these classes now
 take an `org.springframework.cache.Cache`. The skin services'
 constructors take the Spring `CacheManager` instead of the failure cache.
+
+`SqlQueryPortletController` finds the cache named by its `cacheName` preference in the same
+`ehCacheManager` bean, in place of Ehcache's static `CacheManager.getInstance()`. An unknown name
+still fails the request, and an empty name still turns caching off.
+
+Java changes for code that extends or calls these classes:
+
+* `CachingPipelineComponent.setCache`, `CachingResourceLoaderImpl.setResourceCache` and the six
+  cache setters of `PortletCacheControlServiceImpl` take an `org.springframework.cache.Cache`.
+* `FragmentActivator.setUserViews` and `setUserViewErrors` are replaced by `setCacheManager`.
+  The user views are loaded through `Cache.get(key, loader)`. A failed load throws Spring's
+  `Cache.ValueRetrievalException` in place of Ehcache's `CacheException`.
+* `ThreadLocalCacheEntryFactory` is removed. It had no other use than `CachingResourceLoaderImpl`.
+* `CacheManagementHelper.getCacheStatistics` returns a `CacheDetails` with the same property names
+  as Ehcache's `Statistics`. Its counts come from a `CacheStatisticsProvider` bean, and an entry's
+  own time to live is set through a `CacheEntryExpiry` bean. `EhcacheStatisticsProvider` and
+  `EhcacheEntryExpiry` are the Ehcache 2 versions of the two.
 
 `CacheHealthReporterService.reportCacheSizeNotLargeEnough` now takes the cache name instead of
 the Ehcache `Cache` and `Element`. This matters only if you wrote your own cache event listener
