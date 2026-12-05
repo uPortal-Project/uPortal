@@ -16,7 +16,7 @@ its Integration run builds this branch (the session can't push to uPortal-start)
 
 * **Head:** uPortal `refactor/cache-api`: 32 commits of this topic on `f3c9d7873`, with
   `feat/l2-regions` at `e3fae358c` (S2, merged with `staging/landing-16`) merged in by
-  `ef8b4ddd3`, and this note on top. The coordinator lands this topic after S2. The reviewer's
+  `ef8b4ddd3`, and this note on top. The coordinator merges this topic after S2. The reviewer's
   verdict at `36d5b3331` was ready to land once CI is green and `12275588a` is reworded at replay
   (the coordinator has the new message). uPortal-start `refactor/cache-api` is the integration tip,
   pushed by the coordinator.
