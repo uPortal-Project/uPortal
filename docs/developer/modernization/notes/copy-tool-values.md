@@ -4,7 +4,7 @@ Branch `test/copy-tool-values` (uPortal only), from `feat/uportal-6` at `f3c9d78
 
 ## Report
 
-Done, pending CI. The head is the last commit on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
+Done. The last manual DB copy tool run is below in "Runs". The head is the last commit on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
 
 Commits:
 
@@ -22,6 +22,8 @@ Commits:
 12. `0fbd370` ci(scripts): catch upper-case placeholders of any name in notes
 13. docs(modernization): this note
 14. The plan warning's two commits, last: the read of each table once, and the UPGRADING wording
+15. `faa8013` test(db-migrate): read two large text columns in order after the key
+16. `2d18c54` test(db-migrate): let no id collide with an empty table's copied ids
 
 Commits 6 to 10 answer the coordinator's decisions on the first report.
 
@@ -33,8 +35,9 @@ Results:
 * The properties found two bugs, both fixed with a test that fails before the fix (step 5). A
   generator next to the largest long passed the check while its next ids were taken. A string with
   an unpaired surrogate verified as `?`. The plan now also warns about such strings before the copy.
-* Still open: whether SQL Server `time(7)` takes the nine-digit text, which `TimeDigitsIT` answers
-  in the manual DB copy tool run.
+* SQL Server `time(7)` takes the nine-digit text: `TimeDigitsIT` passed on every server.
+* The manual run on `a047b91` failed one property of mine on every server, a fault in the test's
+  model and not in the tool. `2d18c54` fixes it ("Runs").
 
 Runs: every run before the last code push was cancelled by the next push or by me while still
 queued. The runs on the head are in "Runs" at the end of this note, with their results once they
@@ -55,7 +58,7 @@ Review of `813cd00` (reviewer session) and the coordinator's decisions on it:
   4. `3e12534` docs(upgrading): say that the surrogate checks don't change the copy
   5. `6cae794` docs(upgrading): name unknown character sets (its subject ends in `[skip ci]`)
   6. `b2c0ebb` fix(db-migrate): read the row key first in the code page check
-  7. test(db-migrate): read two large text columns in order after the key. Its result set
+  7. `faa8013` test(db-migrate): read two large text columns in order after the key. Its result set
      refuses an earlier column, as SQL Server's adaptive buffering may, and the test fails with
      the read order before `b2c0ebb`
 
@@ -260,8 +263,34 @@ JDK 21, HSQLDB in memory, the Google Maven mirror through an init script outside
 | MOD-I? | Copy tool | Tests: `ValueCodec` and `GeneratorPositioner` mutants. PIT on the copy tool core killed 496 of 758 mutants before and 644 of 804 after (80 %). Both classes have one equivalent survivor left |
 | MOD-I? | Copy tool | Open: `GeneratorPositioner.java:142` casts a sequence's increment to `int` when the catalog has no allocationSize. An increment above 2,147,483,647 would wrap. It was there before `test/copy-tool-values` |
 | MOD-I? | CI | `check-placeholders.sh` also catches an upper-case placeholder that ends in `_PLACEHOLDER`, `_RESULT`, `_RESULTS`, `_SHA`, `_TODO`, `_TBD` or `_FIXME`. A note was reviewed with `RUNS_RESULT` still in it |
-| MOD-I? | Copy tool | `TimeDigitsIT` writes times at each server's full precision through `ValueCodec`, `time(7)` on SQL Server, which gets the nine-digit text of `LocalTime.toString()`. The result is in "Runs" at the end of this note |
+| MOD-I? | Copy tool | `TimeDigitsIT` writes times at each server's full precision through `ValueCodec`, `time(7)` on SQL Server, which gets the nine-digit text of `LocalTime.toString()`. It passes on PostgreSQL, MariaDB, MySQL, SQL Server and Oracle |
 
 ## Runs
 
-Pending on the head. To be filled in when they finish.
+On `a047b91`:
+
+* DB copy tool, manual (47544365635), with SQL Server, Oracle and PIT. The mutation job passed.
+  It killed 648 of 807 mutants (4 of them by timeout) and left 115 without coverage.
+  `ValueCodec` and `GeneratorPositioner` keep the one equivalent survivor each of step 4. The three
+  server jobs each failed one test, `GeneratorProperties.theNextAllocationsAfterACopyNeverCollide`,
+  on every server and only for an empty table with a source next value of 1:
+  "value 1 (allocation 5) hands out id -3, not above the copied ids []". The test took 0 as the
+  largest id of an empty table, and -3 is what POOLED would hand out from the value 1. There is no
+  copied id to collide with, and Hibernate starts at 1 when its first value is the initial value.
+  `2d18c54` compares with the copied ids only. The other integration tests passed, among them:
+  * `TimeDigitsIT` on PostgreSQL, MariaDB, MySQL, SQL Server `time(7)` and Oracle (skipped there,
+    no time type).
+  * `CopyFaultIT.anUnpairedSurrogateIsReportedAndNeverCopiedSilently`: the plan warned with the
+    row key on each server, and each run ended with status 1. PostgreSQL, MariaDB and MySQL stored
+    `?` (`3f`), Oracle stored U+FFFD. SQL Server's windows-1252 column was refused by the code
+    page check before the copy.
+* DB copy tool, push (47544343080): failed while configuring the build, Maven Central answered 429
+  Too Many Requests. Nothing ran.
+* CI (47544343050): `:uPortal-events:test` failed four zone tests on JDK 25
+  (`AggregationIntervalHelperImplZoneTest`, `AggregationIntervalJodaParityTest`), and the JDK 21
+  job was cancelled after it. They fail the same way locally on JDK 21 and on `f3c9d78`, which
+  this branch doesn't change in `uPortal-events`: the JDK's America/Havana rules now keep -04:00
+  from 2026-11-01 where the tests expect -05:00. It belongs to the events topic.
+* DB integration, manual (47544368328): passed.
+
+On the head: I started the DB copy tool workflow by hand to test `2d18c54`. Its result follows below.
