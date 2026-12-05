@@ -22,8 +22,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.Element;
 import org.apache.commons.lang3.Validate;
 import org.apereo.portal.concurrency.caching.RequestCache;
 import org.apereo.portal.events.LoginEvent;
@@ -37,12 +35,14 @@ import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPerson;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.utils.personalize.IPersonalizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.AsyncResult;
@@ -79,28 +79,32 @@ public class MarketplaceService implements IMarketplaceService, ApplicationListe
     }
 
     /** Used to store individual MarketplacePortletDefinition instances. */
-    @Autowired
-    @Qualifier(
-            value =
-                    "org.apereo.portal.portlet.marketplace.MarketplaceService.marketplacePortletDefinitionCache")
     private Cache marketplacePortletDefinitionCache;
 
     /** Cache of Username -> Future<Set<MarketplaceEntry> */
-    @Autowired
-    @Qualifier(
-            value =
-                    "org.apereo.portal.portlet.marketplace.MarketplaceService.marketplaceUserPortletDefinitionCache")
     private Cache marketplaceUserPortletDefinitionCache;
 
     /**
      * Caches objects related to the ability to limit the portlets displayed in a single publication
      * of the Marketplace.
      */
-    @Autowired
-    @Qualifier(
-            value =
-                    "org.apereo.portal.portlet.marketplace.MarketplaceService.marketplaceCategoryCache")
     private Cache marketplaceCategoryCache;
+
+    @Autowired
+    public void setCacheManager(CacheManager cacheManager) {
+        this.marketplacePortletDefinitionCache =
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.marketplace.MarketplaceService.marketplacePortletDefinitionCache");
+        this.marketplaceUserPortletDefinitionCache =
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.marketplace.MarketplaceService.marketplaceUserPortletDefinitionCache");
+        this.marketplaceCategoryCache =
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.marketplace.MarketplaceService.marketplaceCategoryCache");
+    }
 
     @Value("${org.apereo.portal.portlets.marketplacePortlet.loadMarketplaceOnLogin:false}")
     public void setLoadMarketplaceOnLogin(final boolean enableMarketplacePreloading) {
@@ -158,8 +162,9 @@ public class MarketplaceService implements IMarketplaceService, ApplicationListe
         if (!categories.isEmpty()) {
             // Indicates we plan to restrict portlets displayed in the Portlet
             // Marketplace to those that belong to one or more specified groups.
-            Element portletDefinitionsElement = marketplaceCategoryCache.get(categories);
-            if (portletDefinitionsElement == null) {
+            List<IPortletDefinition> categoryPortletDefinitions =
+                    marketplaceCategoryCache.get(categories, List.class);
+            if (categoryPortletDefinitions == null) {
 
                 /*
                  * Collection not in cache -- need to recreate it
@@ -186,12 +191,10 @@ public class MarketplaceService implements IMarketplaceService, ApplicationListe
                     }
                 }
 
-                portletDefinitionsElement =
-                        new Element(categories, new ArrayList<>(filteredPortletDefinitions));
-                marketplaceCategoryCache.put(portletDefinitionsElement);
+                categoryPortletDefinitions = new ArrayList<>(filteredPortletDefinitions);
+                marketplaceCategoryCache.put(categories, categoryPortletDefinitions);
             }
-            allDisplayablePortletDefinitions =
-                    (List<IPortletDefinition>) portletDefinitionsElement.getObjectValue();
+            allDisplayablePortletDefinitions = categoryPortletDefinitions;
         }
 
         final Set<MarketplaceEntry> visiblePortletDefinitions = new HashSet<>();
@@ -220,8 +223,7 @@ public class MarketplaceService implements IMarketplaceService, ApplicationListe
 
         Future<ImmutableSet<MarketplaceEntry>> result =
                 new AsyncResult<>(ImmutableSet.copyOf(visiblePortletDefinitions));
-        Element cacheElement = new Element(user.getUserName(), result);
-        marketplaceUserPortletDefinitionCache.put(cacheElement);
+        marketplaceUserPortletDefinitionCache.put(user.getUserName(), result);
 
         return result;
     }
@@ -229,13 +231,11 @@ public class MarketplaceService implements IMarketplaceService, ApplicationListe
     @Override
     public ImmutableSet<MarketplaceEntry> browseableMarketplaceEntriesFor(
             final IPerson user, final Set<PortletCategory> categories) {
-        Element cacheElement = marketplaceUserPortletDefinitionCache.get(user.getUserName());
-        Future<ImmutableSet<MarketplaceEntry>> future = null;
-        if (cacheElement == null) {
+        Future<ImmutableSet<MarketplaceEntry>> future =
+                marketplaceUserPortletDefinitionCache.get(user.getUserName(), Future.class);
+        if (future == null) {
             // not in cache, load it and cache the results...
             future = loadMarketplaceEntriesFor(user, categories);
-        } else {
-            future = (Future<ImmutableSet<MarketplaceEntry>>) cacheElement.getObjectValue();
         }
 
         try {
@@ -324,15 +324,16 @@ public class MarketplaceService implements IMarketplaceService, ApplicationListe
     @Override
     public MarketplacePortletDefinition getOrCreateMarketplacePortletDefinition(
             IPortletDefinition portletDefinition) {
-        Element element = marketplacePortletDefinitionCache.get(portletDefinition.getFName());
-        if (element == null) {
-            final MarketplacePortletDefinition mpd =
+        MarketplacePortletDefinition mpd =
+                marketplacePortletDefinitionCache.get(
+                        portletDefinition.getFName(), MarketplacePortletDefinition.class);
+        if (mpd == null) {
+            mpd =
                     new MarketplacePortletDefinition(
                             portletDefinition, this, portletCategoryRegistry);
-            element = new Element(portletDefinition.getFName(), mpd);
-            this.marketplacePortletDefinitionCache.put(element);
+            this.marketplacePortletDefinitionCache.put(portletDefinition.getFName(), mpd);
         }
-        return (MarketplacePortletDefinition) element.getObjectValue();
+        return mpd;
     }
 
     @Override

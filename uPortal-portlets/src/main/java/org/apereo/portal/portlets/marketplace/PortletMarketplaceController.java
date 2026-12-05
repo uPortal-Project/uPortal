@@ -37,7 +37,6 @@ import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpression;
 import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
-import net.sf.ehcache.Cache;
 import org.apache.commons.lang.Validate;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.UserPreferencesManager;
@@ -71,11 +70,13 @@ import org.apereo.portal.spring.web.portlet.bind.annotation.ResourceMapping;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.utils.personalize.IPersonalizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -109,11 +110,15 @@ public class PortletMarketplaceController {
      * Caches objects related to the ability to limit the portlets displayed in a single publication
      * of the Marketplace.
      */
-    @Autowired
-    @Qualifier(
-            value =
-                    "org.apereo.portal.portlet.marketplace.MarketplaceService.marketplaceCategoryCache")
     private Cache marketplaceCategoryCache;
+
+    @Autowired
+    public void setCacheManager(CacheManager cacheManager) {
+        this.marketplaceCategoryCache =
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.marketplace.MarketplaceService.marketplaceCategoryCache");
+    }
 
     private IMarketplaceService marketplaceService;
     private IPortalRequestUtils portalRequestUtils;
@@ -565,12 +570,13 @@ public class PortletMarketplaceController {
         if (permittedCategories.length != 0) {
             // Expensive to create, use cache for this collection...
             Set<String> cacheKey = new HashSet<>(Arrays.asList(permittedCategories));
-            net.sf.ehcache.Element cacheElement = marketplaceCategoryCache.get(cacheKey);
+            Set<PortletCategory> portletCategories =
+                    marketplaceCategoryCache.get(cacheKey, Set.class);
 
-            if (cacheElement == null) {
+            if (portletCategories == null) {
                 // Nothing in cache currently;  need to populate cache;  categoryName is case
                 // sensitive.
-                HashSet<PortletCategory> portletCategories = new HashSet<>();
+                portletCategories = new HashSet<>();
                 for (final String categoryName : permittedCategories) {
                     EntityIdentifier[] cats =
                             GroupService.searchForGroups(
@@ -604,10 +610,9 @@ public class PortletMarketplaceController {
                                     + "names could be resolved to a PortletCategory:  "
                                     + Arrays.asList(permittedCategories));
                 }
-                cacheElement = new net.sf.ehcache.Element(cacheKey, portletCategories);
-                this.marketplaceCategoryCache.put(cacheElement);
+                this.marketplaceCategoryCache.put(cacheKey, portletCategories);
             }
-            result = (Set<PortletCategory>) cacheElement.getObjectValue();
+            result = portletCategories;
         }
         return result;
     }
