@@ -14,7 +14,7 @@ its Integration run builds this branch (the session can't push to uPortal-start)
 
 ## Status
 
-Work in progress. See "Open" for what is left.
+S3 is done for every caller except the `Map` view over the entity caches (see "Open").
 
 ## Callers, what they relied on, and the change
 
@@ -42,8 +42,9 @@ when it is missing, as P3-3 did.
 | `fccc2b02a` | `FragmentActivator` | `SelfPopulatingCache` with an error cache; a null view isn't stored | `Cache.get(key, loader)`; the loader signals "no view" with an exception that the activator turns back into null, so nothing is stored |
 | `0e9a02888` | `CachingResourceLoaderImpl` | `SelfPopulatingCache` with `ThreadLocalCacheEntryFactory` | `Cache.get(key, loader)` with a lambda; `ThreadLocalCacheEntryFactory` had no other user and is removed |
 | `68e6db9b0` | `CacheManagementHelper` (Cache Manager portlet) | Ehcache `Statistics`, `CacheConfiguration`, `removeAll` | new `CacheStatisticsProvider` interface, `EhcacheStatisticsProvider` behind it. Clearing goes through Spring. The JSPs keep the same property names |
-| `29cf682ec` | `PortletCacheControlServiceImpl` | per-entry TTL, shorter than the cache's TTL | new `CacheEntryExpiry` interface, `EhcacheEntryExpiry` behind it |
-| `8ebc8d4a3` | `SoffitConnectorController` | per-entry TTL from Cache-Control `max-age` (the cache has no expiry of its own) | `CacheEntryExpiry` |
+| `75d6a1c7a` | `PortletCacheControlServiceImpl` | per-entry TTL, shorter than the cache's TTL | new `CacheEntryExpiry` interface, `EhcacheEntryExpiry` behind it |
+| `2896f1fb3` | `SoffitConnectorController` | per-entry TTL from Cache-Control `max-age` (the cache has no expiry of its own) | `CacheEntryExpiry` |
+| `b05b31038` | `PagsMembershipCacheAuthenticationListener` | Ehcache's search API (`<searchable>`) to find a person's entries at sign-in | new `PagsMembershipCachePurger` interface, `EhcacheSearchMembershipCachePurger` behind it with today's search; `ehcache.xml` unchanged (coordinator, option 3) |
 
 Smaller differences, each in its commit body:
 
@@ -63,8 +64,13 @@ Smaller differences, each in its commit body:
   after the switch.
 * `CacheEntryExpiry`: a cache's own TTL, and a put with a per-entry TTL. Caffeine can back it with
   a per-entry `Expiry`. Each caller decides when to use it, with the same rule as before.
+* `PagsMembershipCachePurger`: remove the cached memberships of one person. After the switch it
+  should be a tag of its own type (not `username`, whose purge at sign-in would also empty the
+  person's layouts and permissions) on `MembershipCacheKey`, with the purge at sign-in as today and
+  on every node. `PagsMembershipCachePurgeTest` goes through the interface and carries over. The
+  invalidation channel topic (`feat/cache-invalidation-channel`) has been told of this need.
 
-`EhcacheStatisticsProvider` and `EhcacheEntryExpiry` contain the Ehcache code that the provider switch replaces, so
+`EhcacheStatisticsProvider`, `EhcacheEntryExpiry` and `EhcacheSearchMembershipCachePurger` contain the Ehcache code that the provider switch replaces, so
 the freeze store records them in place of the callers.
 
 ### Site-visible: `RDBMEntityGroupStore`'s caches are required (coordinator, 2026-12-05)
@@ -93,6 +99,11 @@ Local runs, JDK 21 (`/usr/lib/jvm/java-21-openjdk-amd64`):
 
 * Module tests of every changed module pass. `uPortal-webapp` in full at `803dc5d8f`: 494 tests,
   76 skipped (as on the tip), 0 failures.
+* JDK 25 (`/usr/lib/jvm/java-25-openjdk-amd64`) on the tree of `048271151`: the tests of every
+  changed module and all of `uPortal-webapp` pass, 877 tests, 77 skipped, 0 failures.
+* The cache-mode contract test from `test/plan-audit` (`ClusterCacheInvalidationTest` with
+  `cluster-cache-modes.txt`), run on a worktree of `048271151` with those two files added: 8 tests
+  pass, so no moved caller changed a cache's mode. This branch doesn't edit the Ehcache files.
 * `MigrationFreezeRulesTest`, `CacheConfigurationCoverageTest`, `spotlessCheck` and
   `spotbugsMain` (all modules) pass. SpotBugs found two possible null dereferences of
   `ValueWrapper.get()` in the groups commit, fixed in the code.
@@ -104,19 +115,21 @@ Seeded faults (edited, run, reverted):
 | `AdHocGroupTester` keeps its guard entry (no `evict`) | `AdHocGroupTesterCacheTest`: "the guard entry is removed" |
 | `FragmentActivator` returns null from the loader, so null is stored | `FragmentActivatorUserViewCacheTest.fragmentWithoutAudienceHasNoViewAndIsNotCached`: getFragmentByOwnerId wanted 2 times, was 1 |
 | `PortletCacheControlServiceImpl` always sets the per-entry TTL | `PortletCacheControlServiceExpiryTest`: two cases, "expected null, but was 900" and "was 30" |
+| `EhcacheSearchMembershipCachePurger` finds the entries but doesn't remove them | `PagsMembershipCachePurgeTest.signInPurgesOnlyThatPersonsMemberships`: "expected null" for the person's entry |
 
 ## Freeze store
 
-`archunit_store/bc2ac94a-…` (Ehcache 2 rule): 335 at the tip, 152 at `8ebc8d4a3`.
-`check-freeze-store.py` passes on each commit.
+| Rule | Store file | Tip `f3c9d7873` | `b05b31038` |
+| --- | --- | --- | --- |
+| no new Ehcache 2 use | `bc2ac94a-…` | 335 | 152 |
+| no new legacy Hibernate Criteria | `500a02c1-…` | 0 | 0 |
+| no `org.hibernate.Session` outside persistence packages | `b40bb80f-…` | 14 | 14 |
+
+`check-freeze-store.py` passes from the merge base, and no push grew a rule over the one before.
+Of the 152, 39 are the three new Ehcache implementations, which the provider switch replaces.
 
 ## Open
 
-* **PAGS membership purge** (`PagsMembershipCacheAuthenticationListener`,
-  `EhcacheMemberIdAttributeExtractor`, 16 entries): it uses Ehcache's search API. The proposal
-  (sent to the coordinator) is a tag of its own on `MembershipCacheKey`, the tag listener on that
-  cache in place of `<searchable>`, and the purge at login as today. Site impact: a site
-  `ehcache.xml` without the listener would no longer purge at login. Waiting for the answer.
 * **`CacheFactory`, `CacheProviderFactory`, `MapCacheProvider`** (23 entries): a `Map` view of
   six caches. `CacheFactoryEntityCachingService` names a cache after each entity type it is asked
   for, and `CacheProviderFactory` creates a missing one from `defaultCache`. One of those caches is
@@ -163,11 +176,30 @@ Not started on this branch. The steps:
 5. The Hibernate regions join the list after S2 has renamed them, so that the two topics don't
    edit the same entries.
 
+## What is left on Ehcache 2, and the interface for each
+
+The provider switch (S6) needs a replacement for each of these. Freeze store entries in brackets.
+
+| Code | Ehcache feature | uPortal interface for the switch |
+| --- | --- | --- |
+| `EhcacheStatisticsProvider` (25) | `Statistics`, `CacheConfiguration` | `CacheStatisticsProvider` (on this branch) |
+| `EhcacheEntryExpiry` (7) | per-element TTL | `CacheEntryExpiry` (on this branch) |
+| `EhcacheSearchMembershipCachePurger`, `EhcacheMemberIdAttributeExtractor` (17) | search API | `PagsMembershipCachePurger` (on this branch), then a tag per person |
+| `TagTrackingCacheEventListener` (30), `SpringCacheEventListenerFactory` (31) | put, remove and expiry events wired from `ehcache.xml` | a tagging `Cache` decorator that is also the `TaggedCacheEntryPurger`, applied to the caches the region list marks `tag`. The purge interface stays as it is |
+| `InsufficientSizeCacheEventListener` (6) | eviction events | a small `CacheEvictionListener` (cache name) fed by Caffeine's `RemovalListener` with `RemovalCause.SIZE`, reporting to `CacheHealthReporterService` as now (MOD-D43) |
+| `ExpiredElementEvictor` (8) | `evictExpiredElements()` job | none, as Caffeine removes expired entries itself. The job and its `schedulerContext.xml` entry go |
+| `EhcacheManagerBeanConfigurer` (6) | registers each cache as a bean | none: in uPortal's main code only `EhcacheSearchMembershipCachePurger` still injects a cache bean by name. Site overlays may, which UPGRADING-6.0 says |
+| `CacheFactory`, `CacheProviderFactory`, `MapCacheProvider` (23) | `Map` view, caches created from `defaultCache`, `getSize` | `MapCacheProvider` over Spring's `Cache` (see "Open"). Creating a cache for an unknown name becomes a provider setting or a failure |
+| `SpringBeanEhCacheRegionFactory` (not counted) | Hibernate region factory | the provider's region factory (S6b) |
+| `ConfigurablePageCachingFilter` in `cacheContext.xml` | resource-server's filter takes the Ehcache `CacheManager` | a page caching filter of uPortal's own on Spring's `Cache`, or a release of resource-server built on it |
+| Ehcache's `ManagementService` in `jmxContext.xml` | JMX beans | Micrometer through Spring's observation API (ADR 0005) |
+
+Blocking and self-populating caches are gone from uPortal's code: `FragmentActivator` and
+`CachingResourceLoaderImpl` use `Cache.get(key, loader)`, which Caffeine also loads once per key.
+
 ## Overlap with S2 (`feat/l2-regions`)
 
-None so far: this branch doesn't edit `ehcache.xml`, `ehcache-no-jgroups.xml` or
-`cacheContext.xml`. The PAGS proposal above would edit one application cache entry in both
-Ehcache files, away from the Hibernate regions S2 renames.
+None: this branch doesn't edit `ehcache.xml`, `ehcache-no-jgroups.xml` or `cacheContext.xml`.
 
 ## Proposed LOG rows
 
