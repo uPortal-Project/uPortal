@@ -36,8 +36,9 @@ public class TemporalAmountEditorTest {
     /**
      * What Joda-Time's DateTime.minus and plus gave for each value the ReadablePeriodEditor
      * accepted, including those in portal.properties, in UTC, New York and London, around midnight
-     * and the 2026 DST changes (none of the results lands in a repeated or skipped hour). Recorded
-     * with Joda-Time 2.14.3 before it was removed.
+     * and the 2020 DST changes (none of the results lands in a repeated or skipped hour). Recorded
+     * with Joda-Time 2.14.3. The results lie between 2019 and 2021, years whose time zone rules are
+     * settled.
      */
     private static final String JODA_RESULTS = "joda-period-results.txt";
 
@@ -87,7 +88,7 @@ public class TemporalAmountEditorTest {
     @Test
     public void dayAcrossSpringForwardIsTwentyThreeHours() {
         final ZonedDateTime afterChange =
-                ZonedDateTime.of(2026, 3, 8, 12, 0, 0, 0, ZoneId.of("America/New_York"));
+                ZonedDateTime.of(2020, 3, 8, 12, 0, 0, 0, ZoneId.of("America/New_York"));
         final ZonedDateTime dayBefore = afterChange.minus(TemporalAmountEditor.parse("P1D"));
         assertEquals(
                 Duration.ofHours(23),
