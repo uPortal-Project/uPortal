@@ -136,7 +136,10 @@ from the skin), in `web-component-rem-scale/`:
 * The component sheets of `up-favorites`, `up-search` and `up-popular-portlets` write their icon
   sizes, and `up-search-box` its suggestion list height, as multiples of `--up-rem`. The icon of
   `up-search-box` takes `width: 1em; height: 1em`, the size of the button text, exactly as
-  `fix/header-search-look` writes it, so a merge of both doesn't conflict there.
+  `fix/header-search-look` writes it. A merge of both still conflicts in `up-search-box.ts`,
+  because that branch adds its `.submit.icon-only` color block right above the same lines. Keep
+  both: the color block, then the comment and `.icon`. The merged tree passes `vp check` and its
+  tests (1549, as the reviewer ran them).
 * The skin sets the 10 px root and also sets the correction. Respondr's `common.scss` sets
   `:root { --up-rem-scale: 1.4; }` beside `html { font-size: 10px }`. The property inherits
   through every shadow root, and one rule applies to every component. 1.4 turns the 10 px root into
@@ -200,7 +203,8 @@ the factor 1.4 on the document root, against the numbers of `fix/header-search-l
 With both branches, the launcher keeps the header branch's px sizes on a 10 px root and on a 16 px
 root. Its px tokens are set on the `up-search-box` element from the launcher's shadow root, and the
 cascade puts a rule from outside a shadow root before the box's own `:host` rule. Both branches set the
-`up-search-box` icon to `1em` with the same lines.
+`up-search-box` icon to `1em` with the same lines. They still conflict next to it, as described
+under the prototype above.
 
 All tests of both branches in `up-search`, `up-reset-my-layout` and `src/lib/styles` pass on the
 combined tree (257 tests), including the header branch's "leaves the box of the search channel as
