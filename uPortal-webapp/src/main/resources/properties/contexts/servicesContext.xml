@@ -30,58 +30,6 @@
         <context:include-filter type="assignable" expression="org.apereo.portal.portlets.portletadmin.xmlsupport.IChannelPublishingDefinitionDao"/>
     </context:component-scan>
 
-    <bean id="clientHttpRequestFactory" class="org.springframework.http.client.HttpComponentsClientHttpRequestFactory">
-        <property name="httpClient" ref="httpClient" />
-    </bean>
-
-    <bean id="httpClient" class="org.jasig.apache.http.impl.client.ResponseHeaderHandlingHttpClient" depends-on="httpConnectionParamBean, clientParamBean">
-        <constructor-arg ref="httpConnectionManager" />
-        <constructor-arg ref="httpParams"/>
-    </bean>
-    <bean id="httpConnectionManager" class="org.jasig.apache.http.impl.conn.CleanShutdownPoolingClientConnectionManager" destroy-method="shutdown">
-        <property name="defaultMaxPerRoute" value="1000" />
-        <property name="maxTotal" value="1000" />
-    </bean>
-    <bean id="httpParams" class="org.apache.http.params.BasicHttpParams"/>
-    <bean id="httpConnectionParamBean" class="org.apache.http.params.HttpConnectionParamBean">
-        <constructor-arg index="0">
-            <ref bean="httpParams"/>
-        </constructor-arg>
-        <property name="connectionTimeout" value="5000"/>
-        <property name="soTimeout" value="30000"/>
-        <property name="staleCheckingEnabled" value="true"/>
-    </bean>
-    <bean id="clientParamBean" class="org.apache.http.client.params.ClientParamBean">
-        <constructor-arg index="0">
-            <ref bean="httpParams"/>
-        </constructor-arg>
-        <property name="cookiePolicy" value="ignoreCookies"/>
-    </bean>
-
-    <bean id="restTemplate" class="org.springframework.web.client.RestTemplate">
-        <property name="messageConverters">
-            <util:list>
-                <bean class="org.springframework.http.converter.xml.Jaxb2RootElementHttpMessageConverter"/>
-                <bean class="org.springframework.http.converter.json.MappingJackson2HttpMessageConverter">
-                    <property name="supportedMediaTypes">
-                        <list>
-                            <bean class="org.springframework.http.MediaType">
-                                <constructor-arg value="text" />
-                                <constructor-arg value="javascript" />
-                            </bean>
-                            <bean class="org.springframework.http.MediaType">
-                                <constructor-arg value="application" />
-                                <constructor-arg value="javascript" />
-                            </bean>
-                            <util:constant static-field="org.springframework.http.MediaType.APPLICATION_JSON"/>
-                        </list>
-                    </property>
-                </bean>
-            </util:list>
-        </property>
-        <property name="requestFactory" ref="clientHttpRequestFactory" />
-    </bean>
-
     <util:set id="UsernameCacheTagPurger_IgnoredUsernames">
         <value>guest</value>
     </util:set>

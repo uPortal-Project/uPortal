@@ -104,14 +104,6 @@ dependencies {
     runtimeOnly "org.aspectj:aspectjweaver:${aspectjVersion}"
     runtimeOnly "org.codehaus.groovy:groovy-jsr223:${groovyVersion}"
     runtimeOnly "org.jasig.ehcache:ehcache-jgroups3replication:${ehcacheJgroups3ReplicationVersion}"
-    runtimeOnly("org.jasig.portlet.utils:portlet-ws-util:${apereoPortletUtilsVersion}") {
-        // It declares joda-time 2.2. Only its org.jasig.xml.bind.JodaTypeConverter uses it, and
-        // nothing in uPortal or uPortal-start loads that class (MOD-I5, UPGRADING-6.0.md)
-        exclude group: 'joda-time', module: 'joda-time'
-        // It declares Spring-WS 2.1, which doesn't run on Spring 5 (MOD-I176). uPortal uses only
-        // its HttpClient classes, which don't need Spring-WS.
-        exclude group: 'org.springframework.ws', module: 'spring-ws-core'
-    }
     runtimeOnly "org.apache.logging.log4j:log4j-to-slf4j:${log4j2Version}"
     runtimeOnly "org.slf4j:jul-to-slf4j:${slf4jVersion}"
     runtimeOnly "org.slf4j:log4j-over-slf4j:${slf4jVersion}"
@@ -363,7 +355,7 @@ war {
 /*
  * Every Spring jar in WEB-INF/lib comes from the Spring 5.3 bloc at the versions in
  * gradle.properties (P4-1). Third-party jars (cernunnos, Pluto 2.1's POMs,
- * portlet-jdbc-util, portlet-ws-util) declare Spring 2.0 to 4.3; a module that nothing newer
+ * portlet-jdbc-util) declare Spring 2.0 to 4.3; a module that nothing newer
  * requests would otherwise keep that old version.
  */
 def checkWarSpringJars = tasks.register('checkWarSpringJars') {

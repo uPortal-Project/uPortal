@@ -206,6 +206,16 @@ instead. The portlet's page doesn't call that URL.
 If your overlay has a view or a controller that uses `net.sf.json.spring.web.servlet.view.JsonView`,
 use `MappingJackson2JsonView` instead. Cernunnos still brings the `json-lib` jar itself.
 
+## The HTTP client beans are gone
+
+`servicesContext.xml` no longer defines the beans `httpClient`, `httpConnectionManager`,
+`httpParams`, `httpConnectionParamBean`, `clientParamBean`, `clientHttpRequestFactory` and
+`restTemplate`. Nothing in uPortal or uPortal-start used them, and the TinCan providers build
+their own `RestTemplate`. The `portlet-ws-util` jar, which held the client and the connection
+manager classes, is gone too.
+
+If your overlay refers to one of these beans, define it in your own Spring XML.
+
 ## Spring Framework 5.3
 
 uPortal now runs on these versions:
@@ -914,9 +924,9 @@ in your overlay maps a Joda-Time field with one of them, change the field:
 Jadira's `usertype.spi` stays in uPortal-core for the `fname`, `nullSafeString`, `qname`, `json`,
 `stats_json` and `windowState` types, which don't use Joda-Time.
 
-`portlet-ws-util`, which is in the web application, declares Joda-Time 2.2, and the build excludes it.
-Its class `org.jasig.xml.bind.JodaTypeConverter` uses Joda-Time, and nothing in uPortal or
-uPortal-start loads it. An overlay that uses that class needs to add `joda-time:joda-time` itself.
+`portlet-ws-util` is no longer in the web application (see
+[The HTTP client beans are gone](#the-http-client-beans-are-gone)). An overlay that adds it back
+and uses its `org.jasig.xml.bind.JodaTypeConverter` needs to add `joda-time:joda-time` too.
 
 ### Java API changes
 
