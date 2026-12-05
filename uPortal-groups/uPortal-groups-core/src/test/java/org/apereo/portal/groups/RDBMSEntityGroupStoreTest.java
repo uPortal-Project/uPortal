@@ -8,7 +8,7 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -19,13 +19,11 @@ import static org.mockito.Mockito.when;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import javax.naming.Name;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Element;
 import org.apereo.portal.EntityTypes;
 import org.apereo.portal.jdbc.RDBMServices;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
@@ -37,7 +35,10 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.MockitoJUnitRunner;
-import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.concurrent.ConcurrentMapCache;
+import org.springframework.cache.support.SimpleCacheManager;
 import org.springframework.context.ApplicationContext;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -61,7 +62,7 @@ public class RDBMSEntityGroupStoreTest {
     Cache groupSearchCache;
     Cache parentGroupEntityCache;
     Cache parentGroupEntityGroupCache;
-    CacheManager cacheManager;
+    SimpleCacheManager cacheManager;
     RDBMEntityGroupStore store;
 
     private static final String entityKey = "entity-key";
@@ -81,7 +82,6 @@ public class RDBMSEntityGroupStoreTest {
 
     @After
     public void tearDown() throws Exception {
-        cacheManager.shutdown();
         cacheManager = null;
     }
 
@@ -101,7 +101,7 @@ public class RDBMSEntityGroupStoreTest {
             store = new RDBMEntityGroupStore();
             store.findParentGroups(entity);
             verify(parentGroupEntityCache, times(1)).get(cacheKey);
-            verify(parentGroupEntityCache, times(1)).put(new Element(cacheKey, null));
+            verify(parentGroupEntityCache, times(1)).put(eq(cacheKey), any());
             verify(ps).executeQuery();
         }
     }
@@ -111,13 +111,13 @@ public class RDBMSEntityGroupStoreTest {
         String cacheKey = entityKey + ":0";
         List<IEntityGroup> expectedGroups = Collections.singletonList(entityGroup);
         try (MockStaticUtil util = new MockStaticUtil()) {
-            parentGroupEntityCache.put(new Element(cacheKey, expectedGroups));
-            verify(parentGroupEntityCache, times(1)).put(any());
+            parentGroupEntityCache.put(cacheKey, expectedGroups);
+            verify(parentGroupEntityCache, times(1)).put(any(), any());
             store = new RDBMEntityGroupStore();
             Iterator<IEntityGroup> iterator = store.findParentGroups(entity);
             verify(parentGroupEntityCache, times(1)).get(cacheKey);
             // check this again to make sure it wasn't called again
-            verify(parentGroupEntityCache, times(1)).put(any());
+            verify(parentGroupEntityCache, times(1)).put(any(), any());
             verify(ps, never()).executeQuery();
             verifyResults(iterator, expectedGroups);
         }
@@ -139,7 +139,7 @@ public class RDBMSEntityGroupStoreTest {
             store.findParentGroups(entity);
             store.findParentGroups(entity);
             verify(parentGroupEntityCache, times(4)).get(cacheKey);
-            verify(parentGroupEntityCache, times(1)).put(new Element(cacheKey, null));
+            verify(parentGroupEntityCache, times(1)).put(eq(cacheKey), any());
         }
     }
 
@@ -150,8 +150,7 @@ public class RDBMSEntityGroupStoreTest {
         String cacheKey = entityKey + ":0";
         try (MockStaticUtil util = new MockStaticUtil()) {
             store = new RDBMEntityGroupStore();
-            parentGroupEntityCache.put(
-                    new Element(cacheKey, Collections.singletonList(entityGroup)));
+            parentGroupEntityCache.put(cacheKey, Collections.singletonList(entityGroup));
             Iterator<IEntityGroup> iterator = store.findParentGroups(entity);
             assertNotNull(iterator);
             assertNotNull(iterator.next());
@@ -179,7 +178,7 @@ public class RDBMSEntityGroupStoreTest {
             store = new RDBMEntityGroupStore();
             store.findParentGroups(entityGroup);
             verify(parentGroupEntityGroupCache, times(1)).get(cacheKey);
-            verify(parentGroupEntityGroupCache, times(1)).put(new Element(cacheKey, null));
+            verify(parentGroupEntityGroupCache, times(1)).put(eq(cacheKey), any());
             verify(ps).executeQuery();
         }
     }
@@ -189,13 +188,13 @@ public class RDBMSEntityGroupStoreTest {
         String cacheKey = entityLocalKey + ":0:" + serviceName;
         List<IEntityGroup> expectedGroups = Collections.singletonList(entityGroup);
         try (MockStaticUtil util = new MockStaticUtil()) {
-            parentGroupEntityGroupCache.put(new Element(cacheKey, expectedGroups));
-            verify(parentGroupEntityGroupCache, times(1)).put(new Element(cacheKey, null));
+            parentGroupEntityGroupCache.put(cacheKey, expectedGroups);
+            verify(parentGroupEntityGroupCache, times(1)).put(eq(cacheKey), any());
             store = new RDBMEntityGroupStore();
             Iterator<IEntityGroup> iterator = store.findParentGroups(entityGroup);
             verify(parentGroupEntityGroupCache, times(1)).get(cacheKey);
             // check this again to make sure it wasn't called again
-            verify(parentGroupEntityGroupCache, times(1)).put(new Element(cacheKey, null));
+            verify(parentGroupEntityGroupCache, times(1)).put(eq(cacheKey), any());
             verify(ps, never()).executeQuery();
             verifyResults(iterator, expectedGroups);
         }
@@ -217,7 +216,25 @@ public class RDBMSEntityGroupStoreTest {
             store.findParentGroups(entityGroup);
             store.findParentGroups(entityGroup);
             verify(parentGroupEntityGroupCache, times(4)).get(cacheKey);
-            verify(parentGroupEntityGroupCache, times(1)).put(new Element(cacheKey, null));
+            verify(parentGroupEntityGroupCache, times(1)).put(eq(cacheKey), any());
+        }
+    }
+
+    @Test
+    public void testMissingCacheFailsAtConstruction() throws Exception {
+        // The store used to create a missing cache from Ehcache's defaultCache. Spring's
+        // CacheManager can't, so a site configuration without the cache fails at startup.
+        cacheManager.setCaches(Arrays.asList(groupSearchCache, parentGroupEntityCache));
+        cacheManager.afterPropertiesSet();
+        try (MockStaticUtil util = new MockStaticUtil()) {
+            try {
+                new RDBMEntityGroupStore();
+                fail("Expected IllegalStateException for the missing cache");
+            } catch (IllegalStateException expected) {
+                assertTrue(
+                        expected.getMessage(),
+                        expected.getMessage().contains(PARENT_GROUP_BY_ENTITY_GROUP_CACHE_NAME));
+            }
         }
     }
 
@@ -244,22 +261,21 @@ public class RDBMSEntityGroupStoreTest {
         groupSearchCache = spy(createNewCache(SEARCH_CACHE_NAME));
         parentGroupEntityCache = spy(createNewCache(PARENT_GROUP_BY_ENTITY_CACHE_NAME));
         parentGroupEntityGroupCache = spy(createNewCache(PARENT_GROUP_BY_ENTITY_GROUP_CACHE_NAME));
-        cacheManager = new CacheManager();
-        cacheManager.addCache(groupSearchCache);
-        cacheManager.addCache(parentGroupEntityCache);
-        cacheManager.addCache(parentGroupEntityGroupCache);
-        when(context.getBean("cacheManager", CacheManager.class)).thenReturn(cacheManager);
-        // The groups the store builds look up their own caches through Spring's cache API
-        lenient()
-                .when(context.getBean(org.springframework.cache.CacheManager.class))
-                .thenReturn(
-                        new ConcurrentMapCacheManager(
-                                "org.apereo.portal.groups.GroupMemberImpl.parentGroups",
-                                "org.apereo.portal.groups.EntityGroupImpl.children"));
+        cacheManager = new SimpleCacheManager();
+        // The groups the store builds look up their own caches
+        cacheManager.setCaches(
+                Arrays.asList(
+                        groupSearchCache,
+                        parentGroupEntityCache,
+                        parentGroupEntityGroupCache,
+                        createNewCache("org.apereo.portal.groups.GroupMemberImpl.parentGroups"),
+                        createNewCache("org.apereo.portal.groups.EntityGroupImpl.children")));
+        cacheManager.afterPropertiesSet();
+        when(context.getBean(CacheManager.class)).thenReturn(cacheManager);
     }
 
     private Cache createNewCache(String cacheName) {
-        return new Cache(cacheName, 100, false, false, 300, 300);
+        return new ConcurrentMapCache(cacheName);
     }
 
     private void setUpRdbms() throws Exception {

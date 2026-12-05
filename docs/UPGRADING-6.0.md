@@ -936,6 +936,11 @@ portal fails to start. This applies to these classes and caches:
 | `PortletEventCoordinationHelper`, `PortletEventCoordinatationService` | `org.apereo.portal.portlet.rendering.SupportedEventCache` |
 | `JpaAggregatedTabLookupDao` | `org.apereo.portal.events.aggr.tabrender.TabRenderAggregator.layoutNodeIdNameResolver` |
 | `FileSystemDynamicSkinService`, `AwsS3DynamicSkinService` | `org.apereo.portal.skinManager.failureCache` |
+| `RDBMEntityGroupStore` | `org.apereo.portal.groups.RDBMEntityGroupStore.search`, `...parentGroupEntity`, `...parentGroupEntityGroup` |
+
+`RDBMEntityGroupStore` used to create its three caches from `defaultCache` when `ehcache.xml`
+had no entry for them. It no longer does, so an `ehcache.xml` without them stops the portal at
+startup with the missing cache's name. The `ehcache.xml` in uPortal has all three.
 
 If your overlay has its own `ehcache.xml`, keep these cache names in it. If it replaced one of
 these caches by defining a bean with the cache's name, that bean is no longer used: configure

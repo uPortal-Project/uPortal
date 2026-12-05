@@ -24,9 +24,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
@@ -36,6 +33,9 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.CounterStoreLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SqlTransaction;
+import org.apereo.portal.utils.cache.CacheLookup;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
 
 /** Store for <code>EntityGroupImpl</code>. */
@@ -342,9 +342,9 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
             "INSERT INTO " + MEMBER_TABLE + " (" + ALL_MEMBER_COLUMNS + ") VALUES (?, ?, ?, ? )";
 
     // Group search cache
-    private Ehcache groupSearchCache;
-    private Ehcache parentGroupEntityCache;
-    private Ehcache parentGroupEntityGroupCache;
+    private Cache groupSearchCache;
+    private Cache parentGroupEntityCache;
+    private Cache parentGroupEntityGroupCache;
 
     /** RDBMEntityGroupStore constructor. */
     public RDBMEntityGroupStore() {
@@ -368,20 +368,14 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         }
 
         // Cache for group search
-        groupSearchCache = getGroupSearchCache(SEARCH_CACHE_NAME);
-        parentGroupEntityCache = getGroupSearchCache(PARENT_GROUP_BY_ENTITY_CACHE_NAME);
-        parentGroupEntityGroupCache = getGroupSearchCache(PARENT_GROUP_BY_ENTTITY_GROUP_CACHE_NAME);
-    }
-
-    private Ehcache getGroupSearchCache(String cacheName) {
         final ApplicationContext context = ApplicationContextLocator.getApplicationContext();
         assert context != null;
-        final CacheManager cacheManager = context.getBean("cacheManager", CacheManager.class);
-        assert cacheManager != null;
-        if (!cacheManager.cacheExists(cacheName)) {
-            cacheManager.addCache(cacheName);
-        }
-        return cacheManager.getCache(cacheName);
+        final CacheManager cacheManager = context.getBean(CacheManager.class);
+        groupSearchCache = CacheLookup.requireCache(cacheManager, SEARCH_CACHE_NAME);
+        parentGroupEntityCache =
+                CacheLookup.requireCache(cacheManager, PARENT_GROUP_BY_ENTITY_CACHE_NAME);
+        parentGroupEntityGroupCache =
+                CacheLookup.requireCache(cacheManager, PARENT_GROUP_BY_ENTTITY_GROUP_CACHE_NAME);
     }
 
     /**
@@ -534,13 +528,13 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         Integer type = EntityTypesLocator.getEntityTypes().getEntityIDFromType(ent.getLeafType());
         String cacheKey = memberKey + ":" + type.intValue();
         List<IEntityGroup> list;
-        Element el = parentGroupEntityCache.get(cacheKey);
-        if (el == null) {
+        final Cache.ValueWrapper cached = parentGroupEntityCache.get(cacheKey);
+        if (cached == null) {
             list = findParentGroupsForEntity(memberKey, type.intValue());
             list = Collections.unmodifiableList(list);
-            parentGroupEntityCache.put(new Element(cacheKey, list));
+            parentGroupEntityCache.put(cacheKey, list);
         } else {
-            list = (List) el.getObjectValue();
+            list = (List) cached.get();
             assert list != null;
         }
         return list.iterator();
@@ -559,14 +553,14 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         String serviceName = group.getServiceName().toString();
         Integer type = EntityTypesLocator.getEntityTypes().getEntityIDFromType(group.getLeafType());
         String cacheKey = memberKey + ":" + type.intValue() + ":" + serviceName;
-        Element el = parentGroupEntityGroupCache.get(cacheKey);
+        final Cache.ValueWrapper cached = parentGroupEntityGroupCache.get(cacheKey);
         List<IEntityGroup> list;
-        if (el == null) {
+        if (cached == null) {
             list = findParentGroupsForGroup(serviceName, memberKey, type.intValue());
             list = Collections.unmodifiableList(list);
-            parentGroupEntityGroupCache.put(new Element(cacheKey, list));
+            parentGroupEntityGroupCache.put(cacheKey, list);
         } else {
-            list = (List) el.getObjectValue();
+            list = (List) cached.get();
             assert list != null;
         }
         return list.iterator();
@@ -1456,9 +1450,9 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         ArrayList ar = new ArrayList();
 
         final String cacheKey = query + ":" + method.name() + ":" + leaftype.getSimpleName();
-        Element el = groupSearchCache.get(cacheKey);
-        if (el != null) {
-            ar = (ArrayList) el.getObjectValue();
+        final Cache.ValueWrapper cached = groupSearchCache.get(cacheKey);
+        if (cached != null) {
+            ar = (ArrayList) cached.get();
             assert ar != null;
             return (EntityIdentifier[]) ar.toArray(r);
         }
@@ -1535,8 +1529,7 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         } finally {
             RDBMServices.releaseConnection(conn);
         }
-        el = new Element(cacheKey, ar);
-        groupSearchCache.put(el);
+        groupSearchCache.put(cacheKey, ar);
         return (EntityIdentifier[]) ar.toArray(r);
     }
 
