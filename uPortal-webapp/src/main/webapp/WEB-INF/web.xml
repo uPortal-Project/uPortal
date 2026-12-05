@@ -380,6 +380,16 @@
                 classpath:properties/contexts/servlet/renderingServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!--
+         | The multipartResolver bean in mvcContext.xml hands multipart requests to Tomcat. A
+         | request may hold at most 100000 bytes, as CommonsMultipartResolver's maxUploadSize
+         | allowed before 6.0. Parts up to 10240 bytes stay in memory.
+         +-->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -390,6 +400,12 @@
             <param-value>classpath:properties/contexts/servlet/authenticationServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- Same limits as MVCDispatcherServlet -->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -400,6 +416,12 @@
             <param-value>classpath:properties/contexts/servlet/healthCheckServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- Same limits as MVCDispatcherServlet -->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -410,6 +432,12 @@
             <param-value>classpath:properties/contexts/servlet/analyticsEventsServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- Same limits as MVCDispatcherServlet -->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>

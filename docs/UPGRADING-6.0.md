@@ -181,6 +181,20 @@ on `/resources/*`. It served static files packaged in jars such as `spring-js`, 
 requested them, and Web Flow 2.5 removed the class. If your overlay links to files under
 `/uPortal/resources/`, serve them from the web application instead.
 
+## Tomcat reads file uploads
+
+The `multipartResolver` bean in `mvcContext.xml` is now Spring's
+`StandardServletMultipartResolver`, which lets the servlet container parse multipart requests.
+Spring 6 removed the `CommonsMultipartResolver` that uPortal used before, and the
+`commons-fileupload` jar is no longer in the web application.
+
+The upload limit moved from the bean's `maxUploadSize` property to `web.xml`. A request to
+`/api/import` may still hold 100000 bytes. The limit is in the `<multipart-config>` of
+`MVCDispatcherServlet`. The servlets on `/Login`, `/health-check` and `/api/analytics` have
+the same limit. If your overlay changed `maxUploadSize`, set `<max-request-size>` in `web.xml`
+instead. Tomcat's `maxPartCount` on the connector in `server.xml` still limits the number of
+parts.
+
 ## Spring Framework 5.3
 
 uPortal now runs on these versions:

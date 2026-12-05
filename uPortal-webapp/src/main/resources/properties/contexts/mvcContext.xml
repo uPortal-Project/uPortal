@@ -52,12 +52,12 @@
             </set>
         </property>
     </bean>
+    <!--
+     | Tomcat parses multipart requests. The size limits are in the <multipart-config> of each
+     | DispatcherServlet in web.xml.
+     +-->
     <bean id="multipartResolver"
-        class="org.springframework.web.multipart.commons.CommonsMultipartResolver">
-
-        <!-- one of the properties available; the maximum file size in bytes -->
-        <property name="maxUploadSize" value="100000"/>
-    </bean>
+        class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
 
     <!-- A general bean to apply a customizing multi tenant URL -->
     <bean id="multiTenantUrlCustomizer" class="org.apereo.portal.url.UrlMultiServerNameCustomizer">

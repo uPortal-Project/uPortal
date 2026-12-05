@@ -104,6 +104,10 @@ allprojects {
         exclude group: 'log4j', module: 'log4j'
         exclude group: 'org.apache.logging.log4j', module: 'log4j-core'
         exclude group: 'org.hamcrest', module: 'hamcrest-core'
+        // Cernunnos brings it, and only its CernunnosServlet and CernunnosPortlet use it, which
+        // uPortal doesn't load. Tomcat parses multipart requests (P5-a), and Spring 6 removed
+        // CommonsMultipartResolver.
+        exclude group: 'commons-fileupload', module: 'commons-fileupload'
     }
 
     dependencies {
