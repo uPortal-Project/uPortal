@@ -21,12 +21,17 @@ S3 is done for every caller except the `Map` view over the entity caches (see "O
 Most callers used only get, put and remove. Spring's Ehcache adapter (`EhCacheCache` in
 spring-context-support 5.3.39) makes the same Ehcache calls: `put` builds the same `Element`,
 `evict` calls `remove`, `clear` calls `removeAll`, and `get(key, loader)` takes Ehcache's write
-lock on the key while one thread loads (read from the class file). So replication, tag tracking
-and the size listener see the same events.
+lock on the key while one thread loads (read from the class file). So for get, put and remove,
+replication, tag tracking and the size listener see the same events. The self-populating caches
+were the exception: after a failed or empty load, Ehcache's `SelfPopulatingCache` removed the key,
+and `Cache.get(key, loader)` doesn't. The review of `048271151` found this for `FragmentActivator`,
+whose cache replicates removals, and `24dc0eb79` evicts the key again (seeded fault: without the eviction, 0 removals where 2 are expected).
 
 Every moved class now gets Spring's `CacheManager` (the `ehCacheManager` bean, found by type) and
-looks its cache up with `CacheLookup.requireCache`, which fails at startup with the cache's name
-when it is missing, as P3-3 did.
+looks its cache up with `CacheLookup.requireCache`, which fails with the cache's name when it is
+missing, as P3-3 did. Spring beans fail when the context starts. The groups classes are built
+lazily by the groups service, so for them the first groups call fails instead (and every one
+after), with an `ERROR` line each time. UPGRADING-6.0 says so.
 
 | Commit | Caller | Relied on | Now |
 | --- | --- | --- | --- |
@@ -82,7 +87,11 @@ the freeze store records them in place of the callers.
 `.parentGroupEntityGroup` from `defaultCache` when a site's `ehcache.xml` lacked them. Spring's
 `CacheManager` can't create caches. The coordinator chose to require them, as P3-3 did for the
 other callers, in its own commit (`12275588a`, marked `!`) with a line in UPGRADING-6.0, for the
-owner to confirm at landing. Dropping that commit needs a fallback instead.
+owner to confirm at landing. Dropping that commit needs a fallback instead. The store is built
+lazily (`GroupService` through `ReferenceEntityGroupStoreFactory`), so a missing cache doesn't stop
+startup. Every groups call fails with a `GroupsException` naming the cache. The body of
+`12275588a` says "stops the portal at startup", which is wrong. UPGRADING-6.0 is corrected in a
+later commit, and the coordinator can reword the commit body at landing.
 
 ## Tests
 
@@ -200,6 +209,17 @@ The provider switch (S6) needs a replacement for each of these. Freeze store ent
 Blocking and self-populating caches are gone from uPortal's code: `FragmentActivator` and
 `CachingResourceLoaderImpl` use `Cache.get(key, loader)`, which Caffeine also loads once per key.
 
+## Review of `048271151` and what changed
+
+| Finding | Change |
+| --- | --- |
+| 1, must-fix: a missing `RDBMEntityGroupStore` cache doesn't stop startup, the store is built lazily | UPGRADING-6.0 and this note say what happens (every groups call fails). The commit body of `12275588a` needs a reword at landing |
+| 2: `FragmentActivator` lost the replicated removal after a failed or empty load | the key is evicted again, with `FragmentActivatorEhcacheTest` counting removal events |
+| 3: tests on `ConcurrentMapCache` only | `FragmentActivatorEhcacheTest` and `CachingResourceLoaderImplTest.testLoadThroughEhcache` run on a real Ehcache cache behind `EhCacheCache` |
+| 4, optional: the freeze check only warns on added entries | not changed here. A follow-up could fail on an entry added outside the Ehcache classes that back the new interfaces |
+| 5: stale commit IDs in this note | fixed |
+| 6: overlays that inject Ehcache beans into the changed setters | UPGRADING-6.0 line added |
+
 ## Overlap with S2 (`feat/l2-regions`)
 
 None: this branch doesn't edit `ehcache.xml`, `ehcache-no-jgroups.xml` or `cacheContext.xml`.
@@ -209,4 +229,4 @@ None: this branch doesn't edit `ehcache.xml`, `ehcache-no-jgroups.xml` or `cache
 | ID | Area | Finding | Resolution |
 | --- | --- | --- | --- |
 | MOD-I? | Caching | uPortal code called Ehcache 2 in 32 main files (P4-3 plan, section 1.4), which ties it to a provider that Spring 6 and Hibernate 6 drop. | S3 on `refactor/cache-api`: the callers use Spring's `Cache` and `CacheManager`. Per-entry expiry and statistics go through two small uPortal interfaces backed by Ehcache 2. Freeze store 335 to 152. |
-| MOD-I? | Caching | **Site-visible.** `RDBMEntityGroupStore` created its three search caches from `defaultCache` when a site `ehcache.xml` lacked them. | The caches are required, and startup fails with the missing name (`12275588a`, UPGRADING-6.0). Owner to confirm at landing. |
+| MOD-I? | Caching | **Site-visible.** `RDBMEntityGroupStore` created its three search caches from `defaultCache` when a site `ehcache.xml` lacked them. | The caches are required. Without them every groups call fails with the missing name (`12275588a`, UPGRADING-6.0). Owner to confirm at landing. |

@@ -950,15 +950,26 @@ portal fails to start. This applies to these classes and caches:
 | `PortletCacheControlServiceImpl` | the six `...PortletCacheControlServiceImpl.*OutputCache` caches |
 | `SoffitConnectorController` | `org.apereo.portlet.soffit.connector.SoffitConnectorController.RESPONSE_CACHE` |
 
+The groups classes in this table (`RDBMEntityGroupStore`, `GroupMemberImpl`, `EntityGroupImpl`,
+`EntityPersonAttributesGroupStore` and `AdHocGroupTester`) look their caches up when the groups
+service first builds them, not when the portal starts. A missing cache there doesn't stop the
+portal from starting. Instead every call to the groups service fails with a `GroupsException`.
+Its message gives the missing cache's name, and the log gets an `ERROR` line for each call.
+
 `RDBMEntityGroupStore` used to create its three caches from `defaultCache` when `ehcache.xml`
-had no entry for them. It no longer does, so an `ehcache.xml` without them stops the portal at
-startup with the missing cache's name. The `ehcache.xml` in uPortal has all three.
+had no entry for them. It no longer does, so an `ehcache.xml` without them makes every call to
+the groups service fail. The `ehcache.xml` in uPortal has all three.
 
 If your overlay has its own `ehcache.xml`, keep these cache names in it. If it replaced one of
 these caches by defining a bean with the cache's name, that bean is no longer used: configure
 the cache in `ehcache.xml` instead. In Java code, the `setXCache` setters of these classes now
 take an `org.springframework.cache.Cache`. The skin services'
 constructors take the Spring `CacheManager` instead of the failure cache.
+
+An overlay's Spring XML that passes an Ehcache bean (by the cache's name) to one of the changed
+setters, such as `<property name="cache" ref="org.apereo.portal.rendering.STRUCTURE_TRANSFORM"/>`,
+now fails when the context starts, because the setter takes a Spring `Cache`. Look the cache up
+with `CacheLookup.requireCache` as a factory method, as `jsonRenderingPipelineContext.xml` does.
 
 `SqlQueryPortletController` finds the cache named by its `cacheName` preference in the same
 `ehCacheManager` bean, in place of Ehcache's static `CacheManager.getInstance()`. An unknown name
