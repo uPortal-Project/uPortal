@@ -272,6 +272,11 @@ Steps, in order:
    fixes the `PortalDb` one (Q5, `feat/l2-regions`).
 2. **Interfaces from S3 on `InvalidatingCache`.** Per-entry expiry, tags, statistics and the
    PAGS purge, as S3 defines them. `put(key, value, Duration)` and `getStatistics` are here.
+   For the purge, S3 defines `PagsMembershipCachePurger.purgeMemberships(String personKey)`,
+   which returns the number of entries removed for a debug log. In S6b it calls
+   `evictTagged(personKey)` on the membership region, tagged by
+   `MembershipCacheKey.getMemberId().getKey()` for `IPerson` members, and counts the entries
+   removed on this node.
 3. **Spring wiring.** In `cacheContext.xml`: the channel (`JGroupsInvalidationTransport` on
    `properties/jgroups.xml`) when the cluster property is on, else none. The manager in place of
    `ehCacheManager`. `MergeViewCacheClearer`'s excluded regions become the manager's
