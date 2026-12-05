@@ -1,0 +1,348 @@
+/**
+ * Licensed to Apereo under one or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information regarding copyright ownership. Apereo
+ * licenses this file to you under the Apache License, Version 2.0 (the "License"); you may not use
+ * this file except in compliance with the License. You may obtain a copy of the License at the
+ * following location:
+ *
+ * <p>http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * <p>Unless required by applicable law or agreed to in writing, software distributed under the
+ * License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+ * express or implied. See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.apereo.portal.cache.invalidation;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputFilter;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Sends this node's cache removals and clears to the other nodes, and applies theirs to this node's
+ * caches.
+ *
+ * <p>A writer removes its own entry, queues the invalidation and returns. It never waits for the
+ * network or for another node. One thread sends the queue, in the order the invalidations were
+ * made, across every region, so another node applies them in that order. When the queue is full,
+ * the pending invalidations are replaced by one that empties every region on the other nodes.
+ *
+ * <p>Each batch carries this node's origin, a random UUID for each start, and a sequence number. A
+ * receiver that sees a number skipped empties its caches, as it does when the transport reports
+ * that a split cluster merged. Received invalidations are applied to the local caches only and are
+ * never sent on.
+ */
+public final class InvalidationChannel implements AutoCloseable {
+
+    /**
+     * The classes a received key may contain: {@link ObjectInputFilter} patterns, ending with
+     * {@code !*}.
+     */
+    public static final String DEFAULT_KEY_FILTER =
+            "maxdepth=20;maxbytes=1048576;"
+                    + "java.lang.*;java.util.*;java.time.*;java.math.*;"
+                    + "org.apereo.portal.**;org.hibernate.**;"
+                    + "org.springframework.cache.interceptor.SimpleKey;!*";
+
+    public static final int DEFAULT_QUEUE_CAPACITY = 10_000;
+
+    private static final Logger logger = LoggerFactory.getLogger(InvalidationChannel.class);
+    private static final long MAX_BACKOFF_MILLIS = 5_000;
+
+    private final InvalidationTransport transport;
+    private final int queueCapacity;
+    private final ObjectInputFilter keyFilter;
+    private final UUID origin = UUID.randomUUID();
+    private final Map<UUID, Long> lastSequences = new ConcurrentHashMap<>();
+    private final AtomicLong overflows = new AtomicLong();
+    private final AtomicLong gaps = new AtomicLong();
+    private final ExecutorService mergeClearer =
+            Executors.newSingleThreadExecutor(
+                    runnable -> {
+                        final Thread thread = new Thread(runnable, "uP-CacheMergeClear");
+                        thread.setDaemon(true);
+                        return thread;
+                    });
+
+    private final Object lock = new Object();
+    // Guarded by lock
+    private final ArrayDeque<Invalidation> pending = new ArrayDeque<>();
+    private boolean running;
+    private @Nullable Thread sender;
+
+    private volatile @Nullable InvalidationTarget target;
+    // Only the sender thread reads and writes it
+    private long sequence;
+
+    public InvalidationChannel(InvalidationTransport transport) {
+        this(transport, DEFAULT_QUEUE_CAPACITY, DEFAULT_KEY_FILTER);
+    }
+
+    /**
+     * @param queueCapacity how many invalidations may wait to be sent before they are replaced by
+     *     one that empties every region
+     * @param keyFilter the {@link ObjectInputFilter} patterns for received keys
+     */
+    public InvalidationChannel(
+            InvalidationTransport transport, int queueCapacity, String keyFilter) {
+        if (queueCapacity < 1) {
+            throw new IllegalArgumentException("Queue capacity " + queueCapacity);
+        }
+        this.transport = transport;
+        this.queueCapacity = queueCapacity;
+        this.keyFilter = ObjectInputFilter.Config.createFilter(keyFilter);
+    }
+
+    /** Joins the cluster and applies the other nodes' invalidations to {@code target}. */
+    void start(InvalidationTarget target) throws Exception {
+        synchronized (lock) {
+            if (this.target != null) {
+                throw new IllegalStateException("Already started");
+            }
+            this.target = target;
+            running = true;
+            final Thread thread = new Thread(this::sendLoop, "uP-CacheInvalidationSender");
+            thread.setDaemon(true);
+            sender = thread;
+            thread.start();
+        }
+        transport.start(
+                new InvalidationTransport.Receiver() {
+                    @Override
+                    public void receive(byte[] batch) {
+                        InvalidationChannel.this.receive(batch);
+                    }
+
+                    @Override
+                    public void membersMerged() {
+                        InvalidationChannel.this.membersMerged();
+                    }
+                });
+        logger.info("Cache invalidation channel {} started", origin);
+    }
+
+    /** Sends a removal of {@code key}, whether or not this node held it. */
+    void publishRemove(String region, Object key) {
+        final byte[] serialized = serialize(region, key);
+        enqueue(
+                serialized == null
+                        ? Invalidation.clear(region)
+                        : Invalidation.remove(region, serialized));
+    }
+
+    void publishClear(String region) {
+        enqueue(Invalidation.clear(region));
+    }
+
+    /**
+     * How often the queue was full and its invalidations were replaced by a clear of every region.
+     */
+    public long getOverflows() {
+        return overflows.get();
+    }
+
+    /** How often a batch from another node skipped a sequence number, so this node cleared. */
+    public long getGaps() {
+        return gaps.get();
+    }
+
+    /** Sends what is queued, waiting at most a few seconds, and leaves the cluster. */
+    @Override
+    public void close() {
+        final Thread thread;
+        synchronized (lock) {
+            running = false;
+            lock.notifyAll();
+            thread = sender;
+        }
+        if (thread != null) {
+            try {
+                thread.join(TimeUnit.SECONDS.toMillis(5));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            thread.interrupt();
+        }
+        mergeClearer.shutdownNow();
+        transport.close();
+    }
+
+    private void enqueue(Invalidation invalidation) {
+        synchronized (lock) {
+            if (!running) {
+                return;
+            }
+            if (pending.size() >= queueCapacity) {
+                // Never wait and never drop a removal: one clear of every region replaces them
+                pending.clear();
+                pending.add(Invalidation.CLEAR_ALL);
+                overflows.incrementAndGet();
+            }
+            pending.add(invalidation);
+            lock.notifyAll();
+        }
+    }
+
+    private void sendLoop() {
+        long backoff = 0;
+        while (true) {
+            final List<Invalidation> entries;
+            synchronized (lock) {
+                while (pending.isEmpty() && running) {
+                    try {
+                        lock.wait();
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                }
+                if (pending.isEmpty()) {
+                    return;
+                }
+                entries = new ArrayList<>(pending);
+                pending.clear();
+            }
+            final InvalidationBatch batch = new InvalidationBatch(origin, ++sequence, entries);
+            try {
+                transport.send(batch.encode());
+                backoff = 0;
+            } catch (Exception e) {
+                // The others will see this sequence number skipped, and clear. Send a clear of
+                // every region as well, in case nothing else is sent for a while.
+                logger.warn(
+                        "Failed to send {} cache invalidations, will send a clear",
+                        entries.size(),
+                        e);
+                synchronized (lock) {
+                    pending.addFirst(Invalidation.CLEAR_ALL);
+                }
+                backoff = Math.min(MAX_BACKOFF_MILLIS, Math.max(100, backoff * 2));
+                try {
+                    Thread.sleep(backoff);
+                } catch (InterruptedException interrupted) {
+                    return;
+                }
+            }
+        }
+    }
+
+    private void receive(byte[] bytes) {
+        final InvalidationTarget local = target;
+        if (local == null) {
+            return;
+        }
+        final InvalidationBatch batch;
+        try {
+            batch = InvalidationBatch.decode(bytes);
+        } catch (IOException e) {
+            logger.warn("Unreadable cache invalidation batch: emptying the caches", e);
+            local.clearAll();
+            return;
+        }
+        if (batch.getOrigin().equals(origin)) {
+            return;
+        }
+        final Long last = lastSequences.get(batch.getOrigin());
+        if (last != null) {
+            if (batch.getSequence() <= last) {
+                logger.debug(
+                        "Dropped repeated batch {} from {}",
+                        batch.getSequence(),
+                        batch.getOrigin());
+                return;
+            }
+            if (batch.getSequence() != last + 1) {
+                gaps.incrementAndGet();
+                logger.warn(
+                        "Cache invalidations {} to {} from {} were lost: emptying the caches",
+                        last + 1,
+                        batch.getSequence() - 1,
+                        batch.getOrigin());
+                local.clearAll();
+            }
+        }
+        lastSequences.put(batch.getOrigin(), batch.getSequence());
+        for (Invalidation invalidation : batch.getEntries()) {
+            apply(local, invalidation);
+        }
+    }
+
+    private void apply(InvalidationTarget local, Invalidation invalidation) {
+        switch (invalidation.getKind()) {
+            case REMOVE:
+                final Object key = deserialize(invalidation);
+                if (key == null) {
+                    local.clear(invalidation.getRegion());
+                } else {
+                    local.remove(invalidation.getRegion(), key);
+                }
+                break;
+            case CLEAR:
+                local.clear(invalidation.getRegion());
+                break;
+            default:
+                local.clearAll();
+                break;
+        }
+    }
+
+    private void membersMerged() {
+        final InvalidationTarget local = target;
+        if (local == null) {
+            return;
+        }
+        // Off the transport's thread, which must not wait for the caches
+        mergeClearer.execute(
+                () -> {
+                    logger.info(
+                            "The cluster merged after a split: emptying the caches on this node");
+                    local.clearAll();
+                });
+    }
+
+    /** The key's Java serialized form, or null if it can't be serialized. */
+    private static byte @Nullable [] serialize(String region, Object key) {
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(key);
+        } catch (IOException e) {
+            logger.warn(
+                    "Can't serialize a key of {} ({}): the other nodes clear the region",
+                    region,
+                    key.getClass().getName(),
+                    e);
+            return null;
+        }
+        return bytes.toByteArray();
+    }
+
+    /** The key of a removal, or null if this node can't or may not read it. */
+    private @Nullable Object deserialize(Invalidation invalidation) {
+        try (ObjectInputStream in =
+                new ObjectInputStream(new ByteArrayInputStream(invalidation.getKey()))) {
+            in.setObjectInputFilter(keyFilter);
+            return in.readObject();
+        } catch (IOException | ClassNotFoundException e) {
+            logger.warn(
+                    "Can't read a key of {}: clearing the region on this node",
+                    invalidation.getRegion(),
+                    e);
+            return null;
+        }
+    }
+}

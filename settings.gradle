@@ -66,6 +66,7 @@ include 'uPortal-soffit:uPortal-soffit-renderer'
 include 'uPortal-hibernate:uPortal-hibernate3-dialects'
 include 'uPortal-hibernate:uPortal-hibernate4-dialects'
 
+include 'uPortal-utils:uPortal-utils-cache'
 include 'uPortal-utils:uPortal-utils-core'
 include 'uPortal-utils:uPortal-utils-jmx'
 include 'uPortal-utils:uPortal-utils-url'

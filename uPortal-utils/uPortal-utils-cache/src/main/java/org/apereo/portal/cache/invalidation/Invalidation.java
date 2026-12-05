@@ -1,0 +1,101 @@
+/**
+ * Licensed to Apereo under one or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information regarding copyright ownership. Apereo
+ * licenses this file to you under the Apache License, Version 2.0 (the "License"); you may not use
+ * this file except in compliance with the License. You may obtain a copy of the License at the
+ * following location:
+ *
+ * <p>http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * <p>Unless required by applicable law or agreed to in writing, software distributed under the
+ * License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+ * express or implied. See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.apereo.portal.cache.invalidation;
+
+import java.util.Arrays;
+import org.jspecify.annotations.Nullable;
+
+/** One entry of a batch: remove a key, clear a region, or clear every region. */
+final class Invalidation {
+
+    enum Kind {
+        REMOVE(1),
+        CLEAR(2),
+        CLEAR_ALL(3);
+
+        /** The kind's byte in a batch. */
+        final byte code;
+
+        Kind(int code) {
+            this.code = (byte) code;
+        }
+
+        static @Nullable Kind of(byte code) {
+            for (Kind kind : values()) {
+                if (kind.code == code) {
+                    return kind;
+                }
+            }
+            return null;
+        }
+    }
+
+    static final Invalidation CLEAR_ALL = new Invalidation(Kind.CLEAR_ALL, "", null);
+
+    private final Kind kind;
+    private final String region;
+    private final byte @Nullable [] key;
+
+    private Invalidation(Kind kind, String region, byte @Nullable [] key) {
+        this.kind = kind;
+        this.region = region;
+        this.key = key;
+    }
+
+    /** A removal of the key whose Java serialized form is {@code key}. */
+    static Invalidation remove(String region, byte[] key) {
+        return new Invalidation(Kind.REMOVE, region, key.clone());
+    }
+
+    static Invalidation clear(String region) {
+        return new Invalidation(Kind.CLEAR, region, null);
+    }
+
+    Kind getKind() {
+        return kind;
+    }
+
+    /** The region, or an empty string for {@link Kind#CLEAR_ALL}. */
+    String getRegion() {
+        return region;
+    }
+
+    /** The serialized key of a {@link Kind#REMOVE}. */
+    byte[] getKey() {
+        if (key == null) {
+            throw new IllegalStateException(kind + " has no key");
+        }
+        return key.clone();
+    }
+
+    @Override
+    public boolean equals(@Nullable Object other) {
+        if (!(other instanceof Invalidation)) {
+            return false;
+        }
+        final Invalidation that = (Invalidation) other;
+        return kind == that.kind && region.equals(that.region) && Arrays.equals(key, that.key);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * (31 * kind.hashCode() + region.hashCode()) + Arrays.hashCode(key);
+    }
+
+    @Override
+    public String toString() {
+        return kind == Kind.CLEAR_ALL ? "CLEAR_ALL" : kind + " " + region;
+    }
+}

@@ -1,0 +1,385 @@
+package org.apereo.portal.cache.invalidation;
+
+import static org.apereo.portal.cache.invalidation.TestNode.await;
+import static org.apereo.portal.cache.invalidation.TestNode.awaitView;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import org.jgroups.View;
+import org.junit.After;
+import org.junit.Test;
+import org.springframework.cache.Cache;
+
+/**
+ * The guarantees of the invalidation channel, on two or three nodes in this JVM that talk over a
+ * real JGroups stack (the shared loopback transport, {@code NAKACK2}, {@code GMS}, {@code MERGE3}
+ * and flow control).
+ *
+ * <p>Where a test checks that something was not sent, node A first sends a removal of a fence key
+ * and the test waits until node B applied it. A batch sent before the fence has then arrived.
+ */
+public class InvalidationClusterTest {
+
+    private static final String REMOVALS = "removals";
+    private static final String INVALIDATE = "invalidate";
+    private static final String LOCAL = "local";
+    private static final String FENCE = "fence";
+
+    private final String cluster = "invalidation-test-" + UUID.randomUUID();
+    private final List<TestNode> nodes = new ArrayList<>();
+
+    @After
+    public void closeNodes() {
+        for (TestNode node : nodes) {
+            node.close();
+        }
+    }
+
+    private TestNode node(String name) throws Exception {
+        return node(name, InvalidationChannel.DEFAULT_QUEUE_CAPACITY);
+    }
+
+    private TestNode node(String name, int queueCapacity) throws Exception {
+        final TestNode node =
+                new TestNode(
+                        name,
+                        cluster,
+                        Arrays.asList(
+                                CacheRegion.named(REMOVALS)
+                                        .maximumSize(100_000)
+                                        .replication(ReplicationMode.REMOVALS)
+                                        .build(),
+                                CacheRegion.named(INVALIDATE)
+                                        .maximumSize(100_000)
+                                        .replication(ReplicationMode.INVALIDATE)
+                                        .build(),
+                                CacheRegion.named(LOCAL).build(),
+                                CacheRegion.named(FENCE)
+                                        .replication(ReplicationMode.REMOVALS)
+                                        .build()),
+                        queueCapacity);
+        nodes.add(node);
+        return node;
+    }
+
+    /** Node A removes a fence key and waits until B removed it: what A sent before has arrived. */
+    private static void fence(TestNode a, TestNode b) {
+        final String key = "fence-" + UUID.randomUUID();
+        b.cache(FENCE).put(key, "x");
+        a.cache(FENCE).evict(key);
+        await(b.name + " applied the fence", () -> !b.holds(FENCE, key));
+    }
+
+    @Test
+    public void aPutOfANewKeyStaysOnItsNode() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+
+        for (String region : Arrays.asList(REMOVALS, INVALIDATE, LOCAL)) {
+            a.cache(region).put("new", "a");
+        }
+        fence(a, b);
+
+        for (String region : Arrays.asList(REMOVALS, INVALIDATE, LOCAL)) {
+            assertFalse(region + " on B", b.holds(region, "new"));
+            assertTrue(region + " on A", a.holds(region, "new"));
+        }
+        assertEquals("B received only the fence", 1, b.wire.entries().size());
+    }
+
+    @Test
+    public void aPutThatReplacesAnEntryRemovesItOnTheOtherNodes() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        a.cache(INVALIDATE).put("k", "old");
+        b.cache(INVALIDATE).put("k", "old");
+
+        a.cache(INVALIDATE).put("k", "new");
+
+        await("B removed the replaced entry", () -> !b.holds(INVALIDATE, "k"));
+        assertEquals("new", a.cache(INVALIDATE).get("k").get());
+    }
+
+    @Test
+    public void aRemovalsOnlyRegionKeepsReplacingPutsLocal() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        a.cache(REMOVALS).put("k", "old");
+        b.cache(REMOVALS).put("k", "old");
+
+        a.cache(REMOVALS).put("k", "new");
+        fence(a, b);
+
+        assertEquals("old", b.cache(REMOVALS).get("k").get());
+    }
+
+    @Test
+    public void aLocalRegionSendsNothing() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        b.cache(LOCAL).put("k", "b");
+
+        a.cache(LOCAL).evict("k");
+        a.cache(LOCAL).clear();
+        fence(a, b);
+
+        assertTrue(b.holds(LOCAL, "k"));
+        assertEquals("B received only the fence", 1, b.wire.entries().size());
+    }
+
+    @Test
+    public void aRemovalOfAKeyTheSenderDoesNotHoldStillReachesTheOthers() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        b.cache(REMOVALS).put("evict", "b");
+        b.cache(REMOVALS).put("evictIfPresent", "b");
+        assertFalse(a.holds(REMOVALS, "evict"));
+
+        a.cache(REMOVALS).evict("evict");
+        assertFalse("A didn't hold it", a.cache(REMOVALS).evictIfPresent("evictIfPresent"));
+
+        await("B removed both keys", () -> !b.holds(REMOVALS, "evict"));
+        await("B removed both keys", () -> !b.holds(REMOVALS, "evictIfPresent"));
+    }
+
+    @Test
+    public void aClearEmptiesTheRegionOnEveryNode() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        final TestNode c = node("C");
+        awaitView(a, b, c);
+        for (TestNode node : nodes) {
+            for (int i = 0; i < 10; i++) {
+                node.cache(REMOVALS).put(node.name + i, i);
+            }
+            node.cache(INVALIDATE).put("other", node.name);
+        }
+
+        a.cache(REMOVALS).clear();
+
+        for (TestNode node : nodes) {
+            await(
+                    node.name + " emptied the region",
+                    () -> node.cache(REMOVALS).getNativeCache().asMap().isEmpty());
+            assertTrue("the other region on " + node.name, node.holds(INVALIDATE, "other"));
+        }
+    }
+
+    /**
+     * Node A removes keys in two regions, alternately. Node B holds all of them. After B applied
+     * each batch, every key received so far is gone from B and every later one is still there.
+     */
+    @Test
+    public void removalsArriveInTheOrderTheyWereMade() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        final int count = 2000;
+        final List<String> expected = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            final String region = i % 2 == 0 ? REMOVALS : INVALIDATE;
+            b.cache(region).put("k" + i, i);
+            expected.add("REMOVE " + region + " k" + i);
+        }
+        b.wire.afterEachBatch(
+                () -> {
+                    final int seen = b.wire.entries().size();
+                    for (int i = 0; i < count; i++) {
+                        final String region = i % 2 == 0 ? REMOVALS : INVALIDATE;
+                        if (b.holds(region, "k" + i) == i < seen) {
+                            throw new AssertionError(
+                                    "After "
+                                            + seen
+                                            + " removals, k"
+                                            + i
+                                            + " on B: "
+                                            + b.holds(region, "k" + i));
+                        }
+                    }
+                });
+
+        for (int i = 0; i < count; i++) {
+            a.cache(i % 2 == 0 ? REMOVALS : INVALIDATE).evict("k" + i);
+        }
+
+        await("B received every removal", () -> b.wire.entries().size() == count);
+        final List<String> actual = new ArrayList<>();
+        for (TestNode.Received received : b.wire.entries()) {
+            actual.add(received.toString());
+        }
+        assertEquals(expected, actual);
+        assertEquals(new ArrayList<String>(), b.wire.checkFailures);
+        assertTrue("several batches", b.wire.received.size() > 1 || count == 1);
+    }
+
+    /**
+     * Node B holds the old value. Once B applied A's removal, B misses, and its own later put is
+     * what B reads: the removal doesn't come after it and the old value isn't read.
+     */
+    @Test
+    public void aRemovalOnAIsAppliedOnBBeforeALaterPutOnB() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        b.cache(REMOVALS).put("k", "old");
+
+        a.cache(REMOVALS).evict("k");
+        await("B applied the removal", () -> b.wire.entries().size() == 1);
+
+        assertNull("B misses after the removal", b.cache(REMOVALS).get("k"));
+        b.cache(REMOVALS).put("k", "new");
+        fence(a, b);
+        final Cache.ValueWrapper read = b.cache(REMOVALS).get("k");
+        assertEquals("new", read == null ? null : read.get());
+    }
+
+    /**
+     * The cluster splits into {A, B} and {C}. A removes a key while it is split: B applies it and C
+     * doesn't. When the two sides merge, C empties its caches, also of keys nobody removed.
+     */
+    @Test
+    public void aMergeAfterASplitEmptiesTheCaches() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        final TestNode c = node("C");
+        awaitView(a, b, c);
+        for (TestNode node : nodes) {
+            node.cache(REMOVALS).put("removed", "old");
+            node.cache(INVALIDATE).put("untouched", "old");
+        }
+
+        // Split: C and the others drop each other's messages, and each side gets its own view
+        for (TestNode node : Arrays.asList(a, b)) {
+            node.discard().addIgnoreMember(c.jchannel.getAddress());
+            c.discard().addIgnoreMember(node.jchannel.getAddress());
+        }
+        final long viewId = a.view().getViewId().getId() + 1;
+        final View ab =
+                View.create(
+                        a.jchannel.getAddress(),
+                        viewId,
+                        a.jchannel.getAddress(),
+                        b.jchannel.getAddress());
+        a.gms().installView(ab);
+        b.gms().installView(ab);
+        c.gms().installView(View.create(c.jchannel.getAddress(), viewId, c.jchannel.getAddress()));
+        assertEquals(2, a.view().size());
+        assertEquals(1, c.view().size());
+
+        a.cache(REMOVALS).evict("removed");
+        await("B applied the removal", () -> !b.holds(REMOVALS, "removed"));
+        fence(a, b);
+        // The fault landed between the split and the merge: C missed the removal
+        assertTrue("C still holds the removed key while split", c.holds(REMOVALS, "removed"));
+        assertTrue(c.wire.entries().isEmpty());
+
+        for (TestNode node : nodes) {
+            node.discard().resetIgnoredMembers();
+        }
+        awaitView(a, b, c);
+        await("C saw the merge", () -> c.wire.merges.get() > 0);
+
+        await(
+                "C emptied its caches",
+                () -> !c.holds(REMOVALS, "removed") && !c.holds(INVALIDATE, "untouched"));
+        assertEquals("C saw no gap: the merge cleared it", 0, c.channel.getGaps());
+        assertTrue("C received nothing from A", c.wire.entries().isEmpty());
+    }
+
+    /**
+     * Node B holds the second batch it receives and doesn't return, as a slow node would. Node A's
+     * writers go on meanwhile, and B applies everything once it is released.
+     */
+    @Test
+    public void aWriterIsNotBlockedByASlowReceiver() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        b.cache(REMOVALS).put("first", "b");
+        b.cache(REMOVALS).put("second", "b");
+        b.wire.holdBatch(1);
+
+        a.cache(REMOVALS).evict("first");
+        await("B applied the first batch", () -> !b.holds(REMOVALS, "first"));
+        a.cache(REMOVALS).evict("second");
+        assertTrue("B holds the second batch", b.wire.awaitHeld());
+        // The fault landed between B's first and second batch
+        assertTrue(b.holds(REMOVALS, "second"));
+        assertEquals(1, b.wire.received.size());
+
+        final List<String> keys = writeMany(a);
+        assertTrue("B is still held", b.holds(REMOVALS, "second"));
+        for (String key : keys.subList(0, 100)) {
+            b.cache(REMOVALS).put(key, "b");
+        }
+
+        b.wire.release();
+        await("B applied the removal it held", () -> !b.holds(REMOVALS, "second"));
+        // A's sender waits for flow control credits while B is held. The removals or, if A's
+        // queue filled, a clear of every region reach B after it is released.
+        await("B applied the later removals", () -> !b.holds(REMOVALS, keys.get(0)));
+    }
+
+    /**
+     * Node A's send of its second batch doesn't return, as on a congested network. A's writers go
+     * on: the queue fills, and its removals are replaced by one clear of every region, which B
+     * applies once the send is released.
+     */
+    @Test
+    public void aWriterIsNotBlockedByASlowNetworkAndAFullQueueBecomesAClear() throws Exception {
+        final TestNode a = node("A", 100);
+        final TestNode b = node("B");
+        awaitView(a, b);
+        b.cache(REMOVALS).put("first", "b");
+        b.cache(REMOVALS).put("second", "b");
+        b.cache(INVALIDATE).put("untouched", "b");
+        a.wire.holdSend(1);
+
+        a.cache(REMOVALS).evict("first");
+        await("B applied the first batch", () -> !b.holds(REMOVALS, "first"));
+        a.cache(REMOVALS).evict("second");
+        assertTrue("A's sender is held", a.wire.awaitSendHeld());
+        // The fault landed between A's first and second batch
+        assertTrue(b.holds(REMOVALS, "second"));
+
+        writeMany(a);
+        assertTrue("A's queue overflowed", a.channel.getOverflows() > 0);
+        assertTrue("B holds the untouched key", b.holds(INVALIDATE, "untouched"));
+
+        a.wire.release();
+        await("B applied the clear of every region", () -> !b.holds(INVALIDATE, "untouched"));
+        await("B applied the held removal", () -> !b.holds(REMOVALS, "second"));
+    }
+
+    /** 20000 removals on node A, each of which must return at once. Returns the keys. */
+    private static List<String> writeMany(TestNode a) {
+        final int writes = 20_000;
+        final String padding = new String(new char[200]).replace('\0', 'x');
+        final List<String> keys = new ArrayList<>();
+        long slowest = 0;
+        final long start = System.nanoTime();
+        for (int i = 0; i < writes; i++) {
+            final String key = padding + i;
+            keys.add(key);
+            final long before = System.nanoTime();
+            a.cache(REMOVALS).evict(key);
+            slowest = Math.max(slowest, System.nanoTime() - before);
+        }
+        final long totalMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(
+                "the slowest write took " + slowest / 1_000_000 + " ms", slowest < 1_000_000_000L);
+        assertTrue(writes + " writes took " + totalMillis + " ms", totalMillis < 10_000);
+        return keys;
+    }
+}
