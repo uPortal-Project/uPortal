@@ -83,6 +83,7 @@ public final class TargetCodePageChecks {
             Encodings targetEncodings,
             Encodings sourceEncodings) {
         for (TableMapping m : plan.tables()) {
+            List<Probe> probes = new ArrayList<>();
             for (ColumnMapping cm : m.columns()) {
                 if (cm.source() == null || cm.transform() != null) {
                     continue;
@@ -97,112 +98,112 @@ public final class TargetCodePageChecks {
                 TextEncoding se = sourceEncodings.of(m.source().name(), cm.source());
                 if (te == null || te.isUnicode()) {
                     if (se == TextEncoding.UTF16 && te != TextEncoding.UTF16) {
-                        warnUnpairedSurrogates(plan, source, m, cm);
+                        probes.add(new Probe(cm, null, TextEncoding::firstUnpairedSurrogate));
                     }
                     continue;
                 }
                 if (se != null && se.name().equals(te.name())) {
                     continue; // the source column holds the same characters
                 }
-                Finding f =
-                        scan(
-                                plan.source().dialect(),
-                                source,
-                                m,
-                                cm.source().name(),
-                                te::firstUnencodable);
-                if (f.rows > 0) {
-                    plan.error(
-                            "Target column "
-                                    + m.target().name()
-                                    + "."
-                                    + cm.target().name()
-                                    + " holds "
-                                    + te.name()
-                                    + " only, but "
-                                    + f.rows
-                                    + " source rows of "
-                                    + m.source().name()
-                                    + "."
-                                    + cm.source().name()
-                                    + " have other characters: "
-                                    + f.example);
+                probes.add(new Probe(cm, te, te::firstUnencodable));
+            }
+            if (probes.isEmpty()) {
+                continue;
+            }
+            scan(plan.source().dialect(), source, m, probes);
+            for (Probe p : probes) {
+                if (p.rows > 0) {
+                    report(plan, m, p);
                 }
             }
         }
     }
 
-    private static void warnUnpairedSurrogates(
-            MigrationPlan plan, JdbcOperations source, TableMapping m, ColumnMapping cm) {
-        Finding f =
-                scan(
-                        plan.source().dialect(),
-                        source,
-                        m,
-                        cm.source().name(),
-                        TextEncoding::firstUnpairedSurrogate);
-        if (f.rows > 0) {
+    private static void report(MigrationPlan plan, TableMapping m, Probe p) {
+        String sourceColumn = m.source().name() + "." + p.column.source().name();
+        String targetColumn = m.target().name() + "." + p.column.target().name();
+        if (p.encoding == null) {
             plan.warn(
-                    f.rows
+                    p.rows
                             + " source rows of "
-                            + m.source().name()
-                            + "."
-                            + cm.source().name()
+                            + sourceColumn
                             + " have an unpaired UTF-16 surrogate, which "
                             + plan.target().vendor().displayName()
                             + " can't store in "
-                            + m.target().name()
-                            + "."
-                            + cm.target().name()
+                            + targetColumn
                             + ": its driver writes a replacement character or refuses the row, and"
                             + " verification reports the row as MISMATCH. Fix them in the source,"
                             + " then copy; "
-                            + f.example);
+                            + p.example);
+        } else {
+            plan.error(
+                    "Target column "
+                            + targetColumn
+                            + " holds "
+                            + p.encoding.name()
+                            + " only, but "
+                            + p.rows
+                            + " source rows of "
+                            + sourceColumn
+                            + " have other characters: "
+                            + p.example);
         }
     }
 
     // ------------------------------------------------------------------ the source values
 
-    private static final class Finding {
+    /**
+     * One source column to look at: for characters a code page target can't hold ({@code encoding}
+     * set, a plan error), or for unpaired surrogates ({@code encoding} null, a warning).
+     */
+    private static final class Probe {
+        final ColumnMapping column;
+        final TextEncoding encoding;
+        final ToIntFunction<String> firstBad;
         long rows;
         String example;
+
+        Probe(ColumnMapping column, TextEncoding encoding, ToIntFunction<String> firstBad) {
+            this.column = column;
+            this.encoding = encoding;
+            this.firstBad = firstBad;
+        }
     }
 
-    private static Finding scan(
-            Dialect sd,
-            JdbcOperations source,
-            TableMapping m,
-            String column,
-            ToIntFunction<String> firstBad) {
+    /** Reads the table once, for all its probed columns, in key order. */
+    private static void scan(
+            Dialect sd, JdbcOperations source, TableMapping m, List<Probe> probes) {
         List<String> key = m.source().primaryKey();
         List<String> selected = new ArrayList<>();
         for (String k : key) {
             selected.add(sd.quote(k));
         }
-        String col = sd.quote(column);
-        selected.add(col);
+        List<String> notNull = new ArrayList<>();
+        for (Probe p : probes) {
+            String col = sd.quote(p.column.source().name());
+            selected.add(col);
+            notNull.add(col + " IS NOT NULL");
+        }
         String sql =
                 "SELECT "
                         + String.join(", ", selected)
                         + " FROM "
                         + sd.qualify(m.source().name())
-                        + " WHERE "
-                        + col
-                        + " IS NOT NULL"
+                        + " WHERE ("
+                        + String.join(" OR ", notNull)
+                        + ")"
                         + (m.sourceFilter() == null ? "" : " AND (" + m.sourceFilter() + ")")
-                        // The example is the offending row with the lowest key
+                        // Each example is the offending row with the lowest key
                         + (key.isEmpty()
                                 ? ""
                                 : " ORDER BY "
                                         + String.join(", ", selected.subList(0, key.size())));
-        Finding f = new Finding();
         source.execute(
                 (ConnectionCallback<Void>)
                         c -> {
-                            read(c, sd, sql, key, firstBad, f);
+                            read(c, sd, sql, key, probes);
                             return null;
                         });
-        return f;
     }
 
     @SuppressFBWarnings(
@@ -213,12 +214,7 @@ public final class TargetCodePageChecks {
                             + " plan's large-object filter, which the tool builds from those names."
                             + " No row value or command-line text enters it.")
     private static void read(
-            Connection c,
-            Dialect sd,
-            String sql,
-            List<String> key,
-            ToIntFunction<String> firstBad,
-            Finding f)
+            Connection c, Dialect sd, String sql, List<String> key, List<Probe> probes)
             throws SQLException {
         // PostgreSQL streams only inside a transaction
         boolean autoCommit = c.getAutoCommit();
@@ -230,14 +226,17 @@ public final class TargetCodePageChecks {
             ps.setFetchSize(sd.streamingFetchSize(1000));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    String value = rs.getString(key.size() + 1);
-                    int cp = value == null ? -1 : firstBad.applyAsInt(value);
-                    if (cp < 0) {
-                        continue;
-                    }
-                    f.rows++;
-                    if (f.example == null) {
-                        f.example = example(rs, key, cp);
+                    for (int i = 0; i < probes.size(); i++) {
+                        Probe p = probes.get(i);
+                        String value = rs.getString(key.size() + 1 + i);
+                        int cp = value == null ? -1 : p.firstBad.applyAsInt(value);
+                        if (cp < 0) {
+                            continue;
+                        }
+                        p.rows++;
+                        if (p.example == null) {
+                            p.example = example(rs, key, cp);
+                        }
                     }
                 }
             }

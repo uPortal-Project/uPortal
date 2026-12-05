@@ -182,6 +182,55 @@ public class TargetCodePageChecksTest {
         assertTrue(plan.errors().get(0), plan.errors().get(0).endsWith("THING_ID = 9 has U+D800"));
     }
 
+    /** Counts the reads of the source. */
+    private static final class CountingJdbc extends JdbcTemplate {
+        int reads;
+
+        CountingJdbc(SingleConnectionDataSource ds) {
+            super(ds);
+        }
+
+        @Override
+        public <T> T execute(org.springframework.jdbc.core.ConnectionCallback<T> action) {
+            reads++;
+            return super.execute(action);
+        }
+    }
+
+    @Test
+    public void aTableIsReadOnceForAllItsColumns() {
+        JdbcTemplate s = new JdbcTemplate(source);
+        s.update("UPDATE UP_THING SET TITLE = ? WHERE THING_ID = 14", "Thing 14 \uD83C\uDF31");
+        s.update("UPDATE UP_THING SET TITLE = ? WHERE THING_ID = 11", "Thing 11 \uD800");
+        s.update("UPDATE UP_THING SET CODE = ? WHERE THING_ID = 10", "C\u7814");
+        MigrationPlan plan = plan();
+        CountingJdbc counting = new CountingJdbc(source);
+        // CODE in windows-1252 on the target, TITLE in UTF-8 from a UTF-16 source
+        TargetCodePageChecks.check(
+                plan,
+                counting,
+                (table, column) ->
+                        "UP_THING".equals(table) && "CODE".equals(column.name()) ? CP1252 : null,
+                (table, column) -> "UP_THING".equals(table) ? TextEncoding.UTF16 : null);
+        assertEquals(1, counting.reads);
+        assertEquals(plan.errors().toString(), 1, plan.errors().size());
+        assertTrue(
+                plan.errors().get(0),
+                plan.errors()
+                        .get(0)
+                        .endsWith(
+                                "1 source rows of UP_THING.CODE have other characters: the one"
+                                        + " with THING_ID = 10 has U+7814"));
+        assertEquals(plan.warnings().toString(), 1, plan.warnings().size());
+        assertTrue(
+                plan.warnings().get(0),
+                plan.warnings().get(0).startsWith("1 source rows of UP_THING.TITLE"));
+        // The emoji is a pair: only the unpaired surrogate of row 11 counts
+        assertTrue(
+                plan.warnings().get(0),
+                plan.warnings().get(0).endsWith("THING_ID = 11 has U+D800"));
+    }
+
     @Test
     public void hsqldbColumnsStoreUtf16() {
         MigrationPlan plan = plan();
