@@ -149,6 +149,11 @@
 
 
     <filter>
+        <filter-name>replacedSessionFilter</filter-name>
+        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+    </filter>
+
+    <filter>
         <filter-name>requireValidSessionFilter</filter-name>
         <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
         <init-param>
@@ -219,6 +224,13 @@
     <!-- FILTER ORDER IS VERY IMPORTANT. DO NOT CHANGE ORDER WITHOUT VERY GOOD REASON -->
     <filter-mapping>
         <filter-name>CharacterEncodingFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <!-- Before any filter that can start a session:  a request with the id of a session that a
+         sign-in has just replaced must not start one (ReplacedSessionFilter) -->
+    <filter-mapping>
+        <filter-name>replacedSessionFilter</filter-name>
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 

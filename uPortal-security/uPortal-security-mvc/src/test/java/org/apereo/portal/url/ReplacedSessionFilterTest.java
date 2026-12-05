@@ -1,0 +1,217 @@
+/**
+ * Licensed to Apereo under one or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information regarding copyright ownership. Apereo
+ * licenses this file to you under the Apache License, Version 2.0 (the "License"); you may not use
+ * this file except in compliance with the License. You may obtain a copy of the License at the
+ * following location:
+ *
+ * <p>http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * <p>Unless required by applicable law or agreed to in writing, software distributed under the
+ * License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+ * express or implied. See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.apereo.portal.url;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.fail;
+
+import java.io.IOException;
+import javax.servlet.FilterChain;
+import javax.servlet.ServletException;
+import javax.servlet.ServletRequest;
+import javax.servlet.ServletResponse;
+import javax.servlet.http.HttpServletRequest;
+import org.junit.Before;
+import org.junit.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+/**
+ * A request with the id of a session that a sign-in has just replaced must not start a session
+ * (MOD-I439), and must never get the session that replaced its own.
+ */
+public class ReplacedSessionFilterTest {
+
+    private static final String OLD = "OLD-SESSION-ID";
+
+    private ReplacedSessionIds replacedSessionIds;
+    private ReplacedSessionFilter filter;
+    private MockHttpServletRequest request;
+    private MockHttpServletResponse response;
+
+    @Before
+    public void setUp() {
+        replacedSessionIds = new ReplacedSessionIds();
+        filter = new ReplacedSessionFilter(replacedSessionIds);
+        request = new MockHttpServletRequest("GET", "/uPortal/api/v4-3/dlm/layout.json");
+        request.setContextPath("/uPortal");
+        request.setServletPath("/api");
+        response = new MockHttpServletResponse();
+    }
+
+    /** The browser's cookie still has the old id: the session is gone. */
+    private void withReplacedSession() {
+        request.setRequestedSessionId(OLD);
+        request.setRequestedSessionIdValid(false);
+        replacedSessionIds.add(OLD);
+    }
+
+    @Test
+    public void refusesARequestWithAReplacedId() throws Exception {
+        withReplacedSession();
+
+        filter.doFilter(request, response, (req, res) -> fail("the request went on"));
+
+        assertEquals(409, response.getStatus());
+        assertEquals("no-store", response.getHeader("Cache-Control"));
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void refusesAPageRequestWithAReplacedId() throws Exception {
+        // Without the filter, RequireValidSessionFilter sends it to /Login, which would end the
+        // session that the sign-in has just started
+        withReplacedSession();
+        request.setRequestURI("/uPortal/f/welcome/normal/render.uP");
+        request.setServletPath("/f");
+
+        filter.doFilter(request, response, (req, res) -> fail("the request went on"));
+
+        assertEquals(409, response.getStatus());
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void letsTheSignInThrough() throws Exception {
+        withReplacedSession();
+        request.setServletPath("/Login");
+        final Chain chain = new Chain();
+
+        filter.doFilter(request, response, chain);
+
+        assertSame(request, chain.request);
+        assertEquals(200, response.getStatus());
+    }
+
+    @Test
+    public void startsASessionForAnUnknownId() throws Exception {
+        // An id the portal never replaced, such as an expired one or one an attacker made up,
+        // gets a new session of its own as before, with a new id
+        request.setRequestedSessionId("UNKNOWN");
+        request.setRequestedSessionIdValid(false);
+
+        filter.doFilter(
+                request, response, (req, res) -> ((HttpServletRequest) req).getSession(true));
+
+        assertEquals(200, response.getStatus());
+        assertNotNull(request.getSession(false));
+    }
+
+    @Test
+    public void refusesARequestWhoseSessionASignInEndsWhileItRuns() throws Exception {
+        request.setRequestedSessionId(OLD);
+        request.setRequestedSessionIdValid(true);
+
+        filter.doFilter(
+                request,
+                response,
+                (req, res) -> {
+                    // A sign-in in another request replaces the session
+                    replacedSessionIds.add(OLD);
+                    request.setRequestedSessionIdValid(false);
+                    ((HttpServletRequest) req).getSession(true);
+                    fail("the request got a new session");
+                });
+
+        assertEquals(409, response.getStatus());
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void refusesWhenTheNewSessionIsWrappedInAServletException() throws Exception {
+        request.setRequestedSessionId(OLD);
+        request.setRequestedSessionIdValid(true);
+
+        filter.doFilter(
+                request,
+                response,
+                (req, res) -> {
+                    replacedSessionIds.add(OLD);
+                    try {
+                        ((HttpServletRequest) req).getSession();
+                    } catch (IllegalStateException e) {
+                        throw new ServletException("Request processing failed", e);
+                    }
+                });
+
+        assertEquals(409, response.getStatus());
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void leavesAnAnswerAlone() throws Exception {
+        request.setRequestedSessionId(OLD);
+        request.setRequestedSessionIdValid(true);
+
+        filter.doFilter(
+                request,
+                response,
+                (req, res) -> {
+                    res.getWriter().write("guest data");
+                    res.flushBuffer();
+                    replacedSessionIds.add(OLD);
+                    ((HttpServletRequest) req).getSession(true);
+                });
+
+        assertEquals(200, response.getStatus());
+        assertEquals("guest data", response.getContentAsString());
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void passesOtherFailuresOn() throws Exception {
+        request.setRequestedSessionId(OLD);
+        request.setRequestedSessionIdValid(true);
+        final ServletException failure = new ServletException("other");
+
+        try {
+            filter.doFilter(
+                    request,
+                    response,
+                    (req, res) -> {
+                        throw failure;
+                    });
+            fail("the failure was swallowed");
+        } catch (ServletException e) {
+            assertSame(failure, e);
+        }
+    }
+
+    @Test
+    public void keepsTheSessionOfAValidId() throws Exception {
+        request.setRequestedSessionId(OLD);
+        request.setRequestedSessionIdValid(true);
+        final Object session = request.getSession(true);
+        final Chain chain = new Chain();
+
+        filter.doFilter(request, response, chain);
+
+        assertSame(session, chain.request.getSession());
+        assertEquals(200, response.getStatus());
+    }
+
+    private static final class Chain implements FilterChain {
+        private HttpServletRequest request;
+
+        @Override
+        public void doFilter(ServletRequest req, ServletResponse res)
+                throws IOException, ServletException {
+            request = (HttpServletRequest) req;
+        }
+    }
+}

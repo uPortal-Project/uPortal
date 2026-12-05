@@ -5,6 +5,7 @@ dependencies {
     api project(':uPortal-events')
 
     testImplementation "${servletApiDependency}"
+    testImplementation "org.springframework:spring-web:${springVersion}"
     // LoginControllerTest mocks IPortalUrlBuilder, whose methods use javax.portlet and Pluto types
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
