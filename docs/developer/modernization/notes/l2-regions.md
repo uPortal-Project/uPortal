@@ -199,6 +199,13 @@ coordinator can hold the three back together.
 
 ### Heads and runs
 
+* Head for landing: uPortal `e3fae358c3`, merged with `staging/landing-16` (`f036766ffd`). Push
+  runs on it all passed: CI 47549123851 (Java 21 and 25, commit messages, Vale), DB integration
+  47549123817, DB copy tool 47549123923 and Workflow lint 47549123847. The re-review on it had no
+  findings. uPortal-start Integration 47542004294 on `feat/l2-regions` was still queued when this
+  was written, and it builds the uPortal branch's head when it starts.
+* Earlier heads below.
+
 * uPortal `feat/l2-regions`: `cea16ecf0f` (the eight commits), then this note, then the fix of
   finding 1 (`1996557a8b`) and a docs commit after it with the message count and a wrapped
   UPGRADING line. The last two commits go together, and can be held back together.
