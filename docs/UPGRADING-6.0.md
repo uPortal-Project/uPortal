@@ -1469,8 +1469,8 @@ knows the id.
 
 With sessions in Redis (`uPortal-session`), or any setup where a browser's requests can go to
 different servers, a late request can go to a server that doesn't know the id. That server
-starts a guest session as in 5.x, so the race can still happen there. A value of 0 or less for
-`windowSeconds` turns the change off.
+starts a guest session as in 5.x, so the race can still happen there. Setting
+`windowSeconds` to 0 turns the change off. A negative value stops the portal at startup.
 
 ## Unsafe requests to `/api` need the CSRF token
 
