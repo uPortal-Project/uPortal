@@ -69,18 +69,22 @@ public class PrecompressedHarness {
         final Map<String, Long> ages = new LinkedHashMap<>();
         ages.put("/**/*.aggr.min.js", 31536000L);
         ages.put("/**/*.aggr.min.css", 31536000L);
-        ages.put("/**/*.min.js", 31536000L);
-        ages.put("/**/*.min.css", 31536000L);
+        if (after) {
+            ages.put("/webcomponents/assets/**/*", 31536000L);
+            ages.put("/**/*.js", 0L);
+            ages.put("/**/*.css", 0L);
+        } else {
+            ages.put("/**/*.min.js", 31536000L);
+            ages.put("/**/*.min.css", 31536000L);
+        }
         ages.put("/rs/**/*", 31536000L);
-        ages.put("/webcomponents/assets/**/*", 31536000L);
+        if (!after) {
+            ages.put("/webcomponents/assets/**/*", 31536000L);
+        }
         ages.put("/**/*.jpg", 1800L);
         ages.put("/**/*.gif", 1800L);
         ages.put("/**/*.png", 1800L);
         ages.put("/**/*.ico", 1800L);
-        if (after) {
-            ages.put("/**/*.js", 0L);
-            ages.put("/**/*.css", 0L);
-        }
         return ages;
     }
 

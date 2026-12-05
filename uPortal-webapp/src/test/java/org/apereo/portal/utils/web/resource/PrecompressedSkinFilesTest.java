@@ -309,6 +309,25 @@ public class PrecompressedSkinFilesTest {
         assertTrue(reply.headers.containsKey("expires"));
     }
 
+    /**
+     * A year is safe only for names that change with the content. The aggregator names each
+     * aggregated file by the MD5 of its content. Library files keep their names across versions.
+     */
+    @Test
+    public void filesWithFixedNamesAreCheckedOnEachUse() throws Exception {
+        for (String path :
+                new String[] {
+                    "webjars/jstree/dist/jstree.min.js",
+                    "webjars/bootstrap/dist/css/bootstrap.min.css",
+                    "rs/jquery/3.2.1/jquery-3.2.1.js"
+                }) {
+            assertTrue(path, new File(SKIN_WEBAPP, path).isFile());
+            final Reply reply = get(path, "gzip");
+            assertEquals(path, 200, reply.status);
+            assertEquals(path, "public, max-age=0", reply.headers.get("cache-control"));
+        }
+    }
+
     @Test
     public void skinStylesheetIsCheckedOnEachUse() throws Exception {
         final Reply reply = get(SKINS + "defaultSkin.css", "gzip");

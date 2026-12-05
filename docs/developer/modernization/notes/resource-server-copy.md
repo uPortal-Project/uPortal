@@ -12,13 +12,17 @@ for a Jakarta release. This branch shows the copy so he can judge it. Everything
 * **Commits:**
   1. `7563984` `refactor(utils): copy the resource-server classes into uportal`, a pure move.
   2. `40cf4af` `perf(webapp): serve pre-compressed skin files without the page cache`, the behavior change.
-  3. `docs(modernization): add the resource-server copy note and upgrade section`.
+  3. `d253179` `docs(modernization): add the resource-server copy note and upgrade text`.
+  4. `fix(webapp): give a year only to skin files named by their content`, after the
+     coordinator asked whether a year is safe (see "Is a year safe?").
 * **Runs:** see "CI runs" below.
 * **Local tests:** the full suites of uPortal-utils-core, uPortal-io-jaxb, uPortal-web,
   uPortal-rendering and uPortal-webapp pass on JDK 21. `spotbugsMain` passes on those modules and
   `spotlessCheck` passes. The commit message and Vale checks pass, and so do `vale.sh docs` and
   remark on the changed docs.
 * **Added beyond the brief:**
+  * A year only for scripts and stylesheets whose names follow their content. The map of the
+    integration branch also gave one to `*.min.*` and `/rs/**`, which the page cache hid (commit 4).
   * The `.gz` copies also cover the compiled skin CSS (`defaultSkin.css`, 512 KB, and
     `defaultSkin-rtl.css`). The Dynamic Respondr Skin portlet links it on every page, so the page
     cache was compressing it too. The aggregated files alone are 130 KB of JavaScript and 545
@@ -139,12 +143,42 @@ resource-server webapp, which has its own filters.
   the setting is then in the same repository as the build step that writes the files.
 * The `pageCachingFilter` bean, its filter and mapping, and the two `ehcache.xml` entries are gone.
   `CacheConfigurationCoverageTest` passes.
-* The expires filter gets `/**/*.js` and `/**/*.css` with max-age 0, after the other entries. So
-  everything the page cache said `max-age=0` for still says it, except the files that the filter
-  already gave a year: `*.aggr.min.*`, `*.min.*`, `/rs/**` and `/webcomponents/assets/**`.
+* The expires filter gives a year only to `*.aggr.min.*` and `/webcomponents/assets/**`, whose
+  names change with their content, and max-age 0 to every other script and stylesheet (commit 4,
+  below "Is a year safe?").
 * The `rs` taglib line goes from `include.jsp`.
 
 ### Evidence
+
+**Is a year safe?** Yes, for the files that get it, and only for those:
+
+* `*.aggr.min.js` and `*.aggr.min.css`: their names change with their content.
+  `ResourcesAggregatorImpl.aggregateList` in resource-server-core 1.5.3 names each aggregated file
+  `Base64.encodeBase64URLSafeString(md5(<minified content>)) + ".aggr.min.js"` (or `.css`), and
+  writes that name into `skin.aggr.xml`. The provider builds the page's `<script>` and `<link>`
+  URLs from `skin.aggr.xml`. Built twice with no change, the names stayed
+  `3iJdR-gE6ePvLSsltM6NVA.aggr.min.js` and `mp3Kp4JRCyTgbpnrH0Seyg.aggr.min.css`. One added line in
+  `modern-util.js` gave `vi7m21owvhDzga-x6-T0Cw.aggr.min.js`. A rule added to
+  `modern-portlet-list.css` gave `vsviGvGBSHEo9rS9wOf8bA.aggr.min.css`, and `red` changed to `blue`
+  in it gave `pcQjKnYQpBPfCfNpu7oy3Q.aggr.min.css`. Reverting gave the first names back. A change to
+  white space only kept the name, because the name follows the minified content.
+* `/webcomponents/assets/**` have names of the form `[name]-[hash]` (`uPortal-webcomponents/vite.config.ts`).
+* Library files under `/webjars` keep their names across versions (`webjars/jstree/dist/jstree.min.js`).
+  The map on the integration branch gives `/**/*.min.js`, `/**/*.min.css` and `/rs/**` a year, and
+  only the page cache's `max-age=0` hid that. The branch now orders the map so that every script
+  and stylesheet other than the two above gets max-age 0, before the `/rs/**` entry. The `*.min.*`
+  entries are gone. Images and fonts keep the values they had, since the page cache never handled
+  them. `filesWithFixedNamesAreCheckedOnEachUse` fails on the map of commit 2
+  (`expected:<public, max-age=[]0> but was:<public, max-age=[3153600]0>` for `jstree.min.js`) and
+  passes on the fix.
+* Aggregation off (`org.jasig.resourceserver.utils.aggr.aggregated_theme=false`): nothing changes.
+  The expires filter and the page cache both act only with aggregation on, so neither sets
+  `Cache-Control` then, before or after.
+* Respondr skins a site builds itself have fixed names (`media/skins/respondr/<skin>.css`). They
+  get max-age 0, as behind the page cache.
+
+So "after" is: a year for the content-named files, `public, max-age=0` for every other script and
+stylesheet.
 
 `PrecompressedSkinFilesTest` (uPortal-webapp) serves this build's skin directory from an embedded
 Tomcat 9.0.124 with a cut-down `conf/web.xml`, the `default` servlet declaration taken from
@@ -235,7 +269,10 @@ They apply when aggregation is on. It is on by default.
   * `Vary`: `accept-encoding` is new.
   * `Content-Length` of a gzip response: the same in the harness. If the replay compares it,
     allow a small difference.
-* Other scripts and stylesheets served by uPortal, such as `/uPortal/media/skins/respondr/defaultSkin.css`:
+* `/uPortal/webcomponents/assets/*.js` and `.css`: as the aggregated files, if the replay requests
+  them.
+* Other scripts and stylesheets served by uPortal, such as `/uPortal/media/skins/respondr/defaultSkin.css`
+  and anything under `/uPortal/webjars/` or `/uPortal/rs/`:
   * `Cache-Control`: `max-age=0` becomes `public, max-age=0`.
   * `ETag`, `Last-Modified` and `Vary`: as above.
 * The file names of the aggregated files and the page markup don't change.

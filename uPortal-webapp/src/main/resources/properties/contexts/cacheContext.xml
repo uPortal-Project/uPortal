@@ -99,24 +99,28 @@
             <bean class="org.apereo.portal.utils.web.resource.PathBasedCacheExpirationFilter">
                 <property name="cacheMaxAges">
                     <map value-type="java.lang.Long">
+                        <!--
+                         | The first matching entry applies. A year only for scripts and stylesheets
+                         | whose names change with their content: the aggregator names each file by
+                         | the MD5 of its content.
+                         +-->
                         <entry key="/**/*.aggr.min.js" value="31536000"/>
                         <entry key="/**/*.aggr.min.css" value="31536000"/>
-                        <entry key="/**/*.min.js" value="31536000"/>
-                        <entry key="/**/*.min.css" value="31536000"/>
-                        <entry key="/rs/**/*" value="31536000"/>
                         <!-- Web component modules have content-hashed names (manifest.json does not) -->
                         <entry key="/webcomponents/assets/**/*" value="31536000"/>
+                        <!--
+                         | Other scripts and stylesheets, such as the compiled skin CSS and the
+                         | libraries under /webjars, keep their names when their content changes:
+                         | browsers check them again on each use. The page cache that this filter
+                         | used to run behind sent max-age=0 for every script and stylesheet.
+                         +-->
+                        <entry key="/**/*.js" value="0"/>
+                        <entry key="/**/*.css" value="0"/>
+                        <entry key="/rs/**/*" value="31536000"/>
                         <entry key="/**/*.jpg" value="1800"/>
                         <entry key="/**/*.gif" value="1800"/>
                         <entry key="/**/*.png" value="1800"/>
                         <entry key="/**/*.ico" value="1800"/>
-                        <!--
-                         | Other scripts and stylesheets, such as the compiled skin CSS, keep their
-                         | names across releases: browsers check them again on each use. The page
-                         | cache that this filter used to run behind sent max-age=0 for them.
-                         +-->
-                        <entry key="/**/*.js" value="0"/>
-                        <entry key="/**/*.css" value="0"/>
                     </map>
                 </property>
             </bean>

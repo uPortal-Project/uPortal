@@ -389,8 +389,11 @@ The page cache also replaced the headers of the aggregated files. For `*.aggr.mi
   sent its own strong `ETag` and the time it cached the response.
 * `Vary: accept-encoding`.
 
-Other scripts and stylesheets, such as `defaultSkin.css`, still say `max-age=0`, now as
-`public, max-age=0`, so browsers check them on each use as before.
+The name of each aggregated file is a hash of its content. A changed skin gets new URLs. Web component modules under `/webcomponents/assets/` also have hashed names and get the same
+year. Every other script and stylesheet, such as `defaultSkin.css`, a skin you build yourself and
+the libraries under `/webjars/` and `/rs/`, keeps its name when it changes. These still say
+`max-age=0`, now as `public, max-age=0`, so browsers check them on each use as before. With
+aggregation turned off, uPortal sends no `Cache-Control` for any of them, as before.
 
 ## Fixes made after uPortal 5.17.9
 
