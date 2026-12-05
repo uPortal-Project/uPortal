@@ -4,7 +4,32 @@ Branch `test/copy-tool-values` (uPortal only), from `feat/uportal-6` at `f3c9d78
 
 ## Report
 
-RESULT_PLACEHOLDER
+Done, pending CI. Head `a900361` on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
+
+Commits:
+
+1. `4c15e65` fix(db-migrate): refuse a generator position above the largest long
+2. `617c910` fix(db-migrate): verify an unpaired surrogate apart from a question mark
+3. `144b203` test(db-migrate): cover value conversion and generator positioning
+4. `d0ca801` test(db-migrate): raise the copy tool's mutation score floor to 75 %
+5. `a900361` docs(modernization): this note
+
+Results:
+
+* PIT on the copy tool core: 496 of 758 mutants killed (65 %) before, 626 of 782 (80 %) after.
+  `ValueCodec` went from 59 mutants without coverage to none, and `GeneratorPositioner` from 36 to
+  none. Each has one survivor left, and both are equivalent (step 4).
+* The properties found two bugs, both fixed with a test that fails before the fix (step 5). A
+  generator next to the largest long passed the check while its next ids were taken. A string with
+  an unpaired surrogate verified as `?`.
+* Open for the coordinator: whether the plan should refuse unpaired surrogates before the copy, and
+  a SQL Server run for `time(7)` values with seven fraction digits.
+
+Runs: RUNS_RESULT
+
+Beyond the brief: the PIT floor rises from 60 % to 75 %, and `DB_COPY_TOOL_TESTING.md` records the
+new score. No process of mine is left running. The private Maven repository and the Gradle init
+script are under `/home/user/wt`.
 
 ## Why
 
