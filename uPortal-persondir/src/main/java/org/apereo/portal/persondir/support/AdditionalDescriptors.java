@@ -88,8 +88,10 @@ public class AdditionalDescriptors implements IAdditionalDescriptors {
             final String name = newAttribute.getKey();
             final List<Object> values = newAttribute.getValue();
 
+            // person-directory 1.8.16 put the null into the ConcurrentHashMap, which threw a
+            // NullPointerException. Removing the attribute is what "values may be null" means.
             if (values == null) {
-                this.attributes.put(name, null);
+                this.attributes.remove(name);
             } else {
                 this.attributes.put(name, new ArrayList<>(values));
             }
@@ -105,9 +107,7 @@ public class AdditionalDescriptors implements IAdditionalDescriptors {
             final String name = newAttribute.getKey();
             final List<Object> values = newAttribute.getValue();
 
-            if (values == null) {
-                newAttributes.put(name, null);
-            } else {
+            if (values != null) {
                 newAttributes.put(name, new ArrayList<>(values));
             }
         }
@@ -124,7 +124,7 @@ public class AdditionalDescriptors implements IAdditionalDescriptors {
         }
 
         if (values == null) {
-            return this.attributes.put(name, null);
+            return this.attributes.remove(name);
         }
 
         return this.attributes.put(name, new ArrayList<>(values));

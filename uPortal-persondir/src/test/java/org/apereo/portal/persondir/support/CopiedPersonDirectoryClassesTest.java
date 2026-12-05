@@ -17,6 +17,7 @@ package org.apereo.portal.persondir.support;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -252,5 +253,25 @@ public class CopiedPersonDirectoryClassesTest {
         assertEquals(
                 original.toString().replace("org.apereo.services.persondir.support.", ""),
                 copy.toString().replace("org.apereo.portal.persondir.support.", ""));
+    }
+
+    /**
+     * The one intended difference: a null list of values removes the attribute. The original put
+     * the null into a ConcurrentHashMap and threw.
+     */
+    @Test
+    public void nullValuesRemoveTheAttribute() {
+        final AdditionalDescriptors copy = new AdditionalDescriptors();
+        copy.setAttributeValues("x", Collections.<Object>singletonList("a"));
+        copy.setAttributeValues("y", Collections.<Object>singletonList("b"));
+        assertEquals(Collections.<Object>singletonList("a"), copy.setAttributeValues("x", null));
+        copy.addAttributes(Collections.<String, List<Object>>singletonMap("y", null));
+        assertEquals(Collections.emptyMap(), copy.getAttributes());
+        copy.setAttributes(Collections.<String, List<Object>>singletonMap("z", null));
+        assertEquals(Collections.emptyMap(), copy.getAttributes());
+
+        final org.apereo.services.persondir.support.AdditionalDescriptors original =
+                new org.apereo.services.persondir.support.AdditionalDescriptors();
+        assertThrows(NullPointerException.class, () -> original.setAttributeValues("x", null));
     }
 }
