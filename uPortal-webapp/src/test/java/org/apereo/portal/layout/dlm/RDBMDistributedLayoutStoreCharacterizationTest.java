@@ -185,6 +185,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
     private Ehcache fragmentNodeInfoCache;
 
     private JdbcTemplate jdbc;
+    private boolean caseSensitiveNames;
     private TransactionTemplate transaction;
     private DatabaseVendor vendor;
     private final Map<String, IPortletDefinition> portlets = new LinkedHashMap<>();
@@ -205,9 +206,19 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         jdbc = new JdbcTemplate(dataSource);
         transaction = new TransactionTemplate(transactionManager);
         vendor = DatabaseVendor.of(dataSource);
+        caseSensitiveNames = caseSensitiveTableNames();
         dropTables();
         for (final String table : TABLES) {
-            jdbc.execute(createTable(table));
+            if (caseSensitiveNames) {
+                final String lower = table.toLowerCase(Locale.ROOT);
+                jdbc.execute(
+                        createTable(table)
+                                .replaceFirst(
+                                        "(?i)create table " + table, "create table " + lower));
+                jdbc.execute("CREATE VIEW " + table + " AS SELECT * FROM " + lower);
+            } else {
+                jdbc.execute(createTable(table));
+            }
         }
         // The portal probes the database once at startup, with the layout tables in place: probe
         // again now that they exist, and register the store's join queries with the result
@@ -617,11 +628,30 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 ZOE);
 
         final IPerson zoe = person("fixture-zoe", ZOE);
-        final Document layout = layout(zoe, profile(zoe)).getLayout();
+        final IUserProfile profile = profile(zoe);
+        final Document layout = layout(zoe, profile).getLayout();
 
         assertEquals("true/false/false", flags(layout.getElementById("s11")));
         assertEquals("false/true/false", flags(layout.getElementById("s13")));
         assertEquals("false/false/true", flags(layout.getElementById("n12")));
+
+        // And the save writes each flag back to its own column
+        jdbc.update(
+                "UPDATE UP_LAYOUT_STRUCT SET HIDDEN = NULL, IMMUTABLE = NULL, UNREMOVABLE = NULL WHERE USER_ID = ?",
+                ZOE);
+        store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
+        assertEquals("YNN", storedFlags(11));
+        assertEquals("NYN", storedFlags(13));
+        assertEquals("NNY", storedFlags(12));
+    }
+
+    private String storedFlags(int structId) {
+        return jdbc.queryForObject(
+                "SELECT HIDDEN, IMMUTABLE, UNREMOVABLE FROM UP_LAYOUT_STRUCT"
+                        + " WHERE USER_ID = ? AND STRUCT_ID = ?",
+                (rs, n) -> rs.getString(1) + rs.getString(2) + rs.getString(3),
+                ZOE,
+                structId);
     }
 
     private static String flags(Element element) {
@@ -1051,12 +1081,35 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         }
     }
 
+    /**
+     * The store writes some table names in lower case ({@code up_user}) and most in upper case. The
+     * portal needs {@code lower_case_table_names=1} on MySQL and MariaDB for that (MOD-I73), and
+     * the DB integration workflow's service containers can't set a server option. Where names are
+     * case sensitive, the tables get lower-case names and upper-case views, which the store reads
+     * and writes through as it would with that setting.
+     */
+    private boolean caseSensitiveTableNames() {
+        if (vendor != DatabaseVendor.MYSQL && vendor != DatabaseVendor.MARIADB) {
+            return false;
+        }
+        return jdbc.queryForObject("SELECT @@lower_case_table_names", Integer.class) == 0;
+    }
+
     private void dropTables() {
         for (int i = TABLES.length - 1; i >= 0; i--) {
-            try {
-                jdbc.execute("DROP TABLE " + TABLES[i]);
-            } catch (org.springframework.dao.DataAccessException e) {
-                // not there: the first test, or the last one cleaned up
+            final String table = TABLES[i];
+            final String[] statements =
+                    caseSensitiveNames
+                            ? new String[] {
+                                "DROP VIEW " + table, "DROP TABLE " + table.toLowerCase(Locale.ROOT)
+                            }
+                            : new String[] {"DROP TABLE " + table};
+            for (final String statement : statements) {
+                try {
+                    jdbc.execute(statement);
+                } catch (org.springframework.dao.DataAccessException e) {
+                    // not there: the first test, or the last one cleaned up
+                }
             }
         }
     }
