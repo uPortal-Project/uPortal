@@ -226,6 +226,12 @@ public final class TargetCodePageChecks {
             ps.setFetchSize(sd.streamingFetchSize(1000));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    // The key first: SQL Server's adaptive buffering reads a row's columns in
+                    // order, and may refuse a column before one it has streamed
+                    List<String> keyValues = new ArrayList<>();
+                    for (int k = 1; k <= key.size(); k++) {
+                        keyValues.add(String.valueOf(rs.getObject(k)));
+                    }
                     for (int i = 0; i < probes.size(); i++) {
                         Probe p = probes.get(i);
                         String value = rs.getString(key.size() + 1 + i);
@@ -235,7 +241,7 @@ public final class TargetCodePageChecks {
                         }
                         p.rows++;
                         if (p.example == null) {
-                            p.example = example(rs, key, cp);
+                            p.example = example(key, keyValues, cp);
                         }
                     }
                 }
@@ -248,15 +254,10 @@ public final class TargetCodePageChecks {
         }
     }
 
-    private static String example(ResultSet rs, List<String> key, int codePoint)
-            throws SQLException {
+    private static String example(List<String> key, List<String> values, int codePoint) {
         String character = String.format(Locale.ROOT, "U+%04X", codePoint);
         if (key.isEmpty()) {
             return "the first has " + character;
-        }
-        List<String> values = new ArrayList<>();
-        for (int i = 1; i <= key.size(); i++) {
-            values.add(String.valueOf(rs.getObject(i)));
         }
         return "the one with "
                 + String.join(", ", key)
