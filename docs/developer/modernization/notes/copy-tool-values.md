@@ -4,7 +4,7 @@ Branch `test/copy-tool-values` (uPortal only), from `feat/uportal-6` at `f3c9d78
 
 ## Report
 
-Done, pending CI. Head HEAD_SHA on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
+Done, pending CI. The head is the last commit on `test/copy-tool-values` (uPortal only), from `f3c9d78`.
 
 Commits:
 
@@ -18,6 +18,7 @@ Commits:
 8. `0c9edda` test(db-migrate): check that a failed generator fails the run
 9. `813cd00` test(db-migrate): write times with every fraction digit to the servers
 10. `398e955` test(db-migrate): check that HSQLDB text columns read as UTF-16
+11. The UPGRADING-6.0 paragraph on how long the surrogate scan takes
 
 Commits 6 to 10 answer the coordinator's decisions on the first report.
 
@@ -32,7 +33,15 @@ Results:
 * Still open: whether SQL Server `time(7)` takes the nine-digit text, which `TimeDigitsIT` answers
   in the manual DB copy tool run.
 
-Runs: RUNS_RESULT
+Runs: every run before the last code push was cancelled by the next push or by me while still
+queued. The runs on the head are in "Runs" at the end of this note, with their results once they
+finish.
+
+Review of `813cd00` (reviewer session): the must-fix was this report, which this commit brings up
+to date. Should-fix: the time the surrogate scan takes is now in `UPGRADING-6.0.md`. Whether the
+plan warning (`4167fee`) moves to a topic of its own is for the coordinator. Small: the `(int)` cast
+of a sequence increment at `GeneratorPositioner.java:142` was there before this branch and is left
+as it is.
 
 Beyond the brief: the PIT floor rises from 60 % to 75 %, and `DB_COPY_TOOL_TESTING.md` records the
 new score. No process of mine is left running. The private Maven repository and the Gradle init
@@ -216,4 +225,8 @@ JDK 21, HSQLDB in memory, the Google Maven mirror through an init script outside
 | MOD-I? | Copy tool | Fixed: a copied id within allocationSize of the largest long made the generator floor wrap around, and the positioner reported the generator as positioned. It now fails that generator with the max id. Found by `GeneratorPositionerRunProperties` |
 | MOD-I? | Copy tool | Fixed: the verification normalized a string with an unpaired surrogate to the same bytes as `?`, so a UTF-8 target's `?` verified. Such strings now normalize to their UTF-16 units after a 0xFF byte. The plan also warns with the row key before the copy, when the source stores UTF-16 and the target doesn't |
 | MOD-I? | Copy tool | Tests: `ValueCodec` and `GeneratorPositioner` mutants. PIT on the copy tool core killed 496 of 758 mutants before and 644 of 804 after (80 %). Both classes have one equivalent survivor left |
-| MOD-I? | Copy tool | `TimeDigitsIT` writes times at each server's full precision through `ValueCodec`, `time(7)` on SQL Server, which gets the nine-digit text of `LocalTime.toString()`. Result: TIME7_RESULT |
+| MOD-I? | Copy tool | `TimeDigitsIT` writes times at each server's full precision through `ValueCodec`, `time(7)` on SQL Server, which gets the nine-digit text of `LocalTime.toString()`. The result is in "Runs" at the end of this note |
+
+## Runs
+
+Pending on the head. To be filled in when they finish.
