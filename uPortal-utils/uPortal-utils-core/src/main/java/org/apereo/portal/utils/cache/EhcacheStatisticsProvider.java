@@ -93,6 +93,6 @@ public class EhcacheStatisticsProvider implements CacheStatisticsProvider {
 
     private Cache getAliveCache(String cacheName) {
         final Cache cache = this.cacheManager.getCache(cacheName);
-        return cache != null && Status.STATUS_ALIVE.equals(cache.getStatus()) ? cache : null;
+        return cache != null && cache.getStatus() == Status.STATUS_ALIVE ? cache : null;
     }
 }

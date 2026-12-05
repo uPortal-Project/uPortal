@@ -15,7 +15,9 @@
 package org.apereo.portal.groups.pags.dao;
 
 import java.util.List;
+import javax.annotation.PostConstruct;
 import net.sf.ehcache.Cache;
+import net.sf.ehcache.search.Attribute;
 import net.sf.ehcache.search.Query;
 import net.sf.ehcache.search.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +38,8 @@ public class EhcacheSearchMembershipCachePurger implements PagsMembershipCachePu
 
     private Cache membershipCache;
 
+    private Attribute<String> memberIdSearchAttribute;
+
     @Autowired
     public void setMembershipCache(
             @Qualifier(
@@ -44,16 +48,22 @@ public class EhcacheSearchMembershipCachePurger implements PagsMembershipCachePu
         this.membershipCache = membershipCache;
     }
 
+    /**
+     * Reads the search attribute once, at startup, as the listener did before. Ehcache throws here
+     * when the cache isn't searchable, which stops the portal instead of failing each sign-in.
+     */
+    @PostConstruct
+    public void init() {
+        memberIdSearchAttribute = membershipCache.getSearchAttribute(SEARCH_ATTRIBUTE_NAME);
+    }
+
     @Override
     public int purgeMemberships(String personKey) {
         final Query query =
                 membershipCache
                         .createQuery()
                         .includeKeys()
-                        .addCriteria(
-                                membershipCache
-                                        .<String>getSearchAttribute(SEARCH_ATTRIBUTE_NAME)
-                                        .eq(personKey))
+                        .addCriteria(memberIdSearchAttribute.eq(personKey))
                         .end();
         final List<Result> queryResults = query.execute().all();
         for (Result r : queryResults) {

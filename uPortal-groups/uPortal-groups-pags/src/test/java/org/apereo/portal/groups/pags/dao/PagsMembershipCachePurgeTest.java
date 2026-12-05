@@ -20,6 +20,7 @@ import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import net.sf.ehcache.CacheException;
 import net.sf.ehcache.CacheManager;
 import net.sf.ehcache.config.CacheConfiguration;
 import net.sf.ehcache.config.Configuration;
@@ -75,6 +76,7 @@ public class PagsMembershipCachePurgeTest {
 
         final EhcacheSearchMembershipCachePurger purger = new EhcacheSearchMembershipCachePurger();
         purger.setMembershipCache(nativeCache);
+        purger.init();
         listener.setMembershipCachePurger(purger);
     }
 
@@ -104,6 +106,15 @@ public class PagsMembershipCachePurgeTest {
     public void signInWithNothingCachedIsHarmless() {
         listener.userAuthenticated(person("guest"));
         assertEquals(0, ehcacheManager.getCache(CACHE_NAME).getSize());
+    }
+
+    @Test(expected = CacheException.class)
+    public void cacheWithoutSearchFailsAtStartup() {
+        // Without <searchable> in ehcache.xml the portal stops at startup, not at each sign-in
+        ehcacheManager.addCache("plain");
+        final EhcacheSearchMembershipCachePurger purger = new EhcacheSearchMembershipCachePurger();
+        purger.setMembershipCache(ehcacheManager.getCache("plain"));
+        purger.init();
     }
 
     private static MembershipCacheKey key(String groupKey, String personKey) {
