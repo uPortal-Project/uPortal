@@ -2144,6 +2144,14 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
   rules for a date the tests had recorded. Reviewed inline. The replayed tree equals the topic's
   code head `fcb5e7b45f`. The paragraph for UPGRADING-6.0 (MOD-I451) follows in the next
   landing, since a change to that file needs its own staging runs.
+* **Landing 15 (coordinator, 2026-12-05):** staged on `staging/landing-15`. It merges upstream
+  `master` at `f7f0ad4664` (MOD-I456, `notes/sync-upstream-2026-12.md`), makes the commit checks
+  read only first-parent commits (MOD-I454), writes the ID token's audience as a string again
+  (MOD-I455) and adds two paragraphs to UPGRADING-6.0 (MOD-I451, MOD-I453). SpotBugs 4.10.5
+  stays out of the merge and follows as its own topic. An independent review passed the audience fix. In the commit
+  check it found that a pull request's commits and a topic merged with a merge commit passed
+  unread. This process has no pull requests on the fork and replays topics, so no commit has
+  passed that way. The fix follows in landing 17.
 
 ### MOD-D54: servers clear their replicated caches after a healed network split
 
@@ -2241,6 +2249,26 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
   marker means a new staging run. Topic pushes keep the three added jobs (Java 25, SQL Server
   2025, query budgets). The nightly and manual-only sets stay off staging branches and are
   started by hand.
+
+### MOD-D61: owner decisions of 2026-12-05
+
+* **Decision (project owner, 2026-12-05):** given on the progress board.
+  * The commit checks read only the first-parent commits of a range, so a merge of upstream
+    doesn't fail them (MOD-I454).
+  * The coordinator lands work that is reviewed and green, and holds anything a site would
+    notice for the owner.
+  * A request that arrives with the session id from before sign-in is refused.
+  * Swagger UI (springfox) is removed now.
+  * The portal stays on person-directory 1.8.16 and takes a copy of the classes it needs. The
+    15 resource-server classes are copied in too, without the page cache.
+  * The ID token audience fix goes upstream as a pull request.
+  * A layout action on a node that another session removed gets a 400. The edit that is lost
+    in that case is recorded and not fixed.
+  * The header search box gets its 5.17 size back, and the visual baselines are recorded again.
+    The web components are scaled on their host elements, and the skin stays as it is.
+  * The portlet resource caching header is fixed in the open.
+  * CI may fetch from Google's mirror of Maven Central, for the prototype only. The published
+    build files keep Maven Central.
 
 ## Issues
 
@@ -2613,8 +2641,12 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
 | MOD-I448 | Tests | Open: `tests/ux/smoke/search.spec.ts:146` (type-ahead in the header) passed only on its retry in Integration run 42826113950, job 129888198852, on HSQLDB. The suggestion didn't appear within 5 seconds. Possibly the slow `/api/portletList` of MOD-I340. Not looked into. |
 | MOD-I449 | CI | Open: the cut-over. Push `feat/uportal-6` at the tip in both repositories, uPortal first, move the open topics onto it, then remove the old names in a follow-up topic. The owner deletes the old branches and may make `feat/uportal-6` the default branch. Steps are in `notes/semantic-branches.md`. |
 | MOD-I450 | Tests | Zone tests compared with values recorded for dates still to come, and a JDK update changed the rules for them. tzdata 2026f (2026-10-27) keeps Cuba on -04:00 from 2026-11-01 to 2027-11-07. The Temurin 21 and 25 builds on runner image `ubuntu26/20261129.15` have it, and `AggregationIntervalJodaParityTest` (2 tests) and `AggregationIntervalHelperImplZoneTest` (2 tests) failed on Java 25 in CI runs 47525252420 and 47526753599. `TermDateZoneTest` failed with them on Java 21 in run 47533729097, which ran without fail-fast. Fixed: the tests and `joda-interval-results.txt` use 2020 dates, recorded again from Joda-Time 2.14.3 and the code of `47d6333e2`. `joda-period-results.txt` moved to 2020 too, since it had results up to 2029. Rule for new tests: compare a real zone with recorded values only on dates years in the past. (`notes/aggregation-zone-tests.md`) |
-| MOD-I451 | Time zones | A term's start and end are stored as instants, the JVM zone's midnight under the rules at the import, as in 5.17. When the rules for such a date change later, the stored instant is an hour off midnight. An hour after it, the term keeps its dates and one hour of events falls on the other side of each boundary. An hour before it, the term's date reads as the day before. Between Joda-Time 2.14.3 (2026c) and tzdata 2026f this applies to Cuba, Manitoba and the Northwest Territories, all an hour after midnight. Open: add the proposed paragraph to UPGRADING-6.0, next to MOD-I420's. (`notes/aggregation-zone-tests.md`) |
+| MOD-I451 | Time zones | A term's start and end are stored as instants, the JVM zone's midnight under the rules at the import, as in 5.17. When the rules for such a date change later, the stored instant is an hour off midnight. An hour after it, the term keeps its dates and one hour of events falls on the other side of each boundary. An hour before it, the term's date reads as the day before. Between Joda-Time 2.14.3 (2026c) and tzdata 2026f this applies to Cuba, Manitoba and the Northwest Territories, all an hour after midnight. Done in landing 15: UPGRADING-6.0 has the paragraph, next to MOD-I420's. (`notes/aggregation-zone-tests.md`) |
 | MOD-I452 | Events | For a quarter that starts on a fall-back day whose midnight repeats and that isn't the first of its month, Joda-Time gave the first midnight for an instant between 00:00 and 01:00 on the first of a later month, and the second midnight for other instants. `java.time` gives the second for all (Havana, a quarter from 2025-11-02). Accepted: 6.0 is consistent, and no site is known to have such quarters. (`notes/aggregation-zone-tests.md`) |
+| MOD-I453 | Security | With jjwt 0.13 the portal derives the HMAC key from `org.apereo.portal.soffit.jwt.signatureKey` when the context starts. A key that decodes from Base64 to fewer than 32 bytes now stops the portal at startup with a message that gives the property. With 0.11.5 such a key failed, or was accepted, when the first token was signed. From upstream PR 3010 | **Done**: `docs/UPGRADING-6.0.md` says so. The default key and uPortal-start's settings are long enough |
+| MOD-I454 | CI | The commit checks fail on a range that contains upstream's commits. With their pull request number, the subjects of six are longer than 72 characters (`514a126290`, `672ee2c30f`, `f0285b6aec`, `c01247abf4`, `fc4d5bc930`, `2484b9a78c`), and `vale.sh commits` flags `f16b5e09cd` for "the tree" and for a trailer that credits a tool. Upstream's history can't be reworded. `vale.sh` can skip commits listed in `.github/vale/commit-exceptions.txt`, and `check-commit-messages.sh` has no such list | **Fixed** in `57d1f08440`, as the owner chose: both checks read only the first-parent commits of a range. The Commit messages job of the topic's first push (run 47525252420) was red for this reason alone |
+| MOD-I455 | Security | Upstream's jjwt 0.13 migration (PR 3010) writes the `aud` claim of the ID token as an array with one element, where 5.17 wrote a string. Found by the HTTP replay (run 47525258734) | **Fixed** in the fork: `IdTokenFactory` writes one audience as a string again, with `IdTokenFactoryTest`. The owner chose to send the same change upstream, and the branch for that pull request is prepared |
+| MOD-I456 | Build | Upstream `master` merged at `f7f0ad4664` (17 commits since `657741e9b3`). The fixes that upstream merged now have upstream's code, and each keeps the fork's extra test where it has one | **Done** in landing 15. The next sync starts from `f7f0ad4664` |
 
 ## Open questions
 
