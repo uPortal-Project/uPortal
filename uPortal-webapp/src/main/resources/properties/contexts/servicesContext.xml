@@ -30,9 +30,6 @@
         <context:include-filter type="assignable" expression="org.apereo.portal.portlets.portletadmin.xmlsupport.IChannelPublishingDefinitionDao"/>
     </context:component-scan>
 
-    <bean id="webServiceMessageSender" class="org.springframework.ws.transport.http.HttpComponentsMessageSender">
-        <property name="httpClient" ref="httpClient"/>
-    </bean>
     <bean id="clientHttpRequestFactory" class="org.springframework.http.client.HttpComponentsClientHttpRequestFactory">
         <property name="httpClient" ref="httpClient" />
     </bean>

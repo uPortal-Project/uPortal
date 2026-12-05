@@ -217,7 +217,10 @@ uPortal now runs on these versions:
 | Spring Web Flow | 2.4.8 | 2.5.1 |
 | Spring Session | 1.3.5 | 2.7.4 |
 | Spring LDAP | 2.3.4 | 2.4.4 |
-| Spring-WS | 2.1.2 | 3.1.8 |
+| Spring-WS | 2.1.2 | removed |
+
+Nothing in the portal used Spring-WS, so it is no longer in the web application. A portlet that
+needs it brings it in its own WAR.
 
 Spring Security keeps its 5.x defaults. Its settings that prepare for Spring Security 6 come in
 later releases.
