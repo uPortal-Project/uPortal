@@ -11,7 +11,28 @@ stay as they were.
 
 ## Report
 
-REPORT_PLACEHOLDER
+Status: ready for review. The channel, the Caffeine cache manager and the Hibernate region factory
+are built and tested in the new module `uPortal-utils-cache`, which the portal doesn't use yet.
+
+* Commits on `feat/cache-invalidation-channel`, from `f3c9d7873`: the module, the Hibernate,
+  marker and unit tests, this note, the restart, late join and key filter tests, and the SpotBugs
+  suppression. `git log origin/feat/uportal-6..` lists them.
+* Local results on this machine: `uPortal-utils-cache` 37 of 37 tests and
+  `uPortal-security-permissions` 11 of 11 pass on JDK 21 and on JDK 11 (the test JVM was
+  `/usr/lib/jvm/java-11-openjdk-amd64`, through a toolchain init script outside the repository).
+  The 11 cluster tests passed three runs in a row. `spotlessCheck` and `spotbugsMain` pass for
+  both modules. Each guarantee's test catches a seeded fault (table below).
+* SpotBugs: FindSecBugs reports the key deserialization (`OBJECT_DESERIALIZATION`). It is
+  suppressed at that method with its reason, as `STATIC_ANALYSIS.md` asks, and not added to a
+  baseline. The coordinator should review that choice.
+* Beyond the brief: the Hibernate region factory and its test, a gap check by sequence number,
+  the clear of every region when the queue is full or a send fails, and the key filter.
+* Files outside the new module: one line each in `settings.gradle` and `gradle.properties`
+  (`caffeineVersion=3.3.1`), and one test dependency in
+  `uPortal-security/uPortal-security-permissions/build.gradle`.
+* Open: everything in "What remains" below. The guarantee G5 (MOD-I405) is for S5. Copying
+  timestamps is a decision for Q5. No uPortal-start change, so no paired runs are needed yet.
+* No processes of this topic are left running.
 
 ## Design
 
@@ -204,9 +225,24 @@ marker was gone on B while the check was inside its put.
 ### Seeded faults
 
 Each fault was put into the main code, the module's tests and `DecisionCacheMarkerChannelTest`
-ran, and the fault was reverted (`faults.py`, kept outside the repository).
+ran, and the fault was reverted (`faults.py`, kept outside the repository). Every fault made at
+least one test fail.
 
-FAULTS_PLACEHOLDER
+| Fault | Tests that failed |
+| --- | --- |
+| F1: `evict` sends a removal only when this node held the key | 9 cluster tests, among them `aRemovalOfAKeyTheSenderDoesNotHoldStillReachesTheOthers` and every test that waits for a fence |
+| F2: a merge doesn't clear | `aMergeAfterASplitEmptiesTheCaches`, `InvalidationChannelTest.aMergeEmptiesTheCaches` |
+| F3: a writer waits while the queue is full | `aWriterIsNotBlockedByASlowNetworkAndAFullQueueBecomesAClear` (timed out after 120 s) |
+| F4: a batch is sent in reverse order | `removalsArriveInTheOrderTheyWereMade` |
+| F5: every put is sent as a removal | 4 cluster tests, among them `aPutOfANewKeyStaysOnItsNode`, and `DecisionCacheMarkerChannelTest.aCheckOnBAfterTheChangeStoresItsResult` |
+| F6: a gap doesn't clear | `InvalidationChannelTest.aGapInTheSequenceEmptiesTheCaches` |
+| F7: the key filter is off | `aKeyOfAClassOutsideTheFilterIsNeverInstantiated`, `aKeyOfAClassTheFilterRefusesClearsItsRegion` |
+| F8: the last sequence number isn't kept per origin | `aRestartedNodeIsCountedFromOneWithoutAGap` |
+
+In the first round, F2 and F3 seemed to pass, because the runs didn't write any test result. The
+F2 edit didn't compile under NullAway, and F3 hung the run until Gradle's timeout. The script now treats a
+missing result as a failure, F2 removes the clear itself, and the cluster tests have a 120 s
+timeout. The second round is the one in the table.
 
 ## What remains for the real switch (S6b) and its risks
 
