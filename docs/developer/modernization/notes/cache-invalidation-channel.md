@@ -319,7 +319,11 @@ Steps, in order:
    must match the list's names.
 5. **Narrow the allow-list before wiring.** The key filter allows `org.apereo.portal..` and
    `org.hibernate..`. Narrow it to the key classes the region list's caches and Hibernate's
-   keys use before the channel is wired in.
+   keys use before the channel is wired in. From the review of `b8a68e7b9`, also: refuse a
+   pattern that allows every class before its final `!*` (such as `*;!*`); give the
+   forward-only rule for copied `Long` values its own region setting in place of the value's
+   type; and when an entry of a `COPY` region can't be applied, clear every region in place of
+   its own, because a missing timestamp reads as "unchanged".
 6. **Remove Ehcache.** `ehcache.xml`, `ehcache-no-jgroups.xml`, ehcache-jgroups, the listener
    factory, `ExpiredElementEvictor` (Caffeine expires by itself), `EhcacheManagerBeanConfigurer`,
    `CacheProviderFactory`, Ehcache's JMX registration, and `MergeViewNotifier` in `jgroups.xml`
