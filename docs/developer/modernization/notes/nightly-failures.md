@@ -200,6 +200,20 @@ name (`tests/ux/i18n/pseudo-locales.spec.ts`, "select arrows").
 | `npm run test` in `uPortal-webcomponents` (Chromium 1243) | 51 files, 1536 tests passed, coverage thresholds met |
 | `vp check` | passed |
 
+## CI runs on 2388b2c
+
+| Run | Result | What it covers |
+| --- | --- | --- |
+| DB integration 47536189214 | passed | `uPortal-webapp:test`, `ImportExportContextTest` included, on PostgreSQL 18, MariaDB 12.3 and SQL Server 2025 |
+| DB copy tool 47536189258 | passed | the copy tool's integration tests on real servers. They don't include the unit test `TargetConstraintChecksTest` |
+| CI 47536189257 | failed | the JDK 25 cell (job 145726356735) stopped at `uPortal-events:test`, the known Havana zone tests that `fix/aggregation-zone-tests` fixes. Fail-fast cancelled the JDK 21 cell, which runs the web component tests and SpotBugs. Attempt 2 cancelled it again within a second (job 145742691970) |
+
+The CI matrix hasn't run the `uPortal-groups-pags` and `uPortal-db-migrate` unit tests or the web
+component tests yet. They need a CI run after the zone fix is merged into the integration branch
+and then into this branch. The local runs above cover them meanwhile. The uPortal-start runs that
+prove the fixes on Oracle, Firefox and WebKit come from the other session and go here when they
+finish.
+
 ## Proposed LOG rows
 
 | ID | Row |
