@@ -24,6 +24,8 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import javax.naming.Name;
+import net.sf.ehcache.config.CacheConfiguration;
+import net.sf.ehcache.config.Configuration;
 import org.apereo.portal.EntityTypes;
 import org.apereo.portal.jdbc.RDBMServices;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
@@ -38,6 +40,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
+import org.springframework.cache.ehcache.EhCacheCacheManager;
 import org.springframework.cache.support.SimpleCacheManager;
 import org.springframework.context.ApplicationContext;
 
@@ -221,20 +224,33 @@ public class RDBMSEntityGroupStoreTest {
     }
 
     @Test
-    public void testMissingCacheFailsAtConstruction() throws Exception {
-        // The store used to create a missing cache from Ehcache's defaultCache. Spring's
-        // CacheManager can't, so a site configuration without the cache fails at startup.
-        cacheManager.setCaches(Arrays.asList(groupSearchCache, parentGroupEntityCache));
-        cacheManager.afterPropertiesSet();
-        try (MockStaticUtil util = new MockStaticUtil()) {
-            try {
+    public void testMissingCacheIsCreatedWithTheDefaults() throws Exception {
+        // As in uPortal 5: a search cache missing from ehcache.xml is created from defaultCache
+        final net.sf.ehcache.CacheManager ehcacheManager =
+                new net.sf.ehcache.CacheManager(
+                        new Configuration()
+                                .name("RDBMSEntityGroupStoreTest")
+                                .defaultCache(new CacheConfiguration("default", 42)));
+        try {
+            ehcacheManager.addCache(PARENT_GROUP_BY_ENTITY_CACHE_NAME);
+            final EhCacheCacheManager springCacheManager = new EhCacheCacheManager(ehcacheManager);
+            springCacheManager.afterPropertiesSet();
+            when(context.getBean(CacheManager.class)).thenReturn(springCacheManager);
+            try (MockStaticUtil util = new MockStaticUtil()) {
                 new RDBMEntityGroupStore();
-                fail("Expected IllegalStateException for the missing cache");
-            } catch (IllegalStateException expected) {
-                assertTrue(
-                        expected.getMessage(),
-                        expected.getMessage().contains(PARENT_GROUP_BY_ENTITY_GROUP_CACHE_NAME));
             }
+            for (String name :
+                    Arrays.asList(SEARCH_CACHE_NAME, PARENT_GROUP_BY_ENTITY_GROUP_CACHE_NAME)) {
+                assertTrue(name, ehcacheManager.cacheExists(name));
+                assertEquals(
+                        42,
+                        ehcacheManager
+                                .getCache(name)
+                                .getCacheConfiguration()
+                                .getMaxEntriesLocalHeap());
+            }
+        } finally {
+            ehcacheManager.shutdown();
         }
     }
 

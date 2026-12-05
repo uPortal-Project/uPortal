@@ -936,7 +936,6 @@ portal fails to start. This applies to these classes and caches:
 | `PortletEventCoordinationHelper`, `PortletEventCoordinatationService` | `org.apereo.portal.portlet.rendering.SupportedEventCache` |
 | `JpaAggregatedTabLookupDao` | `org.apereo.portal.events.aggr.tabrender.TabRenderAggregator.layoutNodeIdNameResolver` |
 | `FileSystemDynamicSkinService`, `AwsS3DynamicSkinService` | `org.apereo.portal.skinManager.failureCache` |
-| `RDBMEntityGroupStore` | `org.apereo.portal.groups.RDBMEntityGroupStore.search`, `...parentGroupEntity`, `...parentGroupEntityGroup` |
 | `GroupMemberImpl`, `LocalGroupsCacheAuthenticationListener` | `org.apereo.portal.groups.GroupMemberImpl.parentGroups` |
 | `EntityGroupImpl`, `LocalGroupsCacheAuthenticationListener` | `org.apereo.portal.groups.EntityGroupImpl.children` |
 | `EntityPersonAttributesGroupStore` | `...EntityPersonAttributesGroupStore.entityGroup`, `...pagsGroup`, `...membership` |
@@ -950,15 +949,15 @@ portal fails to start. This applies to these classes and caches:
 | `PortletCacheControlServiceImpl` | the six `...PortletCacheControlServiceImpl.*OutputCache` caches |
 | `SoffitConnectorController` | `org.apereo.portlet.soffit.connector.SoffitConnectorController.RESPONSE_CACHE` |
 
-The groups classes in this table (`RDBMEntityGroupStore`, `GroupMemberImpl`, `EntityGroupImpl`,
+The groups classes in this table (`GroupMemberImpl`, `EntityGroupImpl`,
 `EntityPersonAttributesGroupStore` and `AdHocGroupTester`) look their caches up when the groups
 service first builds them, not when the portal starts. A missing cache there doesn't stop the
 portal from starting. Instead every call to the groups service fails with a `GroupsException`.
 Its message gives the missing cache's name, and the log gets an `ERROR` line for each call.
 
-`RDBMEntityGroupStore` used to create its three caches from `defaultCache` when `ehcache.xml`
-had no entry for them. It no longer does, so an `ehcache.xml` without them makes every call to
-the groups service fail. The `ehcache.xml` in uPortal has all three.
+`RDBMEntityGroupStore` still creates its three search caches from `defaultCache` when
+`ehcache.xml` has no entry for them, as in uPortal 5. It now logs a warning with the cache's name
+when it does.
 
 If your overlay has its own `ehcache.xml`, keep these cache names in it. If it replaced one of
 these caches by defining a bean with the cache's name, that bean is no longer used: configure

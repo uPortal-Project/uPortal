@@ -33,7 +33,7 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.CounterStoreLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SqlTransaction;
-import org.apereo.portal.utils.cache.CacheLookup;
+import org.apereo.portal.utils.cache.EhcacheDefaultCaches;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
@@ -371,11 +371,13 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         final ApplicationContext context = ApplicationContextLocator.getApplicationContext();
         assert context != null;
         final CacheManager cacheManager = context.getBean(CacheManager.class);
-        groupSearchCache = CacheLookup.requireCache(cacheManager, SEARCH_CACHE_NAME);
+        // As in uPortal 5, a cache missing from ehcache.xml is created with the defaults
+        groupSearchCache = EhcacheDefaultCaches.getOrCreate(cacheManager, SEARCH_CACHE_NAME);
         parentGroupEntityCache =
-                CacheLookup.requireCache(cacheManager, PARENT_GROUP_BY_ENTITY_CACHE_NAME);
+                EhcacheDefaultCaches.getOrCreate(cacheManager, PARENT_GROUP_BY_ENTITY_CACHE_NAME);
         parentGroupEntityGroupCache =
-                CacheLookup.requireCache(cacheManager, PARENT_GROUP_BY_ENTTITY_GROUP_CACHE_NAME);
+                EhcacheDefaultCaches.getOrCreate(
+                        cacheManager, PARENT_GROUP_BY_ENTTITY_GROUP_CACHE_NAME);
     }
 
     /**
