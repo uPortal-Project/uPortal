@@ -438,6 +438,26 @@ public class InvalidationClusterTest {
     }
 
     /**
+     * A copied timestamp never moves back: a copy smaller than the value already there is ignored,
+     * and a larger one replaces it.
+     */
+    @Test
+    public void aCopiedTimestampOnlyMovesForward() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        awaitView(a, b);
+        b.cache(COPY).put("table", 100L);
+
+        a.cache(COPY).put("table", 50L);
+        fence(a, b);
+        assertEquals(100L, b.cache(COPY).get("table").get());
+
+        a.cache(COPY).put("table", 200L);
+        fence(a, b);
+        assertEquals(200L, b.cache(COPY).get("table").get());
+    }
+
+    /**
      * A purge by person, as at sign-in: node A removes every entry of one person, and node B
      * removes its own entries of that person, which A never held, and keeps the others.
      */

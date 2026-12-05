@@ -207,9 +207,25 @@ public final class InvalidatingCache extends AbstractValueAdaptingCache {
         }
     }
 
-    /** Applies another node's put, of a value in its stored form. */
+    /**
+     * Applies another node's put, of a value in its stored form. A {@code Long}, such as a
+     * Hibernate update timestamp, replaces a {@code Long} only when it is larger, so a copy that
+     * arrives late can't move a table's timestamp back. A later write on this node still replaces
+     * it.
+     */
     void putLocally(Object key, Object value) {
-        store.put(key, value);
+        if (value instanceof Long) {
+            store.asMap()
+                    .merge(
+                            key,
+                            value,
+                            (present, copied) ->
+                                    present instanceof Long && (Long) present > (Long) copied
+                                            ? present
+                                            : copied);
+        } else {
+            store.put(key, value);
+        }
     }
 
     static @Nullable Object unwrap(@Nullable Object stored) {

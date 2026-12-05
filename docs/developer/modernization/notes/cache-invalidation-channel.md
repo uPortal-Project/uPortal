@@ -17,7 +17,7 @@ are built and tested in the new module `uPortal-utils-cache`, which the portal d
 * Commits on `feat/cache-invalidation-channel`, from `f3c9d7873`: the module, the Hibernate,
   marker and unit tests, this note, the restart, late join and key filter tests, and the SpotBugs
   suppression. `git log origin/feat/uportal-6..` lists them.
-* Local results on this machine: `uPortal-utils-cache` 47 of 47 tests and
+* Local results on this machine: `uPortal-utils-cache` 48 of 48 tests and
   `uPortal-security-permissions` 11 of 11 pass on JDK 21 and on JDK 11 (the test JVM was
   `/usr/lib/jvm/java-11-openjdk-amd64`, through a toolchain init script outside the repository).
   The 11 cluster tests passed three runs in a row. `spotlessCheck` and `spotbugsMain` pass for
@@ -78,10 +78,12 @@ added since (`feat/l2-regions` found this for `PortalDb`, whose timestamps regio
 replicate today). A copied value goes through the same key filter, and a value that can't be
 serialized is sent as a removal of its key. A region with per-entry expiry can't copy.
 
-A copied timestamp is stored as it arrives. One node's puts arrive in order. Puts from two nodes
-for one table can interleave with a node's own puts, as with Ehcache's copies today. Keeping the
-larger value would break Hibernate's own sequence: it first puts a timestamp in the future
-(`preInvalidate`) and then replaces it with a smaller one after the commit (`invalidate`).
+A copied `Long`, such as a timestamp, replaces a `Long` already there only when it is larger, so a
+copy that arrives late can't move a table's timestamp back. A write on the node itself still
+replaces it. This has a cost, because Hibernate first puts a timestamp in the future (`preInvalidate`) and
+replaces it with the smaller commit time (`invalidate`). Another node keeps the future one, so
+its cached queries on that table miss until that time passes (Hibernate's lock timeout, 60 s by
+default) after each write elsewhere. That favors a fresh answer over a cached one.
 
 A region's size must be positive. Caffeine reads 0 as "evict every entry" and Ehcache 2 read it as
 "no limit", so a size of 0 is refused, and `unbounded()` gives a region without a limit.
@@ -255,6 +257,8 @@ fence key and the test waits until node B applied it, so it doesn't rely on a sl
 | | A node that joins after a removal starts empty. Its first batch from A empties its caches again before the removal in it is applied | `aLateJoinerStartsEmptyAndAppliesLaterRemovals`, `InvalidationChannelTest.aFirstBatchThatDoesNotStartAtOneEmptiesTheCaches` |
 | | An entry that throws, in the target or while its key is read, becomes a clear of its region, and the next entry of the batch is applied | `InvalidationChannelTest.anEntryThatFailsIsReplacedByAClearAndTheRestOfTheBatchIsApplied` |
 | | A READ_WRITE region and a region prefix work across nodes | `HibernateRegionClusterTest.aReadWriteUpdateOnOneNodeReachesTheOther`, `aRegionPrefixQualifiesEveryRegion` |
+| | A copied timestamp only moves forward | `aCopiedTimestampOnlyMovesForward` |
+| | The key filter bounds array length and reference count and rejects unlisted classes. A pattern without `!*` is refused | `InvalidationChannelTest.aKeyOverTheFilterLimitsClearsItsRegion`, `aKeyFilterMustRefuseWhatItDoesNotName` |
 | | A size of 0 is refused, and `unbounded()` keeps every entry | `InvalidatingCacheManagerTest.aSizeOfZeroIsRefusedAndUnboundedHasNoLimit` |
 
 Each fault is placed between two state changes, and the test checks that it is there: the
@@ -281,6 +285,10 @@ least one test fail.
 | F8: the last sequence number isn't kept per origin | `aRestartedNodeIsCountedFromOneWithoutAGap` |
 | F9: a receiver ignores a removal by tag | `aRemovalByTagRemovesTheTaggedEntriesOnEveryNode`, `InvalidationChannelTest.entriesAreAppliedInOrder` |
 | F10: a `COPY` region doesn't send its puts | `aCopyRegionSendsEveryPutWithItsValue`, `HibernateRegionClusterTest.aRowAddedOnOneNodeIsSeenByACachedQueryOnTheOther` |
+| F11: an entry that throws ends the batch | `InvalidationChannelTest.anEntryThatFailsIsReplacedByAClearAndTheRestOfTheBatchIsApplied` |
+| F12: the filter doesn't bound array length | `InvalidationChannelTest.aKeyOverTheFilterLimitsClearsItsRegion` |
+| F13: a first batch is accepted at any number | `aFirstBatchThatDoesNotStartAtOneEmptiesTheCaches`, `aLateJoinerStartsEmptyAndAppliesLaterRemovals` |
+| F14: a filter pattern without `!*` is accepted | `InvalidationChannelTest.aKeyFilterMustRefuseWhatItDoesNotName` |
 
 In the first round, F2 and F3 seemed to pass, because the runs didn't write any test result. The
 F2 edit didn't compile under NullAway, and F3 hung the run until Gradle's timeout. The script now treats a
@@ -309,19 +317,22 @@ Steps, in order:
 4. **Hibernate wiring.** `InvalidatingRegionFactory` as an instance in both cached persistence
    units, `missing_cache_strategy` no longer used. The `region_prefix` of the aggregation unit
    must match the list's names.
-5. **Remove Ehcache.** `ehcache.xml`, `ehcache-no-jgroups.xml`, ehcache-jgroups, the listener
+5. **Narrow the allow-list before wiring.** The key filter allows `org.apereo.portal..` and
+   `org.hibernate..`. Narrow it to the key classes the region list's caches and Hibernate's
+   keys use before the channel is wired in.
+6. **Remove Ehcache.** `ehcache.xml`, `ehcache-no-jgroups.xml`, ehcache-jgroups, the listener
    factory, `ExpiredElementEvictor` (Caffeine expires by itself), `EhcacheManagerBeanConfigurer`,
    `CacheProviderFactory`, Ehcache's JMX registration, and `MergeViewNotifier` in `jgroups.xml`
    if nothing else uses it. The freeze store goes to 0.
-6. **Tests.** `PermissionDecisionCacheRaceTest` on two nodes of the channel in place of its
+7. **Tests.** `PermissionDecisionCacheRaceTest` on two nodes of the channel in place of its
    recording replicator. Its `putIfAbsent` case becomes a case that the marker is created once.
    `MergeViewCacheClearerTest` moves to the channel's merge. `CacheConfigurationCoverageTest`
    reads the region list.
-7. **Cluster job (uPortal-start).** `cluster.sh` reads `net.sf.ehcache.distribution` log lines
+8. **Cluster job (uPortal-start).** `cluster.sh` reads `net.sf.ehcache.distribution` log lines
    today. It needs the channel's log lines (logger `org.apereo.portal.cache.invalidation`), and
    `permission-rounds` with 50 rounds, `split-heal`, `invalidation-*`, `permission-*` and the
    seeded faults `replication-off`, `join-gives-up` and `merge-clear-off` on the new names.
-8. **Site migration.** UPGRADING-6.0 says that `ehcache.xml` is no longer read. A startup check fails when
+9. **Site migration.** UPGRADING-6.0 says that `ehcache.xml` is no longer read. A startup check fails when
    `org.apereo.portal.ehcache.filename` is set and names what replaces it, and a converter prints
    the overrides for an old `ehcache.xml`.
 
