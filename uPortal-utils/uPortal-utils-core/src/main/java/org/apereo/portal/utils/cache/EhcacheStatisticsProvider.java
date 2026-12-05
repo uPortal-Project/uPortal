@@ -58,13 +58,13 @@ public class EhcacheStatisticsProvider implements CacheStatisticsProvider {
             return null;
         }
         final CacheConfiguration cacheConfiguration = cache.getCacheConfiguration();
-        final Statistics statistics = cache.getStatistics();
+        final CacheDetails details = details(cache);
 
         final CacheManagementHelper.CacheStatistics result =
                 new CacheManagementHelper.CacheStatistics();
-        result.hits = statistics.getCacheHits();
-        result.misses = statistics.getCacheMisses();
-        result.size = statistics.getObjectCount();
+        result.hits = details.getCacheHits();
+        result.misses = details.getCacheMisses();
+        result.size = details.getObjectCount();
         result.maxSize =
                 (long) cacheConfiguration.getMaxElementsInMemory()
                         + (long) cacheConfiguration.getMaxElementsOnDisk();
@@ -74,9 +74,10 @@ public class EhcacheStatisticsProvider implements CacheStatisticsProvider {
     @Override
     public CacheDetails getDetails(String cacheName) {
         final Cache cache = getAliveCache(cacheName);
-        if (cache == null) {
-            return null;
-        }
+        return cache == null ? null : details(cache);
+    }
+
+    private static CacheDetails details(Cache cache) {
         final Statistics statistics = cache.getStatistics();
         return new CacheDetails(
                 statistics.getObjectCount(),
