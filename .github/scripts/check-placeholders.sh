@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks that Markdown files hold no placeholder the coordinator must fill in before a landing:
-# MOD-I?, MOD-D?, RUNS_PLACEHOLDER or START_SHA. A placeholder inside backticks is a mention, such
-# as in the agent guide, and is skipped.
+# MOD-I?, MOD-D?, and an upper-case name that ends in _PLACEHOLDER, _RESULT, _RESULTS, _SHA, _TODO,
+# _TBD or _FIXME, such as RUNS_PLACEHOLDER, START_SHA or RUNS_RESULT. A placeholder inside
+# backticks is a mention, such as in the agent guide, and is skipped.
 #
 # Usage: check-placeholders.sh <base> [<head>]   lines that <base>..<head> adds (head: HEAD)
 #        check-placeholders.sh                    every tracked Markdown file
@@ -14,7 +15,7 @@
 # .github/scripts/check-placeholders.test.sh tests it.
 set -euo pipefail
 
-pattern='MOD-[ID]\?|RUNS_PLACEHOLDER|START_SHA'
+pattern='MOD-[ID]\?|\b[A-Z][A-Z0-9]*(_[A-Z0-9]+)*_(PLACEHOLDER|RESULTS?|SHA|TODO|TBD|FIXME)\b'
 # Pathspecs and git grep are relative to the working directory, so start at the top.
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top"

@@ -74,6 +74,13 @@ save 'a line that starts with ++'
 topic space
 printf '| MOD-I? | a row |\n' > 'docs/notes/my note.md'
 save 'a file name with a space'
+topic upper-case
+printf 'Runs: RUNS_RESULT\nHead: HEAD_SHA\nTime: TIME7_RESULT\n' > docs/notes/upper.md
+save 'upper-case placeholders of other names'
+topic near-miss
+printf 'UP_RAW_EVENTS.EVENT_ID, RESULTS_TABLE and `GITHUB_SHA` are names, not placeholders.\n' \
+    > docs/notes/names.md
+save 'upper-case names that are not placeholders'
 topic clean
 printf 'other code\n' > src/main.txt
 save 'no placeholder'
@@ -89,6 +96,13 @@ row "mention in backticks"                                       "$R" 0 "0 place
 row "one of each kind, appended to a file"                       "$R" 1 "4 placeholder(s) found." "$base" all-kinds
 row "line number of an appended line"                            "$R" 1 \
     "::error file=docs/guide.md,line=7,title=Placeholder::START_SHA is still a placeholder" "$base" all-kinds
+row "upper-case placeholders of other names"                    "$R" 1 "3 placeholder(s) found." \
+    "$base" upper-case
+row "line of an upper-case placeholder"                          "$R" 1 \
+    "::error file=docs/notes/upper.md,line=2,title=Placeholder::HEAD_SHA is still a placeholder" \
+    "$base" upper-case
+row "upper-case names that are not placeholders"                 "$R" 0 "0 placeholder(s) found." \
+    "$base" near-miss
 row "added line that starts with ++"                             "$R" 1 "file=docs/notes/plus.md,line=2," "$base" plus
 row "file name with a space"                                     "$R" 1 "file=docs/notes/my note.md,line=1," "$base" space
 row "head defaults to HEAD"                                      "$R" 1 "file=docs/notes/new.md,line=3," "$base"
