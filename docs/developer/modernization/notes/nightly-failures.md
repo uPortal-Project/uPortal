@@ -124,7 +124,7 @@ ORA-00932: inconsistent datatypes: expected CHAR got LONG
 
 ### Fix
 
-For a `LONG` source column on Oracle, the check reads the non-null values row by row and counts
+For every `LONG` source column on Oracle, found by its type, the check reads the non-null values row by row and counts
 those with more code points than the target holds. Oracle's `LENGTH` counts characters, so the
 count is the same. The check keeps its purpose, and a value that doesn't fit still stops the
 plan before anything is written. `IS NOT NULL` is allowed on a `LONG`, and the code page check
@@ -134,11 +134,14 @@ column, because Oracle has no empty strings.
 
 ### Evidence
 
-`TargetConstraintChecksTest.anOracleLongColumnIsMeasuredRowByRow` (uPortal-db-migrate) describes
-the HSQLDB fixture as an Oracle schema with `UP_THING.TITLE` as a `LONG` column, against a target
-`VARCHAR(5)`. Its JdbcTemplate refuses a function on that column with ORA-00932, as Oracle does.
-Before the fix the check fails with that error. After it, the plan has one error, the same one
-the HSQLDB check gives (`... holds 5 characters, but 19 source rows of UP_THING.TITLE are longer`).
+Equivalence run 47533546049 then failed on a second `LONG` column,
+`NEWS_PARAMETER.NEWS_PARAMETER_VALUE`, which the fix covers too.
+
+`TargetConstraintChecksTest.oracleLongColumnsAreMeasuredRowByRow` (uPortal-db-migrate) describes
+the HSQLDB fixture as an Oracle schema with `UP_THING.TITLE` and `UP_THING.CODE` as `LONG`
+columns, against target columns of 5 and 2 characters. Its JdbcTemplate refuses a function on
+those columns with ORA-00932, as Oracle does. Before the fix the check fails with that error.
+After it, the plan has one error for each column, the same ones the HSQLDB check gives.
 
 The proof on Oracle is the G-migrate oracle-xe-21 to hsqldb job of the Integration nightly set on
 uPortal-start's branch of the same name.
@@ -157,8 +160,10 @@ test server doesn't lower the CSS either. The tests passed.
 
 ### Fix
 
-The rule is now `:host([dir='rtl']) select.form-control`. `UpElement` sets `dir` on every
-component's host from its locale (MOD-D51), and the minifier leaves the selector as it is. No
+The rule is now `:host([dir='rtl']) select.form-control`. `UpElement.willUpdate` sets `dir` on every
+component's host from its locale (MOD-D51), and the minifier leaves the selector as it is. The
+host gets `dir` from the component's own locale. A page with `<html lang="ar-XB" dir="rtl">` and
+no `locale` attribute gives the component that locale through `lang`. No
 `:lang()` list is kept: it matched only in Chromium, and the new selector covers Chromium too.
 
 The other way would be a `build.cssTarget` of browsers that have `:dir()` (all the supported ones
