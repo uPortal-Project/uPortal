@@ -74,5 +74,6 @@ the document, such as rendering, still don't take the lock (see below).
 
 | Row | Area | Text |
 | --- | --- | --- |
-| MOD-I? | Layout | Sessions of one user that changed the layout concurrently changed the one cached layout document together, which a DOM doesn't allow. A node could drop out of its folder's child list, and the next add under it answered 500 (`NullPointerException` in `HandlerUtils.createOrMovePLFOwnedNode`). Upstream `master` has it. **Fixed** on `fix/layout-concurrent-edit-of-shared-layout`: `addNode`, `moveNode` and `deleteNode` lock the shared document. Test `addNodeWaitsWhileAnotherSessionHoldsTheSharedLayout`. |
-| MOD-I? | Layout | Rendering and attribute changes read or change the shared layout document without that lock. Open. |
+| MOD-I566 | Layout | Sessions of one user that changed the layout concurrently changed the one cached layout document together, which a DOM doesn't allow. A node could drop out of its folder's child list, and the next add under it answered 500 (`NullPointerException` in `HandlerUtils.createOrMovePLFOwnedNode`). Upstream `master` has it. **Fixed** on `fix/layout-concurrent-edit-of-shared-layout`: `addNode`, `moveNode` and `deleteNode` lock the shared document. Test `addNodeWaitsWhileAnotherSessionHoldsTheSharedLayout`. |
+| MOD-I569 | Layout | Rendering reads the shared layout document without that lock, so a render can see another session's change in progress. Open. |
+| MOD-I570 | Layout | `updateNode` and the attribute setters change the shared layout document without that lock. Open. |
