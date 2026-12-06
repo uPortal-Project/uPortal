@@ -17,6 +17,8 @@ package org.apereo.portal.layout.dlm;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,7 +43,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.persistence.EntityManager;
 import javax.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
@@ -979,6 +983,49 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 Collections.singletonMap("error", "Unable to locate node with id: " + tabId),
                 answer.getModel());
         assertEquals("rows after the rename", stored, rows(ZOE));
+    }
+
+    /**
+     * Both sessions change the one cached layout document. A change waits while the document is
+     * held, so that two sessions don't change it at once: concurrent adds to one folder could lose
+     * a node from the folder's child list, and the next add under that node failed with a
+     * NullPointerException in HandlerUtils.createOrMovePLFOwnedNode.
+     */
+    @Test
+    public void addNodeWaitsWhileAnotherSessionHoldsTheSharedLayout() throws Exception {
+        importAll();
+        final IUserProfile profile = profile(person("fixture-zoe", ZOE));
+        final DistributedLayoutManager first = signIn(profile);
+        final DistributedLayoutManager second = signIn(profile);
+        final Document shared = first.getUserLayoutDOM();
+        assertSame("the sessions share the cached layout", shared, second.getUserLayoutDOM());
+
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+        final Thread adding =
+                new Thread(
+                        () -> {
+                            try {
+                                addTab(second, "From the second");
+                            } catch (Throwable e) {
+                                failure.set(e);
+                            }
+                        });
+        final Thread.State state;
+        synchronized (shared) {
+            adding.start();
+            final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (adding.getState() != Thread.State.BLOCKED
+                    && adding.getState() != Thread.State.TERMINATED
+                    && System.nanoTime() < deadline) {
+                Thread.sleep(10);
+            }
+            state = adding.getState();
+        }
+        adding.join(TimeUnit.SECONDS.toMillis(10));
+
+        assertEquals("the add while the layout is held", Thread.State.BLOCKED, state);
+        assertNull(failure.get());
+        assertTrue(tabNames(shared).contains("From the second"));
     }
 
     /** A new session of zoe: a layout manager wired as the portal's prototype bean, signed in */

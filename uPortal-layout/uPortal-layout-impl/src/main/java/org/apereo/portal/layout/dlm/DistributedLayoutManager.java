@@ -430,21 +430,29 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
             }
 
             Document uld = getUserLayoutDOM();
-            Element childElement = node.getXML(uld);
-            Element parentElement = uld.getElementById(parentId);
-            if (nextSiblingId == null) {
-                parentElement.appendChild(childElement);
-            } else {
-                Node nextSibling = uld.getElementById(nextSiblingId);
-                parentElement.insertBefore(childElement, nextSibling);
-            }
-            // register element id
-            childElement.setIdAttribute(Constants.ATT_ID, true);
-            childElement.setAttribute(Constants.ATT_ID, node.getId());
-            this.updateCacheKey();
+            /*
+             * All sessions of the user share the cached layout document, and a DOM isn't safe for
+             * concurrent changes. Two sessions that add to one folder at once could lose a node from
+             * the folder's child list, and the PLF copy of a later change under it then failed.
+             * Hold the document while changing it and copying the change into this session's PLF.
+             */
+            synchronized (uld) {
+                Element childElement = node.getXML(uld);
+                Element parentElement = uld.getElementById(parentId);
+                if (nextSiblingId == null) {
+                    parentElement.appendChild(childElement);
+                } else {
+                    Node nextSibling = uld.getElementById(nextSiblingId);
+                    parentElement.insertBefore(childElement, nextSibling);
+                }
+                // register element id
+                childElement.setIdAttribute(Constants.ATT_ID, true);
+                childElement.setAttribute(Constants.ATT_ID, node.getId());
+                this.updateCacheKey();
 
-            // push into the user's real layout that gets persisted.
-            HandlerUtils.createPlfNodeAndPath(childElement, isChannel, owner);
+                // push into the user's real layout that gets persisted.
+                HandlerUtils.createPlfNodeAndPath(childElement, isChannel, owner);
+            }
 
             // fire event
             final int layoutId = this.getLayoutId();
@@ -472,19 +480,22 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
         if (canMoveNode(node, parent, nextSiblingId)) {
             // must be a folder
             Document uld = this.getUserLayoutDOM();
-            Element childElement = uld.getElementById(nodeId);
-            Element parentElement = uld.getElementById(parentId);
-            if (nextSiblingId == null) {
-                parentElement.appendChild(childElement);
-            } else {
-                Node nextSibling = uld.getElementById(nextSiblingId);
-                parentElement.insertBefore(childElement, nextSibling);
-            }
-            this.updateCacheKey();
+            // The document is shared by the user's sessions: see addNode
+            synchronized (uld) {
+                Element childElement = uld.getElementById(nodeId);
+                Element parentElement = uld.getElementById(parentId);
+                if (nextSiblingId == null) {
+                    parentElement.appendChild(childElement);
+                } else {
+                    Node nextSibling = uld.getElementById(nextSiblingId);
+                    parentElement.insertBefore(childElement, nextSibling);
+                }
+                this.updateCacheKey();
 
-            // propagate the change into the PLF
-            Element oldParent = uld.getElementById(oldParentNodeId);
-            TabColumnPrefsHandler.moveElement(childElement, oldParent, owner);
+                // propagate the change into the PLF
+                Element oldParent = uld.getElementById(oldParentNodeId);
+                TabColumnPrefsHandler.moveElement(childElement, oldParent, owner);
+            }
             // fire event
             final int layoutId = this.getLayoutId();
             if (node instanceof IUserLayoutChannelDescription) {
@@ -508,22 +519,25 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
             String parentNodeId = this.getParentId(nodeId);
 
             Document uld = this.getUserLayoutDOM();
-            Element ilfNode = uld.getElementById(nodeId);
-            Node parent = ilfNode.getParentNode();
-            if (parent != null) {
-                parent.removeChild(ilfNode);
-            } else {
-                throw new PortalException(
-                        "Node \""
-                                + nodeId
-                                + "\" has a NULL parent for layout of "
-                                + owner.getUserName()
-                                + ".");
-            }
-            this.updateCacheKey();
+            // The document is shared by the user's sessions: see addNode
+            synchronized (uld) {
+                Element ilfNode = uld.getElementById(nodeId);
+                Node parent = ilfNode.getParentNode();
+                if (parent != null) {
+                    parent.removeChild(ilfNode);
+                } else {
+                    throw new PortalException(
+                            "Node \""
+                                    + nodeId
+                                    + "\" has a NULL parent for layout of "
+                                    + owner.getUserName()
+                                    + ".");
+                }
+                this.updateCacheKey();
 
-            // now push into the PLF
-            TabColumnPrefsHandler.deleteNode(ilfNode, owner);
+                // now push into the PLF
+                TabColumnPrefsHandler.deleteNode(ilfNode, owner);
+            }
             // inform the listeners
             final int layoutId = this.getLayoutId();
             if (nodeDescription instanceof IUserLayoutChannelDescription) {
