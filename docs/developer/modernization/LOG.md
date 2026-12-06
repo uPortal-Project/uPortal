@@ -2247,6 +2247,9 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
   `notes/layout-concurrent-edit-of-shared-layout.md`): a session locks the shared layout
   document while it adds, moves or deletes a node. Upstream has the same fault. A review
   passed the fix and the test.
+* **Landing 25 (coordinator, 2026-12-06):** staged on `staging/landing-25`. uPortal-start
+  only: `ci/check-workflows-script` (MOD-I571) adds `check-workflows.sh`, which
+  `land-push.sh` and `Workflow lint` both run. A review passed it.
 
 ### MOD-D54: servers clear their replicated caches after a healed network split
 
@@ -2870,7 +2873,7 @@ Production sites are expected to set `authMode=cas` (or their own SSO). uPortal'
 | MOD-I568 | Cache | A re-import that changes a portlet's lifecycle, or a state change in the Portlet Manager that cancels later entries, still deletes lifecycle rows. During a network split a server can miss the removal of its `lifecycleEntries` collection entry. It then can't load the portlet definition and answers 403 with nothing logged, until the entry expires after 600 seconds or the servers merge. Found in the review of MOD-I567 | **Open:** for the cache channel work. Consider a log line, or a reload of the collection, when a cached id has no row |
 | MOD-I569 | Layout | Rendering reads the shared layout document without the lock of MOD-I566, so a render can see another session's change in progress. 5.17 does the same | **Open** |
 | MOD-I570 | Layout | `updateNode` and the attribute setters change the shared layout document without the lock of MOD-I566. `getElementById` reads the document's id map, which `addNode` writes inside the lock, so readers outside it can still race that map: `updateNode`, `getParentId`, `getPreviousSiblingId`, `getChildIds`, and the `canAddNode` and `canMoveNode` checks. Found in the review of MOD-I566 | **Open** |
-| MOD-I571 | CI | `land-push.sh` runs `.github/scripts/check-workflows.sh` when a landing changes `.github/`. uPortal-start has no such script, so the landing script stopped there on the landing of 20 to 23. The coordinator ran by hand what uPortal-start's `Workflow lint` runs (actionlint 1.7.12 and its nine script tests, all passed), then `staged.sh landing` and the push | **Open:** give uPortal-start a `check-workflows.sh` that its `Workflow lint` also calls |
+| MOD-I571 | CI | `land-push.sh` runs `.github/scripts/check-workflows.sh` when a landing changes `.github/`. uPortal-start has no such script, so the landing script stopped there on the landing of 20 to 23. The coordinator ran by hand what uPortal-start's `Workflow lint` runs (actionlint 1.7.12 and its nine script tests, all passed), then `staged.sh landing` and the push | **Done:** uPortal-start has a `check-workflows.sh` that runs actionlint and every script test, and its `Workflow lint` calls it for the tests |
 
 ## Open questions
 
