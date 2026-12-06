@@ -33,6 +33,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
+import java.lang.management.LockInfo;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1010,20 +1013,30 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                                 failure.set(e);
                             }
                         });
-        final Thread.State state;
+        final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        boolean waitsForTheLayout = false;
         synchronized (shared) {
             adding.start();
             final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-            while (adding.getState() != Thread.State.BLOCKED
+            while (!waitsForTheLayout
                     && adding.getState() != Thread.State.TERMINATED
                     && System.nanoTime() < deadline) {
-                Thread.sleep(10);
+                // Blocked on the shared document, not on another monitor on the way
+                final LockInfo lock = threads.getThreadInfo(adding.getId()).getLockInfo();
+                waitsForTheLayout =
+                        adding.getState() == Thread.State.BLOCKED
+                                && lock != null
+                                && lock.getIdentityHashCode() == System.identityHashCode(shared);
+                if (!waitsForTheLayout) {
+                    Thread.sleep(10);
+                }
             }
-            state = adding.getState();
+            assertFalse(
+                    "added while the layout is held", tabNames(shared).contains("From the second"));
         }
         adding.join(TimeUnit.SECONDS.toMillis(10));
 
-        assertEquals("the add while the layout is held", Thread.State.BLOCKED, state);
+        assertTrue("the add waits for the shared layout", waitsForTheLayout);
         assertNull(failure.get());
         assertTrue(tabNames(shared).contains("From the second"));
     }

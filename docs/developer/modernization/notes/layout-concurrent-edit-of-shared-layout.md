@@ -42,8 +42,10 @@ the document, such as rendering, still don't take the lock (see below).
 
 * `addNodeWaitsWhileAnotherSessionHoldsTheSharedLayout` (characterization test, HSQLDB): two
   sessions of one user share the cached document. While the test locks the document, the
-  second session's `addNode` waits for it. Without the fix the add doesn't wait, and the test fails
-  with `expected:<BLOCKED> but was:<TERMINATED>`.
+  second session's `addNode` waits for it: the test checks through `ThreadMXBean` that the thread
+  is blocked on that document, not on another monitor, and that the tab isn't added yet. Without
+  the fix the add doesn't wait, and the test fails with `added while the layout is held`. With
+  the fix it passed 10 runs out of 10.
 * A stress loop, kept out of the branch: 4 sessions of one user signed in with real
   `DistributedLayoutManager`s on HSQLDB, each adding a tab, saving, adding a column under the
   tab and saving, 5 times a round, started together. After each round it counts the tabs that
