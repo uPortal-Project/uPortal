@@ -33,7 +33,7 @@
     <portlet>
         <portlet-name>AttributeSwapperPortlet</portlet-name>
         <display-name xml:lang="en">Attribute Swapper Portlet</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/attributeSwapperContext.xml</value>
@@ -89,7 +89,7 @@
     <portlet>
         <portlet-name>ExitFragmentAdministration</portlet-name>
         <display-name xml:lang="en">Exit Fragment Administration</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/ExitFragmentAdministration-portlet.xml</value>
@@ -107,7 +107,7 @@
     <portlet>
         <portlet-name>Favorites</portlet-name>
         <display-name xml:lang="en">Favorites</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/Favorites-portlet.xml</value>
@@ -134,9 +134,30 @@
     </portlet>
 
     <portlet>
+        <!--
+         | Descriptor of every web-component channel (portlet type "Web Component"). The portal
+         | renders those channels itself, as a custom element plus its ES module script (see
+         | WebComponentChannelRenderer); this portlet class only exists because the portlet
+         | registries key each channel on a descriptor, and it renders nothing.
+         +-->
+        <portlet-name>WebComponent</portlet-name>
+        <display-name xml:lang="en">Web Component</display-name>
+        <portlet-class>org.apereo.portal.portlets.webcomponent.WebComponentPortlet</portlet-class>
+        <expiration-cache>0</expiration-cache>
+        <supports>
+            <mime-type>text/html</mime-type>
+            <portlet-mode>VIEW</portlet-mode>
+        </supports>
+        <supported-locale>en</supported-locale>
+        <portlet-info>
+            <title>Web Component</title>
+        </portlet-info>
+    </portlet>
+
+    <portlet>
         <portlet-name>PortletMarketplace</portlet-name>
         <display-name xml:lang="en">Marketplace</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/PortletMarketplace-portlet.xml</value>
@@ -171,7 +192,7 @@
     <portlet>
         <portlet-name>FragmentAdministration</portlet-name>
         <display-name xml:lang="en">Fragment Administration</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/FragmentAdministration-portlet.xml</value>
@@ -189,7 +210,7 @@
 
     <portlet>
         <portlet-name>ImportExportPortlet</portlet-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>/WEB-INF/classes/properties/contexts/portlet/ImportExportPortlet-portlet.xml</value>
@@ -207,7 +228,7 @@
     <portlet>
         <portlet-name>IFrame</portlet-name>
         <display-name xml:lang="en">IFrame</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/IFrame-portlet.xml</value>
@@ -226,7 +247,7 @@
     <portlet>
         <portlet-name>Image</portlet-name>
         <display-name xml:lang="en">Image</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/Image-portlet.xml</value>
@@ -245,7 +266,7 @@
     <portlet>
         <portlet-name>Error</portlet-name>
         <display-name xml:lang="en">Error</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/Error-portlet.xml</value>
@@ -264,7 +285,7 @@
     <portlet>
         <portlet-name>GroupsAdministration</portlet-name>
         <display-name xml:lang="en">Groups Administration Portlet</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/GroupsAdministration-portlet.xml</value>
@@ -283,7 +304,7 @@
     <portlet>
         <portlet-name>PortletAdministration</portlet-name>
         <display-name xml:lang="en">Portlet Administration Portlet</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/PortletAdministration-portlet.xml</value>
@@ -302,7 +323,7 @@
     <portlet>
         <portlet-name>PortalAdministration</portlet-name>
         <display-name xml:lang="en">Portal Administration</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/PortalAdministration-portlet.xml</value>
@@ -321,7 +342,7 @@
     <portlet>
         <portlet-name>PermissionsAdministration</portlet-name>
         <display-name xml:lang="en">Permissions Administration Portlet</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/PermissionsAdministration-portlet.xml</value>
@@ -340,7 +361,7 @@
     <portlet>
         <portlet-name>SqlQuery</portlet-name>
         <display-name xml:lang="en">Sql Query</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/SqlQuery-portlet.xml</value>
@@ -379,7 +400,7 @@
     <portlet>
         <portlet-name>Statistics</portlet-name>
         <display-name xml:lang="en">Statistics</display-name>
-        <portlet-class>org.springframework.web.portlet.ForwardingDispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.ForwardingDispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/Statistics-portlet.xml</value>
@@ -398,7 +419,7 @@
     <portlet>
         <portlet-name>PortalActivity</portlet-name>
         <display-name xml:lang="en">Portal Activity</display-name>
-        <portlet-class>org.springframework.web.portlet.ForwardingDispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.ForwardingDispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/PortalActivity-portlet.xml</value>
@@ -441,7 +462,7 @@
     <portlet>
         <portlet-name>Snooper</portlet-name>
         <display-name xml:lang="en">User Locale</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/Snooper-portlet.xml</value>
@@ -460,7 +481,7 @@
     <portlet>
         <portlet-name>UserLocale</portlet-name>
         <display-name xml:lang="en">User Locale</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/UserLocale-portlet.xml</value>
@@ -479,7 +500,7 @@
     <portlet>
         <portlet-name>ToggleResourcesAggregation</portlet-name>
         <display-name xml:lang="en">Toggle CSS/JavaScript Aggregation</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/ToggleResourcesAggregation-portlet.xml</value>
@@ -498,7 +519,7 @@
     <portlet>
         <portlet-name>CacheManager</portlet-name>
         <display-name xml:lang="en">Cache Manager</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/CacheManager-portlet.xml</value>
@@ -517,7 +538,7 @@
     <portlet>
         <portlet-name>UserAdministration</portlet-name>
         <display-name xml:lang="en">User Administration</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/UserAdministration-portlet.xml</value>
@@ -543,7 +564,7 @@
     <portlet>
         <portlet-name>SelfEditAccount</portlet-name>
         <display-name xml:lang="en">Edit My Portal Account</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/SelfEditAccount-portlet.xml</value>
@@ -562,7 +583,7 @@
     <portlet>
         <portlet-name>ResetMyLayout</portlet-name>
         <display-name xml:lang="en">Reset My Layout</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/ResetMyLayout-portlet.xml</value>
@@ -581,7 +602,7 @@
     <portlet>
         <portlet-name>FragmentAudit</portlet-name>
         <display-name xml:lang="en">Audit DLM Fragments</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/FragmentAudit-portlet.xml</value>
@@ -600,7 +621,7 @@
     <portlet>
         <portlet-name>DynamicRespondrSkin</portlet-name>
         <display-name xml:lang="en">Dynamic Respondr Skin</display-name>
-        <portlet-class>org.springframework.web.portlet.HeaderHandlingDispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.HeaderHandlingDispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/DynamicRespondrSkin-portlet.xml</value>
@@ -679,94 +700,9 @@
     </portlet>
 
     <portlet>
-        <portlet-name>Search</portlet-name>
-        <display-name xml:lang="en">Search</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
-        <init-param>
-            <name>contextConfigLocation</name>
-            <value>classpath:/properties/contexts/portlet/Search-portlet.xml</value>
-        </init-param>
-        <expiration-cache>0</expiration-cache>
-        <supports>
-            <mime-type>text/html</mime-type>
-            <portlet-mode>VIEW</portlet-mode>
-        </supports>
-        <supported-locale>en</supported-locale>
-        <portlet-info>
-            <title>Search</title>
-        </portlet-info>
-        <portlet-preferences>
-            <!-- Choose between the standard Search portlet or REST Search. Currently the difference is that
-                 Search portlet includes results from portlet content, while REST Search only matches portlet
-                 metadata (e.g. title, description). Search portlet has a greater performance impact, while
-                 REST Search has newer UI. -->
-            <preference>
-                <name>RESTSearch</name>
-                <value>true</value>
-            </preference>
-            <!-- Optional.  In the REST Search UI, this preference controls which type(s) (search strategies)
-                 will appear in the results.  If empty, all available types will be shown. -->
-            <preference>
-                <name>RESTSearch.type</name>
-            </preference>
-            <!-- Max number of characters returned for title or description for auto-complete search results.
-                 92 found to be a good fit for keeping most description text at 2 lines. -->
-            <preference>
-                <name>autocompleteMaxTextSize</name>
-                <value>92</value>
-            </preference>
-            <!-- Optional.  If specified indicates that the auto-complete search should use prepopulated source data
-                 and not query uPortal based on the user's entered keystrokes.  If not specified, the default search
-                 auto-suggest behavior occurs where auto-suggest queries uPortal with the field data entered by
-                 the user, which is slower but does a broader search within uPortal.  Specify a relative URL;
-                 e.g. for the portlet list used in the Gallery, enter /api/portletList.  The request path
-                 will be prepended. -->
-            <preference>
-                <name>prepopulateAutoSuggestUrl</name>
-                <value></value>
-            </preference>
-            <!-- If pre-populating auto-complete search results, this is the optional pattern for the resulting URL
-                 to display when the user selects an auto-complete search item.  The autoSuggestResultsProcessor can
-                 use this to craft an URL based on the selected item.  The request path will be prepended to this URL.
-                 For example, for the portlet list JSON returned by portlet list api, you would enter
-                 /p/$fname/max because the portletList autoSuggestResultsProcessor replaces $fname with the portlet
-                 fname from the portlet list JSON response. This is optional because not all
-                 autoSuggestResultsProcessors may need it. If the data returned from the prepopulateAutoSuggestUrl
-                 contains an URL, this preference would not need to be used.  -->
-            <preference>
-                <name>prepopulateUrlPattern</name>
-                <value></value>
-            </preference>
-            <!-- The name of the autoSuggestResultsProcessor method in autoSuggestResultsProcessors.js to use to
-                 process the JSON response from the prepopulateAutoSuggestUrl (if specified), or the default search
-                 auto-suggest Url. The default value is 'default' which is used with the default search auto-suggest
-                 feature. Other values, such as portletListProcessor are functions within
-                 autoSuggestResultsProcessors.js.  -->
-            <preference>
-                <name>autoSuggestResultsProcessor</name>
-                <value>default</value>
-            </preference>
-        </portlet-preferences>
-
-        <supported-processing-event>
-            <qname xmlns:x="https://source.jasig.org/schemas/uportal/search">x:SearchRequest</qname>
-        </supported-processing-event>
-        <supported-processing-event>
-            <qname xmlns:x="https://source.jasig.org/schemas/uportal/search">x:SearchResults</qname>
-        </supported-processing-event>
-
-        <supported-publishing-event>
-            <qname xmlns:x="https://source.jasig.org/schemas/uportal/search">x:SearchRequest</qname>
-        </supported-publishing-event>
-        <supported-publishing-event>
-            <qname xmlns:x="https://source.jasig.org/schemas/uportal/search">x:SearchResults</qname>
-        </supported-publishing-event>
-    </portlet>
-
-    <portlet>
         <portlet-name>Directory</portlet-name>
         <display-name xml:lang="en">Directory</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/Directory-portlet.xml</value>
@@ -787,20 +723,12 @@
                 <value>true</value>
             </preference>
         </portlet-preferences>
-
-        <supported-processing-event>
-            <qname xmlns:x="https://source.jasig.org/schemas/uportal/search">x:SearchRequest</qname>
-        </supported-processing-event>
-
-        <supported-publishing-event>
-            <qname xmlns:x="https://source.jasig.org/schemas/uportal/search">x:SearchResults</qname>
-        </supported-publishing-event>
     </portlet>
 
     <portlet>
         <portlet-name>PopularPortlets</portlet-name>
         <display-name xml:lang="en">Most Popular Apps</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/PopularPortlets-portlet.xml</value>
@@ -819,7 +747,7 @@
     <portlet>
         <portlet-name>Login</portlet-name>
         <display-name xml:lang="en">Login</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/Login-portlet.xml</value>
@@ -843,7 +771,7 @@
     <portlet>
         <portlet-name>JspInvoker</portlet-name>
         <display-name xml:lang="en">JspInvoker</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/JspInvoker-portlet.xml</value>
@@ -910,7 +838,7 @@
     <portlet>
         <portlet-name>ForgotPassword</portlet-name>
         <display-name xml:lang="en">Forgot Password</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/ForgotPassword-portlet.xml</value>
@@ -929,7 +857,7 @@
     <portlet>
         <portlet-name>Translator</portlet-name>
         <display-name xml:lang="en">Translator</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/Translator-portlet.xml</value>
@@ -948,7 +876,7 @@
     <portlet>
         <portlet-name>GoogleAnalytics</portlet-name>
         <display-name xml:lang="en">Google Analytics</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/GoogleAnalytics-portlet.xml</value>
@@ -973,7 +901,7 @@
         <portlet-name>backgroundPreference</portlet-name>
         <display-name>BackgroundPreference Portlet</display-name>
 
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/BackgroundPreference-portlet.xml</value>
@@ -1034,7 +962,7 @@
     <portlet>
         <portlet-name>TenantManager</portlet-name>
         <display-name xml:lang="en">Tenant Manager</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/TenantManager-portlet.xml</value>
@@ -1063,7 +991,7 @@
     <portlet>
         <portlet-name>SessionTimeout</portlet-name>
         <display-name xml:lang="en">Session Timeout</display-name>
-        <portlet-class>org.springframework.web.portlet.HeaderHandlingDispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.HeaderHandlingDispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/properties/contexts/portlet/SessionTimeout-portlet.xml</value>
@@ -1111,7 +1039,7 @@
     <portlet>
         <portlet-name>Soffit Connector</portlet-name>
         <display-name xml:lang="en">Soffit Connector</display-name>
-        <portlet-class>org.springframework.web.portlet.DispatcherPortlet</portlet-class>
+        <portlet-class>org.apereo.portal.spring.web.portlet.DispatcherPortlet</portlet-class>
         <init-param>
             <name>contextConfigLocation</name>
             <value>classpath:/org/apereo/portal/soffit/connector/connector-portlet.xml</value>
@@ -1176,19 +1104,5 @@
         <description>Indicates whether the user is impersonating</description>
         <name>impersonating</name>
     </user-attribute>
-
-    <event-definition>
-        <qname xmlns:x="https://source.jasig.org/schemas/uportal/search">x:SearchRequest</qname>
-        <value-type>org.apereo.portal.search.SearchRequest</value-type>
-    </event-definition>
-    <event-definition>
-        <qname xmlns:x="https://source.jasig.org/schemas/uportal/search">x:SearchResults</qname>
-        <value-type>org.apereo.portal.search.SearchResults</value-type>
-    </event-definition>
-
-    <container-runtime-option>
-        <name>org.apereo.portal.globalEvent</name>
-        <value>{https://source.jasig.org/schemas/uportal/search}SearchRequest</value>
-    </container-runtime-option>
 
 </portlet-app>

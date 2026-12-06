@@ -23,34 +23,40 @@ import javax.annotation.PostConstruct;
 import javax.portlet.PortletPreferences;
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.Element;
 import org.apache.commons.io.IOUtils;
-import org.apache.http.Header;
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpResponse;
-import org.apache.http.HttpStatus;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
-import org.apache.http.util.EntityUtils;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.HttpStatus;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.util.TimeValue;
+import org.apache.hc.core5.util.Timeout;
 import org.apereo.portal.soffit.Headers;
+import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
+import org.apereo.portal.utils.cache.CacheEntryExpiry;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.portlet.bind.annotation.RenderMapping;
 
-/** @since 5.0 */
+/**
+ * @since 5.0
+ */
 @Controller
 @RequestMapping(value = {"VIEW", "EDIT", "HELP"})
 public class SoffitConnectorController implements ApplicationContextAware {
@@ -72,11 +78,19 @@ public class SoffitConnectorController implements ApplicationContextAware {
             "${org.apereo.portlet.soffit.connector.SoffitConnectorController.maxConnectionsTotal:50}")
     private Integer maxConnectionsTotal;
 
-    private final RequestConfig requestConfig =
-            RequestConfig.custom()
-                    .setSocketTimeout(TIMEOUT_SECONDS * 1000)
-                    .setConnectTimeout(TIMEOUT_SECONDS * 1000)
+    // HttpClient 5 takes these from the connection manager, not from RequestConfig. Idle
+    // connections are checked after 2 seconds, HttpClient 4's default.
+    private final ConnectionConfig connectionConfig =
+            ConnectionConfig.custom()
+                    .setSocketTimeout(Timeout.ofSeconds(TIMEOUT_SECONDS))
+                    .setConnectTimeout(Timeout.ofSeconds(TIMEOUT_SECONDS))
+                    .setValidateAfterInactivity(TimeValue.ofSeconds(2))
                     .build();
+
+    // Keep a connection without a Keep-Alive header open, as HttpClient 4 did (HttpClient 5
+    // closes it after 3 minutes)
+    private final RequestConfig requestConfig =
+            RequestConfig.custom().setConnectionKeepAlive(TimeValue.NEG_ONE_MILLISECOND).build();
 
     private final HttpClientBuilder httpClientBuilder =
             HttpClientBuilder.create()
@@ -87,10 +101,22 @@ public class SoffitConnectorController implements ApplicationContextAware {
     private ApplicationContext applicationContext;
     private List<IHeaderProvider> headerProviders;
 
-    @Autowired
-    @Qualifier(
-            value = "org.apereo.portlet.soffit.connector.SoffitConnectorController.RESPONSE_CACHE")
     private Cache responseCache;
+    private CacheEntryExpiry cacheEntryExpiry;
+
+    @Autowired
+    public void setCacheManager(CacheManager cacheManager) {
+        this.responseCache =
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portlet.soffit.connector.SoffitConnectorController.RESPONSE_CACHE");
+    }
+
+    /** The response cache has no expiry of its own: each entry expires at its max-age. */
+    @Autowired
+    public void setCacheEntryExpiry(CacheEntryExpiry cacheEntryExpiry) {
+        this.cacheEntryExpiry = cacheEntryExpiry;
+    }
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -105,6 +131,7 @@ public class SoffitConnectorController implements ApplicationContextAware {
                 new PoolingHttpClientConnectionManager();
         poolingHttpClientConnectionManager.setDefaultMaxPerRoute(maxConnectionsPerRoute);
         poolingHttpClientConnectionManager.setMaxTotal(maxConnectionsTotal);
+        poolingHttpClientConnectionManager.setDefaultConnectionConfig(connectionConfig);
         httpClientBuilder.setConnectionManager(poolingHttpClientConnectionManager);
 
         final Map<String, IHeaderProvider> beans =
@@ -144,9 +171,10 @@ public class SoffitConnectorController implements ApplicationContextAware {
                 }
 
                 // Send the request
-                final HttpResponse httpResponse = httpClient.execute(getMethod);
+                final ClassicHttpResponse httpResponse =
+                        httpClient.executeOpen(null, getMethod, null);
                 try {
-                    final int statusCode = httpResponse.getStatusLine().getStatusCode();
+                    final int statusCode = httpResponse.getCode();
                     logger.debug(
                             "HTTP response code for url '{}' was '{}'", serviceUrl, statusCode);
 
@@ -189,7 +217,7 @@ public class SoffitConnectorController implements ApplicationContextAware {
      * Implementation
      */
 
-    private ResponseWrapper fetchContentFromCacheIfAvailable(
+    /* package-private for testing */ ResponseWrapper fetchContentFromCacheIfAvailable(
             final RenderRequest req, final String serviceUrl) {
 
         ResponseWrapper result = null; // default
@@ -213,9 +241,8 @@ public class SoffitConnectorController implements ApplicationContextAware {
                         req.getWindowState().toString()));
 
         for (CacheTuple key : cacheKeysToTry) {
-            final Element cacheElement = this.responseCache.get(key);
-            if (cacheElement != null) {
-                result = (ResponseWrapper) cacheElement.getObjectValue();
+            result = this.responseCache.get(key, ResponseWrapper.class);
+            if (result != null) {
                 break;
             }
         }
@@ -223,8 +250,10 @@ public class SoffitConnectorController implements ApplicationContextAware {
         return result;
     }
 
-    private ResponseWrapper extractResponseAndCacheIfAppropriate(
-            final HttpResponse httpResponse, final RenderRequest req, final String serviceUrl) {
+    /* package-private for testing */ ResponseWrapper extractResponseAndCacheIfAppropriate(
+            final ClassicHttpResponse httpResponse,
+            final RenderRequest req,
+            final String serviceUrl) {
 
         // Extract
         final HttpEntity entity = httpResponse.getEntity();
@@ -247,11 +276,11 @@ public class SoffitConnectorController implements ApplicationContextAware {
             if (cacheControlHeader != null) {
                 switch (cacheControlValue) {
                     case Headers.CACHE_CONTROL_NOCACHE:
-                        /*
-                         * This value means we can use validation caching based on
-                         * Last-Modified or ETag.  Those things aren't implemented
-                         * yet, so fall through to the handling for 'no-store'.
-                         */
+                    /*
+                     * This value means we can use validation caching based on
+                     * Last-Modified or ETag.  Those things aren't implemented
+                     * yet, so fall through to the handling for 'no-store'.
+                     */
                     case Headers.CACHE_CONTROL_NOSTORE:
                         /*
                          * The value 'no-store' is the default.
@@ -292,9 +321,8 @@ public class SoffitConnectorController implements ApplicationContextAware {
                                     cacheTuple,
                                     cacheControlValue);
                             if (cacheTuple != null) {
-                                final Element element = new Element(cacheTuple, result);
-                                element.setTimeToLive(timeToLive);
-                                responseCache.put(element);
+                                cacheEntryExpiry.putWithTimeToLive(
+                                        responseCache, cacheTuple, result, timeToLive);
                             } else {
                                 logger.warn(
                                         "The remote soffit specified cacheControlValue='{}', "

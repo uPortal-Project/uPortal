@@ -23,8 +23,8 @@
        xmlns="http://www.springframework.org/schema/beans"
        xmlns:security="http://www.springframework.org/schema/security"
        xsi:schemaLocation="
-           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.2.xsd
-           http://www.springframework.org/schema/security http://www.springframework.org/schema/security/spring-security-4.2.xsd">
+           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/security http://www.springframework.org/schema/security/spring-security.xsd">
 
     <!--
      | Spring-managed Security
@@ -128,7 +128,7 @@
     </bean>
 
     <!--
-     | Spring-managed instance of EhcacheBackedProxyGrantingTicketStorageImpl.  This setup allows us
+     | Spring-managed instance of ProxyGrantingTicketStorageImpl, which keeps the tickets in memory.  This setup allows us
      | to configure CAS authentication in the preferred approach. This bean is needed to share the proxyGrantingTicket
      | strategy for the ProxyTicketValidationFilter following.
      +-->

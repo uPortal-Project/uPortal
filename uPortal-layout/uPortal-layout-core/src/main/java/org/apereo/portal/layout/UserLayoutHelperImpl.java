@@ -15,6 +15,7 @@
 package org.apereo.portal.layout;
 
 import java.util.Hashtable;
+import java.util.Objects;
 import javax.sql.DataSource;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
@@ -27,11 +28,14 @@ import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
+import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.support.JdbcDaoSupport;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Helper class for reset-layout based web flows.
@@ -42,6 +46,9 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
 
     protected static final String DEFAULT_LAYOUT_FNAME = "default";
 
+    static final String LOCK_USER_PROFILES =
+            "UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?";
+
     private IUserIdentityStore userIdentityStore;
 
     private IUserLayoutStore userLayoutStore;
@@ -50,14 +57,24 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
 
     private IStylesheetDescriptorDao stylesheetDescriptorDao;
 
+    private UsernameTaggedCacheEntryPurger usernameTaggedCacheEntryPurger;
+
     protected final Logger logger = LoggerFactory.getLogger(getClass());
+
+    @Autowired
+    public void setUsernameTaggedCacheEntryPurger(
+            UsernameTaggedCacheEntryPurger usernameTaggedCacheEntryPurger) {
+        this.usernameTaggedCacheEntryPurger = usernameTaggedCacheEntryPurger;
+    }
 
     @Autowired
     public void setUserLayoutStore(IUserLayoutStore userLayoutStore) {
         this.userLayoutStore = userLayoutStore;
     }
 
-    /** @param userIdentityStore the userIdentityStore to set */
+    /**
+     * @param userIdentityStore the userIdentityStore to set
+     */
     @Autowired
     public void setUserIdentityStore(IUserIdentityStore userIdentityStore) {
         this.userIdentityStore = userIdentityStore;
@@ -87,11 +104,20 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
         int uid = userIdentityStore.getPortalUID(person, false);
         person.setID(uid);
 
+        /*
+         * A layout save locks all of the user's profile rows in one statement
+         * (RDBMUserLayoutStore). Lock them the same way before updating them one at a time, in
+         * the map's order: taking them in another order than the save could deadlock with it.
+         */
+        Objects.requireNonNull(getJdbcTemplate(), "No DataSource for the profile lock")
+                .update(LOCK_USER_PROFILES, uid);
+
         final Hashtable<Integer, UserProfile> map = userLayoutStore.getUserProfileList(person);
         for (UserProfile profile : map.values()) {
             resetUserLayoutForProfileByName(person, profile);
             resetStylesheetUserPreferencesForProfile(person, profile);
         }
+        purgeCachedLayoutAfterCommit(personAttributes.getName());
     }
 
     /**
@@ -117,6 +143,28 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
         resetUserLayoutForProfileByName(person, profile);
 
         resetStylesheetUserPreferencesForProfile(person, profile);
+        purgeCachedLayoutAfterCommit(personAttributes.getName());
+    }
+
+    /*
+     * The user's other sessions share one cached layout and keep using it until it is purged. A
+     * session that saves its layout after the reset would write its old copy back and undo the
+     * reset (MOD-I363). After the purge each session reloads from the database at its next
+     * request. Purging before the commit would let a session reload the layout from before the
+     * reset.
+     */
+    private void purgeCachedLayoutAfterCommit(String userName) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            usernameTaggedCacheEntryPurger.purgeTaggedCacheEntries(userName);
+                        }
+                    });
+        } else {
+            usernameTaggedCacheEntryPurger.purgeTaggedCacheEntries(userName);
+        }
     }
 
     private void resetUserLayoutForProfileByName(IPerson person, IUserProfile profile) {

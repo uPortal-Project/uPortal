@@ -26,10 +26,10 @@
 <c:set var="n"><portlet:namespace/></c:set>
 
 <!-- Portlet -->
-<div class="card portlet" role="section">
+<div class="card portlet">
 
     <!-- Portlet Titlebar -->
-    <div class="card-header titlebar portlet-titlebar" role="sectionhead" data-role="header">
+    <div class="card-header titlebar portlet-titlebar" data-role="header">
         <h2 class="title" role="heading"><spring:message code="invalid.password.reset.url"/></h2>
     </div> <!-- end: portlet-titlebar -->
 
@@ -37,7 +37,14 @@
     <div class="card-body content portlet-content" data-role="content">
 
         <p>
-            <spring:message code="we.were.unable.to.validate.your.password.reset.url"/>
+            <c:choose>
+                <c:when test="${tokenExpired}">
+                    <spring:message code="password.reset.url.expired"/>
+                </c:when>
+                <c:otherwise>
+                    <spring:message code="we.were.unable.to.validate.your.password.reset.url"/>
+                </c:otherwise>
+            </c:choose>
         </p>
 
         <p>

@@ -121,15 +121,6 @@
     </filter>
 
     <filter>
-        <filter-name>pageCachingFilter</filter-name>
-        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
-        <init-param>
-            <param-name>targetFilterLifecycle</param-name>
-            <param-value>true</param-value>
-        </init-param>
-    </filter>
-
-    <filter>
         <filter-name>CacheExpiresFilter</filter-name>
         <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
     </filter>
@@ -147,6 +138,11 @@
         </init-param>
     </filter>
 
+
+    <filter>
+        <filter-name>replacedSessionFilter</filter-name>
+        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+    </filter>
 
     <filter>
         <filter-name>requireValidSessionFilter</filter-name>
@@ -242,6 +238,16 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
+    <!-- Before any filter that can start a session:  a request with the id of a session that a
+         sign-in has just replaced must not start one (ReplacedSessionFilter).  After CORS, so
+         that a refused cross-origin request still has its CORS headers, and after
+         ExceptionLoggingFilter, so that a request refused while it runs isn't logged as an
+         error.  The filters above it don't start a session. -->
+    <filter-mapping>
+        <filter-name>replacedSessionFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
     <filter-mapping>
         <filter-name>OpenEntityManagerInViewFilter</filter-name>
         <url-pattern>/*</url-pattern>
@@ -303,13 +309,6 @@
         <servlet-name>RenderingDispatcherServlet</servlet-name>
     </filter-mapping>
 
-    <!-- Temporarily commenting out this filter for development purposes -->
-    <filter-mapping>
-        <filter-name>pageCachingFilter</filter-name>
-        <url-pattern>*.js</url-pattern>
-        <url-pattern>*.css</url-pattern>
-    </filter-mapping>
-
     <filter-mapping>
         <filter-name>CacheExpiresFilter</filter-name>
         <url-pattern>/media/*</url-pattern>
@@ -341,10 +340,34 @@
         <url-pattern>/Login</url-pattern>
     </filter-mapping>
 
+    <!--
+     | Tomcat's static file servlet, declared again to send the .gz copy of a skin file to clients
+     | that accept gzip (precompressed). The build writes the .gz copies. This declaration replaces
+     | the one in Tomcat's conf/web.xml, so it repeats Tomcat's settings. The mapping to / still
+     | comes from conf/web.xml.
+     +-->
+    <servlet>
+        <servlet-name>default</servlet-name>
+        <servlet-class>org.apache.catalina.servlets.DefaultServlet</servlet-class>
+        <init-param>
+            <param-name>debug</param-name>
+            <param-value>0</param-value>
+        </init-param>
+        <init-param>
+            <param-name>listings</param-name>
+            <param-value>false</param-value>
+        </init-param>
+        <init-param>
+            <param-name>precompressed</param-name>
+            <param-value>true</param-value>
+        </init-param>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+
     <!-- Supports view rendering -->
     <servlet>
         <servlet-name>ViewRendererServlet</servlet-name>
-        <servlet-class>org.springframework.web.servlet.ViewRendererServlet</servlet-class>
+        <servlet-class>org.apereo.portal.spring.web.servlet.ViewRendererServlet</servlet-class>
     </servlet>
 
     <!-- Supports Spring controllers -->
@@ -357,6 +380,16 @@
                 classpath:properties/contexts/servlet/renderingServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!--
+         | The multipartResolver bean in mvcContext.xml hands multipart requests to Tomcat. A
+         | request may hold at most 100000 bytes, as CommonsMultipartResolver's maxUploadSize
+         | allowed before 6.0. Parts up to 10240 bytes stay in memory.
+         +-->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -367,6 +400,7 @@
             <param-value>classpath:properties/contexts/servlet/authenticationServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- No multipart-config: nothing reads an upload on /Login, so Tomcat leaves the body alone -->
     </servlet>
 
     <servlet>
@@ -377,6 +411,12 @@
             <param-value>classpath:properties/contexts/servlet/healthCheckServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- Same limits as MVCDispatcherServlet -->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -387,6 +427,12 @@
             <param-value>classpath:properties/contexts/servlet/analyticsEventsServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- Same limits as MVCDispatcherServlet -->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -419,24 +465,11 @@
         <load-on-startup>1</load-on-startup>
     </servlet>
 
-    <!-- Serves static resource content from .jar files such as spring-js.jar -->
-    <servlet>
-        <servlet-name>Resources Servlet</servlet-name>
-        <servlet-class>org.springframework.js.resource.ResourceServlet</servlet-class>
-        <load-on-startup>0</load-on-startup>
-    </servlet>
-
     <!-- [INSERT JSPC FRAGMENT HERE] -->
 
     <servlet-mapping>
         <servlet-name>ViewRendererServlet</servlet-name>
         <url-pattern>/WEB-INF/servlet/view</url-pattern>
-    </servlet-mapping>
-
-    <!-- Map all /resources requests to the Resource Servlet for handling -->
-    <servlet-mapping>
-        <servlet-name>Resources Servlet</servlet-name>
-        <url-pattern>/resources/*</url-pattern>
     </servlet-mapping>
 
     <servlet-mapping>

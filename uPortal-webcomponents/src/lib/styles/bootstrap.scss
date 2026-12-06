@@ -1,0 +1,55 @@
+// The Bootstrap 6 subset every uPortal web component adopts into its shadow root.
+//
+// Bootstrap's CSS does not reach into shadow DOM, so each component carries the parts it uses.
+// Lit turns this one stylesheet into one constructable CSSStyleSheet that every component
+// instance on the page shares (see shared-styles.ts). Bootstrap 6 emits its design tokens on
+// `:root, :host`, so they apply to each component's host element.
+//
+// Compiled from Bootstrap's Sass sources, the tokens are unprefixed (`--primary-base`, not
+// `--bs-primary-base`); that is also how a skin compiled with plain Sass names them. Add a
+// partial here only when a component needs it: the sheet is shared, but every byte is parsed.
+@use 'bootstrap/scss/colors';
+@use 'bootstrap/scss/root';
+@use 'bootstrap/scss/content/reboot';
+@use 'bootstrap/scss/buttons/button';
+@use 'bootstrap/scss/buttons/close';
+@use 'bootstrap/scss/forms/form-control';
+@use 'bootstrap/scss/forms/input-group';
+@use 'bootstrap/scss/nav';
+@use 'bootstrap/scss/list-group';
+@use 'bootstrap/scss/pagination';
+@use 'bootstrap/scss/content/tables';
+@use 'bootstrap/scss/forms/labels';
+@use 'bootstrap/scss/alert';
+@use 'bootstrap/scss/dialog';
+@use 'bootstrap/scss/spinner';
+@use 'bootstrap/scss/placeholder';
+@use 'bootstrap/scss/forms/form-field';
+@use 'bootstrap/scss/forms/radio';
+@use 'bootstrap/scss/helpers/theme-colors';
+@use 'bootstrap/scss/helpers/visually-hidden';
+@use 'bootstrap/scss/helpers/focus-ring';
+
+// Accessibility fixes. In light mode Bootstrap 6.0.0-alpha.1 falls below the 4.5:1 contrast that
+// WCAG 2.2 AA asks of text: links (3.6:1), white on solid primary and danger buttons (3.6:1 and
+// 4.4:1), and theme text on subtle alerts (3.1:1 to 3.7:1). Revisit when Bootstrap or the skin
+// changes these colors.
+:host {
+    --link-color: var(--primary-fg);
+    --primary-bg: light-dark(var(--blue-600), var(--blue-500));
+    --danger-bg: light-dark(var(--red-600), var(--red-500));
+}
+
+@layer custom {
+    .alert {
+        color: var(--theme-fg-emphasis, var(--alert-color));
+    }
+
+    // Bootstrap 6 pads a select at its inline end but draws the arrow at the right, over the
+    // value in a right-to-left locale (found by the ar-XB pseudo-locale, MOD-D51). UpElement sets
+    // `dir` on the host. Not `:dir(rtl)`: the build turns that into `:lang()` selectors, which
+    // Firefox and WebKit don't match inside a shadow root (built-styles.unit.test.ts).
+    :host([dir='rtl']) select.form-control {
+        --control-select-bg-position: left 0.75rem center;
+    }
+}

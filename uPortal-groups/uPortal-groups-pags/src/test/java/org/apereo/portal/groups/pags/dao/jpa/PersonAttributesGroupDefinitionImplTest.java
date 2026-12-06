@@ -18,9 +18,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinition;
+import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
+import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestGroupDefinition;
+import org.dom4j.DocumentHelper;
+import org.dom4j.Element;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -92,5 +97,33 @@ public class PersonAttributesGroupDefinitionImplTest {
         System.out.println("Count: " + c.getDeepMembers().size());
         System.out.println("Count: " + c.getDeepMembers().size());
         a.setMembers(setOfC);
+    }
+
+    /**
+     * Oracle stores an empty string as NULL, so a group, test or test value saved empty reads back
+     * as null there. The export writes an empty element for it.
+     */
+    @Test
+    public void testToElementWritesNullColumnsAsEmptyElements() {
+        final PersonAttributesGroupDefinitionImpl group =
+                new PersonAttributesGroupDefinitionImpl("All Users", null);
+        final PersonAttributesGroupTestGroupDefinitionImpl testGroup =
+                new PersonAttributesGroupTestGroupDefinitionImpl(group);
+        final IPersonAttributesGroupTestDefinition test =
+                new PersonAttributesGroupTestDefinitionImpl(testGroup, null, null, null);
+        testGroup.setTests(Collections.singleton(test));
+        group.setTestGroups(
+                Collections.<IPersonAttributesGroupTestGroupDefinition>singleton(testGroup));
+
+        final Element root = DocumentHelper.createElement("pags-group");
+        group.toElement(root);
+
+        assertEquals("All Users", root.elementText("name"));
+        assertEquals("", root.elementText("description"));
+        final Element exported =
+                root.element("selection-test").element("test-group").element("test");
+        assertEquals("", exported.elementText("attribute-name"));
+        assertEquals("", exported.elementText("tester-class"));
+        assertEquals("", exported.elementText("test-value"));
     }
 }

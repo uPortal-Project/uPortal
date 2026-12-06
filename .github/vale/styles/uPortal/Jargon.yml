@@ -1,0 +1,38 @@
+# Abstract architecture and planning metaphors that ai-tells doesn't cover (MOD-D35). The owner asked
+# for plain, concrete words: name the thing itself.
+#   gate -> the required check, or the check's name (G-unit, G-db)
+#   seam, facade, bridge, glue, shim -> the API, class, jar or adapter it actually is
+#   slice, wave, groundwork -> the step, batch or change it is
+# Check IDs such as G-unit don't match. Quote upstream text verbatim under a suppression with a reason.
+extends: existence
+message: "Abstract term: '%s'. Name the concrete thing: the API, class, jar, check, step or change."
+level: error
+ignorecase: true
+tokens:
+  - '\bgat(?:e|es|ed|ing)\b'
+  - '\bseams?\b'
+  - '\bspines?\b'
+  - '\bload[- ]bearing\b'
+  - '\bblast radius\b'
+  - '\bfoot-?guns?\b'
+  - '\bfacades?\b'
+  - '\bbridg(?:e|es|ed|ing)\b'
+  - '\bglue\b'
+  - '\bshims?\b'
+  - '\bslices?\b'
+  - '\bwaves?\b'
+  - '\bgroundwork\b'
+  - '\b(?:api|attack|security|integration|public|config(?:uration)?) surfaces?\b'
+  - '\bbackbone\b'
+  - '\blinchpin\b'
+  - '\bpillars?\b'
+  - '\bnorth star\b'
+  - '\bguardrails?\b'
+  - '\bescape hatch(?:es)?\b'
+  - '\bfirst-class\b'
+  - '\bbuilding blocks?\b'
+  - '\bmoving parts\b'
+  - '\bplumbing\b'
+  - '\bscaffold(?:ing)?\b'
+  - '\btouchpoints?\b'
+  - '\b(?:test |the )oracle\b'

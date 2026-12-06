@@ -16,7 +16,6 @@ buildscript {
 
 plugins {
     // Top level plugins
-    id 'com.github.kt3k.coveralls' version '2.12.2'
     id 'com.github.node-gradle.node' version '7.1.0'
     id 'net.researchgate.release' version '3.2.0'
     // Records all tasks in task graph, generates `build/reports/visteg.dot`
@@ -24,17 +23,22 @@ plugins {
     // id 'cz.malohlava.visteg' version '1.0.5'
 
     // Sub project plugins
-    id 'com.github.sherter.google-java-format' version '0.9' apply false
-    id 'nebula.lint' version '17.8.0' apply false
-    id 'net.ltgt.errorprone' version '4.4.0' apply false
-    id 'com.github.spotbugs' version '4.8.0' apply false
+    id 'com.diffplug.spotless' version '8.10.4' apply false
+    id 'nebula.lint' version '21.3.0' apply false
+    id 'net.ltgt.errorprone' version '5.1.1' apply false
+    id 'com.github.spotbugs' version '6.5.12' apply false
+    // uPortal-db-migrate only: a standalone Spring Boot CLI with its own dependency platform
+    // (the plugin's BOM), independent of the portal's Spring 4.3 stack
+    id 'org.springframework.boot' version '4.1.1' apply false
+    // Mutation testing (MOD-D29), opt-in: `./gradlew :uPortal-db-migrate:pitest`, see
+    // docs/developer/other/DB_COPY_TOOL_TESTING.md. Not part of `build` or `check`.
+    id 'info.solidsoft.pitest' version '1.19.0' apply false
 }
 
 description = "Apereo uPortal $version"
 
 /*======== Dependency Management ========**/
 repositories {
-    jcenter()
     mavenCentral()
     mavenLocal()
 }
@@ -42,11 +46,38 @@ repositories {
 node {
     version = nodejsVersion
     download = true
+    // Install exactly what package-lock.json pins and never rewrite it
+    npmInstallCommand = 'ci'
 }
 
-if (!rootProject.ext.has('testModuleSummaries')) {
-    rootProject.ext.testModuleSummaries = []
+/**
+ * Collects the result of every Test task and prints a per-module summary when the build
+ * finishes (Gradle closes build services at the end of the build).
+ */
+abstract class TestSummaryService implements BuildService<org.gradle.api.services.BuildServiceParameters.None>, AutoCloseable {
+    private final List<Map> summaries = Collections.synchronizedList([])
+
+    void add(Map summary) {
+        summaries << summary
+    }
+
+    @Override
+    void close() {
+        if (summaries.isEmpty()) {
+            return
+        }
+        def failed = summaries.any { it.failed > 0 || it.resultType.toString() == 'FAILURE' }
+        println "=== All Module Test Summaries (${failed ? 'TEST FAILURE' : 'TEST SUCCESS'}) ==="
+        summaries.sort { it.projectPath }.each { s ->
+            println "Module ${s.projectPath} (${s.taskPath}): ${s.resultType} - ${s.executed} executed, ${s.passed} passed, ${s.failed} failed, ${s.skipped} skipped in ${s.durationMs} ms"
+        }
+        def total = summaries.inject([e:0,p:0,f:0,s:0,d:0]) { acc, m ->
+            acc.e += m.executed; acc.p += m.passed; acc.f += m.failed; acc.s += m.skipped; acc.d += m.durationMs; acc
+        }
+        println "=== Aggregate Test Summary: ${total.e} executed, ${total.p} passed, ${total.f} failed, ${total.s} skipped (sum durations ${total.d} ms) ==="
+    }
 }
+def testSummaryService = gradle.sharedServices.registerIfAbsent('testSummary', TestSummaryService) {}
 
 allprojects {
     apply plugin: 'java'
@@ -58,59 +89,211 @@ allprojects {
     apply plugin: 'nebula.lint'
     apply plugin: 'groovy'
     apply plugin: 'codenarc'
-    apply plugin: 'com.github.sherter.google-java-format'
+    apply plugin: 'com.diffplug.spotless'
     apply plugin: 'net.ltgt.errorprone'
 
-    configurations {
-        // Banned dependencies
-        all*.exclude group: 'commons-logging', module: 'commons-logging'
-        all*.exclude group: 'commons-logging', module: 'commons-logging-api'
-        all*.exclude group: 'log4j', module: 'log4j'
-        all*.exclude group: 'org.apache.logging.log4j', module: 'log4j-core'
-        all*.exclude group: 'org.hamcrest', module: 'hamcrest-core'
+    // Banned dependencies. configureEach (rather than all*.exclude, which only reaches the
+    // configurations that exist at this point) also covers configurations that Gradle 9
+    // creates lazily, such as compileClasspath.
+    configurations.configureEach {
+        exclude group: 'commons-logging', module: 'commons-logging'
+        exclude group: 'commons-logging', module: 'commons-logging-api'
+        // Spring 5's own commons-logging API; jcl-over-slf4j is the one provider of
+        // org.apache.commons.logging, so the two jars can't both land in the WAR
+        exclude group: 'org.springframework', module: 'spring-jcl'
+        exclude group: 'log4j', module: 'log4j'
+        exclude group: 'org.apache.logging.log4j', module: 'log4j-core'
+        exclude group: 'org.hamcrest', module: 'hamcrest-core'
+        // Cernunnos brings it, and only its CernunnosServlet and CernunnosPortlet use it, which
+        // uPortal doesn't load. Tomcat parses multipart requests (P5-a), and Spring 6 removed
+        // CommonsMultipartResolver.
+        exclude group: 'commons-fileupload', module: 'commons-fileupload'
     }
 
     dependencies {
-        errorprone 'com.google.errorprone:error_prone_core:2.3.4'
-        errorproneJavac "com.google.errorprone:javac:9+181-r4173-1"
+        errorprone "com.google.errorprone:error_prone_core:${errorproneVersion}"
+        errorprone "com.uber.nullaway:nullaway:${nullawayVersion}"
+    }
+
+    jacoco {
+        // JaCoCo 0.8.14+ supports Java 25 runtimes (class file version 69)
+        toolVersion = jacocoVersion
     }
 
     codenarc {
-        toolVersion = '3.7.0'
+        toolVersion = codenarcVersion
         reportFormat = 'console'
     }
+    // CodeNarc 3.7.0 brings Groovy 4.0.24, whose ASM cannot read the class files of a JDK 25
+    // ("Unsupported class file major version 69"). On JDK 25 the first rule that needed a file's
+    // syntax tree then threw, CodeNarc printed a stack trace and skipped every other rule for
+    // that file, yet the build passed. Run CodeNarc on the Groovy 4 that compiles the tests.
+    configurations.matching { it.name == 'codenarc' }.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'org.apache.groovy') {
+                details.useVersion groovyTestVersion
+            }
+        }
+    }
+    // CodeNarc's "enhanced" rules (CloneWithoutCloneable, JUnitAssertEqualsConstantActualValue,
+    // MissingOverrideAnnotation, UnsafeImplementationAsMap) need the classes that the Groovy
+    // sources use. Without them every file printed "unable to resolve class" for each import
+    // and the rules were skipped. Give each CodeNarc task the compile classpath and the output
+    // classes of its source set; the task then also waits for those classes to be compiled.
+    sourceSets.all { SourceSet codenarcSourceSet ->
+        tasks.withType(CodeNarc).matching { it.name.equalsIgnoreCase("codenarc${codenarcSourceSet.name}") }.configureEach {
+            compilationClasspath = codenarcSourceSet.output + codenarcSourceSet.compileClasspath
+        }
+    }
 
-    // Version has to be set directly here, using a variable does not set Java compatability version
-    sourceCompatibility = 11
+    java {
+        sourceCompatibility = JavaVersion.VERSION_11
+    }
+    // Compile against the Java 11 platform API and emit Java 11 bytecode whichever JDK runs
+    // the build (javac --release), so building with a newer JDK cannot leak Java 12+
+    // language features or APIs into the published classes.
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 11
+    }
+    tasks.withType(GroovyCompile).configureEach {
+        options.release = 11
+    }
+    // Record method parameter names in the class files (javac -parameters). Spring 6.1+ no
+    // longer reads them from debug info, and needs them for name-based
+    // <constructor-arg name="..."> wiring and implicit @RequestParam/@PathVariable names.
+    // Spring 4.3 already prefers these names when present and otherwise reads the same
+    // names from the debug info, so its behaviour does not change.
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs.add('-parameters')
+    }
+    // -PquietCompile prints compile errors but no warnings (MOD-D53). A CI log that holds
+    // thousands of Error Prone and javac warnings hides the one error that failed the build.
+    // Errors are unchanged: javac errors, and Error Prone checks at ERROR level (NullAway, and
+    // the checks Error Prone ships as errors) still fail the compile. One CI leg (Linux, Temurin
+    // 21) runs without it and so keeps listing the warnings.
+    def quietCompile = providers.gradleProperty('quietCompile').map { it != 'false' }.getOrElse(false)
+    if (quietCompile) {
+        tasks.withType(JavaCompile).configureEach {
+            options.warnings = false // javac -nowarn
+            options.compilerArgs.add('-Xlint:none')
+            // -Xlint:none still prints "Note: ... uses or overrides a deprecated API" lines
+            options.compilerArgs.add('-XDsuppressNotes')
+        }
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.errorprone {
+            // Error Prone checks at WARNING level are off with -PquietCompile
+            disableAllWarnings = quietCompile
+            // ERROR-level checks added to Error Prone after 2.3.4 that flag existing code.
+            // Disabled so the toolchain upgrade needs no production change; each finding
+            // should be fixed (and its check re-enabled) separately.
+            disable('BanJNDI', 'BoxedPrimitiveEquality', 'SelfAssertion')
+            // NullAway (MOD-D27) checks only code that is @NullMarked (JSpecify), so packages
+            // adopt it one at a time: annotate the package-info.java with @NullMarked, and
+            // anything in it that may be null with @Nullable. JSpecify mode follows the
+            // JSpecify spec, as Spring Framework 7 does.
+            option('NullAway:OnlyNullMarked', 'true')
+            option('NullAway:JSpecifyMode', 'true')
+            // Honour an explicit @Nullable on a return value in code that isn't null-marked yet
+            option('NullAway:AcknowledgeRestrictiveAnnotations', 'true')
+            // The servlet container calls init before any other method of a filter
+            option('NullAway:KnownInitializers', 'javax.servlet.Filter.init')
+            disable('NullAway')
+        }
+    }
+    // Production code only; tests pass nulls on purpose.
+    tasks.named('compileJava', JavaCompile) {
+        options.errorprone.error('NullAway')
+        // Lets JDK 21 javac read type-use annotations (@Nullable) from class files, which
+        // JSpecify mode needs; JDK 22+ always does.
+        options.compilerArgs.add('-XDaddTypeAnnotationsToSymbol=true')
+    }
 
+    // 'duplicate-dependency-class' was dropped with Gradle 9: it resolves every project's
+    // configurations from the root lint task, which Gradle 9 rejects as unsafe
+    // cross-project resolution.
     gradleLint.criticalRules = [
       'overridden-dependency-version',
       'dependency-parentheses',
       'dependency-tuple',
-      'empty-closure',
-      'duplicate-dependency-class'
+      'empty-closure'
     ]
 
     /*======== Static Analysis ========*/
+    // SpotBugs + FindSecBugs as a ratchet (MOD-D27): `./gradlew spotbugsMain` fails on any
+    // finding that is not in the module's committed baseline,
+    // config/spotbugs/baseline/<module>.xml. `build` and `check` leave SpotBugs out (it is
+    // slow at effort max); CI runs it in the Linux, Temurin 21 cell, in the same Gradle call as the
+    // build and the tests. `./gradlew spotbugsBaseline` rewrites the baselines; see
+    // docs/developer/other/STATIC_ANALYSIS.md.
     spotbugs {
-        toolVersion = '4.10.5'
-        // allow build to continue to other sub projects
-        ignoreFailures = true
+        toolVersion = spotbugsVersion
+        effort = com.github.spotbugs.snom.Effort.valueOf('MAX')
+        reportLevel = com.github.spotbugs.snom.Confidence.valueOf('MEDIUM')
+        includeFilter = rootProject.file('config/spotbugs/include.xml')
+        runOnCheck = false
     }
-    tasks.withType(com.github.spotbugs.snom.SpotBugsTask) {
-        enabled = gradle.startParameter.taskNames.contains(it.name)
+    def spotbugsBaselineFile = rootProject.file("config/spotbugs/baseline/${project.name}.xml")
+    def rewritingSpotbugsBaseline = gradle.startParameter.taskNames.any {
+        it == 'spotbugsBaseline' || it.endsWith(':spotbugsBaseline')
+    }
+    tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
         reports {
             html {
-                enabled = true
-                destination = file("$buildDir/reports/spotbugs/main/spotbugs.html")
+                required = true
                 stylesheet = 'fancy-hist.xsl'
+            }
+            xml {
+                required = true
+            }
+            text {
+                required = true
             }
         }
     }
-    googleJavaFormat {
-        toolVersion '1.7'
-        options style: 'AOSP'
-        exclude '**/generated-sources'
+    tasks.named('spotbugsMain', com.github.spotbugs.snom.SpotBugsTask) {
+        if (rewritingSpotbugsBaseline) {
+            // Record every current finding
+            ignoreFailures = true
+        } else if (spotbugsBaselineFile.exists()) {
+            excludeFilter = spotbugsBaselineFile
+        }
+    }
+    tasks.register('spotbugsBaseline', SpotBugsBaselineTask) {
+        group = 'verification'
+        description = "Rewrites config/spotbugs/baseline/${project.name}.xml from the current SpotBugs findings."
+        def spotbugsMain = tasks.named('spotbugsMain', com.github.spotbugs.snom.SpotBugsTask)
+        dependsOn spotbugsMain
+        report = spotbugsMain.flatMap { it.reports.getByName('xml').outputLocation }
+        baselineApplied = spotbugsMain.flatMap { it.excludeFilter.map { true } }.orElse(false)
+        baselineFile = spotbugsBaselineFile
+    }
+    spotless {
+        java {
+            googleJavaFormat(googleJavaFormatVersion).aosp()
+            targetExclude '**/generated-sources/**', '**/build/**'
+        }
+    }
+    // Keep the task names of the previous google-java-format plugin working, and with
+    // them the documented abbreviations `./gradlew verGJF` and `./gradlew goJF`.
+    tasks.register('verifyGoogleJavaFormat') {
+        group = 'verification'
+        description = 'Alias for spotlessJavaCheck (formerly provided by the sherter google-java-format plugin).'
+        dependsOn 'spotlessJavaCheck'
+    }
+    tasks.register('googleJavaFormat') {
+        group = 'formatting'
+        description = 'Alias for spotlessJavaApply (formerly provided by the sherter google-java-format plugin).'
+        dependsOn 'spotlessJavaApply'
+    }
+    // The root spotlessJavaCheck scans the project tree which overlaps with the
+    // webapp's nodeSetup/npmInstall output directory.  Order the root task to run
+    // after the webapp's node setup to satisfy Gradle 8's implicit-dependency
+    // validation.
+    if (project == rootProject) {
+        tasks.matching { it.name == 'spotlessJavaCheck' || it.name == 'spotlessJavaApply' }.configureEach {
+            mustRunAfter ':uPortal-webapp:nodeSetup', ':uPortal-webapp:npmInstall'
+        }
     }
 
     /*======== Aggregate Dependencies Report ========*/
@@ -120,37 +303,140 @@ allprojects {
     }
 
     tasks.withType(Test).configureEach { testTask ->
-        afterSuite { desc, result ->
-            if (!desc.parent) {
-                // Store summary; do not print now
-                rootProject.ext.testModuleSummaries << [
-                        projectPath: project.path,
-                        taskPath   : testTask.path,
-                        resultType : result.resultType,
-                        executed   : result.testCount,
-                        passed     : result.successfulTestCount,
-                        failed     : result.failedTestCount,
-                        skipped    : result.skippedTestCount,
-                        durationMs : (result.endTime - result.startTime)
-                ]
+        usesService(testSummaryService)
+        def projectPath = project.path
+        def taskPath = testTask.path
+        addTestListener(new TestListener() {
+            void beforeSuite(TestDescriptor suite) {}
+            void beforeTest(TestDescriptor test) {}
+            void afterTest(TestDescriptor test, TestResult result) {}
+            void afterSuite(TestDescriptor suite, TestResult result) {
+                if (!suite.parent) {
+                    // Store summary; it is printed when the build finishes
+                    testSummaryService.get().add([
+                            projectPath: projectPath,
+                            taskPath   : taskPath,
+                            resultType : result.resultType,
+                            executed   : result.testCount,
+                            passed     : result.successfulTestCount,
+                            failed     : result.failedTestCount,
+                            skipped    : result.skippedTestCount,
+                            durationMs : (result.endTime - result.startTime)
+                    ])
+                }
             }
-        }
+        })
     }
 }
 
-gradle.buildFinished { buildResult ->
-    def summaries = rootProject.ext.has('testModuleSummaries') ? rootProject.ext.testModuleSummaries : []
-    if (!summaries || summaries.isEmpty()) {
-        return
+/** Passes a Java agent jar to a forked JVM, tracking the jar as a task input. */
+class JavaAgentArgumentProvider implements CommandLineArgumentProvider {
+    @Classpath
+    final FileCollection agent
+
+    JavaAgentArgumentProvider(FileCollection agent) {
+        this.agent = agent
     }
-    println "=== All Module Test Summaries (${buildResult.failure ? 'BUILD FAILURE' : 'BUILD SUCCESS'}) ==="
-    summaries.sort { it.projectPath }.each { s ->
-        println "Module ${s.projectPath} (${s.taskPath}): ${s.resultType} - ${s.executed} executed, ${s.passed} passed, ${s.failed} failed, ${s.skipped} skipped in ${s.durationMs} ms"
+
+    @Override
+    Iterable<String> asArguments() {
+        ["-javaagent:${agent.singleFile.absolutePath}".toString()]
     }
-    def total = summaries.inject([e:0,p:0,f:0,s:0,d:0]) { acc, m ->
-        acc.e += m.executed; acc.p += m.passed; acc.f += m.failed; acc.s += m.skipped; acc.d += m.durationMs; acc
+}
+
+/**
+ * Writes a SpotBugs exclude filter that matches every finding in a module's SpotBugs XML report.
+ * Applied to spotbugsMain, it makes SpotBugs fail only on findings that are new (MOD-D27).
+ * Entries match on class, method (or field) and bug pattern. Numbers of anonymous classes and
+ * lambdas become wildcards, so adding a lambda or anonymous class doesn't break the baseline.
+ */
+abstract class SpotBugsBaselineTask extends DefaultTask {
+    /** The XML report of a spotbugsMain run without the baseline (absent for a module without classes). */
+    @Internal
+    abstract RegularFileProperty getReport()
+
+    /** Whether spotbugsMain ran with the baseline applied, so its report holds only new findings. */
+    @Internal
+    abstract Property<Boolean> getBaselineApplied()
+
+    @Internal
+    abstract RegularFileProperty getBaselineFile()
+
+    SpotBugsBaselineTask() {
+        outputs.upToDateWhen { false }
     }
-    println "=== Aggregate Test Summary: ${total.e} executed, ${total.p} passed, ${total.f} failed, ${total.s} skipped (sum durations ${total.d} ms) ==="
+
+    /** Escapes a class or member name for a filter, as a regex when it holds a compiler-assigned number. */
+    static String filterName(String name) {
+        if (!name.matches('.*[$][0-9].*')) {
+            return groovy.xml.XmlUtil.escapeXml(name)
+        }
+        def regex = new StringBuilder('~')
+        int i = 0
+        while (i < name.length()) {
+            char c = name.charAt(i)
+            if (c == ('$' as char) && i + 1 < name.length() && Character.isDigit(name.charAt(i + 1))) {
+                regex << '\\$\\d+'
+                i++
+                while (i < name.length() && Character.isDigit(name.charAt(i))) {
+                    i++
+                }
+                continue
+            }
+            if (c == ('.' as char) || c == ('$' as char)) {
+                regex << '\\'
+            }
+            regex << c
+            i++
+        }
+        return groovy.xml.XmlUtil.escapeXml(regex.toString())
+    }
+
+    @TaskAction
+    void write() {
+        if (baselineApplied.get()) {
+            throw new GradleException('spotbugsMain ran with the baseline applied. Run the task by its full name: ./gradlew spotbugsBaseline')
+        }
+        def reportFile = report.get().asFile
+        def out = baselineFile.get().asFile
+        def entries = new TreeSet<String>()
+        if (reportFile.exists()) {
+            def collection = new groovy.xml.XmlSlurper().parse(reportFile)
+            collection.BugInstance.each { bug ->
+                def primary = { kind -> bug."$kind".find { it.@primary == 'true' } ?: bug."$kind"[0] }
+                def cls = primary('Class')
+                def method = primary('Method')
+                def field = primary('Field')
+                def entry = new StringBuilder("<Match><Class name=\"${filterName(cls.@classname.text())}\"/>")
+                if (!method.isEmpty()) {
+                    entry << "<Method name=\"${filterName(method.@name.text())}\"/>"
+                } else if (!field.isEmpty()) {
+                    entry << "<Field name=\"${filterName(field.@name.text())}\"/>"
+                }
+                entry << "<Bug pattern=\"${bug.@type}\"/></Match>"
+                entries << entry.toString()
+            }
+        }
+        if (entries.isEmpty()) {
+            if (out.delete()) {
+                logger.lifecycle("No SpotBugs findings; deleted ${out}")
+            }
+            return
+        }
+        out.parentFile.mkdirs()
+        out.text = """<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs baseline for ${project.name}: findings that predate the SpotBugs ratchet (MOD-D27).
+  spotbugsMain ignores these and fails on anything else. Generated by
+  `./gradlew ${project.path == ':' ? '' : project.path}:spotbugsBaseline`; don't add entries by hand.
+  Shrink it by fixing findings and rerunning that task (or deleting their entries).
+-->
+<FindBugsFilter>
+${entries.collect { '    ' + it }.join('\n')}
+</FindBugsFilter>
+"""
+        logger.lifecycle("Wrote ${entries.size()} SpotBugs baseline entries to ${out}")
+    }
 }
 
 /*======== Child Projects ========*/
@@ -158,14 +444,16 @@ subprojects {
 
     /*======== Plugins ========*/
     apply plugin: 'maven-publish'
-    apply plugin: 'maven'
     apply plugin: 'signing'
 
     /*======== Dependency Management ========**/
     repositories {
         mavenLocal()
         mavenCentral()
-        maven { url "https://jitpack.io" }
+    }
+
+    configurations {
+        mockitoAgent
     }
 
     dependencies {
@@ -175,7 +463,33 @@ subprojects {
         testImplementation "org.mockito:mockito-core:${mockitoVersion}"
         testImplementation "org.springframework:spring-test:${springVersion}"
         testImplementation "org.xmlunit:xmlunit-legacy:${xmlunitVersion}"
-        spotbugsPlugins 'com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0'
+        spotbugsPlugins "com.h3xstream.findsecbugs:findsecbugs-plugin:${findsecbugsVersion}"
+        // JSpecify nullness annotations (@NullMarked, @Nullable). An api dependency, as in
+        // Spring Framework 7, so code compiled against uPortal sees them too.
+        api "org.jspecify:jspecify:${jspecifyVersion}"
+        mockitoAgent("org.mockito:mockito-core:${mockitoVersion}") {
+            transitive = false
+        }
+    }
+
+    tasks.withType(Test).configureEach {
+        // Mockito 5's inline mock maker otherwise self-attaches as a Java agent at runtime,
+        // which JDK 21+ warns about and a future JDK will refuse (JEP 451). Load it explicitly.
+        jvmArgumentProviders.add(new JavaAgentArgumentProvider(configurations.mockitoAgent))
+        // Since JDK 24 the default conf/jaxp.properties sets jdk.xml.enableExtensionFunctions=false,
+        // but uPortal's XSLT (rendering pipeline, Xalan helpers, import upgrades) calls Java
+        // extension functions. A portal running on JDK 24+ needs this flag too; on JDK 21 it is
+        // already the default.
+        systemProperty 'jdk.xml.enableExtensionFunctions', 'true'
+        // A second-level cache region without an entry in the Ehcache file fails the test. The
+        // portal only warns (hibernate.properties, create-warn) and builds the region from the
+        // defaultCache, which doesn't replicate. Hibernate reads system properties over
+        // hibernate.properties, and a persistence unit's own properties over both.
+        systemProperty 'hibernate.cache.ehcache.missing_cache_strategy', 'fail'
+        // The JVM takes its default time zone from TZ, so a run with another TZ must not reuse
+        // results from the last one. Adding this input changes each test task's cache key once.
+        // uPortal's CI doesn't use Gradle's build cache (no --build-cache or org.gradle.caching).
+        inputs.property('TZ', providers.environmentVariable('TZ').orElse(''))
     }
 
     /* Release Management
@@ -192,23 +506,6 @@ subprojects {
         publishingRepositoryUrl = project.hasProperty('ossrhUrl') ? project.getProperty('ossrhUrl') : "https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/"
         publishingRepositoryUrlSnapshot = project.hasProperty('ossrhUrlSnapshot') ? project.getProperty('ossrhUrlSnapshot') : "https://central.sonatype.com/repository/maven-snapshots/"
     }
-    signing {
-        // Sign via the gpg command + gpg-agent (like the Maven ecosystem components),
-        // rather than reading an in-process secring.gpg. gpg-agent supplies the
-        // passphrase (pinentry), so no signing.password is stored in a properties file,
-        // and the modern GnuPG keystore is used. Select the key with the
-        // `signing.gnupg.keyName` Gradle property (e.g. in ~/.gradle/gradle.properties).
-        useGpgCmd()
-        required { gradle.taskGraph.hasTask('uploadArchives') }
-        sign configurations.archives
-    }
-    // `useGpgCmd()` makes the gpg command an always-present signatory, so the Sign
-    // tasks would otherwise run on CI (gpg is installed) with no key and fail. `required`
-    // only governs enforcement, not execution — gate the tasks themselves so they run
-    // only when a release is actually uploading artifacts.
-    tasks.withType(Sign).configureEach {
-        onlyIf { gradle.taskGraph.hasTask('uploadArchives') }
-    }
     tasks.withType(Javadoc).all {
         // disable JavaDocs until we start using them again in our website
         enabled = false
@@ -220,66 +517,91 @@ subprojects {
         }
     }
     task sourcesJar(type: Jar, dependsOn: classes) {
-        classifier 'sources'
+        archiveClassifier.set('sources')
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         from sourceSets.main.allSource
     }
     task javadocJar(type: Jar, dependsOn: javadoc) {
-        classifier = 'javadoc'
+        archiveClassifier.set('javadoc')
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         from javadoc.destinationDir
-    }
-    artifacts {
-        archives javadocJar, sourcesJar
     }
     publishing {
         publications {
             maven(MavenPublication) {
+                // uPortal-webapp swaps the jar for its war in its own build script
                 from components.java
-            }
-        }
-    }
-    uploadArchives {
-        repositories {
-            mavenDeployer {
-                beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
-
-                repository(url: publishingRepositoryUrl) {
-                    authentication(userName: publishingUsername, password: publishingPassword)
-                }
-
-                snapshotRepository(url: publishingRepositoryUrlSnapshot) {
-                    authentication(userName: publishingUsername, password: publishingPassword)
-                }
-
-                pom.project {
-                    name 'uPortal'
-                    packaging project.plugins.hasPlugin('war') ? 'war' : 'jar'
-                    // optionally artifactId can be defined here
-                    description 'Enterprise open source portal built by and for the higher education community.'
-                    url 'https://github.com/uPortal-Project/uPortal'
-
+                artifact sourcesJar
+                artifact javadocJar
+                pom {
+                    name = 'uPortal'
+                    description = 'Enterprise open source portal built by and for the higher education community.'
+                    url = 'https://github.com/uPortal-Project/uPortal'
                     scm {
-                        connection 'scm:git@github.com:uPortal-Project/uPortal.git'
-                        url 'https://github.com/uPortal-Project/uPortal'
+                        connection = 'scm:git@github.com:uPortal-Project/uPortal.git'
+                        url = 'https://github.com/uPortal-Project/uPortal'
                     }
-
                     licenses {
                         license {
-                            name 'The Apache License, Version 2.0'
-                            url 'http://www.apache.org/licenses/LICENSE-2.0.txt'
+                            name = 'The Apache License, Version 2.0'
+                            url = 'http://www.apache.org/licenses/LICENSE-2.0.txt'
                         }
                     }
-
                     developers {
                         developer {
-                            organization 'uPortal Developers'
-                            organizationUrl 'https://github.com/uPortal-Project/uPortal/graphs/contributors'
+                            organization = 'uPortal Developers'
+                            organizationUrl = 'https://github.com/uPortal-Project/uPortal/graphs/contributors'
                         }
                     }
                 }
             }
         }
+        repositories {
+            maven {
+                // Releases go to the OSSRH Staging API, snapshots to the Central Portal
+                // snapshot repository (the same split the legacy mavenDeployer made).
+                url = version.toString().endsWith('SNAPSHOT') ? publishingRepositoryUrlSnapshot : publishingRepositoryUrl
+                credentials {
+                    username = publishingUsername
+                    password = publishingPassword
+                }
+            }
+        }
     }
-    afterReleaseBuild.dependsOn uploadArchives
+    // Publish exactly what the legacy `maven` plugin published (POM + jar/war + sources +
+    // javadoc + signatures). Gradle Module Metadata (.module) would change how Gradle
+    // consumers such as uPortal-start resolve these artifacts; leave that for a separate change.
+    tasks.withType(GenerateModuleMetadata).configureEach {
+        enabled = false
+    }
+    // True only when artifacts are being uploaded to a remote repository (a release).
+    def isPublishingToRemote = {
+        gradle.taskGraph.allTasks.any { it instanceof PublishToMavenRepository }
+    }
+    signing {
+        // Sign via the gpg command + gpg-agent (like the Maven ecosystem components),
+        // rather than reading an in-process secring.gpg. gpg-agent supplies the
+        // passphrase (pinentry), so no signing.password is stored in a properties file,
+        // and the modern GnuPG keystore is used. Select the key with the
+        // `signing.gnupg.keyName` Gradle property (e.g. in ~/.gradle/gradle.properties).
+        useGpgCmd()
+        required = { isPublishingToRemote() }
+        sign publishing.publications.maven
+    }
+    // `useGpgCmd()` makes the gpg command an always-present signatory, so the Sign
+    // tasks would otherwise run on CI (gpg is installed) with no key and fail. `required`
+    // only governs enforcement, not execution — gate the tasks themselves so they run
+    // only when a release is actually uploading artifacts.
+    tasks.withType(Sign).configureEach {
+        onlyIf { isPublishingToRemote() }
+    }
+    // Backward-compatible alias: `./gradlew install` (used by uPortal-start's docs and
+    // release-uportal.sh) keeps publishing to the local Maven repository.
+    task install {
+        group = 'publishing'
+        description = 'Alias for publishToMavenLocal (backward compatibility)'
+        dependsOn publishToMavenLocal
+    }
 
     def jacocoExecutionDataFiles = fileTree(buildDir).include("/jacoco/*.exec")
     jacocoTestReport {
@@ -296,6 +618,7 @@ release {
         requireBranch.set('')
     }
 }
+afterReleaseBuild.dependsOn subprojects.collect { "${it.path}:publish" }
 
 
 task jacocoAggregateReport(type: org.gradle.testing.jacoco.tasks.JacocoReport) {
@@ -303,25 +626,18 @@ task jacocoAggregateReport(type: org.gradle.testing.jacoco.tasks.JacocoReport) {
     getAdditionalSourceDirs().setFrom(files(subprojects.sourceSets.main.allSource.srcDirs))
     getSourceDirectories().setFrom(files(subprojects.sourceSets.main.allSource.srcDirs))
     getClassDirectories().setFrom(files(subprojects.sourceSets.main.output))
-    getExecutionData().setFrom(files(subprojects.jacocoTestReport.executionData))
+    // Use a filtered file tree that lazily excludes non-existent files
+    getExecutionData().setFrom(files(subprojects.collect {
+        fileTree(dir: "${it.buildDir}/jacoco", include: '*.exec')
+    }))
 
     reports {
-        xml.enabled = true
-        html.enabled = true
+        xml.required = true
+        html.required = true
     }
     onlyIf = {
         true
     }
-    doFirst {
-        getExecutionData().setFrom(files(getExecutionData().findAll {
-            it.exists()
-        }))
-    }
-}
-
-coveralls {
-    jacocoReportPath = "${buildDir}/reports/jacoco/jacocoAggregateReport/jacocoAggregateReport.xml"
-    sourceDirs = files(allprojects.sourceSets.main.allSource.srcDirs).files.absolutePath
 }
 
 /**
@@ -360,7 +676,7 @@ task crapAnalysis {
         // Load the Jacoco XML as text and remove any DOCTYPE to avoid parser restrictions
         def xmlText = jacocoXml.getText('UTF-8')
         xmlText = xmlText.replaceAll(/(?s)<!DOCTYPE.*?>/, '')
-        def report = new XmlSlurper(false, false).parseText(xmlText)
+        def report = new groovy.xml.XmlSlurper(false, false).parseText(xmlText)
         def methods = []
         def packageStats = [:]
         

@@ -7,24 +7,19 @@ ext {
 dependencies {
     api project(':uPortal-concurrency')
     api project(':uPortal-hibernate:uPortal-hibernate4-dialects')
+    api project(':uPortal-io:uPortal-io-jaxb')
+    api project(':uPortal-spring-portlet')
 
     api "com.fasterxml.jackson.core:jackson-annotations:${jacksonAnnotationsVersion}"
     api "com.fasterxml.jackson.core:jackson-core:${jacksonVersion}"
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
     api "com.google.guava:guava:${guavaVersion}"
+    api "commons-collections:commons-collections:${commonsCollectionsVersion}"
     api "net.sf.ehcache:ehcache-core:${ehcacheVersion}"
     api "org.apache.ant:ant:${antVersion}"
     api "org.apache.commons:commons-lang3:${commonsLang3Version}"
     api "org.aspectj:aspectjrt:${aspectjVersion}"
     api "com.fasterxml.woodstox:woodstox-core:${woodstoxVersion}"
-    api("org.jasig.resourceserver:resource-server-api:${resourceServerVersion}") {
-        exclude group: 'org.springframework', module: 'spring-jcl'
-        exclude group: 'org.slf4j'
-    }
-    api("org.jasig.resourceserver:resource-server-utils:${resourceServerVersion}") {
-        exclude group: 'org.springframework'
-        exclude group: 'org.slf4j'
-    }
     api("org.apereo.service.persondir:person-directory-impl:${personDirectoryVersion}") {
         exclude group: 'com.google.guava', module: 'guava'
         exclude group: 'org.springframework', module: 'spring-beans'
@@ -33,55 +28,31 @@ dependencies {
         exclude group: 'org.springframework', module: 'spring-tx'
     }
     api "org.jgroups:jgroups:${jgroupsVersion}"
+    // The JAXB runtime that resource-server-api brought, which reads skin.xml and the import
+    // and export files. Without it, person-directory's older 2.2.7 would be chosen.
+    runtimeOnly "com.sun.xml.bind:jaxb-impl:${jaxbImplVersion}"
     api "org.jvnet.jaxb2_commons:jaxb2-basics-runtime:${jaxb2basicsVersion}"
     api "org.slf4j:jcl-over-slf4j:${slf4jVersion}"
     api "org.springframework:spring-beans:${springVersion}"
     api "org.springframework:spring-context:${springVersion}"
+    api "org.springframework:spring-context-support:${springVersion}"
     api "org.springframework:spring-orm:${springVersion}"
     api "org.springframework:spring-web:${springVersion}"
-    api "org.springframework:spring-webmvc-portlet:${springVersion}"
     api "org.springframework.ldap:spring-ldap-core:${springLdapVersion}"
     api "org.springframework.security:spring-security-web:${springSecurityVersion}"
     api "org.springframework.webflow:spring-binding:${springWebflowVersion}"
     api "org.springframework.webflow:spring-webflow:${springWebflowVersion}"
-    api("org.springmodules:spring-modules-cache:${springModulesCacheVersion}") {
-        exclude group: 'org.springframework', module: 'spring'
-        exclude group: 'gigaspaces', module: 'gigaspaces-ce'
-        exclude group: 'jini', module: 'jsk-lib'
-        exclude group: 'jini', module: 'jsk-platform'
-        exclude group: 'jini', module: 'mahalo'
-        exclude group: 'jini', module: 'reggie'
-        exclude group: 'jini', module: 'start'
-        exclude group: 'jini', module: 'boot'
-        exclude group: 'jini', module: 'webster'
-        exclude group: 'commons-attributes', module: 'commons-attributes-api'
-        exclude group: 'commons-attributes', module: 'commons-attributes-compiler'
-        exclude group: 'jboss', module: 'javassist'
-        exclude group: 'jboss', module: 'jboss-cache'
-        exclude group: 'jboss', module: 'jboss-common'
-        exclude group: 'jboss', module: 'jboss-jmx'
-        exclude group: 'jboss', module: 'jboss-minimal'
-        exclude group: 'jboss', module: 'jboss-system'
-        exclude group: 'jcs', module: 'jcs'
-        exclude group: 'jgroups', module: 'jgroups-all'
-        exclude group: 'geronimo-spec', module: 'geronimo-spec-jta'
-        exclude group: 'xpp3', module: 'xpp3_min'
-        exclude group: 'xjavadoc', module: 'xjavadoc'
-        exclude group: 'xstream', module: 'xstream'
-        exclude group: 'opensymphony', module: 'oscache'
-        exclude group: 'ehcache', module: 'ehcache'
-    }
     api "org.slf4j:slf4j-api:${slf4jVersion}"
     compileOnly "org.projectlombok:lombok:${lombokVersion}"
     annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
 
     testImplementation project(':uPortal-events')
-    testImplementation "${portletApiDependency}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"
 
-    compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
     annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
-    compileOnly "${portletApiDependency}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
 }
 
@@ -100,6 +71,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }

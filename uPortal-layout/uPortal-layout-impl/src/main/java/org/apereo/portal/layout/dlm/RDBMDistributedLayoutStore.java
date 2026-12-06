@@ -29,9 +29,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
-import net.sf.ehcache.Ehcache;
 import org.apache.commons.lang.StringUtils;
 import org.apereo.portal.*;
 import org.apereo.portal.io.xml.IPortalDataHandlerService;
@@ -60,6 +60,7 @@ import org.apereo.portal.utils.DocumentFactory;
 import org.apereo.portal.utils.IFragmentDefinitionUtils;
 import org.apereo.portal.utils.MapPopulator;
 import org.apereo.portal.utils.Tuple;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.xml.XmlUtilitiesImpl;
 import org.dom4j.Namespace;
 import org.dom4j.io.DOMReader;
@@ -70,6 +71,7 @@ import org.dom4j.io.XMLWriter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.CacheManager;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.transaction.annotation.Transactional;
@@ -97,7 +99,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
     private FragmentActivator fragmentActivator;
 
-    private Ehcache fragmentNodeInfoCache;
+    private org.springframework.cache.Cache fragmentNodeInfoCache;
 
     private boolean errorOnMissingPortlet = true;
     private boolean errorOnMissingUser = true;
@@ -159,10 +161,14 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
     }
 
     @Autowired
-    public void setFragmentNodeInfoCache(
-            @Qualifier(
-                            "org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache")
-                    Ehcache fragmentNodeInfoCache) {
+    public void setCacheManager(CacheManager cacheManager) {
+        setFragmentNodeInfoCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache"));
+    }
+
+    public void setFragmentNodeInfoCache(org.springframework.cache.Cache fragmentNodeInfoCache) {
         this.fragmentNodeInfoCache = fragmentNodeInfoCache;
     }
 
@@ -347,11 +353,14 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             throw new IllegalArgumentException(msg);
         }
 
+        // COUNT(*) always returns a row (MOD-I225)
         final int struct_count =
-                jdbcOperations.queryForObject(
-                        "SELECT COUNT(*) FROM up_layout_struct WHERE user_id = ?",
-                        Integer.class,
-                        person.getID());
+                Objects.requireNonNull(
+                        jdbcOperations.queryForObject(
+                                "SELECT COUNT(*) FROM up_layout_struct WHERE user_id = ?",
+                                Integer.class,
+                                person.getID()),
+                        "No COUNT(*) from UP_LAYOUT_STRUCT");
         return struct_count == 0 ? false : true;
     }
 
@@ -411,6 +420,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         }
 
         if (layout != null) {
+            this.removeSyntheticIds(person, layout);
             layout.addAttribute("script", "classpath://org/jasig/portal/io/import-layout_v3-2.crn");
             layout.addAttribute("username", userName);
         }
@@ -608,6 +618,15 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             }
         }
 
+        return layoutDoc.getRootElement();
+    }
+
+    /**
+     * Removes the database ids from a non-fragment owner's exported layout. The import gives the
+     * nodes new ones. Runs after the portlet preferences are matched to their nodes, which needs
+     * the ids.
+     */
+    private void removeSyntheticIds(IPerson person, org.dom4j.Element layout) {
         // Remove synthetic Ids, but from non-fragment owners only...
         if (!this.isFragmentOwner(person)) {
 
@@ -620,7 +639,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             // (5) Remove dlm:plfID...
             for (final Iterator<org.dom4j.Attribute> plfid =
                             (Iterator<org.dom4j.Attribute>)
-                                    layoutDoc.selectNodes("//@dlm:plfID").iterator();
+                                    layout.selectNodes("//@dlm:plfID").iterator();
                     plfid.hasNext(); ) {
                 final org.dom4j.Attribute plf = plfid.next();
                 plf.getParent().remove(plf);
@@ -628,15 +647,12 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
             // (6) Remove database Ids...
             for (final Iterator<org.dom4j.Attribute> ids =
-                            (Iterator<org.dom4j.Attribute>)
-                                    layoutDoc.selectNodes("//@ID").iterator();
+                            (Iterator<org.dom4j.Attribute>) layout.selectNodes("//@ID").iterator();
                     ids.hasNext(); ) {
                 final org.dom4j.Attribute a = ids.next();
                 a.getParent().remove(a);
             }
         }
-
-        return layoutDoc.getRootElement();
     }
 
     /**
@@ -1512,9 +1528,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         final List<FragmentDefinition> fragments = this.fragmentUtils.getFragmentDefinitions();
         final Locale defaultLocale = localeManagerFactory.getPortalLocales().get(0);
 
-        final net.sf.ehcache.Element element = this.fragmentNodeInfoCache.get(sId);
-        FragmentNodeInfo info =
-                element != null ? (FragmentNodeInfo) element.getObjectValue() : null;
+        FragmentNodeInfo info = this.fragmentNodeInfoCache.get(sId, FragmentNodeInfo.class);
 
         if (info == null) {
             for (final FragmentDefinition fragmentDefinition : fragments) {
@@ -1535,7 +1549,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     } else {
                         info = new FragmentNodeInfo(node);
                     }
-                    this.fragmentNodeInfoCache.put(new net.sf.ehcache.Element(sId, info));
+                    this.fragmentNodeInfoCache.put(sId, info);
                     break;
                 }
             }
@@ -1733,8 +1747,9 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             portletDef =
                     this.portletDefinitionRegistry.getPortletDefinition(String.valueOf(chanId));
             if (portletDef == null) {
-                // Portlet doesn't exist any more, drop the layout node
-                return 0;
+                // Portlet doesn't exist any more: drop the layout node, and save the nodes after
+                // it in its folder in its place
+                return this.saveStructure(node.getNextSibling(), structStmt, parmStmt);
             }
         }
 
@@ -1914,7 +1929,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                                     @Override
                                     public String getMessage() {
                                         return "one <channel> element inside another";
-                                    };
+                                    }
                                 }
                             }));
 }

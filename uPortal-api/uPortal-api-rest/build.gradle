@@ -5,24 +5,22 @@ dependencies {
     implementation project(':uPortal-index')
     implementation project(':uPortal-layout:uPortal-layout-impl')
     api project(':uPortal-security:uPortal-security-permissions')
-    compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
 
     implementation "commons-beanutils:commons-beanutils:${commonsBeanutilsVersion}"
-    implementation "io.springfox:springfox-swagger2:${springfoxSwaggerVersion}"
-    implementation "io.springfox:springfox-swagger-ui:${springfoxSwaggerVersion}"
     implementation "org.apache.lucene:lucene-queryparser:${luceneVersion}"
     implementation "org.json:json:${orgJsonVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
     compileOnly "org.projectlombok:lombok:${lombokVersion}"
     annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
 
-    compileOnly "${portletApiDependency}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
 
     testImplementation "${servletApiDependency}"
-    testImplementation "${portletApiDependency}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    testImplementation "org.skyscreamer:jsonassert:${jsonassertVersion}"
     //need to add for SessionRESTControllerTest.java
-    testImplementation "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
-    testImplementation "org.mockito:mockito-inline:${mockitoVersion}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
     testImplementation project(':uPortal-security:uPortal-security-permissions')
 }

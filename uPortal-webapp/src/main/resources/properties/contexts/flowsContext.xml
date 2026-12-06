@@ -24,9 +24,9 @@
        xmlns:webflow="http://www.springframework.org/schema/webflow-config"
        xmlns:util="http://www.springframework.org/schema/util"
        xmlns:context="http://www.springframework.org/schema/context"
-       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-           http://www.springframework.org/schema/webflow-config http://www.springframework.org/schema/webflow-config/spring-webflow-config-2.3.xsd
-           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/webflow-config http://www.springframework.org/schema/webflow-config/spring-webflow-config.xsd
+           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd
            http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
 
     <context:component-scan base-package="org.apereo.portal.portlets.groupadmin, org.apereo.portal.portlets.portletadmin, org.apereo.portal.portlets.fragmentadmin, org.apereo.portal.portlets.permissionsadmin"/>
@@ -59,6 +59,9 @@
     </bean>
 
     <bean id="personValidator" class="org.apereo.portal.portlets.account.PersonFormValidator"/>
+    <!-- Web Flow looks for a validator named after the view-state's model ("<model>Validator").
+         The self-edit-account and edit-account flows call their model accountForm. -->
+    <alias name="personValidator" alias="accountFormValidator"/>
 
     <bean id="groupValidator" class="org.apereo.portal.portlets.groupadmin.GroupFormValidator"/>
 

@@ -22,8 +22,8 @@
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xmlns:util="http://www.springframework.org/schema/util"
-       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-                           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-2.0.xsd">
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
 
     <alias name="staxSerializingComponent" alias="renderingPipeline"/>
 
@@ -178,8 +178,15 @@
 
     <bean class="org.apereo.portal.url.PortalRequestUtilsImpl" />
 
-    <bean id="org.apereo.portal.utils.cache.resource.CachingResourceLoader" class="org.springframework.cache.ehcache.EhCacheFactoryBean" />
-    <bean id="SpELExpressionCache" class="org.springframework.cache.ehcache.EhCacheFactoryBean" />
+    <!-- Spring CacheManager for the services that look their caches up through CacheLookup -->
+    <bean id="ehCacheManager" class="org.springframework.cache.concurrent.ConcurrentMapCacheManager">
+        <constructor-arg>
+            <list>
+                <value>SpELExpressionCache</value>
+                <value>org.apereo.portal.utils.cache.resource.CachingResourceLoader</value>
+            </list>
+        </constructor-arg>
+    </bean>
 
     <bean id="xslPortalUrlProvider" class="org.apereo.portal.url.xml.XsltPortalUrlProvider" />
 
@@ -207,7 +214,7 @@
     </bean>
 
     <bean id="resourcesElementsProvider" class="org.apereo.portal.spring.MockitoFactoryBean">
-        <constructor-arg value="org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider" />
+        <constructor-arg value="org.apereo.portal.utils.web.resource.ResourcesElementsProvider" />
     </bean>
 
     <bean id="xalanMessageHelperBean" class="org.apereo.portal.spring.MockitoFactoryBean">
@@ -223,6 +230,8 @@
     </bean>
 
     <bean id="messageSource" class="org.springframework.context.support.ReloadableResourceBundleMessageSource">
+        <!-- MOD-I232: the bundles are UTF-8; \u escapes still work -->
+        <property name="defaultEncoding" value="UTF-8" />
         <property name="alwaysUseMessageFormat" value="true" />
         <property name="cacheSeconds" value="60" />
         <property name="useCodeAsDefaultMessage" value="true" />

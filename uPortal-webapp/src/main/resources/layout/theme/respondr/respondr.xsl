@@ -166,6 +166,8 @@
  | Localization Settings can be used to change the localization of the theme.
  -->
 <xsl:param name="USER_LANG">en</xsl:param>
+<!-- The direction of USER_LANG's text: rtl or ltr (LocaleTransformerConfigurationSource) -->
+<xsl:param name="USER_DIR">ltr</xsl:param>
 <!-- ======================================== -->
 
 
@@ -175,6 +177,9 @@
  | Portal Settings should generally not be (and not need to be) modified.
  -->
 <xsl:param name="AUTHENTICATED" select="'false'"/>
+<!-- The session's CSRF token, for the page's scripts:  see up.csrfHeaders() in modern-util.js -->
+<xsl:param name="CSRF_TOKEN"></xsl:param>
+<xsl:param name="CSRF_HEADER">X-CSRF-TOKEN</xsl:param>
 <xsl:param name="PORTAL_PROTOCOL_AND_SERVER"></xsl:param>
 <xsl:param name="HOST_NAME"></xsl:param>
 <xsl:param name="USER_ID">guest</xsl:param>
@@ -256,6 +261,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="description" content="{upMsg:getMessage('portal.page.meta.description', $USER_LANG)}" />
     <meta name="keywords" content="{upMsg:getMessage('portal.page.meta.keywords', $USER_LANG)}" />
+    <xsl:if test="$CSRF_TOKEN != ''">
+        <meta name="_csrf" content="{$CSRF_TOKEN}" />
+        <meta name="_csrf_header" content="{$CSRF_HEADER}" />
+    </xsl:if>
 </xsl:template>
 <!-- ========================================================================= -->
 
@@ -383,7 +392,7 @@
     <xsl:if test="$IS_FRAGMENT_ADMIN_MODE='true'">
         <div class="edit-page-permissions-dialog" title="{upMsg:getMessage('edit.page.permissions', $USER_LANG)}" style="display:none;">
             <div class="fl-widget portlet">
-                <div class="fl-widget-titlebar titlebar portlet-titlebar" role="sectionhead">
+                <div class="fl-widget-titlebar titlebar portlet-titlebar">
                     <h2 class="title" role="heading"><xsl:value-of select="/layout/navigation/tab[@activeTab='true']/@name"/></h2>
                 </div>
                 <div class="fl-widget-content content portlet-content">
@@ -411,7 +420,7 @@
         </div>
         <div class="edit-column-permissions-dialog" title="{upMsg:getMessage('edit.column.permissions', $USER_LANG)}" style="display:none;">
             <div class="fl-widget portlet">
-                <div class="fl-widget-titlebar titlebar portlet-titlebar" role="sectionhead">
+                <div class="fl-widget-titlebar titlebar portlet-titlebar">
                     <h2 class="title" role="heading"></h2>
                 </div>
                 <div class="fl-widget-content content portlet-content">
@@ -433,7 +442,7 @@
         </div>
         <div class="edit-portlet-permissions-dialog" title="{upMsg:getMessage('edit.portlet.permissions', $USER_LANG)}" style="display:none;">
             <div class="fl-widget portlet">
-                <div class="fl-widget-titlebar titlebar portlet-titlebar" role="sectionhead">
+                <div class="fl-widget-titlebar titlebar portlet-titlebar">
                     <h2 class="title" role="heading"></h2>
                 </div>
                 <div class="fl-widget-content content portlet-content">
@@ -632,7 +641,7 @@
  | be any valid XSL or XHTML.
  -->
 <xsl:template name="document.normal">
-    <html lang="{$USER_LANG}" class="respondr">
+    <html lang="{$USER_LANG}" dir="{$USER_DIR}" class="respondr">
         <head>
             <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->
             <xsl:call-template name="page.title" />
@@ -779,7 +788,7 @@
  | This template displays one portlet at a time in detached window state.
  -->
 <xsl:template name="document.detached">
-  <html lang="{$USER_LANG}" class="respondr">
+  <html lang="{$USER_LANG}" dir="{$USER_DIR}" class="respondr">
     <head>
         <xsl:call-template name="page.title" />
         <xsl:call-template name="page.meta" />

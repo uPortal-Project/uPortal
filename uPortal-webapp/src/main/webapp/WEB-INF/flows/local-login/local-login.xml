@@ -21,7 +21,7 @@
 -->
 <flow xmlns="http://www.springframework.org/schema/webflow" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://www.springframework.org/schema/webflow
-                          http://www.springframework.org/schema/webflow/spring-webflow-2.0.xsd">
+                          http://www.springframework.org/schema/webflow/spring-webflow.xsd">
 
     <!-- If the user has already attempted to log in, get the attempted username -->
     <on-start>
@@ -31,6 +31,8 @@
             value="servletRequest.getSession().getAttribute('up_attemptedUserName')"/>
         <set name="flowScope.profile"
             value="loginPortletHelper.getSelectedProfile(externalContext.getNativeRequest())"/>
+        <!-- The page to open after signing in (/p/login?refUrl=...), posted on to /Login -->
+        <set name="flowScope.refUrl" value="requestParameters.refUrl"/>
     </on-start>
 
     <!-- if the token exists, go through the reset password flow, otherwise, just login normally -->

@@ -1,0 +1,28 @@
+/ layout xmlns:dlm="http://www.uportal.org/layout/dlm"
+/1 folder ID="s1" hidden="false" immutable="false" locale="en_US" name="Root folder" type="root" unremovable="true"
+/1/1 folder ID="u11l1s7" dlm:deleteAllowed="false" dlm:editAllowed="false" dlm:fragment="-1" dlm:moveAllowed="false" dlm:precedence="80.0" hidden="false" immutable="false" locale="en_US" name="Welcome" type="regular" unremovable="false"
+/1/1/1 folder ID="u11l1s8" dlm:fragment="-1" dlm:precedence="80.0" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/1/1/1 channel ID="u11l1n11" chanID="104" description="" dlm:deleteAllowed="false" dlm:fragment="-1" dlm:moveAllowed="false" dlm:precedence="80.0" fname="bookmarks" hidden="false" immutable="false" locale="en_US" name="bookmarks" timeout="10000" title="bookmarks" typeID="1" unremovable="false"
+/1/1/2 folder ID="u11l1s12" dlm:fragment="-1" dlm:precedence="80.0" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/1/2/1 channel ID="u11l1n13" chanID="105" description="" dlm:fragment="-1" dlm:precedence="80.0" fname="calendar" hidden="false" immutable="false" locale="en_US" name="calendar" timeout="10000" title="calendar" typeID="1" unremovable="false"
+/1/1/2/2 channel ID="u11l1n14" chanID="106" description="" dlm:fragment="-1" dlm:precedence="80.0" fname="esup-filemanager-demo" hidden="false" immutable="false" locale="en_US" name="esup-filemanager-demo" timeout="10000" title="esup-filemanager-demo" typeID="1" unremovable="false"
+/1/2 folder ID="u12l1s4" dlm:deleteAllowed="false" dlm:editAllowed="false" dlm:fragment="-1" dlm:precedence="80.0" hidden="false" immutable="false" locale="en_US" name="_favorite" type="favorites" unremovable="false"
+/1/2/1 folder ID="u12l1s5" dlm:deleteAllowed="false" dlm:fragment="-1" dlm:precedence="80.0" hidden="false" immutable="false" locale="en_US" name="Column" type="favorite_column" unremovable="false"
+/1/2/2 folder ID="u12l1s6" dlm:fragment="-1" dlm:precedence="80.0" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/3 folder ID="u10l1s7" dlm:addChildAllowed="true" dlm:deleteAllowed="false" dlm:editAllowed="true" dlm:fragment="-1" dlm:moveAllowed="true" dlm:precedence="55.0" hidden="false" immutable="false" locale="en_US" name="Ünïcødé ✨ Tab" type="regular" unremovable="false"
+/1/3/1 folder ID="u10l1s8" dlm:fragment="-1" dlm:precedence="55.0" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/3/1/1 channel ID="u10l1n9" chanID="107" description="" dlm:deleteAllowed="false" dlm:fragment="-1" dlm:precedence="55.0" fname="fixture-rich-content" hidden="false" immutable="false" locale="en_US" name="fixture-rich-content" timeout="10000" title="fixture-rich-content" typeID="1" unremovable="false"
+/1/3/1/2 channel ID="u10l1n10" chanID="108" description="" dlm:fragment="-1" dlm:precedence="55.0" fname="xkcd" hidden="false" immutable="false" locale="en_US" name="xkcd" timeout="10000" title="xkcd" typeID="1" unremovable="false"
+/1/3/2 folder ID="u10l1s11" dlm:fragment="-1" dlm:precedence="55.0" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/3/2/1 channel ID="u10l1n12" chanID="109" description="" dlm:fragment="-1" dlm:precedence="55.0" fname="phd-comics" hidden="false" immutable="false" locale="en_US" name="phd-comics" timeout="10000" title="phd-comics" typeID="1" unremovable="false"
+/1/3/2/2 channel ID="u10l1n13" chanID="110" description="" dlm:fragment="-1" dlm:moveAllowed="false" dlm:precedence="55.0" fname="word-of-the-day" hidden="false" immutable="false" locale="en_US" name="word-of-the-day" timeout="10000" title="word-of-the-day" typeID="1" unremovable="false"
+/1/4 folder ID="u10l1s14" dlm:deleteAllowed="false" dlm:editAllowed="false" dlm:fragment="-1" dlm:moveAllowed="false" dlm:precedence="55.0" hidden="false" immutable="false" locale="en_US" name="Zweiter Reiter Ω" type="regular" unremovable="false"
+/1/4/1 folder ID="u10l1s15" dlm:fragment="-1" dlm:precedence="55.0" hidden="false" immutable="false" locale="en_US" name="Column" type="regular" unremovable="false"
+/1/4/1/1 channel ID="u10l1n16" chanID="111" description="" dlm:fragment="-1" dlm:precedence="55.0" fname="daily-business-cartoon" hidden="false" immutable="false" locale="en_US" name="daily-business-cartoon" timeout="10000" title="daily-business-cartoon" typeID="1" unremovable="false"
+UP_USER 21 newbie dflt_lay=1 next_struct=2 lst_chan_updt=null
+UP_USER_PROFILE 21 105 default name=HTML browser profile layout=0 structure=DLMTabsColumns theme=Respondr
+-- after the first save
+UP_USER 21 newbie dflt_lay=1 next_struct=2 lst_chan_updt=null
+UP_USER_PROFILE 21 105 default name=HTML browser profile layout=1 structure=DLMTabsColumns theme=Respondr
+UP_USER_LAYOUT 21 1 title=default layout init=1
+UP_LAYOUT_STRUCT 21 1 1 next=0 child=0 ext=null chan=null name=Root folder type=root flags=NNY

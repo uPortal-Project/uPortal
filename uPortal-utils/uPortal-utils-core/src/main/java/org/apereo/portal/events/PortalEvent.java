@@ -20,12 +20,13 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import javax.servlet.http.HttpServletRequest;
 import org.apache.commons.lang.Validate;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.SerializableObject;
-import org.joda.time.DateTime;
 import org.springframework.context.ApplicationEvent;
 
 /**
@@ -50,7 +51,7 @@ public abstract class PortalEvent extends ApplicationEvent {
     private final String userName;
     @JsonIgnore private final HttpServletRequest portalRequest;
     @JsonIgnore private final IPerson person;
-    @JsonIgnore private DateTime timestampAsDate;
+    @JsonIgnore private ZonedDateTime timestampAsDate;
 
     PortalEvent() {
         super(UNKNOWN_SOURCE);
@@ -71,28 +72,36 @@ public abstract class PortalEvent extends ApplicationEvent {
         this.portalRequest = eventBuilder.portalRequest;
     }
 
-    /** @return Get the {@link #getTimestamp()} as a {@link Date} */
-    public final DateTime getTimestampAsDate() {
-        DateTime d = this.timestampAsDate;
+    /**
+     * @return Get the {@link #getTimestamp()} as a date and time in the JVM's default zone
+     */
+    public final ZonedDateTime getTimestampAsDate() {
+        ZonedDateTime d = this.timestampAsDate;
         if (d == null) {
-            d = new DateTime(this.getTimestamp());
+            d = Instant.ofEpochMilli(this.getTimestamp()).atZone(ZoneId.systemDefault());
             this.timestampAsDate = d;
         }
 
         return d;
     }
 
-    /** @return the serverId that created the event */
+    /**
+     * @return the serverId that created the event
+     */
     public final String getServerId() {
         return this.serverId;
     }
 
-    /** @return The unique id that groups a set of events. */
+    /**
+     * @return The unique id that groups a set of events.
+     */
     public final String getEventSessionId() {
         return this.eventSessionId;
     }
 
-    /** @return The user name for the event */
+    /**
+     * @return The user name for the event
+     */
     public final String getUserName() {
         return this.userName;
     }

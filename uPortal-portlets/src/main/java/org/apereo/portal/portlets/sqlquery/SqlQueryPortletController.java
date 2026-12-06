@@ -16,24 +16,24 @@ package org.apereo.portal.portlets.sqlquery;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import javax.portlet.PortletPreferences;
 import javax.portlet.PortletRequest;
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 import javax.sql.DataSource;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Element;
 import org.apache.commons.lang.StringUtils;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.portlet.IPortletSpELService;
+import org.apereo.portal.spring.web.portlet.ModelAndView;
+import org.apereo.portal.spring.web.portlet.mvc.AbstractController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.jdbc.core.ColumnMapRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.portlet.ModelAndView;
-import org.springframework.web.portlet.mvc.AbstractController;
 
 /**
  * This portlet executes a (configurable) SQL query against a (configurable) DataSource accessed via
@@ -83,9 +83,16 @@ public class SqlQueryPortletController extends AbstractController {
 
     private IPortletSpELService portletSpELService;
 
+    private CacheManager cacheManager;
+
     @Autowired
     public void setPortletSpELService(IPortletSpELService portletSpELService) {
         this.portletSpELService = portletSpELService;
+    }
+
+    @Autowired
+    public void setCacheManager(CacheManager cacheManager) {
+        this.cacheManager = cacheManager;
     }
 
     public String getPrefCacheName() {
@@ -112,21 +119,27 @@ public class SqlQueryPortletController extends AbstractController {
         String cacheKey = createCacheKey(spelSqlQuery, dsName);
         Cache cache = getCache(request);
         if (cache != null) {
-            Element cachedElement = cache.get(cacheKey);
-            if (cachedElement != null) {
+            final Cache.ValueWrapper cached = cache.get(cacheKey);
+            if (cached != null) {
                 log.debug(
                         "Cache hit. Returning item for query: {}, substituted query: {}, from cache {} for key {}",
                         sqlQuery,
                         spelSqlQuery,
                         cache.getName(),
                         cacheKey);
-                results = (List<Map<String, Object>>) cachedElement.getObjectValue();
+                results = (List<Map<String, Object>>) cached.get();
             }
         }
 
         if (results == null) {
             // generate a JDBC template for the requested data source
-            DataSource ds = (DataSource) getApplicationContext().getBean(dsName);
+            // Spring sets the context before the controller handles a request (MOD-I225)
+            DataSource ds =
+                    (DataSource)
+                            Objects.requireNonNull(
+                                            getApplicationContext(),
+                                            "SqlQueryPortletController has no ApplicationContext")
+                                    .getBean(dsName);
             JdbcTemplate template = new JdbcTemplate(ds);
 
             // Execute the SQL query and build a results object.  This result will consist of one
@@ -140,8 +153,7 @@ public class SqlQueryPortletController extends AbstractController {
                         cache.getName(),
                         sqlQuery,
                         spelSqlQuery);
-                Element cachedElement = new Element(cacheKey, results);
-                cache.put(cachedElement);
+                cache.put(cacheKey, results);
             }
         }
 
@@ -178,7 +190,7 @@ public class SqlQueryPortletController extends AbstractController {
         String cacheName = req.getPreferences().getValue(PREF_CACHE_NAME, DEFAULT_CACHE_NAME);
         if (StringUtils.isNotBlank(cacheName)) {
             log.debug("Looking up cache '{}'", cacheName);
-            Cache cache = CacheManager.getInstance().getCache(cacheName);
+            Cache cache = cacheManager.getCache(cacheName);
             if (cache == null) {
                 throw new RuntimeException(
                         "Unable to find cache named "

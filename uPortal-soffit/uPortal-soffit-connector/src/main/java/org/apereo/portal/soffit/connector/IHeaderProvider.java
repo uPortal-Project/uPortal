@@ -16,7 +16,7 @@ package org.apereo.portal.soffit.connector;
 
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
-import org.apache.http.Header;
+import org.apache.hc.core5.http.Header;
 
 /**
  * Concrete implementations of this interface know how to produce the headers (and their values)

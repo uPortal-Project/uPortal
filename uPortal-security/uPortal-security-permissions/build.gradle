@@ -12,6 +12,10 @@ dependencies {
     api project(':uPortal-spring')
 
     annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
+
+    testImplementation "${servletApiDependency}"
+    // DecisionCacheMarkerChannelTest runs the marker over the cache invalidation channel
+    testImplementation project(':uPortal-utils:uPortal-utils-cache')
 }
 
 /*
@@ -29,6 +33,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }

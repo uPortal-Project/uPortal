@@ -17,11 +17,23 @@ package org.apereo.portal.io.xml.eventaggr;
 import com.google.common.base.Function;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.MonthDay;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.format.SignStyle;
+import java.time.temporal.ChronoField;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
+import java.util.GregorianCalendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TimeZone;
 import org.apereo.portal.events.aggr.AcademicTermDetail;
 import org.apereo.portal.events.aggr.AggregatedGroupConfig;
 import org.apereo.portal.events.aggr.AggregatedIntervalConfig;
@@ -40,13 +52,18 @@ import org.apereo.portal.io.xml.IPortalDataType;
 import org.apereo.portal.io.xml.PortalDataKey;
 import org.apereo.portal.utils.EnumNameComparator;
 import org.apereo.portal.utils.SafeFilenameUtils;
-import org.joda.time.DateMidnight;
-import org.joda.time.MonthDay;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 public class EventAggregationConfigurationImporterExporter
         extends AbstractJaxbDataHandler<ExternalEventAggregationConfiguration> {
+    private static final DateTimeFormatter LENIENT_MONTH_DAY =
+            new DateTimeFormatterBuilder()
+                    .appendLiteral("--")
+                    .appendValue(ChronoField.MONTH_OF_YEAR, 1, 2, SignStyle.NOT_NEGATIVE)
+                    .appendLiteral('-')
+                    .appendValue(ChronoField.DAY_OF_MONTH, 1, 2, SignStyle.NOT_NEGATIVE)
+                    .toFormatter();
 
     private static final String SINGLE_DATA_ID = "CONFIG";
 
@@ -214,12 +231,45 @@ public class EventAggregationConfigurationImporterExporter
                             @Override
                             public AcademicTermDetail apply(ExternalTermDetail externalTermDetail) {
                                 return new AcademicTermDetailImpl(
-                                        new DateMidnight(externalTermDetail.getStart()),
-                                        new DateMidnight(externalTermDetail.getEnd()),
+                                        startOfDay(externalTermDetail.getStart()),
+                                        startOfDay(externalTermDetail.getEnd()),
                                         externalTermDetail.getName());
                             }
                         });
         this.aggregationManagementDao.setAcademicTermDetails(academicTerms);
+    }
+
+    /**
+     * The start of the calendar's day in the calendar's zone, as Joda-Time's DateMidnight was:
+     * where midnight repeats, the one with the calendar's offset
+     */
+    private static ZonedDateTime startOfDay(Calendar calendar) {
+        return AggregationInterval.DAY.determineStart(
+                Instant.ofEpochMilli(calendar.getTimeInMillis())
+                        .atZone(calendar.getTimeZone().toZoneId()));
+    }
+
+    /**
+     * The term's day start as Joda-Time's DateMidnight.toGregorianCalendar() built it, so the
+     * exported xs:date keeps its text and offset
+     */
+    private static Calendar toCalendar(ZonedDateTime startOfDay) {
+        final GregorianCalendar calendar =
+                new GregorianCalendar(TimeZone.getTimeZone(startOfDay.getZone()));
+        calendar.setTimeInMillis(startOfDay.toInstant().toEpochMilli());
+        return calendar;
+    }
+
+    /**
+     * A quarter's start or end: {@code --MM-dd} as exported, also with one-digit fields, or a full
+     * ISO date whose month and day are used. Joda-Time's MonthDay.parse accepted these.
+     */
+    static MonthDay parseMonthDay(String text) {
+        try {
+            return MonthDay.parse(text, LENIENT_MONTH_DAY);
+        } catch (DateTimeParseException e) {
+            return MonthDay.from(LocalDate.parse(text));
+        }
     }
 
     protected List<QuarterDetail> convertQuarterDetail(
@@ -228,8 +278,8 @@ public class EventAggregationConfigurationImporterExporter
         for (final ExternalQuarterDetail externalQuarterDetail : externalQuarterDetails) {
             quarterDetails.add(
                     new QuarterDetailImpl(
-                            MonthDay.parse(externalQuarterDetail.getStart()),
-                            MonthDay.parse(externalQuarterDetail.getEnd()),
+                            parseMonthDay(externalQuarterDetail.getStart()),
+                            parseMonthDay(externalQuarterDetail.getEnd()),
                             externalQuarterDetail.getId()));
         }
         return quarterDetails;
@@ -350,8 +400,8 @@ public class EventAggregationConfigurationImporterExporter
                 this.aggregationManagementDao.getAcademicTermDetails()) {
             final ExternalTermDetail externalTermDetail = new ExternalTermDetail();
             externalTermDetail.setName(academicTermDetail.getTermName());
-            externalTermDetail.setStart(academicTermDetail.getStart().toGregorianCalendar());
-            externalTermDetail.setEnd(academicTermDetail.getEnd().toGregorianCalendar());
+            externalTermDetail.setStart(toCalendar(academicTermDetail.getStartDateTime()));
+            externalTermDetail.setEnd(toCalendar(academicTermDetail.getEndDateTime()));
             externalTermDetails.add(externalTermDetail);
         }
         Collections.sort(externalTermDetails, ExternalTermDetailComparator.INSTANCE);

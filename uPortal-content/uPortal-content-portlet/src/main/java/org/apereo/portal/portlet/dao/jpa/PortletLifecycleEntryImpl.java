@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import java.time.Instant;
 import java.util.Date;
 import javax.persistence.Cacheable;
 import javax.persistence.Column;
@@ -22,12 +23,12 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import javax.persistence.SequenceGenerator;
 import javax.persistence.Table;
-import javax.persistence.TableGenerator;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apereo.portal.portlet.om.IPortletLifecycleEntry;
 import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
+import org.hibernate.annotations.Immutable;
 
 /** JPA implementation of the IPortletParameter interface. */
 @Entity
@@ -36,15 +37,11 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
         name = "UP_PORTLET_LIFECYCLE_GEN",
         sequenceName = "UP_PORTLET_LIFECYCLE_SEQ",
         allocationSize = 5)
-@TableGenerator(
-        name = "UP_PORTLET_LIFECYCLE_GEN",
-        pkColumnValue = "UP_PORTLET_LIFECYCLE",
-        allocationSize = 5)
 @Cacheable
-@Cache(
-        usage =
-                CacheConcurrencyStrategy
-                        .READ_ONLY) // Should work, AFAIK, since these objects are immutable
+// A lifecycle entry never changes once written. Hibernate warns about a read-only cache for an
+// entity that isn't marked immutable (HHH90001003).
+@Cache(usage = CacheConcurrencyStrategy.READ_ONLY)
+@Immutable
 public class PortletLifecycleEntryImpl implements IPortletLifecycleEntry {
 
     private static final long serialVersionUID = 1L;
@@ -61,7 +58,7 @@ public class PortletLifecycleEntryImpl implements IPortletLifecycleEntry {
     private int lifecycleStateId = -1;
 
     @Column(name = "ENTRY_DATE")
-    private Date date = null;
+    private Instant date = null;
 
     /** Default constructor required by Hibernate */
     public PortletLifecycleEntryImpl() {
@@ -72,7 +69,7 @@ public class PortletLifecycleEntryImpl implements IPortletLifecycleEntry {
         this.id = -1;
         this.userId = userId;
         this.lifecycleStateId = lifecycleState.getOrder();
-        this.date = date;
+        this.date = date == null ? null : date.toInstant();
     }
 
     @Override
@@ -87,12 +84,12 @@ public class PortletLifecycleEntryImpl implements IPortletLifecycleEntry {
 
     @Override
     public Date getDate() {
-        return date;
+        return date == null ? null : Date.from(date);
     }
 
     @Override
     public int compareTo(IPortletLifecycleEntry o) {
-        int result = date.compareTo(o.getDate());
+        int result = getDate().compareTo(o.getDate());
         if (result == 0) {
             result = lifecycleStateId - o.getLifecycleState().getOrder();
         }

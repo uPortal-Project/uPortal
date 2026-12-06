@@ -2,7 +2,8 @@
   "extends": [
     "config:recommended",
     ":preserveSemverRanges",
-    ":dependencyDashboard"
+    ":dependencyDashboard",
+    "helpers:pinGitHubActionDigests"
   ],
   "gradle": {
     "enabled": true
@@ -11,6 +12,20 @@
     "dependencyDashboardApproval": true
   },
   "forkProcessing": "enabled",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Database images in the workflow matrices and in the copy tool's integration tests, pinned as name:tag@digest (MOD-D25). The github-actions manager reads only literal service and container images, not matrix values.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/^uPortal-db-migrate/src/integrationTest/resources/db-images\\.properties$/"
+      ],
+      "matchStrings": [
+        "image: (?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "matchPackageNames": [
@@ -46,6 +61,24 @@
       "matchPackageNames": ["/^org.webjars.npm:uportal/"]
     },
     {
+      "groupName": "Vite+ and Vitest",
+      "matchFileNames": ["uPortal-webcomponents/package.json"],
+      "matchPackageNames": ["vite-plus", "@vitest/browser", "@vitest/browser-playwright", "@vitest/coverage-v8", "playwright"],
+      "description": "vite-plus bundles Vite and Vitest; the Vitest browser packages and Playwright must move with it (MOD-D20)."
+    },
+    {
+      "groupName": "XState",
+      "matchFileNames": ["uPortal-webcomponents/package.json"],
+      "matchPackageNames": ["xstate", "@xstate/graph"],
+      "description": "@xstate/graph has xstate as a peer dependency, so they move together (MOD-D31)."
+    },
+    {
+      "matchFileNames": ["uPortal-webcomponents/package.json"],
+      "matchPackageNames": ["bootstrap"],
+      "dependencyDashboardApproval": true,
+      "description": "Bootstrap 6 prereleases change markup and tokens; upgrade deliberately (MOD-D21)."
+    },
+    {
       "groupName": "Person Directory",
       "matchPackageNames": ["/^org.apereo.service.persondir/"]
     },
@@ -56,10 +89,6 @@
     {
       "groupName": "Mockito",
       "matchPackageNames": ["/^org.mockito/"]
-    },
-    {
-      "groupName": "User Type",
-      "matchPackageNames": ["/^org.jadira.usertype:usertype.core/"]
     },
     {
       "groupName": "JAXB2",
@@ -104,6 +133,18 @@
     {
       "groupName": "Jadira Usertype",
       "matchPackageNames": ["/^org.jadira.usertype/"]
+    },
+    {
+      "groupName": "database images",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["docker"]
+    },
+    {
+      "description": "A database server's release series (PostgreSQL 18, MySQL 9.7, MariaDB 12.3) is a decision about the supported matrix (MOD-D25) and needs a new baseline in uPortal-start; only digests and patch versions are updated automatically.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
     }
   ]
 }

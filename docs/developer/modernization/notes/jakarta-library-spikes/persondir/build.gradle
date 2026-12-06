@@ -1,0 +1,36 @@
+plugins { id 'java' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+tasks.withType(JavaCompile).configureEach { options.release = 17 }
+
+def pd = findProperty('pdVersion') ?: '1.8.16'
+def spring = findProperty('springVersion') ?: '6.2.19'
+def springLdap = findProperty('springLdapVersion') ?: '3.3.8'
+
+repositories { maven { url = 'https://maven-central.storage-download.googleapis.com/maven2' } }
+
+sourceSets { test { java { if (pd.startsWith('3')) { exclude 'spike/V1*' } else { exclude 'spike/V3*' } } } }
+
+dependencies {
+    testImplementation("org.apereo.service.persondir:person-directory-impl:${pd}") {
+        // as uPortal does, plus the old Spring 3/4 era extras that the DAOs used here do not load
+        exclude group: 'org.springframework'
+        exclude group: 'org.springframework.security'
+        exclude group: 'org.springframework.security.extensions'
+        exclude group: 'org.springframework.ldap'
+        exclude group: 'org.springmodules'
+        exclude group: 'javax.servlet'
+    }
+    testImplementation "org.springframework:spring-context:${spring}"
+    testImplementation "org.springframework:spring-jdbc:${spring}"
+    testImplementation "org.springframework:spring-web:${spring}"
+    testImplementation "org.springframework.ldap:spring-ldap-core:${springLdap}"
+    testImplementation 'org.hsqldb:hsqldb:2.7.4'
+    testImplementation 'com.unboundid:unboundid-ldapsdk:7.0.3'
+    testImplementation 'junit:junit:4.13.2'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.17'
+}
+test {
+    testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full'; showStandardStreams = true }
+    systemProperty 'pdVersion', pd
+}
+tasks.register('printClasspath') { doLast { configurations.testRuntimeClasspath.files.each { println it.name } } }

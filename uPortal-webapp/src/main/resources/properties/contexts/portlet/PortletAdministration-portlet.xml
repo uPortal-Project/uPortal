@@ -23,18 +23,18 @@
        xmlns="http://www.springframework.org/schema/beans"
        xmlns:context="http://www.springframework.org/schema/context"
        xsi:schemaLocation="
-        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
         http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
 
     <context:component-scan base-package="org.jasig.portal.portlets.portletadmin, org.jasig.portal.portlets.fragmentadmin"/>
 
     <!-- Enables FlowHandlers -->
-    <bean class="org.springframework.webflow.mvc.portlet.FlowHandlerAdapter">
+    <bean class="org.apereo.portal.spring.webflow.mvc.portlet.FlowHandlerAdapter">
         <property name="flowExecutor" ref="flowExecutor"/>
     </bean>
     
     <!-- Maps portlet modes to handlers --> 
-    <bean id="portletModeHandlerMapping" class="org.springframework.web.portlet.handler.PortletModeHandlerMapping">
+    <bean id="portletModeHandlerMapping" class="org.apereo.portal.spring.web.portlet.handler.PortletModeHandlerMapping">
         <property name="interceptors" ref="minimizedStateHandlerInterceptor" />
         <property name="portletModeMap">
             <map>

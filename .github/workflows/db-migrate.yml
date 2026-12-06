@@ -1,0 +1,347 @@
+name: DB copy tool
+#
+# Tests the cross-vendor database copy tool (uPortal-db-migrate, MOD-D28) on real database servers
+# (MOD-D29): property tests that copy every kind of value between every pair of servers, fault
+# injection (target sessions killed, the target server stopped, the JVM killed or interrupted mid
+# copy, corrupted target rows, plans the target cannot take, generators behind the data), and the
+# PostgreSQL 16 -> MariaDB 12.3 -> PostgreSQL 18 upgrade chain. Testcontainers starts the servers;
+# their images are pinned by digest in
+# uPortal-db-migrate/src/integrationTest/resources/db-images.properties (Renovate updates them).
+#
+# Every push and pull request: one job, PostgreSQL 18, MariaDB 12.3 and MySQL 9.7 (every pair,
+# HSQLDB as a source too), with the property tests' fixed seed. Nightly and on workflow_dispatch
+# only, to spare the account's runners (MOD-D30): ten times the tries with a random seed and larger
+# LOBs, the pairs with SQL Server 2025 and Oracle Free 23.26, and mutation testing (PIT) of the
+# tool's core and of JpaClusterLockDao. Nothing here is allowed to fail.
+#
+# Prototype only (MOD-D30): a push to a topic branch (<type>/<topic>) doesn't start this workflow.
+# The staging branch of a landing (staging/landing-<n>) is the proof. A run started by hand on a
+# topic branch runs the push job with PostgreSQL and MariaDB only; master, pull requests, the
+# integration branch, a staging branch and the schedule run MySQL too.
+#
+on:
+  push:
+    branches:
+      - master
+      # Prototype only (MOD-I74): the integration branch and the staging branches. A topic
+      # branch (<type>/<topic>) runs this workflow only when started by hand; the staging
+      # branch of a landing is its proof. Drop these lines before upstreaming.
+      # The names are in .github/scripts/branches.sh, and its table test checks this list.
+      # The ccr-43ba0785-hzlrj5 names are the scheme from before 2026-11-10.
+      - 'feat/uportal-6'
+      - 'staging/landing-*'
+      - 'ccr-43ba0785-hzlrj5'
+      - 'ccr-43ba0785-hzlrj5-landing-*'
+  pull_request:
+    branches:
+      - master
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # Prototype only (MOD-D53): a topic branch saves its own Gradle cache. setup-gradle
+  # writes the cache only on the default branch by default, and none of our work branches is that
+  # one, so no job ever saved or restored a cache. Pull requests keep the action's default.
+  # A workflow's env can't run branches.sh. So one of our branches is a name with a slash
+  # (fix/<topic>, feat/uportal-6, staging/landing-<n>) or the older ccr-*. The ref name of a
+  # pull request has a slash too (<number>/merge).
+  GRADLE_CACHE_READ_ONLY: ${{ github.event.repository.default_branch != github.ref_name && !startsWith(github.ref_name, 'ccr-') && (github.event_name == 'pull_request' || !contains(github.ref_name, '/')) }}
+  # Prototype only (MOD-D53): the first job of a key to finish saves its Gradle cache, and an entry
+  # is never replaced. So one job per runner OS and set of build files saves it, the one whose
+  # Gradle work is the broadest, and the other jobs of the key only read (this variable). On the
+  # default branch and in pull requests every job keeps the action's default.
+  GRADLE_CACHE_READ_ONLY_SHARED: ${{ github.event.repository.default_branch != github.ref_name }}
+concurrency:
+  # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
+  # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
+  # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
+  # (a staging push used to wait for it instead). A running integration run is never cancelled.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/'))) }}
+jobs:
+  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>)
+  # or a topic branch, asks whether the slow jobs of this workflow already passed for this tree
+  # (.github/scripts/staged.sh), such as before a push that changed only the notes. They are
+  # skipped when they did, and the notice of this job gives the run that passed.
+  staged:
+    name: Staging check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to list the markers that earlier runs uploaded
+    outputs:
+      kind: ${{ steps.branch.outputs.kind }}
+      skip: ${{ steps.check.outputs.skip }}
+      mark: ${{ steps.check.outputs.mark }}
+      key: ${{ steps.check.outputs.key }}
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      # integration, staging, topic or other (.github/scripts/branches.sh), for the jobs below
+      - name: Which kind of branch is this
+        id: branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          kind=$(.github/scripts/branches.sh kind "$BRANCH")
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Branch kind::$BRANCH is $kind"
+      - name: Did the slow jobs already pass for this tree
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          WORKFLOW: db-migrate
+        run: .github/scripts/staged.sh check
+
+  copy-tool:
+    name: "Copy tool on real servers"
+    needs: staged
+    if: ${{ needs.staged.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
+    timeout-minutes: 60
+    env:
+      # Prototype only (MOD-D30): the light profile on workstream branches
+      VENDORS: ${{ needs.staged.outputs.kind == 'topic' && 'postgres,mariadb' || 'postgres,mariadb,mysql' }}
+      SEED: '20261010'
+      FACTOR: '1'
+      MAX_LOB: '20000'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
+      - name: Copy between ${{ env.VENDORS }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-db-migrate:integrationTest
+          "-PdbMigrateVendors=$VENDORS" "-PdbMigrateSeed=$SEED"
+          "-PdbMigrateTriesFactor=$FACTOR" "-PdbMigrateMaxLob=$MAX_LOB"
+      # Artifacts cannot be downloaded everywhere (e.g. behind a proxy): the results, the property
+      # tests' seeds and each failure are shown on the run itself
+      - name: Report
+        if: always()
+        run: python3 .github/scripts/junit-summary.py uPortal-db-migrate/build/test-results/integrationTest
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-migrate-${{ github.job }}-${{ strategy.job-index }}
+          path: |
+            uPortal-db-migrate/build/reports/tests/
+            uPortal-db-migrate/build/test-results/
+
+  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
+  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
+  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
+  # job it needs passed.
+  staged-mark:
+    name: Record the pass for this tree
+    needs: [staged, copy-tool]
+    if: ${{ needs.staged.outputs.mark == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write the marker
+        env:
+          KEY: ${{ needs.staged.outputs.key }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          mkdir marker
+          {
+            echo "workflow=db-migrate"
+            echo "key=$KEY"
+            echo "repository=$GITHUB_REPOSITORY"
+            echo "branch=$BRANCH"
+            echo "commit=$GITHUB_SHA"
+            echo "run=$GITHUB_RUN_ID"
+          } > marker/staged.txt
+          cat marker/staged.txt
+      - name: Upload the marker
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staged-db-migrate-${{ needs.staged.outputs.key }}
+          path: marker/staged.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  # Ten times the tries with a random seed and larger LOBs, and the commercial servers: the two
+  # legs with SQL Server and Oracle cover every cross-vendor pair the push leg does not
+  copy-tool-nightly:
+    name: "Copy tool nightly: ${{ matrix.vendors }}"
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - vendors: postgres,mariadb,mysql
+            factor: '10'
+            max-lob: '1000000'
+          - vendors: postgres,sqlserver,oracle
+            factor: '3'
+            max-lob: '200000'
+          - vendors: mariadb,mysql,sqlserver,oracle
+            factor: '3'
+            max-lob: '200000'
+    env:
+      VENDORS: ${{ matrix.vendors }}
+      SEED: random
+      FACTOR: ${{ matrix.factor }}
+      MAX_LOB: ${{ matrix.max-lob }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
+      - name: Copy between ${{ env.VENDORS }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-db-migrate:integrationTest
+          "-PdbMigrateVendors=$VENDORS" "-PdbMigrateSeed=$SEED"
+          "-PdbMigrateTriesFactor=$FACTOR" "-PdbMigrateMaxLob=$MAX_LOB"
+      # Artifacts cannot be downloaded everywhere (e.g. behind a proxy): the results, the property
+      # tests' seeds and each failure are shown on the run itself
+      - name: Report
+        if: always()
+        run: python3 .github/scripts/junit-summary.py uPortal-db-migrate/build/test-results/integrationTest
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-migrate-${{ github.job }}-${{ strategy.job-index }}
+          path: |
+            uPortal-db-migrate/build/reports/tests/
+            uPortal-db-migrate/build/test-results/
+
+  mutation:
+    name: "Mutation testing: ${{ matrix.name }}"
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: copy tool core
+            task: ':uPortal-db-migrate:pitest'
+            report: uPortal-db-migrate/build/reports/pitest
+          - name: JpaClusterLockDao
+            task: ':uPortal-webapp:pitest'
+            report: uPortal-webapp/build/reports/pitest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
+      # Fails when the mutation score is below the threshold in the module's build file
+      - name: PIT
+        env:
+          TASK: ${{ matrix.task }}
+        run: ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile "$TASK"
+      - name: Report
+        if: always()
+        env:
+          REPORT: ${{ matrix.report }}
+        run: python3 .github/scripts/pit-summary.py "$REPORT/mutations.xml"
+      - name: Upload the PIT report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pitest-${{ matrix.name }}
+          path: ${{ matrix.report }}

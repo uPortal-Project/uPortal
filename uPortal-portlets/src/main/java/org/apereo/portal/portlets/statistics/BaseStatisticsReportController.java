@@ -17,16 +17,12 @@ package org.apereo.portal.portlets.statistics;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterators;
 import com.google.common.collect.PeekingIterator;
-import com.google.visualization.datasource.base.TypeMismatchException;
-import com.google.visualization.datasource.datatable.ColumnDescription;
-import com.google.visualization.datasource.datatable.DataTable;
-import com.google.visualization.datasource.datatable.TableCell;
-import com.google.visualization.datasource.datatable.TableRow;
-import com.google.visualization.datasource.datatable.value.DateTimeValue;
-import com.google.visualization.datasource.datatable.value.DateValue;
-import com.google.visualization.datasource.datatable.value.TimeOfDayValue;
-import com.google.visualization.datasource.datatable.value.Value;
-import com.google.visualization.datasource.datatable.value.ValueType;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -48,23 +44,23 @@ import org.apereo.portal.events.aggr.BaseGroupedAggregationDiscriminator;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupLookupDao;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMappingNameComparator;
-import org.joda.time.DateMidnight;
-import org.joda.time.DateTime;
-import org.joda.time.format.DateTimeFormatter;
-import org.joda.time.format.DateTimeFormatterBuilder;
+import org.apereo.portal.spring.web.portlet.ModelAndView;
+import org.apereo.portal.web.report.ReportColumn;
+import org.apereo.portal.web.report.ReportTable;
+import org.apereo.portal.web.report.ReportValue;
+import org.apereo.portal.web.report.ReportValueType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.portlet.ModelAndView;
 
 /**
  * Base class for reporting on portal statistics. Does most of the heavy lifting for reporting
  * against {@link BaseAggregation} subclasses. Implementations should call {@link
  * #renderAggregationReport(BaseReportForm)} from their resource request handling method. This will
- * generate the {@link DataTable} of the results and render the correct view.
+ * generate the {@link ReportTable} of the results and render the correct view.
  *
  * @param <T> The type of aggregation being reported on
  * @param <K> The aggregation query key
@@ -103,10 +99,9 @@ public abstract class BaseStatisticsReportController<
 
     @InitBinder
     public void initBinder(WebDataBinder binder) {
-        final DateTimeFormatter formatter =
-                new DateTimeFormatterBuilder().appendPattern("M/d/yyyy").toFormatter();
         binder.registerCustomEditor(
-                DateMidnight.class, new CustomDateMidnightEditor(formatter, false));
+                LocalDate.class,
+                new CustomLocalDateEditor(CustomLocalDateEditor.REPORT_DATE_FORMAT, false));
     }
 
     @ModelAttribute("maxIntervals")
@@ -143,7 +138,9 @@ public abstract class BaseStatisticsReportController<
         return sortedGroupMappings;
     }
 
-    /** @return The default report request form to use, populates the initial form view */
+    /**
+     * @return The default report request form to use, populates the initial form view
+     */
     @ModelAttribute("reportRequest")
     public final F getReportForm(F report) {
         setReportFormDateRangeAndInterval(report);
@@ -163,8 +160,8 @@ public abstract class BaseStatisticsReportController<
     public abstract String getReportName();
 
     /**
-     * @return The {@link ResourceURL#setResourceID(String)} value used to get the {@link DataTable}
-     *     for the report
+     * @return The {@link ResourceURL#setResourceID(String)} value used to get the {@link
+     *     ReportTable} for the report
      */
     @ModelAttribute("reportDataResourceId")
     public abstract String getReportDataResourceId();
@@ -199,9 +196,9 @@ public abstract class BaseStatisticsReportController<
         }
 
         // Set the report end date as today
-        final DateMidnight reportEnd;
+        final LocalDate reportEnd;
         if (report.getEnd() == null) {
-            reportEnd = new DateMidnight();
+            reportEnd = LocalDate.now();
             report.setEnd(reportEnd);
         } else {
             reportEnd = report.getEnd();
@@ -209,7 +206,7 @@ public abstract class BaseStatisticsReportController<
 
         // Determine the best start date based on the selected interval
         if (report.getStart() == null) {
-            final DateMidnight start;
+            final LocalDate start;
             switch (report.getInterval()) {
                 case MINUTE:
                     {
@@ -272,13 +269,15 @@ public abstract class BaseStatisticsReportController<
      */
     protected void initReportForm(F report) {}
 
-    /** @return The dao for the aggregation */
+    /**
+     * @return The dao for the aggregation
+     */
     protected abstract BaseAggregationDao<T, K> getBaseAggregationDao();
 
     /**
-     * Create a set of keys used to execute {@link BaseAggregationDao#getAggregations(DateTime,
-     * DateTime, Set, AggregatedGroupMapping...)}. Returns a set for those entities, such as Tab
-     * Render reports where the user can select one or more tabs to report on.
+     * Create a set of keys used to execute {@link BaseAggregationDao#getAggregations(ZonedDateTime,
+     * ZonedDateTime, Set, AggregatedGroupMapping...)}. Returns a set for those entities, such as
+     * Tab Render reports where the user can select one or more tabs to report on.
      *
      * @param groups The groups being queried for
      * @param form The original query form
@@ -295,7 +294,7 @@ public abstract class BaseStatisticsReportController<
      * @param form The original query form
      * @return List of column descriptors for the group
      */
-    protected abstract List<ColumnDescription> getColumnDescriptions(D group, F form);
+    protected abstract List<ReportColumn> getColumnDescriptions(D group, F form);
 
     /**
      * Get a discriminator comparator for the appropriate type of statistics data we are reporting
@@ -325,14 +324,14 @@ public abstract class BaseStatisticsReportController<
      * @param form The original query form
      * @return List of row values for the aggregation
      */
-    protected abstract List<Value> createRowValues(T aggr, F form);
+    protected abstract List<ReportValue> createRowValues(T aggr, F form);
 
     /**
      * @param form The form submitted by the user
      * @return The model and view to render
      */
-    protected final ModelAndView renderAggregationReport(F form) throws TypeMismatchException {
-        final DataTable table = buildAggregationReport(form);
+    protected final ModelAndView renderAggregationReport(F form) {
+        final ReportTable table = buildAggregationReport(form);
 
         final String view;
         switch (form.getFormat()) {
@@ -404,63 +403,64 @@ public abstract class BaseStatisticsReportController<
         return showFullHeaderDescriptions;
     }
 
-    /** Build the aggregation {@link DataTable} */
-    protected final DataTable buildAggregationReport(F form) throws TypeMismatchException {
+    /** Build the aggregation {@link ReportTable} */
+    protected final ReportTable buildAggregationReport(F form) {
         // Pull data out of form for per-group fetching
         final AggregationInterval interval = form.getInterval();
-        final DateMidnight start = form.getStart();
-        final DateMidnight end = form.getEnd();
+        final LocalDate start = form.getStart();
+        final LocalDate end = form.getEnd();
 
-        final DateTime startDateTime = start.toDateTime();
+        final ZonedDateTime startDateTime = start.atStartOfDay(ZoneId.systemDefault());
         // Use a query end of the end date at 23:59:59
-        final DateTime endDateTime = end.plusDays(1).toDateTime().minusSeconds(1);
+        final ZonedDateTime endDateTime =
+                end.plusDays(1).atStartOfDay(ZoneId.systemDefault()).minusSeconds(1);
 
         // Get the list of DateTimes used on the X axis in the report
-        final List<DateTime> reportTimes =
+        final List<ZonedDateTime> reportTimes =
                 this.intervalHelper.getIntervalStartDateTimesBetween(
                         interval, startDateTime, endDateTime, maxIntervals);
 
         final Map<D, SortedSet<T>> groupedAggregations = createColumnDiscriminatorMap(form);
 
-        // Determine the ValueType of the date/time column. Use the most specific column type
+        // Determine the ReportValueType of the date/time column. Use the most specific column type
         // possible
-        final ValueType dateTimeColumnType;
+        final ReportValueType dateTimeColumnType;
         if (interval.isHasTimePart()) {
             // If start/end are the same day just display the time
-            if (startDateTime.toDateMidnight().equals(endDateTime.toDateMidnight())) {
-                dateTimeColumnType = ValueType.TIMEOFDAY;
+            if (startDateTime.toLocalDate().equals(endDateTime.toLocalDate())) {
+                dateTimeColumnType = ReportValueType.TIMEOFDAY;
             }
             // interval has time data and start/end are on different days, show full date time
             else {
-                dateTimeColumnType = ValueType.DATETIME;
+                dateTimeColumnType = ReportValueType.DATETIME;
             }
         }
         // interval is date only
         else {
-            dateTimeColumnType = ValueType.DATE;
+            dateTimeColumnType = ReportValueType.DATE;
         }
 
         // Setup the date/time column description
-        final ColumnDescription dateTimeColumn;
+        final ReportColumn dateTimeColumn;
         switch (dateTimeColumnType) {
             case TIMEOFDAY:
                 {
-                    dateTimeColumn = new ColumnDescription("time", dateTimeColumnType, "Time");
+                    dateTimeColumn = new ReportColumn("time", dateTimeColumnType, "Time");
                     break;
                 }
             default:
                 {
-                    dateTimeColumn = new ColumnDescription("date", dateTimeColumnType, "Date");
+                    dateTimeColumn = new ReportColumn("date", dateTimeColumnType, "Date");
                 }
         }
 
-        final DataTable table = new JsonDataTable();
+        final ReportTable table = new ReportTable();
         table.addColumn(dateTimeColumn);
 
-        // Setup columns in the DataTable
+        // Setup columns in the ReportTable
         final Set<D> columnGroups = groupedAggregations.keySet();
         for (final D columnMapping : columnGroups) {
-            final Collection<ColumnDescription> columnDescriptions =
+            final Collection<ReportColumn> columnDescriptions =
                     this.getColumnDescriptions(columnMapping, form);
             table.addColumns(columnDescriptions);
         }
@@ -498,48 +498,49 @@ public abstract class BaseStatisticsReportController<
          * populate the data, filling in blank spots. The full list of interval DateTimes is used to create every row in the
          * query range. Then the iterator
          */
-        for (final DateTime rowTime : reportTimes) {
+        for (final ZonedDateTime rowTime : reportTimes) {
             // create the row
-            final TableRow row = new TableRow();
+            final List<ReportValue> row = new ArrayList<>();
 
             // add the date to the first cell
-            final Value dateTimeValue;
+            final ReportValue dateTimeValue;
             switch (dateTimeColumnType) {
                 case DATE:
                     {
                         dateTimeValue =
-                                new DateValue(
-                                        rowTime.getYear(),
-                                        rowTime.getMonthOfYear() - 1,
-                                        rowTime.getDayOfMonth());
+                                ReportValue.date(
+                                        LocalDate.of(
+                                                rowTime.getYear(),
+                                                rowTime.getMonthValue(),
+                                                rowTime.getDayOfMonth()));
                         break;
                     }
                 case TIMEOFDAY:
                     {
                         dateTimeValue =
-                                new TimeOfDayValue(
-                                        rowTime.getHourOfDay(), rowTime.getMinuteOfHour(), 0);
+                                ReportValue.timeOfDay(
+                                        LocalTime.of(rowTime.getHour(), rowTime.getMinute(), 0));
                         break;
                     }
                 default:
                     {
                         dateTimeValue =
-                                new DateTimeValue(
-                                        rowTime.getYear(),
-                                        rowTime.getMonthOfYear() - 1,
-                                        rowTime.getDayOfMonth(),
-                                        rowTime.getHourOfDay(),
-                                        rowTime.getMinuteOfHour(),
-                                        0,
-                                        0);
+                                ReportValue.dateTime(
+                                        LocalDateTime.of(
+                                                rowTime.getYear(),
+                                                rowTime.getMonthValue(),
+                                                rowTime.getDayOfMonth(),
+                                                rowTime.getHour(),
+                                                rowTime.getMinute(),
+                                                0));
                         break;
                     }
             }
-            row.addCell(new TableCell(dateTimeValue));
+            row.add(dateTimeValue);
 
             for (final PeekingIterator<T> groupedAggregationIteratorEntry :
                     groupedAggregationIterators.values()) {
-                List<Value> values = null;
+                List<ReportValue> values = null;
 
                 if (groupedAggregationIteratorEntry.hasNext()) {
                     final T aggr = groupedAggregationIteratorEntry.peek();
@@ -557,9 +558,7 @@ public abstract class BaseStatisticsReportController<
                 }
 
                 // Add the values to the row
-                for (final Value value : values) {
-                    row.addCell(value);
-                }
+                row.addAll(values);
             }
 
             table.addRow(row);

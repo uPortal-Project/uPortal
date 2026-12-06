@@ -21,6 +21,12 @@ import com.google.common.collect.ImmutableMap.Builder;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
 import java.io.Serializable;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAmount;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -54,9 +60,6 @@ import org.hibernate.SessionFactory;
 import org.hibernate.metadata.ClassMetadata;
 import org.hibernate.type.CollectionType;
 import org.hibernate.type.Type;
-import org.joda.time.DateTime;
-import org.joda.time.Period;
-import org.joda.time.ReadablePeriod;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.framework.AopProxyUtils;
@@ -88,11 +91,11 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
     private List<ApplicationEventFilter<PortalEvent>> applicationEventFilters =
             Collections.emptyList();
 
-    private int eventAggregationBatchSize = 10000;
-    private int intervalAggregationBatchSize = 5;
+    private volatile int eventAggregationBatchSize = 10000;
+    private volatile int intervalAggregationBatchSize = 5;
     private int cleanUnclosedAggregationsBatchSize = 1000;
     private int cleanUnclosedIntervalsBatchSize = 315;
-    private ReadablePeriod aggregationDelay = Period.seconds(30);
+    private TemporalAmount aggregationDelay = Duration.ofSeconds(30);
 
     private final Map<Class<?>, List<String>> entityCollectionRoles = new HashMap<>();
     private volatile boolean shutdown = false;
@@ -183,7 +186,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
     }
 
     @Value("${org.apereo.portal.events.aggr.PortalRawEventsAggregatorImpl.aggregationDelay:PT30S}")
-    public void setAggregationDelay(ReadablePeriod aggregationDelay) {
+    public void setAggregationDelay(TemporalAmount aggregationDelay) {
         this.aggregationDelay = aggregationDelay;
     }
 
@@ -293,7 +296,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
         // Update status with current server name
         final String serverName = this.portalInfoProvider.getUniqueServerName();
         cleanUnclosedStatus.setServerName(serverName);
-        cleanUnclosedStatus.setLastStart(new DateTime());
+        cleanUnclosedStatus.setLastStart(Instant.now().truncatedTo(ChronoUnit.MILLIS));
 
         // Determine date of most recently aggregated data
         final IEventAggregatorStatus eventAggregatorStatus =
@@ -302,30 +305,33 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
         if (eventAggregatorStatus == null || eventAggregatorStatus.getLastEventDate() == null) {
             // Nothing has been aggregated, skip unclosed cleanup
 
-            cleanUnclosedStatus.setLastEnd(new DateTime());
+            cleanUnclosedStatus.setLastEnd(Instant.now().truncatedTo(ChronoUnit.MILLIS));
             eventAggregationManagementDao.updateEventAggregatorStatus(cleanUnclosedStatus);
 
             return new EventProcessingResult(0, null, null, true);
         }
 
-        final DateTime lastAggregatedDate = eventAggregatorStatus.getLastEventDate();
+        final ZonedDateTime lastAggregatedDate =
+                inJvmZone(eventAggregatorStatus.getLastEventDate());
 
         // If lastCleanUnclosedDate is null use the oldest date dimension as there can be
         // no aggregations that exist before it
-        final DateTime lastCleanUnclosedDate;
+        final ZonedDateTime lastCleanUnclosedDate;
         if (cleanUnclosedStatus.getLastEventDate() == null) {
             final DateDimension oldestDateDimension =
                     this.dateDimensionDao.getOldestDateDimension();
-            lastCleanUnclosedDate = oldestDateDimension.getDate().toDateTime();
+            lastCleanUnclosedDate =
+                    oldestDateDimension.getDate().atStartOfDay(ZoneId.systemDefault());
         } else {
-            lastCleanUnclosedDate = cleanUnclosedStatus.getLastEventDate();
+            lastCleanUnclosedDate = inJvmZone(cleanUnclosedStatus.getLastEventDate());
         }
 
         if (!(lastCleanUnclosedDate.isBefore(lastAggregatedDate))) {
             logger.debug(
                     "No events aggregated since last unclosed aggregation cleaning, skipping clean: {}",
                     lastAggregatedDate);
-            return new EventProcessingResult(0, lastCleanUnclosedDate, lastAggregatedDate, true);
+            return new EventProcessingResult(
+                    0, toInstant(lastCleanUnclosedDate), toInstant(lastAggregatedDate), true);
         }
 
         // Switch to flush on commit to avoid flushes during queries
@@ -336,7 +342,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
         // Track the number of closed aggregations and the last date of a cleaned interval
         int closedAggregations = 0;
         int cleanedIntervals = 0;
-        DateTime cleanUnclosedEnd;
+        ZonedDateTime cleanUnclosedEnd;
 
         final Thread currentThread = Thread.currentThread();
         final String currentName = currentThread.getName();
@@ -350,8 +356,8 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
             final Map<AggregationInterval, AggregationIntervalInfo> previousIntervals =
                     new HashMap<AggregationInterval, AggregationIntervalInfo>();
 
-            // A DateTime within the next interval to close aggregations in
-            DateTime nextIntervalDate = lastCleanUnclosedDate;
+            // A ZonedDateTime within the next interval to close aggregations in
+            ZonedDateTime nextIntervalDate = lastCleanUnclosedDate;
             do {
                 // Reset our goal of catching up to the last aggregated event on every iteration
                 cleanUnclosedEnd = lastAggregatedDate;
@@ -379,8 +385,8 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
                         continue;
                     }
 
-                    final DateTime start = nextIntervalToClean.getStart();
-                    final DateTime end = nextIntervalToClean.getEnd();
+                    final ZonedDateTime start = nextIntervalToClean.getStart();
+                    final ZonedDateTime end = nextIntervalToClean.getEnd();
                     if (!end.isBefore(lastAggregatedDate)) {
                         logger.debug(
                                 "{} interval between {} and {} is still active, ignoring",
@@ -442,14 +448,14 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
         }
 
         // Update the status object and store it
-        cleanUnclosedStatus.setLastEventDate(cleanUnclosedEnd);
-        cleanUnclosedStatus.setLastEnd(new DateTime());
+        cleanUnclosedStatus.setLastEventDate(toInstant(cleanUnclosedEnd));
+        cleanUnclosedStatus.setLastEnd(Instant.now().truncatedTo(ChronoUnit.MILLIS));
         eventAggregationManagementDao.updateEventAggregatorStatus(cleanUnclosedStatus);
 
         return new EventProcessingResult(
                 closedAggregations,
-                lastCleanUnclosedDate,
-                lastAggregatedDate,
+                toInstant(lastCleanUnclosedDate),
+                toInstant(lastAggregatedDate),
                 !cleanUnclosedEnd.isBefore(lastAggregatedDate));
     }
 
@@ -524,9 +530,9 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
         eventAggregatorStatus.setServerName(serverName);
 
         // Calculate date range for aggregation
-        DateTime lastAggregated = eventAggregatorStatus.getLastEventDate();
+        ZonedDateTime lastAggregated = inJvmZone(eventAggregatorStatus.getLastEventDate());
         if (lastAggregated == null) {
-            lastAggregated = portalEventDao.getOldestPortalEventTimestamp();
+            lastAggregated = inJvmZone(portalEventDao.getOldestPortalEventTimestamp());
 
             // No portal events to aggregate, skip aggregation
             if (lastAggregated == null) {
@@ -540,12 +546,13 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
                             IEventAggregatorStatus.ProcessingType.CLEAN_UNCLOSED, true);
             AggregationIntervalInfo oldestMinuteInterval =
                     this.intervalHelper.getIntervalInfo(AggregationInterval.MINUTE, lastAggregated);
-            cleanUnclosedStatus.setLastEventDate(oldestMinuteInterval.getStart().minusMinutes(1));
+            cleanUnclosedStatus.setLastEventDate(
+                    toInstant(oldestMinuteInterval.getStart().minusMinutes(1)));
             eventAggregationManagementDao.updateEventAggregatorStatus(cleanUnclosedStatus);
         }
 
-        final DateTime newestEventTime =
-                DateTime.now().minus(this.aggregationDelay).secondOfMinute().roundFloorCopy();
+        final ZonedDateTime newestEventTime =
+                ZonedDateTime.now().minus(this.aggregationDelay).truncatedTo(ChronoUnit.SECONDS);
 
         final Thread currentThread = Thread.currentThread();
         final String currentName = currentThread.getName();
@@ -562,18 +569,19 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
                     newestEventTime);
 
             // Do aggregation, capturing the start and end dates
-            eventAggregatorStatus.setLastStart(DateTime.now());
+            eventAggregatorStatus.setLastStart(Instant.now().truncatedTo(ChronoUnit.MILLIS));
 
             complete =
                     portalEventDao.aggregatePortalEvents(
-                            lastAggregated,
-                            newestEventTime,
+                            toInstant(lastAggregated),
+                            toInstant(newestEventTime),
                             this.eventAggregationBatchSize,
                             new AggregateEventsHandler(
                                     events, lastEventDate, eventAggregatorStatus));
 
-            eventAggregatorStatus.setLastEventDate((DateTime) lastEventDate.getValue());
-            eventAggregatorStatus.setLastEnd(DateTime.now());
+            eventAggregatorStatus.setLastEventDate(
+                    toInstant((ZonedDateTime) lastEventDate.getValue()));
+            eventAggregatorStatus.setLastEnd(Instant.now().truncatedTo(ChronoUnit.MILLIS));
         } finally {
             currentThread.setName(currentName);
         }
@@ -587,7 +595,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
                                 || events.intValue() < this.eventAggregationBatchSize);
         return new EventProcessingResult(
                 events.intValue(),
-                lastAggregated,
+                toInstant(lastAggregated),
                 eventAggregatorStatus.getLastEventDate(),
                 complete);
     }
@@ -716,7 +724,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
                         "uPortal is shutting down, throwing an exeption to stop aggregation");
             }
 
-            final DateTime eventDate = event.getTimestampAsDate();
+            final ZonedDateTime eventDate = event.getTimestampAsDate();
             this.lastEventDate.setValue(eventDate);
 
             // If no interval data yet populate it.
@@ -768,9 +776,10 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
             return true;
         }
 
-        private void initializeIntervalInfo(final DateTime eventDate) {
-            final DateTime intervalDate;
-            final DateTime lastEventDate = this.eventAggregatorStatus.getLastEventDate();
+        private void initializeIntervalInfo(final ZonedDateTime eventDate) {
+            final ZonedDateTime intervalDate;
+            final ZonedDateTime lastEventDate =
+                    inJvmZone(this.eventAggregatorStatus.getLastEventDate());
             if (lastEventDate != null) {
                 // If there was a previously aggregated event use that date to make sure an interval
                 // is not missed
@@ -884,7 +893,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
             }
 
             // Record the session access
-            eventSession.recordAccess(item.getTimestampAsDate());
+            eventSession.recordAccess(Instant.ofEpochMilli(item.getTimestamp()));
             eventSessionDao.storeEventSession(eventSession);
 
             return eventSession;
@@ -913,7 +922,9 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
             }
         }
 
-        /** @return The interval info map for the aggregator */
+        /**
+         * @return The interval info map for the aggregator
+         */
         protected Map<AggregationInterval, AggregationIntervalInfo> getAggregatorIntervalInfo(
                 final Class<? extends IPortalEventAggregator<?>> aggregatorType) {
             final AggregatedIntervalConfig aggregatorIntervalConfig =
@@ -956,5 +967,14 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
             }
             return config;
         }
+    }
+
+    /** Jadira read the stored dates in the JVM's zone, and the interval arithmetic depends on it */
+    private static ZonedDateTime inJvmZone(Instant instant) {
+        return instant == null ? null : instant.atZone(ZoneId.systemDefault());
+    }
+
+    private static Instant toInstant(ZonedDateTime dateTime) {
+        return dateTime == null ? null : dateTime.toInstant();
     }
 }

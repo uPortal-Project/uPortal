@@ -27,8 +27,8 @@ import org.apereo.portal.layout.IStylesheetUserPreferencesService;
 import org.apereo.portal.layout.IStylesheetUserPreferencesService.PreferencesScope;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.utils.cache.CacheKey;
-import org.jasig.resourceserver.aggr.om.Included;
-import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.om.Included;
 import org.springframework.beans.factory.BeanNameAware;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -143,7 +143,9 @@ public abstract class SkinMappingTransformerConfigurationSource
         return this.stylesheetDescriptorNames.contains(stylesheetDescriptor.getName());
     }
 
-    /** @return The skin name to use for this request */
+    /**
+     * @return The skin name to use for this request
+     */
     protected abstract String getSkinName(HttpServletRequest request);
 
     private static final class SkinNameHolder implements Serializable {

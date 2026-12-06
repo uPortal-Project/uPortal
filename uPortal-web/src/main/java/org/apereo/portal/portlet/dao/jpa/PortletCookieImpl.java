@@ -14,18 +14,20 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.concurrent.TimeUnit;
 import javax.persistence.Cacheable;
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
+import javax.persistence.Index;
 import javax.persistence.ManyToOne;
 import javax.persistence.NamedQueries;
 import javax.persistence.NamedQuery;
 import javax.persistence.SequenceGenerator;
 import javax.persistence.Table;
-import javax.persistence.TableGenerator;
 import javax.persistence.UniqueConstraint;
 import javax.persistence.Version;
 import javax.servlet.http.Cookie;
@@ -33,29 +35,17 @@ import org.apereo.portal.portlet.om.IPortalCookie;
 import org.apereo.portal.portlet.om.IPortletCookie;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
-import org.hibernate.annotations.Index;
-import org.hibernate.annotations.Type;
-import org.joda.time.DateTime;
 
 /** JPA annotated {@link IPortletCookie} implementation. */
 @Entity
 @Table(
         name = "UP_PORTLET_COOKIES",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"PORTAL_COOKIE_ID", "COOKIE_NAME"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"PORTAL_COOKIE_ID", "COOKIE_NAME"}),
+        indexes = {@Index(name = "IDX_UP_PRTLT_CKS_EXP", columnList = "EXPIRES")})
 @SequenceGenerator(
         name = "UP_PORTLET_COOKIES_GEN",
         sequenceName = "UP_PORTLET_COOKIES_SEQ",
         allocationSize = 5)
-@TableGenerator(
-        name = "UP_PORTLET_COOKIES_GEN",
-        pkColumnValue = "UP_PORTLET_COOKIES",
-        allocationSize = 5)
-@org.hibernate.annotations.Table(
-        appliesTo = "UP_PORTLET_COOKIES",
-        indexes =
-                @Index(
-                        name = "IDX_UP_PRTLT_CKS_EXP",
-                        columnNames = {"EXPIRES"}))
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 @NamedQueries({
@@ -90,8 +80,7 @@ class PortletCookieImpl implements IPortletCookie {
     private String domain;
 
     @Column(name = "EXPIRES", nullable = false, updatable = true)
-    @Type(type = "dateTime")
-    private DateTime expires;
+    private Instant expires;
 
     @Column(name = "COOKIE_PATH", length = 1000, nullable = true, updatable = true)
     private String path;
@@ -113,7 +102,10 @@ class PortletCookieImpl implements IPortletCookie {
         this.name = null;
         this.portalCookie = null;
     }
-    /** @param name */
+
+    /**
+     * @param name
+     */
     PortletCookieImpl(IPortalCookie portalCookie, Cookie cookie) {
         this.internalPortletCookieId = -1;
         this.entityVersion = -1;
@@ -130,84 +122,128 @@ class PortletCookieImpl implements IPortletCookie {
     public void updateFromCookie(Cookie cookie) {
         this.setComment(cookie.getComment());
         this.setDomain(cookie.getDomain());
-        this.setExpires(DateTime.now().plusSeconds(cookie.getMaxAge()));
+        this.setExpires(
+                Instant.now().truncatedTo(ChronoUnit.MILLIS).plusSeconds(cookie.getMaxAge()));
         this.setPath(cookie.getPath());
         this.setSecure(cookie.getSecure());
         this.setValue(cookie.getValue());
     }
-    /** @return the comment */
+
+    /**
+     * @return the comment
+     */
     @Override
     public String getComment() {
         return comment;
     }
-    /** @return the domain */
+
+    /**
+     * @return the domain
+     */
     @Override
     public String getDomain() {
         return domain;
     }
-    /** @return */
+
+    /**
+     * @return
+     */
     @Override
-    public DateTime getExpires() {
+    public Instant getExpires() {
         return this.expires;
     }
-    /** @return the name */
+
+    /**
+     * @return the name
+     */
     @Override
     public String getName() {
         return name;
     }
-    /** @return the path */
+
+    /**
+     * @return the path
+     */
     @Override
     public String getPath() {
         return path;
     }
-    /** @return the value */
+
+    /**
+     * @return the value
+     */
     @Override
     public String getValue() {
         return value;
     }
-    /** @return the version */
+
+    /**
+     * @return the version
+     */
     @Override
     public int getVersion() {
         return version;
     }
-    /** @return the secure */
+
+    /**
+     * @return the secure
+     */
     @Override
     public boolean isSecure() {
         return secure;
     }
-    /** @param comment the comment to set */
+
+    /**
+     * @param comment the comment to set
+     */
     @Override
     public void setComment(String comment) {
         this.comment = comment;
     }
-    /** @param domain the domain to set */
+
+    /**
+     * @param domain the domain to set
+     */
     @Override
     public void setDomain(String domain) {
         this.domain = domain;
     }
+
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.om.IPortletCookie#setExpires(java.util.Date)
+     * @see org.apereo.portal.portlet.om.IPortletCookie#setExpires(Instant)
      */
     @Override
-    public void setExpires(DateTime expires) {
+    public void setExpires(Instant expires) {
         this.expires = expires;
     }
-    /** @param path the path to set */
+
+    /**
+     * @param path the path to set
+     */
     @Override
     public void setPath(String path) {
         this.path = path;
     }
-    /** @param value the value to set */
+
+    /**
+     * @param value the value to set
+     */
     @Override
     public void setValue(String value) {
         this.value = value;
     }
-    /** @param version the version to set */
+
+    /**
+     * @param version the version to set
+     */
     @Override
     public void setVersion(int version) {
         this.version = version;
     }
-    /** @param secure the secure to set */
+
+    /**
+     * @param secure the secure to set
+     */
     @Override
     public void setSecure(boolean secure) {
         this.secure = secure;
@@ -232,7 +268,7 @@ class PortletCookieImpl implements IPortletCookie {
             maxAge =
                     (int)
                             TimeUnit.MILLISECONDS.toSeconds(
-                                    this.expires.getMillis() - System.currentTimeMillis());
+                                    this.expires.toEpochMilli() - System.currentTimeMillis());
         }
         cookie.setMaxAge(maxAge);
         cookie.setPath(this.path);

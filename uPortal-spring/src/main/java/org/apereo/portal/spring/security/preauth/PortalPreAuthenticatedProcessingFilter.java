@@ -41,6 +41,7 @@ import org.apereo.portal.security.oauth.IdTokenFactory;
 import org.apereo.portal.services.Authentication;
 import org.apereo.portal.services.PersonService;
 import org.apereo.portal.spring.security.PortalPersonUserDetails;
+import org.apereo.portal.url.ReplacedSessionIds;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -88,6 +89,8 @@ public class PortalPreAuthenticatedProcessingFilter
 
     private IdTokenFactory idTokenFactory;
 
+    private ReplacedSessionIds replacedSessionIds;
+
     @Autowired
     public void setIdentitySwapperManager(IdentitySwapperManager identitySwapperManager) {
         this.identitySwapperManager = identitySwapperManager;
@@ -111,6 +114,11 @@ public class PortalPreAuthenticatedProcessingFilter
     @Autowired
     public void setIdTokenFactory(IdTokenFactory idTokenFactory) {
         this.idTokenFactory = idTokenFactory;
+    }
+
+    @Autowired
+    public void setReplacedSessionIds(ReplacedSessionIds replacedSessionIds) {
+        this.replacedSessionIds = replacedSessionIds;
     }
 
     /**
@@ -403,6 +411,9 @@ public class PortalPreAuthenticatedProcessingFilter
                     identitySwapHelper.setOriginalAuthenticationForSwap(originalAuth);
                 }
                 logger.debug("Invalidating the impersonated session in un-swapping.");
+                // Requests sent with the old id before this answer arrives must not start a
+                // session of their own (ReplacedSessionFilter)
+                replacedSessionIds.add(s.getId());
                 s.invalidate();
             }
         } catch (IllegalStateException ise) {

@@ -30,6 +30,7 @@ import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionParameterImpl;
+import org.apereo.portal.portlet.dao.jpa.PortletLifecycleEntryImpl;
 import org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionParameter;
@@ -205,17 +206,18 @@ import org.springframework.stereotype.Component;
         /*
          * If this is an existing portletDefinition, it may (probably does) already contain
          * lifecycle entries.  We need to remove those, because the lifecycle of a portlet after
-         * import should reflect what the document says exactly.
+         * import should reflect what the document says exactly.  The one exception is a document
+         * whose lifecycle equals the one the portlet has: its entries are left in place (below).
          */
-        portletDefinition.clearLifecycle();
-
         if (lifecycle == null) {
+            portletDefinition.clearLifecycle();
             /*
              * For backwards-compatibility, a complete absence of
              * lifecycle information means the portlet is published.
              */
             portletDefinition.updateLifecycleState(PortletLifecycleState.PUBLISHED, systemUser);
         } else if (lifecycle.getEntries().isEmpty()) {
+            portletDefinition.clearLifecycle();
             /*
              * According to the comments for 4.3, we're supposed
              * to leave the portlet in CREATED state.
@@ -240,7 +242,7 @@ import org.springframework.stereotype.Component;
                         PortletLifecycleState.valueOf(entry.getName().toUpperCase());
                 // Entries added by an upgrade transform will not have a date
                 final Date date =
-                        entry.getValue().equals(useCurrentDatetimeSignal)
+                        entry.getValue().getTime().equals(useCurrentDatetimeSignal)
                                 ? new Date()
                                 : entry.getValue().getTime();
                 convertedEntries.put(
@@ -272,13 +274,66 @@ import org.springframework.stereotype.Component;
                         user);
             }
             /*
+             * A re-import of an unchanged portlet keeps its lifecycle rows. Deleting and inserting
+             * them again gives them new ids, and another node of a cluster that still caches the
+             * old list of ids (the collection region) but no longer the entries themselves then
+             * finds no lifecycle at all, and denies the portlet, until its caches are cleared.
+             */
+            // Compare with what would be applied: for two document entries with the same date and
+            // state, the map keeps the first key but the last entry's user
+            final List<IPortletLifecycleEntry> applied = new ArrayList<>();
+            convertedEntries.forEach(
+                    (k, v) ->
+                            applied.add(
+                                    new PortletLifecycleEntryImpl(
+                                            v.getID(), k.getLifecycleState(), k.getDate())));
+            if (sameLifecycle(portletDefinition.getLifecycle(), applied)) {
+                return;
+            }
+            /*
              * Apply them to the portlet definition
              */
+            portletDefinition.clearLifecycle();
             convertedEntries.forEach(
                     (k, v) -> {
                         portletDefinition.updateLifecycleState(
                                 k.getLifecycleState(), v, k.getDate());
                     });
         }
+    }
+
+    /**
+     * Whether applying {@code imported}, in order, to an empty lifecycle gives the same entries
+     * (state, date and user) as {@code current}. {@link IPortletDefinition#updateLifecycleState}
+     * cancels the entries dated on or after a new one, so the same rule is applied here.
+     */
+    /* package-private */ static boolean sameLifecycle(
+            List<IPortletLifecycleEntry> current, Iterable<IPortletLifecycleEntry> imported) {
+        final List<IPortletLifecycleEntry> expected = new ArrayList<>();
+        for (IPortletLifecycleEntry entry : imported) {
+            expected.removeIf(e -> e.getDate().getTime() >= entry.getDate().getTime());
+            expected.add(entry);
+        }
+        if (expected.size() != current.size()) {
+            return false;
+        }
+        final List<IPortletLifecycleEntry> sorted = new ArrayList<>(current);
+        sorted.sort(
+                (a, b) -> {
+                    final int byDate = Long.compare(a.getDate().getTime(), b.getDate().getTime());
+                    return byDate != 0
+                            ? byDate
+                            : a.getLifecycleState().getOrder() - b.getLifecycleState().getOrder();
+                });
+        for (int i = 0; i < expected.size(); i++) {
+            final IPortletLifecycleEntry want = expected.get(i);
+            final IPortletLifecycleEntry have = sorted.get(i);
+            if (want.getLifecycleState() != have.getLifecycleState()
+                    || want.getDate().getTime() != have.getDate().getTime()
+                    || want.getUserId() != have.getUserId()) {
+                return false;
+            }
+        }
+        return true;
     }
 }

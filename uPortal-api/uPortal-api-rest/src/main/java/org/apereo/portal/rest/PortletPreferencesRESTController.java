@@ -2,7 +2,6 @@ package org.apereo.portal.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.swagger.annotations.ApiParam;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -98,10 +97,8 @@ public class PortletPreferencesRESTController {
      */
     @GetMapping("/preferences/{fname}")
     public ResponseEntity<String> getPreferences(
-            @ApiParam(value = "The scope of the parameters to get") @RequestParam String method,
-            @ApiParam(value = "The portlet fname to get preferences for")
-                    @PathVariable(value = "fname")
-                    String fname,
+            @RequestParam String method,
+            @PathVariable(value = "fname") String fname,
             HttpServletRequest request,
             HttpServletResponse response) {
         IPortletDefinition portletDefinition = portletDao.getPortletDefinitionByFname(fname);
@@ -167,8 +164,7 @@ public class PortletPreferencesRESTController {
     public ResponseEntity<String> getEntity(
             HttpServletRequest request,
             HttpServletResponse response,
-            @ApiParam(value = "The portlet fname to get entity for") @PathVariable(value = "fname")
-                    String fname) {
+            @PathVariable(value = "fname") String fname) {
         try {
             IPortletDefinition portletDefinition = portletDao.getPortletDefinitionByFname(fname);
             if (portletDefinition == null) {
@@ -272,10 +268,8 @@ public class PortletPreferencesRESTController {
      */
     @GetMapping("/preferences/definition/{fname}")
     public ResponseEntity<String> getDefinitionPreferences(
-            @ApiParam(value = "The scope of the parameters to get") @RequestParam String method,
-            @ApiParam(value = "The portlet fname to find preferences for")
-                    @PathVariable(value = "fname")
-                    String fname,
+            @RequestParam String method,
+            @PathVariable(value = "fname") String fname,
             HttpServletRequest request,
             HttpServletResponse response) {
         HttpSession session = request.getSession(false);
@@ -380,24 +374,17 @@ public class PortletPreferencesRESTController {
      * does not exits. You must be logged in as a portal administrator or have configuration rights
      * for the given portlet/soffit/webcomponent in uPortal to access these. Will return a 403 or
      * 404 otherwise.
+     *
+     * <p>The request body is a single JSON object, such as {@code
+     * {"key1":"value1","key2":"value2"}}. Values can be strings, booleans, numbers, null, or a JSON
+     * array of values (store an object as a serialized string).
      */
     @RequestMapping(value = "/preferences/definition/{fname}", method = RequestMethod.PUT)
     public ResponseEntity<String> putDefinitionPreferences(
             HttpServletRequest request,
             HttpServletResponse response,
-            @ApiParam(value = "The portlet fname to store preferences for")
-                    @PathVariable(value = "fname")
-                    String fname,
-            @ApiParam(
-                            value =
-                                    "the entity preferences to be stored in a single json object ex. "
-                                            + "{\"key1\":\"value1\",\"key2\":\"value2\", ...}. "
-                                            + "Values can be strings, booleans, numbers, null, or a jsonarray of values "
-                                            + "(objects can be stored as a value as serialized strings). "
-                                            + "This will overwrite any currently saved preferences for the portlet"
-                                            + " with the same key as the pairs put in.")
-                    @RequestBody
-                    String body) {
+            @PathVariable(value = "fname") String fname,
+            @RequestBody String body) {
 
         HttpSession session = request.getSession(false);
         if (session == null) {
@@ -472,24 +459,17 @@ public class PortletPreferencesRESTController {
      * preferences for the given portlet/soffit/webcomponent. This will set the key:value(s) pairs
      * provided into the entity preferences overwriting any current entity preferences with the same
      * key, adding a new key:value(s) pair if the key does not exits.
+     *
+     * <p>The request body is a single JSON object, such as {@code
+     * {"key1":"value1","key2":"value2"}}. Values can be strings, booleans, numbers, null, or a JSON
+     * array of values (store an object as a serialized string).
      */
     @RequestMapping(value = "/preferences/{fname}", method = RequestMethod.PUT)
     public ResponseEntity<String> putEntityPreferences(
             HttpServletRequest request,
             HttpServletResponse response,
-            @ApiParam(value = "The portlet fname to store preferences for")
-                    @PathVariable(value = "fname")
-                    String fname,
-            @ApiParam(
-                            value =
-                                    "the entity preferences to be stored in a single json object ex. "
-                                            + "{\"key1\":\"value1\",\"key2\":\"value2\", ...}. "
-                                            + "Values can be strings, booleans, numbers, null, or a jsonarray of values "
-                                            + "(objects can be stored as a value as serialized strings). "
-                                            + "This will overwrite any currently saved preferences for the portlet"
-                                            + " with the same key as the key passed in.")
-                    @RequestBody
-                    String body) {
+            @PathVariable(value = "fname") String fname,
+            @RequestBody String body) {
         try {
             JsonNode map = mapper.readTree(body);
 
