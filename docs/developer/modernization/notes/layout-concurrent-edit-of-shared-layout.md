@@ -45,7 +45,8 @@ the document, such as rendering, still don't take the lock (see below).
   second session's `addNode` waits for it: the test checks through `ThreadMXBean` that the thread
   is blocked on that document, not on another monitor, and that the tab isn't added yet. Without
   the fix the add doesn't wait, and the test fails with `added while the layout is held`. With
-  the fix it passed 10 runs out of 10.
+  the fix it passed 10 runs out of 10. The test checks the locking, not the bug itself: it doesn't
+  run two adds at once or reproduce the lost child. The stress loop below did that.
 * A stress loop, kept out of the branch: 4 sessions of one user signed in with real
   `DistributedLayoutManager`s on HSQLDB, each adding a tab, saving, adding a column under the
   tab and saving, 5 times a round, started together. After each round it counts the tabs that
@@ -70,6 +71,11 @@ the document, such as rendering, still don't take the lock (see below).
 * Rendering reads the shared document without the lock, so a render can still see a change in
   progress from another session.
 * `updateNode` and the other attribute changes don't take the lock.
+* `getElementById` reads Xerces' identifier map for the whole document, and the locked block in
+  `addNode` writes it (`setIdAttribute`). Readers outside the lock can still race that map:
+  `updateNode`, `getParentId`, `getPreviousSiblingId`, `getChildIds`, and the `canAddNode` and
+  `canMoveNode` checks before the block. Those checks are also check-then-act across sessions: a
+  node they find can be gone or moved by the time the block runs.
 * Last-save-wins between sessions is unchanged.
 
 ## Proposed LOG rows
@@ -78,4 +84,4 @@ the document, such as rendering, still don't take the lock (see below).
 | --- | --- | --- |
 | MOD-I566 | Layout | Sessions of one user that changed the layout concurrently changed the one cached layout document together, which a DOM doesn't allow. A node could drop out of its folder's child list, and the next add under it answered 500 (`NullPointerException` in `HandlerUtils.createOrMovePLFOwnedNode`). Upstream `master` has it. **Fixed** on `fix/layout-concurrent-edit-of-shared-layout`: `addNode`, `moveNode` and `deleteNode` lock the shared document. Test `addNodeWaitsWhileAnotherSessionHoldsTheSharedLayout`. |
 | MOD-I569 | Layout | Rendering reads the shared layout document without that lock, so a render can see another session's change in progress. Open. |
-| MOD-I570 | Layout | `updateNode` and the attribute setters change the shared layout document without that lock. Open. |
+| MOD-I570 | Layout | `updateNode` and the attribute setters change the shared layout document without that lock. Readers outside the lock (`updateNode`, `getParentId`, `getPreviousSiblingId`, `getChildIds`, and the `canAddNode` and `canMoveNode` checks before the locked block) read Xerces' identifier map for the whole document, which the locked block in `addNode` writes, and the checks are check-then-act across sessions. Open. |
