@@ -30,6 +30,7 @@ import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionParameterImpl;
+import org.apereo.portal.portlet.dao.jpa.PortletLifecycleEntryImpl;
 import org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionParameter;
@@ -278,7 +279,15 @@ import org.springframework.stereotype.Component;
              * old list of ids (the collection region) but no longer the entries themselves then
              * finds no lifecycle at all, and denies the portlet, until its caches are cleared.
              */
-            if (sameLifecycle(portletDefinition.getLifecycle(), convertedEntries.keySet())) {
+            // Compare with what would be applied: for two document entries with the same date and
+            // state, the map keeps the first key but the last entry's user
+            final List<IPortletLifecycleEntry> applied = new ArrayList<>();
+            convertedEntries.forEach(
+                    (k, v) ->
+                            applied.add(
+                                    new PortletLifecycleEntryImpl(
+                                            v.getID(), k.getLifecycleState(), k.getDate())));
+            if (sameLifecycle(portletDefinition.getLifecycle(), applied)) {
                 return;
             }
             /*

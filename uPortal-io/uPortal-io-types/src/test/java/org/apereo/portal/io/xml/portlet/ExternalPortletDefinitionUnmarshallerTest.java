@@ -349,6 +349,33 @@ public class ExternalPortletDefinitionUnmarshallerTest {
         }
     }
 
+    /**
+     * Two document entries with the same date and state: the import applies the last entry's user,
+     * so a portlet that holds the first entry's user has a changed lifecycle.
+     */
+    @Test
+    public void aDuplicateEntryIsComparedWithTheUserItApplies() {
+        final Calendar published =
+                getCalendarForMillis(System.currentTimeMillis() - MILLIS_IN_ONE_DAY);
+        final ExternalPortletDefinitionUnmarshaller unmarshaller =
+                new ExternalPortletDefinitionUnmarshaller();
+        unmarshaller.setUserIdentityStore(new MockUserIdentityStore());
+        final Lifecycle byFirst = new Lifecycle();
+        byFirst.getEntries().add(entry("PUBLISHED", "u1", published));
+        final Lifecycle byBoth = new Lifecycle();
+        byBoth.getEntries().add(entry("PUBLISHED", "u1", published));
+        byBoth.getEntries().add(entry("PUBLISHED", "u2", published));
+        final IPortletDefinition definition = newDefinition();
+        unmarshaller.unmarshallLifecycle(byFirst, definition);
+        assertEquals("u1".hashCode(), definition.getLifecycle().get(0).getUserId());
+
+        unmarshaller.unmarshallLifecycle(byBoth, definition);
+
+        final List<IPortletLifecycleEntry> after = definition.getLifecycle();
+        assertEquals(1, after.size());
+        assertEquals("u2".hashCode(), after.get(0).getUserId());
+    }
+
     /** Entries on the same date cancel each other as updateLifecycleState does. */
     @Test
     public void sameLifecycleAppliesTheCancellationOfLaterEntries() {
