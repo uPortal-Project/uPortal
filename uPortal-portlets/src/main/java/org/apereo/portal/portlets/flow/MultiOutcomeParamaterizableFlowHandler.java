@@ -18,10 +18,10 @@ import java.io.IOException;
 import java.util.Map;
 import javax.portlet.ActionRequest;
 import javax.portlet.ActionResponse;
+import org.apereo.portal.spring.webflow.mvc.portlet.AbstractFlowHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.webflow.execution.FlowExecutionOutcome;
-import org.springframework.webflow.mvc.portlet.AbstractFlowHandler;
 
 /**
  * MultiOutcomeParamaterizableFlowHandler provides an alternative to ParamaterizableFlowHandler for
@@ -33,23 +33,29 @@ public class MultiOutcomeParamaterizableFlowHandler extends AbstractFlowHandler 
     private String flowId = "view";
     private Map<String, String> redirectOnEnds;
 
-    /** @return the redirectOnEnd */
+    /**
+     * @return the redirectOnEnd
+     */
     public Map<String, String> getRedirectOnEnds() {
         return this.redirectOnEnds;
     }
 
-    /** @param redirectOnEnds The locations to redirect to at the end of the flow */
+    /**
+     * @param redirectOnEnds The locations to redirect to at the end of the flow
+     */
     public void setRedirectOnEnds(Map<String, String> redirectOnEnds) {
         this.redirectOnEnds = redirectOnEnds;
     }
 
-    /** @param flowId the flowId to set */
+    /**
+     * @param flowId the flowId to set
+     */
     public void setFlowId(String flowId) {
         this.flowId = flowId;
     }
 
     /* (non-Javadoc)
-     * @see org.springframework.webflow.mvc.portlet.AbstractFlowHandler#getFlowId()
+     * @see org.apereo.portal.spring.webflow.mvc.portlet.AbstractFlowHandler#getFlowId()
      */
     @Override
     public String getFlowId() {
@@ -57,7 +63,7 @@ public class MultiOutcomeParamaterizableFlowHandler extends AbstractFlowHandler 
     }
 
     /* (non-Javadoc)
-     * @see org.springframework.webflow.mvc.portlet.AbstractFlowHandler#handleExecutionOutcome(org.springframework.webflow.execution.FlowExecutionOutcome, javax.portlet.ActionRequest, javax.portlet.ActionResponse)
+     * @see org.apereo.portal.spring.webflow.mvc.portlet.AbstractFlowHandler#handleExecutionOutcome(org.springframework.webflow.execution.FlowExecutionOutcome, javax.portlet.ActionRequest, javax.portlet.ActionResponse)
      */
     @Override
     public boolean handleExecutionOutcome(

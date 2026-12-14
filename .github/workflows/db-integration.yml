@@ -1,0 +1,559 @@
+name: DB integration
+#
+# Runs uPortal-webapp's tests against real databases instead of the in-memory HSQLDB (MOD-D16).
+# The JPA/DAO test contexts (everything that imports sharedJpaTestContext.xml, plus
+# pooledCounterStoreTestApplicationContext.xml) take their DataSource from the uportal.test.db.*
+# system properties (uPortal-webapp/src/test/resources/dataSource.properties); the module's other
+# tests run as usual. The dialect is left empty, so Hibernate resolves it from the JDBC metadata
+# exactly as a portal does (PortalDialectResolver first).
+#
+# uPortal 6.0 runs on current servers (MOD-D25): the runtime matrix (PostgreSQL 18, MySQL 9.7 LTS,
+# MariaDB 12.3 LTS, SQL Server 2025, Oracle Free 23.26) runs on every push and pull request.
+# Older servers are only copy-migration sources, tested from uPortal-start. The next releases
+# (PostgreSQL 19 beta, MySQL 26 innovation, MariaDB 13) run nightly as canaries, which are the
+# only jobs allowed to fail. Credentials are throwaway CI values, the same as uPortal-start's
+# tests/db/vendors/*.properties. No test is skipped on any database.
+#
+# Prototype only (MOD-D30): a push to a topic branch (<type>/<topic>) doesn't start this workflow.
+# The staging branch of a landing (staging/landing-<n>) is the proof, and a topic runs it by hand,
+# with db and db-full. master, pull requests, the integration branch, a staging branch and the
+# schedule run both.
+#
+on:
+  push:
+    branches:
+      - master
+      # Prototype only (MOD-I74): the integration branch and the staging branches. A topic
+      # branch (<type>/<topic>) runs this workflow only when started by hand; the staging
+      # branch of a landing is its proof. Drop these lines before upstreaming.
+      # The names are in .github/scripts/branches.sh, and its table test checks this list.
+      # The ccr-43ba0785-hzlrj5 names are the scheme from before 2026-11-10.
+      - 'feat/uportal-6'
+      - 'staging/landing-*'
+      - 'ccr-43ba0785-hzlrj5'
+      - 'ccr-43ba0785-hzlrj5-landing-*'
+  pull_request:
+    branches:
+      - master
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+    inputs:
+      canaries:
+        description: 'On a topic branch, also run the canaries (they always run on other branches)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  # Prototype only (MOD-D53): a topic branch saves its own Gradle cache. setup-gradle
+  # writes the cache only on the default branch by default, and none of our work branches is that
+  # one, so no job ever saved or restored a cache. Pull requests keep the action's default.
+  # A workflow's env can't run branches.sh. So one of our branches is a name with a slash
+  # (fix/<topic>, feat/uportal-6, staging/landing-<n>) or the older ccr-*. The ref name of a
+  # pull request has a slash too (<number>/merge).
+  GRADLE_CACHE_READ_ONLY: ${{ github.event.repository.default_branch != github.ref_name && !startsWith(github.ref_name, 'ccr-') && (github.event_name == 'pull_request' || !contains(github.ref_name, '/')) }}
+  # Prototype only (MOD-D53): the first job of a key to finish saves its Gradle cache, and an entry
+  # is never replaced. So one job per runner OS and set of build files saves it, the one whose
+  # Gradle work is the broadest, and the other jobs of the key only read (this variable). On the
+  # default branch and in pull requests every job keeps the action's default.
+  GRADLE_CACHE_READ_ONLY_SHARED: ${{ github.event.repository.default_branch != github.ref_name }}
+concurrency:
+  # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
+  # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
+  # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
+  # (a staging push used to wait for it instead). A running integration run is never cancelled.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/'))) }}
+jobs:
+  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>)
+  # or a topic branch, asks whether the slow jobs of this workflow already passed for this tree
+  # (.github/scripts/staged.sh), such as before a push that changed only the notes. They are
+  # skipped when they did, and the notice of this job gives the run that passed.
+  staged:
+    name: Staging check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to list the markers that earlier runs uploaded
+    outputs:
+      kind: ${{ steps.branch.outputs.kind }}
+      skip: ${{ steps.check.outputs.skip }}
+      mark: ${{ steps.check.outputs.mark }}
+      key: ${{ steps.check.outputs.key }}
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      # integration, staging, topic or other (.github/scripts/branches.sh), for the jobs below
+      - name: Which kind of branch is this
+        id: branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          kind=$(.github/scripts/branches.sh kind "$BRANCH")
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Branch kind::$BRANCH is $kind"
+      - name: Did the slow jobs already pass for this tree
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          WORKFLOW: db-integration
+        run: .github/scripts/staged.sh check
+
+  db:
+    name: "DB integration: ${{ matrix.vendor }}"
+    needs: staged
+    if: ${{ needs.staged.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # Images are pinned by digest; Renovate updates the digest (and the tag within the major)
+      matrix:
+        include:
+          - vendor: postgres-18
+            image: postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873
+            port: 5432
+            health: pg_isready -h 127.0.0.1 -U uportal -d uportal
+            driver: org.postgresql.Driver
+            url: jdbc:postgresql://localhost:5432/uportal
+            username: uportal
+            password: uportal
+          - vendor: mariadb-12.3
+            image: mariadb:12.3@sha256:2bdff1534a7e569fecaf4b10b66ad0d410806e382d9db29ba305448addda97c4
+            port: 3306
+            health: mariadb-admin ping -h 127.0.0.1 -u uportal -puportal
+            driver: org.mariadb.jdbc.Driver
+            # As in uPortal-start: Hibernate 4.3 has no dialect for the product name "MariaDB"
+            url: jdbc:mariadb://localhost:3306/uportal?useMysqlMetadata=true
+            username: uportal
+            password: uportal
+          # On every push since parallel inserts deadlocked on SQL Server only (MOD-I430)
+          - vendor: sqlserver-2025
+            image: mcr.microsoft.com/mssql/server:2025-latest@sha256:2b5b581621126574f3d1f75e78d3eebe8d05aedb59ad0cfdf9aa42cb0634d726
+            port: 1433
+            health: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P uPortal-Harness-1 -Q 'SELECT 1'
+            driver: com.microsoft.sqlserver.jdbc.SQLServerDriver
+            url: jdbc:sqlserver://localhost:1433;databaseName=uportal;encrypt=false
+            username: sa
+            password: uPortal-Harness-1
+    services:
+      db:
+        image: ${{ matrix.image }}
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        # One environment for every image; each image reads only its own variables.
+        env:
+          POSTGRES_DB: uportal
+          POSTGRES_USER: uportal
+          POSTGRES_PASSWORD: uportal
+          MARIADB_DATABASE: uportal
+          MARIADB_USER: uportal
+          MARIADB_PASSWORD: uportal
+          MARIADB_ROOT_PASSWORD: uportal-root
+          MYSQL_DATABASE: uportal
+          MYSQL_USER: uportal
+          MYSQL_PASSWORD: uportal
+          MYSQL_ROOT_PASSWORD: uportal-root
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: uPortal-Harness-1
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s --health-timeout 5s --health-retries 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
+      # The SQL Server image has no setting that creates a database
+      - name: Create the uportal database
+        if: ${{ startsWith(matrix.vendor, 'sqlserver-') }}
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        run: >-
+          docker exec "$DB_CONTAINER" /opt/mssql-tools18/bin/sqlcmd -C -S localhost
+          -U sa -P uPortal-Harness-1 -Q "IF DB_ID('uportal') IS NULL CREATE DATABASE uportal"
+      - name: Run uPortal-webapp's tests on ${{ matrix.vendor }}
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+          DB_URL: ${{ matrix.url }}
+          DB_USERNAME: ${{ matrix.username }}
+          DB_PASSWORD: ${{ matrix.password }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
+          "-Duportal.test.db.driver=$DB_DRIVER" "-Duportal.test.db.url=$DB_URL"
+          "-Duportal.test.db.username=$DB_USERNAME" "-Duportal.test.db.password=$DB_PASSWORD"
+      # Artifacts cannot be downloaded everywhere (e.g. behind a proxy); show each failed test on
+      # the run itself
+      - name: Show failed tests as annotations
+        if: failure()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+          failed = []
+          for path in sorted(glob.glob('uPortal-webapp/build/test-results/test/*.xml')):
+              for case in ET.parse(path).getroot().iter('testcase'):
+                  for problem in case.findall('failure') + case.findall('error'):
+                      text = ((problem.get('message') or '') + '\n' + (problem.text or '')).strip()
+                      failed.append((case.get('classname') + '.' + case.get('name'), text))
+          print(f'{len(failed)} failed tests')
+          for title, text in failed[:10]:
+              # The message, the top of the stack, and each cause with its first frames
+              lines = text.splitlines()
+              keep = lines[:6]
+              for i, line in enumerate(lines[6:], 6):
+                  if line.startswith('Caused by:'):
+                      keep += ['...'] + lines[i:i + 4]
+              text = '\n'.join(keep[:60])
+              text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title={title}::{text}')
+          EOF
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-integration-${{ matrix.vendor }}
+          path: |
+            uPortal-webapp/build/reports/tests/
+            uPortal-webapp/build/test-results/
+
+  # MySQL and Oracle: on master, pull requests, the integration branch, a staging branch and the
+  # schedule, not on workstream branches (MOD-D30)
+  db-full:
+    name: "DB integration: ${{ matrix.vendor }}"
+    # Prototype only (MOD-D30): skipped on workstream branches, except in a manual run, so a
+    # workstream can check MySQL and Oracle before it lands.
+    needs: staged
+    if: ${{ needs.staged.outputs.skip != 'true' && (github.event_name == 'workflow_dispatch' || needs.staged.outputs.kind != 'topic') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # Images are pinned by digest; Renovate updates the digest (and the tag within the major)
+      matrix:
+        include:
+          - vendor: mysql-9.7
+            image: mysql:9.7@sha256:e2bde46db6563855d7177adb5f0b57b9dc663f5a20927a90f4259d3312068497
+            port: 3306
+            health: mysqladmin ping -h 127.0.0.1 -u uportal -puportal
+            driver: com.mysql.cj.jdbc.Driver
+            # MySQL 9 has no mysql_native_password; caching_sha2_password without TLS needs the key
+            url: jdbc:mysql://localhost:3306/uportal?useSSL=false&allowPublicKeyRetrieval=true
+            username: uportal
+            password: uportal
+          - vendor: oracle-23
+            image: gvenzl/oracle-free:23.26.3-slim@sha256:6d61d267a3b978c24c5ac1790e62e927416a0aec446bd86e4b3a1527562757bd
+            port: 1521
+            # gvenzl's check that the database is open
+            health: healthcheck.sh
+            driver: oracle.jdbc.OracleDriver
+            url: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+            username: uportal
+            password: uportal
+    services:
+      db:
+        image: ${{ matrix.image }}
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        # One environment for every image; each image reads only its own variables.
+        env:
+          MYSQL_DATABASE: uportal
+          MYSQL_USER: uportal
+          MYSQL_PASSWORD: uportal
+          MYSQL_ROOT_PASSWORD: uportal-root
+          ORACLE_PASSWORD: uportal-sys
+          APP_USER: uportal
+          APP_USER_PASSWORD: uportal
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 10s --health-timeout 10s --health-retries 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
+      - name: Run uPortal-webapp's tests on ${{ matrix.vendor }}
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+          DB_URL: ${{ matrix.url }}
+          DB_USERNAME: ${{ matrix.username }}
+          DB_PASSWORD: ${{ matrix.password }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
+          "-Duportal.test.db.driver=$DB_DRIVER" "-Duportal.test.db.url=$DB_URL"
+          "-Duportal.test.db.username=$DB_USERNAME" "-Duportal.test.db.password=$DB_PASSWORD"
+      # Artifacts cannot be downloaded everywhere (e.g. behind a proxy); show each failed test on
+      # the run itself
+      - name: Show failed tests as annotations
+        if: failure()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+          failed = []
+          for path in sorted(glob.glob('uPortal-webapp/build/test-results/test/*.xml')):
+              for case in ET.parse(path).getroot().iter('testcase'):
+                  for problem in case.findall('failure') + case.findall('error'):
+                      text = ((problem.get('message') or '') + '\n' + (problem.text or '')).strip()
+                      failed.append((case.get('classname') + '.' + case.get('name'), text))
+          print(f'{len(failed)} failed tests')
+          for title, text in failed[:10]:
+              # The message, the top of the stack, and each cause with its first frames
+              lines = text.splitlines()
+              keep = lines[:6]
+              for i, line in enumerate(lines[6:], 6):
+                  if line.startswith('Caused by:'):
+                      keep += ['...'] + lines[i:i + 4]
+              text = '\n'.join(keep[:60])
+              text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title={title}::{text}')
+          EOF
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-integration-${{ matrix.vendor }}
+          path: |
+            uPortal-webapp/build/reports/tests/
+            uPortal-webapp/build/test-results/
+
+  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
+  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
+  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
+  # job it needs passed.
+  staged-mark:
+    name: Record the pass for this tree
+    needs: [staged, db, db-full]
+    # A topic push skips db-full, so there it needs db alone
+    if: >-
+      ${{ !cancelled() && needs.staged.outputs.mark == 'true' && needs.db.result == 'success'
+      && (needs.db-full.result == 'success' || (needs.db-full.result == 'skipped' && needs.staged.outputs.kind == 'topic')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write the marker
+        env:
+          KEY: ${{ needs.staged.outputs.key }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          mkdir marker
+          {
+            echo "workflow=db-integration"
+            echo "key=$KEY"
+            echo "repository=$GITHUB_REPOSITORY"
+            echo "branch=$BRANCH"
+            echo "commit=$GITHUB_SHA"
+            echo "run=$GITHUB_RUN_ID"
+          } > marker/staged.txt
+          cat marker/staged.txt
+      - name: Upload the marker
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staged-db-integration-${{ needs.staged.outputs.key }}
+          path: marker/staged.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  # The next server releases, nightly. These are the only jobs allowed to fail (canary: true), so
+  # an incompatibility shows up early without blocking anyone; a failure still shows on the run.
+  # Prototype only: a manual run on a topic branch is the evidence for a persistence change
+  # (agent-guide.md, section 2), and a canary can't fail it, so there they run only when asked.
+  db-canary:
+    name: "DB canary: ${{ matrix.vendor }}"
+    needs: staged
+    if: >-
+      ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch'
+      && (inputs.canaries || needs.staged.outputs.kind != 'topic')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
+    timeout-minutes: 45
+    continue-on-error: ${{ matrix.canary }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - vendor: postgres-19
+            canary: true
+            image: postgres:19beta4-alpine@sha256:36ee1d77445129d0524274cc105b85a0a5f53782e4d22852788937d1ef1400b8
+            port: 5432
+            health: pg_isready -h 127.0.0.1 -U uportal -d uportal
+            driver: org.postgresql.Driver
+            url: jdbc:postgresql://localhost:5432/uportal
+          - vendor: mysql-26
+            canary: true
+            image: mysql:26@sha256:9d48c42f8341068f199116dfccb919b607c99765b5c61e549a548a43033471a4
+            port: 3306
+            health: mysqladmin ping -h 127.0.0.1 -u uportal -puportal
+            driver: com.mysql.cj.jdbc.Driver
+            url: jdbc:mysql://localhost:3306/uportal?useSSL=false&allowPublicKeyRetrieval=true
+          - vendor: mariadb-13
+            canary: true
+            image: mariadb:13@sha256:f1bba652ba57bea3099ca2fe1af692af537c27d96e0bcde39dce29e2ba1ec4f3
+            port: 3306
+            health: mariadb-admin ping -h 127.0.0.1 -u uportal -puportal
+            driver: org.mariadb.jdbc.Driver
+            url: jdbc:mariadb://localhost:3306/uportal?useMysqlMetadata=true
+    services:
+      db:
+        image: ${{ matrix.image }}
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        # One environment for every image; each image reads only its own variables.
+        env:
+          POSTGRES_DB: uportal
+          POSTGRES_USER: uportal
+          POSTGRES_PASSWORD: uportal
+          MARIADB_DATABASE: uportal
+          MARIADB_USER: uportal
+          MARIADB_PASSWORD: uportal
+          MARIADB_ROOT_PASSWORD: uportal-root
+          MYSQL_DATABASE: uportal
+          MYSQL_USER: uportal
+          MYSQL_PASSWORD: uportal
+          MYSQL_ROOT_PASSWORD: uportal-root
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s --health-timeout 5s --health-retries 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
+      - name: Run uPortal-webapp's tests on ${{ matrix.vendor }}
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+          DB_URL: ${{ matrix.url }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
+          "-Duportal.test.db.driver=$DB_DRIVER" "-Duportal.test.db.url=$DB_URL"
+          -Duportal.test.db.username=uportal -Duportal.test.db.password=uportal
+      # Artifacts cannot be downloaded everywhere (e.g. behind a proxy); show each failed test on
+      # the run itself
+      - name: Show failed tests as annotations
+        if: failure()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+          failed = []
+          for path in sorted(glob.glob('uPortal-webapp/build/test-results/test/*.xml')):
+              for case in ET.parse(path).getroot().iter('testcase'):
+                  for problem in case.findall('failure') + case.findall('error'):
+                      text = ((problem.get('message') or '') + '\n' + (problem.text or '')).strip()
+                      failed.append((case.get('classname') + '.' + case.get('name'), text))
+          print(f'{len(failed)} failed tests')
+          for title, text in failed[:10]:
+              # The message, the top of the stack, and each cause with its first frames
+              lines = text.splitlines()
+              keep = lines[:6]
+              for i, line in enumerate(lines[6:], 6):
+                  if line.startswith('Caused by:'):
+                      keep += ['...'] + lines[i:i + 4]
+              text = '\n'.join(keep[:60])
+              text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title={title}::{text}')
+          EOF
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-canary-${{ matrix.vendor }}
+          path: |
+            uPortal-webapp/build/reports/tests/
+            uPortal-webapp/build/test-results/

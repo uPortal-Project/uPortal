@@ -23,20 +23,23 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+import org.springframework.web.servlet.HandlerInterceptor;
 
 /** Manages execution of {@link IRequestParameterProcessor}s. */
-public class RequestParameterProcessorInterceptor extends HandlerInterceptorAdapter {
+public class RequestParameterProcessorInterceptor implements HandlerInterceptor {
     protected final Log logger = LogFactory.getLog(this.getClass());
 
     private List<IRequestParameterProcessor> dynamicRequestParameterProcessors =
             Collections.emptyList();
     private int maxNumberOfProcessingCycles = 10;
 
-    /** @return the dynamicRequestParameterProcessors */
+    /**
+     * @return the dynamicRequestParameterProcessors
+     */
     public List<IRequestParameterProcessor> getDynamicRequestParameterProcessors() {
         return dynamicRequestParameterProcessors;
     }
+
     /**
      * @param dynamicRequestParameterProcessors the dynamicRequestParameterProcessors to set
      * @throws IllegalArgumentException if the List is null or contains null elements
@@ -52,10 +55,14 @@ public class RequestParameterProcessorInterceptor extends HandlerInterceptorAdap
 
         this.dynamicRequestParameterProcessors = dynamicRequestParameterProcessors;
     }
-    /** @return the maxNumberOfProcessingCycles */
+
+    /**
+     * @return the maxNumberOfProcessingCycles
+     */
     public int getMaxNumberOfProcessingCycles() {
         return maxNumberOfProcessingCycles;
     }
+
     /**
      * Set the max number of round-robin cycles on the controller list after which, if there are
      * still unfinished controllers the procedure is interrupted and a warning is logged, execution

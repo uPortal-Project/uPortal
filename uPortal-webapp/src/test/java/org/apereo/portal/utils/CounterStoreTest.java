@@ -24,6 +24,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import javax.sql.DataSource;
 import org.apache.commons.dbcp.BasicDataSource;
 import org.apereo.portal.ICounterStore;
 import org.junit.After;
@@ -57,6 +58,8 @@ public class CounterStoreTest {
     private ICounterStore counterStoreTwo;
 
     @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private DataSource portalDataSource;
+    @Autowired private PlatformTransactionManager portalTransactionManager;
 
     @Before
     public void onSetUp() throws Exception {
@@ -215,6 +218,70 @@ public class CounterStoreTest {
             new JdbcTemplate(dataSource).execute("SHUTDOWN");
             dataSource.close();
         }
+    }
+
+    /**
+     * The same race on the database that the test context names, which CI points at each supported
+     * vendor in turn. MariaDB 11.6 and later refuse B's write there unless the definition asks for
+     * READ COMMITTED.
+     */
+    @Test
+    public void testBlockTakenBetweenReadAndWriteOnPortalDatabase() throws Exception {
+        jdbcTemplate.update(
+                "INSERT INTO UP_SEQUENCE (SEQUENCE_NAME, SEQUENCE_VALUE) VALUES ('Race', 1)");
+        final CountDownLatch read = new CountDownLatch(1);
+        final CountDownLatch resume = new CountDownLatch(1);
+        final AtomicReference<Thread> pausedThread = new AtomicReference<>();
+        final HibernateStyleCounterStore serverB = new HibernateStyleCounterStore();
+        serverB.setIncrementSize(3);
+        serverB.setInitialValue(1);
+        serverB.setTransactionOperations(
+                portalCounterStoreTransactionOperations(portalTransactionManager));
+        serverB.setJdbcOperations(
+                new JdbcTemplate(portalDataSource) {
+                    @Override
+                    public int update(String sql, PreparedStatementSetter pss) {
+                        if (sql.startsWith("UPDATE UP_SEQUENCE")
+                                && pausedThread.compareAndSet(Thread.currentThread(), null)) {
+                            read.countDown();
+                            try {
+                                if (!resume.await(30, TimeUnit.SECONDS)) {
+                                    throw new IllegalStateException("Not resumed");
+                                }
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                                throw new IllegalStateException(e);
+                            }
+                        }
+                        return super.update(sql, pss);
+                    }
+                });
+
+        final AtomicInteger idOfB = new AtomicInteger();
+        final AtomicReference<Throwable> errorOfB = new AtomicReference<>();
+        final Thread threadB =
+                new Thread(
+                        () -> {
+                            try {
+                                idOfB.set(serverB.getNextId("Race"));
+                            } catch (Throwable t) {
+                                errorOfB.set(t);
+                            }
+                        },
+                        "CounterStoreTest-serverB");
+        pausedThread.set(threadB);
+        threadB.start();
+        assertTrue("B read the counter", read.await(30, TimeUnit.SECONDS));
+
+        final int idOfA = counterStoreOne.getNextId("Race");
+
+        resume.countDown();
+        threadB.join(TimeUnit.SECONDS.toMillis(30));
+        assertFalse(threadB.isAlive());
+        if (errorOfB.get() != null) {
+            throw new AssertionError("B failed instead of trying again", errorOfB.get());
+        }
+        assertNotEquals("A and B got the same id", idOfA, idOfB.get());
     }
 
     /**

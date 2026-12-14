@@ -6,15 +6,21 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import javax.portlet.PortletPreferences;
 import javax.portlet.ReadOnlyException;
 import javax.portlet.WindowState;
+import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.portlet.container.services.PortletPreferencesFactory;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
@@ -23,19 +29,25 @@ import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.portlet.registry.IPortletEntityRegistry;
+import org.apereo.portal.security.AuthorizationPrincipalHelper;
+import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 public class PortletPreferencesRESTControllerTest {
 
@@ -108,6 +120,78 @@ public class PortletPreferencesRESTControllerTest {
         Mockito.when(personManagerMock.getPerson(requestMock)).thenReturn(validPersonMock);
         Mockito.when(validPersonMock.isGuest()).thenReturn(false);
         Mockito.when(validPersonMock.getSecurityContext().isAuthenticated()).thenReturn(true);
+    }
+
+    // Definition preferences through Spring MVC. The user's authorization principal is stubbed
+    // where AuthorizationPrincipalHelper creates it, so the controller's own check decides.
+
+    private static final String CONFIG_FNAME = "config-portlet";
+    private static final String CONFIG_ID = "42";
+    private static final String DEFINITION_URL = "/preferences/definition/" + CONFIG_FNAME;
+    private static final String ENTITY_URL = "/preferences/" + CONFIG_FNAME;
+    private static final String NOT_AUTHORIZED =
+            "ERROR: user is not authorized to perform this action";
+
+    private MockMvc mvc;
+    private MockedStatic<AuthorizationPrincipalHelper> principals;
+    private IAuthorizationPrincipal principal;
+    private final IPortletDefinitionId configDefId = mock(IPortletDefinitionId.class);
+    private final IPortletDefinition configDefinition = mock(IPortletDefinition.class);
+    private final IPortletEntity configEntity = mock(IPortletEntity.class);
+    private final PortletPreferences definitionPrefs = mock(PortletPreferences.class);
+    private final PortletPreferences entityPrefs = mock(PortletPreferences.class);
+
+    @After
+    public void closePrincipals() {
+        if (principals != null) {
+            principals.close();
+        }
+    }
+
+    /** Signs in an authenticated user who may or may not configure the portlet. */
+    private void signIn(boolean canConfigure) {
+        final IPerson person = mock(IPerson.class, RETURNS_DEEP_STUBS);
+        Mockito.when(person.isGuest()).thenReturn(false);
+        Mockito.when(person.getSecurityContext().isAuthenticated()).thenReturn(true);
+        Mockito.when(person.getUserName()).thenReturn("student");
+        Mockito.when(personManagerMock.getPerson(any(HttpServletRequest.class))).thenReturn(person);
+
+        principal = mock(IAuthorizationPrincipal.class);
+        Mockito.when(principal.canConfigure(CONFIG_ID)).thenReturn(canConfigure);
+        principals = Mockito.mockStatic(AuthorizationPrincipalHelper.class);
+        principals
+                .when(() -> AuthorizationPrincipalHelper.principalFromUser(person))
+                .thenReturn(principal);
+
+        Mockito.when(configDefId.toString()).thenReturn(CONFIG_ID);
+        Mockito.when(configDefinition.getPortletDefinitionId()).thenReturn(configDefId);
+        Mockito.when(portletDaoMock.getPortletDefinitionByFname(CONFIG_FNAME))
+                .thenReturn(configDefinition);
+        Mockito.when(configEntity.getPortletDefinitionId()).thenReturn(configDefId);
+        Mockito.when(
+                        portletEntityRegistryMock.getOrCreateDefaultPortletEntity(
+                                any(HttpServletRequest.class), Mockito.eq(configDefId)))
+                .thenReturn(configEntity);
+        Mockito.when(
+                        portletPreferencesFactoryMock.createAPIPortletPreferences(
+                                any(HttpServletRequest.class),
+                                Mockito.eq(configEntity),
+                                Mockito.eq(false),
+                                Mockito.eq(true)))
+                .thenReturn(definitionPrefs);
+        Mockito.when(
+                        portletPreferencesFactoryMock.createAPIPortletPreferences(
+                                any(HttpServletRequest.class),
+                                Mockito.eq(configEntity),
+                                Mockito.eq(false),
+                                Mockito.eq(false)))
+                .thenReturn(entityPrefs);
+
+        mvc = MockMvcBuilders.standaloneSetup(portletPreferencesRESTController).build();
+    }
+
+    private static MockHttpSession session() {
+        return new MockHttpSession();
     }
 
     @Test // test that it returns the correct json when the fname is present in the database
@@ -365,25 +449,46 @@ public class PortletPreferencesRESTControllerTest {
     }
 
     @Test
-    public void getDefinitionPrefsSessionNonConfig() {
-        // can't programatically test this one without setting up a full stack since it calls the
-        // static method:
-        //      AuthorizationPrincipalHelper.principalFromUser(user)
-        // to insure that only portal administrators or others with configuration authority can
-        // configure.
-        // *Could easily be implemented by using PowerMock
-        // has been thouroughly tested through manual testing though
+    public void getDefinitionPrefsSessionNonConfig() throws Exception {
+        signIn(false);
+
+        mvc.perform(get(DEFINITION_URL).param("method", COMPOSITE_METHOD).session(session()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(NOT_AUTHORIZED));
+        Mockito.verifyNoInteractions(portletPreferencesFactoryMock);
     }
 
     @Test
-    public void getDefinitionPrefs() {
-        // can't progamatically test this one without setting up a full stack since it calls the
-        // static method:
-        //      AuthorizationPrincipalHelper.principalFromUser(user)
-        // to insure that only portal administrators or others with configuration authority can
-        // configure.
-        // *Could easily be implemented by using PowerMock
-        // has been thouroughly tested through manual testing though
+    public void getDefinitionPrefsSingleOnlyNonConfig() throws Exception {
+        signIn(false);
+
+        mvc.perform(get(DEFINITION_URL).param("method", SINGLE_ONLY_METHOD).session(session()))
+                .andExpect(status().isUnauthorized());
+        Mockito.verify(configDefinition, Mockito.never()).getPortletPreferences();
+    }
+
+    @Test
+    public void getDefinitionPrefs() throws Exception {
+        signIn(true);
+        Mockito.when(definitionPrefs.getMap())
+                .thenReturn(Collections.singletonMap("color", new String[] {"red"}));
+
+        mvc.perform(get(DEFINITION_URL).param("method", COMPOSITE_METHOD).session(session()))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"color\":[\"red\"]}"));
+        Mockito.verify(principal).canConfigure(CONFIG_ID);
+    }
+
+    @Test
+    public void definitionPrefsNeedConfigurePermissionOnThatPortlet() throws Exception {
+        signIn(false);
+        Mockito.when(principal.canConfigure("7")).thenReturn(true);
+
+        mvc.perform(get(DEFINITION_URL).param("method", COMPOSITE_METHOD).session(session()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put(DEFINITION_URL).content("{\"color\":\"blue\"}").session(session()))
+                .andExpect(status().isForbidden());
+        Mockito.verifyNoInteractions(portletPreferencesFactoryMock);
     }
 
     @Test
@@ -465,25 +570,66 @@ public class PortletPreferencesRESTControllerTest {
     }
 
     @Test
-    public void putDefinitionPrefsSessionNonConfig() {
-        // can't programatically test this one without setting up a full stack since it calls the
-        // static method:
-        //      AuthorizationPrincipalHelper.principalFromUser(user)
-        // to insure that only portal administrators or others with configuration authority can
-        // configure.
-        // *Could easily be implemented by using PowerMock
-        // has been thouroughly tested through manual testing though
+    public void putDefinitionPrefsSessionNonConfig() throws Exception {
+        signIn(false);
+
+        mvc.perform(put(DEFINITION_URL).content("{\"color\":\"blue\"}").session(session()))
+                .andExpect(status().isForbidden())
+                .andExpect(content().string(NOT_AUTHORIZED));
+        Mockito.verifyNoInteractions(portletPreferencesFactoryMock);
+        Mockito.verifyNoInteractions(definitionPrefs);
     }
 
     @Test
-    public void putDefinitionPrefs() {
-        // can't programatically test this one without setting up a full stack since it calls the
-        // static method:
-        //      AuthorizationPrincipalHelper.principalFromUser(user)
-        // to insure that only portal administrators or others with configuration authority can
-        // configure.
-        // *Could easily be implemented by using PowerMock
-        // has been thouroughly tested through manual testing though
+    public void putDefinitionPrefs() throws Exception {
+        signIn(true);
+
+        mvc.perform(put(DEFINITION_URL).content("{\"color\":\"blue\"}").session(session()))
+                .andExpect(status().isOk());
+        Mockito.verify(definitionPrefs).setValues("color", new String[] {"blue"});
+        Mockito.verify(definitionPrefs).store();
+        Mockito.verifyNoInteractions(entityPrefs);
+    }
+
+    @Test
+    public void entityPrefsNeedNoConfigurePermissionAndLeaveTheDefinitionAlone() throws Exception {
+        signIn(false);
+
+        mvc.perform(put(ENTITY_URL).content("{\"color\":\"green\"}")).andExpect(status().isOk());
+        Mockito.verify(entityPrefs).setValues("color", new String[] {"green"});
+        Mockito.verify(entityPrefs).store();
+        Mockito.verify(portletPreferencesFactoryMock, Mockito.never())
+                .createAPIPortletPreferences(any(), any(), Mockito.anyBoolean(), Mockito.eq(true));
+    }
+
+    /**
+     * The entity preference URLs take only a portlet fname: the entity is always the requesting
+     * user's own, whatever else the request names. Another user's preferences can't be reached.
+     */
+    @Test
+    public void entityPrefsAreAlwaysTheRequestingUsers() throws Exception {
+        signIn(false);
+        Mockito.when(entityPrefs.getMap()).thenReturn(Collections.emptyMap());
+
+        mvc.perform(
+                        put(ENTITY_URL)
+                                .param("userId", "2")
+                                .param("user", "admin")
+                                .param("entityId", "other-entity")
+                                .content("{\"color\":\"green\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(
+                        get(ENTITY_URL)
+                                .param("method", COMPOSITE_METHOD)
+                                .param("userId", "2")
+                                .param("user", "admin"))
+                .andExpect(status().isOk());
+
+        // Both requests found the entity through the request of the signed-in user, and only so
+        Mockito.verify(portletEntityRegistryMock, times(2))
+                .getOrCreateDefaultPortletEntity(
+                        any(HttpServletRequest.class), Mockito.eq(configDefId));
+        Mockito.verifyNoMoreInteractions(portletEntityRegistryMock);
     }
 
     @Test

@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.concurrency.locking;
 
+import java.time.Duration;
 import javax.persistence.EntityManager;
 import javax.persistence.OptimisticLockException;
 import javax.persistence.PersistenceException;
@@ -23,8 +24,6 @@ import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.cache.EntityManagerCache;
 import org.apereo.portal.utils.cache.CacheKey;
 import org.hibernate.exception.ConstraintViolationException;
-import org.joda.time.Duration;
-import org.joda.time.ReadableDuration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,7 +47,7 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
-    private ReadableDuration abandonedLockAge = Duration.standardSeconds(5);
+    private Duration abandonedLockAge = Duration.ofSeconds(5);
     private IPortalInfoProvider portalInfoProvider;
     private TransactionTemplate newTransactionTemplate;
     private EntityManagerCache entityManagerCache;
@@ -62,7 +61,7 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
      * servers in the cluster.
      */
     @Value("${org.apereo.portal.concurrency.locking.ClusterLockDao.abandonedLockAge:PT60S}")
-    public void setAbandonedLockAge(ReadableDuration abandonedLockAge) {
+    public void setAbandonedLockAge(Duration abandonedLockAge) {
         this.abandonedLockAge = abandonedLockAge;
     }
 
@@ -78,6 +77,15 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
         this.newTransactionTemplate = new TransactionTemplate(platformTransactionManager);
         this.newTransactionTemplate.setPropagationBehavior(
                 TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        /*
+         * Locking is optimistic: read the mutex, then update it where its version is unchanged; an
+         * update that matches no row means another server won. That needs the update to see the
+         * latest committed row, as READ COMMITTED guarantees everywhere. Under snapshot isolation
+         * it fails instead: MariaDB 11.6+ by default rejects it under REPEATABLE READ with "Record
+         * has changed since last read" (MOD-I99).
+         */
+        this.newTransactionTemplate.setIsolationLevel(
+                TransactionDefinition.ISOLATION_READ_COMMITTED);
         this.newTransactionTemplate.afterPropertiesSet();
     }
 
@@ -86,37 +94,35 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
         this.entityManagerCache = entityManagerCache;
     }
 
+    /**
+     * Finds the mutex, creating it if needed. Each step runs in a new transaction, so the result
+     * does not depend on what a transaction of the caller has already read.
+     */
     @Override
     public ClusterMutex getClusterMutex(final String mutexName) {
-        // Do a get first
-        ClusterMutex clusterMutex = this.getClusterMutexInternal(mutexName);
-        if (clusterMutex != null) {
-            logger.trace("Retrieved {}", clusterMutex);
-            return clusterMutex;
+        ClusterMutex clusterMutex = this.findOrCreateClusterMutex(mutexName);
+        if (clusterMutex == null) {
+            // Another thread or server created it first; look again in a new transaction
+            clusterMutex = this.findOrCreateClusterMutex(mutexName);
         }
-
-        // No mutex found, try to create it
-        createClusterMutex(mutexName);
-
-        // Must have been a concurrent create, do another get
-        clusterMutex = this.getClusterMutexInternal(mutexName);
-        if (clusterMutex != null) {
-            logger.trace("Retrieved {}", clusterMutex);
-            return clusterMutex;
+        if (clusterMutex == null) {
+            throw new IllegalStateException("Failed to find or create ClusterMutex " + mutexName);
         }
-
-        throw new IllegalStateException("Failed to find or create ClusterMutex " + mutexName);
+        logger.trace("Retrieved {}", clusterMutex);
+        return clusterMutex;
     }
 
     @Override
     public ClusterMutex getLock(final String mutexName) {
+        // Create the mutex before the transaction below starts; see findClusterMutex
+        getClusterMutex(mutexName);
         return this.executeIgnoreRollback(
                 new TransactionCallback<ClusterMutex>() {
                     @Override
                     public ClusterMutex doInTransaction(TransactionStatus status) {
                         final EntityManager entityManager = getEntityManager();
 
-                        final ClusterMutex clusterMutex = getClusterMutex(mutexName);
+                        final ClusterMutex clusterMutex = findClusterMutex(mutexName);
 
                         // Check if the mutex is already locked
                         if (clusterMutex.isLocked()) {
@@ -155,13 +161,15 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
 
     @Override
     public void updateLock(final String mutexName) {
+        // Create the mutex before the transaction below starts; see findClusterMutex
+        getClusterMutex(mutexName);
         this.executeIgnoreRollback(
                 new TransactionCallbackWithoutResult() {
                     @Override
                     protected void doInTransactionWithoutResult(TransactionStatus status) {
                         final EntityManager entityManager = getEntityManager();
 
-                        final ClusterMutex clusterMutex = getClusterMutex(mutexName);
+                        final ClusterMutex clusterMutex = findClusterMutex(mutexName);
 
                         validateLockedMutex(clusterMutex);
 
@@ -185,13 +193,15 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
 
     @Override
     public void releaseLock(final String mutexName) {
+        // Create the mutex before the transaction below starts; see findClusterMutex
+        getClusterMutex(mutexName);
         this.executeIgnoreRollback(
                 new TransactionCallbackWithoutResult() {
                     @Override
                     protected void doInTransactionWithoutResult(TransactionStatus status) {
                         final EntityManager entityManager = getEntityManager();
 
-                        final ClusterMutex clusterMutex = getClusterMutex(mutexName);
+                        final ClusterMutex clusterMutex = findClusterMutex(mutexName);
 
                         validateLockedMutex(clusterMutex);
 
@@ -213,7 +223,22 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
                 });
     }
 
-    /** Retrieves a ClusterMutex in a new TX */
+    /**
+     * Reads the mutex in the current transaction. It must exist before that transaction makes its
+     * first read: on a database that reads from a snapshot, such as MySQL and MariaDB under
+     * InnoDB's default REPEATABLE READ, a transaction never sees rows that other transactions
+     * commit after that. Callers therefore run {@link #getClusterMutex(String)} before they start
+     * the transaction.
+     */
+    protected ClusterMutex findClusterMutex(final String mutexName) {
+        final ClusterMutex clusterMutex = this.getClusterMutexInternal(mutexName);
+        if (clusterMutex == null) {
+            throw new IllegalStateException("Failed to find or create ClusterMutex " + mutexName);
+        }
+        return clusterMutex;
+    }
+
+    /** Retrieves a ClusterMutex in the current TX, or in a new one if there is none */
     protected ClusterMutex getClusterMutexInternal(final String mutexName) {
         final TransactionOperations transactionOperations = this.getTransactionOperations();
         return transactionOperations.execute(
@@ -241,14 +266,21 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
     }
 
     /**
-     * Creates a new ClusterMutex with the specified name. Returns the created mutex or null if the
-     * mutex already exists.
+     * Finds the ClusterMutex with the specified name, or creates it, in a new transaction that has
+     * committed when this returns. Returns null if another thread or server created the mutex at
+     * the same time: this insert then fails on the unique mutex name, and a new transaction finds
+     * the other one's mutex.
      */
-    protected void createClusterMutex(final String mutexName) {
-        this.executeIgnoreRollback(
-                new TransactionCallbackWithoutResult() {
+    protected ClusterMutex findOrCreateClusterMutex(final String mutexName) {
+        return this.executeIgnoreRollback(
+                new TransactionCallback<ClusterMutex>() {
                     @Override
-                    protected void doInTransactionWithoutResult(TransactionStatus status) {
+                    public ClusterMutex doInTransaction(TransactionStatus status) {
+                        final ClusterMutex existing = getClusterMutexInternal(mutexName);
+                        if (existing != null) {
+                            return existing;
+                        }
+
                         final EntityManager entityManager = getEntityManager();
                         final ClusterMutex clusterMutex = new ClusterMutex(mutexName);
                         entityManager.persist(clusterMutex);
@@ -262,14 +294,19 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
                                         "Failed to create mutex, it was likely created concurrently by another thread: "
                                                 + clusterMutex,
                                         e);
-                                return;
+                                // Roll back quietly; committing a transaction that Hibernate
+                                // marked rollback-only throws UnexpectedRollbackException
+                                status.setRollbackOnly();
+                                return null;
                             }
 
                             // re-throw exception with unhandled cause
                             throw e;
                         }
+                        return clusterMutex;
                     }
-                });
+                },
+                null);
     }
 
     /**
@@ -298,10 +335,10 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
                     @Override
                     protected void doInTransactionWithoutResult(TransactionStatus status) {
                         final EntityManager entityManager = getEntityManager();
-                        final ClusterMutex clusterMutex = getClusterMutex(mutexName);
+                        final ClusterMutex clusterMutex = findClusterMutex(mutexName);
 
-                        if (!isLockAbandoned(clusterMutex)) {
-                            // No longer abandoned
+                        if (!clusterMutex.isLocked() || !isLockAbandoned(clusterMutex)) {
+                            // Already unlocked by another server, or no longer abandoned
                             return;
                         }
 
@@ -322,12 +359,13 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
     /** Checks if the specified mutex is abandoned */
     protected boolean isLockAbandoned(final ClusterMutex clusterMutex) {
         return clusterMutex.getLastUpdate()
-                < (System.currentTimeMillis() - abandonedLockAge.getMillis());
+                < (System.currentTimeMillis() - abandonedLockAge.toMillis());
     }
 
     protected <T> T executeIgnoreRollback(TransactionCallback<T> action) {
         return this.executeIgnoreRollback(action, null);
     }
+
     /**
      * Utility for using TransactionTemplate when we know that a rollback might happen and just want
      * to ignore it
@@ -335,7 +373,19 @@ public class JpaClusterLockDao extends BasePortalJpaDao implements IClusterLockD
     protected <T> T executeIgnoreRollback(TransactionCallback<T> action, T rollbackValue) {
         try {
             // Try to create the mutex in a new TX
-            return this.newTransactionTemplate.execute(action);
+            return this.newTransactionTemplate.execute(
+                    status -> {
+                        final T result = action.doInTransaction(status);
+                        if (status.isRollbackOnly()) {
+                            // A flush failed and the transaction can only roll back. Roll it back
+                            // here: committing it fails, with an exception that depends on the
+                            // Hibernate version (Hibernate 5.2 no longer raises the
+                            // RollbackException handled below).
+                            status.setRollbackOnly();
+                            return rollbackValue;
+                        }
+                        return result;
+                    });
         } catch (TransactionSystemException e) {
             if (e.getCause() instanceof RollbackException) {
                 // Ignore rollbacks

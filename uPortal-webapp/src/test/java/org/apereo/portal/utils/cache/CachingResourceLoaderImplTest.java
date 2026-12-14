@@ -15,14 +15,13 @@
 package org.apereo.portal.utils.cache;
 
 import static org.easymock.EasyMock.anyLong;
-import static org.easymock.EasyMock.anyObject;
 import static org.easymock.EasyMock.createMock;
 import static org.easymock.EasyMock.expect;
-import static org.easymock.EasyMock.expectLastCall;
 import static org.easymock.EasyMock.replay;
 import static org.easymock.EasyMock.verify;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -30,26 +29,67 @@ import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.concurrent.TimeUnit;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
-import net.sf.ehcache.config.CacheConfiguration;
 import org.apache.commons.io.IOUtils;
 import org.apereo.portal.utils.cache.resource.CachedResource;
 import org.apereo.portal.utils.cache.resource.CachingResourceLoaderImpl;
 import org.apereo.portal.utils.cache.resource.LoadedResource;
 import org.apereo.portal.utils.cache.resource.LoadedResourceImpl;
 import org.apereo.portal.utils.cache.resource.Loader;
-import org.jasig.resourceserver.aggr.om.Included;
-import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.om.Included;
+import org.junit.After;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.springframework.cache.Cache;
+import org.springframework.cache.concurrent.ConcurrentMapCache;
+import org.springframework.cache.ehcache.EhCacheCache;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 
-/** */
+/**
+ * Each case runs on a {@code ConcurrentMapCache} and on a real Ehcache 2 cache behind Spring's
+ * {@code EhCacheCache}, whose {@code get(key, loader)} locks the key and looks up again before it
+ * loads.
+ */
+@RunWith(Parameterized.class)
 public class CachingResourceLoaderImplTest {
+    @Parameterized.Parameters(name = "{0}")
+    public static Collection<Object[]> providers() {
+        return Arrays.asList(new Object[][] {{"ConcurrentMapCache"}, {"EhCacheCache"}});
+    }
+
+    @Parameterized.Parameter public String provider;
+
+    private net.sf.ehcache.CacheManager ehcacheManager;
+
+    private Cache newCache() {
+        if ("EhCacheCache".equals(provider)) {
+            ehcacheManager =
+                    new net.sf.ehcache.CacheManager(
+                            new net.sf.ehcache.config.Configuration()
+                                    .name("CachingResourceLoaderImplTest")
+                                    .defaultCache(
+                                            new net.sf.ehcache.config.CacheConfiguration(
+                                                    "default", 10)));
+            ehcacheManager.addCache("resources");
+            return new EhCacheCache(ehcacheManager.getEhcache("resources"));
+        }
+        return new ConcurrentMapCache("resources");
+    }
+
+    @After
+    public void shutDownEhcache() {
+        if (ehcacheManager != null) {
+            ehcacheManager.shutdown();
+        }
+    }
+
     private static File doc1;
 
     @BeforeClass
@@ -72,19 +112,13 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = newCache();
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-        expect(cache.getInternalContext()).andReturn(null).anyTimes();
-        expect(cache.getCacheConfiguration()).andReturn(new CacheConfiguration());
-        expect(cache.get(doc1Resouce)).andReturn(null);
-        expect(cache.getQuiet(doc1Resouce)).andReturn(null);
-        cache.put(anyObject(Element.class));
-        expectLastCall();
 
-        replay(cache, elementsProvider);
+        replay(elementsProvider);
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -92,11 +126,13 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(cache, elementsProvider);
+        verify(elementsProvider);
 
         assertNotNull(cachedResource1);
         final String expected = IOUtils.toString(new FileReader(doc1));
         assertEquals(expected, cachedResource1.getCachedResource());
+        // The loaded resource is the cache entry now
+        assertSame(cachedResource1, cache.get(doc1Resouce).get());
     }
 
     @Test
@@ -105,19 +141,13 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = newCache();
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-        expect(cache.getInternalContext()).andReturn(null).anyTimes();
-        expect(cache.getCacheConfiguration()).andReturn(new CacheConfiguration());
-        expect(cache.get(doc1Resouce)).andReturn(null);
-        expect(cache.getQuiet(doc1Resouce)).andReturn(null);
-        cache.put(anyObject(Element.class));
-        expectLastCall();
 
-        replay(cache, elementsProvider);
+        replay(elementsProvider);
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -125,11 +155,13 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(cache, elementsProvider);
+        verify(elementsProvider);
 
         assertNotNull(cachedResource1);
         final String expected = IOUtils.toString(new FileReader(doc1));
         assertEquals(expected, cachedResource1.getCachedResource());
+        // The loaded resource is the cache entry now
+        assertSame(cachedResource1, cache.get(doc1Resouce).get());
     }
 
     @Test
@@ -138,15 +170,13 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = newCache();
         final CachedResource<?> cachedResource = createMock(CachedResource.class);
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-        expect(cache.getInternalContext()).andReturn(null).anyTimes();
-        expect(cache.getCacheConfiguration()).andReturn(new CacheConfiguration());
-        expect(cache.get(doc1Resouce)).andReturn(new Element(doc1Resouce, cachedResource));
+        cache.put(doc1Resouce, cachedResource);
 
         final long lastModified = doc1.lastModified();
 
@@ -156,10 +186,7 @@ public class CachingResourceLoaderImplTest {
         expect(cachedResource.getLastLoadTime())
                 .andReturn(lastModified - TimeUnit.MINUTES.toMillis(5));
 
-        cache.put(anyObject(Element.class));
-        expectLastCall();
-
-        replay(cache, cachedResource, elementsProvider);
+        replay(cachedResource, elementsProvider);
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -167,11 +194,13 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(cache, cachedResource, elementsProvider);
+        verify(cachedResource, elementsProvider);
 
         assertNotNull(cachedResource1);
         final String expected = IOUtils.toString(new FileReader(doc1));
         assertEquals(expected, cachedResource1.getCachedResource());
+        // The loaded resource is the cache entry now
+        assertSame(cachedResource1, cache.get(doc1Resouce).get());
     }
 
     @Test
@@ -180,19 +209,13 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = newCache();
         final CachedResource<?> cachedResource = createMock(CachedResource.class);
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-        expect(cache.getInternalContext()).andReturn(null).anyTimes();
-        expect(cache.getCacheConfiguration()).andReturn(new CacheConfiguration());
-        final Element element =
-                new Element(
-                        "class path resource [CachingResourceLoaderImplTest_doc1.txt]",
-                        cachedResource);
-        expect(cache.get(doc1Resouce)).andReturn(element);
+        cache.put(doc1Resouce, cachedResource);
 
         final long lastModified = doc1.lastModified();
 
@@ -202,10 +225,8 @@ public class CachingResourceLoaderImplTest {
                 .andReturn(lastModified + TimeUnit.MINUTES.toMillis(5));
         expect(cachedResource.getAdditionalResources()).andReturn(Collections.EMPTY_MAP);
         cachedResource.setLastCheckTime(anyLong());
-        cache.put(element);
-        expectLastCall();
 
-        replay(cache, cachedResource, elementsProvider);
+        replay(cachedResource, elementsProvider);
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -213,10 +234,11 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(cache, cachedResource, elementsProvider);
+        verify(cachedResource, elementsProvider);
 
         assertNotNull(cachedResource1);
         assertTrue(cachedResource1 == cachedResource);
+        assertSame(cachedResource, cache.get(doc1Resouce).get());
     }
 
     @Test
@@ -225,19 +247,17 @@ public class CachingResourceLoaderImplTest {
 
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
-        final Ehcache cache = createMock(Ehcache.class);
+        final Cache cache = newCache();
         final CachedResource<?> cachedResource = createMock(CachedResource.class);
         final ResourcesElementsProvider elementsProvider =
                 createMock(ResourcesElementsProvider.class);
 
         expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-        expect(cache.getInternalContext()).andReturn(null).anyTimes();
-        expect(cache.getCacheConfiguration()).andReturn(new CacheConfiguration());
-        expect(cache.get(doc1Resouce)).andReturn(new Element(doc1Resouce, cachedResource));
+        cache.put(doc1Resouce, cachedResource);
 
         expect(cachedResource.getLastCheckTime()).andReturn(System.currentTimeMillis());
 
-        replay(cache, cachedResource, elementsProvider);
+        replay(cachedResource, elementsProvider);
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -245,10 +265,11 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(cache, cachedResource, elementsProvider);
+        verify(cachedResource, elementsProvider);
 
         assertNotNull(cachedResource1);
         assertTrue(cachedResource1 == cachedResource);
+        assertSame(cachedResource, cache.get(doc1Resouce).get());
     }
 
     private static class StringResourceBuilder implements Loader<String> {

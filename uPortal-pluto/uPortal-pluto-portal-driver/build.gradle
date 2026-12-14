@@ -1,0 +1,47 @@
+description = "Apereo uPortal Pluto: Apache Pluto Portal Driver 2.1.0-M3"
+
+// Dependencies as org.apache.portals.pluto:pluto-portal-driver:2.1.0-M3 declares them
+dependencies {
+    api project(':uPortal-pluto:uPortal-pluto-container')
+    api "javax.servlet:jstl:${plutoJstlVersion}"
+    api "taglibs:standard:${plutoJstlVersion}"
+    api "org.springframework:spring-core:${springVersion}"
+    api "org.springframework:spring-beans:${springVersion}"
+    api "org.springframework:spring-web:${springVersion}"
+    // PortalStartupListener reads the ApplicationContext; spring-web 4.3 brought spring-context
+    // with it, 5.3 no longer does
+    api "org.springframework:spring-context:${springVersion}"
+    api "commons-io:commons-io:${commonsIoVersion}"
+
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-driver-api')
+    compileOnly project(':uPortal-pluto:uPortal-pluto-taglib')
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    compileOnly "${plutoServletApiDependency}"
+    compileOnly "javax.ccpp:ccpp:${ccppVersion}"
+    compileOnly "javax.servlet.jsp:javax.servlet.jsp-api:${jspApiVersion}"
+
+    testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
+}
+
+/*
+ * Pluto's Maven build filters src/main/resources: the -sources jar keeps the placeholders in
+ * pluto-configuration.properties, which PlutoContainerInfo reads for PortletContext.getServerInfo(),
+ * getMajorVersion() and getMinorVersion(). Fill them in with the values Pluto's POMs supply, so
+ * the built jar carries what Apache's jar does.
+ */
+processResources {
+    def plutoFilterValues = [
+            'pluto.container.name'       : 'Pluto',
+            'pom.version'                : '2.1.0-M3',
+            'javax.portlet.version.major': '2',
+            'javax.portlet.version.minor': '0',
+    ]
+    // Gradle doesn't fingerprint filter closures; declare the values so changes rerun the task
+    inputs.properties(plutoFilterValues)
+    filesMatching('org/apache/pluto/driver/container/pluto-configuration.properties') {
+        filter { String line ->
+            plutoFilterValues.inject(line) { result, key, value -> result.replace('${' + key + '}', value) }
+        }
+    }
+}

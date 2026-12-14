@@ -80,11 +80,12 @@ public class EmailPasswordResetNotificationImpl implements IPasswordResetNotific
 
     @Override
     public void sendNotification(URL resetUrl, ILocalAccountPerson account, Locale locale) {
-        log.debug("Sending password reset instructions to user with url {}", resetUrl.toString());
+        // The URL carries the account's reset token, so it is not logged
+        log.debug("Sending password reset instructions to user {}", account.getName());
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             String email = (String) account.getAttributeValue(ILocalAccountPerson.ATTR_MAIL);
             String subject = messageSource.getMessage(subjectMessageKey, new Object[] {}, locale);
             String body = formatBody(resetUrl, account, locale);
@@ -104,7 +105,9 @@ public class EmailPasswordResetNotificationImpl implements IPasswordResetNotific
             this.mailSender.send(helper.getMimeMessage());
 
         } catch (Exception e) {
-            log.error("Unable to send password reset email", e);
+            // Forgot Password shows the same page either way, so this is how administrators learn
+            log.error(
+                    "Unable to send the password reset email for account " + account.getName(), e);
         }
     }
 

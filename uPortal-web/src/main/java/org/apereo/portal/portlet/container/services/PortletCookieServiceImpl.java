@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.portlet.container.services;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
@@ -36,7 +38,6 @@ import org.apereo.portal.portlet.dao.IPortletCookieDao;
 import org.apereo.portal.portlet.om.IPortalCookie;
 import org.apereo.portal.portlet.om.IPortletCookie;
 import org.apereo.portal.portlet.om.IPortletWindowId;
-import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,7 @@ public class PortletCookieServiceImpl implements IPortletCookieService, ServletC
      */
     private static final String SESSION_ATTRIBUTE__SESSION_ONLY_COOKIE_MAP =
             PortletCookieServiceImpl.class.getName() + ".SESSION_ONLY_COOKIE_MAP";
+
     /**
      * Name of the {@link HttpSession} attribute used to track the value of the {@link
      * IPortalCookie} (useful if the client does not accept cookies). Note: Package access for the
@@ -127,7 +129,9 @@ public class PortletCookieServiceImpl implements IPortletCookieService, ServletC
         this.comment = comment;
     }
 
-    /** @param domain The domain to set, it is recommended to leave this null. */
+    /**
+     * @param domain The domain to set, it is recommended to leave this null.
+     */
     public void setDomain(String domain) {
         this.domain = domain;
     }
@@ -170,8 +174,9 @@ public class PortletCookieServiceImpl implements IPortletCookieService, ServletC
 
         // Update the expiration date of the portal cookie stored in the DB if the update interval
         // has passed
-        final DateTime expires = portalCookie.getExpires();
-        if (DateTime.now()
+        final Instant expires = portalCookie.getExpires();
+        if (Instant.now()
+                .truncatedTo(ChronoUnit.MILLIS)
                 .minusMillis(this.maxAgeUpdateInterval)
                 .isAfter(expires.minusSeconds(this.maxAge))) {
             try {
@@ -209,7 +214,7 @@ public class PortletCookieServiceImpl implements IPortletCookieService, ServletC
         for (Entry<String, SessionOnlyPortletCookieImpl> entry : sessionOnlyCookies.entrySet()) {
             String key = entry.getKey();
             SessionOnlyPortletCookieImpl sessionOnlyCookie = entry.getValue();
-            if (sessionOnlyCookie.getExpires().isBeforeNow()) {
+            if (sessionOnlyCookie.getExpires().isBefore(Instant.now())) {
                 sessionOnlyCookies.remove(key);
             }
         }
@@ -241,7 +246,7 @@ public class PortletCookieServiceImpl implements IPortletCookieService, ServletC
         Set<IPortletCookie> portletCookies = new HashSet<IPortletCookie>();
         if (portalCookie != null) {
             for (IPortletCookie portletCookie : portalCookie.getPortletCookies()) {
-                if (portletCookie.getExpires().isAfterNow()) {
+                if (portletCookie.getExpires().isAfter(Instant.now())) {
                     portletCookies.add(portletCookie);
                 }
             }
@@ -349,6 +354,7 @@ public class PortletCookieServiceImpl implements IPortletCookieService, ServletC
             return sessionOnlyPortletCookies;
         }
     }
+
     /**
      * Convert the {@link IPortalCookie} into a servlet {@link Cookie}.
      *

@@ -22,7 +22,6 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import javax.persistence.SequenceGenerator;
 import javax.persistence.Table;
-import javax.persistence.TableGenerator;
 import javax.persistence.Version;
 import org.apache.commons.lang.builder.CompareToBuilder;
 import org.apache.commons.lang.builder.HashCodeBuilder;
@@ -41,10 +40,6 @@ import org.hibernate.annotations.Type;
 @SequenceGenerator(
         name = "UP_PERMISSION_ACTIVITY_GEN",
         sequenceName = "UP_PERMISSION_ACTIVITY_SEQ",
-        allocationSize = 5)
-@TableGenerator(
-        name = "UP_PERMISSION_ACTIVITY_GEN",
-        pkColumnValue = "UP_PERMISSION_ACTIVITY",
         allocationSize = 5)
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
@@ -136,7 +131,9 @@ class PermissionActivityImpl implements IPermissionActivity, Serializable {
         return id;
     }
 
-    /** @see java.lang.Object#equals(Object) */
+    /**
+     * @see java.lang.Object#equals(Object)
+     */
     @Override
     public boolean equals(Object obj) {
         if (obj == this) {
@@ -150,7 +147,9 @@ class PermissionActivityImpl implements IPermissionActivity, Serializable {
         return this.fname.equals(activity.getFname());
     }
 
-    /** @see java.lang.Object#hashCode() */
+    /**
+     * @see java.lang.Object#hashCode()
+     */
     @Override
     public int hashCode() {
         return new HashCodeBuilder(464270933, -1074792143).append(this.fname).toHashCode();

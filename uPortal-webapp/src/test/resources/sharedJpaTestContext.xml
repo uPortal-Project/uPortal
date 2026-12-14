@@ -22,9 +22,9 @@
 <beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:util="http://www.springframework.org/schema/util"
     xmlns:aop="http://www.springframework.org/schema/aop"
-    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-                        http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop-3.1.xsd
-                        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd">
+    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                        http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop.xsd
+                        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
 
     <import resource="classpath:commonTestContext.xml"/>
 
@@ -36,19 +36,30 @@
         </property>
     </bean>
 
-    <bean id="TestDb" abstract="true" class="org.apache.commons.dbcp.BasicDataSource" destroy-method="close">
+    <!--
+     | The Tomcat JDBC pool, as in properties/contexts/datasourceContext.xml. Hibernate 5.6 asks
+     | each batched statement whether it is closed, and commons-dbcp 1.2 (which cernunnos brings)
+     | predates JDBC 4: its Statement.isClosed() is protected.
+     |
+     | The settings keep the connection use of that commons-dbcp pool: no connection is opened
+     | before a test asks for one (Tomcat's pool opens 10 by default), and a returned connection is
+     | closed at once when 10 are idle. Tomcat's pool does that only while its sweeper is off
+     | (timeBetweenEvictionRunsMillis=0). With the sweeper on, each pool keeps up to maxActive idle
+     | connections for a minute. The test contexts hold several pools between them, and
+     | PostgreSQL, SQL Server and Oracle ran out of connections in the DB integration jobs.
+     +-->
+    <bean id="TestDb" abstract="true" class="org.apache.tomcat.jdbc.pool.DataSource" destroy-method="close">
         <property name="driverClassName" value="${hibernate.connection.driver_class}" />
         <property name="url" value="${hibernate.connection.url}" />
         <property name="username" value="${hibernate.connection.username}" />
         <property name="password" value="${hibernate.connection.password}" />
 
+        <property name="initialSize" value="0" />
+        <property name="minIdle" value="0" />
         <property name="maxActive" value="50" />
         <property name="maxIdle" value="10" />
         <property name="maxWait" value="1000" />
-        <property name="removeAbandoned" value="true" />
-        <property name="removeAbandonedTimeout" value="300" />
-        <property name="logAbandoned" value="true" />
-        <property name="poolPreparedStatements" value="false" />
+        <property name="timeBetweenEvictionRunsMillis" value="0" />
     </bean>
 
     <bean id="factoryBean" class="org.apereo.portal.jpa.EventingLocalContainerEntityManagerFactoryBean" depends-on="" autowire="byType">
@@ -58,6 +69,8 @@
             <props>
                 <prop key="hibernate.cache.use_query_cache">false</prop>
                 <prop key="hibernate.cache.use_second_level_cache">false</prop>
+                <!-- Empty (the default in dataSource.properties): resolved from the JDBC metadata -->
+                <prop key="hibernate.dialect">${hibernate.dialect}</prop>
                 <prop key="persistenceUnitName">${persistenceUnitName}</prop>
                 <!-- Uncomment for testing with a cache
                 <prop key="hibernate.cache.provider_class">org.hibernate.cache.HashtableCacheProvider</prop>
@@ -108,10 +121,9 @@
     <bean class="org.springframework.orm.jpa.support.PersistenceAnnotationBeanPostProcessor" lazy-init="false" />
 
     <bean class="org.apereo.portal.jpa.cache.EntityManagerCacheImpl">
-        <property name="contentCache">
-            <bean id="portalInfoProvider" class="org.apereo.portal.spring.MockitoFactoryBean">
-                <constructor-arg value="net.sf.ehcache.Ehcache" />
-            </bean>
+        <!-- Every lookup misses, as the Ehcache mock used here before did -->
+        <property name="cacheManager">
+            <bean class="org.springframework.cache.support.NoOpCacheManager" />
         </property>
     </bean>
 

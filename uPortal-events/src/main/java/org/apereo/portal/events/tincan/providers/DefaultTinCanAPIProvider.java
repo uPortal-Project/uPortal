@@ -18,14 +18,15 @@ import static java.lang.String.format;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.NameValuePair;
-import org.apache.http.client.utils.URLEncodedUtils;
-import org.apache.http.message.BasicNameValuePair;
+import org.apache.hc.core5.http.NameValuePair;
+import org.apache.hc.core5.http.message.BasicNameValuePair;
+import org.apache.hc.core5.net.WWWFormCodec;
 import org.apereo.portal.events.tincan.om.LrsStatement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -413,7 +414,7 @@ public class DefaultTinCanAPIProvider implements ITinCanAPIProvider {
         try {
             String queryString = "";
             if (params != null && !params.isEmpty()) {
-                queryString = "?" + URLEncodedUtils.format(params, "UTF-8");
+                queryString = "?" + WWWFormCodec.format(params, StandardCharsets.UTF_8);
             }
 
             URI fullURI = new URI(LRSUrl + pathFragment + queryString);

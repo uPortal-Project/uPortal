@@ -14,9 +14,6 @@
  */
 package org.apereo.portal.groups.pags.testers;
 
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Element;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
@@ -25,8 +22,11 @@ import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
 
 /**
@@ -62,9 +62,10 @@ public final class AdHocGroupTester implements IPersonTester {
         this.groupName = definition.getTestValue();
         this.groupHash = calcGroupHash(groupName, isNotTest);
         ApplicationContext context = ApplicationContextLocator.getApplicationContext();
-        CacheManager cacheManager = context.getBean("cacheManager", CacheManager.class);
+        CacheManager cacheManager = context.getBean(CacheManager.class);
         this.currentTests =
-                cacheManager.getCache("org.apereo.portal.groups.pags.testers.AdHocGroupTester");
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.groups.pags.testers.AdHocGroupTester");
     }
 
     /*
@@ -91,18 +92,17 @@ public final class AdHocGroupTester implements IPersonTester {
             return false;
         }
         IGroupMember gmPerson = findPersonAsGroupMember(person);
-        if (currentTests.getQuiet(personHash) != null) {
+        if (currentTests.get(personHash) != null) {
             logger.debug(
                     "Returning from test() for {} due to recursion for person = {}",
                     personHash,
                     person.toString());
             return false; // stop recursing
         }
-        Element cacheEl = new Element(personHash, personHash);
-        currentTests.put(cacheEl);
+        currentTests.put(personHash, personHash);
         // method that potentially recurs
         boolean isPersonGroupMember = gmPerson.isDeepMemberOf(entityGroup);
-        currentTests.remove(personHash);
+        currentTests.evict(personHash);
         final boolean result = isPersonGroupMember ^ isNotTest;
         logger.debug(
                 "Returning '{}' from test() for '{}' {} a (deep) member of '{}'",

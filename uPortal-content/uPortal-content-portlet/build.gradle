@@ -8,12 +8,12 @@ dependencies {
     api project(':uPortal-layout:uPortal-layout-core')
     implementation project(':uPortal-rdbm')
 
-    compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
     annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
-    compileOnly "${portletApiDependency}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
 
-    testImplementation "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
 }
 
 /*
@@ -31,6 +31,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }

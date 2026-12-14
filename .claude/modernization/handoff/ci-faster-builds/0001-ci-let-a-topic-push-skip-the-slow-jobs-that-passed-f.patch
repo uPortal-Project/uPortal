@@ -1,0 +1,407 @@
+From a2a94007519002f0350821b581b6e7b85464e1e1 Mon Sep 17 00:00:00 2001
+From: Christian Murphy <christian.murphy.42@gmail.com>
+Date: Sat, 5 Dec 2026 15:38:51 +0000
+Subject: [PATCH 1/3] ci: let a topic push skip the slow jobs that passed for
+ its tree
+
+A push that changes only the modernization notes in either repository
+ran every slow job of uPortal-start's topic branch again, though the
+key of its tree and of the uPortal commit it builds had not changed.
+
+A topic push now looks up the markers of staged.sh, as a staging branch
+does, with the same key: this tree and the uPortal commit that
+choose-uportal.sh picks. It accepts a marker from an earlier push run of
+the same topic branch, or from the integration branch or a staging
+branch. Its own push runs upload a marker when the slow jobs pass. On a
+topic push the marker job also counts a skipped job as passed, since a
+topic push skips G-index, the replay and the wider sets by design. A
+staging branch and the integration branch still ignore topic markers.
+
+staged.sh and staged.test.sh are the same as in uPortal's branch of the
+same name, apart from the list of workflows.
+---
+ .github/scripts/staged.sh                   | 37 +++++++++++++++------
+ .github/scripts/staged.test.sh              | 23 ++++++++++---
+ .github/workflows/CI.yml                    | 16 +++++----
+ .github/workflows/g-index.yml               | 18 ++++++----
+ .github/workflows/integration.yml           | 18 ++++++----
+ .github/workflows/migration-equivalence.yml | 18 ++++++----
+ .github/workflows/replay.yml                | 18 ++++++----
+ 7 files changed, 99 insertions(+), 49 deletions(-)
+
+diff --git a/.github/scripts/staged.sh b/.github/scripts/staged.sh
+index 8aafae8..79a1d9b 100755
+--- a/.github/scripts/staged.sh
++++ b/.github/scripts/staged.sh
+@@ -14,9 +14,10 @@
+ #
+ #   staged.sh key [<uPortal URL> <uPortal commit>]
+ #       prints the key of HEAD, with the uPortal commit when one is given
+-#   staged.sh find <workflow> <key>
++#   staged.sh find <workflow> <key> [<topic branch>]
+ #       prints "<run id> <branch>" of the run that uploaded the marker. Exit status 0 when there is
+-#       one, 1 when there is none, 2 when GitHub could not be asked
++#       one, 1 when there is none, 2 when GitHub could not be asked. With a topic branch, a marker
++#       from that branch counts too
+ #   staged.sh check
+ #       for the first job of a workflow. Writes skip, mark, key and report to $GITHUB_OUTPUT and a
+ #       notice annotation. skip=true: the marker exists, so skip the slow jobs. mark=true: this is
+@@ -26,9 +27,15 @@
+ #       uPortal-start, with the tip of uPortal's integration branch). Exit status 1 when one is
+ #       missing
+ #
++# A topic branch (<type>/<topic>) uses the same markers, so that a push that changes only the notes
++# doesn't run the slow jobs again. Its push runs upload a marker too, and it accepts one from an
++# earlier push of the same topic branch, or from the integration branch or a staging branch, which
++# run more jobs than a topic push.
++#
+ # A marker counts only when a push run of the same workflow file uploaded it, in this repository,
+-# on the integration branch or a staging branch. branches.sh has the names, the ones from before
+-# 2026-11-10 included, so a marker from a run on an old name still counts. When anything is unclear (GitHub does not answer,
++# on the integration branch or a staging branch, or for a topic push, on that topic branch.
++# branches.sh has the names, the ones from before 2026-11-10 included, so a marker from a run on
++# an old name still counts. When anything is unclear (GitHub does not answer,
+ # the tree cannot be listed, no uPortal commit), check says skip=false and the jobs run.
+ #
+ # Environment:
+@@ -89,8 +96,8 @@ key() {  # key [<uPortal URL> <uPortal commit>]
+     printf 'own %s\nuPortal %s\n' "$own" "$uportal" | sha256sum | cut -d' ' -f1
+ }
+ 
+-find_marker() {  # find_marker <workflow> <key>
+-    local name="staged-$1-$2" repository_id artifacts artifact run head branch run_info
++find_marker() {  # find_marker <workflow> <key> [<topic branch>]
++    local name="staged-$1-$2" topic="${3:-}" repository_id artifacts artifact run head branch run_info
+     if ! repository_id=$(gh api "repos/$REPOSITORY" --jq .id 2>&1); then
+         echo "Could not read $REPOSITORY: $repository_id" >&2
+         return 2
+@@ -109,6 +116,12 @@ find_marker() {  # find_marker <workflow> <key>
+         fi
+         case "$(branch_kind "$branch")" in
+             integration | staging) ;;
++            topic)
++                if [ -z "$topic" ] || [ "$branch" != "$topic" ]; then
++                    echo "Artifact $artifact (run $run) comes from branch '$branch'; not used" >&2
++                    continue
++                fi
++                ;;
+             *)
+                 echo "Artifact $artifact (run $run) comes from branch '$branch'; not used" >&2
+                 continue
+@@ -129,13 +142,15 @@ find_marker() {  # find_marker <workflow> <key>
+ }
+ 
+ check() {
+-    local skip=false mark=false key="" report found status
++    local skip=false mark=false key="" topic="" report found status
+     EVENT_NAME=${EVENT_NAME:?EVENT_NAME is not set}
+     BRANCH=${BRANCH:?BRANCH is not set}
+     WORKFLOW=${WORKFLOW:?WORKFLOW is not set}
+     REPOSITORY=${REPOSITORY:?REPOSITORY is not set}
++    # a topic push also accepts a marker from an earlier push of its own branch
++    if [ "$(branch_kind "$BRANCH")" = topic ]; then topic=$BRANCH; fi
+     case "$EVENT_NAME:$(branch_kind "$BRANCH")" in
+-        push:integration | push:staging)
++        push:integration | push:staging | push:topic)
+             if [ -n "${UPORTAL_URL:-}" ]; then
+                 key=$(key "$UPORTAL_URL" "${UPORTAL_SHA:-}")
+             else
+@@ -144,7 +159,7 @@ check() {
+             if [ -z "$key" ]; then
+                 report="run: could not work out the key of this tree"
+             else
+-                found=$(find_marker "$WORKFLOW" "$key")
++                found=$(find_marker "$WORKFLOW" "$key" "$topic")
+                 status=$?
+                 case "$status" in
+                     0)
+@@ -153,7 +168,7 @@ check() {
+                         ;;
+                     1)
+                         mark=true
+-                        report="run: no earlier full run passed for this tree (key $key)"
++                        report="run: no earlier push run passed the slow jobs for this tree (key $key)"
+                         ;;
+                     *)
+                         mark=true
+@@ -163,7 +178,7 @@ check() {
+             fi
+             ;;
+         *)
+-            report="run: $EVENT_NAME on $BRANCH is not a push to the integration branch or a staging branch"
++            report="run: $EVENT_NAME on $BRANCH is not a push to the integration branch, a staging branch or a topic branch"
+             ;;
+     esac
+     echo "Staging check: $report"
+diff --git a/.github/scripts/staged.test.sh b/.github/scripts/staged.test.sh
+index 6d7ca53..b157671 100755
+--- a/.github/scripts/staged.test.sh
++++ b/.github/scripts/staged.test.sh
+@@ -155,8 +155,8 @@ row "staging branch, no marker"                              false true  push "$
+ row "integration branch, marker from a staging branch"       true  false push "$INTEGRATION" "11 101 42 $STAGING" "101=$PUSH"
+ row "staging branch, marker from another staging branch"     true  false push "$STAGING" "11 101 42 $INTEGRATION-landing-6" "101=$PUSH"
+ row "integration branch, marker from the integration branch" true  false push "$INTEGRATION" "11 101 42 $INTEGRATION" "101=$PUSH"
+-row "topic branch: nothing is asked"                         false false push "$INTEGRATION-topic" "11 101 42 $STAGING" "101=$PUSH"
+-row "a branch that only starts like a staging branch"        false false push "$INTEGRATION-landing" "11 101 42 $STAGING" "101=$PUSH"
++row "topic branch, marker from a staging branch"             true  false push "$INTEGRATION-topic" "11 101 42 $STAGING" "101=$PUSH"
++row "a branch that only starts like a staging branch"        true  false push "$INTEGRATION-landing" "11 101 42 $INTEGRATION-landing" "101=$PUSH"
+ row "master"                                                 false false push master "11 101 42 $STAGING" "101=$PUSH"
+ row "manual run on the integration branch"                   false false workflow_dispatch "$INTEGRATION" "11 101 42 $STAGING" "101=$PUSH"
+ row "the schedule"                                           false false schedule "$INTEGRATION" "11 101 42 $STAGING" "101=$PUSH"
+@@ -180,8 +180,8 @@ row "new integration branch, marker from an old staging one" true  false push "$
+ row "new integration branch, marker from the old one"        true  false push "$NEW" "11 101 42 $INTEGRATION" "101=$PUSH"
+ row "old integration branch, marker from a new staging one"  true  false push "$INTEGRATION" "11 101 42 $NEW_STAGING" "101=$PUSH"
+ row "new staging branch, marker from the new integration"    true  false push "staging/landing-8" "11 101 42 $NEW" "101=$PUSH"
+-row "new names: topic branch, nothing is asked"              false false push fix/topic "11 101 42 $NEW_STAGING" "101=$PUSH"
+-row "a topic that starts like the integration branch"        false false push feat/uportal-6-x "11 101 42 $NEW_STAGING" "101=$PUSH"
++row "new names: topic branch, marker from a staging branch"  true  false push fix/topic "11 101 42 $NEW_STAGING" "101=$PUSH"
++row "a topic that starts like the integration branch"        true  false push feat/uportal-6-x "11 101 42 feat/uportal-6-x" "101=$PUSH"
+ row "a branch that only starts like a new staging branch"    false false push staging/other "11 101 42 $NEW_STAGING" "101=$PUSH"
+ row "staging/landing- without a number"                      false false push staging/landing- "11 101 42 $NEW_STAGING" "101=$PUSH"
+ row "marker from a new topic branch"                         false true  push "$NEW" "11 101 42 fix/topic" "101=$PUSH"
+@@ -190,6 +190,21 @@ row "marker from staging/other"                              false true  push "$
+ row "a topic's marker first, then a staging branch's"        true  false push "$NEW" "12 102 42 fix/topic;11 101 42 $NEW_STAGING" "101=$PUSH,102=$PUSH"
+ row "manual run on the new integration branch"               false false workflow_dispatch "$NEW" "11 101 42 $NEW_STAGING" "101=$PUSH"
+ 
++# A topic push (<type>/<topic>) skips the slow jobs when an earlier push run of the same branch, or
++# a run on the integration branch or a staging branch, passed them for this tree, such as before a
++# push that changed only the notes. A marker from another topic branch doesn't count.
++row "topic branch, no marker"                                false true  push fix/topic "" ""
++row "topic branch, marker from the same topic branch"        true  false push fix/topic "11 101 42 fix/topic" "101=$PUSH"
++row "topic branch, marker from another topic branch"         false true  push fix/topic "11 101 42 fix/other" "101=$PUSH"
++row "topic branch, marker from its own manual run"           false true  push fix/topic "11 101 42 fix/topic" "101=workflow_dispatch .github/workflows/CI.yml"
++row "topic branch, marker from another workflow"             false true  push fix/topic "11 101 42 fix/topic" "101=push .github/workflows/other.yml"
++row "topic branch, marker from a fork's branch of that name" false true  push fix/topic "11 101 77 fix/topic" "101=$PUSH"
++row "topic branch, marker from the integration branch"       true  false push fix/topic "11 101 42 $NEW" "101=$PUSH"
++row "topic branch, another topic's first, then its own"      true  false push fix/topic "12 102 42 fix/other;11 101 42 fix/topic" "101=$PUSH,102=$PUSH"
++row "topic branch, the artifacts can't be listed"            false true  push fix/topic "11 101 42 fix/topic" "101=$PUSH" "fail-artifacts"
++row "manual run on a topic branch"                           false false workflow_dispatch fix/topic "11 101 42 fix/topic" "101=$PUSH"
++row "staging branch, marker from a topic branch"             false true  push "$NEW_STAGING" "11 101 42 fix/topic" "101=$PUSH"
++
+ # Outside a repository there is no key: the jobs run, and no marker is promised
+ cases=$((cases + 1))
+ mkdir -p "$WORK/empty" "$WORK/none"
+diff --git a/.github/workflows/CI.yml b/.github/workflows/CI.yml
+index 22cb317..f8ce84a 100644
+--- a/.github/workflows/CI.yml
++++ b/.github/workflows/CI.yml
+@@ -49,8 +49,8 @@ concurrency:
+   cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6') }}
+ 
+ jobs:
+-  # Prototype only: on the integration branch and on a staging branch
+-  # (staging/landing-<n>), asks whether the slow jobs of this workflow already passed
++  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>) or
++  # a topic branch, asks whether the slow jobs of this workflow already passed
+   # for this tree (.github/scripts/staged.sh). They are skipped when they did, and the notice of
+   # this job gives the run that passed.
+   staged:
+@@ -166,13 +166,17 @@ jobs:
+         run: echo "GRADLE_CACHE_JOB_FAILED=true" >> "$GITHUB_ENV"
+         shell: bash
+ 
+-  # Prototype only: a full run on the integration branch or a staging branch records that the slow
+-  # jobs passed for this tree. The marker is an artifact that staged.sh looks for. This job runs
+-  # only when every job it needs passed.
++  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
++  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
++  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
++  # job it needs passed.
+   staged-mark:
+     name: Record the pass for this tree
+     needs: [staged, test]
+-    if: ${{ needs.staged.outputs.mark == 'true' }}
++    # A topic push (<type>/<topic>) skips some jobs by design, so there a skipped job counts
++    if: >-
++      ${{ !cancelled() && needs.staged.outputs.mark == 'true' && !contains(needs.*.result, 'failure')
++      && !contains(needs.*.result, 'cancelled') && (needs.staged.outputs.kind == 'topic' || !contains(needs.*.result, 'skipped')) }}
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+     steps:
+diff --git a/.github/workflows/g-index.yml b/.github/workflows/g-index.yml
+index 3e92d0c..410e890 100644
+--- a/.github/workflows/g-index.yml
++++ b/.github/workflows/g-index.yml
+@@ -82,8 +82,8 @@ concurrency:
+   cancel-in-progress: ${{ startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6' && github.event_name != 'pull_request') }}
+ 
+ jobs:
+-  # Prototype only: on the integration branch and on a staging branch
+-  # (staging/landing-<n>), asks whether the slow jobs of this workflow already passed
++  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>) or
++  # a topic branch, asks whether the slow jobs of this workflow already passed
+   # for this tree and the uPortal commit it builds (.github/scripts/staged.sh). They are skipped
+   # when they did, and the notice of this job gives the run that passed.
+   staged:
+@@ -118,7 +118,7 @@ jobs:
+       # else the integration branch (choose-uportal.sh).
+       - name: Choose the uPortal repository and ref
+         id: source
+-        if: ${{ github.event_name == 'push' && (steps.branch.outputs.kind == 'integration' || steps.branch.outputs.kind == 'staging') }}
++        if: ${{ github.event_name == 'push' && steps.branch.outputs.kind != 'other' }}
+         env:
+           OWNER: ${{ github.repository_owner }}
+           BRANCH: ${{ github.ref_name }}
+@@ -442,13 +442,17 @@ jobs:
+             .gradle/tomcat/logs/
+           retention-days: 7
+ 
+-  # Prototype only: a full run on the integration branch or a staging branch records that the slow
+-  # jobs passed for this tree. The marker is an artifact that staged.sh looks for. This job runs
+-  # only when every job it needs passed.
++  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
++  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
++  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
++  # job it needs passed.
+   staged-mark:
+     name: Record the pass for this tree
+     needs: [staged, uportal, g-index]
+-    if: ${{ needs.staged.outputs.mark == 'true' }}
++    # A topic push (<type>/<topic>) skips some jobs by design, so there a skipped job counts
++    if: >-
++      ${{ !cancelled() && needs.staged.outputs.mark == 'true' && !contains(needs.*.result, 'failure')
++      && !contains(needs.*.result, 'cancelled') && (needs.staged.outputs.kind == 'topic' || !contains(needs.*.result, 'skipped')) }}
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+     steps:
+diff --git a/.github/workflows/integration.yml b/.github/workflows/integration.yml
+index 46492db..2bca6ac 100644
+--- a/.github/workflows/integration.yml
++++ b/.github/workflows/integration.yml
+@@ -88,8 +88,8 @@ concurrency:
+   cancel-in-progress: ${{ startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6' && github.event_name != 'pull_request') }}
+ 
+ jobs:
+-  # Prototype only: on the integration branch and on a staging branch
+-  # (staging/landing-<n>), asks whether the slow jobs of this workflow already passed
++  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>) or
++  # a topic branch, asks whether the slow jobs of this workflow already passed
+   # for this tree and the uPortal commit it builds (.github/scripts/staged.sh). They are skipped
+   # when they did, and the notice of this job gives the run that passed.
+   staged:
+@@ -124,7 +124,7 @@ jobs:
+       # else the integration branch (choose-uportal.sh).
+       - name: Choose the uPortal repository and ref
+         id: source
+-        if: ${{ github.event_name == 'push' && (steps.branch.outputs.kind == 'integration' || steps.branch.outputs.kind == 'staging') }}
++        if: ${{ github.event_name == 'push' && steps.branch.outputs.kind != 'other' }}
+         env:
+           OWNER: ${{ github.repository_owner }}
+           BRANCH: ${{ github.ref_name }}
+@@ -1050,13 +1050,17 @@ jobs:
+             echo '```'
+           } >> "$GITHUB_STEP_SUMMARY"
+ 
+-  # Prototype only: a full run on the integration branch or a staging branch records that the slow
+-  # jobs passed for this tree. The marker is an artifact that staged.sh looks for. This job runs
+-  # only when every job it needs passed.
++  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
++  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
++  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
++  # job it needs passed.
+   staged-mark:
+     name: Record the pass for this tree
+     needs: [staged, uportal, playwright, playwright-cas, harness, playwright-database, migrate, cluster, query-budgets]
+-    if: ${{ needs.staged.outputs.mark == 'true' }}
++    # A topic push (<type>/<topic>) skips some jobs by design, so there a skipped job counts
++    if: >-
++      ${{ !cancelled() && needs.staged.outputs.mark == 'true' && !contains(needs.*.result, 'failure')
++      && !contains(needs.*.result, 'cancelled') && (needs.staged.outputs.kind == 'topic' || !contains(needs.*.result, 'skipped')) }}
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+     steps:
+diff --git a/.github/workflows/migration-equivalence.yml b/.github/workflows/migration-equivalence.yml
+index f92f972..3a2d187 100644
+--- a/.github/workflows/migration-equivalence.yml
++++ b/.github/workflows/migration-equivalence.yml
+@@ -83,8 +83,8 @@ concurrency:
+   cancel-in-progress: ${{ startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6' && github.event_name != 'pull_request') }}
+ 
+ jobs:
+-  # Prototype only: on the integration branch and on a staging branch
+-  # (staging/landing-<n>), asks whether the slow jobs of this workflow already passed
++  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>) or
++  # a topic branch, asks whether the slow jobs of this workflow already passed
+   # for this tree and the uPortal commit it builds (.github/scripts/staged.sh). They are skipped
+   # when they did, and the notice of this job gives the run that passed.
+   staged:
+@@ -119,7 +119,7 @@ jobs:
+       # else the integration branch (choose-uportal.sh).
+       - name: Choose the uPortal repository and ref
+         id: source
+-        if: ${{ github.event_name == 'push' && (steps.branch.outputs.kind == 'integration' || steps.branch.outputs.kind == 'staging') }}
++        if: ${{ github.event_name == 'push' && steps.branch.outputs.kind != 'other' }}
+         env:
+           OWNER: ${{ github.repository_owner }}
+           BRANCH: ${{ github.ref_name }}
+@@ -425,13 +425,17 @@ jobs:
+             build/db-migrate/
+             .gradle/tomcat/logs/
+ 
+-  # Prototype only: a full run on the integration branch or a staging branch records that the slow
+-  # jobs passed for this tree. The marker is an artifact that staged.sh looks for. This job runs
+-  # only when every job it needs passed.
++  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
++  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
++  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
++  # job it needs passed.
+   staged-mark:
+     name: Record the pass for this tree
+     needs: [staged, uportal, in-place, copy]
+-    if: ${{ needs.staged.outputs.mark == 'true' }}
++    # A topic push (<type>/<topic>) skips some jobs by design, so there a skipped job counts
++    if: >-
++      ${{ !cancelled() && needs.staged.outputs.mark == 'true' && !contains(needs.*.result, 'failure')
++      && !contains(needs.*.result, 'cancelled') && (needs.staged.outputs.kind == 'topic' || !contains(needs.*.result, 'skipped')) }}
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+     steps:
+diff --git a/.github/workflows/replay.yml b/.github/workflows/replay.yml
+index 9879618..9400f33 100644
+--- a/.github/workflows/replay.yml
++++ b/.github/workflows/replay.yml
+@@ -80,8 +80,8 @@ concurrency:
+   cancel-in-progress: ${{ startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6' && github.event_name != 'pull_request') }}
+ 
+ jobs:
+-  # Prototype only: on the integration branch and on a staging branch
+-  # (staging/landing-<n>), asks whether the slow jobs of this workflow already passed
++  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>) or
++  # a topic branch, asks whether the slow jobs of this workflow already passed
+   # for this tree and the uPortal commit it builds (.github/scripts/staged.sh). They are skipped
+   # when they did, and the notice of this job gives the run that passed.
+   staged:
+@@ -116,7 +116,7 @@ jobs:
+       # else the integration branch (choose-uportal.sh).
+       - name: Choose the uPortal repository and ref
+         id: source
+-        if: ${{ github.event_name == 'push' && (steps.branch.outputs.kind == 'integration' || steps.branch.outputs.kind == 'staging') }}
++        if: ${{ github.event_name == 'push' && steps.branch.outputs.kind != 'other' }}
+         env:
+           OWNER: ${{ github.repository_owner }}
+           BRANCH: ${{ github.ref_name }}
+@@ -404,13 +404,17 @@ jobs:
+         if: always()
+         run: ./gradlew tomcatStop
+ 
+-  # Prototype only: a full run on the integration branch or a staging branch records that the slow
+-  # jobs passed for this tree. The marker is an artifact that staged.sh looks for. This job runs
+-  # only when every job it needs passed.
++  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
++  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
++  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
++  # job it needs passed.
+   staged-mark:
+     name: Record the pass for this tree
+     needs: [staged, uportal, replay]
+-    if: ${{ needs.staged.outputs.mark == 'true' }}
++    # A topic push (<type>/<topic>) skips some jobs by design, so there a skipped job counts
++    if: >-
++      ${{ !cancelled() && needs.staged.outputs.mark == 'true' && !contains(needs.*.result, 'failure')
++      && !contains(needs.*.result, 'cancelled') && (needs.staged.outputs.kind == 'topic' || !contains(needs.*.result, 'skipped')) }}
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+     steps:
+-- 
+2.43.0
+

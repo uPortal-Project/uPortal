@@ -1,0 +1,35 @@
+From 0c3006f8a772566741e465b7932758da81261a00 Mon Sep 17 00:00:00 2001
+From: Christian Murphy <christian.murphy.42@gmail.com>
+Date: Sat, 5 Dec 2026 15:44:29 +0000
+Subject: [PATCH 3/3] ci: run at most six G-migrate pairs of a run at a time
+
+The account runs at most 20 jobs at a time. The nightly Integration set
+has 36 G-migrate pairs and started them at once on 2026-11-10, so
+staging and topic runs of both repositories waited over an hour for a
+runner.
+
+The G-migrate matrix now runs at most six pairs at a time. A push or
+staging run has six pairs, so only the nightly set waits, and it runs
+every pair as before.
+---
+ .github/workflows/integration.yml | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/.github/workflows/integration.yml b/.github/workflows/integration.yml
+index 2d310df..16dffe0 100644
+--- a/.github/workflows/integration.yml
++++ b/.github/workflows/integration.yml
+@@ -716,6 +716,10 @@ jobs:
+     timeout-minutes: 90
+     strategy:
+       fail-fast: false
++      # The account runs at most 20 jobs at a time. The nightly set has 36 pairs, and started them
++      # at once on 2026-11-10, so staging and topic runs waited over an hour for runners. Six at a
++      # time is every pair of a push or staging run.
++      max-parallel: 6
+       matrix: ${{ fromJSON(needs.uportal.outputs.migrate) }}
+     steps:
+       - name: Checkout
+-- 
+2.43.0
+

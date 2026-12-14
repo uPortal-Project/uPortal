@@ -192,9 +192,12 @@
     </cache>
 
     <!--
-     | Caches low-level permission checks in AnyUnblockedGrantPermissionPolicy.  Not replicated.
+     | Caches low-level permission checks in AnyUnblockedGrantPermissionPolicy.
      | 1 x principal x permission x target (potentially very large)
-     | - not replicated - doesn't represent an updatable data store
+     | - not replicated - a single node; AuthorizationImpl clears it when a permission changes
+     | - also holds DecisionCacheMarker's entry, which AuthorizationImpl removes before each step
+     |   of a permission change; PRINCIPAL_HAS_PERMISSION and IPermissionSet are cached only while
+     |   it is here: don't shrink this cache to a few entries or disable it
      +-->
     <cache name="org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT"
         eternal="false" maxElementsInMemory="250000" overflowToDisk="false" diskPersistent="false"
@@ -484,12 +487,6 @@
         timeToIdleSeconds="0" timeToLiveSeconds="60" memoryStoreEvictionPolicy="LRU" statistics="true" />
 
 
-    <!-- Portal javascript and css gzipping filter cache -->
-
-    <cache name="org.apereo.portal.utils.cache.ConfigurablePageCachingFilter.PAGE_CACHE"
-        eternal="false" maxElementsInMemory="250" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="900" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true" />
-
     <!-- XSLT caches -->
     <!--
      | Note: overflowToDisk MUST be false for XSLT caches as these caches store "javax.xml.transform.Templates" or
@@ -555,7 +552,7 @@
      | - 1 x hibernate managed table
      | - not replicated - used to track local modifications to tables
      +-->
-    <cache name="org.hibernate.cache.spi.UpdateTimestampsCache"
+    <cache name="default-update-timestamps-region"
         eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
         timeToIdleSeconds="0" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true" />
     <!--
@@ -563,7 +560,7 @@
      | - 1 x managed query result
      | - not replicated - used to track local query results
      +-->
-    <cache name="org.hibernate.cache.internal.StandardQueryCache"
+    <cache name="default-query-results-region"
         eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
         timeToIdleSeconds="0" timeToLiveSeconds="300" memoryStoreEvictionPolicy="LRU" statistics="true" />
 
@@ -687,40 +684,12 @@
         timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
         <cacheEventListenerFactory class="org.apereo.portal.utils.cache.SpringCacheEventListenerFactory" properties="beanName=insufficientSizeCacheEventListener" listenFor="local" />
     </cache>
-    <cache name="org.apereo.portal.layout.dlm.FragmentDefinition.evaluators"
-        eternal="false" maxElementsInMemory="100" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
     <cache name="org.apereo.portal.layout.dlm.FragmentDefinition.Query"
         eternal="false" maxElementsInMemory="100" overflowToDisk="false" diskPersistent="false"
         timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
     </cache>
-    <cache name="org.apereo.portal.layout.dlm.providers.Paren.evaluators"
-        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
     <cache name="org.apereo.portal.layout.dlm.providers.EvaluatorGroup.evaluators"
         eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
-    <cache name="org.apereo.portal.layout.dlm.providers.AllUsersEvaluatorFactory"
-        eternal="false" maxElementsInMemory="500" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
-    <cache name="org.apereo.portal.layout.dlm.providers.AttributeEvaluator"
-        eternal="false" maxElementsInMemory="500" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
-    <cache name="org.apereo.portal.layout.dlm.providers.GroupMembershipEvaluator"
-        eternal="false" maxElementsInMemory="500" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
-    <cache name="org.apereo.portal.layout.dlm.providers.GuestUserEvaluatorFactory"
-        eternal="false" maxElementsInMemory="500" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
-    <cache name="org.apereo.portal.layout.dlm.providers.ProfileEvaluator"
-        eternal="false" maxElementsInMemory="500" overflowToDisk="false" diskPersistent="false"
         timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
     </cache>
 
@@ -793,10 +762,6 @@
         eternal="false" maxElementsInMemory="2500" overflowToDisk="false" diskPersistent="false"
         timeToIdleSeconds="900" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true" >
     </cache>
-    <cache name="org.apereo.portal.portlet.dao.jpa.PortalCookieImpl.Query"
-        eternal="false" maxElementsInMemory="2500" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="900" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
     <cache name="org.apereo.portal.portlet.dao.jpa.PortalCookieImpl.portletCookies"
         eternal="false" maxElementsInMemory="2500" overflowToDisk="false" diskPersistent="false"
         timeToIdleSeconds="0" timeToLiveSeconds="900" memoryStoreEvictionPolicy="LRU" statistics="true" >
@@ -836,6 +801,18 @@
         eternal="false" maxElementsInMemory="10000" overflowToDisk="false" diskPersistent="false"
         timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LFU" statistics="true" >
     </cache>
+
+    <!--
+     | Caches the lifecycle history of the portlet definitions
+     | - a few entries x published portlet
+     | - replicated by invalidation
+     +-->
+    <cache name="org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl.lifecycleEntries"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+    <cache name="org.apereo.portal.portlet.dao.jpa.PortletLifecycleEntryImpl"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
 
     <!--
      | Caches PortletEntityImpl objects
@@ -913,10 +890,35 @@
         timeToIdleSeconds="0" timeToLiveSeconds="300" memoryStoreEvictionPolicy="LRU" statistics="true">
     </cache>
 
-    <cache name="org.apereo.portal.portlet.dao.jpa.MarketplaceRatingImpl"
-        eternal="false" maxElementsInMemory="250" overflowToDisk="false" diskPersistent="false"
-        timeToIdleSeconds="0" timeToLiveSeconds="21600" memoryStoreEvictionPolicy="LRU" statistics="true" >
-    </cache>
+    <!--
+     | Caches the profile each user chose
+     | - 1 x user with a profile selection
+     | - replicated by invalidation
+     +-->
+    <cache name="org.apereo.portal.layout.profile.dao.jpa.ProfileSelection"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+    <cache name="org.apereo.portal.layout.profile.dao.jpa.ProfileSelection-NaturalId"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+
+    <!--
+     | Caches the portlet lists (favorites) of the users
+     | - 1 x portlet list, 1 x portlet in a list
+     | - replicated by invalidation
+     +-->
+    <cache name="org.apereo.portal.dao.portletlist.jpa.PortletList"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+    <cache name="org.apereo.portal.dao.portletlist.jpa.PortletList.items"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+    <cache name="org.apereo.portal.dao.portletlist.jpa.PortletList.Query"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+    <cache name="org.apereo.portal.dao.portletlist.jpa.PortletListItem"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
 
     <cache name="org.apereo.portal.portlet.dao.jpa.MarketplaceRatingImpl.Query"
         eternal="false" maxElementsInMemory="250" overflowToDisk="false" diskPersistent="false"
@@ -950,7 +952,7 @@
      | - 1 x managed query result
      | - not replicated - used to track local query results
      +-->
-    <cache name="AggrEvents.org.hibernate.cache.internal.StandardQueryCache"
+    <cache name="AggrEvents.default-query-results-region"
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="100" timeToIdleSeconds="300" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true" />
 
@@ -959,7 +961,7 @@
      | - 1 x hibernate managed table
      | - not replicated - used to track local modifications to tables
      +-->
-    <cache name="AggrEvents.org.hibernate.cache.spi.UpdateTimestampsCache"
+    <cache name="AggrEvents.default-update-timestamps-region"
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="100" timeToIdleSeconds="0" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true" >
     </cache>
@@ -1158,9 +1160,6 @@
     <cache name="AggrEvents.org.apereo.portal.events.aggr.login.LoginAggregationImpl-NaturalId"
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="5000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
-    <cache name="AggrEvents.org.apereo.portal.events.aggr.login.LoginAggregationImpl.Query"
-        eternal="false" overflowToDisk="false" diskPersistent="false"
-        maxElementsInMemory="5000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
 
     <!--
      | Caches concurrent user aggregations, primarily used during event aggregation
@@ -1170,9 +1169,6 @@
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="5000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
     <cache name="AggrEvents.org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregationImpl-NaturalId"
-        eternal="false" overflowToDisk="false" diskPersistent="false"
-        maxElementsInMemory="5000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
-    <cache name="AggrEvents.org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregationImpl.Query"
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="5000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
 
@@ -1186,9 +1182,6 @@
     <cache name="AggrEvents.org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl-NaturalId"
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="10000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
-    <cache name="AggrEvents.org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl.Query"
-        eternal="false" overflowToDisk="false" diskPersistent="false"
-        maxElementsInMemory="10000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
 
     <!--
      | Caches portlet execution aggregations, primarily used during event aggregation
@@ -1198,9 +1191,6 @@
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="100000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
     <cache name="AggrEvents.org.apereo.portal.events.aggr.portletexec.PortletExecutionAggregationImpl-NaturalId"
-        eternal="false" overflowToDisk="false" diskPersistent="false"
-        maxElementsInMemory="100000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
-    <cache name="AggrEvents.org.apereo.portal.events.aggr.portletexec.PortletExecutionAggregationImpl.Query"
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="100000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
 
@@ -1217,9 +1207,23 @@
     <cache name="AggrEvents.org.apereo.portal.events.aggr.session.EventSessionImpl.groupMappings"
         eternal="false" overflowToDisk="false" diskPersistent="false"
         maxElementsInMemory="100000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
-    <cache name="AggrEvents.org.apereo.portal.events.aggr.session.EventSessionImpl.Query"
-        eternal="false" overflowToDisk="false" diskPersistent="false"
-        maxElementsInMemory="100000" timeToIdleSeconds="600" timeToLiveSeconds="0" memoryStoreEvictionPolicy="LRU" statistics="true"/>
+
+    <!--
+     | Caches search request and portlet layout aggregations, primarily used during event aggregation
+     | - not replicated
+     +-->
+    <cache name="AggrEvents.org.apereo.portal.events.aggr.action.SearchRequestAggregationImpl"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+    <cache name="AggrEvents.org.apereo.portal.events.aggr.action.SearchRequestAggregationImpl-NaturalId"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+    <cache name="AggrEvents.org.apereo.portal.events.aggr.portletlayout.PortletLayoutAggregationImpl"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
+    <cache name="AggrEvents.org.apereo.portal.events.aggr.portletlayout.PortletLayoutAggregationImpl-NaturalId"
+        eternal="false" maxElementsInMemory="1000" overflowToDisk="false" diskPersistent="false"
+        timeToIdleSeconds="0" timeToLiveSeconds="600" memoryStoreEvictionPolicy="LRU" statistics="true" />
 
     <!-- ********************************************************** -->
     <!-- ***************** Miscellaneous Caches ******************* -->

@@ -46,8 +46,8 @@ public final class PortletCachingHeaderUtils {
     }
 
     /**
-     * Set the Last-Modified, CacheControl, and Expires headers based on the maxAge, publicScope and
-     * lastModified.
+     * Set the Last-Modified, Cache-Control, and Expires headers based on the maxAge, publicScope
+     * and lastModified.
      *
      * @param maxAge Maximum age for the content, follows the portlet rules (-1 cache forever, 0
      *     cache never, N cache seconds)
@@ -64,9 +64,9 @@ public final class PortletCachingHeaderUtils {
             portletResourceOutputHandler.setDateHeader("Last-Modified", lastModified);
 
             if (publicScope) {
-                portletResourceOutputHandler.setHeader("CacheControl", "public");
+                portletResourceOutputHandler.setHeader("Cache-Control", "public");
             } else {
-                portletResourceOutputHandler.setHeader("CacheControl", "private");
+                portletResourceOutputHandler.setHeader("Cache-Control", "private");
             }
 
             if (maxAge < 0) {
@@ -76,7 +76,7 @@ public final class PortletCachingHeaderUtils {
 
             portletResourceOutputHandler.setDateHeader(
                     "Expires", System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(maxAge));
-            portletResourceOutputHandler.addHeader("CacheControl", "max-age=" + maxAge);
+            portletResourceOutputHandler.addHeader("Cache-Control", "max-age=" + maxAge);
         }
     }
 

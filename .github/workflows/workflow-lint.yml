@@ -1,0 +1,73 @@
+name: Workflow lint
+on:
+  push:
+    branches:
+      - master
+      # Prototype only (MOD-I74): run CI on the modernization
+      # integration branches. Drop this line before upstreaming.
+      # The names are in .github/scripts/branches.sh, and its table test checks this list.
+      # 'ccr-*' is the scheme from before 2026-11-10. Drop it when those branches are deleted.
+      - 'ccr-*'
+      - 'feat/**'
+      - 'fix/**'
+      - 'ci/**'
+      - 'docs/**'
+      - 'test/**'
+      - 'build/**'
+      - 'refactor/**'
+      - 'chore/**'
+      - 'perf/**'
+      - 'staging/landing-*'
+    paths:
+      - '.github/**'
+  pull_request:
+    paths:
+      - '.github/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
+  # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
+  # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
+  # (a staging push used to wait for it instead). A running integration run is never cancelled.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/'))) }}
+jobs:
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@cc914d7f3750a2d13d75c7f184a1060aa0e9d482 # v0.6.4
+        with:
+          advanced-security: false
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run actionlint
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+        with:
+          args: -color
+      - name: Test the branch names and the push triggers
+        run: .github/scripts/branches.test.sh
+      - name: Test the check for placeholders in the notes
+        run: .github/scripts/check-placeholders.test.sh
+      - name: Test the check for an earlier pass of the slow jobs
+        run: .github/scripts/staged.test.sh
+      - name: Test the install of the Maven Central mirror
+        run: .github/scripts/central-mirror.test.sh
+      - name: Test the Gradle seed for new branches
+        run: .github/scripts/gradle-seed.test.sh
+      - name: Test the commit subject check
+        run: .github/scripts/check-commit-messages.test.sh

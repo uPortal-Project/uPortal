@@ -224,10 +224,11 @@
   #region-customize {
     position: relative;
     
-    .background-preference [id*="background-edit-control"] {
+    .background-preference [id*="background-edit-control"],
+    .background-preference up-background-preference {
       position: absolute;
-      right: 12px;
-      top: 0;
+      inset-inline-end: 12px;
+      inset-block-start: 0;
     }
 
     button {
@@ -274,6 +275,13 @@
        ========================================================================== */
   #region-pre-content {
     margin-top: 8px;
+
+    /* A portlet here may float its content (the quickstart's feedback link does); contain it */
+    .up-portlet-wrapper::after {
+      content: "";
+      display: table;
+      clear: both;
+    }
   }
 
   /* ==========================================================================

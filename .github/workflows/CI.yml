@@ -1,55 +1,355 @@
 name: CI
-permissions:
-  contents: write
 on:
   push:
     branches:
       - master
+      # Prototype only (MOD-I74): run CI on the modernization
+      # integration branches. Drop this line before upstreaming.
+      # The names are in .github/scripts/branches.sh, and its table test checks this list.
+      # 'ccr-*' is the scheme from before 2026-11-10. Drop it when those branches are deleted.
+      - 'ccr-*'
+      - 'feat/**'
+      - 'fix/**'
+      - 'ci/**'
+      - 'docs/**'
+      - 'test/**'
+      - 'build/**'
+      - 'refactor/**'
+      - 'chore/**'
+      - 'perf/**'
+      - 'staging/landing-*'
   pull_request:
     branches:
       - master
+  workflow_dispatch:
+    inputs:
+      nightly:
+        description: 'Run the nightly set: also Zulu and Corretto on Java 21 and 25 (Linux)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  # Prototype only (MOD-D53): a topic branch saves its own Gradle cache. setup-gradle
+  # writes the cache only on the default branch by default, and none of our work branches is that
+  # one, so no job ever saved or restored a cache. Pull requests keep the action's default.
+  # A workflow's env can't run branches.sh. So one of our branches is a name with a slash
+  # (fix/<topic>, feat/uportal-6, staging/landing-<n>) or the older ccr-*. The ref name of a
+  # pull request has a slash too (<number>/merge).
+  GRADLE_CACHE_READ_ONLY: ${{ github.event.repository.default_branch != github.ref_name && !startsWith(github.ref_name, 'ccr-') && (github.event_name == 'pull_request' || !contains(github.ref_name, '/')) }}
+  # Prototype only (MOD-D53): the first job of a key to finish saves its Gradle cache, and an entry
+  # is never replaced. So one job per runner OS and set of build files saves it, the one whose
+  # Gradle work is the broadest, and the other jobs of the key only read (this variable). On the
+  # default branch and in pull requests every job keeps the action's default.
+  GRADLE_CACHE_READ_ONLY_SHARED: ${{ github.event.repository.default_branch != github.ref_name }}
+concurrency:
+  # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
+  # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
+  # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
+  # (a staging push used to wait for it instead). A running integration run is never cancelled.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/'))) }}
 jobs:
+  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>)
+  # or a topic branch, asks whether the slow jobs of this workflow already passed for this tree
+  # (.github/scripts/staged.sh), such as before a push that changed only the notes. They are
+  # skipped when they did, and the notice of this job gives the run that passed.
+  staged:
+    name: Staging check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to list the markers that earlier runs uploaded
+    outputs:
+      kind: ${{ steps.branch.outputs.kind }}
+      skip: ${{ steps.check.outputs.skip }}
+      mark: ${{ steps.check.outputs.mark }}
+      key: ${{ steps.check.outputs.key }}
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      # integration, staging, topic or other (.github/scripts/branches.sh), for the jobs below
+      - name: Which kind of branch is this
+        id: branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          kind=$(.github/scripts/branches.sh kind "$BRANCH")
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Branch kind::$BRANCH is $kind"
+      - name: Did the slow jobs already pass for this tree
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          WORKFLOW: CI
+        run: .github/scripts/staged.sh check
+
   test:
     name: '${{ matrix.platform }} with Java ${{ matrix.java-distribution }} version ${{ matrix.java-version }}'
+    needs: staged
+    if: ${{ needs.staged.outputs.skip != 'true' }}
     strategy:
-      matrix:
-        platform:
-          - ubuntu-latest
-        java-distribution:
-          - adopt-hotspot
-          - temurin
-          - zulu
-        java-version:
-          - 11
-        include:
-          - platform: windows-latest
-            java-distribution: adopt-hotspot
-            java-version: 11
-          - platform: macos-latest
-            java-distribution: adopt-hotspot
-            java-version: 11
+      # A failed cell doesn't cancel the others, so one run shows whether a failure is specific to
+      # one Java version or platform
+      fail-fast: false
+      # Which cells run (MOD-D55; the light topic push is MOD-D30, prototype only):
+      #   push to a workstream branch (<type>/<topic>): Linux with Temurin 21 and 25.
+      #     Java 25 is there because a test that failed only on Java 25 reached the integration
+      #     branch (MOD-I429);
+      #   master, pull requests, the integration branch, a staging branch
+      #     (staging/landing-<n>) and a manual run on any branch:
+      #     Linux with Temurin 21 and 25, plus Windows and macOS with Temurin 25;
+      #   a manual run with "nightly" ticked: those, plus Linux with Zulu and Corretto on 21
+      #     and 25.
+      # Linux, Temurin 21 is in every set; it does the work no other cell repeats (MAIN_CELL).
+      matrix: >-
+        ${{ fromJSON(
+        inputs.nightly == true && '{"platform":["ubuntu-latest"],"java-distribution":["temurin","zulu","corretto"],"java-version":[21,25],"include":[{"platform":"windows-latest","java-distribution":"temurin","java-version":25},{"platform":"macos-latest","java-distribution":"temurin","java-version":25}]}'
+        || needs.staged.outputs.kind == 'topic' && github.event_name != 'workflow_dispatch' && '{"platform":["ubuntu-latest"],"java-distribution":["temurin"],"java-version":[21,25]}'
+        || '{"platform":["ubuntu-latest"],"java-distribution":["temurin"],"java-version":[21,25],"include":[{"platform":"windows-latest","java-distribution":"temurin","java-version":25},{"platform":"macos-latest","java-distribution":"temurin","java-version":25}]}') }}
     runs-on: ${{ matrix.platform }}
+    permissions:
+      contents: read
+      actions: read # to find and download the Gradle seed of another run
     timeout-minutes: 45
+    env:
+      # The cell that does the work no other cell repeats (MOD-I301): the web component tests, which
+      # need Chromium, and the JavaScript lint. Every cell runs the Java build.
+      MAIN_CELL: ${{ matrix.platform == 'ubuntu-latest' && matrix.java-distribution == 'temurin' && matrix.java-version == 21 }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: ${{ matrix.java-distribution }}
           java-version: ${{ matrix.java-version }}
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-      - name: Generate and submit dependency graph
-        if: ${{ github.event_name == 'push' }}
-        uses: gradle/actions/dependency-submission@v4
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY == 'true' || (env.GRADLE_CACHE_READ_ONLY_SHARED == 'true' && matrix.platform == 'ubuntu-latest' && !(matrix.java-distribution == 'temurin' && matrix.java-version == 21)) }}
+      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
+      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
+      # turns it off without a commit.
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
+      # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
+      - name: Restore the Gradle seed for a new branch
+        if: ${{ runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/gradle-seed.sh restore
+      - name: Install Chromium for the web component tests
+        if: ${{ env.MAIN_CELL == 'true' }}
+        run: ./gradlew -S --no-daemon :uPortal-webcomponents:installChromium
       - name: Build and Test
-        run: ./gradlew -S --stacktrace --no-daemon --no-parallel build jacocoAggregateReport coveralls
+        if: ${{ env.MAIN_CELL != 'true' }}
+        env:
+          # Every leg but one prints compile errors only (MOD-D53); Linux with Temurin 21 keeps
+          # listing the Error Prone and javac warnings. Gradle reads this as -PquietCompile, in
+          # any shell.
+          ORG_GRADLE_PROJECT_quietCompile: true
+          # The other cells leave out the web component tests, which need Chromium
+          ORG_GRADLE_PROJECT_skipWebComponentTests: true
+        # Gradle's parallel mode (org.gradle.parallel in gradle.properties) runs the modules' tests
+        # side by side (MOD-I347). With --no-parallel they took 327 s in a row, uPortal-webapp
+        # 149 s of it.
+        run: ./gradlew -S --stacktrace --no-daemon build jacocoAggregateReport
+      # The main cell also runs SpotBugs (MOD-D27, MOD-I302), in the same Gradle call, so that its
+      # tasks run beside the tests instead of in a second call after them (MOD-I346). It fails on
+      # any finding that is not in the module's config/spotbugs/baseline file. --continue lets
+      # every test and every SpotBugs task run when one of them fails, so one run lists all
+      # failures and all new findings, as the separate step did.
+      - name: Build, Test and SpotBugs
+        id: build-main
+        if: ${{ env.MAIN_CELL == 'true' }}
+        run: ./gradlew -S --stacktrace --no-daemon --continue build jacocoAggregateReport spotbugsMain
+      - name: Upload coverage to Coveralls
+        if: ${{ matrix.platform == 'ubuntu-latest' && matrix.java-distribution == 'temurin' && matrix.java-version == 21 }}
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          file: build/reports/jacoco/jacocoAggregateReport/jacocoAggregateReport.xml
+          format: jacoco
+          fail-on-error: false
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports-${{ matrix.platform }}-${{ matrix.java-distribution }}-${{ matrix.java-version }}
           path: '**/build/reports/tests/'
       - name: Lint JavaScript
+        if: ${{ env.MAIN_CELL == 'true' }}
         run: ./gradlew -S --no-daemon --no-parallel :npm_run_lint-js
+      # Prototype only: the Gradle seed for new branches (.github/scripts/gradle-seed.sh), from a
+      # push run of the integration branch or a staging branch. These steps run only when the
+      # build, the tests, SpotBugs and the lint passed, and a new branch restores the seed only when
+      # the whole run ended with success (MOD-I398).
+      - name: Pack the Gradle seed
+        if: ${{ env.MAIN_CELL == 'true' && github.event_name == 'push' && (needs.staged.outputs.kind == 'integration' || needs.staged.outputs.kind == 'staging') }}
+        run: .github/scripts/gradle-seed.sh pack "$RUNNER_TEMP/seed.tar"
+      - name: Upload the Gradle seed
+        if: ${{ env.MAIN_CELL == 'true' && github.event_name == 'push' && (needs.staged.outputs.kind == 'integration' || needs.staged.outputs.kind == 'staging') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-seed-Linux
+          path: ${{ runner.temp }}/seed.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      # The findings of a failed SpotBugs task: its main.txt report is not empty
+      - name: Show new findings
+        id: findings
+        if: ${{ !cancelled() && steps.build-main.outcome == 'failure' }}
+        run: |
+          reports=$(find . -path '*/build/reports/spotbugs/main.txt' -size +0c | sort)
+          if [ -n "$reports" ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+          echo "$reports" | grep -v '^$' | while read -r report; do
+            echo "::group::${report}"
+            cat "${report}"
+            echo "::endgroup::"
+            # The first findings of each module as an annotation, for readers who can't open the
+            # log or download the artifact
+            text="${report}"$'\n'"$(head -n 20 "${report}")"
+            text=${text//'%'/'%25'}
+            text=${text//$'\n'/'%0A'}
+            echo "::error title=SpotBugs findings not in the baseline::${text}"
+          done
+      - name: Upload SpotBugs reports
+        if: ${{ !cancelled() && steps.findings.outputs.found == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spotbugs-reports
+          path: '**/build/reports/spotbugs/'
+
+  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
+  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
+  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
+  # job it needs passed.
+  staged-mark:
+    name: Record the pass for this tree
+    needs: [staged, test]
+    if: ${{ needs.staged.outputs.mark == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write the marker
+        env:
+          KEY: ${{ needs.staged.outputs.key }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          mkdir marker
+          {
+            echo "workflow=CI"
+            echo "key=$KEY"
+            echo "repository=$GITHUB_REPOSITORY"
+            echo "branch=$BRANCH"
+            echo "commit=$GITHUB_SHA"
+            echo "run=$GITHUB_RUN_ID"
+          } > marker/staged.txt
+          cat marker/staged.txt
+      - name: Upload the marker
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staged-CI-${{ needs.staged.outputs.key }}
+          path: marker/staged.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  commits:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Find the commits to check
+        id: range
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          # The commits this push or pull request adds. Prototype only: a new topic or staging
+          # branch is checked from where it left the integration branch, and a new name of the
+          # integration branch from where it left the older name (.github/scripts/branches.sh).
+          # Any other new branch is checked from the commit that added each script onwards.
+          if [ -n "$PR_BASE" ]; then
+            # HEAD is the merge commit GitHub makes for a pull request, and the checks follow
+            # first parents, so the range ends at the pull request's own head.
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -n "$EVENT_BEFORE" ] && ! [[ "$EVENT_BEFORE" =~ ^0+$ ]] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
+            range="$EVENT_BEFORE..HEAD"
+          elif base=$(.github/scripts/branches.sh base "$BRANCH"); then
+            range="$base..HEAD"
+          else
+            range=HEAD
+          fi
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+      - name: Check Conventional Commit subjects
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: .github/scripts/check-commit-messages.sh "$RANGE"
+      - name: Check commit messages for AI writing tells (Vale, MOD-D35)
+        if: ${{ !cancelled() && steps.range.outcome == 'success' }}
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: .github/scripts/vale.sh commits "$RANGE"
+      - name: Check the ArchUnit freeze store did not grow (MOD-D43)
+        if: ${{ !cancelled() && steps.range.outcome == 'success' && contains(steps.range.outputs.range, '..') }}
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: .github/scripts/check-freeze-store.py "${RANGE%%..*}"
+
+  prose:
+    name: Prose (Vale)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the 6.0 docs for AI writing tells (Vale, MOD-D35)
+        # Lints every doc in scope, so a docs-only [skip ci] push is checked by the next run.
+        run: .github/scripts/vale.sh docs
+
+  dependency-submission:
+    name: Submit dependency graph
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required to submit the dependency graph
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Generate and submit dependency graph
+        uses: gradle/actions/dependency-submission@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic

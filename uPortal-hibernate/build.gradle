@@ -3,6 +3,15 @@ description = "Apereo uPortal Hibernate Utilities"
 dependencies {
     implementation "commons-lang:commons-lang:${commonsLangVersion}"
     implementation "net.sf.ehcache:ehcache-core:${ehcacheVersion}"
-    implementation "org.hibernate:hibernate-core:${hibernateVersion}"
-    implementation "org.hibernate:hibernate-ehcache:${hibernateVersion}"
+    implementation("org.hibernate:hibernate-core:${hibernateVersion}") {
+        // One JAXB runtime in the web application: see uPortal-core/build.gradle
+        exclude group: 'org.glassfish.jaxb', module: 'jaxb-runtime'
+    }
+    implementation("org.hibernate:hibernate-ehcache:${hibernateVersion}") {
+        // hibernate-ehcache 5.6 asks for net.sf.ehcache:ehcache 2.10, the same classes as the
+        // ehcache-core 2.6 the portal runs on (and its JGroups replication needs). The Ehcache
+        // classes it uses (Ehcache, Element, the nonstop exception handler) are in 2.6 as well.
+        exclude group: 'net.sf.ehcache', module: 'ehcache'
+        exclude group: 'org.glassfish.jaxb', module: 'jaxb-runtime'
+    }
 }

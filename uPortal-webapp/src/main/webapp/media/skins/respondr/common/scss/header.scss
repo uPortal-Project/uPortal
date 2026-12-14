@@ -50,6 +50,8 @@
   }
 
   .menu-toggle {
+    /* Bootstrap 5's .row > * makes it as wide as the row, and the margin then pushes it past the edge */
+    width: auto;
     margin: 2px 0 2px 12px;
     padding: 0.25rem 1rem;
     background: $menu-toggle-background-color;
@@ -140,13 +142,16 @@ h1.portal-logo a:hover {
   text-decoration: none;
 }
 
-#webSearchContainer {
+/* The Search portlet's launcher in 5.17; <up-search-launcher> since 6.0 */
+#webSearchContainer,
+up-search-launcher {
   margin: 48px 0 8px;
 }
 
 #webSearchSubmit {
+  /* Only the icon shows; the text stays as the button's accessible name */
   span {
-    display: none;
+    @extend .visually-hidden;
   }
 }
 
@@ -174,7 +179,8 @@ h1.portal-logo a:hover {
       }
     }
 
-    #webSearchContainer {
+    #webSearchContainer,
+    up-search-launcher {
       margin-top: 48px;
     }
 

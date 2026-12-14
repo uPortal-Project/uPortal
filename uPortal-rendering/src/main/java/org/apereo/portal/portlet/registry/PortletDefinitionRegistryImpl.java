@@ -26,6 +26,7 @@ import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
 import org.apereo.portal.concurrency.caching.RequestCache;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
+import org.apereo.portal.portlet.dao.IPortletDefinitionDao.SearchMatch;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.utils.Tuple;
@@ -46,20 +47,31 @@ public class PortletDefinitionRegistryImpl
     private PortalDriverContainerServices portalDriverContainerServices;
     private ServletContext servletContext;
 
-    /** @return the portletDefinitionDao */
+    /**
+     * @return the portletDefinitionDao
+     */
     public IPortletDefinitionDao getPortletDefinitionDao() {
         return this.portletDefinitionDao;
     }
-    /** @param portletDefinitionDao the portletDefinitionDao to set */
+
+    /**
+     * @param portletDefinitionDao the portletDefinitionDao to set
+     */
     @Autowired
     public void setPortletDefinitionDao(IPortletDefinitionDao portletDefinitionDao) {
         this.portletDefinitionDao = portletDefinitionDao;
     }
-    /** @return */
+
+    /**
+     * @return
+     */
     public PortalDriverContainerServices getPortalDriverContainerServices() {
         return portalDriverContainerServices;
     }
-    /** @param portalDriverContainerServices */
+
+    /**
+     * @param portalDriverContainerServices
+     */
     @Autowired
     public void setPortalDriverContainerServices(
             PortalDriverContainerServices portalDriverContainerServices) {
@@ -107,8 +119,8 @@ public class PortletDefinitionRegistryImpl
     }
 
     @Override
-    public List<IPortletDefinition> searchForPortlets(String term, boolean allowPartial) {
-        return this.portletDefinitionDao.searchForPortlets(term, allowPartial);
+    public List<IPortletDefinition> searchForPortlets(String term, SearchMatch match) {
+        return this.portletDefinitionDao.searchForPortlets(term, match);
     }
 
     @Override

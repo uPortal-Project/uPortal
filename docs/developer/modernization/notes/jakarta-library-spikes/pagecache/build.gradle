@@ -1,0 +1,17 @@
+plugins { id 'application' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+repositories { maven { url = 'https://maven-central.storage-download.googleapis.com/maven2' } }
+dependencies {
+    implementation 'org.apache.tomcat.embed:tomcat-embed-core:9.0.124'
+    implementation 'net.sf.ehcache:ehcache-core:2.6.11'
+    implementation('net.sf.ehcache:ehcache-web:2.0.4') { transitive = false }
+    implementation('org.jasig.resourceserver:resource-server-utils:1.5.3') { transitive = false }
+    implementation('org.jasig.resourceserver:resource-server-api:1.5.3') { transitive = false }
+    implementation 'org.springframework:spring-web:5.3.39'
+    implementation 'org.springframework:spring-context:5.3.39'
+    implementation 'com.google.guava:guava:32.0.0-jre'
+    implementation 'org.slf4j:slf4j-simple:1.7.36'
+    implementation 'org.jvnet.jaxb2_commons:jaxb2-basics-runtime:1.11.1'
+}
+application { mainClass = 'spike.PageCacheSpike' }
+run { workingDir = projectDir; args = (project.findProperty('mode') ?: 'current').toString().split(',') as List }

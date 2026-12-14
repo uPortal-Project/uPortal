@@ -15,15 +15,15 @@
 package org.apereo.portal.groups;
 
 import java.util.Set;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.Element;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.IAuthenticationListener;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Component;
 
 /**
@@ -44,13 +44,19 @@ public class LocalGroupsCacheAuthenticationListener implements IAuthenticationLi
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Autowired
-    @Qualifier(value = "org.apereo.portal.groups.GroupMemberImpl.parentGroups")
+    public void setCacheManager(CacheManager cacheManager) {
+        setParentGroupsCache(
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.groups.GroupMemberImpl.parentGroups"));
+        setChildrenCache(
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.groups.EntityGroupImpl.children"));
+    }
+
     public void setParentGroupsCache(Cache parentGroupsCache) {
         this.parentGroupsCache = parentGroupsCache;
     }
 
-    @Autowired
-    @Qualifier(value = "org.apereo.portal.groups.EntityGroupImpl.children")
     public void setChildrenCache(Cache childrenCache) {
         this.childrenCache = childrenCache;
     }
@@ -70,16 +76,14 @@ public class LocalGroupsCacheAuthenticationListener implements IAuthenticationLi
          * parent-to-children.  We need to flush both.
          */
         final EntityIdentifier ei = user.getEntityIdentifier();
-        final Element parentGroupsElement = parentGroupsCache.get(ei);
-        if (parentGroupsElement != null) {
+        final Set<IEntityGroup> parentGroups = parentGroupsCache.get(ei, Set.class);
+        if (parentGroups != null) {
             // We have some flushing work to do...
-            final Set<IEntityGroup> parentGroups =
-                    (Set<IEntityGroup>) parentGroupsElement.getObjectValue();
             for (IEntityGroup group : parentGroups) {
                 final EntityIdentifier uei = group.getUnderlyingEntityIdentifier();
-                childrenCache.remove(uei);
+                childrenCache.evict(uei);
             }
-            parentGroupsCache.remove(ei);
+            parentGroupsCache.evict(ei);
             logger.debug(
                     "Purged the following local group cache entries for authenticated user '{}' in {}ms:  {}",
                     user.getUserName(),

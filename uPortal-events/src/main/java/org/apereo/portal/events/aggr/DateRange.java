@@ -14,17 +14,23 @@
  */
 package org.apereo.portal.events.aggr;
 
-import org.joda.time.ReadableInstant;
+import java.time.ZonedDateTime;
 
 /** Describes a basic date range with an inclusive start and and exclusive end */
 public interface DateRange<DT> {
 
-    /** @return Start of the range, inclusive */
+    /**
+     * @return Start of the range, inclusive
+     */
     DT getStart();
 
-    /** @return End of the range, exclusive */
+    /**
+     * @return End of the range, exclusive
+     */
     DT getEnd();
 
-    /** @see EventDateTimeUtils#compareTo(ReadableInstant, ReadableInstant, ReadableInstant) */
-    int compareTo(ReadableInstant instant);
+    /**
+     * @see EventDateTimeUtils#compareTo(java.time.Instant, java.time.Instant, java.time.Instant)
+     */
+    int compareTo(ZonedDateTime instant);
 }

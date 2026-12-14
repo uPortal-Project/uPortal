@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.om;
 
+import java.time.Instant;
 import javax.servlet.http.Cookie;
-import org.joda.time.DateTime;
 
 /**
  * Internal interface for a JSR-286 Portlet cookie.
@@ -54,11 +54,12 @@ public interface IPortletCookie {
      * @return the cookie comment
      */
     String getComment();
+
     /**
      * @see Cookie#getMaxAge()
      * @return the cookie max age (in minutes)
      */
-    DateTime getExpires();
+    Instant getExpires();
 
     /**
      * @see Cookie#getSecure()
@@ -103,13 +104,14 @@ public interface IPortletCookie {
      * @param comment
      */
     void setComment(String comment);
+
     /**
      * Set the cookie max age (in minutes)
      *
      * @see Cookie#setMaxAge(int)
      * @param domain
      */
-    void setExpires(DateTime expires);
+    void setExpires(Instant expires);
 
     /**
      * Set the cookie secure flag.
@@ -130,6 +132,8 @@ public interface IPortletCookie {
     /** Update all of the fields from the specified Cookie */
     void updateFromCookie(Cookie cookie);
 
-    /** @return a new {@link Cookie} created from the values of the fields in this instance */
+    /**
+     * @return a new {@link Cookie} created from the values of the fields in this instance
+     */
     Cookie toCookie();
 }

@@ -22,8 +22,8 @@
 <beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xmlns="http://www.springframework.org/schema/beans"
   xmlns:context="http://www.springframework.org/schema/context"
-  xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-		http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context-3.1.xsd">
+  xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+		http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
     
     <!-- Ref to the mbean server -->
     <bean id="mbeanServer" class="org.springframework.jmx.support.MBeanServerFactoryBean">
@@ -35,7 +35,7 @@
         <property name="server" ref="mbeanServer" />
         <property name="ensureUniqueRuntimeObjectNames" value="true" />
         <property name="assembler" ref="mbeanInfoAssembler" />
-        <property name="registrationBehaviorName" value="REGISTRATION_REPLACE_EXISTING" />
+        <property name="registrationPolicy" value="REPLACE_EXISTING" />
         <property name="beans">
             <map>
                 <entry key="uPortal:section=Framework,name=Statistics" value-ref="portalFrameworkMBean" />
@@ -69,9 +69,8 @@
     +-->
 
     <!-- Hibernate persistence statistics -->
-    <bean id="hibernateSessionFactory" class="org.springframework.beans.factory.config.MethodInvokingFactoryBean">
-        <property name="targetObject" ref="PortalDbEntityManagerFactory" />
-        <property name="targetMethod" value="getSessionFactory" />
+    <bean id="hibernateSessionFactory" factory-bean="PortalDbEntityManagerFactory" factory-method="unwrap">
+        <constructor-arg value="org.hibernate.SessionFactory" />
     </bean>
     <bean id="hibernateStatisticsMBean" factory-bean="hibernateSessionFactory" factory-method="getStatistics" />
     <bean class="org.springframework.beans.factory.config.MethodInvokingFactoryBean">
@@ -81,9 +80,8 @@
     </bean>
 
     <!-- Hibernate Raw Events persistence statistics -->
-    <bean id="rawEventsSessionFactory" class="org.springframework.beans.factory.config.MethodInvokingFactoryBean">
-        <property name="targetObject" ref="RawEventsDbEntityManagerFactory" />
-        <property name="targetMethod" value="getSessionFactory" />
+    <bean id="rawEventsSessionFactory" factory-bean="RawEventsDbEntityManagerFactory" factory-method="unwrap">
+        <constructor-arg value="org.hibernate.SessionFactory" />
     </bean>
     <bean id="rawEventsHibernateStatisticsMBean" factory-bean="rawEventsSessionFactory" factory-method="getStatistics" />
     <bean class="org.springframework.beans.factory.config.MethodInvokingFactoryBean">
@@ -93,9 +91,8 @@
     </bean>
 
     <!-- Hibernate Aggr Events persistence statistics -->
-    <bean id="aggrEventsSessionFactory" class="org.springframework.beans.factory.config.MethodInvokingFactoryBean">
-        <property name="targetObject" ref="AggrEventsDbEntityManagerFactory" />
-        <property name="targetMethod" value="getSessionFactory" />
+    <bean id="aggrEventsSessionFactory" factory-bean="AggrEventsDbEntityManagerFactory" factory-method="unwrap">
+        <constructor-arg value="org.hibernate.SessionFactory" />
     </bean>
     <bean id="aggrEventsHibernateStatisticsMBean" factory-bean="aggrEventsSessionFactory" factory-method="getStatistics" />
     <bean class="org.springframework.beans.factory.config.MethodInvokingFactoryBean">

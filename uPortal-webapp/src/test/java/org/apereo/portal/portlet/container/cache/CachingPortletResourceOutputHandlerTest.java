@@ -18,14 +18,12 @@ import static junit.framework.Assert.assertNotNull;
 import static junit.framework.Assert.assertNull;
 
 import org.apereo.portal.portlet.rendering.PortletResourceOutputHandler;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 /** Test CachingPortletResourceOutputHandler */
-@Ignore // Breaks on move to Gradle
 @RunWith(MockitoJUnitRunner.class)
 public class CachingPortletResourceOutputHandlerTest {
     @Mock private PortletResourceOutputHandler portletResourceOutputHandler;

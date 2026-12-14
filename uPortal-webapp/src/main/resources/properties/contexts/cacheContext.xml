@@ -41,6 +41,27 @@
           depends-on="systemPropertySetter, authDao"
           p:shared="true"
           p:configLocation="classpath:/properties/${org.apereo.portal.ehcache.filename:ehcache.xml}" />
+    <!--
+     | After a split heals, JGroups installs a MergeView (reported by MergeViewNotifier in
+     | jgroups.xml), and each node empties its caches: invalidations sent while the nodes were split
+     | never reached them.
+     +-->
+    <bean id="mergeViewCacheClearer" class="org.apereo.portal.utils.cache.MergeViewCacheClearer"
+          p:cacheManager-ref="ehCacheManager"
+          p:enabled="${org.apereo.portal.cache.clearCachesOnMerge:true}">
+        <!-- Left as they are on a merge: the only copy of something, or needed by other caches -->
+        <property name="excludedCacheNames">
+            <set>
+                <!-- Lock objects that serialize the creation of a user -->
+                <value>org.apereo.portal.RDBMUserIdentityStore.userLockCache</value>
+                <!-- CAS proxy-granting tickets, when this storage is used -->
+                <value>org.jasig.cas.client.proxy.EhcacheBackedProxyGrantingTicketStorageImpl.cache</value>
+                <!-- Hibernate's table update times must outlive the query results they validate -->
+                <value>default-update-timestamps-region</value>
+                <value>AggrEvents.default-update-timestamps-region</value>
+            </set>
+        </property>
+    </bean>
     <bean id="cacheManagerExpiredElementEvictor" class="org.apereo.portal.utils.cache.ExpiredElementEvictor">
         <property name="cacheManager" ref="cacheManager"></property>
     </bean>
@@ -73,24 +94,28 @@
         </property>
     </bean>
 
-    <bean id="pageCachingFilter" class="org.apereo.portal.web.skin.AggregationAwareFilterBean">
-        <property name="filter">
-            <bean class="org.jasig.resourceserver.utils.cache.ConfigurablePageCachingFilter">
-                <constructor-arg ref="cacheManager"/>
-                <constructor-arg value="org.apereo.portal.utils.cache.ConfigurablePageCachingFilter.PAGE_CACHE"/>
-            </bean>
-        </property>
-    </bean>
-
     <bean id="CacheExpiresFilter" class="org.apereo.portal.web.skin.AggregationAwareFilterBean">
         <property name="filter">
-            <bean class="org.jasig.resourceserver.utils.filter.PathBasedCacheExpirationFilter">
+            <bean class="org.apereo.portal.utils.web.resource.PathBasedCacheExpirationFilter">
                 <property name="cacheMaxAges">
                     <map value-type="java.lang.Long">
+                        <!--
+                         | The first matching entry applies. A year only for scripts and stylesheets
+                         | whose names change with their content: the aggregator names each file by
+                         | the MD5 of its content.
+                         +-->
                         <entry key="/**/*.aggr.min.js" value="31536000"/>
                         <entry key="/**/*.aggr.min.css" value="31536000"/>
-                        <entry key="/**/*.min.js" value="31536000"/>
-                        <entry key="/**/*.min.css" value="31536000"/>
+                        <!-- Web component modules have content-hashed names (manifest.json does not) -->
+                        <entry key="/webcomponents/assets/**/*" value="31536000"/>
+                        <!--
+                         | Other scripts and stylesheets, such as the compiled skin CSS and the
+                         | libraries under /webjars, keep their names when their content changes:
+                         | browsers check them again on each use. The page cache that this filter
+                         | used to run behind sent max-age=0 for every script and stylesheet.
+                         +-->
+                        <entry key="/**/*.js" value="0"/>
+                        <entry key="/**/*.css" value="0"/>
                         <entry key="/rs/**/*" value="31536000"/>
                         <entry key="/**/*.jpg" value="1800"/>
                         <entry key="/**/*.gif" value="1800"/>

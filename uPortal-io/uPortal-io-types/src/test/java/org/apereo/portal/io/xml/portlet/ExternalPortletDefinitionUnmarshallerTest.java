@@ -3,6 +3,8 @@ package org.apereo.portal.io.xml.portlet;
 import static org.junit.Assert.*;
 
 import java.util.Calendar;
+import java.util.List;
+import javax.xml.datatype.DatatypeFactory;
 import org.apereo.portal.AuthorizationException;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
@@ -183,7 +185,218 @@ public class ExternalPortletDefinitionUnmarshallerTest {
         }
     }
 
-    private Calendar getCalendarForMillis(long millis) {
+    /**
+     * The 4.3 upgrade transform gives a MAINTENANCE entry that had no date the placeholder {@link
+     * ExternalPortletDefinitionUnmarshaller#USE_CURRENT_DATETIME_SIGNAL_DATE}, and the import must
+     * replace it with the current time (MOD-I101). Kept as 1999, the entry sorts before every other
+     * entry, so the portlet is no longer in maintenance after the import.
+     */
+    @Test
+    public void testUnmarshallLifecycleReplacesCurrentDatetimeSignal() throws Exception {
+        // Parse the placeholder the way JAXB parses an xs:dateTime in an imported document
+        final Calendar signal =
+                DatatypeFactory.newInstance()
+                        .newXMLGregorianCalendar(
+                                ExternalPortletDefinitionUnmarshaller
+                                        .USE_CURRENT_DATETIME_SIGNAL_DATE)
+                        .toGregorianCalendar();
+
+        final LifecycleEntry published = new LifecycleEntry();
+        published.setName("PUBLISHED");
+        published.setUser("publishedUser");
+        published.setValue(
+                getCalendarForMillis(System.currentTimeMillis() - (3L * MILLIS_IN_ONE_DAY)));
+
+        final LifecycleEntry maintenance = new LifecycleEntry();
+        maintenance.setName("MAINTENANCE");
+        maintenance.setUser("system");
+        maintenance.setValue(signal);
+
+        final Lifecycle lifecycle = new Lifecycle();
+        lifecycle.getEntries().add(published);
+        lifecycle.getEntries().add(maintenance);
+
+        final ExternalPortletDefinitionUnmarshaller unmarshaller =
+                new ExternalPortletDefinitionUnmarshaller();
+        unmarshaller.setUserIdentityStore(new MockUserIdentityStore());
+        final IPortletDefinition pDef =
+                new PortletDefinitionImpl(
+                        new PortletTypeImpl("FakePortletType", "http://not/a/real/uri"),
+                        "fake-portlet",
+                        "Fake Portlet",
+                        "Fake Portlet",
+                        "FakePortletApp",
+                        "fake-portlet-def",
+                        false);
+
+        final long before = System.currentTimeMillis();
+        unmarshaller.unmarshallLifecycle(lifecycle, pDef);
+        final long after = System.currentTimeMillis();
+
+        final List<IPortletLifecycleEntry> entries = pDef.getLifecycle();
+        assertEquals(2, entries.size());
+        final IPortletLifecycleEntry maintenanceEntry =
+                entries.stream()
+                        .filter(e -> e.getLifecycleState() == PortletLifecycleState.MAINTENANCE)
+                        .findFirst()
+                        .orElseThrow(AssertionError::new);
+        final long maintenanceMillis = maintenanceEntry.getDate().getTime();
+        assertTrue(
+                "MAINTENANCE should get the import time, but got " + maintenanceEntry.getDate(),
+                maintenanceMillis >= before && maintenanceMillis <= after);
+        assertSame(maintenanceEntry, entries.get(1));
+
+        // getLifecycleState() only counts entries strictly before now
+        while (System.currentTimeMillis() <= after) {
+            Thread.sleep(1L);
+        }
+        assertEquals(PortletLifecycleState.MAINTENANCE, pDef.getLifecycleState());
+    }
+
+    private static LifecycleEntry entry(String state, String user, Calendar when) {
+        final LifecycleEntry entry = new LifecycleEntry();
+        entry.setName(state);
+        entry.setUser(user);
+        entry.setValue(when);
+        return entry;
+    }
+
+    private static IPortletDefinition newDefinition() {
+        return new PortletDefinitionImpl(
+                new PortletTypeImpl("FakePortletType", "http://not/a/real/uri"),
+                "fake-portlet",
+                "Fake Portlet",
+                "Fake Portlet",
+                "FakePortletApp",
+                "fake-portlet-def",
+                false);
+    }
+
+    /**
+     * Re-importing a portlet whose lifecycle didn't change keeps its lifecycle entries, so their
+     * rows keep their ids. Another node of a cluster may still cache the old list of ids without
+     * the entries themselves, and would find no lifecycle if the rows were replaced.
+     */
+    @Test
+    public void reimportingAnUnchangedLifecycleKeepsTheEntries() {
+        final long now = System.currentTimeMillis();
+        final Lifecycle lifecycle = new Lifecycle();
+        lifecycle
+                .getEntries()
+                .add(entry("CREATED", "a", getCalendarForMillis(now - 3 * MILLIS_IN_ONE_DAY)));
+        lifecycle
+                .getEntries()
+                .add(entry("PUBLISHED", "b", getCalendarForMillis(now - MILLIS_IN_ONE_DAY)));
+        lifecycle
+                .getEntries()
+                .add(entry("EXPIRED", "c", getCalendarForMillis(now + MILLIS_IN_ONE_DAY)));
+        final ExternalPortletDefinitionUnmarshaller unmarshaller =
+                new ExternalPortletDefinitionUnmarshaller();
+        unmarshaller.setUserIdentityStore(new MockUserIdentityStore());
+        final IPortletDefinition definition = newDefinition();
+        unmarshaller.unmarshallLifecycle(lifecycle, definition);
+        final List<IPortletLifecycleEntry> before = definition.getLifecycle();
+        assertEquals(3, before.size());
+        final IPortletLifecycleEntry[] kept = before.toArray(new IPortletLifecycleEntry[0]);
+
+        unmarshaller.unmarshallLifecycle(lifecycle, definition);
+
+        final List<IPortletLifecycleEntry> after = definition.getLifecycle();
+        assertEquals(kept.length, after.size());
+        for (int i = 0; i < kept.length; i++) {
+            assertSame("entry " + i, kept[i], after.get(i));
+        }
+    }
+
+    /** A lifecycle that differs in a state, a date or a user still replaces the entries. */
+    @Test
+    public void reimportingAChangedLifecycleReplacesTheEntries() {
+        final long now = System.currentTimeMillis();
+        final Calendar created = getCalendarForMillis(now - 3 * MILLIS_IN_ONE_DAY);
+        final Calendar published = getCalendarForMillis(now - MILLIS_IN_ONE_DAY);
+        final ExternalPortletDefinitionUnmarshaller unmarshaller =
+                new ExternalPortletDefinitionUnmarshaller();
+        unmarshaller.setUserIdentityStore(new MockUserIdentityStore());
+
+        final Lifecycle original = new Lifecycle();
+        original.getEntries().add(entry("CREATED", "a", created));
+        original.getEntries().add(entry("PUBLISHED", "b", published));
+        final Lifecycle otherState = new Lifecycle();
+        otherState.getEntries().add(entry("CREATED", "a", created));
+        otherState.getEntries().add(entry("APPROVED", "b", published));
+        final Lifecycle otherDate = new Lifecycle();
+        otherDate.getEntries().add(entry("CREATED", "a", created));
+        otherDate.getEntries().add(entry("PUBLISHED", "b", getCalendarForMillis(now - 1000)));
+        final Lifecycle otherUser = new Lifecycle();
+        otherUser.getEntries().add(entry("CREATED", "a", created));
+        otherUser.getEntries().add(entry("PUBLISHED", "z", published));
+
+        for (Lifecycle changed : new Lifecycle[] {otherState, otherDate, otherUser}) {
+            final IPortletDefinition definition = newDefinition();
+            unmarshaller.unmarshallLifecycle(original, definition);
+            final IPortletLifecycleEntry firstBefore = definition.getLifecycle().get(0);
+
+            unmarshaller.unmarshallLifecycle(changed, definition);
+
+            final List<IPortletLifecycleEntry> after = definition.getLifecycle();
+            assertEquals(2, after.size());
+            assertNotSame("the entries were replaced", firstBefore, after.get(0));
+            final IPortletLifecycleEntry last = after.get(1);
+            final LifecycleEntry want = changed.getEntries().get(1);
+            assertEquals(want.getName(), last.getLifecycleState().name());
+            assertEquals(want.getValue().getTimeInMillis(), last.getDate().getTime());
+            assertEquals(want.getUser().hashCode(), last.getUserId());
+        }
+    }
+
+    /**
+     * Two document entries with the same date and state: the import applies the last entry's user,
+     * so a portlet that holds the first entry's user has a changed lifecycle.
+     */
+    @Test
+    public void aDuplicateEntryIsComparedWithTheUserItApplies() {
+        final Calendar published =
+                getCalendarForMillis(System.currentTimeMillis() - MILLIS_IN_ONE_DAY);
+        final ExternalPortletDefinitionUnmarshaller unmarshaller =
+                new ExternalPortletDefinitionUnmarshaller();
+        unmarshaller.setUserIdentityStore(new MockUserIdentityStore());
+        final Lifecycle byFirst = new Lifecycle();
+        byFirst.getEntries().add(entry("PUBLISHED", "u1", published));
+        final Lifecycle byBoth = new Lifecycle();
+        byBoth.getEntries().add(entry("PUBLISHED", "u1", published));
+        byBoth.getEntries().add(entry("PUBLISHED", "u2", published));
+        final IPortletDefinition definition = newDefinition();
+        unmarshaller.unmarshallLifecycle(byFirst, definition);
+        assertEquals("u1".hashCode(), definition.getLifecycle().get(0).getUserId());
+
+        unmarshaller.unmarshallLifecycle(byBoth, definition);
+
+        final List<IPortletLifecycleEntry> after = definition.getLifecycle();
+        assertEquals(1, after.size());
+        assertEquals("u2".hashCode(), after.get(0).getUserId());
+    }
+
+    /** Entries on the same date cancel each other as updateLifecycleState does. */
+    @Test
+    public void sameLifecycleAppliesTheCancellationOfLaterEntries() {
+        final java.util.Date day =
+                new java.util.Date(System.currentTimeMillis() - MILLIS_IN_ONE_DAY);
+        final IPortletLifecycleEntry created =
+                new PortletLifecycleEntryImpl(1, PortletLifecycleState.CREATED, day);
+        final IPortletLifecycleEntry published =
+                new PortletLifecycleEntryImpl(1, PortletLifecycleState.PUBLISHED, day);
+
+        assertTrue(
+                ExternalPortletDefinitionUnmarshaller.sameLifecycle(
+                        java.util.Collections.singletonList(published),
+                        java.util.Arrays.asList(created, published)));
+        assertFalse(
+                ExternalPortletDefinitionUnmarshaller.sameLifecycle(
+                        java.util.Arrays.asList(created, published),
+                        java.util.Arrays.asList(created, published)));
+    }
+
+    private static Calendar getCalendarForMillis(long millis) {
         final Calendar result = Calendar.getInstance();
         result.setTimeInMillis(millis);
         return result;

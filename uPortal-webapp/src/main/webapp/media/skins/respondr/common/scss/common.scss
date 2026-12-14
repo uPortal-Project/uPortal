@@ -32,6 +32,12 @@ html {
   font-size: 10px;
 }
 
+/* The web components size their rem lengths by this factor: 10px times 1.4 gives the 14px of the
+   body text and of the 5.17 portlets' controls. A skin with another root font size sets its own. */
+:root {
+  --up-rem-scale: 1.4;
+}
+
 body {
   font-size: 14px;
 }

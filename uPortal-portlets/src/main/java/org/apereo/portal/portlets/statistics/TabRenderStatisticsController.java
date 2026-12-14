@@ -14,10 +14,6 @@
  */
 package org.apereo.portal.portlets.statistics;
 
-import com.google.visualization.datasource.base.TypeMismatchException;
-import com.google.visualization.datasource.datatable.ColumnDescription;
-import com.google.visualization.datasource.datatable.value.NumberValue;
-import com.google.visualization.datasource.datatable.value.Value;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -41,14 +37,16 @@ import org.apereo.portal.events.aggr.tabrender.TabRenderAggregationKeyImpl;
 import org.apereo.portal.events.aggr.tabs.AggregatedTabLookupDao;
 import org.apereo.portal.events.aggr.tabs.AggregatedTabMapping;
 import org.apereo.portal.events.aggr.tabs.AggregatedTabMappingNameComparator;
+import org.apereo.portal.spring.web.portlet.ModelAndView;
+import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
+import org.apereo.portal.spring.web.portlet.bind.annotation.ResourceMapping;
+import org.apereo.portal.web.report.ReportColumn;
+import org.apereo.portal.web.report.ReportValue;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.portlet.ModelAndView;
-import org.springframework.web.portlet.bind.annotation.RenderMapping;
-import org.springframework.web.portlet.bind.annotation.ResourceMapping;
 
 /** Tab render reports */
 @Controller
@@ -80,13 +78,12 @@ public class TabRenderStatisticsController
     }
 
     @RenderMapping(value = "MAXIMIZED", params = "report=" + REPORT_NAME)
-    public String getLoginView() throws TypeMismatchException {
+    public String getLoginView() {
         return "jsp/Statistics/reportGraph";
     }
 
     @ResourceMapping(DATA_TABLE_RESOURCE_ID)
-    public ModelAndView renderTabRenderAggregationReport(TabRenderReportForm form)
-            throws TypeMismatchException {
+    public ModelAndView renderTabRenderAggregationReport(TabRenderReportForm form) {
         return renderAggregationReport(form);
     }
 
@@ -108,7 +105,9 @@ public class TabRenderStatisticsController
         }
     }
 
-    /** @return Tabs that exist for the aggregation */
+    /**
+     * @return Tabs that exist for the aggregation
+     */
     @ModelAttribute("tabs")
     public Set<AggregatedTabMapping> getTabs() {
         final Set<AggregatedTabMapping> groupMappings = aggregatedTabLookupDao.getTabMappings();
@@ -211,7 +210,7 @@ public class TabRenderStatisticsController
     }
 
     @Override
-    protected List<ColumnDescription> getColumnDescriptions(
+    protected List<ReportColumn> getColumnDescriptions(
             TabRenderAggregationDiscriminator reportColumnDiscriminator, TabRenderReportForm form) {
         String tabName = reportColumnDiscriminator.getTabMapping().getDisplayString();
         String groupName = reportColumnDiscriminator.getAggregatedGroup().getGroupName();
@@ -229,8 +228,9 @@ public class TabRenderStatisticsController
     }
 
     @Override
-    protected List<Value> createRowValues(TabRenderAggregation aggr, TabRenderReportForm form) {
+    protected List<ReportValue> createRowValues(
+            TabRenderAggregation aggr, TabRenderReportForm form) {
         int count = aggr != null ? aggr.getRenderCount() : 0;
-        return Collections.<Value>singletonList(new NumberValue(count));
+        return Collections.<ReportValue>singletonList(ReportValue.number(count));
     }
 }

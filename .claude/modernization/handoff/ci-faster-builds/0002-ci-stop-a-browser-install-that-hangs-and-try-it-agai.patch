@@ -1,0 +1,260 @@
+From 7be82777625713238382f6d749a24a3990386e04 Mon Sep 17 00:00:00 2001
+From: Christian Murphy <christian.murphy.42@gmail.com>
+Date: Sat, 5 Dec 2026 15:44:29 +0000
+Subject: [PATCH 2/3] ci: stop a browser install that hangs and try it again
+
+npx playwright install --with-deps hung until the job's time limit in
+three Integration jobs on 2026-11-10 (MOD-I444), while other jobs of the
+same runs installed in seconds. Each hang held a runner for the whole
+time limit and failed the run without running a test.
+
+install-browsers.sh runs the install with a time limit of 300 s a try,
+stops every process of a try that runs over, and tries again, at most
+three times. It writes a warning for each failed try. Every workflow
+that installs browsers calls it. Tests are not retried. Workflow lint
+runs its table test, which seeds a hang and a failure with a fake npx.
+---
+ .github/scripts/install-browsers.sh      | 40 ++++++++++++
+ .github/scripts/install-browsers.test.sh | 80 ++++++++++++++++++++++++
+ .github/workflows/CI.yml                 |  2 +-
+ .github/workflows/g-index.yml            |  2 +-
+ .github/workflows/integration.yml        | 10 +--
+ .github/workflows/replay.yml             |  2 +-
+ .github/workflows/workflow-lint.yml      |  2 +
+ 7 files changed, 130 insertions(+), 8 deletions(-)
+ create mode 100755 .github/scripts/install-browsers.sh
+ create mode 100755 .github/scripts/install-browsers.test.sh
+
+diff --git a/.github/scripts/install-browsers.sh b/.github/scripts/install-browsers.sh
+new file mode 100755
+index 0000000..1d1262a
+--- /dev/null
++++ b/.github/scripts/install-browsers.sh
+@@ -0,0 +1,40 @@
++#!/usr/bin/env bash
++# Installs Playwright browsers and their system libraries, with a time limit for each try
++# (MOD-I444). `npx playwright install --with-deps` hung until the job's time limit in three
++# Integration jobs on 2026-11-10, while other jobs of the same runs installed in seconds. A try
++# that takes longer than TRY_SECONDS is stopped, with every process it started, and the install
++# runs again, at most TRIES times. Tests are never retried here: this is the install alone.
++#
++#   .github/scripts/install-browsers.sh <browser>...
++#
++# Environment: TRIES (default 3), TRY_SECONDS (default 300). With the browser cache restored, a
++# try takes 10 to 30 seconds; without it, about a minute.
++# The table test is .github/scripts/install-browsers.test.sh.
++set -uo pipefail
++
++tries=${TRIES:-3}
++limit=${TRY_SECONDS:-300}
++if [ $# -eq 0 ]; then
++    echo "usage: install-browsers.sh <browser>..." >&2
++    exit 2
++fi
++
++for ((try = 1; try <= tries; try++)); do
++    # timeout runs the command in its own process group and stops the whole group
++    timeout --kill-after=10 "$limit" npx playwright install --with-deps "$@"
++    status=$?
++    if [ "$status" -eq 0 ]; then
++        if [ "$try" -gt 1 ]; then
++            echo "::notice title=Browser install::npx playwright install --with-deps $* passed on try $try"
++        fi
++        exit 0
++    fi
++    if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
++        why="didn't finish in $limit s"
++    else
++        why="failed with exit status $status"
++    fi
++    echo "::warning title=Browser install::try $try of $tries: npx playwright install --with-deps $* $why"
++done
++echo "::error title=Browser install::npx playwright install --with-deps $* failed $tries times"
++exit 1
+diff --git a/.github/scripts/install-browsers.test.sh b/.github/scripts/install-browsers.test.sh
+new file mode 100755
+index 0000000..408738f
+--- /dev/null
++++ b/.github/scripts/install-browsers.test.sh
+@@ -0,0 +1,80 @@
++#!/usr/bin/env bash
++# Table test of install-browsers.sh. A fake npx hangs, fails or passes on each call, as the row
++# gives, and the row compares the script's exit status, its number of calls and a line of its
++# output with the ones it expects.
++#
++#   .github/scripts/install-browsers.test.sh
++set -uo pipefail
++
++SCRIPT=$(cd "$(dirname "$0")" && pwd)/install-browsers.sh
++WORK=$(mktemp -d)
++trap 'rm -rf "$WORK"' EXIT
++failures=0
++cases=0
++
++# The fake npx: call <n> does what line <n> of $PLAN says (hang, fail or pass), and logs its
++# arguments. A hang starts a child that hangs too, as npm and apt-get would.
++mkdir -p "$WORK/bin"
++cat > "$WORK/bin/npx" <<'FAKE'
++#!/usr/bin/env bash
++echo "$*" >> "$CALLS"
++n=$(wc -l < "$CALLS")
++case "$(sed -n "${n}p" "$PLAN")" in
++    hang) sleep 60 > /dev/null 2>&1 & echo $! >> "$CHILDREN"; wait ;;
++    fail) exit 1 ;;
++    pass) exit 0 ;;
++esac
++FAKE
++chmod +x "$WORK/bin/npx"
++
++# row <name> <expected status> <expected calls> <expected line> <plan, "," between calls> [args]
++row() {
++    local name="$1" status="$2" calls="$3" line="$4" plan="$5" fake="$WORK/case$cases" out got n child
++    shift 5
++    cases=$((cases + 1))
++    mkdir -p "$fake"
++    tr ',' '\n' <<< "$plan" > "$fake/plan"
++    : > "$fake/calls"
++    : > "$fake/children"
++    out=$(env PATH="$WORK/bin:$PATH" PLAN="$fake/plan" CALLS="$fake/calls" CHILDREN="$fake/children" \
++        TRY_SECONDS=1 "$SCRIPT" "$@" 2>&1)
++    got=$?
++    n=$(wc -l < "$fake/calls")
++    # a stopped try leaves no running process behind (a stopped child that no parent has reaped
++    # yet shows as Z)
++    sleep 0.2
++    while read -r child; do
++        [ -n "$child" ] || continue
++        if [[ "$(ps -o stat= -p "$child" 2> /dev/null)" =~ ^[^Z] ]]; then
++            kill "$child"
++            got="a child process of a stopped try still runs"
++        fi
++    done < "$fake/children"
++    if [ "$got" = "$status" ] && [ "$n" = "$calls" ] && grep -qF -- "$line" <<< "$out"; then
++        printf 'ok    %-50s status %s, %s calls\n' "$name" "$got" "$n"
++    else
++        printf 'FAIL  %-50s expected status %s, %s calls, "%s"; got %s, %s calls\n%s\n' \
++            "$name" "$status" "$calls" "$line" "$got" "$n" "$out"
++        failures=$((failures + 1))
++    fi
++}
++
++row "passes on the first try"           0 1 ""                                       pass chromium
++row "hangs once, then passes"           0 2 "passed on try 2"                        hang,pass chromium
++row "fails once, then passes"           0 2 "failed with exit status 1"              fail,pass chromium
++row "hangs every time"                  1 3 "failed 3 times"                         hang,hang,hang chromium
++row "a hang is reported as such"        1 3 "didn't finish in 1 s"                   hang,hang,hang chromium
++row "passes the browsers on"            0 1 ""                                       pass firefox webkit
++row "no browser given"                  2 0 "usage"                                  pass
++
++# The browsers reach npx unchanged
++cases=$((cases + 1))
++if [ "$(cat "$WORK/case5/calls")" = "playwright install --with-deps firefox webkit" ]; then
++    printf 'ok    %-50s\n' "the arguments of npx"
++else
++    printf 'FAIL  %-50s got "%s"\n' "the arguments of npx" "$(cat "$WORK/case5/calls")"
++    failures=$((failures + 1))
++fi
++
++echo "$cases rows, $failures failed"
++[ "$failures" -eq 0 ]
+diff --git a/.github/workflows/CI.yml b/.github/workflows/CI.yml
+index f8ce84a..6a49244 100644
+--- a/.github/workflows/CI.yml
++++ b/.github/workflows/CI.yml
+@@ -280,7 +280,7 @@ jobs:
+           path: ~/.cache/ms-playwright
+           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+       - name: Install Playwright browsers
+-        run: npx playwright install --with-deps chromium
++        run: .github/scripts/install-browsers.sh chromium
+       - name: Run Playwright tests
+         run: npx playwright test --config=tests/uportal-pw.config.ts
+       - name: Upload test results
+diff --git a/.github/workflows/g-index.yml b/.github/workflows/g-index.yml
+index 410e890..669493b 100644
+--- a/.github/workflows/g-index.yml
++++ b/.github/workflows/g-index.yml
+@@ -388,7 +388,7 @@ jobs:
+           path: ~/.cache/ms-playwright
+           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+       - name: Install Playwright browsers
+-        run: npx playwright install --with-deps chromium
++        run: .github/scripts/install-browsers.sh chromium
+       - name: Load the campus, run the workload, audit
+         env:
+           VENDOR: ${{ matrix.vendor }}
+diff --git a/.github/workflows/integration.yml b/.github/workflows/integration.yml
+index 2bca6ac..2d310df 100644
+--- a/.github/workflows/integration.yml
++++ b/.github/workflows/integration.yml
+@@ -392,7 +392,7 @@ jobs:
+           path: ~/.cache/ms-playwright
+           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+       - name: Install Playwright browsers
+-        run: npx playwright install --with-deps chromium
++        run: .github/scripts/install-browsers.sh chromium
+       - name: Run Playwright tests
+         run: npx playwright test --config=tests/uportal-pw.config.ts
+       - name: Show Tomcat startup errors
+@@ -492,7 +492,7 @@ jobs:
+           path: ~/.cache/ms-playwright
+           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+       - name: Install Playwright browsers
+-        run: npx playwright install --with-deps chromium
++        run: .github/scripts/install-browsers.sh chromium
+       - name: Run the auth and proxy ticket specs against CAS
+         run: npx playwright test --config=tests/uportal-pw.config.ts tests/ux/auth tests/ux/portlets/cas-proxy-test.spec.ts
+       - name: CAS log
+@@ -681,7 +681,7 @@ jobs:
+           path: ~/.cache/ms-playwright
+           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+       - name: Install Playwright browsers
+-        run: npx playwright install --with-deps chromium
++        run: .github/scripts/install-browsers.sh chromium
+       - name: Start the database, deploy everything, dataInit, compare, then run every spec
+         env:
+           VENDOR: ${{ matrix.vendor }}
+@@ -772,7 +772,7 @@ jobs:
+           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+       - name: Install Playwright browsers
+         if: ${{ matrix.playwright }}
+-        run: npx playwright install --with-deps chromium
++        run: .github/scripts/install-browsers.sh chromium
+       - name: Fill the source, prepare the target, copy, verify${{ matrix.playwright && ', run every spec' || '' }}
+         env:
+           SOURCE: ${{ matrix.source }}
+@@ -950,7 +950,7 @@ jobs:
+       - name: Install the browser
+         env:
+           BROWSER: ${{ matrix.browser }}
+-        run: npx playwright install --with-deps "$BROWSER"
++        run: .github/scripts/install-browsers.sh "$BROWSER"
+       - name: Run ${{ matrix.suite }}
+         env:
+           ARGS: ${{ matrix.args }}
+diff --git a/.github/workflows/replay.yml b/.github/workflows/replay.yml
+index 9400f33..c348d3f 100644
+--- a/.github/workflows/replay.yml
++++ b/.github/workflows/replay.yml
+@@ -507,7 +507,7 @@ jobs:
+           path: ~/.cache/ms-playwright
+           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+       - name: Install Playwright browsers
+-        run: npx playwright install --with-deps chromium
++        run: .github/scripts/install-browsers.sh chromium
+       # The suite's failures do not matter here: a failed test made its requests too
+       - name: Run the Playwright suite with network traces
+         run: npx playwright test --config=tests/replay/suite-pw.config.mjs || echo "::warning title=HTTP replay::Some Playwright specs failed against the reference"
+diff --git a/.github/workflows/workflow-lint.yml b/.github/workflows/workflow-lint.yml
+index 1c1d8e6..83ca733 100644
+--- a/.github/workflows/workflow-lint.yml
++++ b/.github/workflows/workflow-lint.yml
+@@ -75,3 +75,5 @@ jobs:
+         run: .github/scripts/check-placeholders.test.sh
+       - name: Test the check for an earlier pass of the slow jobs
+         run: .github/scripts/staged.test.sh
++      - name: Test the browser install with a time limit
++        run: .github/scripts/install-browsers.test.sh
+-- 
+2.43.0
+

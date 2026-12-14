@@ -14,7 +14,9 @@
  */
 package org.apereo.portal.portlets.activity;
 
-import com.google.visualization.datasource.base.TypeMismatchException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -40,12 +42,10 @@ import org.apereo.portal.events.aggr.login.LoginAggregationKeyImpl;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.GroupService;
-import org.joda.time.DateMidnight;
-import org.joda.time.DateTime;
+import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.portlet.bind.annotation.RenderMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
@@ -96,7 +96,7 @@ public class ActivityController {
     }
 
     @RenderMapping
-    public ModelAndView summary(PortletRequest request) throws TypeMismatchException {
+    public ModelAndView summary(PortletRequest request) {
         final Map<String, Object> model = new HashMap<String, Object>();
         final PortalActivity now = buildPortalActivity(request, NOW);
         final PortalActivity today = buildPortalActivity(request, TODAY);
@@ -122,35 +122,35 @@ public class ActivityController {
 
     private PortalActivity buildPortalActivity(PortletRequest request, int timeframe) {
         PortletPreferences prefs = request.getPreferences();
-        DateTime begin, end;
+        ZonedDateTime begin, end;
         final AggregationInterval interval;
         final List<PortalGroupActivity> groupActivities = new ArrayList<PortalGroupActivity>();
 
         switch (timeframe) {
             case NOW:
                 {
-                    end = new DateTime();
+                    end = ZonedDateTime.now();
                     begin = end.minusHours(1);
                     interval = AggregationInterval.FIVE_MINUTE;
                     break;
                 }
             case TODAY:
                 {
-                    begin = new DateMidnight().toDateTime();
+                    begin = LocalDate.now().atStartOfDay(ZoneId.systemDefault());
                     end = begin.plusDays(1);
                     interval = AggregationInterval.DAY;
                     break;
                 }
             case YESTERDAY:
                 {
-                    end = new DateMidnight().toDateTime().minusSeconds(1);
+                    end = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).minusSeconds(1);
                     begin = end.minusDays(1);
                     interval = AggregationInterval.DAY;
                     break;
                 }
             default:
                 {
-                    end = new DateTime();
+                    end = ZonedDateTime.now();
                     begin = end.minusHours(1);
                     interval = AggregationInterval.HOUR;
                     break;
@@ -254,8 +254,8 @@ public class ActivityController {
     }
 
     private List<SearchInfo> getPopularSearchTerms() {
-        DateTime end = new DateTime();
-        DateTime begin = end.minusDays(1);
+        ZonedDateTime end = ZonedDateTime.now();
+        ZonedDateTime begin = end.minusDays(1);
         final IEntityGroup everyone = GroupService.getRootGroup(IPerson.class);
         final AggregatedGroupMapping group =
                 aggregatedGroupLookupDao.getGroupMapping(everyone.getKey());

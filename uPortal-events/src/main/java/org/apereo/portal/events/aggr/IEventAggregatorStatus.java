@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr;
 
-import org.joda.time.DateTime;
+import java.time.Instant;
 
 /** Bean that tracks the status of portal event aggregator work. */
 public interface IEventAggregatorStatus {
@@ -28,26 +28,36 @@ public interface IEventAggregatorStatus {
         CLEAN_UNCLOSED;
     }
 
-    /** @return Type of processing that was done */
+    /**
+     * @return Type of processing that was done
+     */
     ProcessingType getProcessingType();
 
-    /** @return Server name that last ran the processing */
+    /**
+     * @return Server name that last ran the processing
+     */
     String getServerName();
 
     void setServerName(String serverName);
 
-    /** @return Processing start DateTime */
-    DateTime getLastStart();
+    /**
+     * @return Processing start DateTime
+     */
+    Instant getLastStart();
 
-    void setLastStart(DateTime lastStart);
+    void setLastStart(Instant lastStart);
 
-    /** @return Processing complete DateTime */
-    DateTime getLastEnd();
+    /**
+     * @return Processing complete DateTime
+     */
+    Instant getLastEnd();
 
-    void setLastEnd(DateTime lastEnd);
+    void setLastEnd(Instant lastEnd);
 
-    /** @return Timestamp of the last event processed */
-    DateTime getLastEventDate();
+    /**
+     * @return Timestamp of the last event processed
+     */
+    Instant getLastEventDate();
 
-    void setLastEventDate(DateTime lastEventDateTime);
+    void setLastEventDate(Instant lastEventDateTime);
 }

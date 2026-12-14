@@ -5,11 +5,16 @@ dependencies {
 
     implementation "com.google.guava:guava:${guavaVersion}"
     api "org.apache.commons:commons-math3:${commonsMath3Version}"
-    implementation "org.hibernate:hibernate-core:${hibernateVersion}"
-    implementation "org.hibernate.javax.persistence:hibernate-jpa-2.1-api:1.0.2.Final"
+    implementation("org.hibernate:hibernate-core:${hibernateVersion}") {
+        // One JAXB runtime in the web application: see uPortal-core/build.gradle
+        exclude group: 'org.glassfish.jaxb', module: 'jaxb-runtime'
+    }
+    implementation "javax.persistence:javax.persistence-api:${jpaApiVersion}"
     api "org.jasig.portlet.utils:portlet-jdbc-util:${apereoPortletUtilsVersion}"
     implementation "org.springframework:spring-context:${springVersion}"
     implementation "org.springframework:spring-jdbc:${springVersion}"
     implementation "org.springframework:spring-orm:${springVersion}"
     implementation "org.springframework:spring-tx:${springVersion}"
+
+    compileOnly "com.github.spotbugs:spotbugs-annotations:${spotbugsVersion}"
 }

@@ -22,9 +22,22 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -33,6 +46,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.portletpublishing.xml.Preference;
@@ -43,6 +57,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.slf4j.LoggerFactory;
 
 /**
  * The following methods are excluded from unit testing. It is difficult to mock objects that are
@@ -66,6 +81,11 @@ public class UserAccountHelperTest {
     private static final String TEST_USER_ENCRYPTED_PASSWORD = "fSZw5aspk34SQkQuM";
 
     private static final String TEST_USER_LOGIN_TOKEN = "16526520982";
+
+    private static final Instant NOW = Instant.parse("2026-10-11T12:00:00Z");
+
+    /** When the test account's token was issued: within the default lifetime of one hour. */
+    private static final String TOKEN_ISSUED = "2026-10-11T11:30:00Z";
 
     private UserAccountHelper userAccountHelper;
 
@@ -96,6 +116,8 @@ public class UserAccountHelperTest {
 
     @Before
     public void setup() throws Exception {
+        // First, so that it does not replace the mocks the helper is given below
+        MockitoAnnotations.initMocks(this);
         userAccountHelper = new UserAccountHelper();
         userAccountHelper.setAccountEditAttributes(generateAccountEditPreferences());
         accountDao = mock(ILocalAccountDao.class);
@@ -107,6 +129,7 @@ public class UserAccountHelperTest {
         when(accountPerson.getPassword()).thenReturn(TEST_USER_PASSWORD);
         when(accountPerson.getId()).thenReturn(10000l);
         when(accountPerson.getAttributeValue("loginToken")).thenReturn(TEST_USER_LOGIN_TOKEN);
+        when(accountPerson.getAttributeValue("loginTokenIssued")).thenReturn(TOKEN_ISSUED);
         when(accountDao.getCurrentAttributeNames()).thenReturn(CURRENT_ATTRIBUTE_NAMES);
         when(accountPerson.getAttributeValues(TEST_ATTRIBUTE_NAME))
                 .thenReturn(CURRENT_ATTRIBUTE_VALUES);
@@ -117,7 +140,7 @@ public class UserAccountHelperTest {
 
         userAccountHelper.setLocalAccountDao(accountDao);
         userAccountHelper.setPortalPasswordService(passwordService);
-        MockitoAnnotations.initMocks(this);
+        userAccountHelper.setClock(Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -202,7 +225,9 @@ public class UserAccountHelperTest {
         assertFalse(canDelete);
     }
 
-    /** @return */
+    /**
+     * @return
+     */
     private List<Preference> generateAccountEditPreferences() {
         List<Preference> accountEditPreferences = new ArrayList<>();
         Preference preference = new Preference();
@@ -216,12 +241,181 @@ public class UserAccountHelperTest {
         return accountEditPreferences;
     }
 
-    /** @return */
+    /**
+     * @return
+     */
     private Map<String, StringListAttribute> getPersonAttributes() {
         Map<String, StringListAttribute> personAttributes = new HashMap<>();
         personAttributes.put("pref_name_1", new StringListAttribute());
         personAttributes.put("pref_name_2", new StringListAttribute());
         personAttributes.put("pref_name_3", new StringListAttribute());
         return personAttributes;
+    }
+
+    /** The token check logs who and whether, never a token (MOD-D19 password flows). */
+    @Test
+    public void testValidateLoginTokenLogsNoToken() {
+        final Logger logger = (Logger) LoggerFactory.getLogger(UserAccountHelper.class);
+        final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        final Level level = logger.getLevel();
+        logger.setLevel(Level.DEBUG);
+        final String submitted = "submitted-token-77";
+        try {
+            assertFalse(userAccountHelper.validateLoginToken(TEST_USER_NAME, submitted));
+            assertTrue(userAccountHelper.validateLoginToken(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(level);
+        }
+
+        assertEquals(2, appender.list.size());
+        for (ILoggingEvent event : appender.list) {
+            final String message = event.getFormattedMessage();
+            assertTrue(message, message.contains(TEST_USER_NAME));
+            assertFalse(message, message.contains(TEST_USER_LOGIN_TOKEN));
+            assertFalse(message, message.contains(submitted));
+        }
+    }
+
+    @Test
+    public void testIssueLoginTokenDatesTheToken() {
+        userAccountHelper.issueLoginToken(accountPerson);
+        verify(accountPerson)
+                .setAttribute(
+                        org.mockito.ArgumentMatchers.eq("loginToken"),
+                        org.mockito.ArgumentMatchers.<String>argThat(
+                                token -> token.length() == 20));
+        verify(accountPerson).setAttribute("loginTokenIssued", NOW.toString());
+    }
+
+    @Test
+    public void testLoginTokenWorksUntilItsLifetimeEnds() {
+        when(accountPerson.getAttributeValue("loginTokenIssued"))
+                .thenReturn("2026-10-11T11:00:00Z");
+        assertTrue(userAccountHelper.validateLoginToken(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+        assertFalse(userAccountHelper.isLoginTokenExpired(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+
+        when(accountPerson.getAttributeValue("loginTokenIssued"))
+                .thenReturn("2026-10-11T10:59:59Z");
+        assertFalse(userAccountHelper.validateLoginToken(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+        assertTrue(userAccountHelper.isLoginTokenExpired(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+    }
+
+    @Test
+    public void testResetTokenLifetimeIsConfigurable() {
+        userAccountHelper.setResetTokenLifetime("PT10M");
+        assertFalse(userAccountHelper.validateLoginToken(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+        userAccountHelper.setResetTokenLifetime("PT30M");
+        assertTrue(userAccountHelper.validateLoginToken(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testResetTokenLifetimeMustBePositive() {
+        userAccountHelper.setResetTokenLifetime("PT0S");
+    }
+
+    @Test
+    public void testLoginTokenWithoutAnIssueTimeIsExpired() {
+        when(accountPerson.getAttributeValue("loginTokenIssued")).thenReturn(null);
+        assertFalse(userAccountHelper.validateLoginToken(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+        assertTrue(userAccountHelper.isLoginTokenExpired(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+
+        when(accountPerson.getAttributeValue("loginTokenIssued")).thenReturn("yesterday");
+        assertTrue(userAccountHelper.isLoginTokenExpired(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
+    }
+
+    @Test
+    public void testOnlyTheRightTokenIsReportedExpired() {
+        when(accountPerson.getAttributeValue("loginTokenIssued"))
+                .thenReturn("2026-10-11T09:00:00Z");
+        assertFalse(userAccountHelper.isLoginTokenExpired(TEST_USER_NAME, "wrong-token"));
+        assertFalse(userAccountHelper.isLoginTokenExpired(TEST_USER_NAME, null));
+        assertFalse(userAccountHelper.isLoginTokenExpired("nobody", TEST_USER_LOGIN_TOKEN));
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testCreatePasswordRefusesAnExpiredToken() {
+        when(accountPerson.getAttributeValue("loginTokenIssued"))
+                .thenReturn("2026-10-11T09:00:00Z");
+        final PersonForm personForm = userAccountHelper.getForm(TEST_USER_NAME);
+        personForm.setPassword(TEST_USER_PASSWORD);
+        personForm.setConfirmPassword(TEST_USER_PASSWORD);
+        userAccountHelper.createPassword(personForm, TEST_USER_LOGIN_TOKEN);
+    }
+
+    @Test
+    public void testCreatePasswordRemovesTheTokenAndItsIssueTime() {
+        final PersonForm personForm = userAccountHelper.getForm(TEST_USER_NAME);
+        personForm.setPassword(TEST_USER_PASSWORD);
+        personForm.setConfirmPassword(TEST_USER_PASSWORD);
+        userAccountHelper.createPassword(personForm, TEST_USER_LOGIN_TOKEN);
+        verify(accountPerson).setPassword(TEST_USER_ENCRYPTED_PASSWORD);
+        verify(accountPerson).removeAttribute("loginToken");
+        verify(accountPerson).removeAttribute("loginTokenIssued");
+    }
+
+    /** The helper with sendLoginToken, which builds the portal URL, replaced by a no-op. */
+    private UserAccountHelper helperThatSendsNothing() {
+        final UserAccountHelper helper = spy(userAccountHelper);
+        doNothing().when(helper).sendLoginToken(any(), any(ILocalAccountPerson.class));
+        return helper;
+    }
+
+    @Test
+    public void testRequestPasswordResetSendsANewTokenToTheAccount() {
+        when(accountPerson.getAttributeValue(ILocalAccountPerson.ATTR_MAIL))
+                .thenReturn("jane@example.org");
+        final UserAccountHelper helper = helperThatSendsNothing();
+        final HttpServletRequest request = mock(HttpServletRequest.class);
+
+        helper.requestPasswordReset(request, TEST_USER_NAME);
+
+        verify(accountPerson).setAttribute("loginTokenIssued", NOW.toString());
+        verify(accountDao).updateAccount(accountPerson);
+        verify(helper).sendLoginToken(request, accountPerson);
+    }
+
+    @Test
+    public void testRequestPasswordResetSendsNothingToAnUnknownName() {
+        final UserAccountHelper helper = helperThatSendsNothing();
+        helper.requestPasswordReset(mock(HttpServletRequest.class), "nobody");
+        helper.requestPasswordReset(mock(HttpServletRequest.class), " ");
+        helper.requestPasswordReset(mock(HttpServletRequest.class), null);
+        verify(accountDao, never()).updateAccount(any());
+        verify(helper, never()).sendLoginToken(any(), any(ILocalAccountPerson.class));
+    }
+
+    @Test
+    public void testRequestPasswordResetSendsNothingWithoutAnEmailAddress() {
+        final UserAccountHelper helper = helperThatSendsNothing();
+        helper.requestPasswordReset(mock(HttpServletRequest.class), TEST_USER_NAME);
+        verify(accountPerson, never()).setAttribute(any(String.class), any(String[].class));
+        verify(accountDao, never()).updateAccount(any());
+        verify(helper, never()).sendLoginToken(any(), any(ILocalAccountPerson.class));
+    }
+
+    /** A failed send must not change the page, which would show that the account exists. */
+    @Test
+    public void testRequestPasswordResetLogsAFailedSendAtError() {
+        when(accountPerson.getAttributeValue(ILocalAccountPerson.ATTR_MAIL))
+                .thenReturn("jane@example.org");
+        final UserAccountHelper helper = spy(userAccountHelper);
+        doThrow(new IllegalStateException("no portal URL"))
+                .when(helper)
+                .sendLoginToken(any(), any(ILocalAccountPerson.class));
+        final Logger logger = (Logger) LoggerFactory.getLogger(UserAccountHelper.class);
+        final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            helper.requestPasswordReset(mock(HttpServletRequest.class), TEST_USER_NAME);
+        } finally {
+            logger.detachAppender(appender);
+        }
+        final ILoggingEvent error = appender.list.get(appender.list.size() - 1);
+        assertEquals(Level.ERROR, error.getLevel());
+        assertTrue(error.getFormattedMessage().contains(TEST_USER_NAME));
     }
 }

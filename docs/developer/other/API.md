@@ -3,18 +3,8 @@
 ## REST APIs
 
 uPortal includes an extensive suite of REST APIs that it uses to access and manipulate portal data
-from within the UI.  Swagger-based documentation and tooling is available for these APIs, but is
-disabled (by default) as a security precaution.
-
-To enable Swagger API documentation, add the following property to `uPortal.properties`:
-
-```properties
-org.apereo.portal.rest.swagger.SwaggerConfiguration.enabled=true
-```
-
-After restarting the Tomcat container, you can access the Swagger UI at `/uPortal/api/swagger-ui.html`.
-
-![Swagger API documentation](../../images/swagger.png)
+from within the UI. uPortal 6.0 no longer serves the Swagger UI or a generated API description.
+The sections below describe the APIs.
 
 ### Single portlet JSON by fname
 
@@ -114,8 +104,8 @@ Example response:
 
 These endpoints provide a way for soffits and web-components to access and store custom preferences for
 individual soffits and web-components. There are several different endpoints for the various ways to store
-and retrieve these preferences. This is an overview of the general uses. See the Swagger UI documentation 
-for specifics of each endpoint. 
+and retrieve these preferences. This is an overview of the general uses. The Javadoc of `PortletPreferencesRESTController`
+gives the specifics of each endpoint.
 
 NOTE: to use any of these endpoints the soffit/web-component must know its own fname as registered in uPortal. 
 This is essential to the functionality of the endpoints

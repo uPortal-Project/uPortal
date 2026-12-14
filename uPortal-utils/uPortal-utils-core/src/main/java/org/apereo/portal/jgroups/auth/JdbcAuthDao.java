@@ -102,7 +102,7 @@ public class JdbcAuthDao implements AuthDao, InitializingBean {
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
-    private int authTokenLength = 1000;
+    private volatile int authTokenLength = 1000;
     private JdbcOperations jdbcOperations;
     private NamedParameterJdbcOperations namedParameterJdbcOperations;
     private volatile boolean ready = false;

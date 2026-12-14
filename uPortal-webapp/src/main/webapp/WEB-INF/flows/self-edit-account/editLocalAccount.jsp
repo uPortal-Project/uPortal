@@ -26,10 +26,10 @@
 <c:set var="n"><portlet:namespace/></c:set>
 
 <!-- Portlet -->
-<div class="card portlet user-mgr view-reviewuser" role="section">
+<div class="card portlet user-mgr view-reviewuser">
 
     <!-- Portlet Titlebar -->
-    <div class="card-header titlebar portlet-titlebar" role="sectionhead">
+    <div class="card-header titlebar portlet-titlebar">
         <h2 class="title" role="heading"><spring:message code="edit.my.account"/></h2>
     </div> <!-- end: portlet-titlebar -->
 
@@ -39,7 +39,7 @@
         <form:form id="${n}accountForm" modelAttribute="accountForm" action="${formUrl}" method="POST">
 
             <!-- Portlet Messages -->
-            <spring:hasBindErrors name="person">
+            <spring:hasBindErrors name="accountForm">
                 <div class="portlet-msg-error portlet-msg error" role="alert">
                     <form:errors path="*" element="div"/>
                 </div> <!-- end: portlet-msg -->
@@ -101,7 +101,19 @@
                         </thead>
                         <tbody>
 
-                            <!--  Password and confirm password -->
+                            <!--  Current password, then the new password and its confirmation -->
+                            <tr>
+                                <td class="attribute-name">
+                                  <label for="${n}currentPassword" class="form-label">
+                                      <strong>
+                                          <spring:message code="current.password"/>
+                                      </strong>
+                                  </label>
+                                </td>
+                                <td>
+                                    <form:password autocomplete="current-password" id="${n}currentPassword" path="currentPassword"/>
+                                </td>
+                            </tr>
                             <tr>
                                 <td class="attribute-name">
                                   <label for="${n}password" class="form-label">
@@ -179,7 +191,7 @@
                 }
             );
             $("#${n}accountForm").on('submit', function(e) {
-                if ($("#${n}password").get(0).textLength > 0
+                if ($("#${n}password").get(0).value.length > 0
                        && $("#${n}password").get(0).value != $("#${n}confirmPassword").get(0).value) {
                     alert ("<spring:message code="passwords.must.match" htmlEscape="false" javaScriptEscape="true"/>");
                     return false;

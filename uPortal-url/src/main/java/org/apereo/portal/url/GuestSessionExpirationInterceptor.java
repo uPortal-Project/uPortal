@@ -20,10 +20,10 @@ import javax.servlet.http.HttpSession;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+import org.springframework.web.servlet.HandlerInterceptor;
 
 /** Sets a custom session timeout for unauthenticated users. */
-public class GuestSessionExpirationInterceptor extends HandlerInterceptorAdapter {
+public class GuestSessionExpirationInterceptor implements HandlerInterceptor {
     private IPersonManager personManager;
     private int unauthenticatedUserSessionTimeout = 0;
 

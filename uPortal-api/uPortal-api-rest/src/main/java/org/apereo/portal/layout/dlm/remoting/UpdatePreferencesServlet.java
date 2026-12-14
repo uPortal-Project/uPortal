@@ -17,6 +17,7 @@ package org.apereo.portal.layout.dlm.remoting;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -167,6 +168,9 @@ public class UpdatePreferencesServlet {
     /** Default name given to newly created tabs. */
     protected static final String DEFAULT_TAB_NAME = "New Tab"; // TODO: Requires i18n!
 
+    /** UP_LAYOUT_STRUCT.NAME holds 35 characters (MOD-I272) */
+    private static final int TAB_NAME_MAX_LENGTH = 35;
+
     /**
      * Remove an element from the layout.
      *
@@ -190,7 +194,20 @@ public class UpdatePreferencesServlet {
             // Delete the requested element node.  This code is the same for
             // all node types, so we can just have a generic action.
             String elementId = request.getParameter("elementID");
-            if (!ulm.deleteNode(elementId)) {
+            if (isMissing(ulm, elementId)) {
+                return nodeNotFound(response, elementId);
+            }
+            final boolean removed;
+            try {
+                removed = ulm.deleteNode(elementId);
+            } catch (PortalException e) {
+                // Gone after the check above. A failure of the save below is not.
+                if (isMissing(ulm, elementId)) {
+                    return nodeNotFound(response, elementId);
+                }
+                throw e;
+            }
+            if (!removed) {
                 logger.info(
                         "Failed to remove element ID {} from layout root folder ID {}, delete node returned false",
                         elementId,
@@ -290,11 +307,24 @@ public class UpdatePreferencesServlet {
             @RequestParam String previousNodeId,
             @RequestParam String nextNodeId) {
         final Locale locale = RequestContextUtils.getLocale(request);
+        final String missing =
+                missingNode(
+                        request,
+                        sourceId,
+                        StringUtils.isNotBlank(nextNodeId) ? nextNodeId : previousNodeId);
+        if (missing != null) {
+            return nodeNotFound(response, missing);
+        }
         boolean success = false;
-        if (StringUtils.isNotBlank(nextNodeId)) {
-            success = moveElementInternal(request, sourceId, nextNodeId, "insertBefore");
-        } else {
-            success = moveElementInternal(request, sourceId, previousNodeId, "appendAfter");
+        try {
+            if (StringUtils.isNotBlank(nextNodeId)) {
+                success = moveElementInternal(request, sourceId, nextNodeId, "insertBefore");
+            } else {
+                success = moveElementInternal(request, sourceId, previousNodeId, "appendAfter");
+            }
+        } catch (RuntimeException e) {
+            return nodeNotFound(
+                    response, goneSinceCheck(request, e, sourceId, nextNodeId, previousNodeId));
         }
         if (success) {
             return new ModelAndView(
@@ -388,8 +418,18 @@ public class UpdatePreferencesServlet {
             @RequestParam(value = "elementID") String destinationId)
             throws IOException, PortalException {
         final Locale locale = RequestContextUtils.getLocale(request);
+        final String missing = missingNode(request, sourceId, destinationId);
+        if (missing != null) {
+            return nodeNotFound(response, missing);
+        }
 
-        if (moveElementInternal(request, sourceId, destinationId, method)) {
+        final boolean moved;
+        try {
+            moved = moveElementInternal(request, sourceId, destinationId, method);
+        } catch (RuntimeException e) {
+            return nodeNotFound(response, goneSinceCheck(request, e, sourceId, destinationId));
+        }
+        if (moved) {
             return new ModelAndView(
                     "jsonView",
                     Collections.singletonMap(
@@ -435,58 +475,77 @@ public class UpdatePreferencesServlet {
         final UserPreferencesManager upm = (UserPreferencesManager) ui.getPreferencesManager();
         final IUserLayoutManager ulm = upm.getUserLayoutManager();
 
+        if (isMissing(ulm, tabId)) {
+            return nodeNotFound(response, tabId);
+        }
+
         final int newColumnCount = widths.length;
-
-        // build a list of the current columns for this tab
-        final Enumeration<String> columns = ulm.getChildIds(tabId);
         final List<String> columnList = new ArrayList<>();
-        while (columns.hasMoreElements()) {
-            columnList.add(columns.nextElement());
-        }
-        final int oldColumnCount = columnList.size();
-
         final Map<String, Object> model = new HashMap<>();
+        // The columns this request deleted: gone because of it, not since the check
+        final List<String> deletedHere = new ArrayList<>();
+        try {
 
-        // if the new layout has more columns
-        if (newColumnCount > oldColumnCount) {
-            final List<String> newColumnIds = new ArrayList<>();
-            for (int i = columnList.size(); i < newColumnCount; i++) {
-
-                // create new column element
-                final IUserLayoutFolderDescription newColumn = new UserLayoutFolderDescription();
-                newColumn.setName("Column");
-                newColumn.setId("tbd");
-                newColumn.setFolderType(IUserLayoutFolderDescription.REGULAR_TYPE);
-                newColumn.setHidden(false);
-                newColumn.setUnremovable(false);
-                newColumn.setImmutable(false);
-
-                // add the column to our layout
-                final IUserLayoutNodeDescription node = ulm.addNode(newColumn, tabId, null);
-                newColumnIds.add(node.getId());
-
-                model.put("newColumnIds", newColumnIds);
-                columnList.add(node.getId());
+            // build a list of the current columns for this tab
+            final Enumeration<String> columns = ulm.getChildIds(tabId);
+            while (columns.hasMoreElements()) {
+                columnList.add(columns.nextElement());
             }
+            final int oldColumnCount = columnList.size();
 
-        }
+            // if the new layout has more columns
+            if (newColumnCount > oldColumnCount) {
+                final List<String> newColumnIds = new ArrayList<>();
+                for (int i = columnList.size(); i < newColumnCount; i++) {
 
-        // if the new layout has fewer columns
-        else if (deleted != null && deleted.length > 0) {
+                    // create new column element
+                    final IUserLayoutFolderDescription newColumn =
+                            new UserLayoutFolderDescription();
+                    newColumn.setName("Column");
+                    newColumn.setId("tbd");
+                    newColumn.setFolderType(IUserLayoutFolderDescription.REGULAR_TYPE);
+                    newColumn.setHidden(false);
+                    newColumn.setUnremovable(false);
+                    newColumn.setImmutable(false);
 
-            for (String columnId : deleted) {
+                    // add the column to our layout
+                    final IUserLayoutNodeDescription node = ulm.addNode(newColumn, tabId, null);
+                    newColumnIds.add(node.getId());
 
-                // move all channels in the current column to the last valid column
-                final Enumeration channels = ulm.getChildIds(columnId);
-                while (channels.hasMoreElements()) {
-                    ulm.addNode(ulm.getNode((String) channels.nextElement()), acceptor, null);
+                    model.put("newColumnIds", newColumnIds);
+                    columnList.add(node.getId());
                 }
 
-                // delete the column from the user's layout
-                ulm.deleteNode(columnId);
-
-                columnList.remove(columnId);
             }
+
+            // if the new layout has fewer columns
+            else if (deleted != null && deleted.length > 0) {
+
+                for (String columnId : deleted) {
+
+                    // move all channels in the current column to the last valid column
+                    final Enumeration channels = ulm.getChildIds(columnId);
+                    while (channels.hasMoreElements()) {
+                        ulm.addNode(ulm.getNode((String) channels.nextElement()), acceptor, null);
+                    }
+
+                    // delete the column from the user's layout
+                    ulm.deleteNode(columnId);
+                    deletedHere.add(columnId);
+
+                    columnList.remove(columnId);
+                }
+            }
+        } catch (RuntimeException e) {
+            final List<String> nodeIds = new ArrayList<>();
+            nodeIds.add(tabId);
+            nodeIds.add(acceptor);
+            if (deleted != null) {
+                nodeIds.addAll(Arrays.asList(deleted));
+                nodeIds.removeAll(deletedHere);
+            }
+            return nodeNotFound(
+                    response, goneSinceCheck(request, e, nodeIds.toArray(new String[0])));
         }
 
         /*
@@ -559,6 +618,12 @@ public class UpdatePreferencesServlet {
         String siblingId = null;
         if ("insertBefore".equals(method)) siblingId = destinationId;
 
+        for (final String nodeId : new String[] {sourceId, destinationId}) {
+            if (isMissing(ulm, nodeId)) {
+                return nodeNotFound(response, nodeId);
+            }
+        }
+
         try {
             // move the node as requested and save the layout
             if (!ulm.moveNode(sourceId, ulm.getParentId(destinationId), siblingId)) {
@@ -575,6 +640,10 @@ public class UpdatePreferencesServlet {
             }
             ulm.saveUserLayout();
         } catch (PortalException e) {
+            final String missing = missingNode(request, sourceId, destinationId);
+            if (missing != null) {
+                return nodeNotFound(response, missing);
+            }
             return handlePersistError(request, response, e);
         }
 
@@ -795,6 +864,9 @@ public class UpdatePreferencesServlet {
                 destinationId = getTabIdFromName(ulm.getUserLayout(), tabName);
             }
         }
+        if (destinationId != null && isMissing(ulm, destinationId)) {
+            return nodeNotFound(response, destinationId);
+        }
 
         IPortletDefinition definition;
         if (sourceId != null) definition = portletDefinitionRegistry.getPortletDefinition(sourceId);
@@ -812,26 +884,31 @@ public class UpdatePreferencesServlet {
                         getPerson(ui, response), definition, request.getSession(), personalizer);
 
         IUserLayoutNodeDescription node;
-        if (isTab(ulm, destinationId)) {
-            node = addNodeToTab(ulm, channel, destinationId);
+        try {
+            if (isTab(ulm, destinationId)) {
+                node = addNodeToTab(ulm, channel, destinationId);
 
-        } else {
-            boolean isInsert = method != null && method.equals("insertBefore");
+            } else {
+                boolean isInsert = method != null && method.equals("insertBefore");
 
-            // If neither an insert or type folder - Can't "insert into" non-folder
-            if (!(isInsert || isFolder(ulm, destinationId))) {
-                logger.error("Cannot insert into portlet element");
-                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                return new ModelAndView(
-                        "jsonView",
-                        Collections.singletonMap("error", "Cannot insert into portlet element"));
+                // If neither an insert or type folder - Can't "insert into" non-folder
+                if (!(isInsert || isFolder(ulm, destinationId))) {
+                    logger.error("Cannot insert into portlet element");
+                    response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                    return new ModelAndView(
+                            "jsonView",
+                            Collections.singletonMap(
+                                    "error", "Cannot insert into portlet element"));
+                }
+
+                String siblingId = isInsert ? destinationId : null;
+                String target = isInsert ? ulm.getParentId(destinationId) : destinationId;
+
+                // move the channel into the column
+                node = ulm.addNode(channel, target, siblingId);
             }
-
-            String siblingId = isInsert ? destinationId : null;
-            String target = isInsert ? ulm.getParentId(destinationId) : destinationId;
-
-            // move the channel into the column
-            node = ulm.addNode(channel, target, siblingId);
+        } catch (RuntimeException e) {
+            return nodeNotFound(response, goneSinceCheck(request, e, destinationId));
         }
 
         if (node == null) {
@@ -919,6 +996,9 @@ public class UpdatePreferencesServlet {
         String id = "tbd";
         String tabName = request.getParameter("tabName");
         if (StringUtils.isBlank(tabName)) tabName = DEFAULT_TAB_NAME;
+        if (isTooLongForTabName(tabName)) {
+            return tabNameTooLong(request, response);
+        }
         IUserLayoutFolderDescription newTab = new UserLayoutFolderDescription();
         newTab.setName(tabName);
         newTab.setId(id);
@@ -1026,7 +1106,15 @@ public class UpdatePreferencesServlet {
                         .getUserLayoutManager();
         final Locale locale = RequestContextUtils.getLocale(request);
 
-        if (!ulm.getNode(targetId).isAddChildAllowed()) {
+        final IUserLayoutNodeDescription target = findNode(ulm, targetId);
+        if (target == null) {
+            return nodeNotFound(response, targetId);
+        }
+        if (isMissing(ulm, siblingId)) {
+            return nodeNotFound(response, siblingId);
+        }
+
+        if (!target.isAddChildAllowed()) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return new ModelAndView(
                     "jsonView",
@@ -1046,7 +1134,11 @@ public class UpdatePreferencesServlet {
             setObjectAttributes(newFolder, request, attributes);
         }
 
-        ulm.addNode(newFolder, targetId, siblingId);
+        try {
+            ulm.addNode(newFolder, targetId, siblingId);
+        } catch (RuntimeException e) {
+            return nodeNotFound(response, goneSinceCheck(request, e, targetId, siblingId));
+        }
 
         try {
             ulm.saveUserLayout();
@@ -1084,7 +1176,11 @@ public class UpdatePreferencesServlet {
                         .getPreferencesManager()
                         .getUserLayoutManager();
 
-        if (!ulm.getNode(targetId).isEditAllowed()) {
+        final IUserLayoutNodeDescription target = findNode(ulm, targetId);
+        if (target == null) {
+            return nodeNotFound(response, targetId);
+        }
+        if (!target.isEditAllowed()) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return new ModelAndView(
                     "jsonView",
@@ -1097,33 +1193,20 @@ public class UpdatePreferencesServlet {
         }
 
         // Update the attributes based on the supplied JSON (request body name-value pairs)
-        IUserLayoutNodeDescription node = ulm.getNode(targetId);
-        if (node == null) {
-            logger.warn("[updateAttributes()] Unable to locate node with id: " + targetId);
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            return new ModelAndView(
-                    "jsonView",
-                    Collections.singletonMap(
-                            "error", "Unable to locate node with id: " + targetId));
-        } else {
-            setObjectAttributes(node, request, attributes);
+        setObjectAttributes(target, request, attributes);
 
-            final Locale locale = RequestContextUtils.getLocale(request);
-            try {
-                ulm.saveUserLayout();
-            } catch (PortalException e) {
-                return handlePersistError(request, response, e);
-            }
-
-            Map<String, String> model =
-                    Collections.singletonMap(
-                            "success",
-                            getMessage(
-                                    "success.element.update",
-                                    "Updated element attributes",
-                                    locale));
-            return new ModelAndView("jsonView", model);
+        final Locale locale = RequestContextUtils.getLocale(request);
+        try {
+            ulm.saveUserLayout();
+        } catch (PortalException e) {
+            return handlePersistError(request, response, e);
         }
+
+        Map<String, String> model =
+                Collections.singletonMap(
+                        "success",
+                        getMessage("success.element.update", "Updated element attributes", locale));
+        return new ModelAndView("jsonView", model);
     }
 
     /**
@@ -1142,7 +1225,11 @@ public class UpdatePreferencesServlet {
 
         // element ID of the tab to be renamed
         String tabId = request.getParameter("tabId");
-        IUserLayoutFolderDescription tab = (IUserLayoutFolderDescription) ulm.getNode(tabId);
+        final IUserLayoutNodeDescription found = findNode(ulm, tabId);
+        if (found == null) {
+            return nodeNotFound(response, tabId);
+        }
+        IUserLayoutFolderDescription tab = (IUserLayoutFolderDescription) found;
 
         // desired new name
         String tabName = request.getParameter("tabName");
@@ -1160,11 +1247,20 @@ public class UpdatePreferencesServlet {
                                     RequestContextUtils.getLocale(request))));
         }
 
+        if (isTooLongForTabName(tabName)) {
+            return tabNameTooLong(request, response);
+        }
+
         /*
          * Update the tab and save the layout
          */
         tab.setName(StringUtils.isBlank(tabName) ? DEFAULT_TAB_NAME : tabName);
-        final boolean updated = ulm.updateNode(tab);
+        final boolean updated;
+        try {
+            updated = ulm.updateNode(tab);
+        } catch (RuntimeException e) {
+            return nodeNotFound(response, goneSinceCheck(request, e, tabId));
+        }
 
         if (updated) {
             try {
@@ -1399,6 +1495,67 @@ public class UpdatePreferencesServlet {
         }
     }
 
+    /**
+     * Whether the user's layout no longer has the node. The page can still show a node that is
+     * gone: another session of the same user saved its whole layout without it, and the later save
+     * wins. DistributedLayoutManager.getNode throws for an id it doesn't have, and the
+     * TransientUserLayoutManagerWrapper around it in the portal returns null instead.
+     */
+    private boolean isMissing(IUserLayoutManager ulm, String nodeId) {
+        return StringUtils.isNotBlank(nodeId) && findNode(ulm, nodeId) == null;
+    }
+
+    /** The node, or null when the user's layout doesn't have it (see isMissing) */
+    private IUserLayoutNodeDescription findNode(IUserLayoutManager ulm, String nodeId) {
+        try {
+            return ulm.getNode(nodeId);
+        } catch (PortalException e) {
+            // The id comes from the request, so it stays out of the log (CRLF injection)
+            logger.debug("No node with the requested id in the layout", e);
+            return null;
+        }
+    }
+
+    /** The first of the ids, ignoring blank ones, that the user's layout no longer has */
+    private String missingNode(HttpServletRequest request, String... nodeIds) {
+        final IUserLayoutManager ulm =
+                userInstanceManager
+                        .getUserInstance(request)
+                        .getPreferencesManager()
+                        .getUserLayoutManager();
+        for (final String nodeId : nodeIds) {
+            if (StringUtils.isNotBlank(nodeId) && isMissing(ulm, nodeId)) {
+                return nodeId;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * After a layout change failed: the first of the action's node ids that the layout no longer
+     * has. Another session's save and a sign-in can remove a node after the action checked it. When
+     * every node is still there, the failure has another cause, and it is thrown again.
+     */
+    private String goneSinceCheck(
+            HttpServletRequest request, RuntimeException failure, String... nodeIds) {
+        final String missing = missingNode(request, nodeIds);
+        if (missing == null) {
+            throw failure;
+        }
+        logger.debug("A node of the layout action went away after its check", failure);
+        return missing;
+    }
+
+    /** The answer for a node the layout doesn't have: 400, and the layout is left as it is */
+    private ModelAndView nodeNotFound(HttpServletResponse response, String nodeId) {
+        // The id comes from the request, so it stays out of the log (CRLF injection)
+        logger.warn("A layout action asked for a node the user's layout doesn't have");
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        return new ModelAndView(
+                "jsonView",
+                Collections.singletonMap("error", "Unable to locate node with id: " + nodeId));
+    }
+
     private ModelAndView handlePersistError(
             HttpServletRequest request, HttpServletResponse response, Exception e) {
         logger.warn("Error saving layout", e);
@@ -1479,6 +1636,23 @@ public class UpdatePreferencesServlet {
         }
 
         return authorizationService.newPrincipal(user);
+    }
+
+    /** Tab names are counted in characters (code points), so 35 emoji fit */
+    private static boolean isTooLongForTabName(String tabName) {
+        return tabName != null && tabName.codePointCount(0, tabName.length()) > TAB_NAME_MAX_LENGTH;
+    }
+
+    private ModelAndView tabNameTooLong(HttpServletRequest request, HttpServletResponse response) {
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        return new ModelAndView(
+                "jsonView",
+                Collections.singletonMap(
+                        "error",
+                        getMessage(
+                                "error.tab.name.too.long",
+                                "A tab name has at most 35 characters",
+                                RequestContextUtils.getLocale(request))));
     }
 
     private String getTabIdFromName(IUserLayout userLayout, String tabName) {

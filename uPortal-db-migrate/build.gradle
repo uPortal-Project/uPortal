@@ -1,0 +1,257 @@
+import java.time.Duration
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+description = "Apereo uPortal Database Copy Migration Tool"
+
+/*
+ * A standalone Spring Boot command-line application (Spring Boot 4, Spring Batch 6, Spring JDBC)
+ * with its own dependency platform: the Spring Boot BOM, not the portal's Spring 4.3 stack. It has
+ * no dependency on any other uPortal module at runtime, so a newer uPortal can run it against an
+ * older database. The executable jar (classifier "exec") takes the JDBC drivers from the classpath
+ * or from -Dloader.path; uPortal-start's dbMigrate task runs it.
+ *
+ * The one thing the tool needs from the portal code is which ID generator serves which table and
+ * column, with its allocationSize. That is read from the entity annotations at build time
+ * (generateGeneratorCatalog) and shipped as a resource, so it cannot drift from the mappings.
+ */
+apply plugin: 'org.springframework.boot'
+
+// Spring Boot 4 needs Java 17+; the tool targets Java 21 (the portal itself stays on --release 11).
+// These run after the root build's `options.release = 11`, so they win for this project only.
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    // The code is written in the portal's Java 11 style for now
+    options.errorprone.disable('StatementSwitchToExpressionSwitch', 'PatternMatchingInstanceof')
+}
+tasks.withType(GroovyCompile).configureEach {
+    options.release = 21
+}
+
+configurations {
+    // The modules that contain JPA entities, with everything their classes need to load.
+    entityScan
+    // The root build adds Spring 4.3's spring-test to every test classpath; the Boot platform
+    // would override it to 7.x. This project's tests do not use it.
+    testImplementation {
+        exclude group: 'org.springframework', module: 'spring-test'
+    }
+}
+
+dependencies {
+    implementation platform(SpringBootPlugin.BOM_COORDINATES)
+    implementation 'org.springframework.boot:spring-boot'
+    implementation 'org.springframework.boot:spring-boot-starter-logging'
+    implementation 'org.springframework:spring-jdbc'
+    implementation 'org.springframework.batch:spring-batch-core'
+    implementation 'com.zaxxer:HikariCP'
+    // Spring Batch's job repository, in memory. H2 is no uPortal database, so it cannot clash with
+    // the JDBC drivers (HSQLDB included) that the caller puts on the class path
+    implementation 'com.h2database:h2'
+    // Spring Framework 7 logs through the commons-logging API, which the uPortal build excludes
+    // everywhere; route it to SLF4J like the portal does
+    implementation 'org.slf4j:jcl-over-slf4j'
+
+    [
+        ':uPortal-api:uPortal-api-rest',
+        ':uPortal-content:uPortal-content-portlet',
+        ':uPortal-events',
+        ':uPortal-groups:uPortal-groups-pags',
+        ':uPortal-i18n',
+        ':uPortal-layout:uPortal-layout-core',
+        ':uPortal-layout:uPortal-layout-impl',
+        ':uPortal-persondir',
+        ':uPortal-security:uPortal-security-permissions',
+        ':uPortal-tenants',
+        ':uPortal-tools',
+        ':uPortal-utils:uPortal-utils-core',
+        ':uPortal-web',
+    ].each { entityScan project(it) }
+    entityScan "${servletApiDependency}"
+    entityScan project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    entityScan project(':uPortal-pluto:uPortal-pluto-container-api')
+
+    // @SuppressFBWarnings, with the reason, where a finding is checked and safe (class retention:
+    // needed to compile only)
+    compileOnly "com.github.spotbugs:spotbugs-annotations:${spotbugsVersion}"
+
+    testImplementation "org.hsqldb:hsqldb:${hsqldbVersion}"
+    // Property tests (MOD-D29). The tests run on the JUnit Platform: jqwik's engine for the
+    // properties, the Vintage engine for the JUnit 4 tests.
+    testImplementation "net.jqwik:jqwik:${jqwikVersion}"
+    testRuntimeOnly 'org.junit.vintage:junit-vintage-engine'
+    // Compile scope for the launcher session listener that filters jqwik's agent notice (MOD-I179)
+    testImplementation 'org.junit.platform:junit-platform-launcher'
+}
+
+/*
+ * The catalog describes the entity mappings of the code being built, which is the 5.17 schema
+ * today, and so also the 6.0 profile's until the 6.0 schema step: the task writes the same file
+ * into both profile directories. When the 6.0 schema change lands, freeze this output as a
+ * checked-in 5.17 resource and point the task at the 6.0 profile directory only. The scanner (its own source set, Java 11, no Spring)
+ * runs against the entity modules' classes, apart from the tool's own classpath.
+ */
+sourceSets {
+    scanner
+}
+tasks.named('compileScannerJava') {
+    options.release = 11
+}
+def generatedResourcesDir = layout.buildDirectory.dir('generated-resources/generator-catalog')
+def generateGeneratorCatalog = tasks.register('generateGeneratorCatalog', JavaExec) {
+    group = 'build'
+    description = 'Writes the ID generator catalog (generator -> table.column, allocationSize) from the JPA entity annotations'
+    def outputFile = generatedResourcesDir.map { it.file('org/apereo/portal/dbmigrate/profiles/5.17/generators.tsv') }
+    def sixFile = generatedResourcesDir.map { it.file('org/apereo/portal/dbmigrate/profiles/6.0/generators.tsv') }
+    def scanned = configurations.entityScan
+    inputs.files(scanned).withNormalizer(ClasspathNormalizer)
+    outputs.file(outputFile)
+    outputs.file(sixFile)
+    classpath = sourceSets.scanner.output + scanned
+    mainClass = 'org.apereo.portal.dbmigrate.catalog.EntityGeneratorScanner'
+    argumentProviders.add({
+        // Scan only uPortal's own jars; their dependencies are on the classpath to load them
+        def jars = scanned.resolvedConfiguration.resolvedArtifacts
+                .findAll { it.id.componentIdentifier instanceof ProjectComponentIdentifier }
+                .collect { it.file.absolutePath }
+        [outputFile.get().asFile.absolutePath] + jars.sort()
+    } as CommandLineArgumentProvider)
+    doLast {
+        def six = sixFile.get().asFile
+        six.parentFile.mkdirs()
+        java.nio.file.Files.copy(outputFile.get().asFile.toPath(), six.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+sourceSets.main.output.dir(generatedResourcesDir, builtBy: generateGeneratorCatalog)
+
+/*
+ * Cross-vendor integration tests (Testcontainers), with property tests and fault injection
+ * (MOD-D29). They need Docker, so they are not part of `check`; the "DB copy tool" workflow runs
+ * them. -PdbMigrateVendors picks the servers (postgres, mariadb, mysql, sqlserver, oracle; default
+ * postgres,mariadb; HSQLDB in memory always takes part), and each starts once per run. The images
+ * are pinned in src/integrationTest/resources/db-images.properties.
+ *
+ *   ./gradlew :uPortal-db-migrate:integrationTest -PdbMigrateVendors=postgres,mysql
+ *
+ * Property depth: a fixed seed and few tries by default; -PdbMigrateSeed=random (or a seed jqwik
+ * printed, to repeat a failure) and -PdbMigrateTriesFactor=10 for the nightly run;
+ * -PdbMigrateMaxLob sets the largest generated CLOB/BLOB value.
+ */
+sourceSets {
+    integrationTest {
+        compileClasspath += sourceSets.main.output + sourceSets.test.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.test.output
+    }
+}
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+dependencies {
+    integrationTestImplementation 'org.testcontainers:testcontainers-postgresql'
+    integrationTestImplementation 'org.testcontainers:testcontainers-mariadb'
+    integrationTestImplementation 'org.testcontainers:testcontainers-mysql'
+    integrationTestImplementation 'org.testcontainers:testcontainers-mssqlserver'
+    integrationTestImplementation 'org.testcontainers:testcontainers-oracle-free'
+    integrationTestRuntimeOnly 'org.postgresql:postgresql'
+    integrationTestRuntimeOnly 'org.mariadb.jdbc:mariadb-java-client'
+    integrationTestRuntimeOnly 'com.mysql:mysql-connector-j'
+    integrationTestRuntimeOnly 'com.microsoft.sqlserver:mssql-jdbc'
+    integrationTestRuntimeOnly 'com.oracle.database.jdbc:ojdbc11'
+}
+tasks.register('integrationTest', Test) {
+    group = 'verification'
+    description = 'Copies between real database servers in containers: properties, fault injection, the upgrade chain (needs Docker)'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    shouldRunAfter tasks.named('test')
+    systemProperty 'dbmigrate.it.vendors', providers.gradleProperty('dbMigrateVendors').getOrElse('postgres,mariadb')
+    // Runs each fault test that many times per server, to show it is stable
+    systemProperty 'dbmigrate.it.repeat', providers.gradleProperty('dbMigrateRepeat').getOrElse('1')
+    // Every container start is a few seconds; the results depend on the servers, not the build
+    outputs.upToDateWhen { false }
+    // A copy that hangs must not hold CI for its full timeout
+    timeout = Duration.ofMinutes(90)
+    maxHeapSize = '1g'
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+        showStandardStreams = providers.gradleProperty('dbMigrateShowOutput').isPresent()
+    }
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // Timestamps must survive a JVM whose zone has DST gaps; the tests use such values
+    systemProperty 'user.timezone', 'America/New_York'
+    // Property tests: a fixed seed unless asked otherwise, so a run can be repeated
+    systemProperty 'dbmigrate.pbt.seed', providers.gradleProperty('dbMigrateSeed').getOrElse('20261010')
+    systemProperty 'dbmigrate.pbt.factor', providers.gradleProperty('dbMigrateTriesFactor').getOrElse('1')
+    systemProperty 'dbmigrate.pbt.maxLob', providers.gradleProperty('dbMigrateMaxLob').getOrElse('20000')
+    // jqwik's record of failed seeds stays in the build directory
+    systemProperty 'jqwik.database', layout.buildDirectory.file("jqwik-${name}.database").get().asFile.path
+}
+
+/*
+ * Mutation testing (MOD-D29), opt-in and not part of `build`/`check`:
+ *   ./gradlew :uPortal-db-migrate:pitest
+ * mutates the core (planning and load order, value conversion and LOB handling, verification,
+ * generator positioning) and runs the unit tests against every mutant; the report is in
+ * build/reports/pitest/. The "DB copy tool" workflow runs it nightly. The build fails when the
+ * mutation score drops below the threshold; docs/developer/other/DB_COPY_TOOL_TESTING.md has the
+ * score, the surviving mutants and the reason for the threshold.
+ */
+apply plugin: 'info.solidsoft.pitest'
+pitest {
+    pitestVersion = project.property('pitestVersion')
+    junit5PluginVersion = project.property('pitestJunit5PluginVersion')
+    targetClasses = [
+        'org.apereo.portal.dbmigrate.plan.*',
+        'org.apereo.portal.dbmigrate.types.*',
+        'org.apereo.portal.dbmigrate.verify.*',
+        'org.apereo.portal.dbmigrate.copy.GeneratorPositioner*',
+    ]
+    targetTests = ['org.apereo.portal.dbmigrate.*']
+    // The unit tests and properties only. The HSQLDB copies take seconds each and would run again
+    // for every surviving mutant; they, and the integration tests, cover the SQL the target
+    // constraint checks and the PostgreSQL large-object helpers build, so those are left out.
+    excludedTestClasses = ['org.apereo.portal.dbmigrate.Hsqldb*']
+    excludedClasses = ['org.apereo.portal.dbmigrate.plan.TargetConstraintChecks*']
+    threads = 2
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
+    // Measured: 80 % of all mutants killed, 93 % of the covered ones (test strength). The floors sit a
+    // few points lower, since a mutant that times out under load counts differently from run to run
+    mutationThreshold = providers.gradleProperty('pitestThreshold').map { it as int }.getOrElse(75)
+    testStrengthThreshold = providers.gradleProperty('pitestStrengthThreshold').map { it as int }.getOrElse(90)
+    // The tests' JVM settings, as in tasks.withType(Test) above
+    jvmArgs = ['-Duser.timezone=America/New_York', '-Ddbmigrate.pbt.seed=20261010', '-Xmx768m',
+            "-Djqwik.database=${layout.buildDirectory.file('jqwik-pitest.database').get().asFile}"]
+    exportLineCoverage = true
+}
+
+springBoot {
+    mainClass = 'org.apereo.portal.dbmigrate.DbMigrateApplication'
+}
+tasks.named('bootJar') {
+    archiveClassifier = 'exec'
+    // PropertiesLauncher, so JDBC drivers can be added with -Dloader.path=driver.jar,...
+    manifest {
+        attributes('Main-Class': 'org.springframework.boot.loader.launch.PropertiesLauncher',
+                'Implementation-Title': 'uPortal-db-migrate',
+                'Implementation-Version': project.version)
+    }
+}
+tasks.named('jar') {
+    // The plain jar stays the main artifact (the Boot plugin would give it a "plain" classifier)
+    archiveClassifier = ''
+    manifest {
+        attributes('Implementation-Title': 'uPortal-db-migrate',
+                'Implementation-Version': project.version)
+    }
+}
+publishing.publications.maven.artifact(tasks.named('bootJar'))

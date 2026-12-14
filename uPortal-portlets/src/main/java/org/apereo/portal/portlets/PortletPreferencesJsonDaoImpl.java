@@ -20,7 +20,6 @@ import java.io.IOException;
 import javax.portlet.PortletPreferences;
 import javax.portlet.ReadOnlyException;
 import javax.portlet.ValidatorException;
-import net.sf.json.JSONObject;
 import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,7 +71,7 @@ public class PortletPreferencesJsonDaoImpl implements PortletPreferencesJsonDao 
 
     /**
      * Read the specified portlet preference and parse it as a JSON string into a {@link JsonNode}
-     * If the preference is null returns a {@link JSONObject}.
+     * If the preference is null returns an empty object node.
      *
      * @param prefs Preferences to read from
      * @param key Preference key to read from

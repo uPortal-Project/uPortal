@@ -11,18 +11,18 @@ dependencies {
     api project(':uPortal-layout:uPortal-layout-impl')
     api project(':uPortal-rendering')
 
-    api "com.github.ci-rt:google-visualization-java:${googleVisualizationVersion}"
-    api "joda-time:joda-time:${jodaTimeVersion}"
+    api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
 
-    testImplementation "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"
 
-    compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
-    compileOnly "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
-    compileOnly "org.apache.portals.pluto:pluto-taglib:${plutoVersion}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-driver-api')
+    compileOnly project(':uPortal-pluto:uPortal-pluto-taglib')
     annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}" // Required for javac -s
     compileOnly "javax.servlet.jsp:javax.servlet.jsp-api:${jspApiVersion}"
-    compileOnly "${portletApiDependency}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
 }
 
@@ -41,6 +41,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }
