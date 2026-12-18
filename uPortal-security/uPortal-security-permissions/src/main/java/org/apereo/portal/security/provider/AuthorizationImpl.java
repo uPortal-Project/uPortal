@@ -108,7 +108,10 @@ public class AuthorizationImpl implements IAuthorizationService {
     private Ehcache entityParentsCache;
 
     /** The cache to hold permission resolution. */
-    private Ehcache doesPrincipalHavePermissionCache;
+    private PermissionDecisionCache doesPrincipalHavePermissionCache;
+
+    /** Optional; its cache of low-level decisions is cleared along with ours. */
+    private AnyUnblockedGrantPermissionPolicy anyUnblockedGrantPermissionPolicy;
 
     /** The class representing the permission set type. */
     private static final Class<IPermissionSet> PERMISSION_SET_TYPE = IPermissionSet.class;
@@ -165,7 +168,25 @@ public class AuthorizationImpl implements IAuthorizationService {
             @Qualifier(
                             "org.apereo.portal.security.provider.AuthorizationImpl.PRINCIPAL_HAS_PERMISSION")
                     Ehcache doesPrincipalHavePermissionCache) {
-        this.doesPrincipalHavePermissionCache = doesPrincipalHavePermissionCache;
+        this.doesPrincipalHavePermissionCache =
+                new PermissionDecisionCache(doesPrincipalHavePermissionCache);
+    }
+
+    @Autowired(required = false)
+    public void setAnyUnblockedGrantPermissionPolicy(
+            AnyUnblockedGrantPermissionPolicy anyUnblockedGrantPermissionPolicy) {
+        this.anyUnblockedGrantPermissionPolicy = anyUnblockedGrantPermissionPolicy;
+    }
+
+    /**
+     * Clears the cached permission decisions after a change to permissions. The low-level cache is
+     * cleared first, so that a decision recomputed in between can't be built from stale entries.
+     */
+    private void clearDecisionCaches() {
+        if (this.anyUnblockedGrantPermissionPolicy != null) {
+            this.anyUnblockedGrantPermissionPolicy.clearCache();
+        }
+        this.doesPrincipalHavePermissionCache.clear();
     }
 
     @Autowired
@@ -193,6 +214,7 @@ public class AuthorizationImpl implements IAuthorizationService {
     public void addPermissions(IPermission[] permissions) throws AuthorizationException {
         if (permissions.length > 0) {
             getPermissionStore().add(permissions);
+            clearDecisionCaches();
             if (this.cachePermissions) {
                 removeFromPermissionsCache(permissions);
             }
@@ -567,6 +589,8 @@ public class AuthorizationImpl implements IAuthorizationService {
 
         final CacheKey key = cacheKeyBuilder.build();
 
+        // Read before computing; a clear in the meantime keeps the result out of the cache
+        final long cacheGeneration = this.doesPrincipalHavePermissionCache.generation();
         final Element element = this.doesPrincipalHavePermissionCache.get(key);
         if (element != null) {
             return (Boolean) element.getValue();
@@ -630,7 +654,8 @@ public class AuthorizationImpl implements IAuthorizationService {
                             policy);
         }
 
-        this.doesPrincipalHavePermissionCache.put(new Element(key, result));
+        this.doesPrincipalHavePermissionCache.putIfCurrent(
+                cacheGeneration, new Element(key, result));
 
         return result;
     }
@@ -1172,6 +1197,7 @@ public class AuthorizationImpl implements IAuthorizationService {
     public void removePermissions(IPermission[] permissions) throws AuthorizationException {
         if (permissions.length > 0) {
             getPermissionStore().delete(permissions);
+            clearDecisionCaches();
             if (this.cachePermissions) {
                 removeFromPermissionsCache(permissions);
             }
@@ -1188,6 +1214,7 @@ public class AuthorizationImpl implements IAuthorizationService {
     public void updatePermissions(IPermission[] permissions) throws AuthorizationException {
         if (permissions.length > 0) {
             getPermissionStore().update(permissions);
+            clearDecisionCaches();
             if (this.cachePermissions) {
                 removeFromPermissionsCache(permissions);
             }
