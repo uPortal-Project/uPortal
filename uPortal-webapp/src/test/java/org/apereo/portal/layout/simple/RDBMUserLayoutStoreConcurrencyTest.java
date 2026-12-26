@@ -36,6 +36,7 @@ import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -45,10 +46,13 @@ import javax.sql.DataSource;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import org.apereo.portal.IUserProfile;
+import org.apereo.portal.UserProfile;
+import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManagerFactory;
 import org.apereo.portal.jdbc.IDatabaseMetadata;
 import org.apereo.portal.layout.LayoutStructure;
 import org.apereo.portal.security.IPerson;
+import org.apereo.portal.spring.locator.CounterStoreLocator;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -99,11 +103,15 @@ public class RDBMUserLayoutStoreConcurrencyTest {
         jdbcTemplate = new JdbcTemplate(dataSource);
         runSql(
                 "CREATE TABLE UP_USER (USER_ID integer NOT NULL, USER_NAME varchar(100),"
-                        + " USER_DFLT_LAY_ID integer, NEXT_STRUCT_ID integer, LST_CHAN_UPDT_DT timestamp,"
+                        + " USER_DFLT_LAY_ID integer, NEXT_STRUCT_ID integer,"
+                        + " LST_CHAN_UPDT_DT timestamp,"
                         + " PRIMARY KEY (USER_ID))");
         runSql(
                 "CREATE TABLE UP_USER_PROFILE (USER_ID integer NOT NULL,"
                         + " PROFILE_ID integer NOT NULL, LAYOUT_ID integer,"
+                        + " PROFILE_FNAME varchar(100), PROFILE_NAME varchar(100),"
+                        + " DESCRIPTION varchar(100), STRUCTURE_SS_ID integer,"
+                        + " THEME_SS_ID integer,"
                         + " PRIMARY KEY (USER_ID, PROFILE_ID))");
         runSql(
                 "CREATE TABLE UP_USER_LAYOUT (LAYOUT_ID integer NOT NULL,"
@@ -360,38 +368,137 @@ public class RDBMUserLayoutStoreConcurrencyTest {
                         USER_ID));
     }
 
-    private void assertLoadsWithOneConnection(int folders) {
-        final AtomicInteger open = new AtomicInteger();
-        final AtomicInteger mostOpen = new AtomicInteger();
-        store.setDataSource(
-                new DelegatingDataSource(dataSource) {
-                    @Override
-                    public Connection getConnection() throws SQLException {
-                        final Connection connection = super.getConnection();
-                        mostOpen.accumulateAndGet(open.incrementAndGet(), Math::max);
-                        return (Connection)
-                                Proxy.newProxyInstance(
-                                        Connection.class.getClassLoader(),
-                                        new Class<?>[] {Connection.class},
-                                        (proxy, method, args) -> {
-                                            if ("close".equals(method.getName())) {
-                                                open.decrementAndGet();
-                                            }
-                                            return method.invoke(connection, args);
-                                        });
-                    }
-                });
+    /**
+     * The first sign-in of a person copies the system user's profile. The id of the copy can need a
+     * connection of its own, for the counter's next block.
+     */
+    @Test
+    public void testFirstProfileTakesOneConnectionAtATime() throws Exception {
+        jdbcTemplate.update("DELETE FROM UP_USER_PROFILE");
+        jdbcTemplate.update(
+                "INSERT INTO UP_USER_PROFILE (USER_ID, PROFILE_ID, LAYOUT_ID, PROFILE_FNAME,"
+                        + " PROFILE_NAME, DESCRIPTION, STRUCTURE_SS_ID, THEME_SS_ID)"
+                        + " VALUES (?, 1, 1, 'default', 'Default', 'The default', 7, 8)",
+                SYSTEM_USER_ID);
+        final CountingDataSource counting = new CountingDataSource(dataSource);
+        final JdbcTemplate other = new JdbcTemplate(counting);
+        final ILocaleStore localeStore = mock(ILocaleStore.class);
+        when(localeStore.getUserLocales(any()))
+                .thenAnswer(
+                        call -> {
+                            other.queryForObject("SELECT COUNT(*) FROM UP_USER", Integer.class);
+                            return new Locale[0];
+                        });
+        store.setDataSource(counting);
+        store.setLocaleStore(localeStore);
+        store.setLocaleManagerFactory(mock(LocaleManagerFactory.class));
+        final CounterStoreLocator locator =
+                new CounterStoreLocator(
+                        name ->
+                                40
+                                        + other.queryForObject(
+                                                "SELECT COUNT(*) FROM UP_USER", Integer.class));
+        locator.afterPropertiesSet();
+        final UserProfile created;
+        try {
+            created = store.getUserProfileByFname(person, "default");
+        } finally {
+            locator.destroy();
+        }
+
+        assertEquals("Connections open at once", 1, counting.mostOpen.get());
+        assertEquals(42, created.getProfileId());
+        assertEquals(0, created.getLayoutId());
+        assertEquals(7, created.getStructureStylesheetId());
+        assertEquals(8, created.getThemeStylesheetId());
+        assertEquals(
+                Integer.valueOf(42),
+                jdbcTemplate.queryForObject(
+                        "SELECT PROFILE_ID FROM UP_USER_PROFILE WHERE USER_ID=?",
+                        Integer.class,
+                        USER_ID));
+    }
+
+    /**
+     * A new user's load is about to move the next structure id up to the system user's, and the
+     * user adds two nodes meanwhile. Their ids must not be handed out again.
+     */
+    @Test
+    public void testFirstLoadKeepsALargerStructId() throws Exception {
+        makeNewUser();
+        jdbcTemplate.update("UPDATE UP_USER SET USER_DFLT_LAY_ID=?", LAYOUT_ID);
+        jdbcTemplate.update("UPDATE UP_USER SET NEXT_STRUCT_ID=5 WHERE USER_ID=?", SYSTEM_USER_ID);
+        jdbcTemplate.update("UPDATE UP_USER SET NEXT_STRUCT_ID=4 WHERE USER_ID=?", USER_ID);
         store.setDatabaseMetadata(mock(IDatabaseMetadata.class));
         store.setLocaleManagerFactory(mock(LocaleManagerFactory.class));
-        doAnswer(call -> ((Document) call.getArgument(0)).createElement("folder"))
+
+        runPausedAt(
+                "UPDATE UP_USER SET NEXT_STRUCT_ID",
+                () -> store.getPersonalUserLayout(person, profile),
+                () -> {
+                    assertEquals("s5", store.getNextStructId(person, "s"));
+                    assertEquals("s6", store.getNextStructId(person, "s"));
+                });
+
+        assertEquals("s7", store.getNextStructId(person, "s"));
+    }
+
+    /** A user row without a next structure id, which the column allows. */
+    @Test
+    public void testFirstLoadSetsAMissingStructId() {
+        makeNewUser();
+        jdbcTemplate.update("UPDATE UP_USER SET USER_DFLT_LAY_ID=?", LAYOUT_ID);
+        jdbcTemplate.update("UPDATE UP_USER SET NEXT_STRUCT_ID=5 WHERE USER_ID=?", SYSTEM_USER_ID);
+        jdbcTemplate.update("UPDATE UP_USER SET NEXT_STRUCT_ID=NULL WHERE USER_ID=?", USER_ID);
+        assertLoadsWithOneConnection(0);
+        assertEquals("s6", store.getNextStructId(person, "s"));
+    }
+
+    private void assertLoadsWithOneConnection(int folders) {
+        final CountingDataSource counting = new CountingDataSource(dataSource);
+        store.setDataSource(counting);
+        store.setDatabaseMetadata(mock(IDatabaseMetadata.class));
+        store.setLocaleManagerFactory(mock(LocaleManagerFactory.class));
+        doAnswer(
+                        call -> {
+                            // The real store looks up the portlet definition, which can take one
+                            assertEquals("Open while a node is built", 0, counting.open.get());
+                            return ((Document) call.getArgument(0)).createElement("folder");
+                        })
                 .when(store)
                 .getStructure(any(), any());
 
         final Document loaded = store.getPersonalUserLayout(person, profile);
 
         assertEquals(folders, loaded.getElementsByTagName("folder").getLength());
-        assertEquals("Connections open at once", 1, mostOpen.get());
-        assertEquals(0, open.get());
+        assertEquals("Connections open at once", 1, counting.mostOpen.get());
+        assertEquals(0, counting.open.get());
+    }
+
+    /** Counts the connections that are open at once. */
+    private static class CountingDataSource extends DelegatingDataSource {
+        final AtomicInteger open = new AtomicInteger();
+        final AtomicInteger mostOpen = new AtomicInteger();
+
+        CountingDataSource(DataSource dataSource) {
+            super(dataSource);
+        }
+
+        @Override
+        public Connection getConnection() throws SQLException {
+            final Connection connection = super.getConnection();
+            mostOpen.accumulateAndGet(open.incrementAndGet(), Math::max);
+            return (Connection)
+                    Proxy.newProxyInstance(
+                            Connection.class.getClassLoader(),
+                            new Class<?>[] {Connection.class},
+                            (proxy, method, args) -> {
+                                if ("close".equals(method.getName())) {
+                                    open.decrementAndGet();
+                                }
+                                return method.invoke(connection, args);
+                            });
+        }
     }
 
     /** {@link #runPausedAt(String, Runnable, Runnable, int)} with two seconds for B. */
