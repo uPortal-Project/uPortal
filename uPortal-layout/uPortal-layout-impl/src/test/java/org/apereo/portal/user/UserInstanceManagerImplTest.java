@@ -15,6 +15,8 @@
 package org.apereo.portal.user;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -42,31 +44,94 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 public class UserInstanceManagerImplTest {
 
+    private final IPerson user = mock(IPerson.class);
+    private final IPerson guest = mock(IPerson.class);
+    private final IPersonManager personManager = mock(IPersonManager.class);
     private final UserInstanceManagerImpl manager = new UserInstanceManagerImpl();
 
+    /** Set by a test to act as another request that logs out while the person is read. */
+    private Runnable afterPersonRead = () -> {};
+
     @Before
-    public void setUp() throws Exception {
+    public void setUp() {
         final IPortalRequestUtils portalRequestUtils = mock(IPortalRequestUtils.class);
         when(portalRequestUtils.getOriginalPortalRequest(any(HttpServletRequest.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        final IPerson guest = mock(IPerson.class);
-        final IPersonManager personManager = mock(IPersonManager.class);
-        when(personManager.getPerson(any(HttpServletRequest.class))).thenReturn(guest);
+
+        // As BasePersonManager: the person of the request's session, or else a guest
+        when(personManager.getPerson(any(HttpServletRequest.class)))
+                .thenAnswer(
+                        invocation -> {
+                            final HttpServletRequest request = invocation.getArgument(0);
+                            final HttpSession session = request.getSession(false);
+                            final Object person =
+                                    session == null
+                                            ? null
+                                            : session.getAttribute(
+                                                    IPersonManager.PERSON_SESSION_KEY);
+                            afterPersonRead.run();
+                            return person == null ? guest : person;
+                        });
+
         final ILocaleStore localeStore = mock(ILocaleStore.class);
-        when(localeStore.getUserLocales(guest)).thenReturn(new Locale[0]);
-        final IUserLayoutStore layoutStore = mock(IUserLayoutStore.class);
-        when(layoutStore.getUserProfileByFname(any(), any())).thenReturn(mock(IUserProfile.class));
-        final UserLayoutManagerFactory layoutManagers = mock(UserLayoutManagerFactory.class);
-        when(layoutManagers.getUserLayoutManager(any(), any()))
+        when(localeStore.getUserLocales(any(IPerson.class))).thenReturn(new Locale[0]);
+
+        final IProfileMapper profileMapper = mock(IProfileMapper.class);
+        when(profileMapper.getProfileFname(any(IPerson.class), any(HttpServletRequest.class)))
+                .thenReturn("default");
+
+        final IUserLayoutStore userLayoutStore = mock(IUserLayoutStore.class);
+        when(userLayoutStore.getUserProfileByFname(any(IPerson.class), any(String.class)))
+                .thenReturn(mock(IUserProfile.class));
+
+        final UserLayoutManagerFactory userLayoutManagerFactory =
+                mock(UserLayoutManagerFactory.class);
+        when(userLayoutManagerFactory.getUserLayoutManager(
+                        any(IPerson.class), any(IUserProfile.class)))
                 .thenReturn(mock(IUserLayoutManager.class));
 
         manager.setPortalRequestUtils(portalRequestUtils);
         manager.setPersonManager(personManager);
         manager.setLocaleStore(localeStore);
         manager.setLocaleManagerFactory(new LocaleManagerFactory());
-        manager.setProfileMapper(mock(IProfileMapper.class));
-        manager.setUserLayoutStore(layoutStore);
-        manager.setUserLayoutManagerFactory(layoutManagers);
+        manager.setProfileMapper(profileMapper);
+        manager.setUserLayoutStore(userLayoutStore);
+        manager.setUserLayoutManagerFactory(userLayoutManagerFactory);
+    }
+
+    @Test
+    public void userInstanceIsForThePersonOfTheSession() {
+        final MockHttpServletRequest request = new MockHttpServletRequest();
+        request.getSession().setAttribute(IPersonManager.PERSON_SESSION_KEY, user);
+
+        assertSame(user, manager.getUserInstance(request).getPerson());
+    }
+
+    /**
+     * A logout on another request ends the session after this request has read its person. The new
+     * session must not get the logged-out user's instance: every later request with the new session
+     * would render that user's layout.
+     */
+    @Test
+    public void logoutDuringTheRequestLeavesNoUserInstanceInTheNewSession() {
+        final MockHttpServletRequest request = new MockHttpServletRequest();
+        final HttpSession loggedIn = request.getSession();
+        loggedIn.setAttribute(IPersonManager.PERSON_SESSION_KEY, user);
+        afterPersonRead =
+                () -> {
+                    afterPersonRead = () -> {};
+                    loggedIn.invalidate();
+                };
+
+        final IUserInstance duringLogout = manager.getUserInstance(request);
+
+        assertNotSame(loggedIn, request.getSession(false));
+        assertSame(guest, duringLogout.getPerson());
+
+        // A later request with the new session
+        final MockHttpServletRequest next = new MockHttpServletRequest();
+        next.setSession(request.getSession(false));
+        assertSame(guest, manager.getUserInstance(next).getPerson());
     }
 
     /** As with sessions in Redis: the session comes back without its user instance. */
