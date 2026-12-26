@@ -16,9 +16,13 @@ package org.apereo.portal.user;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.Serializable;
@@ -34,6 +38,7 @@ import org.apereo.portal.i18n.SessionLocales;
 import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.layout.UserLayoutManagerFactory;
+import org.apereo.portal.layout.dlm.Constants;
 import org.apereo.portal.layout.profile.IProfileMapper;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
@@ -47,6 +52,8 @@ public class UserInstanceManagerImplTest {
     private final IPerson user = mock(IPerson.class);
     private final IPerson guest = mock(IPerson.class);
     private final IPersonManager personManager = mock(IPersonManager.class);
+    private final UserLayoutManagerFactory userLayoutManagerFactory =
+            mock(UserLayoutManagerFactory.class);
     private final UserInstanceManagerImpl manager = new UserInstanceManagerImpl();
 
     /** Set by a test to act as another request that logs out while the person is read. */
@@ -84,8 +91,6 @@ public class UserInstanceManagerImplTest {
         when(userLayoutStore.getUserProfileByFname(any(IPerson.class), any(String.class)))
                 .thenReturn(mock(IUserProfile.class));
 
-        final UserLayoutManagerFactory userLayoutManagerFactory =
-                mock(UserLayoutManagerFactory.class);
         when(userLayoutManagerFactory.getUserLayoutManager(
                         any(IPerson.class), any(IUserProfile.class)))
                 .thenReturn(mock(IUserLayoutManager.class));
@@ -151,6 +156,37 @@ public class UserInstanceManagerImplTest {
         assertEquals(
                 Collections.singletonList(Locale.FRENCH),
                 manager.getUserInstance(next).getLocaleManager().getSessionLocales());
+    }
+
+    /**
+     * The same logout while the session came from the store. The person of the new session is no
+     * person of a stored session, and doesn't get the language of the ended one.
+     */
+    @Test
+    public void logoutDuringTheRequestLeavesNothingOfAStoredSession() {
+        final MockHttpServletRequest signIn = new MockHttpServletRequest();
+        final IUserInstance signedIn = manager.getUserInstance(signIn);
+        SessionLocales.choose(
+                signIn, signedIn.getLocaleManager(), Collections.singletonList(Locale.FRENCH));
+
+        final MockHttpServletRequest request = new MockHttpServletRequest();
+        final HttpSession loggedIn = request.getSession();
+        for (String name : Collections.list(signIn.getSession().getAttributeNames())) {
+            loggedIn.setAttribute(name, stored(signIn.getSession(), name));
+        }
+        loggedIn.setAttribute(IPersonManager.PERSON_SESSION_KEY, user);
+        afterPersonRead =
+                () -> {
+                    afterPersonRead = () -> {};
+                    loggedIn.invalidate();
+                };
+
+        final IUserInstance duringLogout = manager.getUserInstance(request);
+
+        assertSame(guest, duringLogout.getPerson());
+        assertNull(duringLogout.getLocaleManager().getSessionLocales());
+        verify(guest, never()).setAttribute(eq(Constants.PLF_READ_ONLY), any());
+        verify(userLayoutManagerFactory, never()).getUserLayoutManager(any(), any(), eq(true));
     }
 
     private static Object stored(HttpSession session, String name) {
