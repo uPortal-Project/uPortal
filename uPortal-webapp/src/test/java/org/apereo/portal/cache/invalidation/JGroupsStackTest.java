@@ -123,6 +123,13 @@ public class JGroupsStackTest {
         assertOneCluster(5);
     }
 
+    /** As in a new site, or after all servers ended. */
+    @Test
+    public void serversThatStartTogetherFormOneCluster() throws Exception {
+        startTogether(5);
+        assertOneCluster(5);
+    }
+
     private void startTogether(int count) throws Exception {
         final List<JChannel> starting = new ArrayList<>();
         for (int i = 0; i < count; i++) {

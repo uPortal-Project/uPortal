@@ -2790,6 +2790,13 @@ was random before. If a firewall separates your servers, open 7800 and 7900 betw
 `uPortal.cacheManager.jgroups.bind_addr` chooses the address that the other servers connect to, for
 a server that has more than one.
 
+**Servers that start together form one cluster.** Each used to start a cluster of its own, because
+it looked for the others before it was in the `JGROUPSPING` table itself. In a test, five servers that started
+within 1.2 s of each other united after 53 s, and after 7 s with the change. In your own `jgroups.xml`, replace
+`JDBC_PING` with `org.apereo.portal.cache.invalidation.AnnouncingJdbcPing`, which has the same
+attributes. The cost is half a second at each start of a server with clustering on, in which it
+waits for the rows of the others.
+
 **Caches are emptied when a split heals.** Servers split by the network, or by a server that failed
 to join, drop each other's cache invalidations. JGroups doesn't resend them when the two sides merge
 again, and in uPortal 5 an entry read during the split kept its old value until it expired. In 6.0

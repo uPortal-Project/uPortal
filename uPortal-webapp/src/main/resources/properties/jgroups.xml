@@ -48,8 +48,10 @@
          table creation, which we handle with Hibernate via dbloader.
          clear_table_on_view_change has the coordinator wipe the table on
          each view change so live members re-register and rows left behind
-         by abruptly terminated (e.g. kill -9) nodes do not accumulate. -->
-    <JDBC_PING
+         by abruptly terminated (e.g. kill -9) nodes do not accumulate.
+         This is JGroups' JDBC_PING, except that a server which starts writes its row before it
+         reads the others' rows. Servers that start together then find each other. -->
+    <org.apereo.portal.cache.invalidation.AnnouncingJdbcPing
             connection_url="${jgroups.connection.url}"
             connection_username="${jgroups.connection.username}"
             connection_password="${jgroups.connection.password}"
