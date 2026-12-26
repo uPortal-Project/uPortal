@@ -120,7 +120,7 @@ sign-ins took 0.8 s, also one run.
 ## New instances in a cluster
 
 The owner also asked about scaling out on Fargate and Kubernetes. These are measurements after the
-changes above, and nothing of them is built.
+changes above. Only the graceful stop is built.
 
 ### Processors, and the first requests
 
@@ -154,17 +154,69 @@ slowest answer.
 * I didn't use Spring's `spring.context.exit=onRefresh`. It ends the JVM at the first context, and
   Tomcat starts many.
 
+How I built and used the archives, for the scaling work. `$T` is the deployed Tomcat:
+
+```sh
+# Java 25: start, load a guest page, sign in, then stop. The cache is written at the end.
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
+CATALINA_OPTS="-XX:AOTCacheOutput=/tmp/portal.aot" $T/bin/catalina.sh start
+curl -sL http://localhost:8080/uPortal/ > /dev/null
+curl -sL -c jar -b jar "http://localhost:8080/uPortal/Login?userName=student&password=student" > /dev/null
+$T/bin/shutdown.sh   # and wait until the JVM has ended, or the cache isn't whole
+CATALINA_OPTS="-XX:AOTCache=/tmp/portal.aot" $T/bin/catalina.sh start
+# Java 21: the same with -XX:ArchiveClassesAtExit=/tmp/portal.jsa, then -XX:SharedArchiveFile=/tmp/portal.jsa
+```
+
+* To see what comes from an archive, add `-Xlog:class+load:file=classes.log` and count
+  `shared objects file`. In that run 23,123 of 78,548 loaded classes did.
+* To write the cache, the JVM starts a second one after Tomcat ended. Let both
+  end on their own.
+* The crash on Java 21: SIGSEGV, `SEGV_ACCERR`, after 8 to 10 s, while the portlets start. I read one of
+  the four logs. Its thread was `Catalina-utility-2`, in interpreted code at
+  `org.apache.commons.dbcp.DelegatingConnection.prepareStatement`, called from Hibernate's start in a
+  portlet. The archive holds classes with the same name from several webapps in different versions,
+  which could be the cause. I haven't shown that.
+* I didn't test whether a new deploy of the same WARs keeps the cache valid.
+
 ### Stopping
 
-On SIGTERM the portal stops answering new connections. Running requests get about 2 s, and then the
-connection closes without an answer. Four sign-ins and a request of 1 s were cut that way. The JVM
-ended after 4 s.
+Before the change, running requests got about 2 s after SIGTERM. Then the connection closed without an
+answer. Four sign-ins and a request of 1 s were cut that way.
 
-With `gracefulStopAwaitMillis="20000"` on the `Service` element of `server.xml`, the same sign-ins, the
-request of 1 s and one of 8 s all got their answers, and the JVM ended after 13 s. A new
-request 0.3 s after the signal was still answered. It is a changed
-default, so it needs the owner's yes. The orchestrator has to allow more time than that value before
-it kills the container.
+The owner chose a graceful stop, and uPortal-start has it: `gracefulStopAwaitMillis="20000"` on the
+`Service`, and `bindOnInit="false"` on the `Connector`. Without the second one Tomcat takes new requests
+all the time that it waits.
+
+| Case, with the change | Result |
+| --- | --- |
+| Request of 5 s, Tomcat alone (`tests/stop/graceful-stop.sh`) | answered, Tomcat ended after 6.0 s |
+| New connection 1 s after SIGTERM | refused |
+| Nothing running, Tomcat alone | 1.7 s, and 1.8 s before the change |
+| Nothing running, the whole portal, after its scheduled jobs had run | 1.8 s, no lock left held |
+| The whole portal, sessions in Redis: a request of 6 s and five sign-ins | all answered, five sign-in events stored, ended after 7.7 s |
+| The session of such a sign-in, after the next start | still signed in |
+| Idle connection, last used 0.2 s or 10 s before | ended after 19.9 s or 10.1 s |
+| `docker stop --time 30` and a request of 13 s, JDK image | answered, ended after 12.8 s |
+| Tomcat 9.0.122, as for released uPortal 5.17 | the script passes |
+
+* Tomcat waits for idle connections too, and has no setting for them alone. A shorter `keepAliveTimeout`
+  would help, but behind a load balancer it makes requests fail, so I left it.
+* The jobs stop after the wait, as they did before. I didn't stop the portal in the middle of a job.
+* The demo image never got SIGTERM, because its shell script started Tomcat without `exec`. `docker stop`
+  waited for its limit and killed the portal.
+* `tomcatStop` returned when the port stopped answering, which is now before Tomcat has ended. It waits
+  for the process. `tomcatStart` and `tomcatStop` see a Tomcat that is still starting.
+
+### Text for UPGRADING-6.0.md
+
+> uPortal-start's Tomcat now closes its port when it gets SIGTERM and gives running requests up to 20 s to
+> finish, so allow at least 30 s before the process is killed (`docker stop --time 30`,
+> `terminationGracePeriodSeconds`, `stopTimeout`), and take `gracefulStopAwaitMillis` and
+> `bindOnInit="false"` over if you have your own `server.xml`.
+
+> `tomcatDeploy` in uPortal-start now fails when Tomcat's scan skips a jar that has a tag library, a web
+> fragment or an annotated servlet, also for jars that Tomcat's own list always skipped. Add the jar to
+> `jarsToScan` in `etc/tomcat/conf/catalina.properties` and run `./gradlew tomcatConfig`.
 
 ## Proposed LOG rows
 
@@ -173,3 +225,4 @@ it kills the container.
 | (new) | Build | `dataInit` on a deployed checkout assembled, transformed and deployed WARs that hadn't changed. | **Fixed**: 74 s before, 41 s with the next two rows. |
 | (new) | Build | Each of the up to 8 JVMs of `dataInit` spent more than half of its CPU time on the second JIT compiler and ended before it paid. uPortal's also joined the cluster whose table it drops. | **Fixed**. `dataImport` and `dataExport` are as before. |
 | (new) | Start | Tomcat read about 390,000 classes at each start to look for servlet annotations and found none. | **Fixed** in uPortal-start: 34.5 s to the first page before, 29.3 s after. `jarScanCheck` keeps the list right. A site that has its own `catalina.properties` keeps the slower start until it takes the list. |
+| (new) | Stop | On SIGTERM, running requests were cut after 2 s without an answer. The shell script of the demo image didn't pass the signal on. | **Fixed** in uPortal-start: they have up to 20 s, and new connections are refused at once. A stop with idle connections can take 20 s. |
