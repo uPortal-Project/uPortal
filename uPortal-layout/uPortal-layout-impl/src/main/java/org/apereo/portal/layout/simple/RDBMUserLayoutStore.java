@@ -1236,7 +1236,13 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                                             int layoutId;
                                             ResultSet rs;
 
-                                            lockUserProfiles(con, userId);
+                                            if (!lockUserProfiles(con, userId)) {
+                                                // Such as a user deleted while signed in
+                                                logger.warn(
+                                                        "No UP_USER_PROFILE row for user id {} to lock; saving the layout"
+                                                                + " without the lock",
+                                                        userId);
+                                            }
 
                                             // Eventually we want to be able to just get layoutId
                                             // from
@@ -1474,19 +1480,15 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
      * getNextStructId takes it while the layout manager's monitor is held (updateNode), and a
      * save that joins a caller's transaction keeps its locks after the monitor is released. The
      * two could wait for each other where the database can't see it.
+     *
+     * Returns false if the user has no such row, so that nothing is locked.
      */
-    private void lockUserProfiles(Connection con, int userId) throws SQLException {
+    protected boolean lockUserProfiles(Connection con, int userId) throws SQLException {
         final String sql = "UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?";
         try (PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
             logger.debug(sql);
-            if (pstmt.executeUpdate() == 0) {
-                // Such as a user deleted while signed in: the save goes on, without the lock
-                logger.warn(
-                        "No UP_USER_PROFILE row for user id {} to lock; saving the layout"
-                                + " without the lock",
-                        userId);
-            }
+            return pstmt.executeUpdate() > 0;
         }
     }
 

@@ -3422,6 +3422,7 @@ portlet that calls one when it starts can need more. Its site gives it a longer 
 | MOD-I888 | Gallery | The arrows of the Customize panel have no accessible name | **Open.** (`notes/customize-panel.md`) |
 | MOD-I889 | UI | The entity selector has a fixed `/uPortal` path for PAGS groups | **Open.** (`notes/customize-panel.md`) |
 | MOD-I890 | Soffit | No test had a soffit in a running portal. | **Done** in landing 52: one smoke test in uPortal-start's Integration workflow. |
+| MOD-I891 | Layout | A page saves the user's layout when the merge with the fragments drops something, such as the position of a new tab. It saved what it had read before, so a tab that was saved meanwhile was lost, now and then with sessions in Redis or Valkey. | **Fixed** in landing 52 (`fix(layout)`): the page saves only if the stored layout is still the one that it read. Otherwise it reads and merges once more. `RDBMDistributedLayoutStoreCharacterizationTest` saves a tab at that moment. |
 
 ## Open questions
 

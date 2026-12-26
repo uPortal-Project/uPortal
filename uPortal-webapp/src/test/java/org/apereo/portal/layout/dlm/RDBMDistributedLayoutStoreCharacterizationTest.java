@@ -45,7 +45,11 @@ import java.lang.management.LockInfo;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -147,6 +151,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.context.MessageSource;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -3732,6 +3737,112 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final List<String> tabs = tabNames(signIn(profile).getUserLayoutDOM());
         assertFalse(tabs.toString(), tabs.contains("From the first"));
         assertTrue(tabs.toString(), tabs.contains("From the second"));
+    }
+
+    /**
+     * The first page after a new tab takes the tab's position out of the stored layout. Another tab
+     * is saved while that page loads: after it read the layout, and before it has the lock for its
+     * own save. The page must not save the layout without that tab. Nor may the next change in the
+     * page's session, which starts from what the page read.
+     */
+    @Test
+    public void aPageThatLoadsDuringAChangeKeepsTheChange() throws Exception {
+        importAll();
+        final IUserProfile profile = profile(person("fixture-zoe", ZOE));
+        final DistributedLayoutManager manager = signIn(profile);
+        addTab(manager, "First");
+        manager.saveUserLayout();
+        addTab(manager, "Second");
+
+        final RDBMDistributedLayoutStore target = AopTestUtils.getTargetObject(store);
+        final BeforeTheLock before = new BeforeTheLock(dataSource, manager::saveUserLayout);
+        ReflectionTestUtils.setField(target, "jdbcOperations", before);
+        final DistributedLayoutManager page;
+        try {
+            page = signIn(profile);
+        } finally {
+            target.setDataSource(dataSource);
+        }
+        assertTrue("the page wanted to save", before.done);
+        assertStoredAndLoaded(profile, page, "First", "Second");
+
+        addTab(page, "Third");
+        page.saveUserLayout();
+        assertStoredAndLoaded(profile, page, "First", "Second", "Third");
+    }
+
+    private void assertStoredAndLoaded(
+            IUserProfile profile, DistributedLayoutManager manager, String... tabs)
+            throws Exception {
+        final List<String> expected = List.of(tabs);
+        final List<String> loaded = tabNames(manager.getUserLayoutDOM());
+        assertTrue(loaded.toString(), loaded.containsAll(expected));
+        final List<String> stored = tabNames(signIn(profile).getUserLayoutDOM());
+        assertTrue(stored.toString(), stored.containsAll(expected));
+    }
+
+    /**
+     * Runs a save when the store asks for the lock on the user's profiles, the first time. With a
+     * save in another thread, the store would wait there until that one is committed.
+     */
+    private static final class BeforeTheLock extends JdbcTemplate {
+        private final Runnable save;
+        private boolean done;
+
+        BeforeTheLock(DataSource dataSource, Runnable save) {
+            super(dataSource);
+            this.save = save;
+        }
+
+        @Override
+        public <T> T execute(ConnectionCallback<T> action) {
+            return super.execute(
+                    (ConnectionCallback<T>)
+                            connection ->
+                                    action.doInConnection(
+                                            (Connection)
+                                                    Proxy.newProxyInstance(
+                                                            getClass().getClassLoader(),
+                                                            new Class<?>[] {Connection.class},
+                                                            (proxy, method, arguments) ->
+                                                                    call(
+                                                                            connection,
+                                                                            method,
+                                                                            arguments))));
+        }
+
+        private Object call(Connection connection, Method method, Object[] arguments)
+                throws Throwable {
+            if (!done
+                    && method.getName().equals("prepareStatement")
+                    && ((String) arguments[0])
+                            .startsWith("UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID")) {
+                done = true;
+                save.run();
+            }
+            try {
+                return method.invoke(connection, arguments);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+        }
+    }
+
+    /** Without a change in between, the page saves what its merge took out. */
+    @Test
+    public void aPageSavesWhatItsMergeTookOut() throws Exception {
+        importAll();
+        final IUserProfile profile = profile(person("fixture-zoe", ZOE));
+        final DistributedLayoutManager manager = signIn(profile);
+        addTab(manager, "First");
+        manager.saveUserLayout();
+        final List<String> saved = rows(ZOE);
+
+        layout(person("fixture-zoe", ZOE), profile);
+
+        final List<String> cleaned = rows(ZOE);
+        assertTrue(cleaned.toString(), cleaned.toString().contains("name=First "));
+        assertTrue(saved.size() + " " + cleaned.size(), cleaned.size() < saved.size());
     }
 
     /**

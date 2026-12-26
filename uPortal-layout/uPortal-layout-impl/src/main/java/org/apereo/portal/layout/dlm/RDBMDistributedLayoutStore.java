@@ -81,6 +81,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.transaction.annotation.Transactional;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -1501,12 +1502,16 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
     private DistributedUserLayout _getUserLayout(IPerson person, IUserProfile profile) {
         try (SourceFailures.Recorder failures = SourceFailures.record()) {
             this.signInAttributes.complete(person);
-            return this._getUserLayout(person, profile, failures);
+            return this._getUserLayout(person, profile, failures, true);
         }
     }
 
+    /**
+     * @param again whether to read and merge once more when the user's own layout is saved by
+     *     another request in the meantime
+     */
     private DistributedUserLayout _getUserLayout(
-            IPerson person, IUserProfile profile, SourceFailures.Recorder failures) {
+            IPerson person, IUserProfile profile, SourceFailures.Recorder failures, boolean again) {
 
         final String userName = (String) person.getAttribute("username");
         final FragmentDefinition ownedFragment =
@@ -1561,6 +1566,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             final List<Document> applicableLayouts =
                     this.fragmentUtils.getFragmentDefinitionUserViewLayouts(
                             applicableFragmentDefinitions, locale);
+            // The merge changes the PLF
+            final Document readPLF = (Document) PLF.cloneNode(true);
             final IntegrationResult integrationResult = new IntegrationResult();
             fragmentMissing =
                     this.hasChangesToMissingFragment(PLF, applicableFragmentDefinitions, locale);
@@ -1586,13 +1593,13 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     ILF,
                     mergedPLF == PLF ? integrationResult : new IntegrationResult());
             // push optimizations made during merge back into db.
-            if (integrationResult.isChangedPLF() && !isReadOnly(profile)) {
-                if (logger.isDebugEnabled()) {
-                    logger.debug(
-                            "Saving PLF for {} due to changes during merge.",
-                            person.getAttribute(IPerson.USERNAME));
-                }
-                super.setUserLayout(person, profile, PLF, false);
+            if (integrationResult.isChangedPLF()
+                    && !isReadOnly(profile)
+                    && !this.savePLFIfUnchanged(person, profile, PLF, readPLF)
+                    && again) {
+                // The next change of the user starts from the person's PLF, so it needs the new one
+                person.setAttribute(Constants.PLF, (List<Object>) null);
+                return this._getUserLayout(person, profile, failures, false);
             }
             fragmentNames.addAll(
                     this.fragmentUtils.getFragmentNames(applicableFragmentDefinitions));
@@ -1711,6 +1718,50 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             }
         }
         return false;
+    }
+
+    /**
+     * Saves what a merge changed, unless the stored layout is no longer the one that was read. Each
+     * load of a layout merges: each request with sessions in Redis, else one that finds no layout
+     * in the cache. Without the comparison, a load during a change of the user would take the
+     * change back.
+     *
+     * <p>The comparison sees what others have committed up to now, because the transaction is READ
+     * COMMITTED. In a transaction of the caller this method joins that one, with its isolation.
+     * With REPEATABLE READ the comparison can see the layout as it was when that transaction first
+     * read.
+     *
+     * @return false if the stored layout was another one, and nothing was saved
+     */
+    private boolean savePLFIfUnchanged(
+            final IPerson person,
+            final IUserProfile profile,
+            final Document PLF,
+            final Document readPLF) {
+        return Boolean.TRUE.equals(
+                transactionOperations.execute(
+                        status -> {
+                            // First, so that a save that runs now is over before the layout is read
+                            jdbcOperations.execute(
+                                    (ConnectionCallback<Object>)
+                                            con -> {
+                                                lockUserProfiles(con, person.getID());
+                                                return null;
+                                            });
+                            final Document stored = this._safeGetUserLayout(person, profile);
+                            final boolean unchanged =
+                                    stored.getDocumentElement()
+                                            .isEqualNode(readPLF.getDocumentElement());
+                            logger.debug(
+                                    unchanged
+                                            ? "Saving PLF for {} due to changes during merge."
+                                            : "Not saving PLF for {}, because it changed since it was read.",
+                                    person.getUserName());
+                            if (unchanged) {
+                                super.setUserLayout(person, profile, PLF, false);
+                            }
+                            return unchanged;
+                        }));
     }
 
     private Document getPLF(final IPerson person, final IUserProfile profile) {
