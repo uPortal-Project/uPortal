@@ -196,33 +196,29 @@ all the time that it waits.
 | The whole portal, sessions in Redis: a request of 6 s and five sign-ins | all answered, five sign-in events stored, ended after 7.7 s |
 | The session of such a sign-in, after the next start | still signed in |
 | Idle connection, last used 0.2 s or 10 s before | ended after 19.9 s or 10.1 s |
-| `docker stop --time 30` and a request of 13 s, JDK image | answered, ended after 12.8 s |
+| `docker stop -t 30` and a request of 13 s, JDK image | answered, ended after 12.8 s |
 | Tomcat 9.0.122, as for released uPortal 5.17 | the script passes |
 
 * Tomcat waits for idle connections too, and has no setting for them alone. A shorter `keepAliveTimeout`
   would help, but behind a load balancer it makes requests fail, so I left it.
 * The jobs stop after the wait, as they did before. I didn't stop the portal in the middle of a job.
+* While Tomcat waits, each connection that is open can bring one more request. Its answer says
+  `Connection: close`, because Tomcat then allows one request for each connection. In a test with
+  four busy connections, they were closed after 6.7 s and Tomcat ended after 8.7 s. A request of 6 s
+  that started 17 s after SIGTERM was cut at 22 s. So a server should leave its load balancer before it gets SIGTERM.
 * The demo image never got SIGTERM, because its shell script started Tomcat without `exec`. `docker stop`
   waited for its limit and killed the portal.
 * `tomcatStop` returned when the port stopped answering, which is now before Tomcat has ended. It waits
-  for the process. `tomcatStart` and `tomcatStop` see a Tomcat that is still starting.
-
-### Text for UPGRADING-6.0.md
-
-> uPortal-start's Tomcat now closes its port when it gets SIGTERM and gives running requests up to 20 s to
-> finish, so allow at least 30 s before the process is killed (`docker stop --time 30`,
-> `terminationGracePeriodSeconds`, `stopTimeout`), and take `gracefulStopAwaitMillis` and
-> `bindOnInit="false"` over if you have your own `server.xml`.
-
-> `tomcatDeploy` in uPortal-start now fails when Tomcat's scan skips a jar that has a tag library, a web
-> fragment or an annotated servlet, also for jars that Tomcat's own list always skipped. Add the jar to
-> `jarsToScan` in `etc/tomcat/conf/catalina.properties` and run `./gradlew tomcatConfig`.
+  for the process, and fails when that still runs after 60 s. It sends the command
+  to Tomcat's port until a Tomcat that is still starting takes it. `catalina.sh stop` can't be used for
+  that, because it reports success when nobody listens. Java can't read the arguments of other processes on Windows, so there the
+  task attaches to each JVM that runs Tomcat and asks for its directory. The tests of that ran on Linux.
 
 ## Proposed LOG rows
 
 | ID | Area | Finding | Status |
 | --- | --- | --- | --- |
-| (new) | Build | `dataInit` on a deployed checkout assembled, transformed and deployed WARs that hadn't changed. | **Fixed**: 74 s before, 41 s with the next two rows. |
-| (new) | Build | Each of the up to 8 JVMs of `dataInit` spent more than half of its CPU time on the second JIT compiler and ended before it paid. uPortal's also joined the cluster whose table it drops. | **Fixed**. `dataImport` and `dataExport` are as before. |
-| (new) | Start | Tomcat read about 390,000 classes at each start to look for servlet annotations and found none. | **Fixed** in uPortal-start: 34.5 s to the first page before, 29.3 s after. `jarScanCheck` keeps the list right. A site that has its own `catalina.properties` keeps the slower start until it takes the list. |
-| (new) | Stop | On SIGTERM, running requests were cut after 2 s without an answer. The shell script of the demo image didn't pass the signal on. | **Fixed** in uPortal-start: they have up to 20 s, and new connections are refused at once. A stop with idle connections can take 20 s. |
+| MOD-I861 | Build | `dataInit` on a deployed checkout assembled, transformed and deployed WARs that hadn't changed. | **Fixed**: 74 s before, 41 s with the next two rows. |
+| MOD-I862 | Build | Each of the up to 8 JVMs of `dataInit` spent more than half of its CPU time on the second JIT compiler and ended before it paid. uPortal's also joined the cluster whose table it drops. | **Fixed**. `dataImport` and `dataExport` are as before. |
+| MOD-I863 | Start | Tomcat read about 390,000 classes at each start to look for servlet annotations and found none. | **Fixed** in uPortal-start: 34.5 s to the first page before, 29.3 s after. `jarScanCheck` keeps the list right. A site that has its own `catalina.properties` keeps the slower start until it takes the list. |
+| MOD-I864 | Stop | On SIGTERM, running requests were cut after 2 s without an answer. The shell script of the demo image didn't pass the signal on. | **Fixed** in uPortal-start: they have up to 20 s, and new connections are refused at once. A stop with idle connections can take 20 s. |

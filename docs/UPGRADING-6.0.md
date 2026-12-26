@@ -812,6 +812,13 @@ uPortal-start installs Tomcat 11 for uPortal 6 instead of 8.5. For your site:
 * Then run `./gradlew tomcatInstall tomcatDeploy`. `tomcatInstall` replaces the Tomcat directory, with
   its logs and webapps, and the `portal` directory (`portal.home`). `tomcatDeploy`, `tomcatConfig` and `deployPortletApp` stop while the installed
   Tomcat still has `javax.servlet`, or is a Tomcat 10.1.
+* `tomcatDeploy` fails when Tomcat's scan skips a jar that has a tag library, a web fragment or an
+  annotated servlet. This includes the jars that Tomcat's own list always skipped. Add the jar to
+  `jarsToScan` in `etc/tomcat/conf/catalina.properties` and run `./gradlew tomcatConfig`.
+* When Tomcat gets SIGTERM, it closes its port and gives running requests up to 20 s to finish. So allow
+  at least 30 s before the process is killed, with `docker stop -t 30`, `terminationGracePeriodSeconds`
+  or `stopTimeout`. If you have your own `server.xml`, take `gracefulStopAwaitMillis` and
+  `bindOnInit="false"` over. uPortal-start's `docs/faster-setup.md` has the details.
 * If you have your own `conf/server.xml` or a `META-INF/context.xml`, take out `disableURLRewriting`,
   which Tomcat 11 doesn't know. To keep session ids out of URLs, set
   `<tracking-mode>COOKIE</tracking-mode>` in the web application's `web.xml`.
