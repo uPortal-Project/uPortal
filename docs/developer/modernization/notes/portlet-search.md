@@ -36,13 +36,13 @@ The second can happen without Redis too, when many people sign in at the same mo
   tests runs 500 searches in each of eight threads. That one, the one for queries that don't parse
   and the one for a deleted portlet failed before their fixes.
 * `PortalSearchIndexerTest` failed before the indexer removed anything.
-* `tests/api/portlet-search.spec.ts` in uPortal-start does the same against a real portal: 200
-  searches at once, queries outside the syntax, and a portlet that is published, found and
-  deleted. All three failed on 6a0b416977 and pass with the branch. The last one waits for the
+* `tests/api/portlet-search.spec.ts` in uPortal-start does the same against a real portal: ten
+  rounds of 20 searches at once, queries outside the syntax, and a portlet that is published, found
+  and deleted. All three failed on 6a0b416977 and pass with the branch. The last one waits for the
   portal's own update of the search files, which takes up to about three minutes after a start.
 * `PortletEntityRegistryImplTest` and two tests in `RDBMUserLayoutStoreConcurrencyTest` failed
-  before the changes for Redis. With sessions in Redis and a pool of 20 connections, the 200 searches
-  passed four times in a row. Before, 212 requests for a connection failed in two rounds.
+  before the changes for Redis. With sessions in Redis and a pool of 20 connections, 200 searches at
+  once passed four times in a row. Before, 212 requests for a connection failed in two rounds.
 
 ## Would it apply to 5.17 (657741e9b)
 
