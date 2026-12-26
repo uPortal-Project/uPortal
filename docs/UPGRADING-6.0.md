@@ -2817,7 +2817,7 @@ and there are two more addresses. Neither starts a session.
 
 | Address | Answer | Use it for |
 | --- | --- | --- |
-| `/health-check/ready` | 200 when the server can serve a signed-in user, else 503 and what it waits for: `database`, `cluster` or `warm-up` | the load balancer's check, and the readiness probe of Kubernetes |
+| `/health-check/ready` | 200 when the server can serve a signed-in user, else 503 and what it waits for: `database`, `cluster`, `warm-up` or `stop` | the load balancer's check, and the readiness probe of Kubernetes |
 | `/health-check/live` | 200 while the portal answers at all | the liveness probe. A failure means that a restart helps, so it leaves the database out |
 
 The first request for `/health-check/ready` starts a warm-up. The server loads its own guest page ten
@@ -2848,6 +2848,12 @@ warm-up in these cases, and logs a warning:
 * The warm-up takes longer than `org.apereo.portal.warmup.maxDuration`, two minutes by default.
 * The first question came in on an HTTPS or AJP port. The server requests its pages over plain HTTP, from
   the port where it was asked. Let the load balancer ask on an HTTP port.
+
+Before you stop a server, create the file `uportal-is-stopping` in Tomcat's `temp` directory
+(`org.apereo.portal.readiness.stopFile` sets another one) and wait until the load balancer has asked
+again. `/health-check/ready` then answers 503, and users go to another server while this one still
+answers. uPortal-start's `docs/several-instances.md` has settings for Kubernetes, which were tested, and
+for Amazon ECS, which weren't.
 
 ## A portlet's new category shows at once
 
