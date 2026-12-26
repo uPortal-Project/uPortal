@@ -221,12 +221,13 @@ public class RedisTlsTest {
     @Test
     public void aMissingFileStopsTheStart() {
         set("redisTls", true);
-        set("redisTlsCa", new File("/nowhere/ca.crt"));
+        final File missing = path("missing.crt").toFile();
+        set("redisTlsCa", missing);
 
         final IllegalArgumentException e =
                 assertThrows(IllegalArgumentException.class, () -> config.redisConnectionFactory());
         assertEquals(
-                "org.apereo.portal.session.redis.tls.ca: can't read the file /nowhere/ca.crt",
+                "org.apereo.portal.session.redis.tls.ca: can't read the file " + missing,
                 e.getMessage());
     }
 

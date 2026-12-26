@@ -23,6 +23,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
+import java.util.stream.Stream;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -237,9 +239,9 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
         Files.writeString(data.resolve("hibernate.connection.password"), "päss word \n");
         Files.writeString(data.resolve("user"), "two\nlines\n\n");
         Files.writeString(data.resolve("key"), "ENC(oZmRK3mEJJdiw95guAEIsg==)\n");
-        Files.createSymbolicLink(directory.resolve("..data"), data.getFileName());
+        link(directory.resolve("..data"), data.getFileName());
         for (final String name : new String[] {"hibernate.connection.password", "user", "key"}) {
-            Files.createSymbolicLink(directory.resolve(name), Path.of("..data", name));
+            link(directory.resolve(name), Path.of("..data", name));
         }
         Files.createDirectory(directory.resolve("subdirectory"));
         propConfig.setProperties(props);
@@ -251,6 +253,23 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
         assertEquals("secret", merged.getProperty("key"));
         assertEquals("bjagg", merged.getProperty("dev.user"));
         assertEquals(props.size() + 2, merged.size());
+    }
+
+    /** Windows allows links only with a privilege. Without it, a copy has the same content. */
+    private static void link(Path link, Path target) throws IOException {
+        try {
+            Files.createSymbolicLink(link, target);
+        } catch (FileSystemException e) {
+            final Path source = link.resolveSibling(target);
+            Files.copy(source, link);
+            if (Files.isDirectory(source)) {
+                try (Stream<Path> files = Files.list(source)) {
+                    for (Path file : files.toList()) {
+                        Files.copy(file, link.resolve(file.getFileName()));
+                    }
+                }
+            }
+        }
     }
 
     @Test
@@ -383,7 +402,8 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
 
     @Test
     public void aMissingDirectoryStopsTheStart() {
-        assertThrows(IOException.class, () -> propConfig.mergeProperties(null, "/nowhere"));
+        final String missing = folder.getRoot().toPath().resolve("missing").toString();
+        assertThrows(IOException.class, () -> propConfig.mergeProperties(null, missing));
     }
 
     /** The documentation tells sites to use environment variables for secrets. */
