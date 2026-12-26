@@ -202,17 +202,20 @@ all the time that it waits.
 * Tomcat waits for idle connections too, and has no setting for them alone. A shorter `keepAliveTimeout`
   would help, but behind a load balancer it makes requests fail, so I left it.
 * The jobs stop after the wait, as they did before. I didn't stop the portal in the middle of a job.
-* While Tomcat waits, each connection that is open can bring one more request. Its answer says
+* While Tomcat waits, each HTTP/1.1 connection that is open can bring one more request. Its answer says
   `Connection: close`, because Tomcat then allows one request for each connection. In a test with
   four busy connections, they were closed after 6.7 s and Tomcat ended after 8.7 s. A request of 6 s
   that started 17 s after SIGTERM was cut at 22 s. So a server should leave its load balancer before it gets SIGTERM.
+  Tomcat 11.0.30 has no such limit for AJP: `AjpProcessor` goes on until the wait is over. I read that in
+  its source and didn't run it.
 * The demo image never got SIGTERM, because its shell script started Tomcat without `exec`. `docker stop`
   waited for its limit and killed the portal.
 * `tomcatStop` returned when the port stopped answering, which is now before Tomcat has ended. It waits
-  for the process, and fails when that still runs after 60 s. It sends the command
+  for the process, and fails when that still runs 40 s after Tomcat's wait for requests. It sends the command
   to Tomcat's port until a Tomcat that is still starting takes it. `catalina.sh stop` can't be used for
   that, because it reports success when nobody listens. Java can't read the arguments of other processes on Windows, so there the
-  task attaches to each JVM that runs Tomcat and asks for its directory. The tests of that ran on Linux.
+  task attaches to each JVM that runs Tomcat and asks for its directory. If one doesn't answer in
+  10 s, the task fails and says which. The tests of that ran on Linux.
 
 ## Proposed LOG rows
 
