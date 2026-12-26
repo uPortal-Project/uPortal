@@ -40,6 +40,9 @@
   <logger name="org.hibernate.engine.internal.Cascade" level="DEBUG">
     <appender-ref ref="N"/>
   </logger>
+  <!-- At TRACE Hibernate loads the proxies in a natural id to log them. Outside a transaction that
+       gives the connection back, even while a query is still reading its rows. -->
+  <logger name="org.hibernate.orm.mapping.natural_id" level="DEBUG" />
   <root level="TRACE">
     <appender-ref ref="N"/>
   </root>

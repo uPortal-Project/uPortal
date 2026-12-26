@@ -100,6 +100,9 @@
     <bean id="PortalDbEntityManagerFactory" class="org.apereo.portal.jpa.EventingLocalContainerEntityManagerFactoryBean">
         <property name="dataSource" ref="PortalDb" />
         <property name="jpaVendorAdapter" ref="jpaVendorAdapter" />
+        <property name="jpaDialect">
+            <bean class="org.apereo.portal.jpa.ReleasingHibernateJpaDialect" />
+        </property>
         <property name="persistenceUnitName">
             <util:constant static-field="org.apereo.portal.jpa.BasePortalJpaDao.PERSISTENCE_UNIT_NAME"/>
         </property>
@@ -111,6 +114,21 @@
         <!-- An instance, because the regions are the caches of this cache manager -->
         <property name="jpaPropertyMap">
             <map>
+                <!--
+                 | A request keeps its EntityManager open while its portlets render. Spring's default
+                 | (DELAYED_ACQUISITION_AND_HOLD) keeps a database connection for all that time too,
+                 | and whatever the request does through JDBC meanwhile takes a second one.
+                 +-->
+                <entry key="hibernate.connection.handling_mode" value="DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION" />
+                <!--
+                 | For Hibernate alone. Spring's transaction manager needs the pool itself, because
+                 | JDBC code joins a transaction by its data source.
+                 +-->
+                <entry key="jakarta.persistence.nonJtaDataSource">
+                    <bean class="org.apereo.portal.jpa.IsolationRestoringDataSource">
+                        <constructor-arg ref="PortalDb" />
+                    </bean>
+                </entry>
                 <entry key="hibernate.cache.region.factory_class">
                     <bean class="org.apereo.portal.cache.hibernate.InvalidatingRegionFactory">
                         <constructor-arg ref="cacheManager" />

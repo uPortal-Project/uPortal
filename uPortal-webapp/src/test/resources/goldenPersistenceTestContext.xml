@@ -87,6 +87,19 @@
     <bean id="PortalDbEntityManagerFactory" parent="GoldenEntityManagerFactory">
         <qualifier value="PortalDb" />
         <property name="dataSource" ref="PortalDb" />
+        <property name="jpaDialect">
+            <bean class="org.apereo.portal.jpa.ReleasingHibernateJpaDialect" />
+        </property>
+        <property name="jpaPropertyMap">
+            <map>
+                <entry key="hibernate.connection.handling_mode" value="DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION" />
+                <entry key="jakarta.persistence.nonJtaDataSource">
+                    <bean class="org.apereo.portal.jpa.IsolationRestoringDataSource">
+                        <constructor-arg ref="PortalDb" />
+                    </bean>
+                </entry>
+            </map>
+        </property>
         <property name="persistenceUnitName" value="PortalDb" />
         <property name="jpaProperties">
             <props>
