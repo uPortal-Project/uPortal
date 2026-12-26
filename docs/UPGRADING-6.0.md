@@ -2783,6 +2783,13 @@ The cost falls on a portal with one server that restarts after a crash. Its old 
 starts on its own: about 8.6 s with the new setting, 4.3 s before. A clean shutdown removes the
 row, and the restarted server then starts at once.
 
+**The cluster uses two known ports.** `uPortal.cacheManager.jgroups.tcp.bind_port` and
+`uPortal.cacheManager.jgroups.fd_sock.start_port` had no effect in uPortal 5, although
+`portal.properties` described them. They work now. The second port is 7900 by default. It
+was random before. If a firewall separates your servers, open 7800 and 7900 between them. The new
+`uPortal.cacheManager.jgroups.bind_addr` chooses the address that the other servers connect to, for
+a server that has more than one.
+
 **Caches are emptied when a split heals.** Servers split by the network, or by a server that failed
 to join, drop each other's cache invalidations. JGroups doesn't resend them when the two sides merge
 again, and in uPortal 5 an entry read during the split kept its old value until it expired. In 6.0

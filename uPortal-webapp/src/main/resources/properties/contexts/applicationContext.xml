@@ -104,6 +104,7 @@
     <bean id="systemPropertySetter" class="org.apereo.portal.spring.context.SystemPropertySetter">
         <property name="systemProperties">
             <props>
+                <prop key="uPortal.cacheManager.jgroups.bind_addr">${uPortal.cacheManager.jgroups.bind_addr:}</prop>
                 <prop key="uPortal.cacheManager.jgroups.fd_sock.start_port">${uPortal.cacheManager.jgroups.fd_sock.start_port:}</prop>
                 <prop key="uPortal.cacheManager.jgroups.tcp.bind_port">${uPortal.cacheManager.jgroups.tcp.bind_port:}</prop>
                 <prop key="jgroups.connection.driver_class">${hibernate.connection.driver_class}</prop>
