@@ -382,6 +382,18 @@ public class SecurityFilterChainTest {
         }
     }
 
+    @Test
+    public void theRedirectToTheSignInHasNoHostInItsAddress() throws Exception {
+        final MockHttpServletResponse response =
+                send(
+                        get("/api/groups", null),
+                        (request, servletResponse) -> {
+                            throw new InsufficientAuthenticationException("no sign-in");
+                        });
+
+        assertEquals("/uPortal/login", response.getRedirectedUrl());
+    }
+
     /** Requests as Tomcat makes them, for the kinds of address that the portal has. */
     private static List<MockHttpServletRequest> addresses(String method) {
         final List<MockHttpServletRequest> requests = new ArrayList<>();
