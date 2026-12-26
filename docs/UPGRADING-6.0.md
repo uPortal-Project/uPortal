@@ -2335,6 +2335,22 @@ instead of 1.8.3 from the resource server. Pages use it as `up._`, as before. Th
 of `_.template` now has to be a plain name, or Underscore throws an error. A skin or portlet of your
 own that names `/resource-server/rs/underscore/1.8.3/underscore.min.js` still gets 1.8.3.
 
+## Pages no longer load a font from Google
+
+Every page linked the font Oxygen from `fonts.googleapis.com`, and no style rule used it. `defaultSkin`
+no longer has the link. A page now finishes loading when Google doesn't answer, and a visitor's browser
+doesn't tell Google about the visit.
+
+If your skin uses Oxygen, or you copied `skin.xml` from uPortal-start's `etc/skin/skinName`, check your
+own copy:
+
+* Without a rule for the font, delete `<css>https://fonts.googleapis.com/css?family=Oxygen</css>`.
+* With one, keep the line, or put the font's files in your skin.
+
+The quickstart's `feedback-navigation` portlet loaded its icon from Google too. It uses Font Awesome
+now, which the skin already loads. After an upgrade the old definition is still in the database, so import the new one or
+change the portlet's content.
+
 ## The skin no longer loads DataTables SearchPanes and Select
 
 The Respondr skin loaded the DataTables extensions SearchPanes and Select on every page, for the
@@ -3122,8 +3138,13 @@ API returned keeps working.
 uPortal's three pools (`PortalDb`, `RawEventsDb`, `AggrEventsDb`) can each open 100 connections,
 and the bundled portlets open their own pools on top. Under load they need more than PostgreSQL's
 default `max_connections` of 100: with 16 people using a portal at once they opened 127. The web
-application that asks last then fails with "too many clients". Each page keeps a connection open
-while its portlets render, and each portlet render takes another.
+application that asks last then fails with "too many clients".
+
+A page no longer keeps a connection of `PortalDb` open while its portlets render. Hibernate gives it back
+after each transaction, and after each read outside of one. That lowers the peak (see the measurements).
+Code of your own notices it in one case: a `PortalDb` transaction manager with Spring's own
+`HibernateJpaDialect` refuses a transaction that sets an isolation level. Use the portal's
+`transactionManager`, or `org.apereo.portal.jpa.ReleasingHibernateJpaDialect`.
 
 Set PostgreSQL's `max_connections` to at least 150, or size it from your own peak. uPortal-start
 `docs/connection-budget.md` lists every pool, the measurements, and how to read your peak from the
