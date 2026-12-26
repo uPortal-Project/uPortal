@@ -5,7 +5,7 @@ description = "Apereo uPortal Database Copy Migration Tool"
 
 /*
  * A standalone Spring Boot command-line application (Spring Boot 4, Spring Batch 6, Spring JDBC)
- * with its own dependency platform: the Spring Boot BOM, not the portal's Spring 4.3 stack. It has
+ * with its own dependency platform: the Spring Boot BOM, not the portal's own Spring versions. It has
  * no other uPortal module's libraries at runtime, so a newer uPortal can run it against an older
  * database. The one class it uses from the portal (WebComponentConversion, below) needs the JDK only. The executable jar (classifier "exec") takes the JDBC drivers from the classpath
  * or from -Dloader.path; uPortal-start's dbMigrate task runs it.
@@ -19,8 +19,8 @@ apply plugin: 'org.springframework.boot'
 configurations {
     // The modules that contain JPA entities, with everything their classes need to load.
     entityScan
-    // The root build adds Spring 4.3's spring-test to every test classpath; the Boot platform
-    // would override it to 7.x. This project's tests do not use it.
+    // The root build adds the portal's spring-test to every test classpath; the Boot platform
+    // would change its version. This project's tests do not use it.
     testImplementation {
         exclude group: 'org.springframework', module: 'spring-test'
     }
