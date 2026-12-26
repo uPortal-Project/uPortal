@@ -26,9 +26,9 @@ import java.util.List;
 import java.util.Properties;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.Test;
-import org.springframework.beans.factory.config.PropertyPlaceholderConfigurer;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
+import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
 import org.springframework.mock.web.MockFilterChain;
@@ -46,7 +46,6 @@ public class SecurityFilterSettingsTest {
     private static final String LIBRARY = "https://library.example.edu";
 
     /** The bean of the portal, with these lines added to its properties. */
-    @SuppressWarnings("deprecation") // As in the portal's own contexts
     private static Filter filter(String name, String... lines) throws Exception {
         final Properties settings =
                 PropertiesLoaderUtils.loadProperties(
@@ -59,7 +58,8 @@ public class SecurityFilterSettingsTest {
         new XmlBeanDefinitionReader(beans)
                 .loadBeanDefinitions(
                         new ClassPathResource("properties/contexts/securityContext.xml"));
-        final PropertyPlaceholderConfigurer placeholders = new PropertyPlaceholderConfigurer();
+        final PropertySourcesPlaceholderConfigurer placeholders =
+                new PropertySourcesPlaceholderConfigurer();
         placeholders.setProperties(settings);
         placeholders.setIgnoreUnresolvablePlaceholders(true);
         placeholders.postProcessBeanFactory(beans);
