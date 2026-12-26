@@ -1,7 +1,7 @@
 # Portlet search that returned nothing
 
-Branches: `fix/portlet-search-2` in uPortal, `fix/portlet-search` in uPortal-start. 5.17 has the same
-faults.
+Branches: `fix/portlet-search-2` in uPortal, `fix/portlet-search` in uPortal-start. 5.17 has the
+same faults.
 
 ## Causes and changes
 
@@ -11,6 +11,15 @@ faults.
 | `TCP/IP` or an open quote returned nothing | They are errors in Lucene's query syntax | A search that doesn't parse looks for its words |
 | A deleted portlet hid every match below it | The search failed on a match without a portlet | The search skips such a match |
 | A deleted portlet was never removed from Lucene's files | `PortalSearchIndexer` only added and updated | Each update removes the entries whose portlet is gone |
+
+With sessions in Redis or Valkey, two more faults showed in the nightly jobs of landing 52:
+
+| Fault | Cause | Change |
+| --- | --- | --- |
+| After a portlet was deleted, a search could return nothing | A portlet outside of the user's layout gets a temporary id. With Redis these ids start again with each request, and the session still had the deleted portlet under the same id | `PortletEntityRegistryImpl` drops what the session has for a portlet that is gone |
+| Of 200 searches at once, some got a 500 | Loading a layout took one database connection and then waited for a second. With Redis every request loads the layout, and the loads took the whole pool | `RDBMUserLayoutStore` takes one connection at a time |
+
+The second can happen without Redis too, when many people sign in at the same moment.
 
 ### Choices
 
@@ -31,6 +40,9 @@ faults.
   searches at once, queries outside the syntax, and a portlet that is published, found and
   deleted. All three failed on 6a0b416977 and pass with the branch. The last one waits for the
   portal's own update of the search files, which takes up to about three minutes after a start.
+* `PortletEntityRegistryImplTest` and two tests in `RDBMUserLayoutStoreConcurrencyTest` failed
+  before the changes for Redis. With sessions in Redis and a pool of 20 connections, the 200 searches
+  passed four times in a row. Before, 212 requests for a connection failed in two rounds.
 
 ## Would it apply to 5.17 (657741e9b)
 
@@ -41,7 +53,8 @@ faults.
 | `fix(search): skip a match whose portlet was deleted` | Yes, on top of the first two |
 | `fix(search): remove deleted portlets from the search index` | After a fix to the imports |
 
-They were cherry-picked in a scratch worktree and not compiled there.
+They were cherry-picked in a scratch worktree and not compiled there. Nobody has tried the changes
+for Redis on 5.17.
 
 ## Left
 
@@ -59,3 +72,5 @@ They were cherry-picked in a scratch worktree and not compiled there.
 | MOD-I881 | Search | A search such as `TCP/IP`, or with an open quote, returned no portlets. 5.17 has it too | **Fixed** on `fix/portlet-search-2`. (`notes/portlet-search.md`) |
 | MOD-I882 | Search | A deleted portlet was never removed from the search files, and its match hid every lower one. 5.17 has it too | **Fixed** on `fix/portlet-search-2`. (`notes/portlet-search.md`) |
 | MOD-I883 | Search | A search whose last word has a hyphen, such as `e-mail`, finds nothing until a space follows it. 5.17 has it too | **Open.** (`notes/portlet-search.md`) |
+| MOD-I892 | Rendering | With sessions in Redis, a deleted portlet made another portlet with the same temporary id fail | **Fixed** on `fix/portlet-search-2`. (`notes/portlet-search.md`) |
+| MOD-I893 | Layout | A layout load took a database connection and then waited for a second, so as many loads at once as the pool has connections failed after five seconds | **Fixed** on `fix/portlet-search-2`. (`notes/portlet-search.md`) |

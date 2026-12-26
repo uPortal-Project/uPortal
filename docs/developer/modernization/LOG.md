@@ -3423,6 +3423,8 @@ portlet that calls one when it starts can need more. Its site gives it a longer 
 | MOD-I889 | UI | The entity selector has a fixed `/uPortal` path for PAGS groups | **Open.** (`notes/customize-panel.md`) |
 | MOD-I890 | Soffit | No test had a soffit in a running portal. | **Done** in landing 52: one smoke test in uPortal-start's Integration workflow. |
 | MOD-I891 | Layout | A page saves the user's layout when the merge with the fragments drops something, such as the position of a new tab. It saved what it had read before, so a tab that was saved meanwhile was lost, now and then with sessions in Redis or Valkey. | **Fixed** in landing 52 (`fix(layout)`): the page saves only if the stored layout is still the one that it read. Otherwise it reads and merges once more. `RDBMDistributedLayoutStoreCharacterizationTest` saves a tab at that moment. |
+| MOD-I892 | Rendering | With sessions in Redis, a deleted portlet made another portlet with the same temporary id fail | **Fixed** in landing 52. (`notes/portlet-search.md`) |
+| MOD-I893 | Layout | A layout load took a database connection and then waited for a second, so as many loads at once as the pool has connections failed after five seconds | **Fixed** in landing 52. (`notes/portlet-search.md`) |
 
 ## Open questions
 
