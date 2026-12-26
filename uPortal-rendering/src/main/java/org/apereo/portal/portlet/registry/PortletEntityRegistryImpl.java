@@ -643,7 +643,13 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
             portletEntityData = this.getPortletEntityData(request, layoutNodeId, userId);
         }
 
-        if (portletEntityData != null) {
+        if (portletEntityData != null
+                && this.portletDefinitionRegistry.getPortletDefinition(
+                                portletEntityData.getPortletDefinitionId())
+                        == null) {
+            // The portlet was deleted, and its layout node can have another portlet now
+            this.removePortletEntityData(request, portletEntityData.getPortletEntityId());
+        } else if (portletEntityData != null) {
 
             // Stick the entity wrapper in the request map (if it wasn't already added by another
             // thread)

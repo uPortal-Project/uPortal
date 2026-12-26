@@ -70,6 +70,8 @@ public class PortletEntityRegistryImplTest {
 
     private final PortletEntityRegistryImpl registry = new PortletEntityRegistryImpl();
     private final TestId definitionId = new TestId("80");
+    private final TestId deletedId = new TestId("81");
+    private final IPortletDefinitionRegistry definitions = mock(IPortletDefinitionRegistry.class);
 
     private static final class TestId extends AbstractObjectId
             implements IPortletDefinitionId, IPortletEntityId {
@@ -102,10 +104,9 @@ public class PortletEntityRegistryImplTest {
 
         final IPortletDefinition definition = mock(IPortletDefinition.class);
         when(definition.getPortletDefinitionId()).thenReturn(this.definitionId);
-        final IPortletDefinitionRegistry definitions = mock(IPortletDefinitionRegistry.class);
-        when(definitions.getPortletDefinition(any(IPortletDefinitionId.class)))
+        when(this.definitions.getPortletDefinition(any(IPortletDefinitionId.class)))
                 .thenReturn(definition);
-        this.registry.setPortletDefinitionRegistry(definitions);
+        this.registry.setPortletDefinitionRegistry(this.definitions);
 
         final IPortletEntity stored = mock(IPortletEntity.class);
         when(stored.getPortletEntityId()).thenReturn(new TestId("1"));
@@ -171,6 +172,29 @@ public class PortletEntityRegistryImplTest {
                                         name.startsWith(
                                                 PortletEntityRegistryImpl.class.getName()
                                                         + ".PORTLET_ENTITY_DATA")));
+    }
+
+    /** With Redis, the ids of portlets outside of the layout start again with each request. */
+    @Test
+    public void anotherPortletGetsTheNodeOfADeletedOne() {
+        final IPortletDefinition deleted = mock(IPortletDefinition.class);
+        when(this.definitions.getPortletDefinition(this.deletedId)).thenReturn(deleted);
+        inRequest(
+                request ->
+                        this.registry.getOrCreatePortletEntity(
+                                request, this.deletedId, NODE, USER));
+        when(this.definitions.getPortletDefinition(this.deletedId)).thenReturn(null);
+
+        inRequest(
+                request ->
+                        assertEquals(
+                                this.definitionId,
+                                entity(request).getPortletDefinition().getPortletDefinitionId()));
+        inRequest(
+                request ->
+                        assertEquals(
+                                this.definitionId,
+                                entity(request).getPortletDefinition().getPortletDefinitionId()));
     }
 
     private IPortletEntity entity(HttpServletRequest request) {
