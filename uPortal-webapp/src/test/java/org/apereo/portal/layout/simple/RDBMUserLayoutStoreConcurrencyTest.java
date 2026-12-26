@@ -99,7 +99,7 @@ public class RDBMUserLayoutStoreConcurrencyTest {
         jdbcTemplate = new JdbcTemplate(dataSource);
         runSql(
                 "CREATE TABLE UP_USER (USER_ID integer NOT NULL, USER_NAME varchar(100),"
-                        + " NEXT_STRUCT_ID integer, LST_CHAN_UPDT_DT timestamp,"
+                        + " USER_DFLT_LAY_ID integer, NEXT_STRUCT_ID integer, LST_CHAN_UPDT_DT timestamp,"
                         + " PRIMARY KEY (USER_ID))");
         runSql(
                 "CREATE TABLE UP_USER_PROFILE (USER_ID integer NOT NULL,"
@@ -349,7 +349,6 @@ public class RDBMUserLayoutStoreConcurrencyTest {
     @Test
     public void testFirstLoadTakesOneConnectionAtATime() {
         makeNewUser();
-        jdbcTemplate.execute("ALTER TABLE UP_USER ADD COLUMN USER_DFLT_LAY_ID integer");
         jdbcTemplate.update("UPDATE UP_USER SET USER_DFLT_LAY_ID=?", LAYOUT_ID);
         jdbcTemplate.update("UPDATE UP_USER SET NEXT_STRUCT_ID=5 WHERE USER_ID=?", SYSTEM_USER_ID);
         assertLoadsWithOneConnection(0);
