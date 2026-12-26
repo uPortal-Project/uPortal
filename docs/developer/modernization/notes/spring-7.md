@@ -62,6 +62,7 @@ Nothing found so far. Each library that was in doubt:
 | JAXB converters are not registered for servers (7.1) | no controller returns a JAXB class |
 | `ListenableFuture`, `Theme`, OkHttp 3, `orm.hibernate5`, webjars-locator | not used |
 | JSR-305 to JSpecify | uPortal uses JSpecify. NullAway finds nothing new. SpotBugs found 3 places that Spring's annotations say can be null, in 2 classes |
+| On Java 24 and later Spring reads classes with the JDK's own class reader, which gives an interface the superclass `Object` and takes an anonymous class for an independent one | the portal scans by annotation only, so its beans are the same. A test that scans for every class now also gets a JSP tag it can't load, and skips it |
 | Forms bind at most 5 levels deep (400 above that) | no uPortal form is that deep. Portlet forms have a limit of 100 |
 | SpEL stops after 10,000 operations | uPortal's expressions are single property reads and short templates |
 | JUnit 4 support is deprecated | 66 test classes. See "Later" |
