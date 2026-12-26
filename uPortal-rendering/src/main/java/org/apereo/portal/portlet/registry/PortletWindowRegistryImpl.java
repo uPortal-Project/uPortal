@@ -281,6 +281,10 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
         }
 
         portletWindow = this.wrapPortletWindowData(request, portletWindowData);
+        if (portletWindow == null) {
+            logger.trace("The portlet of window {} is gone, returning null", portletWindowId);
+            return null;
+        }
 
         // Cache the wrapped window in the request
         return portletWindowMap.storeIfAbsentWindow(portletWindow);
@@ -882,6 +886,10 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
         final IPortletEntityId portletEntityId = portletWindowData.getPortletEntityId();
         final IPortletEntity portletEntity =
                 this.portletEntityRegistry.getPortletEntity(request, portletEntityId);
+        if (portletEntity == null) {
+            // The portlet was deleted a moment ago, and the caller will find no window for it
+            return;
+        }
         final WindowState entityWindowState = portletEntity.getWindowState(stylesheetDescriptor);
         if (persistentWindowStates.contains(entityWindowState)) {
             portletWindowData.setWindowState(entityWindowState);

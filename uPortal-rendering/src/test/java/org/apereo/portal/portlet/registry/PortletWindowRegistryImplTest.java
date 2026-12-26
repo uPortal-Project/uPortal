@@ -19,6 +19,7 @@
 package org.apereo.portal.portlet.registry;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -131,6 +132,31 @@ public class PortletWindowRegistryImplTest {
         inRequest(sameUrl);
         inRequest(sameUrl);
         assertTrue(this.saved.toString(), this.saved.isEmpty());
+    }
+
+    /** The portlet is deleted after its entity was found, before the window is made. */
+    @Test
+    public void aPortletDeletedAMomentAgoHasNoWindow() {
+        setUpRegistry(false);
+        this.registry.setPortletEntityRegistry(mock(IPortletEntityRegistry.class));
+        inRequest(
+                request -> {
+                    assertNull(window(request));
+                });
+    }
+
+    /** The same for a window that the session still has. */
+    @Test
+    public void aKeptWindowOfADeletedPortletIsNotFound() {
+        setUpRegistry(false);
+        inRequest(this::window);
+        this.registry.setPortletEntityRegistry(mock(IPortletEntityRegistry.class));
+        inRequest(
+                request -> {
+                    assertNull(
+                            this.registry.getPortletWindow(
+                                    request, new PortletWindowIdImpl(this.entityId, null)));
+                });
     }
 
     private interface Request {
