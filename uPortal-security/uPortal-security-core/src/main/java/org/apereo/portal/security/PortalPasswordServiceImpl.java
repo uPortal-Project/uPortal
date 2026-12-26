@@ -73,7 +73,9 @@ public class PortalPasswordServiceImpl implements IPortalPasswordService {
 
     @Override
     public boolean validatePassword(String cleartext, String encrypted) {
-        if (cleartext == null) {
+        // An empty password never matches, whatever the hash. Spring Security 7 has the same rule.
+        // It takes the same time for every name, because no hash is made.
+        if (cleartext == null || cleartext.isEmpty()) {
             return false;
         }
         final String password = normalize(cleartext);

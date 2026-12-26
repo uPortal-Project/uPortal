@@ -2406,6 +2406,10 @@ first.
 **Your own code.** An `ILocalAccountDao` of your own needs `upgradePasswordHash` for the upgrade at
 sign-in. Without it, old hashes remain.
 
+**Empty passwords.** An account whose stored hash is the hash of an empty password can't sign in any
+more. uPortal's own forms never stored one, but a script or an imported user file could. Set a
+password for such an account, or remove its hash.
+
 ## Tokens for soffits are encrypted with AES-256-GCM
 
 The portal sends a soffit signed tokens with the user, the preferences and the request, and encrypts

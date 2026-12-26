@@ -70,6 +70,8 @@ public class StoredPasswordHashesTest {
             names.add(key.substring(0, key.indexOf('.')));
         }
         assertEquals("passwords in the file", 6, names.size());
+        // Never matches, see anEmptyPasswordMatchesNothing
+        assertTrue(names.remove("empty"));
         return names;
     }
 
@@ -104,6 +106,28 @@ public class StoredPasswordHashesTest {
     public void anAccountWithoutAPasswordMatchesNothing() {
         assertFalse(service.validatePassword("", null));
         assertFalse(service.validatePassword("secret", null));
+    }
+
+    @Test
+    public void anEmptyPasswordMatchesNothing() {
+        assertFalse(service.validatePassword("", made.getProperty("empty.md5")));
+        assertFalse(service.validatePassword("", made.getProperty("empty.sha256")));
+        for (String format : new String[] {"pbkdf2", "sha256"}) {
+            final PortalPasswordServiceImpl passwords =
+                    new PortalPasswordServiceImpl(format, 600_000);
+            assertFalse(format, passwords.validatePassword("", passwords.encryptPassword("")));
+        }
+    }
+
+    @Test
+    public void anEmptyPasswordTakesNoHashWhateverIsStored() {
+        final List<Integer> spent = new ArrayList<>();
+        final IPortalPasswordService passwords = recording("pbkdf2", spent);
+
+        assertFalse(passwords.validatePassword("", null));
+        assertFalse(passwords.validatePassword("", "LOCKED"));
+        assertFalse(passwords.validatePassword("", made.getProperty("ascii.md5")));
+        assertEquals(List.of(), spent);
     }
 
     @Test
