@@ -9,13 +9,13 @@ portal's first start about 45 s, and whether that can be shorter.
 | On 4 processors, PostgreSQL 18, all webapps | Before | After |
 | --- | --- | --- |
 | `dataInit` on a deployed checkout | 73.6 s | 42.1 s and 40.5 s |
+| `portalInit`, all built again, on HSQLDB | 174.7 s and 174.4 s | 171.3 s and 167.3 s |
 | Tomcat's start to the first guest page | 34.7 s and 34.2 s | 29.0 s and 29.7 s |
 | CPU time of that start with the first sign-ins | 128 s and 125 s | 106 s and 110 s |
 | The same start in a container with 4 processors | 33.2 s | 28.9 s |
 | The same start in a container with 2 processors | 56.7 s | 48.4 s |
 
-The first two rows are different runs of the same machine, and the machine got slower during the
-day: the same start took 31.0 s and 30.6 s at first. So the starts before and after ran in turns.
+The machine got slower during the day: the same start took 31.0 s and 30.6 s at first. So the starts before and after ran in turns.
 The container is the pinned JDK image of `docker/Dockerfile` with the deployed Tomcat mounted, one
 run for each number. MariaDB 12.3 before the changes: `dataInit` 80.4 s, first guest page 35.7 s.
 
@@ -85,6 +85,8 @@ All in uPortal-start:
 A dump of uPortal's 43 tables after the import is the same before and after, apart from times of
 day.
 
+The full Playwright suite on PostgreSQL 18 had 740 tests passed, 68 skipped and none failed.
+
 `docs/faster-setup.md` in uPortal-start says what a site can set today.
 
 ## Tried or considered, and left out
@@ -100,6 +102,55 @@ day.
 | Hibernate or the other beans in the background | The processors are busy already on 4 cores, and the profile of Hibernate's start is flat. |
 | A class-data archive for the import tool | The JVM refuses one while the class path has a directory. It would be made again after each deploy. I didn't measure one. |
 | The portlets' `dataInit` in parallel | They deadlock on SQL Server (MOD-I107). |
+
+## New instances in a cluster
+
+The owner also asked about scaling out on Fargate and Kubernetes. These are measurements after the
+changes above, and nothing of them is built.
+
+### Processors, and the first requests
+
+The JDK image of `docker/Dockerfile` with the deployed Tomcat mounted, one run for each row. The
+requests came one after the other, right after the first answer.
+
+| Processors | First guest page after | Guest pages 1 to 10, then 41 to 50, then the last 10 | First sign-in | Sign-ins 2 to 10 | Sign-ins 11 to 20 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 105 s | 552 ms, 292 ms, 252 ms | 7.0 s | 1.1 s | 0.8 s |
+| 2 | 53 s | 300 ms, 117 ms, 100 ms | 4.0 s | 0.5 s | 0.5 s |
+| 4 | 34 s | 237 ms, 108 ms, 86 ms | 2.5 s | 0.5 s | 0.5 s |
+
+The numbers for more than one request are medians. A guest page gets steady after about 50 pages,
+and a sign-in after the first one. One sign-in before the instance takes traffic would hide the
+slowest answer.
+
+### Class archives
+
+| JVM | First guest page | With an archive | Size of the archive |
+| --- | --- | --- | --- |
+| Java 21, CDS (`-XX:ArchiveClassesAtExit`) | 32.1 s, 29.7 s | 28.1 s once, and 4 of 5 starts crashed | 160 MB |
+| Java 25, AOT cache (`-XX:AOTCacheOutput`) | 29.8 s, 31.8 s | 26.9 s, 28.4 s | 192 MB |
+
+* **Java 21:** the JVM ended with a segmentation fault in the first 10 s of 4 of the 5 starts. No
+  start without the archive crashed. This is Ubuntu's build 21.0.13.1. I didn't try another one. It
+  can't be used.
+* **Java 25:** about 3 s shorter, and three of three starts worked. The cache holds classes of the
+  webapps too: 1,636 of the 2,236 classes in `org.apereo.portal` came from it.
+* **The image build** has to run the portal once with a database and a sign-in. Writing the cache made
+  the stop after it take 28 s. The image must then run the same JVM with the same class path.
+* I didn't use Spring's `spring.context.exit=onRefresh`. It ends the JVM at the first context, and
+  Tomcat starts many.
+
+### Stopping
+
+On SIGTERM the portal stops answering new connections. Running requests get about 2 s, and then the
+connection closes without an answer. Four sign-ins and a request of 1 s were cut that way. The JVM
+ended after 4 s.
+
+With `gracefulStopAwaitMillis="20000"` on the `Service` element of `server.xml`, the same sign-ins, the
+request of 1 s and one of 8 s all got their answers, and the JVM ended after 13 s. A new
+request 0.3 s after the signal was still answered. It is a changed
+default, so it needs the owner's yes. The orchestrator has to allow more time than that value before
+it kills the container.
 
 ## Proposed LOG rows
 
