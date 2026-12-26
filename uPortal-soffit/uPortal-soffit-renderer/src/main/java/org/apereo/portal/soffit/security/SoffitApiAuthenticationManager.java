@@ -41,11 +41,9 @@ public class SoffitApiAuthenticationManager implements AuthenticationManager {
 
         logger.debug("Authenticating the following Authentication object:  {}", authentication);
 
-        if (!SoffitApiUserDetails.class.isInstance(authentication.getPrincipal())) {
+        if (!(authentication.getPrincipal() instanceof SoffitApiUserDetails saud)) {
             throw new BadCredentialsException("Unrecognized principal type");
         }
-
-        final SoffitApiUserDetails saud = (SoffitApiUserDetails) authentication.getPrincipal();
 
         if (StringUtils.isBlank(saud.getUsername())) {
             throw new BadCredentialsException("Missing username");
