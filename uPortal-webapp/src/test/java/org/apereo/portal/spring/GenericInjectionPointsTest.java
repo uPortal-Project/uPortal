@@ -50,7 +50,9 @@ import org.springframework.core.type.filter.AssignableTypeFilter;
  */
 public class GenericInjectionPointsTest {
 
-    private static final Logger logger = LoggerFactory.getLogger(GenericInjectionPointsTest.class);
+    private static final String JSP_TAG = "org.apereo.portal.portlet.delegation.jsp.ParentUrlTag";
+
+    private final Logger logger = LoggerFactory.getLogger(getClass());
     private final List<Class<?>> classes = findConcreteClasses();
     private final Set<Class<?>> checkedTypes = new HashSet<>();
 
@@ -140,9 +142,11 @@ public class GenericInjectionPointsTest {
                     found.add(c);
                 }
             } catch (NoClassDefFoundError e) {
-                // Its superclass isn't on the test class path. Spring finds such a class on
-                // Java 24 and later if it implements an interface that is
-                logger.debug("Skipped {}", definition.getBeanClassName(), e);
+                // The superclass of this tag isn't on the test class path. On Java 24 and later
+                // Spring finds the tag by the interface that it implements
+                if (!JSP_TAG.equals(definition.getBeanClassName())) {
+                    throw e;
+                }
             } catch (ClassNotFoundException e) {
                 throw new IllegalStateException(e);
             }
