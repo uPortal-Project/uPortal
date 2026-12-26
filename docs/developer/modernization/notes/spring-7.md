@@ -63,6 +63,7 @@ Nothing found so far. Each library that was in doubt:
 | `ListenableFuture`, `Theme`, OkHttp 3, `orm.hibernate5`, webjars-locator | not used |
 | JSR-305 to JSpecify | uPortal uses JSpecify. NullAway finds nothing new. SpotBugs found 3 places that Spring's annotations say can be null, in 2 classes |
 | On Java 24 and later Spring reads classes with the JDK's own class reader, which gives an interface the superclass `Object` and takes an anonymous class for an independent one | the portal scans by annotation only, so its beans are the same. A test that scans for every class now also gets a JSP tag it can't load, and skips it |
+| Spring MVC no longer passes on the flush of a message converter | Tomcat now sees the whole length of a short JSON answer and doesn't compress it below 1024 bytes. The HTTP replay shows this for `/health-check` only, with the same body. It is listed as intended |
 | Forms bind at most 5 levels deep (400 above that) | no uPortal form is that deep. Portlet forms have a limit of 100 |
 | SpEL stops after 10,000 operations | uPortal's expressions are single property reads and short templates |
 | JUnit 4 support is deprecated | 66 test classes. See "Later" |
@@ -118,6 +119,15 @@ encoders, which answers for null and empty passwords.
 * All JVM tests on Spring 7.1.1 with JDK 21, on a local machine: 5219 tests, none failed. That run was
   before the last change to `DigestPasswordEncoder` and `SoffitApiAuthenticationManager`. The tests and
   SpotBugs of their modules passed again after it.
+* uPortal CI on JDK 21 and 25: run 51908018068 passed on `4eeb66078`. The run before it (51902954383)
+  failed on JDK 25, in the one test that scans for every class (see the table above).
+* Database integration (uPortal): run 51903022421 passed on `fdc6c2773`.
+* uPortal-start CI: run 51908374053 passed on `dee0136d3`.
+* HTTP replay against 5.17: run 51908421243 passed on `dee0136d3` with uPortal `4eeb66078`. The run
+  before it (51903024426) found the health check's missing gzip and nothing else in 2387 requests.
+* Integration, the nightly set, on `ec01782cc` with uPortal `fdc6c2773`: run 51903026702 passed at the
+  second attempt. In the first, 68 jobs passed and one failed on a flaky test. It passed when it ran
+  again.
 * Without clean-up 2, every test that starts an entity manager factory fails on 7.1.1.
 * The empty password tests fail without clean-up 1.
 
@@ -129,3 +139,13 @@ encoders, which answers for null and empty passwords.
 * `RestClient` in the TinCan provider. With Jackson 3 done too, uPortal uses nothing that Spring 7.1
   marks for removal.
 * The JUnit 4 runner, with the move of the tests to JUnit 5 or later.
+
+## Proposed LOG rows
+
+* `MOD-I?` (versions): the step takes Spring Framework 7.1.1 and Spring Security 7.2.1 in place of
+  ADR 0002's 7.0, for the longer open-source support. The ADR needs the new number.
+* `MOD-I?` (replay): the portal's Spring MVC ignores a converter's flush, so Tomcat sends
+  the health check's short answer without gzip. This is intended. `spring-7-health-check-content-encoding` and
+  `spring-7-health-check-vary` in the replay's list need this row's number in `log`.
+* `MOD-I?` (persistence): the Hibernate 7.4 step has to follow, because Spring 7.1 doesn't support 6.6.
+* `MOD-I31` (Jackson 3) comes before Spring 7.2. `MOD-I805` is unchanged.
