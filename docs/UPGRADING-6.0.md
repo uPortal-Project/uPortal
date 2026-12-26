@@ -458,30 +458,46 @@ them, or it stops with "expected single matching bean but found 2". A soffit tha
 A soffit no longer needs `spring.main.allow-circular-references=true` on Spring Boot 2.6 or later.
 `ModelAttributeService` now looks for `@SoffitModelAttribute` when all beans exist.
 
-## Spring Framework 6.2
+## Spring Framework 7.1
 
 uPortal now runs on these versions:
 
 | Library | uPortal 5.17 | uPortal 6.0 |
 | --- | --- | --- |
-| Spring Framework | 4.3.30 | 6.2.19 |
-| Spring Security | 4.2.20 | 6.5.11 |
-| Spring Web Flow | 2.4.8 | 3.0.2 |
-| Spring Session | 1.3.5 | 3.5.7 |
-| Spring LDAP | 2.3.4 | 3.3.8 |
+| Spring Framework | 4.3.30 | 7.1.1 |
+| Spring Security | 4.2.20 | 7.2.1 |
+| Spring Web Flow | 2.4.8 | 4.0.3 |
+| Spring Session | 1.3.5 | 4.2.0 |
+| Spring LDAP | 2.3.4 | 4.2.1 |
 | Spring-WS | 2.1.2 | removed |
 
 Nothing in the portal used Spring-WS, so it is no longer in the web application. A portlet that
 needs it brings it in its own WAR.
 
-The defaults of Spring Security 6 are on. See
-[Spring Security uses the defaults of version 6](#spring-security-uses-the-defaults-of-version-6).
+The defaults of Spring Security 7 are on. See
+[Spring Security uses the defaults of version 7](#spring-security-uses-the-defaults-of-version-7).
 
 If your overlay or a portlet deployed inside the portal web application has its own Java code or
-Spring XML, check it against the migration notes of Spring Framework 5 and 6 and of Spring Security 5
-and 6. See also [The portal uses Jakarta EE](#the-portal-uses-jakarta-ee). Spring 5 removed,
+Spring XML, check it against the migration notes of Spring Framework 5 to 7 and of Spring Security 5
+to 7. See also [The portal uses Jakarta EE](#the-portal-uses-jakarta-ee). Spring 5 removed,
 among others, Spring Portlet MVC (uPortal's own copy is described above), the
 `orm.hibernate3` package, `DefaultAnnotationHandlerMapping` and `AnnotationMethodHandlerAdapter`.
+
+### What Spring 7 adds to the list
+
+* An address of Spring Security's schema with an older version in it, such as
+  `spring-security-6.5.xsd`, stops the portal. Use the address without a version, as uPortal's own
+  contexts do.
+* `request-matcher="ant"` and `request-matcher="mvc"` in Spring Security's XML are gone, and so are the
+  classes `AntPathRequestMatcher` and `MvcRequestMatcher`. Leave the attribute out, or use
+  `PathPatternRequestMatcher` in code.
+* `HttpHeaders` is no longer a `Map`, and `ListenableFuture` is gone.
+* A form that Spring MVC binds may nest its fields 5 levels deep. A deeper field answers 400.
+* A controller that returns a JAXB class answers in XML only if you register the JAXB converter.
+* The entity manager factories can no longer be injected as Hibernate's `SessionFactory`. Inject
+  `EntityManagerFactory`, and call `unwrap(SessionFactory.class)` on it.
+* Jackson 2 still makes and reads the portal's JSON. Leave Jackson 3 (`tools.jackson`) out of the web
+  application for now, or Spring uses it in place of Jackson 2.
 
 ### Names of method parameters
 
@@ -550,7 +566,7 @@ If your overlay replaces `mvcServletContext.xml`, take over the bean `permission
 ### Sessions stored in Redis
 
 * Sessions that Spring Session stored in Redis are lost at the upgrade, so everyone is signed out
-  once. They hold serialized Spring Security 4 objects, which Spring Security 6 can't read. Delete
+  once. They hold serialized Spring Security 4 objects, which Spring Security 7 can't read. Delete
   the `spring:session:*` keys when you upgrade. Sessions Tomcat saved to disk hold the same
   objects and are dropped too.
 * uPortal connects to Redis with Lettuce instead of Jedis. The `org.apereo.portal.session.redis.*`
@@ -592,10 +608,10 @@ If your overlay replaces `mvcServletContext.xml`, take over the bean `permission
 
 ### Logging
 
-Spring 5 includes its own commons-logging jar, `spring-jcl`. uPortal leaves it out and keeps
-`jcl-over-slf4j`, so libraries that log through commons-logging still go to SLF4J and Logback as
-before. If your overlay adds Spring jars, exclude `org.springframework:spring-jcl` there too:
-both jars define the `org.apache.commons.logging` classes.
+Spring 7 logs through `commons-logging`. uPortal leaves that jar out and keeps `jcl-over-slf4j`, so
+Spring and other libraries that use commons-logging still log to SLF4J and Logback as before. If your
+overlay adds Spring jars, exclude `commons-logging:commons-logging` there too, because both jars
+define the `org.apache.commons.logging` classes.
 
 ### `@Required` is gone
 
@@ -852,7 +868,7 @@ If you have your own `server.xml`, `web.xml` or code in the portal, look for the
   `10.0.0.0/8`. Regular expressions still work, but Tomcat 12 drops them.
 * **There is no SecurityManager.** `catalina.policy` and `catalina.sh start -security` are gone.
 * **`sendRedirect`** has new forms with a status. Use only `sendRedirect(String)` in code that runs in
-  the portal: the filters of Spring Session and Spring Security 6 don't know the others, so the session
+  the portal: the filters of Spring Session and Spring Security don't know the others, so the session
   may not be saved and security headers may be missing.
 
 Tomcat's [migration guide](https://tomcat.apache.org/migration-11.0.html) has the full list.
@@ -2053,7 +2069,7 @@ If you customized any of the following, adapt it before you upgrade:
   declares it.
 * **Javassist.** Hibernate builds its proxies with Byte Buddy now, and the portal no longer adds
   `org.javassist:javassist`. An overlay that uses Javassist itself needs to declare it.
-* **The JPA API.** The web application contains `jakarta.persistence:jakarta.persistence-api` 3.1
+* **The JPA API.** The web application contains `jakarta.persistence:jakarta.persistence-api` 3.2
   in place of `hibernate-jpa-2.1-api`.
 * **JAXB.** The web application keeps one JAXB runtime, `com.sun.xml.bind:jaxb-impl` 4.0.
   The build excludes the `org.glassfish.jaxb:jaxb-runtime` that Hibernate declares, because
@@ -2778,9 +2794,9 @@ With sessions in Redis (`uPortal-session`), each request loads the session separ
 sign-out that arrives on another request or server isn't seen while this one runs, and the
 page there still answers 500.
 
-## Spring Security uses the defaults of version 6
+## Spring Security uses the defaults of version 7
 
-uPortal runs Spring Security 6 with its defaults. Check these
+uPortal runs Spring Security 7 with its defaults. Check these
 points if you changed `securityContext.xml`, or if your overlay has filters or controllers of its
 own:
 

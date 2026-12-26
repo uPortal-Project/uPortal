@@ -23,5 +23,7 @@ dependencies {
     }
     implementation "org.springframework.ldap:spring-ldap-core:${springLdapVersion}"
 
+    // Spring LDAP's pool classes have JSpecify annotations on its types, which javac has to resolve
+    compileOnly "org.apache.commons:commons-pool2:${commonsPoolVersion}"
     compileOnly "com.github.spotbugs:spotbugs-annotations:${spotbugsVersion}"
 }

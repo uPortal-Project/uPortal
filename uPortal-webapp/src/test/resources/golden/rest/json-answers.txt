@@ -50,13 +50,13 @@ GET /assignments/person/jdoe.json?includeInherited=true (none) -> 200 Cache-Cont
 GET /assignments/target/3.local.1.json (one) -> 200 Cache-Control=[no-store] Content-Language=[en] Content-Type=[application/json;charset=UTF-8] {"assignments":[{"activityKey":null,"activityName":null,"inherited":true,"ownerKey":"UP_PORTLET","ownerName":null,"principalKey":null,"principalName":null,"targetKey":null,"targetName":null}]}
 GET /assignments/target/3.local.1.json?includeInherited=true (none) -> 200 Cache-Control=[no-store] Content-Language=[en] Content-Type=[application/json;charset=UTF-8] {"assignments":[]}
 POST /assignments/principal/3.local.1.json (only reads) -> 405 Allow=[GET] 
-OPTIONS /assignments/principal/3.local.1.json (only reads) -> 200 Accept-Patch=[] Allow=[GET,HEAD,OPTIONS] 
+OPTIONS /assignments/principal/3.local.1.json (only reads) -> 200 Accept-Patch=[] Accept-Query=[] Allow=[GET,HEAD,OPTIONS] 
 POST /v5-5/permissions/assignments/users/jdoe (only reads) -> 405 Allow=[GET] 
-OPTIONS /v5-5/permissions/assignments/users/jdoe (only reads) -> 200 Accept-Patch=[] Allow=[GET,HEAD,OPTIONS] 
+OPTIONS /v5-5/permissions/assignments/users/jdoe (only reads) -> 200 Accept-Patch=[] Accept-Query=[] Allow=[GET,HEAD,OPTIONS] 
 POST /assignments/person/jdoe.json (only reads) -> 405 Allow=[GET] 
-OPTIONS /assignments/person/jdoe.json (only reads) -> 200 Accept-Patch=[] Allow=[GET,HEAD,OPTIONS] 
+OPTIONS /assignments/person/jdoe.json (only reads) -> 200 Accept-Patch=[] Accept-Query=[] Allow=[GET,HEAD,OPTIONS] 
 POST /assignments/target/3.local.1.json (only reads) -> 405 Allow=[GET] 
-OPTIONS /assignments/target/3.local.1.json (only reads) -> 200 Accept-Patch=[] Allow=[GET,HEAD,OPTIONS] 
+OPTIONS /assignments/target/3.local.1.json (only reads) -> 200 Accept-Patch=[] Accept-Query=[] Allow=[GET,HEAD,OPTIONS] 
 GET /assignments/principal/none.json (unknown) -> 404 
 GET /v5-5/permissions/assignments/users/nobody (unknown) -> 404 
 GET /assignments/person/nobody.json (unknown) -> 404 
@@ -74,7 +74,7 @@ GET /v5-0/marketplace/news/ratings (not allowed) -> 404
 POST /marketplace/news/rating/3 (not allowed) -> 404 
 GET /marketplace/entry/news.json (allowed) -> 200 Cache-Control=[no-store] Content-Language=[en] Content-Type=[application/json;charset=UTF-8] {"entry":{"canAdd":false,"categories":["News"],"description":null,"faIcon":null,"fname":"news","id":"42","keywords":[],"layoutObject":{"altMaxUrl":false,"description":null,"faIcon":null,"fname":"news","iconUrl":null,"nodeId":"-1","parameters":{},"pithyStaticContent":null,"renderOnWeb":false,"staticContent":null,"target":null,"title":"News & <more>","url":null,"widgetConfig":null,"widgetTemplate":null,"widgetType":null,"widgetURL":null},"lifecycleState":"PUBLISHED","marketplaceScreenshots":[],"maxUrl":null,"name":"News","portletReleaseNotes":null,"rating":0.0,"relatedPortlets":[],"renderUrl":null,"shortUrl":null,"target":null,"title":"News & <more>","type":"Portlet","userRated":0}}
 POST /marketplace/entry/news.json (only reads) -> 405 Allow=[GET] 
-OPTIONS /marketplace/entry/news.json (only reads) -> 200 Accept-Patch=[] Allow=[GET,HEAD,OPTIONS] 
+OPTIONS /marketplace/entry/news.json (only reads) -> 200 Accept-Patch=[] Accept-Query=[] Allow=[GET,HEAD,OPTIONS] 
 GET /marketplace/news/getRating (null) -> 200 Cache-Control=[no-store] Content-Language=[en] Content-Type=[application/json;charset=UTF-8] {"rating":null}
 POST /marketplace/news/rating/3 (without a review) -> 200 Cache-Control=[no-store] Content-Language=[en] Content-Type=[application/json;charset=UTF-8] {"rating":{"rating":3,"review":null}}
 POST /marketplace/news/rating/3 (with a review) -> 200 Cache-Control=[no-store] Content-Language=[en] Content-Type=[application/json;charset=UTF-8] {"rating":{"rating":3,"review":"Gut"}}

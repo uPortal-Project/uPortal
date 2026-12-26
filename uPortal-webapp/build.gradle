@@ -451,7 +451,7 @@ war {
 
 
 /*
- * Every Spring jar in WEB-INF/lib comes from the Spring 6.2 bloc at the versions in
+ * Every Spring jar in WEB-INF/lib comes from the Spring 7.1 bloc at the versions in
  * gradle.properties (P6-1). Third-party jars (cernunnos, Pluto 2.1's POMs,
  * portlet-jdbc-util) declare Spring 2.0 to 4.3; a module that nothing newer
  * requests would otherwise keep that old version.
@@ -463,7 +463,7 @@ def checkWarSpringJars = tasks.register('checkWarSpringJars') {
     inputs.file(warFile)
     def expected = [
             // Spring Framework
-            (~/spring-(aop|aspects|beans|context|context-indexer|context-support|core|expression|instrument|jcl|jdbc|jms|messaging|orm|oxm|test|tx|web|webflux|webmvc|websocket)/): springVersion,
+            (~/spring-(aop|aspects|beans|context|context-indexer|context-support|core|expression|instrument|jdbc|jms|messaging|orm|oxm|test|tx|web|webflux|webmvc|websocket)/): springVersion,
             (~/spring-security-[a-z0-9-]+/)                 : springSecurityVersion,
             (~/spring-(webflow|binding|js|js-resources|faces)/): springWebflowVersion,
             (~/spring-session-[a-z-]+/)                     : springSessionVersion,
@@ -484,7 +484,7 @@ def checkWarSpringJars = tasks.register('checkWarSpringJars') {
             def (artifact, version) = [matcher.group(1), matcher.group(2)]
             def rule = expected.find { pattern, v -> artifact ==~ pattern }
             if (rule == null) {
-                problems << "${entry.name}: not part of the Spring 6.2 bloc this build expects"
+                problems << "${entry.name}: not part of the Spring 7.1 bloc this build expects"
             } else if (rule.value != null && version != rule.value) {
                 problems << "${entry.name}: expected version ${rule.value}"
             }

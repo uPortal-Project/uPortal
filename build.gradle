@@ -96,11 +96,10 @@ allprojects {
     // configurations that exist at this point) also covers configurations that Gradle 9
     // creates lazily, such as compileClasspath.
     configurations.configureEach {
+        // Spring 7 asks for it. jcl-over-slf4j is the one provider of org.apache.commons.logging,
+        // so the two jars can't both land in the WAR
         exclude group: 'commons-logging', module: 'commons-logging'
         exclude group: 'commons-logging', module: 'commons-logging-api'
-        // Spring 5's own commons-logging API; jcl-over-slf4j is the one provider of
-        // org.apache.commons.logging, so the two jars can't both land in the WAR
-        exclude group: 'org.springframework', module: 'spring-jcl'
         exclude group: 'log4j', module: 'log4j'
         exclude group: 'org.apache.logging.log4j', module: 'log4j-core'
         exclude group: 'org.hamcrest', module: 'hamcrest-core'

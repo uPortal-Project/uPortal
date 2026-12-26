@@ -21,13 +21,13 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.password.AbstractValidatingPasswordEncoder;
 
 /**
  * The password hashes that uPortal stored up to 5.17: the Base64 form of an 8 byte salt and the
  * digest of the salt and the password, after a prefix that names the algorithm.
  */
-class DigestPasswordEncoder implements PasswordEncoder {
+class DigestPasswordEncoder extends AbstractValidatingPasswordEncoder {
 
     static final String MD5_PREFIX = "(MD5)";
     static final String SHA256_PREFIX = "(SHA256)";
@@ -40,7 +40,7 @@ class DigestPasswordEncoder implements PasswordEncoder {
 
     /** Makes an {@code (SHA256)} hash, as uPortal 5 did. */
     @Override
-    public String encode(CharSequence password) {
+    protected String encodeNonNullPassword(String password) {
         final byte[] salt = new byte[SALT_BYTES];
         random.nextBytes(salt);
         final byte[] hash = hash(password, salt, "SHA-256", SHA256_ITERATIONS);
@@ -68,7 +68,7 @@ class DigestPasswordEncoder implements PasswordEncoder {
     }
 
     @Override
-    public boolean matches(CharSequence password, String encoded) {
+    protected boolean matchesNonNull(String password, String encoded) {
         if (encoded.startsWith(MD5_PREFIX)) {
             return matches(password, encoded.substring(MD5_PREFIX.length()), "MD5", 1);
         }
@@ -83,7 +83,7 @@ class DigestPasswordEncoder implements PasswordEncoder {
     }
 
     private static boolean matches(
-            CharSequence password, String encoded, String algorithm, int iterations) {
+            String password, String encoded, String algorithm, int iterations) {
         final byte[] stored = Base64.getMimeDecoder().decode(encoded);
         if (stored.length <= SALT_BYTES) {
             return false;
@@ -93,8 +93,7 @@ class DigestPasswordEncoder implements PasswordEncoder {
         return MessageDigest.isEqual(Arrays.copyOfRange(stored, SALT_BYTES, stored.length), hash);
     }
 
-    private static byte[] hash(
-            CharSequence password, byte[] salt, String algorithm, int iterations) {
+    private static byte[] hash(String password, byte[] salt, String algorithm, int iterations) {
         final MessageDigest digest;
         try {
             digest = MessageDigest.getInstance(algorithm);
@@ -102,7 +101,7 @@ class DigestPasswordEncoder implements PasswordEncoder {
             throw new IllegalStateException(e);
         }
         digest.update(salt);
-        byte[] hash = digest.digest(password.toString().getBytes(UTF_8));
+        byte[] hash = digest.digest(password.getBytes(UTF_8));
         for (int i = 1; i < iterations; i++) {
             hash = digest.digest(hash);
         }

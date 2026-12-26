@@ -61,7 +61,7 @@ Nothing found so far. Each library that was in doubt:
 | Jackson 3 is the default | Jackson 3 isn't in the WAR, and Spring falls back to Jackson 2. See "Later" |
 | JAXB converters are not registered for servers (7.1) | no controller returns a JAXB class |
 | `ListenableFuture`, `Theme`, OkHttp 3, `orm.hibernate5`, webjars-locator | not used |
-| JSR-305 to JSpecify | uPortal uses JSpecify. NullAway now reads Spring's annotations too, and finds nothing new |
+| JSR-305 to JSpecify | uPortal uses JSpecify. NullAway finds nothing new. SpotBugs found 3 places that Spring's annotations say can be null, in 2 classes |
 | Forms bind at most 5 levels deep (400 above that) | no uPortal form is that deep. Portlet forms have a limit of 100 |
 | SpEL stops after 10,000 operations | uPortal's expressions are single property reads and short templates |
 | JUnit 4 support is deprecated | 66 test classes. See "Later" |
@@ -104,15 +104,27 @@ Clean-ups that pass on Spring 6.2:
    `SessionFactory` and Jakarta Persistence 3.2 both have `getSchemaManager`, with different
    types, so no proxy can have both interfaces.
 3. Replace the deprecated `PropertyPlaceholderConfigurer` in a test.
+4. Take `UserLayoutHelperImpl` off `JdbcDaoSupport`, which 7.1 marks for removal.
+5. Read the principal once in `SoffitApiAuthenticationManager` (SpotBugs on 7.2).
 
 Then the switch, in one commit, because the versions depend on each other: `gradle.properties`,
 commons-pool2 on the compile classpath of the SmartLDAP module, the check of the WAR's Spring jars and
-the upgrade guide.
+the upgrade guide. `DigestPasswordEncoder` extends the base class that Spring Security 7 has for
+encoders, which answers for null and empty passwords.
+
+## Evidence
+
+* All JVM tests on Spring 7.1.1 with JDK 21, on a local machine: 5219 tests, none failed. That run was
+  before the last change to `DigestPasswordEncoder` and `SoffitApiAuthenticationManager`. The tests and
+  SpotBugs of their modules passed again after it.
+* Without clean-up 2, every test that starts an entity manager factory fails on 7.1.1.
+* The empty password tests fail without clean-up 1.
 
 ## Later
 
 * Jackson 3, with the stored JSON unchanged (MOD-I31). Spring 7.1.1 still finds Jackson 2 by itself.
   The notes of 7.0 planned to remove it in 7.2, so this comes before that upgrade.
 * `@EnableWebMvc` or `WebMvcConfigurer` classes in place of `<mvc:annotation-driven>`.
-* `RestClient` in the TinCan provider.
+* `RestClient` in the TinCan provider. With Jackson 3 done too, uPortal uses nothing that Spring 7.1
+  marks for removal.
 * The JUnit 4 runner, with the move of the tests to JUnit 5 or later.
