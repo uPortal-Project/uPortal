@@ -89,6 +89,7 @@ import org.apereo.portal.io.xml.layout.LayoutExporter;
 import org.apereo.portal.jdbc.IDatabaseMetadata;
 import org.apereo.portal.layout.IStylesheetUserPreferencesService;
 import org.apereo.portal.layout.IUserLayoutHelper;
+import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.layout.PortletSubscribeIdResolver;
 import org.apereo.portal.layout.TransientUserLayoutManagerWrapper;
@@ -3826,6 +3827,24 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 throw e.getCause();
             }
         }
+    }
+
+    /**
+     * The marketplace asks the store for the layout, with the person of the session. In the middle
+     * of a change, the person's own layout is ahead of the stored one. That is no change of another
+     * request, so the person has to keep it.
+     */
+    @Test
+    public void aReadOfTheStoreDuringAChangeOfTheSessionKeepsTheChange() throws Exception {
+        importAll();
+        final IUserProfile profile = profile(person("fixture-zoe", ZOE));
+        final DistributedLayoutManager manager = signIn(profile);
+        try (IUserLayoutManager.KeptLayout kept = manager.keepLayout()) {
+            addTab(manager, "First");
+            layout(manager.owner, profile);
+            manager.saveUserLayout();
+        }
+        assertStoredAndLoaded(profile, manager, "First");
     }
 
     /** Without a change in between, the page saves what its merge took out. */

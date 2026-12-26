@@ -1520,6 +1520,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         final Set<String> fragmentNames = new LinkedHashSet<>();
 
         final Document ILF;
+        // Else the person has it from before, maybe with a change that isn't saved yet
+        final boolean readNow = person.getAttribute(Constants.PLF) == null;
         final Document PLF = this.getPLF(person, profile);
         boolean fragmentMissing = false;
         boolean incomplete = false;
@@ -1596,6 +1598,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             if (integrationResult.isChangedPLF()
                     && !isReadOnly(profile)
                     && !this.savePLFIfUnchanged(person, profile, PLF, readPLF)
+                    && readNow
                     && again) {
                 // The next change of the user starts from the person's PLF, so it needs the new one
                 person.setAttribute(Constants.PLF, (List<Object>) null);
