@@ -76,8 +76,8 @@ All in uPortal-start:
   jar on the list has something that Tomcat looks for. It found one in released 5.17.9, the tag
   library of `joda-time-jsptags`, which is scanned now. The check takes about 3 s for uPortal's WAR
   and runs only when a WAR or the list changed. It reads the list of the installed Tomcat too, and
-  `deployPortletApp` runs it. It doesn't know the classes that an initializer other than Spring's
-  asks for with `@HandlesTypes`.
+  `deployPortletApp` runs it. It reads what each `ServletContainerInitializer` of the webapp and of
+  Tomcat asks for with `@HandlesTypes`.
 * `dataInit` runs its JVMs with the first of the two JIT compilers only. uPortal's part uses 18 s of
   CPU time in place of 42 s. On 2 processors it takes 16 s in place of 20 s.
 * `dataInit` doesn't join the cluster. That is 1 s, and the stack trace about the missing table
