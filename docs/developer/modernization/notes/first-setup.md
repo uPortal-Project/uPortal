@@ -74,7 +74,7 @@ All in uPortal-start:
 * Tomcat's skip list names 82 patterns of large libraries. Over all webapps, Tomcat read about
   390,000 classes, and none has an annotation. `jarScanCheck`, part of `tomcatDeploy`, fails when a
   jar on the list has something that Tomcat looks for. It found one in released 5.17.9, the tag
-  library of `joda-time-jsptags`, which is scanned now. The check takes about 3 s for uPortal's WAR
+  library of `joda-time-jsptags`, which is scanned now. The check takes about 5 s for uPortal's WAR
   and runs only when a WAR or the list changed. It reads the list of the installed Tomcat too, and
   `deployPortletApp` runs it. It reads what each `ServletContainerInitializer` of the webapp and of
   Tomcat asks for with `@HandlesTypes`.
