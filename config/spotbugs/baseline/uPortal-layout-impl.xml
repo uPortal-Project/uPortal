@@ -28,9 +28,9 @@
     <Match><Class name="org.apereo.portal.layout.dlm.providers.GroupMembershipEvaluator"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
     <Match><Class name="org.apereo.portal.layout.dlm.providers.GuestUserEvaluatorFactory"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
     <Match><Class name="org.apereo.portal.layout.immutable.ImmutableUserLayoutXMLEventReader$ImmutableStartElementWrapper"/><Method name="equals"/><Bug pattern="EQ_DOESNT_OVERRIDE_EQUALS"/></Match>
-    <Match><Class name="org.apereo.portal.layout.simple.RDBMUserLayoutStore"/><Method name="~lambda\$getPersonalUserLayout\$\d+"/><Bug pattern="DB_DUPLICATE_BRANCHES"/></Match>
-    <Match><Class name="org.apereo.portal.layout.simple.RDBMUserLayoutStore"/><Method name="~lambda\$getPersonalUserLayout\$\d+"/><Bug pattern="SQL_INJECTION_JDBC"/></Match>
-    <Match><Class name="org.apereo.portal.layout.simple.RDBMUserLayoutStore"/><Method name="~lambda\$getPersonalUserLayout\$\d+"/><Bug pattern="SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"/></Match>
+    <Match><Class name="org.apereo.portal.layout.simple.RDBMUserLayoutStore"/><Method name="~lambda\$readLayoutStructure\$\d+"/><Bug pattern="DB_DUPLICATE_BRANCHES"/></Match>
+    <Match><Class name="org.apereo.portal.layout.simple.RDBMUserLayoutStore"/><Method name="~lambda\$readLayoutStructure\$\d+"/><Bug pattern="SQL_INJECTION_JDBC"/></Match>
+    <Match><Class name="org.apereo.portal.layout.simple.RDBMUserLayoutStore"/><Method name="~lambda\$readLayoutStructure\$\d+"/><Bug pattern="SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"/></Match>
     <Match><Class name="org.apereo.portal.layout.simple.RDBMUserLayoutStore"/><Method name="~lambda\$getUserProfileList\$\d+"/><Bug pattern="SQL_INJECTION_JDBC"/></Match>
     <Match><Class name="org.apereo.portal.layout.simple.RDBMUserLayoutStore"/><Method name="~lambda\$setUserLayout\$\d+"/><Bug pattern="SQL_INJECTION_JDBC"/></Match>
     <Match><Class name="org.apereo.portal.url.processing.PortletRequestParameterProcessor"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
