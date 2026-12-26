@@ -29,6 +29,11 @@ public interface InvalidationTransport extends AutoCloseable {
     /** Sends a batch to the other nodes. The channel calls it from one thread only. */
     void send(byte[] batch) throws Exception;
 
+    /** Whether this node is in the cluster now: it has joined and hasn't left. */
+    default boolean isConnected() {
+        return true;
+    }
+
     /** Leaves the cluster. */
     @Override
     void close();

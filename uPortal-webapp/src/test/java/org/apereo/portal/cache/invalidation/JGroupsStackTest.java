@@ -130,6 +130,24 @@ public class JGroupsStackTest {
         assertOneCluster(5);
     }
 
+    @Test
+    public void theTransportIsConnectedWhileItIsInTheCluster() throws Exception {
+        final JGroupsInvalidationTransport transport =
+                new JGroupsInvalidationTransport(channel(), "test");
+        assertFalse(transport.isConnected());
+        transport.start(
+                new InvalidationTransport.Receiver() {
+                    @Override
+                    public void receive(byte[] batch) {}
+
+                    @Override
+                    public void membersMerged() {}
+                });
+        assertTrue(transport.isConnected());
+        transport.close();
+        assertFalse(transport.isConnected());
+    }
+
     private void startTogether(int count) throws Exception {
         final List<JChannel> starting = new ArrayList<>();
         for (int i = 0; i < count; i++) {

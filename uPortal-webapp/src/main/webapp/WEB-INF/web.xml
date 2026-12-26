@@ -588,6 +588,8 @@
     <servlet-mapping>
         <servlet-name>HealthCheckServlet</servlet-name>
         <url-pattern>/health-check</url-pattern>
+        <url-pattern>/health-check/ready</url-pattern>
+        <url-pattern>/health-check/live</url-pattern>
     </servlet-mapping>
 
     <servlet-mapping>

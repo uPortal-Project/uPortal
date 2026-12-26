@@ -82,6 +82,11 @@ public final class JGroupsInvalidationTransport implements InvalidationTransport
     }
 
     @Override
+    public boolean isConnected() {
+        return channel.isConnected() && channel.getView() != null;
+    }
+
+    @Override
     public void close() {
         channel.close();
     }

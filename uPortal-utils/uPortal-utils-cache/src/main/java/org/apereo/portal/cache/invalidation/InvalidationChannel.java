@@ -246,6 +246,16 @@ public final class InvalidationChannel implements AutoCloseable {
         return gaps.get();
     }
 
+    /** Whether this node is in the cluster and sends its invalidations to the others. */
+    public boolean isConnected() {
+        synchronized (lock) {
+            if (!running) {
+                return false;
+            }
+        }
+        return transport.isConnected();
+    }
+
     /** Sends what is queued, waiting at most a few seconds, and leaves the cluster. */
     @Override
     public void close() {

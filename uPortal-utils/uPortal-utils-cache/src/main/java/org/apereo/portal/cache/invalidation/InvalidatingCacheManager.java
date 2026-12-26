@@ -153,6 +153,11 @@ public final class InvalidatingCacheManager implements CacheManager, AutoCloseab
                 stats.hitCount(), stats.missCount(), stats.evictionCount(), store.estimatedSize());
     }
 
+    /** Whether this server is in its cluster. A server without a channel has nothing to join. */
+    public boolean isConnected() {
+        return channel == null || channel.isConnected();
+    }
+
     /** Stops the channel. The caches keep their entries. */
     @Override
     public void close() {
