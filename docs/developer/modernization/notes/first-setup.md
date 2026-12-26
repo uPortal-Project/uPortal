@@ -75,7 +75,9 @@ All in uPortal-start:
   390,000 classes, and none has an annotation. `jarScanCheck`, part of `tomcatDeploy`, fails when a
   jar on the list has something that Tomcat looks for. It found one in released 5.17.9, the tag
   library of `joda-time-jsptags`, which is scanned now. The check takes about 3 s for uPortal's WAR
-  and runs only when a WAR or the list changed.
+  and runs only when a WAR or the list changed. It reads the list of the installed Tomcat too, and
+  `deployPortletApp` runs it. It doesn't know the classes that an initializer other than Spring's
+  asks for with `@HandlesTypes`.
 * `dataInit` runs its JVMs with the first of the two JIT compilers only. uPortal's part uses 18 s of
   CPU time in place of 42 s. On 2 processors it takes 16 s in place of 20 s.
 * `dataInit` doesn't join the cluster. That is 1 s, and the stack trace about the missing table
@@ -87,7 +89,19 @@ day.
 
 The full Playwright suite on PostgreSQL 18 had 740 tests passed, 68 skipped and none failed.
 
-`docs/faster-setup.md` in uPortal-start says what a site can set today.
+### Settings that a site can use today
+
+`docs/faster-setup.md` in uPortal-start lists them. Each time is one run after the changes above.
+
+| Setting | First guest page without it | With it |
+| --- | --- | --- |
+| Only uPortal, ROOT and resource-server deployed | 29.0 s and 29.7 s | 19.0 s |
+| `-XX:TieredStopAtLevel=1`, container with 2 processors | 48.4 s | 36.1 s |
+| `-XX:TieredStopAtLevel=1`, container with 4 processors | 28.9 s | 25.1 s |
+
+With `-XX:TieredStopAtLevel=1` the first sign-in took 5.0 s in place of 3.2 s on 2 processors, and
+4.5 s in place of 2.2 s on 4. `pg_restore` of a dump of uPortal's own tables after its import and a few
+sign-ins took 0.8 s, also one run.
 
 ## Tried or considered, and left out
 
