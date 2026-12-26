@@ -74,6 +74,12 @@ used, and every page for people who are signed in loaded an icon font for one ic
 `feedback-navigation`. Both are gone. MOD-I213, a load event that didn't come, may have been the
 same. Nobody checked its old traces.
 
+## A lost rename with sessions in Redis
+
+`two-session-tab-rename.spec.ts` was flaky in the nightly run 51994156904: two sessions of one user renamed
+a tab each at the same moment, and one rename was lost. That is the open MOD-I364. With sessions in Redis on one
+machine, it failed in 2 of 120 runs without these commits and in 1 of 120 with them.
+
 ## Would it apply to 5.17 (657741e9b)
 
 Nobody tried it. The changes to `RDBMUserLayoutStore` and the registries use nothing that 5.17 lacks. The
