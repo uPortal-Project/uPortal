@@ -18,7 +18,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
@@ -37,11 +39,14 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import org.apereo.portal.IUserProfile;
+import org.apereo.portal.i18n.LocaleManagerFactory;
+import org.apereo.portal.jdbc.IDatabaseMetadata;
 import org.apereo.portal.layout.LayoutStructure;
 import org.apereo.portal.security.IPerson;
 import org.junit.After;
@@ -51,6 +56,7 @@ import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
@@ -327,6 +333,66 @@ public class RDBMUserLayoutStoreConcurrencyTest {
                         "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID=?",
                         Integer.class,
                         USER_ID));
+    }
+
+    /**
+     * Loads that each hold a connection and ask for another one can take the whole pool, and then
+     * wait for each other until they fail.
+     */
+    @Test
+    public void testLoadTakesOneConnectionAtATime() {
+        store.setUserLayout(person, profile, layout("A"), false);
+        assertLoadsWithOneConnection(1);
+    }
+
+    /** A user who never saved a layout gets that of the system user, which has no folder here. */
+    @Test
+    public void testFirstLoadTakesOneConnectionAtATime() {
+        makeNewUser();
+        jdbcTemplate.execute("ALTER TABLE UP_USER ADD COLUMN USER_DFLT_LAY_ID integer");
+        jdbcTemplate.update("UPDATE UP_USER SET USER_DFLT_LAY_ID=?", LAYOUT_ID);
+        jdbcTemplate.update("UPDATE UP_USER SET NEXT_STRUCT_ID=5 WHERE USER_ID=?", SYSTEM_USER_ID);
+        assertLoadsWithOneConnection(0);
+        assertEquals(
+                Integer.valueOf(5),
+                jdbcTemplate.queryForObject(
+                        "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID=?",
+                        Integer.class,
+                        USER_ID));
+    }
+
+    private void assertLoadsWithOneConnection(int folders) {
+        final AtomicInteger open = new AtomicInteger();
+        final AtomicInteger mostOpen = new AtomicInteger();
+        store.setDataSource(
+                new DelegatingDataSource(dataSource) {
+                    @Override
+                    public Connection getConnection() throws SQLException {
+                        final Connection connection = super.getConnection();
+                        mostOpen.accumulateAndGet(open.incrementAndGet(), Math::max);
+                        return (Connection)
+                                Proxy.newProxyInstance(
+                                        Connection.class.getClassLoader(),
+                                        new Class<?>[] {Connection.class},
+                                        (proxy, method, args) -> {
+                                            if ("close".equals(method.getName())) {
+                                                open.decrementAndGet();
+                                            }
+                                            return method.invoke(connection, args);
+                                        });
+                    }
+                });
+        store.setDatabaseMetadata(mock(IDatabaseMetadata.class));
+        store.setLocaleManagerFactory(mock(LocaleManagerFactory.class));
+        doAnswer(call -> ((Document) call.getArgument(0)).createElement("folder"))
+                .when(store)
+                .getStructure(any(), any());
+
+        final Document loaded = store.getPersonalUserLayout(person, profile);
+
+        assertEquals(folders, loaded.getElementsByTagName("folder").getLength());
+        assertEquals("Connections open at once", 1, mostOpen.get());
+        assertEquals(0, open.get());
     }
 
     /** {@link #runPausedAt(String, Runnable, Runnable, int)} with two seconds for B. */

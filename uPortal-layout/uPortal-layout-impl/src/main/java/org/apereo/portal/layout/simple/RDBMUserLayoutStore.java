@@ -454,8 +454,70 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
         layout.setUserData(SYSTEM_LAYOUT, Boolean.TRUE, null);
     }
 
+    /**
+     * The user and the layout id whose layout a user without one starts with. Uses the caller's
+     * connection, since another one could keep many loads at once waiting for each other.
+     */
+    private Tuple<Integer, Integer> getDefaultLayoutIds(
+            Connection con, int realUserId, int newUserId, boolean readOnly) throws SQLException {
+        final int newLayoutId =
+                queryForId(
+                        con,
+                        "SELECT USER_DFLT_LAY_ID FROM UP_USER WHERE USER_ID=?",
+                        realUserId,
+                        "Unable to find default user for USER_ID=" + realUserId);
+
+        // Make sure the next struct id is set in case the user adds a channel
+        final String nextStructIdQuery = "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID=?";
+        final String notFound = "Unable to find NEXT_STRUCT_ID for USER_ID=" + realUserId;
+        final int nextStructId = queryForId(con, nextStructIdQuery, newUserId, notFound);
+
+        int realNextStructId = 0;
+        if (realUserId != newUserId) {
+            // But never make the existing value SMALLER, change it only to make it LARGER (so, get
+            // existing value)
+            realNextStructId = queryForId(con, nextStructIdQuery, realUserId, notFound);
+        }
+
+        if (!readOnly && nextStructId > realNextStructId) {
+            try (PreparedStatement update =
+                    con.prepareStatement("UPDATE UP_USER SET NEXT_STRUCT_ID=? WHERE USER_ID=?")) {
+                update.setInt(1, nextStructId);
+                update.setInt(2, realUserId);
+                update.executeUpdate();
+            }
+        }
+
+        return new Tuple<>(newUserId, newLayoutId);
+    }
+
+    private int queryForId(Connection con, String query, int userId, String notFound)
+            throws SQLException {
+        logger.debug("getUserLayout(): {} [{}]", query, userId);
+        try (PreparedStatement pstmt = con.prepareStatement(query)) {
+            pstmt.setInt(1, userId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException(notFound);
+                }
+                return rs.getInt(1);
+            }
+        }
+    }
+
     protected Document getPersonalUserLayout(final IPerson person, final IUserProfile profile) {
         final LocaleManager localeManager = profile.getLocaleManager();
+        // eventually, we need to fix template layout implementations so you can just do this:
+        //        int layoutId=profile.getLayoutId();
+        // but for now:
+        final boolean readOnly = isReadOnly(profile);
+        // Not in the callback below, which holds a connection: these take another one. When many
+        // layouts load at once, each load would hold one and wait for a second.
+        final int systemUserId = getSystemUser().getID();
+        final int ownLayoutId =
+                readOnly
+                        ? profile.getLayoutId()
+                        : getLayoutID(person.getID(), profile.getProfileId());
 
         return jdbcOperations.execute(
                 (ConnectionCallback<Document>)
@@ -469,16 +531,7 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                             // of statements used for queries
                             try (Statement stmt = con.createStatement()) {
                                 long startTime = System.currentTimeMillis();
-                                // eventually, we need to fix template layout implementations so you
-                                // can
-                                // just do this:
-                                //        int layoutId=profile.getLayoutId();
-                                // but for now:
-                                final boolean readOnly = isReadOnly(profile);
-                                int layoutId =
-                                        readOnly
-                                                ? profile.getLayoutId()
-                                                : getLayoutID(userId, profile.getProfileId());
+                                int layoutId = ownLayoutId;
                                 if (layoutId != 0) {
                                     // The profile may have had none, see getLayoutID
                                     profile.setLayoutId(layoutId);
@@ -486,180 +539,9 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
 
                                 // First time, grab the default layout for this user
                                 if (layoutId == 0) {
-                                    // The callback always returns a Tuple (MOD-I225)
                                     final Tuple<Integer, Integer> userLayoutIds =
-                                            Objects.requireNonNull(
-                                                    transactionOperations.execute(
-                                                            status ->
-                                                                    jdbcOperations.execute(
-                                                                            (ConnectionCallback<
-                                                                                            Tuple<
-                                                                                                    Integer,
-                                                                                                    Integer>>)
-                                                                                    con1 -> {
-                                                                                        int
-                                                                                                newUserId =
-                                                                                                        getSystemUser()
-                                                                                                                .getID();
-                                                                                        int
-                                                                                                newLayoutId;
-
-                                                                                        String
-                                                                                                sQuery =
-                                                                                                        "SELECT USER_DFLT_LAY_ID FROM UP_USER WHERE USER_ID="
-                                                                                                                + realUserId;
-                                                                                        logger
-                                                                                                .debug(
-                                                                                                        "getUserLayout(): {}",
-                                                                                                        sQuery);
-                                                                                        ResultSet
-                                                                                                rs1 =
-                                                                                                        stmt
-                                                                                                                .executeQuery(
-                                                                                                                        sQuery);
-                                                                                        try {
-                                                                                            if (rs1
-                                                                                                    .next()) {
-                                                                                                newLayoutId =
-                                                                                                        rs1
-                                                                                                                .getInt(
-                                                                                                                        1);
-                                                                                            } else {
-                                                                                                final
-                                                                                                String
-                                                                                                        msg =
-                                                                                                                "Unable to find default user for USER_ID="
-                                                                                                                        + realUserId;
-                                                                                                throw new SQLException(
-                                                                                                        msg);
-                                                                                            }
-                                                                                        } finally {
-                                                                                            rs1
-                                                                                                    .close();
-                                                                                        }
-
-                                                                                        // Make sure
-                                                                                        // the
-                                                                                        // next
-                                                                                        // struct
-                                                                                        // id is set
-                                                                                        // in case
-                                                                                        // the
-                                                                                        // user adds
-                                                                                        // a
-                                                                                        // channel
-                                                                                        sQuery =
-                                                                                                "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID="
-                                                                                                        + newUserId;
-                                                                                        logger
-                                                                                                .debug(
-                                                                                                        "getUserLayout(): {}",
-                                                                                                        sQuery);
-                                                                                        int
-                                                                                                nextStructId;
-                                                                                        rs1 =
-                                                                                                stmt
-                                                                                                        .executeQuery(
-                                                                                                                sQuery);
-                                                                                        try {
-                                                                                            if (rs1
-                                                                                                    .next()) {
-                                                                                                nextStructId =
-                                                                                                        rs1
-                                                                                                                .getInt(
-                                                                                                                        1);
-                                                                                            } else {
-                                                                                                final
-                                                                                                String
-                                                                                                        msg =
-                                                                                                                "Unable to find NEXT_STRUCT_ID for USER_ID="
-                                                                                                                        + realUserId;
-                                                                                                throw new SQLException(
-                                                                                                        msg);
-                                                                                            }
-                                                                                        } finally {
-                                                                                            rs1
-                                                                                                    .close();
-                                                                                        }
-
-                                                                                        int
-                                                                                                realNextStructId =
-                                                                                                        0;
-
-                                                                                        if (realUserId
-                                                                                                != newUserId) {
-                                                                                            // But
-                                                                                            // never
-                                                                                            // make
-                                                                                            // the
-                                                                                            // existing
-                                                                                            // value
-                                                                                            // SMALLER,
-                                                                                            // change it
-                                                                                            // only
-                                                                                            // to
-                                                                                            // make
-                                                                                            // it
-                                                                                            // LARGER
-                                                                                            // (so,
-                                                                                            // get
-                                                                                            // existing
-                                                                                            // value)
-                                                                                            sQuery =
-                                                                                                    "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID="
-                                                                                                            + realUserId;
-                                                                                            logger
-                                                                                                    .debug(
-                                                                                                            "getUserLayout(): {}",
-                                                                                                            sQuery);
-                                                                                            rs1 =
-                                                                                                    stmt
-                                                                                                            .executeQuery(
-                                                                                                                    sQuery);
-                                                                                            try {
-                                                                                                if (rs1
-                                                                                                        .next()) {
-                                                                                                    realNextStructId =
-                                                                                                            rs1
-                                                                                                                    .getInt(
-                                                                                                                            1);
-                                                                                                } else {
-                                                                                                    final
-                                                                                                    String
-                                                                                                            msg =
-                                                                                                                    "Unable to find NEXT_STRUCT_ID for USER_ID="
-                                                                                                                            + realUserId;
-                                                                                                    throw new SQLException(
-                                                                                                            msg);
-                                                                                                }
-                                                                                            } finally {
-                                                                                                rs1
-                                                                                                        .close();
-                                                                                            }
-                                                                                        }
-
-                                                                                        if (!readOnly
-                                                                                                && nextStructId
-                                                                                                        > realNextStructId) {
-                                                                                            sQuery =
-                                                                                                    "UPDATE UP_USER SET NEXT_STRUCT_ID="
-                                                                                                            + nextStructId
-                                                                                                            + " WHERE USER_ID="
-                                                                                                            + realUserId;
-                                                                                            logger
-                                                                                                    .debug(
-                                                                                                            "getUserLayout(): {}",
-                                                                                                            sQuery);
-                                                                                            stmt
-                                                                                                    .executeUpdate(
-                                                                                                            sQuery);
-                                                                                        }
-
-                                                                                        return new Tuple<>(
-                                                                                                newUserId,
-                                                                                                newLayoutId);
-                                                                                    })),
-                                                    "No user and layout ids for the default layout copy");
+                                            getDefaultLayoutIds(
+                                                    con, realUserId, systemUserId, readOnly);
 
                                     userId = userLayoutIds.first;
                                     layoutId = userLayoutIds.second;
@@ -728,12 +610,12 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                                         // Get the default user ID and layout ID
                                         sQuery =
                                                 "SELECT USER_DFLT_LAY_ID FROM UP_USER WHERE USER_ID="
-                                                        + getSystemUser().getID();
+                                                        + systemUserId;
                                         logger.debug("getUserLayout(): {}", sQuery);
                                         rs = stmt.executeQuery(sQuery);
                                         try {
                                             rs.next();
-                                            userId = getSystemUser().getID();
+                                            userId = systemUserId;
                                             layoutId = rs.getInt(1);
                                         } finally {
                                             rs.close();
