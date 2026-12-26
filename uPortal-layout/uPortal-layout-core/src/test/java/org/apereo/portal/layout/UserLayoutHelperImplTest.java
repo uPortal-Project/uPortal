@@ -61,7 +61,7 @@ public class UserLayoutHelperImplTest {
         when(userLayoutStore.getUserProfileList(any(IPerson.class))).thenReturn(new Hashtable<>());
 
         helper = new UserLayoutHelperImpl();
-        helper.setJdbcTemplate(mock(JdbcTemplate.class));
+        helper.setJdbcOperations(mock(JdbcTemplate.class));
         helper.setUserIdentityStore(userIdentityStore);
         helper.setUserLayoutStore(userLayoutStore);
         helper.setStylesheetDescriptorDao(mock(IStylesheetDescriptorDao.class));
@@ -110,7 +110,7 @@ public class UserLayoutHelperImplTest {
     @Test
     public void testResetOfAllProfilesIsOneStatement() {
         final JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
-        helper.setJdbcTemplate(jdbcTemplate);
+        helper.setJdbcOperations(jdbcTemplate);
 
         helper.resetUserLayoutAllProfiles(student);
 

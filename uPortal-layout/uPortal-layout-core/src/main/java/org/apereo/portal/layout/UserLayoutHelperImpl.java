@@ -32,7 +32,8 @@ import org.apereo.services.persondir.IPersonAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.support.JdbcDaoSupport;
+import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -41,9 +42,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  *
  * <p>Depends on uPortal's {@link DataSource}.
  */
-public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutHelper {
+public class UserLayoutHelperImpl implements IUserLayoutHelper {
 
     protected static final String DEFAULT_LAYOUT_FNAME = "default";
+
+    private JdbcOperations jdbcOperations;
 
     private IUserIdentityStore userIdentityStore;
 
@@ -56,6 +59,15 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
     private UsernameTaggedCacheEntryPurger usernameTaggedCacheEntryPurger;
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
+
+    /** The portal's database. */
+    public void setDataSource(DataSource dataSource) {
+        setJdbcOperations(new JdbcTemplate(dataSource));
+    }
+
+    void setJdbcOperations(JdbcOperations jdbcOperations) {
+        this.jdbcOperations = jdbcOperations;
+    }
 
     @Autowired
     public void setUsernameTaggedCacheEntryPurger(
@@ -161,7 +173,7 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
      * Only this column: getUserProfileList has 0 for a stylesheet that isn't set.
      */
     private void resetSharedLayout(IPerson person) {
-        Objects.requireNonNull(getJdbcTemplate(), "No DataSource for the reset")
+        Objects.requireNonNull(jdbcOperations, "No DataSource for the reset")
                 .update("UPDATE UP_USER_PROFILE SET LAYOUT_ID=0 WHERE USER_ID=?", person.getID());
         logger.info("Reset the layout of person [{}]", person);
     }
