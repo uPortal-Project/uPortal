@@ -62,7 +62,7 @@ Nothing found so far. Each library that was in doubt:
 | JAXB converters are not registered for servers (7.1) | no controller returns a JAXB class |
 | `ListenableFuture`, `Theme`, OkHttp 3, `orm.hibernate5`, webjars-locator | not used |
 | JSR-305 to JSpecify | uPortal uses JSpecify. NullAway finds nothing new. SpotBugs found 3 places that Spring's annotations say can be null, in 2 classes |
-| On Java 24 and later Spring reads classes with the JDK's own class reader, which gives an interface the superclass `Object` and takes an anonymous class for an independent one | the portal scans by annotation only, so its beans are the same. A test that scans for every class now also gets a JSP tag it can't load, and skips it |
+| On Java 24 and later Spring reads classes with the JDK's own class reader, which gives an interface the superclass `Object` and takes an anonymous class for an independent one | the portal's beans are the same. Its 29 component scans, with their filters by annotation, by type and by name, find the same classes with both readers on JDK 25. A test that scans for every class now also gets a JSP tag it can't load, and skips it |
 | Spring MVC no longer passes on the flush of a message converter | Tomcat now sees the whole length of a short JSON answer and doesn't compress it below 1024 bytes. The HTTP replay shows this for `/health-check` only, with the same body. It is listed as intended |
 | Forms bind at most 5 levels deep (400 above that) | no uPortal form is that deep. Portlet forms have a limit of 100 |
 | SpEL stops after 10,000 operations | uPortal's expressions are single property reads and short templates |
@@ -80,6 +80,7 @@ Nothing found so far. Each library that was in doubt:
 | `AccessDecisionManager` and `global-method-security` moved to `spring-security-access` | not used since the preparation for version 6 |
 | `MvcRequestMatcher`, `AntPathRequestMatcher` | not used. The CSRF rule has regular expressions |
 | An empty password never matches | see below |
+| The redirect to `/login` has a relative address (`favorRelativeUris` of `LoginUrlAuthenticationEntryPoint` is now on) | taken over. It leads to the same page and doesn't depend on what the portal knows of a proxy in front of it. `SecurityFilterChainTest` checks it |
 | `AbstractPreAuthenticatedProcessingFilter` can merge authorities of an earlier sign-in | off unless `mfaEnabled` is set, and uPortal doesn't set it |
 | `X-XSS-Protection` | stays `1; mode=block` (owner's decision). `securityContext.xml` sets it |
 | Serialized sessions | sessions in Redis or on Tomcat's disk from before the upgrade are lost, as at each major version |
@@ -96,6 +97,21 @@ returns false for an empty password before it asks any encoder. An account whose
 empty password could sign in with 6.5, and can't with 7. The portal now has this rule itself, for
 both kinds of hash. uPortal's forms never stored such a hash. All other passwords and formats work as
 before: `StoredPasswordHashesTest` checks hashes that jasypt made.
+
+## Until Hibernate 7.4
+
+The code compiles against Jakarta Persistence 3.2, and Hibernate 6.6 has the methods of 3.1. A call of a
+method that is new in 3.2 compiles and fails at runtime with an `AbstractMethodError`. No code of
+uPortal makes such a call, and new code must not before Hibernate 7.4:
+
+* `EntityManager`: `find` with a `FindOption` or an entity graph, `lock` with a `LockOption`, `refresh`
+  with a `RefreshOption`, `runWithConnection`, `callWithConnection`, and `createQuery` with a
+  `TypedQueryReference` or a `CriteriaSelect`
+* `EntityManagerFactory`: `runInTransaction`, `callInTransaction`, `getTransactionType`,
+  `getNamedQueries` and `getNamedEntityGraphs`
+* `setTimeout(Integer)` of `EntityTransaction` and `TypedQuery`
+* `CriteriaBuilder`: `extract`, the set operations such as `union`, `asc` and `desc` with `Nulls`, and
+  `and`, `or` and `concat` with a list
 
 ## Steps
 
@@ -143,7 +159,7 @@ encoders, which answers for null and empty passwords.
 ## Proposed LOG rows
 
 * `MOD-I?` (versions): the step takes Spring Framework 7.1.1 and Spring Security 7.2.1 in place of
-  ADR 0002's 7.0, for the longer open-source support. The ADR needs the new number.
+  ADR 0002's 7.0, for the longer open-source support. The ADR says so now.
 * `MOD-I?` (replay): the portal's Spring MVC ignores a converter's flush, so Tomcat sends
   the health check's short answer without gzip. This is intended. `spring-7-health-check-content-encoding` and
   `spring-7-health-check-vary` in the replay's list need this row's number in `log`.

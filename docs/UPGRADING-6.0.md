@@ -496,6 +496,22 @@ among others, Spring Portlet MVC (uPortal's own copy is described above), the
 * A controller that returns a JAXB class answers in XML only if you register the JAXB converter.
 * The entity manager factories can no longer be injected as Hibernate's `SessionFactory`. Inject
   `EntityManagerFactory`, and call `unwrap(SessionFactory.class)` on it.
+* A persistence unit of your own stops the portal at startup if it uses Spring's
+  `LocalContainerEntityManagerFactoryBean` with `HibernateJpaVendorAdapter`. Spring then makes a
+  proxy with the interfaces of Hibernate 6.6 and of JPA 3.2, whose `getSchemaManager` methods return
+  different types. Set the bean's `entityManagerFactoryInterface` property, as below. uPortal's
+  own `EventingLocalContainerEntityManagerFactoryBean` does this already.
+
+  ```xml
+  <property name="entityManagerFactoryInterface" value="jakarta.persistence.EntityManagerFactory" />
+  ```
+* When a request needs a sign-in, Spring Security redirects to its `/login` with a relative address
+  (`/uPortal/login`) in `Location`. It used to send the whole address, with scheme and host.
+* Web Flow 4 binds a form's fields through plain bean properties and maps only. If a flow of your own
+  binds through another `PropertyAccessor`, allow it with `setDataBindingPropertyAccessorPredicate`
+  of `WebFlowSpringELExpressionParser`.
+* `UserLayoutHelperImpl` no longer extends `JdbcDaoSupport`. A subclass has no `getJdbcTemplate()`
+  any more, and a missing data source shows when a layout is reset, not at startup.
 * Jackson 2 still makes and reads the portal's JSON. Leave Jackson 3 (`tools.jackson`) out of the web
   application for now, or Spring uses it in place of Jackson 2.
 
@@ -1998,7 +2014,7 @@ isn't Gregorian or Buddhist, such as `ar-SA` and `fa-IR`, dates are now Gregoria
 
 ## Hibernate 6.6
 
-uPortal now runs on Hibernate ORM 6.6 instead of 4.3.11, and on version 3.1 of the JPA API. An
+uPortal now runs on Hibernate ORM 6.6 instead of 4.3.11, and on version 3.2 of the JPA API. An
 existing database upgrades in place. Hibernate doesn't need any SQL for that, and new rows keep the
 identifiers the old ones were given. The only statements to run create
 [indexes](#create-the-new-indexes-on-an-existing-database). For the second-level cache, see

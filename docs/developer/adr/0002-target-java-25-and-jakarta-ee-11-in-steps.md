@@ -58,7 +58,7 @@ release, and adopters take one breaking upgrade. The 6.0 versions are:
 | --- | --- | --- |
 | Java runtime | 11 | 25 (LTS) |
 | Gradle | 6.9.4 | 9 (ADR 0003) |
-| Spring Framework | 4.3.30 | 7.0 |
+| Spring Framework | 4.3.30 | 7.1 |
 | Spring Security | 4.2 | 7 |
 | Hibernate ORM | 4.3.11 | 7.4 (Jakarta Persistence 3.2) |
 | Servlet container | Tomcat 8.5.100 | Tomcat 11 (Jakarta EE 11, ADR 0004) |
@@ -71,7 +71,8 @@ The code moves along Spring and Hibernate versions that support each other:
    Jakarta artifact, then Hibernate 6.6. This is a test checkpoint. It is merged so the next step
    starts from green code. It is never tagged or released, because Spring 6.2 has no open-source
    support.
-4. Spring 7.0 with Hibernate 7.4 on Tomcat 11.
+4. Spring 7.1 on Tomcat 11, first with Hibernate 6.6, then with Hibernate 7.4 in a step of its own.
+   Spring 7.1 supports Hibernate 7.1 to 7.4. The second step follows soon.
 
 The work is split into phases P0 to P8, about fifty pull requests. Each one passes the required
 checks below. Everything that can happen while uPortal still uses `javax` happens first. Four
@@ -84,7 +85,7 @@ steps can't be split further:
   once. Hibernate stays on 5.6 for this step, as `hibernate-core-jakarta` 5.6.15, and moves to
   6.6 in a step of its own afterwards (owner, 2026-11-10). The cache provider switch of the
   P4-3 plan comes before P6-1, because Spring 6 has no Ehcache 2 support.
-* P7-1, Spring 7, Hibernate 7.4 and Tomcat 11.
+* P7-1, Spring 7.1. Hibernate 7.4 follows in a step of its own.
 
 The runtime JDK goes from 11 to 21 at P4 and to 25 by P6. 6.0 is released on Tomcat 11 only.
 6.0 is a major release made of small pull requests with Conventional Commit messages (ADR 0018),
