@@ -1,0 +1,118 @@
+# Spring Framework 7.1 and Spring Security 7.2
+
+Branch `build/spring-7` in uPortal and uPortal-start, from `feat/uportal-6` at `6a0b416977` (uPortal)
+and `a570f5e5b` (uPortal-start). Hibernate stays on 6.6.59 here and moves to 7.4 in a step of its own.
+
+Sources, read on 2026-12-26: the release notes of Spring Framework
+[7.0](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes) and
+[7.1](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.1-Release-Notes),
+Spring Security's [preparation guide](https://docs.spring.io/spring-security/reference/6.5/migration-7/)
+and [migration guide](https://docs.spring.io/spring-security/reference/7.0/migration/), the notes of
+the other Spring projects below, and the sources of the releases where the notes say nothing.
+
+## Versions
+
+| Library | Before | After |
+| --- | --- | --- |
+| Spring Framework | 6.2.19 | 7.1.1 |
+| Spring Security | 6.5.11 | 7.2.1 |
+| Spring Session | 3.5.7 | 4.2.0 |
+| Spring Data Redis | 3.5.13 | 4.2.1 |
+| Lettuce | 6.6.0 | 7.8.0 |
+| Spring LDAP | 3.3.8 | 4.2.1 |
+| Spring Web Flow | 3.0.2 | 4.0.3 |
+| Micrometer | 1.15.12 | 1.18.1 |
+| Jakarta Persistence API | 3.1.0 | 3.2.0 |
+
+This is the set that Spring Boot 4.2.1 tests together, plus Web Flow, which Boot doesn't manage. All
+are Apache-2.0 releases of the libraries uPortal has already (the persistence API is EPL-2.0 or
+EDL-1.0, as before).
+
+ADR 0002 says Spring 7.0. This step takes 7.1, because open-source support for 7.0 and for Spring
+Security 7.1 ends on 2027-07-31, and for 7.1 and Spring Security 7.2 on 2027-12-31. Spring Security
+7.0 ends on 2026-12-31. Support for Spring 6.2 ended on 2026-06-30.
+
+## What blocks
+
+Nothing found so far. Each library that was in doubt:
+
+| Library | Result |
+| --- | --- |
+| Spring Web Flow | 4.0.3 is built on Spring 7.0.12. It compiles and its tests in uPortal pass on 7.1.1 |
+| Spring Portlet MVC | uPortal's own copy compiles without a change |
+| Pluto | the copy in uPortal uses only `spring-core`, `spring-beans`, `spring-context` and `spring-web`, and compiles without a change |
+| CAS client | 4.1.1 has no Spring dependency in the part uPortal uses. Spring Security 7.2 is built against the same version |
+| Ehcache | gone already. The caches are Caffeine behind Spring's cache API |
+| Spring Session with Redis | 4.2.0 |
+| person-directory, Cernunnos | run on Spring 7.1 in the earlier spike (`jakarta-library-spikes.md`) |
+| Thymeleaf | `thymeleaf-spring6` 3.1.7 is what Spring Boot 4.2 pairs with Spring 7. There is no `spring7` module |
+| Hibernate 6.6 | outside of what Spring 7.1 supports (7.1 to 7.4). It works with the change to the entity manager factory below. The Hibernate 7.4 step ends this |
+
+## What Spring 7 removed or changed, and uPortal
+
+| Change | uPortal |
+| --- | --- |
+| `javax.annotation` and `javax.inject` | not used since the Jakarta step |
+| `spring-jcl` is gone, `commons-logging` 1.3 is back | the build leaves out `commons-logging`, and `jcl-over-slf4j` answers for it, as before |
+| Suffix and trailing slash matching | not used. `TrailingSlashConfiguration` (`UrlHandlerFilter`) keeps the addresses under `/api` that end in a slash (owner's decision), and `TrailingSlashConfigurationTest` guards it |
+| `AntPathMatcher` and `UrlPathHelper` for request mapping are deprecated | the servlets have used `PathPattern` since 6.0. The classes themselves stay, and three uPortal classes call them directly |
+| `HandlerMappingIntrospector` is gone (7.1) | not used |
+| `HttpHeaders` is no `Map` | the copy of Portlet MVC has a case for it already |
+| Jackson 3 is the default | Jackson 3 isn't in the WAR, and Spring falls back to Jackson 2. See "Later" |
+| JAXB converters are not registered for servers (7.1) | no controller returns a JAXB class |
+| `ListenableFuture`, `Theme`, OkHttp 3, `orm.hibernate5`, webjars-locator | not used |
+| JSR-305 to JSpecify | uPortal uses JSpecify. NullAway now reads Spring's annotations too, and finds nothing new |
+| Forms bind at most 5 levels deep (400 above that) | no uPortal form is that deep. Portlet forms have a limit of 100 |
+| SpEL stops after 10,000 operations | uPortal's expressions are single property reads and short templates |
+| JUnit 4 support is deprecated | 66 test classes. See "Later" |
+| `<mvc:annotation-driven>` is deprecated, without a plan to remove it | 4 contexts. See "Later" |
+| `RestTemplate` is deprecated, to be removed in 8.0 | the TinCan provider. See "Later" |
+
+## What Spring Security 7 removed or changed, and uPortal
+
+| Change | uPortal |
+| --- | --- |
+| Schemas older than 7 are refused | the contexts use the schema without a version |
+| `request-matcher` has no `mvc` or `ant`, and the default is `path` | not set. The one pattern is `**`, which matches every request |
+| `use-authorization-manager`, `security-context-explicit-save` and the other settings from the 6.x preparation | still there, and now the defaults |
+| `AccessDecisionManager` and `global-method-security` moved to `spring-security-access` | not used since the preparation for version 6 |
+| `MvcRequestMatcher`, `AntPathRequestMatcher` | not used. The CSRF rule has regular expressions |
+| An empty password never matches | see below |
+| `AbstractPreAuthenticatedProcessingFilter` can merge authorities of an earlier sign-in | off unless `mfaEnabled` is set, and uPortal doesn't set it |
+| `X-XSS-Protection` | stays `1; mode=block` (owner's decision). `securityContext.xml` sets it |
+| Serialized sessions | sessions in Redis or on Tomcat's disk from before the upgrade are lost, as at each major version |
+
+`sendRedirect` with a status or a buffer flag (Servlet 6.1) still goes past the response wrappers of
+Spring Session 4.2.0 and Spring Security 7.2.1, which override `sendRedirect(String)` only. MOD-I805
+isn't solved by this step, and uPortal's code keeps to the old form.
+
+## Empty passwords
+
+The portal's password service puts Spring Security's `DelegatingPasswordEncoder` in front of its own
+encoder for the hashes of uPortal 5 (`(MD5)` and `(SHA256)`). In version 7 the delegating encoder
+returns false for an empty password before it asks any encoder. An account whose hash was made from an
+empty password could sign in with 6.5, and can't with 7. The portal now has this rule itself, for
+both kinds of hash. uPortal's forms never stored such a hash. All other passwords and formats work as
+before: `StoredPasswordHashesTest` checks hashes that jasypt made.
+
+## Steps
+
+Clean-ups that pass on Spring 6.2:
+
+1. Refuse an empty password in the portal.
+2. Give the entity manager factory the interface of Jakarta Persistence only. Hibernate 6.6's
+   `SessionFactory` and Jakarta Persistence 3.2 both have `getSchemaManager`, with different
+   types, so no proxy can have both interfaces.
+3. Replace the deprecated `PropertyPlaceholderConfigurer` in a test.
+
+Then the switch, in one commit, because the versions depend on each other: `gradle.properties`,
+commons-pool2 on the compile classpath of the SmartLDAP module, the check of the WAR's Spring jars and
+the upgrade guide.
+
+## Later
+
+* Jackson 3, with the stored JSON unchanged (MOD-I31). Spring 7.1.1 still finds Jackson 2 by itself.
+  The notes of 7.0 planned to remove it in 7.2, so this comes before that upgrade.
+* `@EnableWebMvc` or `WebMvcConfigurer` classes in place of `<mvc:annotation-driven>`.
+* `RestClient` in the TinCan provider.
+* The JUnit 4 runner, with the move of the tests to JUnit 5 or later.
