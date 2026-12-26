@@ -34,9 +34,8 @@ public class ReadinessControllerTest {
     private final MockMvc mockMvc =
             MockMvcBuilders.standaloneSetup(
                             new ReadinessController(
-                                    List.of(
-                                            check("database", database),
-                                            check("cluster", cluster))))
+                                    List.of(check("database", database), check("cluster", cluster)),
+                                    new WarmUp(false, "", "", "PT1M")))
                     .build();
 
     @Test

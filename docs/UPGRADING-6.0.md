@@ -2810,6 +2810,45 @@ view change, such as a server joining or leaving, clears nothing.
 The setting `org.apereo.portal.cache.clearCachesOnMerge` (default `true`) switches this off for a
 merge.
 
+## Load balancers can ask whether a server is ready
+
+`/health-check` answers 200 as soon as its servlet runs, also without a database. It works as before,
+and there are two more addresses. Neither starts a session.
+
+| Address | Answer | Use it for |
+| --- | --- | --- |
+| `/health-check/ready` | 200 when the server can serve a signed-in user, else 503 and what it waits for: `database`, `cluster` or `warm-up` | the load balancer's check, and the readiness probe of Kubernetes |
+| `/health-check/live` | 200 while the portal answers at all | the liveness probe. A failure means that a restart helps, so it leaves the database out |
+
+The first request for `/health-check/ready` starts a warm-up. The server loads its own guest page ten
+times before it is ready. A server that nobody asks doesn't do it. You can also give it an account
+to sign in with:
+
+```properties
+org.apereo.portal.warmup.userName=warmup
+org.apereo.portal.warmup.password=...
+```
+
+Use an account without rights of its own that can sign in with `/Login` and a password.
+
+In the portal's statistics, each start with a warm-up counts as the visit of one guest who opens
+ten pages, and as three sign-ins of the account. Its sessions end with it. What a new server's first users wait for, with all bundled
+portlets, on PostgreSQL 18:
+
+| Processors | First guest page, without and with the warm-up | First sign-in, without and with it | Time until ready, without and with it |
+| --- | --- | --- | --- |
+| 4 | 2.4 s, 0.1 s | 1.7 s, 0.6 s | 25 s, 32 s |
+| 2 | 3.7 s, 0.1 s | 3.2 s, 0.7 s | 43 s, 54 s |
+| 1 | 7.4 s, 0.2 s | 7.3 s, 1.0 s | 85 s, 103 s |
+
+`org.apereo.portal.warmup.enabled=false` switches it off. The server gets ready without a complete
+warm-up in these cases, and logs a warning:
+
+* A page or the sign-in fails.
+* The warm-up takes longer than `org.apereo.portal.warmup.maxDuration`, two minutes by default.
+* The first question came in on an HTTPS or AJP port. The server requests its pages over plain HTTP, from
+  the port where it was asked. Let the load balancer ask on an HTTP port.
+
 ## A portlet's new category shows at once
 
 After another category was chosen for a published portlet, 5.x showed the old one for up to 10

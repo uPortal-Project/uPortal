@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.health;
 
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,11 +48,13 @@ public class ReadinessController {
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
     private final List<IReadinessCheck> checks;
+    private final WarmUp warmUp;
     private volatile List<String> lastWaitingFor = List.of();
 
     @Autowired
-    public ReadinessController(List<IReadinessCheck> checks) {
+    public ReadinessController(List<IReadinessCheck> checks, WarmUp warmUp) {
         this.checks = checks;
+        this.warmUp = warmUp;
     }
 
     @GetMapping(value = "/health-check/live", produces = "application/json")
@@ -59,13 +63,16 @@ public class ReadinessController {
     }
 
     @GetMapping(value = "/health-check/ready", produces = "application/json")
-    public ResponseEntity<Map<String, Object>> ready() {
+    public ResponseEntity<Map<String, Object>> ready(HttpServletRequest request) {
         final List<String> waitingFor =
                 checks.stream()
                         .filter(check -> !check.isReady())
                         .map(IReadinessCheck::getName)
                         .sorted()
                         .collect(Collectors.toList());
+        if (waitingFor.equals(List.of(warmUp.getName()))) {
+            warmUp.start(addressOf(request));
+        }
         if (!waitingFor.equals(lastWaitingFor)) {
             logger.info(
                     waitingFor.isEmpty() ? "This server is ready" : "This server waits for {}",
@@ -78,6 +85,17 @@ public class ReadinessController {
             body.put("waitingFor", waitingFor);
         }
         return answer(waitingFor.isEmpty() ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE, body);
+    }
+
+    /** Where this server got the request, behind any load balancer. */
+    private static URI addressOf(HttpServletRequest request) {
+        final String address = request.getLocalAddr();
+        return URI.create(
+                "http://"
+                        + (address.contains(":") ? "[" + address + "]" : address)
+                        + ":"
+                        + request.getLocalPort()
+                        + request.getContextPath());
     }
 
     private static ResponseEntity<Map<String, Object>> answer(
