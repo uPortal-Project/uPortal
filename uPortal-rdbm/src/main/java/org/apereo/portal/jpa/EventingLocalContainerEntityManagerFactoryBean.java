@@ -39,6 +39,15 @@ public class EventingLocalContainerEntityManagerFactoryBean
     private final AtomicBoolean contextReady = new AtomicBoolean(false);
     private ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * The proxies have the interface of JPA only. Hibernate 6's {@code SessionFactory} and Jakarta
+     * Persistence 3.2 each declare a {@code getSchemaManager} of their own, so no proxy can have
+     * both. {@link EntityManagerFactory#unwrap} gives Hibernate's.
+     */
+    public EventingLocalContainerEntityManagerFactoryBean() {
+        setEntityManagerFactoryInterface(EntityManagerFactory.class);
+    }
+
     @Override
     public void onApplicationEvent(ContextRefreshedEvent event) {
         contextReady.set(true);
@@ -58,7 +67,9 @@ public class EventingLocalContainerEntityManagerFactoryBean
                 super.createNativeEntityManagerFactory();
 
         // Add a proxy to the EMF which results in events
-        final ProxyFactory proxyFactory = new ProxyFactory(nativeEntityManagerFactory);
+        final ProxyFactory proxyFactory =
+                new ProxyFactory(new Class<?>[] {EntityManagerFactory.class});
+        proxyFactory.setTarget(nativeEntityManagerFactory);
         proxyFactory.addAdvice(
                 new EventingEntityMangerFactoryInterceptor(
                         applicationEventPublisher, contextReady, persistenceUnitName));

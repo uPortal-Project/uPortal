@@ -19,6 +19,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
+import jakarta.persistence.EntityManagerFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationHandler;
@@ -278,6 +279,8 @@ public class PersistenceUnitDdlTest {
         factory.setPersistenceUnitName(persistenceUnit);
         factory.setDataSource(dataSource);
         factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+        // As in EventingLocalContainerEntityManagerFactoryBean
+        factory.setEntityManagerFactoryInterface(EntityManagerFactory.class);
         final Properties properties = new Properties();
         // The caches do not change the schema and would need the portal's cache manager
         properties.setProperty("hibernate.cache.use_second_level_cache", "false");
