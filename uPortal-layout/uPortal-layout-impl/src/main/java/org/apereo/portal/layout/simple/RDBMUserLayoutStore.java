@@ -1114,6 +1114,8 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                                             int layoutId;
                                             ResultSet rs;
 
+                                            lockUserProfiles(con, userId);
+
                                             // Eventually we want to be able to just get layoutId
                                             // from
                                             // the
@@ -1332,6 +1334,19 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                     "setUserLayout(): Layout document for user {} took {} milliseconds to save",
                     userId,
                     timeTook);
+        }
+    }
+
+    /**
+     * Lets one save of a user's layouts run at a time: a second one waits here until the first is
+     * committed or rolled back.
+     */
+    protected void lockUserProfiles(Connection con, int userId) throws SQLException {
+        final String sql = "UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?";
+        try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setInt(1, userId);
+            logger.debug(sql);
+            pstmt.executeUpdate();
         }
     }
 
