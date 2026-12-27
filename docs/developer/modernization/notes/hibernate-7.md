@@ -24,8 +24,8 @@ of 6.6.59 and 7.4.18.
 | --- | --- | --- |
 | Mappings | JPA annotations, one `orm.xml` for the Commons Math classes, no `hbm.xml` | The DDL changes below. The effective mapping is the same (`EffectiveMappingGoldenTest`) |
 | Hibernate annotations | `@Cache`, `@NaturalId`, `@NaturalIdCache`, `@Fetch`, `@Immutable`, `@BatchSize` | None. They stay |
-| | `@GenericGenerator` in `PortletList` and `PortletListItem` | Marked for removal. `@UuidGenerator` makes the same random ids |
-| | `@Cascade` in `MarketplaceRatingPK` | Marked for removal. JPA's `cascade` does the same |
+| | `@GenericGenerator` in `PortletList` and `PortletListItem` | Marked for removal. `@UuidGenerator` makes the same random ids on 7.4 |
+| | `@Cascade` in `MarketplaceRatingPK` | Marked for removal. JPA's `cascade` does the same on 7.4 |
 | Custom types | None. Six JPA converters in `org.apereo.portal.dao.usertype` and one Java enum converter | None is on an `@Id`, `@Version` or `@Enumerated` attribute, which 7.0 refuses |
 | Id generators | `@SequenceGenerator` with the `pooled` optimizer. One-row tables where the dialect has no sequences | The first row of such a table is inserted with the name of the column |
 | Naming | `PortalImplicitNamingStrategy` | Same names. It is now also asked for the keys that 7.4 adds |
@@ -174,21 +174,24 @@ same project) replaces `hibernate-commons-annotations`, `jandex` and `classmate`
 
 ## Planned commits
 
-On 6.6, and could be merged before the rest:
+On 6.6, and could be merged before the rest (done):
 
-1. Message locales through a converter, with a test on short variants.
-2. `@UuidGenerator` in place of `@GenericGenerator`.
-3. JPA's `cascade` in place of `@Cascade` in the rating key.
-4. `supportsTableCheck()` in the dialects, and `BIT` in `OracleFrozenDialect`.
-5. The unused `new_generator_mappings` setting goes, and `NaturalIdQuery.with(LockOptions)`, which has
+1. Message locales through a converter, with a test on short variants. Without the converter the test
+   fails on 7.4 with an `IllformedLocaleException`.
+2. `supportsTableCheck()` in the dialects, and `BIT` in `OracleFrozenDialect`.
+3. The unused `new_generator_mappings` setting goes, and `NaturalIdQuery.with(LockOptions)`, which has
    no caller.
-6. The unit test of the stale collections uses a real session or complete mocks.
+4. The unit test of the stale collections mocks the event.
 
 With 7.4:
 
-7. The version, with the rest of the schema freeze (version columns, sets, group tables), the expected
+5. The version, with the rest of the schema freeze (version columns, sets, group tables), the expected
    DDL and Byte Buddy. These can't be separated: on 6.6 there is nothing to freeze, and without them
    the DDL test fails on 7.4.
+6. `@UuidGenerator` in place of `@GenericGenerator`. On 6.6 the string ids of the portlet lists don't
+   get a value from it.
+7. JPA's `cascade` in place of `@Cascade` in the rating key. On 6.6 it doesn't store a new definition
+   with its rating.
 8. `hibernate-processor` in place of `hibernate-jpamodelgen`.
 9. The logger names in `logback.xml`.
 10. The dialects move to `uPortal-hibernate7-dialects`, since they no longer work on 6.
