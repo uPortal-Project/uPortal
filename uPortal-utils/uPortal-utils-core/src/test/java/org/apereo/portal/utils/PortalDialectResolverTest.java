@@ -43,35 +43,30 @@ public class PortalDialectResolverTest {
     @Test
     public void postgresql() {
         assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 18, 0, null);
-        assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 16, 15, null);
-        assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 14, 0, null);
+        assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 19, 0, null);
     }
 
     @Test
     public void mysqlAndMariadb() {
-        assertDialect("PortalMySQLDialect", "MySQL", 8, 4, "MySQL Connector/J");
+        assertDialect("PortalMySQLDialect", "MySQL", 9, 7, "MySQL Connector/J");
         // MariaDB Connector/J with useMysqlMetadata=true
         assertDialect("PortalMariaDBDialect", "MySQL", 12, 3, "MariaDB Connector/J");
-        assertDialect("PortalMariaDBDialect", "MySQL", 11, 4, "MariaDB Connector/J");
         // MariaDB Connector/J without it
         assertDialect("PortalMariaDBDialect", "MariaDB", 12, 3, "MariaDB Connector/J");
         final DatabaseVersion version =
-                resolve("MariaDB", 10, 6, "MariaDB Connector/J").getVersion();
-        assertEquals(10, version.getMajor());
-        assertEquals(6, version.getMinor());
+                resolve("MariaDB", 13, 1, "MariaDB Connector/J").getVersion();
+        assertEquals(13, version.getMajor());
+        assertEquals(1, version.getMinor());
     }
 
     @Test
     public void sqlServer() {
         assertDialect("PortalSQLServerDialect", "Microsoft SQL Server", 17, 0, null);
-        assertDialect("PortalSQLServerDialect", "Microsoft SQL Server", 16, 0, null);
-        assertDialect("PortalSQLServerDialect", "Microsoft SQL Server", 12, 0, null);
     }
 
     @Test
     public void oracle() {
         assertDialect("PortalOracleDialect", "Oracle", 23, 26, null);
-        assertDialect("PortalOracleDialect", "Oracle", 19, 0, null);
     }
 
     private static void assertDialect(

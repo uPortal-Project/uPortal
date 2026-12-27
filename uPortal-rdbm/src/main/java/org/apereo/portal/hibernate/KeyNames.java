@@ -15,10 +15,16 @@
 package org.apereo.portal.hibernate;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import java.util.zip.CRC32;
+import org.hibernate.MappingException;
 import org.hibernate.boot.Metadata;
 import org.hibernate.mapping.Column;
+import org.hibernate.mapping.Constraint;
+import org.hibernate.mapping.ForeignKey;
 import org.hibernate.mapping.Table;
 import org.hibernate.mapping.UniqueKey;
 
@@ -67,14 +73,39 @@ final class KeyNames {
             }
             for (final Column column : List.copyOf(table.getColumns())) {
                 if (column.isUnique()) {
-                    final UniqueKey uniqueKey =
-                            table.getOrCreateUniqueKey(
-                                    name("UK_", table.getName(), List.of(column.getName())));
+                    final String name = name("UK_", table.getName(), List.of(column.getName()));
+                    final UniqueKey uniqueKey = table.getOrCreateUniqueKey(name);
+                    if (uniqueKey.getColumns().stream().anyMatch(c -> !c.equals(column))) {
+                        throw new MappingException("Two unique keys would have the name " + name);
+                    }
                     uniqueKey.addColumn(column);
                     uniqueKey.setNameExplicit(true);
                     column.setUnique(false);
                 }
             }
+        }
+        refuseEqualNames(metadata);
+    }
+
+    /** Two keys with one name would fail in some databases only, and with an unclear message. */
+    private static void refuseEqualNames(Metadata metadata) {
+        final Set<String> names = new HashSet<>();
+        for (final Table table : metadata.collectTableMappings()) {
+            Stream.concat(
+                            table.getUniqueKeys().values().stream(),
+                            table.getForeignKeyCollection().stream()
+                                    .filter(ForeignKey::isCreationEnabled))
+                    .map(Constraint::getName)
+                    .filter(name -> name != null && !names.add(name))
+                    .findFirst()
+                    .ifPresent(
+                            name -> {
+                                throw new MappingException(
+                                        "Two keys have the name "
+                                                + name
+                                                + " in "
+                                                + table.getName());
+                            });
         }
     }
 }

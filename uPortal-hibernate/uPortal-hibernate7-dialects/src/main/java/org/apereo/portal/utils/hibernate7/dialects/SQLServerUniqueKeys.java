@@ -31,7 +31,11 @@ import org.hibernate.mapping.UniqueKey;
  */
 final class SQLServerUniqueKeys extends AlterTableUniqueDelegate {
 
-    private static final Set<String> OFTEN_NULL = Set.of("UNIQUE_STRINGS_ID", "ELEMENT_NAME");
+    private static final Set<String> OFTEN_NULL =
+            Set.of(
+                    "UP_LOGIN_EVENT_AGGR.UNIQUE_STRINGS_ID",
+                    "UP_CONCURRENT_USER_AGGR.UNIQUE_STRINGS_ID",
+                    "UP_SS_DESC_LAY_ATTR_ELMS.ELEMENT_NAME");
 
     private final UniqueDelegate withoutNulls;
 
@@ -57,6 +61,8 @@ final class SQLServerUniqueKeys extends AlterTableUniqueDelegate {
     }
 
     private static boolean isOftenNull(UniqueKey uniqueKey) {
-        return uniqueKey.getColumns().stream().anyMatch(c -> OFTEN_NULL.contains(c.getName()));
+        final String table = uniqueKey.getTable().getName();
+        return uniqueKey.getColumns().stream()
+                .anyMatch(c -> OFTEN_NULL.contains(table + "." + c.getName()));
     }
 }

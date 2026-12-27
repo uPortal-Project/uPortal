@@ -16,9 +16,17 @@ package org.apereo.portal.hibernate;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
+import org.hibernate.MappingException;
+import org.hibernate.boot.Metadata;
+import org.hibernate.mapping.Column;
+import org.hibernate.mapping.Table;
+import org.hibernate.mapping.UniqueKey;
 import org.junit.Test;
 
 public class KeyNamesTest {
@@ -52,5 +60,51 @@ public class KeyNamesTest {
     public void aNameOfTheFullLengthIsKept() {
         final String table = "T".repeat(57);
         assertEquals("FK_" + table + "__C", KeyNames.name("FK_", table, List.of("C")));
+    }
+
+    @Test
+    public void keysOfTheSameNameAreRefused() {
+        final Table first = table("UP_FIRST", "A", "UK_SAME");
+        final Table second = table("UP_SECOND", "A", "UK_OTHER");
+        KeyNames.nameUniqueKeys(metadata(first, second));
+
+        final MappingException e =
+                assertThrows(
+                        MappingException.class,
+                        () ->
+                                KeyNames.nameUniqueKeys(
+                                        metadata(first, table("UP_SECOND", "A", "UK_SAME"))));
+        assertEquals("Two keys have the name UK_SAME in UP_SECOND", e.getMessage());
+    }
+
+    /** The key on A_B and the one on A and B of the same table. */
+    @Test
+    public void aUniqueColumnDoesNotJoinTheKeyOfOtherColumns() {
+        final Table table = new Table("test", "T");
+        final Column column = new Column("A_B");
+        column.setUnique(true);
+        table.addColumn(column);
+        final UniqueKey key = table.getOrCreateUniqueKey("UK_T__A_B");
+        key.addColumn(new Column("A"));
+        key.addColumn(new Column("B"));
+        key.setNameExplicit(true);
+
+        assertThrows(MappingException.class, () -> KeyNames.nameUniqueKeys(metadata(table)));
+    }
+
+    private static Table table(String name, String columnName, String keyName) {
+        final Table table = new Table("test", name);
+        final Column column = new Column(columnName);
+        table.addColumn(column);
+        final UniqueKey key = table.getOrCreateUniqueKey(keyName);
+        key.addColumn(column);
+        key.setNameExplicit(true);
+        return table;
+    }
+
+    private static Metadata metadata(Table... tables) {
+        final Metadata metadata = mock(Metadata.class);
+        when(metadata.collectTableMappings()).thenReturn(List.of(tables));
+        return metadata;
     }
 }
