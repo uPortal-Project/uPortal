@@ -14,13 +14,12 @@
  */
 package org.apereo.portal.utils;
 
-import org.apereo.portal.utils.hibernate7.dialects.HsqlFrozenDialect;
-import org.apereo.portal.utils.hibernate7.dialects.MariaDBFrozenDialect;
-import org.apereo.portal.utils.hibernate7.dialects.MySQLCompressedFrozenDialect;
-import org.apereo.portal.utils.hibernate7.dialects.MySQLFrozenDialect;
-import org.apereo.portal.utils.hibernate7.dialects.OracleFrozenDialect;
-import org.apereo.portal.utils.hibernate7.dialects.PostgreSQLFrozenDialect;
-import org.apereo.portal.utils.hibernate7.dialects.SQLServerFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalHsqlDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalMariaDBDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalMySQLDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalOracleDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalPostgreSQLDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalSQLServerDialect;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolver;
@@ -48,22 +47,18 @@ public class PortalDialectResolver implements DialectResolver {
         }
         switch (databaseName) {
             case "HSQL Database Engine":
-                return new HsqlFrozenDialect(info);
+                return new PortalHsqlDialect(info);
             case "PostgreSQL":
-                return new PostgreSQLFrozenDialect();
+                return new PortalPostgreSQLDialect();
             case "MariaDB":
-                return new MariaDBFrozenDialect(info);
+                return new PortalMariaDBDialect(info);
             case "MySQL":
-                // MySQL Connector/J reports MariaDB 10.x as 5.5.5-10.x
-                if (info.getDatabaseMajorVersion() == 5) {
-                    return new MySQLCompressedFrozenDialect();
-                }
                 // MariaDB Connector/J with useMysqlMetadata=true
-                return isMariaDb(info) ? new MariaDBFrozenDialect(info) : new MySQLFrozenDialect();
+                return isMariaDb(info) ? new PortalMariaDBDialect(info) : new PortalMySQLDialect();
             case "Oracle":
-                return new OracleFrozenDialect();
+                return new PortalOracleDialect();
             case "Microsoft SQL Server":
-                return new SQLServerFrozenDialect();
+                return new PortalSQLServerDialect();
             default:
                 return null;
         }

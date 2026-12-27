@@ -218,10 +218,14 @@ public class MetadataSchemaTool implements SchemaTool {
 
         for (final Table table : tables) {
             for (final UniqueKey uniqueKey : table.getUniqueKeys().values()) {
-                Collections.addAll(
-                        script,
+                for (final String statement :
                         dialect.getUniqueKeyExporter()
-                                .getSqlCreateStrings(uniqueKey, metadata, context));
+                                .getSqlCreateStrings(uniqueKey, metadata, context)) {
+                    // Empty if the dialect declares the key with the table
+                    if (!statement.isEmpty()) {
+                        script.add(statement);
+                    }
+                }
             }
 
             for (final Index index : table.getIndexes().values()) {
@@ -280,6 +284,7 @@ public class MetadataSchemaTool implements SchemaTool {
                     tableDefinition.getUniqueKeys().entrySet()) {
                 final UniqueKey uniqueKey = new UniqueKey();
                 uniqueKey.setName(uniqueKeyDefinition.getKey());
+                uniqueKey.setNameExplicit(true);
                 uniqueKey.setTable(table);
                 for (final String columnName : uniqueKeyDefinition.getValue()) {
                     uniqueKey.addColumn(columns.get(columnName));

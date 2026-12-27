@@ -37,26 +37,24 @@ public class PortalDialectResolverTest {
 
     @Test
     public void hsqldb() {
-        assertDialect("HsqlFrozenDialect", "HSQL Database Engine", 2, 7, null);
+        assertDialect("PortalHsqlDialect", "HSQL Database Engine", 2, 7, null);
     }
 
     @Test
     public void postgresql() {
-        assertDialect("PostgreSQLFrozenDialect", "PostgreSQL", 18, 0, null);
-        assertDialect("PostgreSQLFrozenDialect", "PostgreSQL", 16, 15, null);
-        assertDialect("PostgreSQLFrozenDialect", "PostgreSQL", 14, 0, null);
+        assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 18, 0, null);
+        assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 16, 15, null);
+        assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 14, 0, null);
     }
 
     @Test
     public void mysqlAndMariadb() {
-        assertDialect("MySQLFrozenDialect", "MySQL", 8, 4, "MySQL Connector/J");
-        // MySQL Connector/J reports MariaDB 10.x as 5.5.5-10.x
-        assertDialect("MySQLCompressedFrozenDialect", "MySQL", 5, 5, "MySQL Connector/J");
+        assertDialect("PortalMySQLDialect", "MySQL", 8, 4, "MySQL Connector/J");
         // MariaDB Connector/J with useMysqlMetadata=true
-        assertDialect("MariaDBFrozenDialect", "MySQL", 12, 3, "MariaDB Connector/J");
-        assertDialect("MariaDBFrozenDialect", "MySQL", 11, 4, "MariaDB Connector/J");
+        assertDialect("PortalMariaDBDialect", "MySQL", 12, 3, "MariaDB Connector/J");
+        assertDialect("PortalMariaDBDialect", "MySQL", 11, 4, "MariaDB Connector/J");
         // MariaDB Connector/J without it
-        assertDialect("MariaDBFrozenDialect", "MariaDB", 12, 3, "MariaDB Connector/J");
+        assertDialect("PortalMariaDBDialect", "MariaDB", 12, 3, "MariaDB Connector/J");
         final DatabaseVersion version =
                 resolve("MariaDB", 10, 6, "MariaDB Connector/J").getVersion();
         assertEquals(10, version.getMajor());
@@ -65,15 +63,15 @@ public class PortalDialectResolverTest {
 
     @Test
     public void sqlServer() {
-        assertDialect("SQLServerFrozenDialect", "Microsoft SQL Server", 17, 0, null);
-        assertDialect("SQLServerFrozenDialect", "Microsoft SQL Server", 16, 0, null);
-        assertDialect("SQLServerFrozenDialect", "Microsoft SQL Server", 12, 0, null);
+        assertDialect("PortalSQLServerDialect", "Microsoft SQL Server", 17, 0, null);
+        assertDialect("PortalSQLServerDialect", "Microsoft SQL Server", 16, 0, null);
+        assertDialect("PortalSQLServerDialect", "Microsoft SQL Server", 12, 0, null);
     }
 
     @Test
     public void oracle() {
-        assertDialect("OracleFrozenDialect", "Oracle", 23, 26, null);
-        assertDialect("OracleFrozenDialect", "Oracle", 19, 0, null);
+        assertDialect("PortalOracleDialect", "Oracle", 23, 26, null);
+        assertDialect("PortalOracleDialect", "Oracle", 19, 0, null);
     }
 
     private static void assertDialect(

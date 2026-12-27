@@ -16,28 +16,39 @@ package org.apereo.portal.utils.hibernate7.dialects;
 
 import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
-import org.hibernate.dialect.HSQLDialect;
-import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
-import org.hibernate.dialect.unique.UniqueDelegate;
-import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
+import org.hibernate.dialect.DatabaseVersion;
+import org.hibernate.dialect.OracleDialect;
 import org.hibernate.service.ServiceRegistry;
+import org.hibernate.type.SqlTypes;
+import org.hibernate.type.descriptor.jdbc.spi.JdbcTypeRegistry;
 
-/** HSQLDB with the column types and keys of uPortal 5.17. */
-public class HsqlFrozenDialect extends HSQLDialect {
+/** Oracle 23 without checks. */
+public class PortalOracleDialect extends OracleDialect {
 
-    private final UniqueDelegate uniqueKeys = new AlterTableUniqueDelegate(this);
-
-    public HsqlFrozenDialect(DialectResolutionInfo info) {
-        super(info);
+    public PortalOracleDialect() {
+        super(DatabaseVersion.make(23, 26));
     }
 
     @Override
     protected void registerColumnTypes(
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
-        FrozenSchema.registerDouble(contributions, this, "double");
-        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp(6)");
-        FrozenSchema.register(contributions, this, Types.TIME, "time");
+        PortalColumnTypes.register(contributions, this, Types.CHAR, "char(1 char)");
+        PortalColumnTypes.register(contributions, this, Types.TIME, "date");
+    }
+
+    @Override
+    public void contributeTypes(TypeContributions contributions, ServiceRegistry serviceRegistry) {
+        super.contributeTypes(contributions, serviceRegistry);
+        final JdbcTypeRegistry jdbcTypes =
+                contributions.getTypeConfiguration().getJdbcTypeRegistry();
+        jdbcTypes.addDescriptor(Types.CLOB, OracleClobJdbcType.INSTANCE);
+        jdbcTypes.addDescriptor(SqlTypes.LONG32VARCHAR, OracleClobJdbcType.INSTANCE);
+    }
+
+    @Override
+    public int getDefaultTimestampPrecision() {
+        return PortalColumnTypes.TIMESTAMP_DIGITS;
     }
 
     @Override
@@ -48,10 +59,5 @@ public class HsqlFrozenDialect extends HSQLDialect {
     @Override
     public boolean supportsTableCheck() {
         return false;
-    }
-
-    @Override
-    public UniqueDelegate getUniqueDelegate() {
-        return uniqueKeys;
     }
 }

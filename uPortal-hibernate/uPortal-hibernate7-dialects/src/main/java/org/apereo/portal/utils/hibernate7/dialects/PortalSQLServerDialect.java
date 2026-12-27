@@ -16,54 +16,51 @@ package org.apereo.portal.utils.hibernate7.dialects;
 
 import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
-import org.hibernate.community.dialect.OracleLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
-import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
+import org.hibernate.dialect.SQLServerDialect;
 import org.hibernate.dialect.unique.UniqueDelegate;
+import org.hibernate.mapping.Table;
 import org.hibernate.service.ServiceRegistry;
-import org.hibernate.sql.ast.spi.SqlAppender;
-import org.hibernate.type.SqlTypes;
-import org.hibernate.type.descriptor.jdbc.BooleanJdbcType;
-import org.hibernate.type.descriptor.jdbc.spi.JdbcTypeRegistry;
+import org.hibernate.tool.schema.spi.Exporter;
+import org.hibernate.type.descriptor.sql.internal.CapacityDependentDdlType;
 
-/** Oracle with the column types and keys of uPortal 5.17. */
-public class OracleFrozenDialect extends OracleLegacyDialect {
+/** SQL Server 2025 with nvarchar for all text, and without checks. */
+public class PortalSQLServerDialect extends SQLServerDialect {
 
-    private final UniqueDelegate uniqueKeys = new AlterTableUniqueDelegate(this);
+    private final UniqueDelegate uniqueKeys = new SQLServerUniqueKeys(this);
 
-    public OracleFrozenDialect() {
-        super(DatabaseVersion.make(10));
+    private final Exporter<Table> tables = new SQLServerTables(this);
+
+    public PortalSQLServerDialect() {
+        super(DatabaseVersion.make(17));
     }
 
     @Override
     protected void registerColumnTypes(
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
-        FrozenSchema.registerDouble(contributions, this, "binary_double");
-        FrozenSchema.register(contributions, this, Types.BOOLEAN, "boolean");
-        FrozenSchema.register(contributions, this, Types.CHAR, "char(1 char)");
-        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp(6)");
-        FrozenSchema.register(contributions, this, Types.TIME, "date");
+        PortalColumnTypes.register(
+                contributions,
+                CapacityDependentDdlType.builder(
+                                Types.VARCHAR, "nvarchar(max)", "nvarchar(max)", this)
+                        .withTypeCapacity(getMaxNVarcharLength(), "nvarchar($l)")
+                        .build());
+        PortalColumnTypes.register(contributions, this, Types.CLOB, "nvarchar(max)");
+        PortalColumnTypes.register(contributions, this, Types.TIME, "time(6)");
     }
 
     @Override
-    public int getPreferredSqlTypeCodeForBoolean() {
-        return Types.BOOLEAN;
-    }
-
-    @Override
-    public void appendBooleanValueString(SqlAppender appender, boolean value) {
-        appender.appendSql(value);
+    public int getDefaultTimestampPrecision() {
+        return PortalColumnTypes.TIMESTAMP_DIGITS;
     }
 
     @Override
     public void contributeTypes(TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.contributeTypes(contributions, serviceRegistry);
-        final JdbcTypeRegistry jdbcTypes =
-                contributions.getTypeConfiguration().getJdbcTypeRegistry();
-        jdbcTypes.addDescriptor(BooleanJdbcType.INSTANCE);
-        jdbcTypes.addDescriptor(Types.CLOB, OracleClobJdbcType.INSTANCE);
-        jdbcTypes.addDescriptor(SqlTypes.LONG32VARCHAR, OracleClobJdbcType.INSTANCE);
+        contributions
+                .getTypeConfiguration()
+                .getJdbcTypeRegistry()
+                .addDescriptor(Types.TIME, SQLServerTimeJdbcType.INSTANCE);
     }
 
     @Override
@@ -74,6 +71,11 @@ public class OracleFrozenDialect extends OracleLegacyDialect {
     @Override
     public boolean supportsTableCheck() {
         return false;
+    }
+
+    @Override
+    public Exporter<Table> getTableExporter() {
+        return tables;
     }
 
     @Override

@@ -14,34 +14,24 @@
  */
 package org.apereo.portal.utils.hibernate7.dialects;
 
+import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
-import org.hibernate.community.dialect.MariaDBLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
-import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
-import org.hibernate.dialect.unique.UniqueDelegate;
-import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
+import org.hibernate.dialect.PostgreSQLDialect;
 import org.hibernate.service.ServiceRegistry;
 
-/**
- * MariaDB with the column types and keys of uPortal 5.17, and ids in sequences.
- *
- * <p>MariaDB can't use the dialect of MySQL. In a delete, Hibernate 7 puts a subquery into another
- * one there, and MariaDB doesn't find the columns of the outer table in it.
- */
-public class MariaDBFrozenDialect extends MariaDBLegacyDialect {
+/** PostgreSQL 18 without checks. */
+public class PortalPostgreSQLDialect extends PostgreSQLDialect {
 
-    private final UniqueDelegate uniqueKeys = new AlterTableUniqueDelegate(this);
-
-    /** Takes the version of the server, because Hibernate uses what each version can do. */
-    public MariaDBFrozenDialect(DialectResolutionInfo info) {
-        super(DatabaseVersion.make(info.getDatabaseMajorVersion(), info.getDatabaseMinorVersion()));
+    public PortalPostgreSQLDialect() {
+        super(DatabaseVersion.make(18));
     }
 
     @Override
     protected void registerColumnTypes(
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
-        FrozenSchema.registerMySqlTypes(contributions, this, getMaxVarcharLength());
+        PortalColumnTypes.register(contributions, this, Types.TIME, "time");
     }
 
     @Override
@@ -52,10 +42,5 @@ public class MariaDBFrozenDialect extends MariaDBLegacyDialect {
     @Override
     public boolean supportsTableCheck() {
         return false;
-    }
-
-    @Override
-    public UniqueDelegate getUniqueDelegate() {
-        return uniqueKeys;
     }
 }

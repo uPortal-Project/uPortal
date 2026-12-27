@@ -4861,13 +4861,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
             case HSQLDB:
                 return "hsqldb.sql";
             case POSTGRESQL:
-                return "postgres-16.sql";
+                return "postgres-18.sql";
             case MYSQL:
-                return "mysql-8.4.sql";
+                return "mysql-9.7.sql";
             case MARIADB:
-                return "mariadb-11.4.sql";
+                return "mariadb-12.3.sql";
             case SQLSERVER:
-                return "sqlserver-2022.sql";
+                return "sqlserver-2025.sql";
             case ORACLE:
                 return "oracle-23.sql";
             default:

@@ -129,7 +129,7 @@ jobs:
             url: jdbc:postgresql://localhost:5432/uportal
             username: uportal
             password: uportal
-            ddl: postgres-16
+            ddl: postgres-18
             importUrl: jdbc:postgresql://localhost:5432/uportal_import
             importUsername: uportal
             importPassword: uportal
@@ -143,7 +143,7 @@ jobs:
             url: jdbc:mariadb://localhost:3306/uportal?useMysqlMetadata=true
             username: uportal
             password: uportal
-            ddl: mariadb-11.4
+            ddl: mariadb-12.3
             importUrl: jdbc:mariadb://localhost:3307/uportal_import?useMysqlMetadata=true
             importUsername: uportal
             importPassword: uportal
@@ -157,7 +157,7 @@ jobs:
             url: jdbc:sqlserver://localhost:1433;databaseName=uportal;encrypt=false
             username: sa
             password: uPortal-Harness-1
-            ddl: sqlserver-2022
+            ddl: sqlserver-2025
             importUrl: jdbc:sqlserver://localhost:1433;databaseName=uportal_import;encrypt=false
             importUsername: sa
             importPassword: uPortal-Harness-1
@@ -325,7 +325,7 @@ jobs:
             url: jdbc:mysql://localhost:3306/uportal?useSSL=false&allowPublicKeyRetrieval=true
             username: uportal
             password: uportal
-            ddl: mysql-8.4
+            ddl: mysql-9.7
             importUrl: jdbc:mysql://localhost:3307/uportal_import?useSSL=false&allowPublicKeyRetrieval=true
             importUsername: uportal
             importPassword: uportal

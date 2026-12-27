@@ -113,10 +113,10 @@ public class RDBMEntityLockStoreTest {
         final String file =
                 switch (DatabaseVendor.of(database)) {
                     case HSQLDB -> "hsqldb";
-                    case POSTGRESQL -> "postgres-16";
-                    case MYSQL -> "mysql-8.4";
-                    case MARIADB -> "mariadb-11.4";
-                    case SQLSERVER -> "sqlserver-2022";
+                    case POSTGRESQL -> "postgres-18";
+                    case MYSQL -> "mysql-9.7";
+                    case MARIADB -> "mariadb-12.3";
+                    case SQLSERVER -> "sqlserver-2025";
                     case ORACLE -> "oracle-23";
                 };
         try (InputStream ddl =

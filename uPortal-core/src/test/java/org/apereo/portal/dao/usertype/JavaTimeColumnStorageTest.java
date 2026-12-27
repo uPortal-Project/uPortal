@@ -43,7 +43,7 @@ import org.junit.runners.Parameterized.Parameters;
 
 /**
  * Pins the literal each java.time column stores, read back through JDBC 4.2 without Hibernate, in
- * UTC and in zones behind and ahead of UTC. The schema is frozen (ADR 0006), so these are the
+ * UTC and in zones behind and ahead of UTC. The copy tool copies the rows of 5.17, so these are the
  * values Jadira stored. A failure after a Hibernate upgrade means the new version binds a type with
  * another calendar; the persistence goldens would fail next.
  */

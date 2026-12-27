@@ -773,8 +773,9 @@ public class RootContextImportExportTest {
                         "<portlet-definition"
                                 + " xmlns=\"https://source.jasig.org/schemas/uportal/io/portlet-definition\""
                                 + " xmlns:up=\"https://source.jasig.org/schemas/uportal\""
-                                + " version=\"5.0\"><title>Round Trip Portlet</title><name>Round Trip"
-                                + " Portlet</name><fname>"
+                                + " version=\"5.0\"><title>Round Trip Portlet</title><name>Portlet "
+                                + fname
+                                + "</name><fname>"
                                 + fname
                                 + "</fname><type>RoundTripPortletType</type><timeout>5000</timeout>"
                                 + "<portlet-descriptor><up:webAppName>/round-trip</up:webAppName>"
@@ -1296,9 +1297,7 @@ public class RootContextImportExportTest {
             }
             execute("DELETE FROM UP_PERMISSION WHERE ACTIVITY = 'LAB'");
 
-            importData(
-                    portlet.replace("lab-portlet", "lab-portlet-again")
-                            .replace("Round Trip Portlet", "Lab Again"));
+            importData(portlet.replace("lab-portlet", "lab-portlet-again"));
             importData(permission);
             importData(membership.replace("HoldsLab", "HoldsLabAgain"));
 

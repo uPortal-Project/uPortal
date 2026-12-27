@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
 import org.apereo.portal.hibernate.DelegatingHibernateIntegrator.HibernateConfiguration;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao.SearchMatch;
-import org.apereo.portal.utils.hibernate7.dialects.SQLServerFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalSQLServerDialect;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.dialect.HSQLDialect;
 import org.junit.Test;
@@ -41,7 +41,7 @@ public class JpaPortletDefinitionDaoDialectTest {
     public void escapesTheBracketOnSqlServer() {
         assertEquals(
                 "%![x]%",
-                on(new SQLServerFrozenDialect()).likePattern("[x]", SearchMatch.CONTAINS));
+                on(new PortalSQLServerDialect()).likePattern("[x]", SearchMatch.CONTAINS));
     }
 
     @Test

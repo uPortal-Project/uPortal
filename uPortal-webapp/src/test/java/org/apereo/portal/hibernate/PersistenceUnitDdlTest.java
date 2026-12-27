@@ -91,16 +91,15 @@ public class PersistenceUnitDdlTest {
         return Arrays.asList(
                 new Object[][] {
                     {"hsqldb", null, null, 0, 0},
-                    {"postgres-16", "PostgreSQL", "16.15", 16, 15},
-                    {"mysql-8.4", "MySQL", "8.4.11", 8, 4},
-                    // MySQL Connector/J reports MariaDB 10.x as version 5.5.5-10.x
-                    {"mariadb-10.6", "MySQL", "5.5.5-10.6.28-MariaDB-ubu2204", 5, 5},
+                    {"postgres-18", "PostgreSQL", "18.6", 18, 6},
+                    {"mysql-9.7", "MySQL", "9.7.2", 9, 7},
                     // MariaDB Connector/J with useMysqlMetadata=true
-                    {"mariadb-11.4", "MySQL", "11.4.13-MariaDB-ubu2404", 11, 4},
-                    // MariaDB Connector/J without it, which gets the same dialect for each version
-                    {"mariadb-11.4", "MariaDB", "11.4.13-MariaDB-ubu2404", 11, 4},
-                    {"mariadb-11.4", "MariaDB", "10.6.28-MariaDB-ubu2204", 10, 6},
-                    {"sqlserver-2022", "Microsoft SQL Server", "16.00.4295", 16, 0},
+                    {"mariadb-12.3", "MySQL", "12.3.3-MariaDB-ubu2404", 12, 3},
+                    // MariaDB Connector/J without it
+                    {"mariadb-12.3", "MariaDB", "12.3.3-MariaDB-ubu2404", 12, 3},
+                    // The dialect takes the version of the server. The schema is the same
+                    {"mariadb-12.3", "MariaDB", "11.4.13-MariaDB-ubu2404", 11, 4},
+                    {"sqlserver-2025", "Microsoft SQL Server", "17.00.5005", 17, 0},
                     {
                         "oracle-23",
                         "Oracle",
