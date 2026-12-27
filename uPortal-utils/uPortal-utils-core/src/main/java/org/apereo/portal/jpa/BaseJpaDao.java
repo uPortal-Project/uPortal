@@ -23,8 +23,10 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.ParameterExpression;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.metamodel.Attribute;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
-import org.hibernate.NaturalIdLoadAccess;
+import org.hibernate.KeyType;
 import org.hibernate.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -135,8 +137,7 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
                     "The DAO Method that calls createNaturalIdQuery must be annotated with @OpenEntityManager or @Transactional",
                     e);
         }
-        final NaturalIdLoadAccess naturalIdLoadAccess = session.byNaturalId(entityType);
-        return new NaturalIdQuery<>(entityType, naturalIdLoadAccess);
+        return new NaturalIdQuery<>(entityType, session);
     }
 
     /**
@@ -170,35 +171,26 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
      */
     public static final class NaturalIdQuery<T> {
         private final Class<T> type;
-        private final NaturalIdLoadAccess naturalIdLoadAccess;
+        private final Session session;
+        private final Map<String, Object> naturalId = new HashMap<>();
 
-        public NaturalIdQuery(Class<T> type, NaturalIdLoadAccess naturalIdLoadAccess) {
+        public NaturalIdQuery(Class<T> type, Session session) {
             this.type = type;
-            this.naturalIdLoadAccess = naturalIdLoadAccess;
+            this.session = session;
         }
 
-        /**
-         * Set a naturalId parameter using the JPA2 MetaModel API
-         *
-         * @see NaturalIdLoadAccess#using(String, Object)
-         */
+        /** Set a naturalId parameter using the JPA2 MetaModel API */
         public <P> NaturalIdQuery<T> using(Attribute<? super T, P> attribute, P value) {
-            naturalIdLoadAccess.using(attribute.getName(), value);
+            naturalId.put(attribute.getName(), value);
             return this;
         }
 
         /**
-         * @see NaturalIdLoadAccess#getReference()
-         */
-        public T getReference() {
-            return type.cast(naturalIdLoadAccess.getReference());
-        }
-
-        /**
-         * @see NaturalIdLoadAccess#load()
+         * @return the entity, or null if there is none
+         * @see KeyType#NATURAL
          */
         public T load() {
-            return type.cast(naturalIdLoadAccess.load());
+            return session.find(type, naturalId, KeyType.NATURAL);
         }
     }
 }

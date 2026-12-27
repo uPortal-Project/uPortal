@@ -2042,7 +2042,7 @@ If you customized any of the following, adapt it before you upgrade:
   receives a `org.hibernate.boot.Metadata` instead of a `Configuration`.
   `HibernateConfigurationAware` beans get the dialect and a `SchemaTool` from
   `HibernateConfiguration`, and `getConfiguration()` is gone. `BaseJpaDao.NaturalIdQuery` no longer
-  has `with(LockOptions)`. Hibernate's
+  has `with(LockOptions)` and `getReference()`. Hibernate's
   [migration guides](https://hibernate.org/orm/documentation/6.6/) list the rest.
 * **A dialect of your own that changes column types.** It no longer changes the tables in
   `tables.xml`. `TableColumnTypes` has their types for each database, the same as before. The tables
