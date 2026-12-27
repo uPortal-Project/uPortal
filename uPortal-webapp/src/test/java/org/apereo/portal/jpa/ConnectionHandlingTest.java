@@ -19,17 +19,20 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.PersistenceException;
 import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -100,7 +103,7 @@ public class ConnectionHandlingTest {
         pool = context.getBean("PortalDb", DataSource.class);
         jdbc = new JdbcTemplate(pool);
         // A new handler chain for each connection, so none may be left from the start
-        pool.setJdbcInterceptors(FailingCommit.class.getName());
+        pool.setJdbcInterceptors(FailingCalls.class.getName());
         pool.purge();
 
         PersistenceUnits.deleteAll(factory);
@@ -411,7 +414,7 @@ public class ConnectionHandlingTest {
         final Integer before = jdbc.queryForObject(COUNT_TYPES, Integer.class);
         final TransactionTemplate template =
                 transaction(TransactionDefinition.ISOLATION_SERIALIZABLE);
-        FailingCommit.fail = true;
+        FailingCalls.failing = "commit";
         try {
             template.executeWithoutResult(
                     status ->
@@ -423,7 +426,7 @@ public class ConnectionHandlingTest {
         } catch (TransactionException | DataAccessException e) {
             // As it should
         } finally {
-            FailingCommit.fail = false;
+            FailingCalls.failing = null;
         }
         assertEquals("Connections of the open EntityManager", 0, pool.getActive());
         try (Connection connection = pool.getConnection()) {
@@ -433,20 +436,70 @@ public class ConnectionHandlingTest {
         assertEquals(before, jdbc.queryForObject(COUNT_TYPES, Integer.class));
     }
 
-    /** Makes the commit fail while it is told to. */
-    public static class FailingCommit extends JdbcInterceptor {
-        static volatile boolean fail;
+    /** Makes the commit fail, or the start of a transaction, while it is told to. */
+    public static class FailingCalls extends JdbcInterceptor {
+        static volatile String failing;
 
         @Override
         public void reset(ConnectionPool parent, PooledConnection connection) {}
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-            if (fail && "commit".equals(method.getName())) {
-                throw new SQLException("The commit fails");
+            final boolean ends = "setAutoCommit".equals(method.getName()) && (Boolean) args[0];
+            if (method.getName().equals(failing) && !ends) {
+                throw new SQLException("This call fails");
             }
             return super.invoke(proxy, method, args);
         }
+    }
+
+    private Iterator<String> readOneOfTwo(EntityManager reader) {
+        final Iterator<String> names =
+                reader.createQuery("SELECT d.fname FROM PortletDefinitionImpl d", String.class)
+                        .getResultStream()
+                        .iterator();
+        names.next();
+        assertEquals("While the rows are read", 1, pool.getActive());
+        return names;
+    }
+
+    @Test
+    public void aStreamLeftOpenEndsWithItsSession() {
+        final EntityManager reader = factory.createEntityManager();
+        readOneOfTwo(reader);
+        reader.close();
+        assertEquals(0, pool.getActive());
+    }
+
+    /**
+     * The end of a transaction gives the connection back, and with it the results of a query from
+     * before the transaction. If this fails after an update, Hibernate keeps them.
+     */
+    @Test
+    public void aTransactionEndsAQueryFromBeforeIt() {
+        final Iterator<String> names = readOneOfTwo(entityManager);
+        transaction(TransactionDefinition.ISOLATION_DEFAULT)
+                .executeWithoutResult(status -> assertEquals(1, pool.getActive()));
+        assertEquals(0, pool.getActive());
+        assertThrows(PersistenceException.class, names::next);
+    }
+
+    @Test
+    public void aTransactionThatCannotStartLeavesNothingBehindDuringAQuery() {
+        final int usual = isolationOfJdbc();
+        readOneOfTwo(entityManager);
+        FailingCalls.failing = "setAutoCommit";
+        try {
+            assertThrows(
+                    TransactionException.class,
+                    () ->
+                            transaction(TransactionDefinition.ISOLATION_SERIALIZABLE)
+                                    .executeWithoutResult(status -> fail("It had to fail")));
+        } finally {
+            FailingCalls.failing = null;
+        }
+        assertEquals(0, pool.getActive());
+        assertEquals(usual, isolationOfJdbc());
     }
 
     /** The database is still read through the session's connection then. */

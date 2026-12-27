@@ -63,7 +63,7 @@ public class ReleasingHibernateJpaDialect extends HibernateJpaDialect {
             return new ReleasingTransactionData(session, data);
         } finally {
             if (!begun) {
-                session.afterOperation(false);
+                release(session);
             }
         }
     }
@@ -76,9 +76,19 @@ public class ReleasingHibernateJpaDialect extends HibernateJpaDialect {
     public void cleanupTransaction(Object transactionData) {
         if (transactionData instanceof ReleasingTransactionData releasing) {
             super.cleanupTransaction(releasing.data);
-            releasing.session.afterOperation(false);
+            release(releasing.session);
         } else {
             super.cleanupTransaction(transactionData);
+        }
+    }
+
+    /**
+     * Not {@code afterOperation}: that keeps the connection, with the isolation level of this
+     * transaction, if a query from before it still reads its rows.
+     */
+    private static void release(SessionImplementor session) {
+        if (!session.getTransactionCoordinator().isJoined()) {
+            session.getJdbcCoordinator().afterTransaction();
         }
     }
 
