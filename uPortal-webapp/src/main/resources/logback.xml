@@ -190,7 +190,8 @@
   <!-- Hide some bad Hibernate log messages -->
   <logger name="org.hibernate.cfg.annotations.reflection.JPAOverriddenAnnotationReader" additivity="false" level="ERROR"/>
   <logger name="org.hibernate.ejb.metamodel.MetadataContext" additivity="false" level="FATAL"/>
-  <logger name="org.hibernate.engine.jdbc.spi.SqlExceptionHelper" additivity="false" level="FATAL"/>
+  <logger name="org.hibernate.orm.jdbc.error" additivity="false" level="OFF"/>
+  <logger name="org.hibernate.orm.jdbc.warn" additivity="false" level="OFF"/>
 
   <!-- Hibernate warns at each start that preferred_instant_jdbc_type in hibernate.properties may still change -->
   <logger name="org.hibernate.orm.incubating" level="ERROR"/>
