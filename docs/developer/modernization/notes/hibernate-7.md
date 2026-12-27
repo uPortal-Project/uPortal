@@ -156,17 +156,28 @@ databases of the DDL test for the `insert`, three time zones of the round trip g
 that 7.4 now reads correctly (`sr_RS_#Latn`), and the unit test with mocks. 34 were skipped. No run on a
 real server or a running portal yet.
 
-## Behavior to check on a running portal
+## Behavior that was checked
 
 * **SQL Server id tables.** `SQLServerFrozenDialect.appendLockHint` is still what `TableStructure` calls.
-  `ParallelIdAllocationTest` on SQL Server checks it.
-* **`persist` with a detached reference** (7.0) throws an `EntityExistsException` where the association
-  cascades `PERSIST`. The candidates are the marketplace ratings, PAGS groups and portlet preferences.
+  `ParallelIdAllocationTest` passed on SQL Server 2025 (run 52048072413).
+* **`persist` with a detached reference** throws an `EntityExistsException` where the association
+  cascades `PERSIST`. The key of a marketplace rating did. It has no cascade now, and
+  `JpaMarketplaceRatingDaoTest` stores a rating of a detached definition. 7.4.18 follows a cascade in an
+  id (`Cascade`, lines 99 to 112). The members of a PAGS
+  group and the values of a preference cascade too. 6.6 refused a detached one there already. The DAO of
+  PAGS merges a stored group first, and a new group has no members yet.
+* **Read-only entities by natural id.** `find` with `KeyType.NATURAL` ignores the default of the session.
+  6.6 followed it when the id was in the cache. `NaturalIdQuery` passes the mode now
+  (`NaturalIdReadOnlyTest`). When the id isn't in the cache, the loader of both versions sets
+  read-only to false (`AbstractNaturalIdLoader`).
 * **Collections of read-only entities** (7.3) can't be changed. The `@Immutable` entities have none.
 * **Bulk changes of `@Immutable` entities** (7.0) throw. No query does that.
 * **Limits with a fetched collection** (7.4) are applied in SQL. No query has both.
-* **MySQL** no longer has a default fetch depth of 2. uPortal sets 3.
-* **Statement counts** at sign-in and page load, with the query budgets of uPortal-start.
+* **MySQL** no longer has a default fetch depth of 2. uPortal sets 3, so nothing changes.
+* **Older versions of MariaDB.** The dialect takes the version of the server. The DDL test covers 10.6 and
+  11.4 with the product name that MariaDB's own driver reports. No test ran on such a server, because
+  12.3 is the version that 6.0 needs.
+* **Statement counts** at sign-in and page load are within the query budgets (run 52052359719).
 
 ## Libraries
 
@@ -215,8 +226,10 @@ In uPortal-start, the inventory of generators learned `@UuidGenerator`. It stopp
 ## LOG rows
 
 * `MOD-I896` is fixed by this step.
-* `MOD-I?` (persistence): uPortal's dialect of MySQL doesn't work for MariaDB on Hibernate 7. Fixed with
+* `MOD-I904` (persistence): uPortal's dialect of MySQL doesn't work for MariaDB on Hibernate 7. Fixed with
   a dialect of its own.
-* `MOD-I?` (i18n): a locale with a short variant can't be read by Hibernate 7. Fixed with a converter.
-* `MOD-D?` (owner, 2026-12-27): 6.0 only starts with a fresh database that the copy tool fills.
-* `MOD-D?` (owner, 2026-12-27): the changes of the 6.0 schema in `notes/schema-6-0-plan.md`.
+* `MOD-I905` (i18n): a locale with a short variant can't be read by Hibernate 7. Fixed with a converter.
+* `MOD-I906` (persistence): a cached natural id gave an entity that can be changed in a read-only
+  transaction. Fixed by passing the mode.
+* `MOD-D74` (owner, 2026-12-27): 6.0 only starts with a fresh database that the copy tool fills.
+* `MOD-D75` (owner, 2026-12-27): the changes of the 6.0 schema in `notes/schema-6-0-plan.md`.
