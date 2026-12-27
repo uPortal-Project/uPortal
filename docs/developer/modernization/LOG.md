@@ -2632,6 +2632,20 @@ portlet that calls one when it starts can need more. Its site gives it a longer 
   (MOD-D44).
 * **Checked:** on PostgreSQL 18, MySQL 9.7, MariaDB 12.3, SQL Server 2025, Oracle 23.26 and HSQLDB 2.7.4.
 
+### MOD-D74: 6.0 starts with a fresh database
+
+* **Decision (project owner, 2026-12-27):** every site gets to 6.0 with a fresh database that the copy tool
+  fills. An upgrade of the 5.17 database in place isn't supported.
+* **Why:** the schema of 6.0 can then change without a script for each database.
+* **Work:** landing 55 says so in UPGRADING.
+
+### MOD-D75: the changes of the 6.0 schema
+
+* **Decision (project owner, 2026-12-27):** 6.0 has the schema changes that `notes/schema-6-0-plan.md`
+  lists.
+* **Limit:** if a database forces a change that isn't in the plan, it needs a decision of its own.
+* **Work:** a landing after 55.
+
 ## Issues
 
 | ID | Area | Issue | Impact / plan |
@@ -3427,10 +3441,13 @@ portlet that calls one when it starts can need more. Its site gives it a longer 
 | MOD-I893 | Layout | A layout load took a database connection and then waited for a second, so as many loads at once as the pool has connections failed after five seconds | **Fixed** in landing 52. (`notes/portlet-search.md`) |
 | MOD-I894 | Spring | uPortal ran on Spring Framework 6.2, whose open-source support ended on 2026-06-30. | **Fixed** in landing 53 with Spring Framework 7.1.1 and Spring Security 7.2.1, in place of ADR 0002's 7.0, because 7.1 has support until 2027-12-31. (`notes/spring-7.md`) |
 | MOD-I895 | API | On Spring 7 the short JSON of `/health-check` isn't compressed any more, because Spring MVC ignores the flush of a converter. The body is the same. | **Intended.** The HTTP replay lists it since landing 53. (`notes/spring-7.md`) |
-| MOD-I896 | Persistence | Spring 7.1 supports Hibernate 7.1 to 7.4, and uPortal runs on 6.6. A call of a method that is new in JPA 3.2 compiles and fails at runtime. | **Open** until the Hibernate 7.4 step. uPortal has no such call, and the note lists the methods. (`notes/spring-7.md`) |
+| MOD-I896 | Persistence | Spring 7.1 supports Hibernate 7.1 to 7.4, and uPortal runs on 6.6. A call of a method that is new in JPA 3.2 compiles and fails at runtime. | **Done** in landing 55 with Hibernate 7.4.18. (`notes/hibernate-7.md`) |
 | MOD-I897 | Security | Spring Security 7 redirects to `/login` with a relative address. Version 6.5 sent the scheme and the host too. | **Kept** in landing 53: it leads to the same page. `SecurityFilterChainTest` checks it. (`notes/spring-7.md`) |
 | MOD-I898 | Security | An ID token of the portal ends with the session it was issued in. | **Done** in landing 54. The claim `sid` has the id of the sign-in, and the portal sends the ids of ended ones to the other servers of the cluster. Empty All Caches keeps the regions with `keep-on-clear-all`. (`docs/UPGRADING-6.0.md`) |
 | MOD-I899 | Security | A bearer token signs a user in for its request only. The answer to an API request doesn't set a session cookie. | **Done** in landing 54. (`docs/UPGRADING-6.0.md`) |
+| MOD-I904 | Persistence | On Hibernate 7, uPortal's dialect of MySQL doesn't work for MariaDB: a query failed there. | **Fixed** in landing 55: MariaDB has a dialect of its own, which takes the version of the server. (`notes/hibernate-7.md`) |
+| MOD-I905 | i18n | Hibernate 7 can't read a stored locale with a short variant. | **Fixed** in landing 55 with a converter. (`notes/hibernate-7.md`) |
+| MOD-I906 | Persistence | On Hibernate 7, an entity found by a cached natural id could be changed in a read-only transaction. | **Fixed** in landing 55: `BaseJpaDao` passes the mode. `NaturalIdReadOnlyTest` checks it. (`notes/hibernate-7.md`) |
 
 ## Open questions
 
