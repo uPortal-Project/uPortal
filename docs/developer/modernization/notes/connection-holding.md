@@ -33,16 +33,37 @@ or after all caches are emptied. Both are as before.
 
 This was written for Hibernate 6.6 and moved to 7.4.18, where `ConnectionHandlingTest` passes. It checks each case
 above, and that JDBC code joins the transaction. The dialect and `loadAndRelease` use Hibernate's SPI:
-`SessionImplementor`, `LogicalConnectionImplementor` and `afterOperation`. Run that test first after an update.
+`SessionImplementor`, `LogicalConnectionImplementor`, `TransactionCoordinatorBuilder` and `afterOperation`. Run that
+test and `EntitiesWhileReadTest` first after an update.
 
 ### Loads while a query reads its rows
 
-Outside a transaction, a proxy that is loaded gives the connection back, even if a query on the same session is still
-reading its rows. That query then fails: "Error advancing (next) ResultSet position". So nothing that runs for each
-row may load a proxy, such as a `@PostLoad` method or a converter. No entity of the portal does that.
+Outside a transaction, Hibernate gives the connection back after each load. If a query on the same session is still
+reading its rows, that closes its results, and it fails at the next row: "Error advancing (next) ResultSet position".
+Hibernate checks for this before it does so for a lazy collection, but not for a proxy or a find.
 
-Hibernate 7.4 does it if its log `org.hibernate.orm.mapping.natural_id` is at TRACE, to write the proxies in a natural
-id. Keep that log at DEBUG or above. The portal logs at INFO, and the tests, which log at TRACE, leave it out.
+`ReadingTransactionCoordinatorBuilder` adds the check for `PortalDb` (`hibernate.transaction.coordinator_class`).
+Hibernate releases nothing while a transaction is in progress. A session with open statements now counts as that, and
+keeps its connection until the query is done. This also means:
+
+- A query in JPQL or SQL that runs meanwhile writes changed entities first, as it does in a transaction. Finds and
+  lazy loads don't.
+- After a `getResultStream` is closed, the connection goes back with the next load or at the end of the request.
+  No DAO of `PortalDb` uses a stream.
+
+One case is left, by reading Hibernate's code: a transaction that ends on the session while a query outside of it
+still reads its rows. Its end always gives the connection back. Read such results to the end first, or start the
+transaction before the query.
+
+`EntitiesWhileReadTest` stores two of every mapped entity of `PortalDb` and reads them outside a transaction, as a list
+and one by one, from the database and with the second-level cache filled, with and without the other entities as
+proxies. Between two rows it calls `equals`, `hashCode` and `toString`. It does so with the class above and without it.
+Without it, an entity that loads a proxy there fails the test. None does today, `PortletEntityImpl` and
+`StylesheetUserPreferencesImpl` included, which use an association in `equals` and `hashCode`. The test covers the
+queries `SELECT e FROM Entity e`, not each query of the DAOs.
+
+Hibernate 7.4 loads proxies for each row itself if its log `org.hibernate.orm.mapping.natural_id` is at TRACE. The
+tests of the web application log at TRACE, and `ReplicatedKeySerializationTest` failed that way before this change.
 
 ## Measured
 
