@@ -3146,6 +3146,9 @@ Code of your own notices it in one case: a `PortalDb` transaction manager with S
 `HibernateJpaDialect` refuses a transaction that sets an isolation level. Use the portal's
 `transactionManager`, or `org.apereo.portal.jpa.ReleasingHibernateJpaDialect`.
 
+Hibernate logs the warning HHH008193 at each start, that overriding `hibernate.transaction.coordinator_class` is
+dangerous. That is expected. The setting keeps a connection while a query still reads its rows.
+
 A DAO of your own that finds an entity by `KeyType.NATURAL` through Hibernate's `Session`, outside a transaction,
 keeps the connection until the next query of the request. Use `createNaturalIdQuery` or `loadAndRelease` of
 `BasePortalJpaDao`.

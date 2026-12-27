@@ -48,14 +48,22 @@ like a gap in Hibernate. It isn't reported there.
 Hibernate releases nothing while a transaction is in progress. A session with open statements now counts as that, and
 keeps its connection until the query is done. This also means:
 
-- A query in JPQL or SQL that runs meanwhile writes changed entities first, as it does in a transaction. Finds and
-  lazy loads don't.
-- After a `getResultStream` is closed, the connection goes back with the next load or at the end of the request.
-  No DAO of `PortalDb` uses a stream.
+- If JPQL or SQL runs meanwhile, Hibernate writes changed entities first. It also accepts an `executeUpdate` or a
+  query with a lock, which it refuses outside a transaction otherwise. This isn't a real transaction. The `PortalDb`
+  pool doesn't set auto-commit, so its connections have the driver's default, which is on. Each of those statements
+  then commits by itself and can't be rolled back. Finds and lazy loads don't write.
+- After a `getResultStream` is closed, the connection goes back with the next load. A stream that is left open keeps
+  it until the next transaction ends or the session closes. No DAO of `PortalDb` uses a stream.
+- Hibernate logs the warning HHH008193 at each start, that overriding `hibernate.transaction.coordinator_class` is
+  dangerous. It does so for any value. Its logger has other warnings too, so `logback.xml` doesn't hide it.
 
-One case is left, by reading Hibernate's code: a transaction that ends on the session while a query outside of it
-still reads its rows. Its end always gives the connection back. Read such results to the end first, or start the
-transaction before the query.
+One case is left: a transaction that ends on the session while a query from before it still reads its rows. Its end
+always gives the connection back, and the query fails (`aTransactionEndsAQueryFromBeforeIt`). Read such results to
+the end first, or start the transaction before the query.
+
+By reading Hibernate's code, a statement isn't closed if a `RuntimeException` is thrown while its parameters are bound.
+The session then keeps its connection, and later queries write changed entities first, until a transaction or the
+session ends. Nothing in the portal is known to cause that.
 
 `EntitiesWhileReadTest` stores two of every mapped entity of `PortalDb` and reads them outside a transaction, as a list
 and one by one, from the database and with the second-level and query caches filled, with and without the other entities as
