@@ -64,6 +64,7 @@ Nothing found so far. Each library that was in doubt:
 | JSR-305 to JSpecify | uPortal uses JSpecify. NullAway finds nothing new. SpotBugs found 3 places that Spring's annotations say can be null, in 2 classes |
 | On Java 24 and later Spring reads classes with the JDK's own class reader, which gives an interface the superclass `Object` and takes an anonymous class for an independent one | the portal's beans are the same. Its 29 component scans, with their filters by annotation, by type and by name, find the same classes with both readers on JDK 25. A test that scans for every class now also gets a JSP tag it can't load, and skips it |
 | Spring MVC no longer passes on the flush of a message converter | Tomcat now sees the whole length of a short JSON answer and doesn't compress it below 1024 bytes. The HTTP replay shows this for `/health-check` only, with the same body. It is listed as intended |
+| Spring MVC knows the new HTTP method `QUERY` (7.1) | the answers to `OPTIONS` have one more header, an empty `Accept-Query`. Spring Security's firewall doesn't let `QUERY` through, as before |
 | Forms bind at most 5 levels deep (400 above that) | no uPortal form is that deep. Portlet forms have a limit of 100 |
 | SpEL stops after 10,000 operations | uPortal's expressions are single property reads and short templates |
 | JUnit 4 support is deprecated | 66 test classes. See "Later" |
@@ -156,12 +157,11 @@ encoders, which answers for null and empty passwords.
   marks for removal.
 * The JUnit 4 runner, with the move of the tests to JUnit 5 or later.
 
-## Proposed LOG rows
+## LOG rows
 
-* `MOD-I?` (versions): the step takes Spring Framework 7.1.1 and Spring Security 7.2.1 in place of
-  ADR 0002's 7.0, for the longer open-source support. The ADR says so now.
-* `MOD-I?` (replay): the portal's Spring MVC ignores a converter's flush, so Tomcat sends
-  the health check's short answer without gzip. This is intended. `spring-7-health-check-content-encoding` and
-  `spring-7-health-check-vary` in the replay's list need this row's number in `log`.
-* `MOD-I?` (persistence): the Hibernate 7.4 step has to follow, because Spring 7.1 doesn't support 6.6.
-* `MOD-I31` (Jackson 3) comes before Spring 7.2. `MOD-I805` is unchanged.
+* `MOD-I894`: the versions. ADR 0002 said 7.0.
+* `MOD-I895`: the health check's short answer has no gzip any more. The two `spring-7-health-check-*`
+  entries of the replay's list name this row.
+* `MOD-I896`: the Hibernate 7.4 step has to follow, because Spring 7.1 doesn't support 6.6.
+* `MOD-I897`: the redirect to `/login` has a relative address.
+* `MOD-I31` (Jackson 3) comes before Spring 7.2. `MOD-I805` is still open.
