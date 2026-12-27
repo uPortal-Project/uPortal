@@ -175,34 +175,48 @@ same project) replaces `hibernate-commons-annotations`, `jandex` and `classmate`
 1.18.12 to 1.18.14, the version that 7.4.18 is built with. `hibernate-jpamodelgen` is an old name for
 `hibernate-processor`.
 
-## Planned commits
+## Commits
 
-On 6.6, and could be merged before the rest (done):
+These also work on 6.6:
 
-1. Message locales through a converter, with a test on short variants. Without the converter the test
-   fails on 7.4 with an `IllformedLocaleException`.
-2. `supportsTableCheck()` in the dialects, and `BIT` in `OracleFrozenDialect`.
-3. The unused `new_generator_mappings` setting goes, and `NaturalIdQuery.with(LockOptions)`, which has
-   no caller.
-4. The unit test of the stale collections mocks the event.
+* Message locales through a converter. Without it the new test fails on 7.4 with an
+  `IllformedLocaleException`.
+* `supportsTableCheck()` in the dialects, and `BIT` in `OracleFrozenDialect`.
+* The unused `new_generator_mappings` setting goes, and `NaturalIdQuery.with(LockOptions)`.
+* The unit test of the stale collections mocks the event.
 
-With 7.4:
+These need 7.4:
 
-5. The version, with the rest of the schema freeze (version columns, sets, group tables), the expected
-   DDL and Byte Buddy. These can't be separated: on 6.6 there is nothing to freeze, and without them
-   the DDL test fails on 7.4.
-6. `@UuidGenerator` in place of `@GenericGenerator`. On 6.6 the string ids of the portlet lists don't
-   get a value from it.
-7. JPA's `cascade` in place of `@Cascade` in the rating key. On 6.6 it doesn't store a new definition
-   with its rating.
-8. `hibernate-processor` in place of `hibernate-jpamodelgen`.
-9. The logger names in `logback.xml`.
-10. The dialects move to `uPortal-hibernate7-dialects`, since they no longer work on 6.
-11. `findMultiple` in place of `byMultipleIds`.
-12. `find` with `KeyType.NATURAL` in place of `byNaturalId`, if the statement counts and the cache
-    behave the same.
-13. UPGRADING, ADR 0002 and ADR 0006, `AGENTS.md`.
-14. This note, with the runs.
+* The version, with the rest of the schema freeze and the expected DDL.
+* The rating key has no cascade to the portlet definition any more. 6.6 ignored it in an embedded key,
+  and 7.4 follows it.
+* `@UuidGenerator`, `findMultiple` and `find` with `KeyType.NATURAL` replace what 7.x marks for removal
+  or deprecates.
+* The new logger names, the new name of the annotation processor and `uPortal-hibernate7-dialects`.
+* `MariaDBFrozenDialect`. With the dialect of MySQL, the purge of expired cookies failed on MariaDB
+  12.3 with an unknown column (run 52045921522). Hibernate 7 puts the subquery of a delete into another
+  one for MySQL.
 
-uPortal-start needs one or two commits, for the expected log lines and dialect names, if its runs show
-any.
+In uPortal-start, the inventory of generators learned `@UuidGenerator`. It stopped with a
+`NullPointerException` before that (run 52048079924).
+
+## Evidence
+
+* JVM tests on `edbe160e`, locally on JDK 21: 4,186 tests, none failed, 34 skipped.
+* uPortal CI 52048068994 on JDK 21 and 25. This run and the next one are on `87e3d4c7`, the last commit
+  with code.
+* DB integration 52048072413 on the five servers that 6.0 supports.
+* The copy tool's workflow: 52048398814.
+* Integration 52052359719. The DB harness didn't find drift on PostgreSQL 18, and Playwright passed there
+  and on HSQLDB. The query budgets and the cluster of two nodes passed as well.
+* G-index 52048400530, migration equivalence 52048402661 (a copy, and new code on a 5.17 database) and
+  the HTTP replay 52048404501.
+
+## LOG rows
+
+* `MOD-I896` is fixed by this step.
+* `MOD-I?` (persistence): uPortal's dialect of MySQL doesn't work for MariaDB on Hibernate 7. Fixed with
+  a dialect of its own.
+* `MOD-I?` (i18n): a locale with a short variant can't be read by Hibernate 7. Fixed with a converter.
+* `MOD-D?` (owner, 2026-12-27): 6.0 only starts with a fresh database that the copy tool fills.
+* `MOD-D?` (owner, 2026-12-27): the changes of the 6.0 schema in `notes/schema-6-0-plan.md`.
