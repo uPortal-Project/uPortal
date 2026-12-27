@@ -74,8 +74,8 @@ final class FrozenSchema {
     }
 
     /**
-     * Adds each unique key with its name after the tables. Hibernate would declare most of them
-     * in the table without a name.
+     * Adds each unique key with its name after the tables. Hibernate would declare most of them in
+     * the table without a name.
      */
     static final class UniqueKeys extends AlterTableUniqueDelegate {
 
@@ -84,8 +84,8 @@ final class FrozenSchema {
         }
 
         /**
-         * Leaves out the keys that Hibernate adds to the column of a one-to-one association and to a
-         * set of values that can be null.
+         * Leaves out the keys that Hibernate adds to the column of a one-to-one association and to
+         * a set of values that can be null.
          */
         @Override
         public String getAlterTableToAddUniqueKeyCommand(

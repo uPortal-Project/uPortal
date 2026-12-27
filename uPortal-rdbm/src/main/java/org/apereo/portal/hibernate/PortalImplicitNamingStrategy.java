@@ -45,8 +45,8 @@ public class PortalImplicitNamingStrategy extends ImplicitNamingStrategyLegacyJp
     private static final long serialVersionUID = 1L;
 
     /**
-     * What Hibernate passes as the only column of a natural id's unique key. Up to Hibernate 5
-     * the name of that key was the hash of the table name and this text, and no strategy was asked.
+     * What Hibernate passes as the only column of a natural id's unique key. Up to Hibernate 5 the
+     * name of that key was the hash of the table name and this text, and no strategy was asked.
      */
     private static final String NATURAL_ID = "_NaturalID";
 
