@@ -169,6 +169,27 @@ public class JpaMarketplaceRatingDaoTest extends BasePortalJpaDaoTest {
                 });
     }
 
+    /** Hibernate 7.4 follows a cascade in the id, and would refuse to persist the definition. */
+    @Test
+    public void aRatingOfADetachedDefinitionIsStored() throws Exception {
+        final IPortletDefinition detached =
+                execute(() -> portletDefinitionDao.getPortletDefinitionByFname("fname1"));
+        final MarketplaceRatingPK id = new MarketplaceRatingPK();
+        id.setPortletDefinition((PortletDefinitionImpl) detached);
+        id.setUserName("user1");
+        final MarketplaceRatingImpl rating = new MarketplaceRatingImpl();
+        rating.setMarketplaceRatingPK(id);
+        rating.setRating(3);
+        executeInTransaction(
+                () -> {
+                    getEntityManager().persist(rating);
+                    return null;
+                });
+
+        assertEquals(
+                3, execute(() -> marketplaceRatingDao.getRating("user1", detached)).getRating());
+    }
+
     @Test
     public void testUpdateRatings() {
         // Let's create some ratings
