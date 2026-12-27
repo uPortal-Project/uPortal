@@ -20,6 +20,8 @@ import org.hibernate.community.dialect.OracleLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.service.ServiceRegistry;
+import org.hibernate.type.SqlTypes;
+import org.hibernate.type.descriptor.jdbc.spi.JdbcTypeRegistry;
 
 /** Oracle with the column types and keys of uPortal 5.17. */
 public class OracleFrozenDialect extends OracleLegacyDialect {
@@ -40,6 +42,15 @@ public class OracleFrozenDialect extends OracleLegacyDialect {
         FrozenSchema.register(contributions, this, Types.CHAR, "char(1 char)");
         FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp");
         FrozenSchema.register(contributions, this, Types.TIME, "date");
+    }
+
+    @Override
+    public void contributeTypes(TypeContributions contributions, ServiceRegistry serviceRegistry) {
+        super.contributeTypes(contributions, serviceRegistry);
+        final JdbcTypeRegistry jdbcTypes =
+                contributions.getTypeConfiguration().getJdbcTypeRegistry();
+        jdbcTypes.addDescriptor(Types.CLOB, OracleClobJdbcType.INSTANCE);
+        jdbcTypes.addDescriptor(SqlTypes.LONG32VARCHAR, OracleClobJdbcType.INSTANCE);
     }
 
     @Override

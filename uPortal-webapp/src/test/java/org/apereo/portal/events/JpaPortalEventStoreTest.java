@@ -19,6 +19,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 import com.google.common.base.Function;
 import com.google.common.collect.ImmutableList;
@@ -29,6 +30,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -38,6 +40,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
+import javax.sql.DataSource;
 import javax.xml.namespace.QName;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.concurrency.FunctionWithoutResult;
@@ -45,6 +48,7 @@ import org.apereo.portal.events.handlers.db.IPortalEventDao;
 import org.apereo.portal.mock.portlet.om.MockPortletWindowId;
 import org.apereo.portal.security.SystemPerson;
 import org.apereo.portal.test.BaseRawEventsJpaDaoTest;
+import org.apereo.portal.test.golden.DatabaseVendor;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -57,6 +61,8 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 @ContextConfiguration(locations = "classpath:jpaRawEventsTestApplicationContext.xml")
 public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
     @Autowired private IPortalEventDao portalEventDao;
+
+    @Autowired private DataSource dataSource;
 
     /**
      * Twelve events with a flush and clear of the session after every fifth: a stop, an event whose
@@ -136,6 +142,56 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
                                             event -> {
                                                 throw new AssertionError("read again: " + event);
                                             })));
+        } finally {
+            execute(() -> portalEventDao.deletePortalEventsBefore(end));
+        }
+    }
+
+    /**
+     * Oracle's driver sends a long string in chunks of 32,768 characters. A character outside the
+     * basic plane is two of them, and must not break when it lies across the end of a chunk.
+     */
+    @Test
+    public void keepsEveryCharacterOfALongEvent() throws Exception {
+        assumeTrue(
+                "varchar(max) can't store these characters",
+                DatabaseVendor.of(dataSource) != DatabaseVendor.SQLSERVER);
+        final PortalEvent.PortalEventBuilder builder =
+                new PortalEvent.PortalEventBuilder(
+                        this,
+                        "example.com",
+                        "1234567890123_system_AAAAAAAAAAA",
+                        SystemPerson.INSTANCE,
+                        null);
+        final String even = "\ud83c\udf93".repeat(40_000);
+        final List<PortalEvent> stored =
+                List.of(
+                        new SearchRequestEvent(builder, even),
+                        new SearchRequestEvent(builder, "x" + even));
+        final Instant start = Instant.ofEpochMilli(stored.get(0).getTimestamp()).minusSeconds(1);
+        final Instant end = Instant.now().plus(1, ChronoUnit.DAYS);
+        executeInTransaction(
+                () -> {
+                    portalEventDao.storePortalEvents(stored);
+                    return null;
+                });
+        try {
+            final Set<String> read = new HashSet<>();
+            execute(
+                    () -> {
+                        portalEventDao.getPortalEvents(
+                                start,
+                                end,
+                                new FunctionWithoutResult<PortalEvent>() {
+                                    @Override
+                                    protected void applyWithoutResult(PortalEvent event) {
+                                        read.add(((SearchRequestEvent) event).getSearchTerms());
+                                    }
+                                });
+                        return null;
+                    });
+            assertTrue("The even text changed", read.contains(even));
+            assertTrue("The odd text changed", read.contains("x" + even));
         } finally {
             execute(() -> portalEventDao.deletePortalEventsBefore(end));
         }
