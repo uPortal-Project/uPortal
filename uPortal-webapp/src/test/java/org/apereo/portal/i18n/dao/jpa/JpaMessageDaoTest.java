@@ -52,4 +52,16 @@ public class JpaMessageDaoTest extends BasePortalJpaDaoTest {
         assertEquals(
                 "second", execute(() -> messageDao.getMessage("code", Locale.FRENCH).getValue()));
     }
+
+    /** Hibernate 7 refuses to read such a locale by itself. */
+    @Test
+    public void readsLocaleWithShortVariant() {
+        final Locale nynorsk = new Locale("no", "NO", "NY");
+        execute(() -> messageDao.createMessage("code", nynorsk, "value"));
+
+        final Message message = execute(() -> messageDao.getMessage("code", nynorsk));
+
+        assertEquals("value", message.getValue());
+        assertEquals(nynorsk, message.getLocale());
+    }
 }

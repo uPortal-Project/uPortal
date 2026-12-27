@@ -16,6 +16,7 @@ package org.apereo.portal.i18n.dao.jpa;
 
 import jakarta.persistence.Cacheable;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -24,6 +25,7 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.util.Locale;
+import org.apereo.portal.dao.usertype.LocaleColumnConverter;
 import org.apereo.portal.i18n.Message;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -54,6 +56,7 @@ class MessageImpl implements Message, Serializable {
     private final String code;
 
     @NaturalId
+    @Convert(converter = LocaleColumnConverter.class)
     @Column(name = "LOCALE", length = 64, nullable = false)
     private final Locale locale;
 
