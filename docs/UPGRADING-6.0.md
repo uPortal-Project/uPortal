@@ -3146,6 +3146,10 @@ Code of your own notices it in one case: a `PortalDb` transaction manager with S
 `HibernateJpaDialect` refuses a transaction that sets an isolation level. Use the portal's
 `transactionManager`, or `org.apereo.portal.jpa.ReleasingHibernateJpaDialect`.
 
+A DAO of your own that finds an entity by `KeyType.NATURAL` through Hibernate's `Session`, outside a transaction,
+keeps the connection until the next query of the request. Use `createNaturalIdQuery` or `loadAndRelease` of
+`BasePortalJpaDao`.
+
 Set PostgreSQL's `max_connections` to at least 150, or size it from your own peak. uPortal-start
 `docs/connection-budget.md` lists every pool, the measurements, and how to read your peak from the
 pools' JMX beans (`uPortal:section=DataSource,name=PortalDb`) or from `pg_stat_activity`.

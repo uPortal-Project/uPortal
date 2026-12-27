@@ -13,17 +13,36 @@ asked to measure.
 | First sign-in | `getUserProfileByFname` kept one while it read the system user's profile, read the person's profiles, took an id and inserted the copy | One after the other |
 | Layout load | The nodes were built, with a look at each portlet definition, while the rows' connection was open | The nodes are built after it |
 
-Spring refuses a transaction with an isolation level of its own while Hibernate may release the connection,
-because it restores the level at the end. The layout store, the locale store, the counter and the
-cluster locks ask for READ COMMITTED. `ReleasingHibernateJpaDialect` sets the level at the start, and
-`IsolationRestoringDataSource` restores it when Hibernate closes the connection.
+Hibernate 7.4 gives the connection back by itself after a find by id, `findMultiple`, a query and a lazy load. It
+does not after a find with `KeyType.NATURAL`, so that one goes through `BaseJpaDao.loadAndRelease`. A new DAO that
+calls Hibernate's `Session` for such a find has to use it too. Hibernate 6.6 kept the connection after a load of
+several ids as well.
 
-### Before Hibernate 7.4
+Spring's dialect prepares and restores the connection of a transaction only if the connection is held. Without that it
+refuses an isolation level, and doesn't mark the connection of a read-only transaction. The layout store, the
+locale store, the counter and the cluster locks run in READ COMMITTED. `ReleasingHibernateJpaDialect`
+prepares the connection at the start. `IsolationRestoringDataSource` restores it when Hibernate closes it, and
+rolls back a transaction that a failed commit left open.
 
-Both classes compile against Hibernate 7.4.18 with Spring 7.1.1. Hibernate 7.4 releases the connection at the same
-point, within the commit or rollback, so the level still has to be restored when the connection is closed.
-`ConnectionHandlingTest` checks the levels, the release and that JDBC code joins the transaction. It ran on Hibernate 6.6
-only.
+A transaction of its own within another one (`REQUIRES_NEW`) still needs a second connection. The counter that
+hands out ids does that when it takes its next block inside a caller's transaction, and so does the next
+structure id of a layout. The groups look up an entity type while they read a person's groups, once after a start
+or after all caches are emptied. Both are as before.
+
+### On the next Hibernate
+
+This was written for Hibernate 6.6 and moved to 7.4.18, where `ConnectionHandlingTest` passes. It checks each case
+above, and that JDBC code joins the transaction. The dialect and `loadAndRelease` use Hibernate's SPI:
+`SessionImplementor`, `LogicalConnectionImplementor` and `afterOperation`. Run that test first after an update.
+
+### Loads while a query reads its rows
+
+Outside a transaction, a proxy that is loaded gives the connection back, even if a query on the same session is still
+reading its rows. That query then fails: "Error advancing (next) ResultSet position". So nothing that runs for each
+row may load a proxy, such as a `@PostLoad` method or a converter. No entity of the portal does that.
+
+Hibernate 7.4 does it if its log `org.hibernate.orm.mapping.natural_id` is at TRACE, to write the proxies in a natural
+id. Keep that log at DEBUG or above. The portal logs at INFO, and the tests, which log at TRACE, leave it out.
 
 ## Measured
 
@@ -58,6 +77,12 @@ connection only if the last test is a few seconds old.
 | Only the change to Hibernate | 33 | 86 |
 | All changes | 60 | 0 |
 
+With empty caches, on HSQLDB with Spring 7.1: a guest and three people each opened ten pages right after a start, and
+again after all caches were emptied. A thread that still had a connection took another one in 2 of about 1,370 cases
+each time, for the entity type above. That was the same before the loads by natural id gave theirs back. A load by
+natural id kept the connection only if it found nothing, or for an entity without collections. No page here
+needed JDBC right after one.
+
 ## What else the review asked
 
 * **`NEXT_STRUCT_ID`.** The first load of a new layout read the number, and then set it. A node that the
@@ -69,7 +94,7 @@ connection only if the last test is a few seconds old.
   their own. The request's thread would have gone on with the entity from before the save, and
   storing one without preferences deletes the saved ones.
 * **A portlet that is deleted between two lookups** no longer ends in a NullPointerException. The page has no
-  window for it, as for any other deleted portlet.
+  window for it, as for any other deleted portlet. That includes an event that looks for the windows of the portlet.
 
 ## Fonts from Google
 
@@ -97,8 +122,8 @@ change to Hibernate was written for Hibernate 6.6 with Spring 6.2 and 7.1, and w
 
 | Row | Area | Text | Status |
 | --- | --- | --- | --- |
-| MOD-I244 | Persistence | (existing row) A request kept its database connection while its portlets rendered | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
-| MOD-I900 | Layout | A first sign-in kept one connection and waited for others. With a pool of 10, none of 60 people who came at once could sign in | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
-| MOD-I901 | Layout | A node added while a new layout loaded for the first time could get an id that is handed out again | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
-| MOD-I902 | Rendering | A portlet deleted between two lookups of one request caused a NullPointerException | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
-| MOD-I903 | Skin | Every page waited for a font from Google that nothing used, and told Google about the visit | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
+| MOD-I244 | Persistence | (existing row) A request kept its database connection while its portlets rendered | **Fixed** in landing 56. (`notes/connection-holding.md`) |
+| MOD-I900 | Layout | A first sign-in kept one connection and waited for others. With a pool of 10, none of 60 people who came at once could sign in | **Fixed** in landing 56. (`notes/connection-holding.md`) |
+| MOD-I901 | Layout | A node added while a new layout loaded for the first time could get an id that is handed out again | **Fixed** in landing 56. (`notes/connection-holding.md`) |
+| MOD-I902 | Rendering | A portlet deleted between two lookups of one request caused a NullPointerException | **Fixed** in landing 56. (`notes/connection-holding.md`) |
+| MOD-I903 | Skin | Every page waited for a font from Google that nothing used, and told Google about the visit | **Fixed** in landing 56. (`notes/connection-holding.md`) |
