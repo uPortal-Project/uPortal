@@ -58,7 +58,8 @@ keeps its connection until the query is done. This also means:
   dangerous. It does so for any value. Its logger has other warnings too, so `logback.xml` doesn't hide it.
 
 One case is left: a transaction that ends on the session while a query from before it still reads its rows. Its end
-always gives the connection back, and the query fails (`aTransactionEndsAQueryFromBeforeIt`). Read such results to
+always gives the connection back, and the query fails (`aTransactionEndsAQueryFromBeforeIt`). On MariaDB it doesn't
+fail, because the driver has all rows in memory. Read such results to
 the end first, or start the transaction before the query.
 
 By reading Hibernate's code, a statement isn't closed if a `RuntimeException` is thrown while its parameters are bound.

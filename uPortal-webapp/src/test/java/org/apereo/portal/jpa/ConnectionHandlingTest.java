@@ -56,6 +56,7 @@ import org.apereo.portal.portlet.dao.jpa.PortletTypeImpl;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletType;
+import org.apereo.portal.test.golden.DatabaseVendor;
 import org.apereo.portal.test.golden.PersistenceUnits;
 import org.hibernate.Session;
 import org.junit.After;
@@ -481,7 +482,10 @@ public class ConnectionHandlingTest {
         transaction(TransactionDefinition.ISOLATION_DEFAULT)
                 .executeWithoutResult(status -> assertEquals(1, pool.getActive()));
         assertEquals(0, pool.getActive());
-        assertThrows(PersistenceException.class, names::next);
+        // The driver of MariaDB has all rows in memory, and still returns them
+        if (DatabaseVendor.of(pool) != DatabaseVendor.MARIADB) {
+            assertThrows(PersistenceException.class, names::next);
+        }
     }
 
     @Test

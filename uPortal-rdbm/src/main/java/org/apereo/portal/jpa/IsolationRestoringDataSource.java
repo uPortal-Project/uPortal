@@ -64,7 +64,7 @@ public class IsolationRestoringDataSource extends DelegatingDataSource {
         private Integer isolation;
         private Boolean readOnly;
 
-        /** Whether auto-commit was turned off, and not on again */
+        /** Whether auto-commit was to be turned off, and not on again */
         private boolean inTransaction;
 
         private RestoringHandler(Connection connection) {
@@ -109,8 +109,12 @@ public class IsolationRestoringDataSource extends DelegatingDataSource {
             try {
                 if (inTransaction) {
                     inTransaction = false;
-                    connection.rollback();
-                    connection.setAutoCommit(true);
+                    // If turning it off failed, there is nothing to roll back, and PostgreSQL
+                    // refuses to
+                    if (!connection.getAutoCommit()) {
+                        connection.rollback();
+                        connection.setAutoCommit(true);
+                    }
                 }
                 if (readOnly != null) {
                     connection.setReadOnly(readOnly);
