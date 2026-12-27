@@ -14,20 +14,16 @@
  */
 package org.apereo.portal.utils.hibernate7.dialects;
 
-import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.community.dialect.MySQLLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.service.ServiceRegistry;
-import org.hibernate.type.descriptor.sql.internal.CapacityDependentDdlType;
 
-/** MySQL and MariaDB with the column types and keys of uPortal 5.17, and ids in one-row tables. */
+/** MySQL with the column types and keys of uPortal 5.17, and ids in one-row tables. */
 public class MySQLFrozenDialect extends MySQLLegacyDialect {
 
     private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
-
-    private static final long MAX_MEDIUMTEXT = 16_777_215;
 
     public MySQLFrozenDialect() {
         super(DatabaseVersion.make(5, 5));
@@ -37,16 +33,7 @@ public class MySQLFrozenDialect extends MySQLLegacyDialect {
     protected void registerColumnTypes(
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
-        FrozenSchema.registerDouble(contributions, this, "double precision");
-        FrozenSchema.register(contributions, this, Types.CLOB, "longtext");
-        FrozenSchema.register(contributions, this, Types.TIME, "time");
-        // PREF_NAME and PREF_VALUE of the portlet preferences: Hibernate 6 declares mediumtext
-        FrozenSchema.register(
-                contributions,
-                CapacityDependentDdlType.builder(Types.VARCHAR, "longtext", "char", this)
-                        .withTypeCapacity(getMaxVarcharLength(), "varchar($l)")
-                        .withTypeCapacity(MAX_MEDIUMTEXT, "longtext")
-                        .build());
+        FrozenSchema.registerMySqlTypes(contributions, this, getMaxVarcharLength());
     }
 
     @Override

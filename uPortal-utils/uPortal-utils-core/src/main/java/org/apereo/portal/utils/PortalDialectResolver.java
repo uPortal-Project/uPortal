@@ -15,6 +15,7 @@
 package org.apereo.portal.utils;
 
 import org.apereo.portal.utils.hibernate7.dialects.HsqlFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.MariaDBFrozenDialect;
 import org.apereo.portal.utils.hibernate7.dialects.MySQLCompressedFrozenDialect;
 import org.apereo.portal.utils.hibernate7.dialects.MySQLFrozenDialect;
 import org.apereo.portal.utils.hibernate7.dialects.OracleFrozenDialect;
@@ -51,11 +52,15 @@ public class PortalDialectResolver implements DialectResolver {
                 return new HsqlFrozenDialect(info);
             case "PostgreSQL":
                 return new PostgreSQLFrozenDialect();
+            case "MariaDB":
+                return new MariaDBFrozenDialect();
             case "MySQL":
                 // MySQL Connector/J reports MariaDB 10.x as 5.5.5-10.x
-                return info.getDatabaseMajorVersion() == 5
-                        ? new MySQLCompressedFrozenDialect()
-                        : new MySQLFrozenDialect();
+                if (info.getDatabaseMajorVersion() == 5) {
+                    return new MySQLCompressedFrozenDialect();
+                }
+                // MariaDB Connector/J with useMysqlMetadata=true
+                return isMariaDb(info) ? new MariaDBFrozenDialect() : new MySQLFrozenDialect();
             case "Oracle":
                 return new OracleFrozenDialect();
             case "Microsoft SQL Server":
@@ -63,5 +68,10 @@ public class PortalDialectResolver implements DialectResolver {
             default:
                 return null;
         }
+    }
+
+    private static boolean isMariaDb(DialectResolutionInfo info) {
+        final String version = info.getDatabaseVersion();
+        return version != null && version.contains("MariaDB");
     }
 }

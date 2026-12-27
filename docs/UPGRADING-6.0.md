@@ -2097,9 +2097,9 @@ If you customized any of the following, adapt it before you upgrade:
 ### Dialects
 
 `PortalDialectResolver` picks the dialect, so most sites have nothing to do. The dialects are in
-`org.apereo.portal.utils.hibernate7.dialects`: `PostgreSQLFrozenDialect`, `MySQLFrozenDialect` (for
-MariaDB too), `SQLServerFrozenDialect`, `OracleFrozenDialect` and `HsqlFrozenDialect`. They are
-meant for the minimum versions in the table at the start of this page.
+`org.apereo.portal.utils.hibernate7.dialects`: `PostgreSQLFrozenDialect`, `MySQLFrozenDialect`,
+`MariaDBFrozenDialect`, `SQLServerFrozenDialect`, `OracleFrozenDialect` and `HsqlFrozenDialect`. They
+are meant for the minimum versions in the table at the start of this page.
 
 If your own configuration sets `hibernate.dialect` for the portal's persistence units, remove the
 setting. With the name of a class that is gone, the portal doesn't start, and the log has a

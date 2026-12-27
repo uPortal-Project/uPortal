@@ -60,8 +60,10 @@ public class PortalDialectResolverTest {
         // MySQL Connector/J reports MariaDB 10.x as 5.5.5-10.x
         assertDialect("MySQLCompressedFrozenDialect", "MySQL", 5, 5, "MySQL Connector/J");
         // MariaDB Connector/J with useMysqlMetadata=true
-        assertDialect("MySQLFrozenDialect", "MySQL", 11, 4, "MariaDB Connector/J");
-        assertDialect("MySQLFrozenDialect", "MySQL", 10, 6, "MariaDB Connector/J");
+        assertDialect("MariaDBFrozenDialect", "MySQL", 12, 3, "MariaDB Connector/J");
+        assertDialect("MariaDBFrozenDialect", "MySQL", 11, 4, "MariaDB Connector/J");
+        // MariaDB Connector/J without it
+        assertDialect("MariaDBFrozenDialect", "MariaDB", 12, 3, "MariaDB Connector/J");
     }
 
     @Test
@@ -162,7 +164,10 @@ public class PortalDialectResolverTest {
 
                     @Override
                     public String getDatabaseVersion() {
-                        return major + "." + minor;
+                        return major
+                                + "."
+                                + minor
+                                + ("MariaDB Connector/J".equals(driverName) ? "-MariaDB" : "");
                     }
 
                     @Override

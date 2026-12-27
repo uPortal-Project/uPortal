@@ -27,6 +27,7 @@ import org.hibernate.mapping.Column;
 import org.hibernate.mapping.ManyToOne;
 import org.hibernate.mapping.UniqueKey;
 import org.hibernate.type.descriptor.sql.DdlType;
+import org.hibernate.type.descriptor.sql.internal.CapacityDependentDdlType;
 import org.hibernate.type.descriptor.sql.internal.DdlTypeImpl;
 
 /**
@@ -35,6 +36,8 @@ import org.hibernate.type.descriptor.sql.internal.DdlTypeImpl;
  * the ones that Hibernate 7 adds to a table for its discriminator and the positions of a list.
  */
 final class FrozenSchema {
+
+    private static final long MAX_MEDIUMTEXT = 16_777_215;
 
     private FrozenSchema() {}
 
@@ -52,6 +55,22 @@ final class FrozenSchema {
     static void registerDouble(TypeContributions contributions, Dialect dialect, String typeName) {
         register(contributions, dialect, Types.DOUBLE, typeName);
         register(contributions, dialect, Types.FLOAT, typeName);
+    }
+
+    /** The types of MySQL and MariaDB. */
+    static void registerMySqlTypes(
+            TypeContributions contributions, Dialect dialect, int maxVarcharLength) {
+        registerDouble(contributions, dialect, "double precision");
+        register(contributions, dialect, Types.CLOB, "longtext");
+        register(contributions, dialect, Types.TIME, "time");
+        register(contributions, dialect, Types.TIMESTAMP, "datetime");
+        // PREF_NAME and PREF_VALUE of the portlet preferences: Hibernate 6 declares mediumtext
+        register(
+                contributions,
+                CapacityDependentDdlType.builder(Types.VARCHAR, "longtext", "char", dialect)
+                        .withTypeCapacity(maxVarcharLength, "varchar($l)")
+                        .withTypeCapacity(MAX_MEDIUMTEXT, "longtext")
+                        .build());
     }
 
     /**
