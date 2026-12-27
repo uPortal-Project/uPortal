@@ -32,18 +32,26 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Stream;
+import javax.portlet.WindowState;
 import org.apache.tomcat.jdbc.pool.ConnectionPool;
 import org.apache.tomcat.jdbc.pool.DataSource;
 import org.apache.tomcat.jdbc.pool.JdbcInterceptor;
 import org.apache.tomcat.jdbc.pool.PooledConnection;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
+import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
+import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.profile.dao.IProfileSelectionDao;
 import org.apereo.portal.permission.dao.IPermissionOwnerDao;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
+import org.apereo.portal.portlet.dao.IPortletEntityDao;
 import org.apereo.portal.portlet.dao.IPortletTypeDao;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
 import org.apereo.portal.portlet.dao.jpa.PortletTypeImpl;
+import org.apereo.portal.portlet.om.IPortletDefinition;
+import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.test.golden.PersistenceUnits;
 import org.hibernate.Session;
@@ -188,6 +196,45 @@ public class ConnectionHandlingTest {
                         .unwrap(Session.class)
                         .findMultiple(PortletDefinitionImpl.class, List.of(-1L, -2L)));
         assertEquals("After definitions that are gone", 0, pool.getActive());
+    }
+
+    /** Each row has an association that the query doesn't fetch. */
+    @Test
+    public void queriesOfADaoReadAllTheirRows() {
+        final IStylesheetDescriptorDao descriptors =
+                context.getBean(IStylesheetDescriptorDao.class);
+        final IStylesheetUserPreferencesDao preferences =
+                context.getBean(IStylesheetUserPreferencesDao.class);
+        final IPortletEntityDao entities = context.getBean(IPortletEntityDao.class);
+        final IStylesheetDescriptor[] sheets = {
+            descriptors.createStylesheetDescriptor("One", "classpath:/one.xsl"),
+            descriptors.createStylesheetDescriptor("Two", "classpath:/two.xsl")
+        };
+        for (final IStylesheetDescriptor sheet : sheets) {
+            preferences.createStylesheetUserPreferences(sheet, 7, 1);
+        }
+        for (final IPortletDefinition definition :
+                context.getBean(IPortletDefinitionDao.class).getPortletDefinitions()) {
+            final IPortletEntity entity =
+                    entities.createPortletEntity(
+                            definition.getPortletDefinitionId(), "n" + definition.getFName(), 7);
+            entity.setWindowState(sheets[0], WindowState.MAXIMIZED);
+            entity.setWindowState(sheets[1], WindowState.MINIMIZED);
+            entities.updatePortletEntity(entity);
+        }
+
+        entityManager.clear();
+        assertEquals(2, preferences.getStylesheetUserPreferences().size());
+        assertEquals("After the preferences", 0, pool.getActive());
+
+        entityManager.clear();
+        final Set<String> fnames = new TreeSet<>();
+        for (final IPortletEntity entity : entities.getPortletEntitiesForUser(7)) {
+            fnames.add(entity.getPortletDefinition().getFName());
+            assertEquals(2, entity.getWindowStates().size());
+        }
+        assertEquals(Set.of("calendar", "weather"), fnames);
+        assertEquals("After the portlet entities", 0, pool.getActive());
     }
 
     /** The last row is read after the loads, and the connection is given back after the query. */

@@ -25,6 +25,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import jakarta.persistence.PersistenceException;
+import jakarta.persistence.Query;
 import jakarta.persistence.metamodel.EntityType;
 import jakarta.persistence.metamodel.PluralAttribute;
 import java.lang.reflect.Modifier;
@@ -100,6 +101,8 @@ public class EntitiesWhileReadTest {
         properties.put(
                 "hibernate.cache.region.factory_class",
                 new InvalidatingRegionFactory(TwoLinkedServers.singleServer()));
+        properties.put("hibernate.cache.use_second_level_cache", "true");
+        properties.put("hibernate.cache.use_query_cache", "true");
         if (guarded) {
             properties.put(
                     "hibernate.transaction.coordinator_class",
@@ -200,6 +203,28 @@ public class EntitiesWhileReadTest {
         }
     }
 
+    /**
+     * At TRACE Hibernate 7.4 loads the proxies in a natural id to log them. If this fails without
+     * the guard after an update, Hibernate has fixed that.
+     */
+    @Test
+    public void theLogOfNaturalIdsFailsTheQueryWithoutTheGuard() {
+        HIBERNATE_LOG.setLevel(Level.TRACE);
+        final Class<?> preferences =
+                types().stream()
+                        .filter(
+                                type ->
+                                        type.getSimpleName()
+                                                .equals("StylesheetUserPreferencesImpl"))
+                        .findFirst()
+                        .orElseThrow();
+        if (guarded) {
+            read(preferences, false, false, false);
+        } else {
+            assertThrows(PersistenceException.class, () -> read(preferences, false, false, false));
+        }
+    }
+
     private long rowsWithAProxyLoaded() {
         emf.unwrap(SessionFactoryImplementor.class).getCache().evictAllRegions();
         final EntityManager em = emf.createEntityManager();
@@ -242,7 +267,13 @@ public class EntitiesWhileReadTest {
             final long expected = count(type);
             assertTrue(type + " has " + expected, expected >= 2);
             if (!stream) {
-                assertEquals(expected, em.createQuery(query(type)).getResultList().size());
+                // The query cache is empty the first time, and has the ids the second time
+                for (int i = 0; i < 2; i++) {
+                    final Query query = em.createQuery(query(type));
+                    query.setHint("org.hibernate.cacheable", cached);
+                    assertEquals(expected, query.getResultList().size());
+                    em.clear();
+                }
                 return;
             }
             int rows = 0;
