@@ -32,10 +32,10 @@ import org.apereo.portal.test.golden.GoldenRenderer;
 final class VendorDifferences {
 
     /**
-     * Oracle: {@code double precision} is {@code FLOAT(126)}, a decimal NUMBER, which holds
-     * magnitudes from 1E-130 to just under 1E126 (ORA-01426 above). The edge values are capped to
-     * that range on Oracle; everywhere else they are {@link Double#MAX_VALUE} and {@link
-     * Double#MIN_NORMAL}.
+     * Oracle: the driver sends a double as a NUMBER, which holds magnitudes from 1E-130 to just
+     * under 1E126, and refuses others before they reach the {@code binary_double} column. The edge
+     * values are capped to that range on Oracle; everywhere else they are {@link Double#MAX_VALUE}
+     * and {@link Double#MIN_NORMAL}.
      */
     static double storableDouble(DatabaseVendor vendor, double value) {
         if (vendor != DatabaseVendor.ORACLE || value == 0) {

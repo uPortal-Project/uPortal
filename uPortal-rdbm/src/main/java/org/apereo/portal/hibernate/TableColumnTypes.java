@@ -62,7 +62,7 @@ enum TableColumnTypes {
         switch (column.getSqlType()) {
             case Types.BIT:
             case Types.BOOLEAN:
-                return pick("boolean", "boolean", "bit", "bit", "number(1,0)");
+                return pick("boolean", "boolean", "bit", "bit", "boolean");
             case Types.TINYINT:
                 return pick("tinyint", "int2", "tinyint", "smallint", "number(3,0)");
             case Types.SMALLINT:
@@ -87,7 +87,7 @@ enum TableColumnTypes {
                         "float8",
                         "double precision",
                         "double precision",
-                        "double precision");
+                        "binary_double");
             case Types.CHAR:
                 return pick(
                         "char(" + length + ")", "char(1)", "char(1)", "char(1)", "char(1 char)");

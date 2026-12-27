@@ -20,7 +20,9 @@ import org.hibernate.community.dialect.OracleLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.service.ServiceRegistry;
+import org.hibernate.sql.ast.spi.SqlAppender;
 import org.hibernate.type.SqlTypes;
+import org.hibernate.type.descriptor.jdbc.BooleanJdbcType;
 import org.hibernate.type.descriptor.jdbc.spi.JdbcTypeRegistry;
 
 /** Oracle with the column types and keys of uPortal 5.17. */
@@ -36,12 +38,21 @@ public class OracleFrozenDialect extends OracleLegacyDialect {
     protected void registerColumnTypes(
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
-        FrozenSchema.registerDouble(contributions, this, "double precision");
-        // Hibernate 7 looks up the column type of a boolean by this code
-        FrozenSchema.register(contributions, this, Types.BIT, "number(1,0)");
+        FrozenSchema.registerDouble(contributions, this, "binary_double");
+        FrozenSchema.register(contributions, this, Types.BOOLEAN, "boolean");
         FrozenSchema.register(contributions, this, Types.CHAR, "char(1 char)");
         FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp(6)");
         FrozenSchema.register(contributions, this, Types.TIME, "date");
+    }
+
+    @Override
+    public int getPreferredSqlTypeCodeForBoolean() {
+        return Types.BOOLEAN;
+    }
+
+    @Override
+    public void appendBooleanValueString(SqlAppender appender, boolean value) {
+        appender.appendSql(value);
     }
 
     @Override
@@ -49,6 +60,7 @@ public class OracleFrozenDialect extends OracleLegacyDialect {
         super.contributeTypes(contributions, serviceRegistry);
         final JdbcTypeRegistry jdbcTypes =
                 contributions.getTypeConfiguration().getJdbcTypeRegistry();
+        jdbcTypes.addDescriptor(BooleanJdbcType.INSTANCE);
         jdbcTypes.addDescriptor(Types.CLOB, OracleClobJdbcType.INSTANCE);
         jdbcTypes.addDescriptor(SqlTypes.LONG32VARCHAR, OracleClobJdbcType.INSTANCE);
     }
