@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
 import org.apereo.portal.hibernate.DelegatingHibernateIntegrator.HibernateConfiguration;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao.SearchMatch;
-import org.apereo.portal.utils.hibernate6.dialects.SQLServerFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.SQLServerFrozenDialect;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.dialect.HSQLDialect;
 import org.junit.Test;

@@ -40,7 +40,7 @@ import org.junit.Test;
  */
 public class PortalDialectResolverTest {
 
-    private static final String DIALECTS = "org.apereo.portal.utils.hibernate6.dialects.";
+    private static final String DIALECTS = "org.apereo.portal.utils.hibernate7.dialects.";
 
     @Test
     public void hsqldb() {

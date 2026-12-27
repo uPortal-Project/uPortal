@@ -12,25 +12,22 @@
  * express or implied. See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.apereo.portal.utils.hibernate6.dialects;
+package org.apereo.portal.utils.hibernate7.dialects;
 
 import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
-import org.hibernate.community.dialect.MySQLLegacyDialect;
+import org.hibernate.community.dialect.OracleLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.service.ServiceRegistry;
-import org.hibernate.type.descriptor.sql.internal.CapacityDependentDdlType;
 
-/** MySQL and MariaDB with the column types and keys of uPortal 5.17, and ids in one-row tables. */
-public class MySQLFrozenDialect extends MySQLLegacyDialect {
+/** Oracle with the column types and keys of uPortal 5.17. */
+public class OracleFrozenDialect extends OracleLegacyDialect {
 
     private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
 
-    private static final long MAX_MEDIUMTEXT = 16_777_215;
-
-    public MySQLFrozenDialect() {
-        super(DatabaseVersion.make(5, 5));
+    public OracleFrozenDialect() {
+        super(DatabaseVersion.make(10));
     }
 
     @Override
@@ -38,15 +35,11 @@ public class MySQLFrozenDialect extends MySQLLegacyDialect {
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
         FrozenSchema.registerDouble(contributions, this, "double precision");
-        FrozenSchema.register(contributions, this, Types.CLOB, "longtext");
-        FrozenSchema.register(contributions, this, Types.TIME, "time");
-        // PREF_NAME and PREF_VALUE of the portlet preferences: Hibernate 6 declares mediumtext
-        FrozenSchema.register(
-                contributions,
-                CapacityDependentDdlType.builder(Types.VARCHAR, "longtext", "char", this)
-                        .withTypeCapacity(getMaxVarcharLength(), "varchar($l)")
-                        .withTypeCapacity(MAX_MEDIUMTEXT, "longtext")
-                        .build());
+        // Hibernate 7 looks up the column type of a boolean by this code
+        FrozenSchema.register(contributions, this, Types.BIT, "number(1,0)");
+        FrozenSchema.register(contributions, this, Types.CHAR, "char(1 char)");
+        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp");
+        FrozenSchema.register(contributions, this, Types.TIME, "date");
     }
 
     @Override

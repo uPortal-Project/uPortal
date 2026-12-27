@@ -12,34 +12,32 @@
  * express or implied. See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.apereo.portal.utils.hibernate6.dialects;
+package org.apereo.portal.utils.hibernate7.dialects;
 
 import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
-import org.hibernate.community.dialect.OracleLegacyDialect;
-import org.hibernate.dialect.DatabaseVersion;
+import org.hibernate.dialect.HSQLDialect;
 import org.hibernate.dialect.unique.UniqueDelegate;
+import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.hibernate.service.ServiceRegistry;
 
-/** Oracle with the column types and keys of uPortal 5.17. */
-public class OracleFrozenDialect extends OracleLegacyDialect {
+/** HSQLDB with the column types and keys of uPortal 5.17. */
+public class HsqlFrozenDialect extends HSQLDialect {
 
     private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
 
-    public OracleFrozenDialect() {
-        super(DatabaseVersion.make(10));
+    public HsqlFrozenDialect(DialectResolutionInfo info) {
+        super(info);
     }
 
     @Override
     protected void registerColumnTypes(
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
-        FrozenSchema.registerDouble(contributions, this, "double precision");
-        // Hibernate 7 looks up the column type of a boolean by this code
-        FrozenSchema.register(contributions, this, Types.BIT, "number(1,0)");
-        FrozenSchema.register(contributions, this, Types.CHAR, "char(1 char)");
+        FrozenSchema.registerDouble(contributions, this, "double");
         FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp");
-        FrozenSchema.register(contributions, this, Types.TIME, "date");
+        FrozenSchema.register(contributions, this, Types.TIME, "time");
+        FrozenSchema.register(contributions, this, Types.CLOB, "clob($l)");
     }
 
     @Override

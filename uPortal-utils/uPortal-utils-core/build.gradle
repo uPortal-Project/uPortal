@@ -6,7 +6,7 @@ ext {
 
 dependencies {
     api project(':uPortal-concurrency')
-    api project(':uPortal-hibernate:uPortal-hibernate6-dialects')
+    api project(':uPortal-hibernate:uPortal-hibernate7-dialects')
     api project(':uPortal-io:uPortal-io-jaxb')
     api project(':uPortal-spring-portlet')
     api project(':uPortal-utils:uPortal-utils-cache')

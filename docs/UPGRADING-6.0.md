@@ -2097,7 +2097,7 @@ If you customized any of the following, adapt it before you upgrade:
 ### Dialects
 
 `PortalDialectResolver` picks the dialect, so most sites have nothing to do. The dialects are in
-`org.apereo.portal.utils.hibernate6.dialects`: `PostgreSQLFrozenDialect`, `MySQLFrozenDialect` (for
+`org.apereo.portal.utils.hibernate7.dialects`: `PostgreSQLFrozenDialect`, `MySQLFrozenDialect` (for
 MariaDB too), `SQLServerFrozenDialect`, `OracleFrozenDialect` and `HsqlFrozenDialect`. They are
 meant for the minimum versions in the table at the start of this page.
 

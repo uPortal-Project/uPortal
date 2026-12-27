@@ -12,7 +12,7 @@
  * express or implied. See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.apereo.portal.utils.hibernate6.dialects;
+package org.apereo.portal.utils.hibernate7.dialects;
 
 import java.sql.Types;
 import org.hibernate.LockMode;

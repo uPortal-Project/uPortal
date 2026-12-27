@@ -14,12 +14,12 @@
  */
 package org.apereo.portal.utils;
 
-import org.apereo.portal.utils.hibernate6.dialects.HsqlFrozenDialect;
-import org.apereo.portal.utils.hibernate6.dialects.MySQLCompressedFrozenDialect;
-import org.apereo.portal.utils.hibernate6.dialects.MySQLFrozenDialect;
-import org.apereo.portal.utils.hibernate6.dialects.OracleFrozenDialect;
-import org.apereo.portal.utils.hibernate6.dialects.PostgreSQLFrozenDialect;
-import org.apereo.portal.utils.hibernate6.dialects.SQLServerFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.HsqlFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.MySQLCompressedFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.MySQLFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.OracleFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PostgreSQLFrozenDialect;
+import org.apereo.portal.utils.hibernate7.dialects.SQLServerFrozenDialect;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolver;

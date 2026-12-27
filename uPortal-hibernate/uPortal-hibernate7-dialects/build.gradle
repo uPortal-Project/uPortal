@@ -1,4 +1,4 @@
-description = "Apereo uPortal dialects for Hibernate 6"
+description = "Apereo uPortal dialects for Hibernate 7"
 
 dependencies {
     api "org.hibernate.orm:hibernate-community-dialects:${hibernateVersion}", {
