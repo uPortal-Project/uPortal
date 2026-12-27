@@ -85,7 +85,7 @@ public class PersistenceUnitDdlTest {
 
     private static final String TABLES_FILE = "/properties/db/tables.xml";
 
-    @Parameters(name = "{0}")
+    @Parameters(name = "{0} as {1} {2}")
     public static Collection<Object[]> databases() {
         // What each harness vendor's JDBC driver reports (tests/db/snapshots in uPortal-start)
         return Arrays.asList(
@@ -97,6 +97,9 @@ public class PersistenceUnitDdlTest {
                     {"mariadb-10.6", "MySQL", "5.5.5-10.6.28-MariaDB-ubu2204", 5, 5},
                     // MariaDB Connector/J with useMysqlMetadata=true
                     {"mariadb-11.4", "MySQL", "11.4.13-MariaDB-ubu2404", 11, 4},
+                    // MariaDB Connector/J without it, which gets the same dialect for each version
+                    {"mariadb-11.4", "MariaDB", "11.4.13-MariaDB-ubu2404", 11, 4},
+                    {"mariadb-11.4", "MariaDB", "10.6.28-MariaDB-ubu2204", 10, 6},
                     {"sqlserver-2022", "Microsoft SQL Server", "16.00.4295", 16, 0},
                     {
                         "oracle-23",

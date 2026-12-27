@@ -26,6 +26,7 @@ import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cfg.AvailableSettings;
+import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.engine.jdbc.Size;
 import org.hibernate.engine.jdbc.dialect.internal.StandardDialectResolver;
@@ -64,6 +65,10 @@ public class PortalDialectResolverTest {
         assertDialect("MariaDBFrozenDialect", "MySQL", 11, 4, "MariaDB Connector/J");
         // MariaDB Connector/J without it
         assertDialect("MariaDBFrozenDialect", "MariaDB", 12, 3, "MariaDB Connector/J");
+        final DatabaseVersion version =
+                resolve("MariaDB", 10, 6, "MariaDB Connector/J").getVersion();
+        assertEquals(10, version.getMajor());
+        assertEquals(6, version.getMinor());
     }
 
     @Test

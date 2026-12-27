@@ -20,6 +20,7 @@ import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.sequence.NoSequenceSupport;
 import org.hibernate.dialect.sequence.SequenceSupport;
 import org.hibernate.dialect.unique.UniqueDelegate;
+import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.hibernate.service.ServiceRegistry;
 
 /**
@@ -32,8 +33,9 @@ public class MariaDBFrozenDialect extends MariaDBLegacyDialect {
 
     private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
 
-    public MariaDBFrozenDialect() {
-        super(DatabaseVersion.make(12, 3));
+    /** Takes the version of the server, because Hibernate uses what each version can do. */
+    public MariaDBFrozenDialect(DialectResolutionInfo info) {
+        super(DatabaseVersion.make(info.getDatabaseMajorVersion(), info.getDatabaseMinorVersion()));
     }
 
     @Override

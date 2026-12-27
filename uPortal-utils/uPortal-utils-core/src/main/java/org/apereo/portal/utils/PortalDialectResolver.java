@@ -53,14 +53,14 @@ public class PortalDialectResolver implements DialectResolver {
             case "PostgreSQL":
                 return new PostgreSQLFrozenDialect();
             case "MariaDB":
-                return new MariaDBFrozenDialect();
+                return new MariaDBFrozenDialect(info);
             case "MySQL":
                 // MySQL Connector/J reports MariaDB 10.x as 5.5.5-10.x
                 if (info.getDatabaseMajorVersion() == 5) {
                     return new MySQLCompressedFrozenDialect();
                 }
                 // MariaDB Connector/J with useMysqlMetadata=true
-                return isMariaDb(info) ? new MariaDBFrozenDialect() : new MySQLFrozenDialect();
+                return isMariaDb(info) ? new MariaDBFrozenDialect(info) : new MySQLFrozenDialect();
             case "Oracle":
                 return new OracleFrozenDialect();
             case "Microsoft SQL Server":
