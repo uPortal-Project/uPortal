@@ -86,6 +86,7 @@ public class IdTokenFactoryTest {
         ReflectionTestUtils.setField(idTokenFactory, "groupsWhitelistProperty", "");
         ReflectionTestUtils.setField(idTokenFactory, "customClaimsProperty", "");
         ReflectionTestUtils.setField(idTokenFactory, "issuerUrlCustomizer", issuerUrlCustomizer);
+        ReflectionTestUtils.setField(idTokenFactory, "signIns", mock(SignIns.class));
         idTokenFactory.init();
         return idTokenFactory;
     }

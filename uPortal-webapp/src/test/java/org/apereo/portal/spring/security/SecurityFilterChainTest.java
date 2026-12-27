@@ -24,8 +24,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.jsonwebtoken.Claims;
@@ -67,6 +71,7 @@ import org.apereo.portal.security.IdentitySwapperManagerImpl;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
 import org.apereo.portal.security.oauth.IdTokenFactory;
+import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.security.provider.BasePersonManager;
 import org.apereo.portal.services.PersonService;
 import org.apereo.portal.spring.security.preauth.PortalPreAuthenticatedUserDetailsService;
@@ -117,6 +122,7 @@ public class SecurityFilterChainTest {
     private final IPersonManager personManager = mock(IPersonManager.class);
     private final IdTokenFactory idTokenFactory = mock(IdTokenFactory.class);
     private final PersonService personService = mock(PersonService.class);
+    private final SignIns signIns = mock(SignIns.class);
     private final IdentitySwapperManager swapper = new IdentitySwapperManagerImpl();
     private GenericXmlApplicationContext context;
     private Filter chain;
@@ -138,6 +144,7 @@ public class SecurityFilterChainTest {
         singleton(personManager);
         singleton(idTokenFactory);
         singleton(personService);
+        singleton(signIns);
         context.registerBean(IdentitySwapperManager.class, () -> swapper);
         final IAuthorizationPrincipal allowed = mock(IAuthorizationPrincipal.class);
         when(allowed.hasPermission(any(), any(), any())).thenReturn(true);
@@ -285,6 +292,14 @@ public class SecurityFilterChainTest {
             assertSame(session, call.getSession(false));
         }
         assertEquals(ADMIN, savedIn(session).getName());
+        verify(signIns, times(2)).setCurrent(any(), same(session), eq(ADMIN));
+    }
+
+    @Test
+    public void anotherSignInEndsTheOneBefore() throws Exception {
+        final HttpSession session = signIn(new MockHttpSession(), STUDENT);
+        signIn(session, ADMIN);
+        verify(signIns).end(session);
     }
 
     @Test

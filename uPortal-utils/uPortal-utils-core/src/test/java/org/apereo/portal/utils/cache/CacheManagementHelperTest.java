@@ -30,7 +30,7 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 public class CacheManagementHelperTest {
 
     private final ConcurrentMapCacheManager cacheManager =
-            new ConcurrentMapCacheManager("alpha", "Beta");
+            new ConcurrentMapCacheManager("alpha", "Beta", "kept");
     private final CacheManagementHelper helper = new CacheManagementHelper();
     private final CacheDetails alphaDetails =
             new CacheDetails(1, 2, 3, 4, 5, 6, 7, 8, "Best Effort");
@@ -42,7 +42,7 @@ public class CacheManagementHelperTest {
                 new CacheStatisticsProvider() {
                     @Override
                     public Collection<String> getCacheNames() {
-                        return Arrays.asList("Beta", "alpha", "stopped");
+                        return Arrays.asList("Beta", "alpha", "stopped", "kept");
                     }
 
                     @Override
@@ -60,16 +60,22 @@ public class CacheManagementHelperTest {
                     public CacheDetails getDetails(String name) {
                         return "alpha".equals(name) ? alphaDetails : null;
                     }
+
+                    @Override
+                    public boolean isKeptOnClearAll(String name) {
+                        return "kept".equals(name);
+                    }
                 });
         cacheManager.getCache("alpha").put("k", "v");
         cacheManager.getCache("Beta").put("k", "v");
+        cacheManager.getCache("kept").put("k", "v");
     }
 
     @Test
     public void listsRunningCachesInCaseInsensitiveOrder() {
         final Map<String, CacheManagementHelper.CacheStatistics> all =
                 helper.getAllCacheStatistics();
-        assertEquals(Arrays.asList("alpha", "Beta"), Arrays.asList(all.keySet().toArray()));
+        assertEquals(Arrays.asList("alpha", "Beta", "kept"), Arrays.asList(all.keySet().toArray()));
         assertEquals(5, all.get("alpha").getSize());
     }
 
@@ -88,9 +94,17 @@ public class CacheManagementHelperTest {
     }
 
     @Test
-    public void clearAllCachesEmptiesEveryListedCache() {
+    public void aKeptCacheCanBeClearedByName() {
+        helper.clearCache("kept");
+        assertNull(cacheManager.getCache("kept").get("k"));
+        assertNotNull(cacheManager.getCache("alpha").get("k"));
+    }
+
+    @Test
+    public void clearAllCachesEmptiesEveryListedCacheButTheKeptOnes() {
         helper.clearAllCaches();
         assertNull(cacheManager.getCache("alpha").get("k"));
         assertNull(cacheManager.getCache("Beta").get("k"));
+        assertNotNull(cacheManager.getCache("kept").get("k"));
     }
 }

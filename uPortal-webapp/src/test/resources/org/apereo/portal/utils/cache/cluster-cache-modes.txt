@@ -180,6 +180,7 @@ org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults local
 org.apereo.portal.rendering.STRUCTURE_TRANSFORM local
 org.apereo.portal.rendering.THEME_TRANSFORM local
 org.apereo.portal.security.IPermissionSet remove
+org.apereo.portal.security.oauth.SignIns.ended remove copy-replaced copy-new
 org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT remove
 org.apereo.portal.security.provider.AuthorizationImpl.AUTH_PRINCIPAL_CACHE local
 org.apereo.portal.security.provider.AuthorizationImpl.ENTITY_PARENTS_CACHE local

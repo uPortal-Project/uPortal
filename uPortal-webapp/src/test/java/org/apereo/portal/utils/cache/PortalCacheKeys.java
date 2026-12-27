@@ -98,6 +98,10 @@ final class PortalCacheKeys {
         keys.put("org.apereo.portal.EntityTypes.ID_BY_CLASS", classes);
         keys.put("org.apereo.portal.EntityTypes.ALL", Arrays.asList(springKey()));
 
+        keys.put(
+                "org.apereo.portal.security.oauth.SignIns.ended",
+                Arrays.asList("ab0f32fa-2f4c-4d58-9d5f-5a5b8a4f9c1e"));
+
         // MapBackedEntityCache uses the entity's key
         keys.put("org.apereo.portal.groups.IEntityGroup", Arrays.asList("local.17"));
         keys.put("org.apereo.portal.groups.IEntity", Arrays.asList("2.student"));

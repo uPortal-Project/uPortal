@@ -25,6 +25,7 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.security.oauth.IdTokenFactory;
+import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.url.ReplacedSessionIds;
 import org.junit.Before;
 import org.mockito.InjectMocks;
@@ -51,6 +52,7 @@ public abstract class PortalPreAuthenticatedProcessingFilterTestBase {
     @Mock SecurityContext initialContext;
     @Mock AuthenticationManager authenticationManager;
     @Mock IdTokenFactory idTokenFactory;
+    @Mock SignIns signIns;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock IdentitySwapperManager identitySwapperManager;
     @Mock ReplacedSessionIds replacedSessionIds;
@@ -65,6 +67,7 @@ public abstract class PortalPreAuthenticatedProcessingFilterTestBase {
         filter.setApplicationEventPublisher(eventPublisher);
         filter.setIdentitySwapperManager(identitySwapperManager);
         filter.setIdTokenFactory(idTokenFactory);
+        filter.setSignIns(signIns);
         filter.afterPropertiesSet();
 
         when(request.getSession(false)).thenReturn(session);

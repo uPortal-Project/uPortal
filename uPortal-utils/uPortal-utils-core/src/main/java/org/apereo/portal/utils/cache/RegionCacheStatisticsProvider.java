@@ -64,6 +64,11 @@ public class RegionCacheStatisticsProvider implements CacheStatisticsProvider {
     }
 
     @Override
+    public boolean isKeptOnClearAll(String cacheName) {
+        return this.cacheManager.isKeptOnClearAll(cacheName);
+    }
+
+    @Override
     public CacheDetails getDetails(String cacheName) {
         final org.apereo.portal.cache.invalidation.CacheStatistics statistics =
                 this.cacheManager.getStatistics(cacheName);

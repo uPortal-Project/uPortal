@@ -35,6 +35,7 @@ import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.PortalSecurityException;
 import org.apereo.portal.security.mvc.LoginController;
 import org.apereo.portal.security.oauth.IdTokenFactory;
+import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.services.Authentication;
 import org.apereo.portal.url.ReplacedSessionIds;
 import org.junit.After;
@@ -81,6 +82,7 @@ public class PortalSignInSessionTest {
         filter.setSecurityContextFactories(Collections.emptySet());
         filter.setClearSecurityContextPriorToPortalAuthentication(true);
         filter.setReplacedSessionIds(new ReplacedSessionIds());
+        filter.setSignIns(mock(SignIns.class));
         filter.afterPropertiesSet();
     }
 

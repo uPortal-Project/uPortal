@@ -39,4 +39,11 @@ public interface CacheStatisticsProvider {
      * @return the details of the named cache, or null if it doesn't exist or isn't running
      */
     CacheDetails getDetails(String cacheName);
+
+    /**
+     * @return whether the named cache keeps its entries when all caches are cleared
+     */
+    default boolean isKeptOnClearAll(String cacheName) {
+        return false;
+    }
 }

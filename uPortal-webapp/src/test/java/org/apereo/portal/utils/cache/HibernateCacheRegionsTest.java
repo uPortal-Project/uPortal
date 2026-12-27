@@ -285,6 +285,7 @@ public class HibernateCacheRegionsTest {
         final Set<String> kept = new TreeSet<>(TwoLinkedServers.regionList().getKeptOnClearAll());
         timestamps.add("org.apereo.portal.RDBMUserIdentityStore.userLockCache");
         timestamps.add("org.apereo.portal.url.RemovedUserSessionFilter.removedUserIds");
+        timestamps.add("org.apereo.portal.security.oauth.SignIns.ended");
         assertEquals(timestamps, kept);
     }
 

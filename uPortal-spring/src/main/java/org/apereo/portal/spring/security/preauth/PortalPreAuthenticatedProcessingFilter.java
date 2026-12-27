@@ -41,6 +41,7 @@ import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.mvc.LoginController;
 import org.apereo.portal.security.oauth.IdTokenFactory;
+import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.services.Authentication;
 import org.apereo.portal.services.PersonService;
 import org.apereo.portal.spring.security.PortalPersonUserDetails;
@@ -102,6 +103,8 @@ public class PortalPreAuthenticatedProcessingFilter
 
     private ReplacedSessionIds replacedSessionIds;
 
+    private SignIns signIns;
+
     /** The superclass has the same field, private and without a getter. */
     private SecurityContextRepository securityContextRepository =
             new NullSecurityContextRepository();
@@ -134,6 +137,11 @@ public class PortalPreAuthenticatedProcessingFilter
     @Autowired
     public void setReplacedSessionIds(ReplacedSessionIds replacedSessionIds) {
         this.replacedSessionIds = replacedSessionIds;
+    }
+
+    @Autowired
+    public void setSignIns(SignIns signIns) {
+        this.signIns = signIns;
     }
 
     /**
@@ -259,6 +267,7 @@ public class PortalPreAuthenticatedProcessingFilter
         final HttpSession session = request.getSession(false);
         final IPerson person = session == null ? null : personManager.getPerson(request);
         if (person != null && !person.isGuest()) {
+            signIns.setCurrent(request, session, person.getName());
             super.doFilter(request, response, chain);
             return;
         }
@@ -298,7 +307,10 @@ public class PortalPreAuthenticatedProcessingFilter
             return null;
         }
         final Claims claims = token.getPayload();
-        return new TokenRequest(request, claims.getSubject(), secondsLeft(claims));
+        final TokenRequest result =
+                new TokenRequest(request, claims.getSubject(), secondsLeft(claims));
+        signIns.setCurrent(result, idTokenFactory.getSignInId(claims), claims.getSubject());
+        return result;
     }
 
     private static int secondsLeft(Claims claims) {
@@ -534,7 +546,11 @@ public class PortalPreAuthenticatedProcessingFilter
                 // Requests sent with the old id before this answer arrives must not start a
                 // session of their own (ReplacedSessionFilter)
                 replacedSessionIds.add(s.getId());
-                s.invalidate();
+                try {
+                    signIns.end(s);
+                } finally {
+                    s.invalidate();
+                }
             }
         } catch (IllegalStateException ise) {
             // ISE indicates session was already invalidated.

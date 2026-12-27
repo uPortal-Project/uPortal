@@ -2688,15 +2688,15 @@ The cost falls on a portal with one server that restarts after a crash. Its old 
 starts on its own: about 8.6 s with the new setting, 4.3 s before. A clean shutdown removes the
 row, and the restarted server then starts at once.
 
-**Caches are emptied when a split heals.** Servers split by the network, or by a server that
-failed to join, drop each other's cache invalidations. JGroups doesn't resend them when the two
-sides merge again, and in uPortal 5 an entry read during the split kept its old value until it
-expired. In 6.0 each server empties its caches when the two sides merge, and logs an INFO line. It
-leaves alone the caches with `keep-on-clear-all` in `cache-regions.properties`: the lock objects
-and Hibernate's update timestamps. A server also empties its caches when it finds that another
-server's removals were lost, as when it missed some while it joined. The servers read the entries again from
-the database, which costs a short burst of load right after the heal. A plain view change, such as
-a server joining or leaving, clears nothing.
+**Caches are emptied when a split heals.** Servers split by the network, or by a server that failed
+to join, drop each other's cache invalidations. JGroups doesn't resend them when the two sides merge
+again, and in uPortal 5 an entry read during the split kept its old value until it expired. In 6.0
+each server empties its caches when the two sides merge, and logs an INFO line. It leaves alone the
+caches with `keep-on-clear-all` in `cache-regions.properties`, such as the lock objects, Hibernate's
+update timestamps and the ids of ended sign-ins. A server also empties its caches when it finds that
+another server's removals were lost, as when it missed some while it joined. The servers read the
+entries again from the database, which costs a short burst of load right after the heal. A plain
+view change, such as a server joining or leaving, clears nothing.
 
 The setting `org.apereo.portal.cache.clearCachesOnMerge` (default `true`) switches this off for a
 merge.
@@ -3105,7 +3105,18 @@ token's user, for that request only. The session of a guest stays as it is, and 
 request doesn't set a session cookie. If the session has a signed-in user, that user sent the
 request.
 
+An ID token that the portal issues in a session ends with it, by a sign-out or a timeout, on all
+servers of a cluster. It has the claim `sid` with the id of the sign-in, which is a random value of
+its own.
+
 * **A client that calls the API with a token** sends the token with each request.
+* **A client that gets a new ID token with its token** gets one of the same session. Tokens from
+  `/api/v5-5/oauth/token` belong to no session.
+* The ids of ended sign-ins are in the cache region
+  `org.apereo.portal.security.oauth.SignIns.ended` for a day. If your sessions can last longer,
+  raise its `ttl` ([Change a cache](#change-a-cache)). Empty All Caches in the Cache Manager and
+  `DELETE /api/v5-4/caches` keep this region and the others with `keep-on-clear-all`. A
+  `cache-regions.properties` of your own needs the region.
 * You don't have to change a `web.xml` or `securityContext.xml` of your own.
 
 ## A short Soffit signing key stops the portal at startup

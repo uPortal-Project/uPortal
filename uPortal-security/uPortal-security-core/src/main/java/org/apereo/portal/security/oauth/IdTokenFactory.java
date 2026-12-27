@@ -62,6 +62,9 @@ public class IdTokenFactory {
 
     private static final String LIST_SEPARATOR = ",";
 
+    /** The claim with the id of a sign-in, which OpenID Connect calls the session id. */
+    static final String SIGN_IN_CLAIM = "sid";
+
     @Value("${portal.protocol.server.context}")
     private String issuer;
 
@@ -204,6 +207,8 @@ public class IdTokenFactory {
 
     @Autowired private JwtEncryptor jwtEncryptor;
 
+    @Autowired private SignIns signIns;
+
     @Autowired
     @Qualifier("oidcIssuerUrlCustomizer")
     private IAuthUrlCustomizer issuerUrlCustomizer;
@@ -339,6 +344,12 @@ public class IdTokenFactory {
                 .filter(claim -> claim.getClaimValue() != null)
                 .forEach(claim -> builder.claim(claim.getClaimName(), claim.getClaimValue()));
 
+        // After the custom claims, so that none of them takes its place
+        final String signIn = signIns.getCurrentId(username);
+        if (signIn != null) {
+            builder.claim(SIGN_IN_CLAIM, signIn);
+        }
+
         final String result =
                 builder.signWith(secretKey, algorithmFactory.getAlgorithm()).compact();
 
@@ -370,12 +381,29 @@ public class IdTokenFactory {
     public @Nullable Jws<Claims> parseBearerToken(String bearerToken) {
         try {
             final String jwt = jwtEncryptor.decryptIfInvalidFormat(bearerToken);
-            return Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(jwt);
+            final Jws<Claims> result =
+                    Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(jwt);
+            final String signIn = getSignInId(result.getPayload());
+            if (signIn == null || !signIns.hasEnded(signIn)) {
+                return result;
+            }
+            logger.debug("The sign-in of the bearer token has ended");
         } catch (Exception e) {
             logger.warn("Unsupported bearerToken:  {}", bearerToken);
             logger.debug("Stack trace", e);
         }
         return null;
+    }
+
+    /**
+     * The sign-in that a bearer token belongs to.
+     *
+     * @return null if there is none, as for a token of an {@link OAuthClient}
+     * @see SignIns
+     * @since 6.0
+     */
+    public @Nullable String getSignInId(Claims claims) {
+        return claims.get(SIGN_IN_CLAIM) instanceof String id ? id : null;
     }
 
     private boolean includeClaim(String claimName, @Nullable Set<String> claimsToInclude) {

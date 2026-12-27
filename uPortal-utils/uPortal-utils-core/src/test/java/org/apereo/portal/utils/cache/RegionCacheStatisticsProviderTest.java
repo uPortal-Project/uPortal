@@ -15,6 +15,7 @@
 package org.apereo.portal.utils.cache;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -30,7 +31,8 @@ public class RegionCacheStatisticsProviderTest {
     private final InvalidatingCacheManager cacheManager =
             new InvalidatingCacheManager(
                     Collections.singletonList(CacheRegion.named("counted").maximumSize(10).build()),
-                    null);
+                    null,
+                    Collections.singleton("counted"));
     private final RegionCacheStatisticsProvider provider = new RegionCacheStatisticsProvider();
 
     @Test
@@ -52,6 +54,13 @@ public class RegionCacheStatisticsProviderTest {
         assertEquals(1, details.getObjectCount());
         assertEquals(1, details.getCacheHits());
         assertEquals(1, details.getCacheMisses());
+    }
+
+    @Test
+    public void saysWhichCachesAClearOfAllKeeps() {
+        provider.setCacheManager(cacheManager);
+        assertTrue(provider.isKeptOnClearAll("counted"));
+        assertFalse(provider.isKeptOnClearAll("unknown"));
     }
 
     @Test

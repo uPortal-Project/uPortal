@@ -93,11 +93,16 @@ public class CacheManagementHelper {
         }
     }
 
-    /** Call {@link #clearCache(String)} on ALL caches. */
+    /**
+     * Call {@link #clearCache(String)} on all caches, except for those that {@link
+     * CacheStatisticsProvider#isKeptOnClearAll(String)} names.
+     */
     public void clearAllCaches() {
         logger.warn("beginning request to clear all caches");
         for (final String cacheName : this.statisticsProvider.getCacheNames()) {
-            clearCache(cacheName);
+            if (!this.statisticsProvider.isKeptOnClearAll(cacheName)) {
+                clearCache(cacheName);
+            }
         }
         logger.warn("completed request to clear all caches");
     }

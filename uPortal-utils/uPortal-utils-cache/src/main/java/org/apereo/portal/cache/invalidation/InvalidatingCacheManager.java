@@ -107,6 +107,11 @@ public final class InvalidatingCacheManager implements CacheManager, AutoCloseab
         }
     }
 
+    /** Whether a clear of every region leaves this one as it is. */
+    public boolean isKeptOnClearAll(String name) {
+        return excludedFromClearAll.contains(name);
+    }
+
     @Override
     public @Nullable InvalidatingCache getCache(String name) {
         return caches.get(name);

@@ -24,6 +24,7 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.IdentitySwapperManager;
+import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.url.UrlAuthCustomizerRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +50,7 @@ public class LogoutController {
     private IPersonManager personManager;
     private IdentitySwapperManager identitySwapperManager;
     private UrlAuthCustomizerRegistry urlCustomizer;
+    private SignIns signIns;
 
     @Autowired
     public void setIdentitySwapperManager(IdentitySwapperManager identitySwapperManager) {
@@ -68,6 +70,11 @@ public class LogoutController {
     @Autowired
     public void setUrlCustomizer(UrlAuthCustomizerRegistry urlCustomizer) {
         this.urlCustomizer = urlCustomizer;
+    }
+
+    @Autowired
+    public void setSignIns(SignIns signIns) {
+        this.signIns = signIns;
     }
 
     /**
@@ -102,7 +109,11 @@ public class LogoutController {
             } else {
                 // Clear out the existing session for the user
                 try {
-                    session.invalidate();
+                    try {
+                        signIns.end(session);
+                    } finally {
+                        session.invalidate();
+                    }
                 } catch (final IllegalStateException ise) {
                     // IllegalStateException indicates session was already invalidated.
                     // This is fine.  LogoutController is looking to guarantee the logged out
