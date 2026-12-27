@@ -2042,7 +2042,8 @@ If you customized any of the following, adapt it before you upgrade:
   JPA. Use `setHibernateFlushMode` in place of `Session.setFlushMode(FlushMode)`. An `Integrator`
   receives a `org.hibernate.boot.Metadata` instead of a `Configuration`.
   `HibernateConfigurationAware` beans get the dialect and a `SchemaTool` from
-  `HibernateConfiguration`, and `getConfiguration()` is gone. Hibernate's
+  `HibernateConfiguration`, and `getConfiguration()` is gone. `BaseJpaDao.NaturalIdQuery` no longer
+  has `with(LockOptions)`. Hibernate's
   [migration guides](https://hibernate.org/orm/documentation/6.6/) list the rest.
 * **A dialect of your own that changes column types.** It no longer changes the tables in
   `tables.xml`. `TableColumnTypes` has their types for each database, the same as before. The tables

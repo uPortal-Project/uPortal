@@ -24,7 +24,6 @@ import jakarta.persistence.criteria.ParameterExpression;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.metamodel.Attribute;
 import java.util.Set;
-import org.hibernate.LockOptions;
 import org.hibernate.NaturalIdLoadAccess;
 import org.hibernate.Session;
 import org.slf4j.Logger;
@@ -176,14 +175,6 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
         public NaturalIdQuery(Class<T> type, NaturalIdLoadAccess naturalIdLoadAccess) {
             this.type = type;
             this.naturalIdLoadAccess = naturalIdLoadAccess;
-        }
-
-        /**
-         * @see NaturalIdLoadAccess#with(LockOptions)
-         */
-        public NaturalIdQuery<T> with(LockOptions lockOptions) {
-            naturalIdLoadAccess.with(lockOptions);
-            return this;
         }
 
         /**
