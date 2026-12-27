@@ -3105,18 +3105,20 @@ token's user, for that request only. The session of a guest stays as it is, and 
 request doesn't set a session cookie. If the session has a signed-in user, that user sent the
 request.
 
-An ID token that the portal issues in a session ends with it, by a sign-out or a timeout, on all
-servers of a cluster. It has the claim `sid` with the id of the sign-in, which is a random value of
-its own.
+An ID token that the portal issues in a session ends with it, by a sign-out or a timeout. It has the
+claim `sid` with the id of the sign-in, which is a random value of its own. When the session ends,
+the portal refuses tokens with this id, and sends the id to the other servers of the cluster.
 
 * **A client that calls the API with a token** sends the token with each request.
-* **A client that gets a new ID token with its token** gets one of the same session. Tokens from
-  `/api/v5-5/oauth/token` belong to no session.
+* **A client that gets a new ID token with its token** gets one of the same session.
 * The ids of ended sign-ins are in the cache region
-  `org.apereo.portal.security.oauth.SignIns.ended` for a day. If your sessions can last longer,
-  raise its `ttl` ([Change a cache](#change-a-cache)). Empty All Caches in the Cache Manager and
-  `DELETE /api/v5-4/caches` keep this region and the others with `keep-on-clear-all`. A
-  `cache-regions.properties` of your own needs the region.
+  `org.apereo.portal.security.oauth.SignIns.ended` for a day. If you change its `ttl`
+  ([Change a cache](#change-a-cache)), keep it longer than the lifetime of an ID token
+  (`org.apereo.portal.security.oauth.IdTokenFactory.timeoutSeconds`, five minutes by default). Empty
+  All Caches in the Cache Manager and `DELETE /api/v5-4/caches` keep this region and the others with
+  `keep-on-clear-all`.
+* **If you have a `cache-regions.properties` of your own**, add the region to it. The portal doesn't
+  start without it.
 * You don't have to change a `web.xml` or `securityContext.xml` of your own.
 
 ## A short Soffit signing key stops the portal at startup
