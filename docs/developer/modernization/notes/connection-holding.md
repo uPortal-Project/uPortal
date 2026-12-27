@@ -145,8 +145,8 @@ change to Hibernate was written for Hibernate 6.6 with Spring 6.2 and 7.1, and w
 
 | Row | Area | Text | Status |
 | --- | --- | --- | --- |
-| MOD-I244 | Persistence | (existing row) A request kept its database connection while its portlets rendered | **Fixed** in landing 56. (`notes/connection-holding.md`) |
-| MOD-I900 | Layout | A first sign-in kept one connection and waited for others. With a pool of 10, none of 60 people who came at once could sign in | **Fixed** in landing 56. (`notes/connection-holding.md`) |
-| MOD-I901 | Layout | A node added while a new layout loaded for the first time could get an id that is handed out again | **Fixed** in landing 56. (`notes/connection-holding.md`) |
-| MOD-I902 | Rendering | A portlet deleted between two lookups of one request caused a NullPointerException | **Fixed** in landing 56. (`notes/connection-holding.md`) |
-| MOD-I903 | Skin | Every page waited for a font from Google that nothing used, and told Google about the visit | **Fixed** in landing 56. (`notes/connection-holding.md`) |
+| MOD-I244 | Persistence | (existing row) A request kept its database connection while its portlets rendered | **Fixed** in landing 57. (`notes/connection-holding.md`) |
+| MOD-I900 | Layout | A first sign-in kept one connection and waited for others. With a pool of 10, none of 60 people who came at once could sign in | **Fixed** in landing 57. (`notes/connection-holding.md`) |
+| MOD-I901 | Layout | A node added while a new layout loaded for the first time could get an id that is handed out again | **Fixed** in landing 57. (`notes/connection-holding.md`) |
+| MOD-I902 | Rendering | A portlet deleted between two lookups of one request caused a NullPointerException | **Fixed** in landing 57. (`notes/connection-holding.md`) |
+| MOD-I903 | Skin | Every page waited for a font from Google that nothing used, and told Google about the visit | **Fixed** in landing 57. (`notes/connection-holding.md`) |
