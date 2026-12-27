@@ -117,7 +117,10 @@ class GeneratorProperties {
         List<String> problems = new ArrayList<>();
         for (Kind kind : DbServer.enabled()) {
             if (kind != Kind.HSQLDB) {
-                problems.addAll(check(kind, types, things, events));
+                problems.addAll(check(kind, false, types, things, events));
+                if (Fixture.hasNewSchema(kind.vendor())) {
+                    problems.addAll(check(kind, true, types, things, events));
+                }
             }
         }
         assertTrue(String.join("\n", problems), problems.isEmpty());
@@ -166,8 +169,8 @@ class GeneratorProperties {
         }
     }
 
-    private static List<String> check(Kind kind, Ids types, Ids things, Ids events)
-            throws Exception {
+    private static List<String> check(
+            Kind kind, boolean newSchema, Ids types, Ids things, Ids events) throws Exception {
         List<String> problems = new ArrayList<>();
         try (TestDatabase s = DbServer.shared(Kind.HSQLDB).create("gsrc");
                 TestDatabase t = DbServer.shared(kind).create("gtgt")) {
@@ -175,7 +178,7 @@ class GeneratorProperties {
                 Fixture.createSchema(c, Vendor.HSQLDB);
             }
             try (Connection c = t.connect()) {
-                Fixture.createSchema(c, kind.vendor());
+                Fixture.createSchema(c, kind.vendor(), newSchema);
             }
             long type = types.ids.iterator().next();
             for (long id : types.ids) {
@@ -195,11 +198,32 @@ class GeneratorProperties {
             assertEquals(run.toString(), DbMigrate.OK, run.status);
 
             problems.addAll(
-                    allocate(t, kind, "UP_THING_TYPE_SEQ", 1, types, id -> insertType(t, id)));
+                    allocate(
+                            t,
+                            kind,
+                            newSchema,
+                            "UP_THING_TYPE_SEQ",
+                            1,
+                            types,
+                            id -> insertType(t, id)));
             problems.addAll(
-                    allocate(t, kind, "UP_THING_SEQ", 5, things, id -> insertThing(t, id, type)));
+                    allocate(
+                            t,
+                            kind,
+                            newSchema,
+                            "UP_THING_SEQ",
+                            5,
+                            things,
+                            id -> insertThing(t, id, type)));
             problems.addAll(
-                    allocate(t, kind, "UP_RAW_EVENTS_SEQ", 1000, events, id -> insertEvent(t, id)));
+                    allocate(
+                            t,
+                            kind,
+                            newSchema,
+                            "UP_RAW_EVENTS_SEQ",
+                            1000,
+                            events,
+                            id -> insertEvent(t, id)));
         }
         return problems;
     }
@@ -214,12 +238,18 @@ class GeneratorProperties {
      * v+allocation-1).
      */
     private static List<String> allocate(
-            TestDatabase t, Kind kind, String generator, int allocation, Ids copied, Insert insert)
+            TestDatabase t,
+            Kind kind,
+            boolean newSchema,
+            String generator,
+            int allocation,
+            Ids copied,
+            Insert insert)
             throws SQLException {
         List<String> problems = new ArrayList<>();
         Set<Long> tried = new TreeSet<>();
         for (int draw = 0; draw < 2; draw++) {
-            long v = next(t, kind, generator, allocation);
+            long v = next(t, kind, newSchema, generator, allocation);
             long[] candidates = {v - allocation + 1, v, v + allocation - 1};
             for (long id : candidates) {
                 if (id <= copied.max()) {
@@ -251,9 +281,10 @@ class GeneratorProperties {
     }
 
     /** One value from the generator, as Hibernate gets it on each vendor. */
-    private static long next(TestDatabase t, Kind kind, String generator, int allocation)
+    private static long next(
+            TestDatabase t, Kind kind, boolean newSchema, String generator, int allocation)
             throws SQLException {
-        if (Fixture.usesSequenceTables(kind.vendor())) {
+        if (Fixture.usesSequenceTables(kind.vendor(), newSchema)) {
             // Hibernate's TableStructure: read the row, then move it on by the increment
             try (Connection c = t.connect()) {
                 c.setAutoCommit(false);

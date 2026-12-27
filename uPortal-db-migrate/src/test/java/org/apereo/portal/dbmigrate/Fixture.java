@@ -48,15 +48,25 @@ public final class Fixture {
 
     private Fixture() {}
 
-    /** Creates the empty schema. */
+    /** Creates the empty schema as 5.17 spells it. */
     public static void createSchema(Connection c, Vendor v) throws SQLException {
+        createSchema(c, v, false);
+    }
+
+    /**
+     * Creates the empty schema as 5.17 spells it, or with what 6.0 does differently: sequences on
+     * MariaDB and SQL Server, and Oracle's own booleans.
+     */
+    public static void createSchema(Connection c, Vendor v, boolean newSchema) throws SQLException {
         // 5.17's spelling per vendor (Hibernate 4.3 dialects)
         boolean sqlServer = v == Vendor.SQLSERVER;
         boolean oracle = v == Vendor.ORACLE;
         String bool =
                 v == Vendor.POSTGRESQL || v == Vendor.HSQLDB
                         ? "BOOLEAN"
-                        : sqlServer ? "BIT" : oracle ? "NUMBER(1)" : "BIT(1)";
+                        : sqlServer
+                                ? "BIT"
+                                : oracle ? (newSchema ? "BOOLEAN" : "NUMBER(1)") : "BIT(1)";
         String ts = v.isMySqlFamily() || sqlServer ? "DATETIME" : "TIMESTAMP";
         String clob =
                 v == Vendor.POSTGRESQL
@@ -123,7 +133,7 @@ public final class Fixture {
                 "CREATE TABLE UP_SEQUENCE (SEQUENCE_NAME VARCHAR(255) NOT NULL PRIMARY KEY,"
                         + " SEQUENCE_VALUE INTEGER)");
         for (int i = 0; i < GENERATORS.length; i++) {
-            if (usesSequenceTables(v)) {
+            if (usesSequenceTables(v, newSchema)) {
                 ddl.add("CREATE TABLE " + GENERATORS[i] + " (next_val BIGINT)");
                 ddl.add("INSERT INTO " + GENERATORS[i] + " VALUES (1)");
             } else {
@@ -146,7 +156,17 @@ public final class Fixture {
 
     /** 5.17 keeps its ID generators in one-row tables there, not in sequences (MOD-I23). */
     public static boolean usesSequenceTables(Vendor v) {
-        return v.isMySqlFamily() || v == Vendor.SQLSERVER;
+        return usesSequenceTables(v, false);
+    }
+
+    /** The same for either schema: in 6.0 only MySQL, which has no sequences, keeps the tables. */
+    public static boolean usesSequenceTables(Vendor v, boolean newSchema) {
+        return v == Vendor.MYSQL || !newSchema && (v == Vendor.MARIADB || v == Vendor.SQLSERVER);
+    }
+
+    /** Whether the 6.0 form of this schema differs from the 5.17 form on a vendor. */
+    public static boolean hasNewSchema(Vendor v) {
+        return v == Vendor.MARIADB || v == Vendor.SQLSERVER || v == Vendor.ORACLE;
     }
 
     /** UP_RAW_EVENTS' column named TIMESTAMP, quoted where the name is a keyword. */
