@@ -40,7 +40,9 @@ test and `EntitiesWhileReadTest` first after an update.
 
 Outside a transaction, Hibernate gives the connection back after each load. If a query on the same session is still
 reading its rows, that closes its results, and it fails at the next row: "Error advancing (next) ResultSet position".
-Hibernate checks for this before it does so for a lazy collection, but not for a proxy or a find.
+Hibernate checks for this before it does so for a lazy collection, but not for a proxy, `find`, `findMultiple` or
+another query. `loadAndRelease` had the same fault. The missing check for a proxy (`AbstractLazyInitializer`) looks
+like a gap in Hibernate. It isn't reported there.
 
 `ReadingTransactionCoordinatorBuilder` adds the check for `PortalDb` (`hibernate.transaction.coordinator_class`).
 Hibernate releases nothing while a transaction is in progress. A session with open statements now counts as that, and
@@ -56,7 +58,7 @@ still reads its rows. Its end always gives the connection back. Read such result
 transaction before the query.
 
 `EntitiesWhileReadTest` stores two of every mapped entity of `PortalDb` and reads them outside a transaction, as a list
-and one by one, from the database and with the second-level cache filled, with and without the other entities as
+and one by one, from the database and with the second-level and query caches filled, with and without the other entities as
 proxies. Between two rows it calls `equals`, `hashCode` and `toString`. It does so with the class above and without it.
 Without it, an entity that loads a proxy there fails the test. None does today, `PortletEntityImpl` and
 `StylesheetUserPreferencesImpl` included, which use an association in `equals` and `hashCode`. The test covers the
