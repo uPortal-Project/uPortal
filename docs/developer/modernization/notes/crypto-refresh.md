@@ -113,7 +113,6 @@ between the names didn't work.
 
 | Use | Algorithm | Stays because |
 | --- | --- | --- |
-| `PortalImplicitNamingStrategy`, names of constraints | MD5 | Existing databases have these names |
 | `AwsS3DynamicSkinService`, checksum of an upload | MD5 | S3 expects it |
 | Names of aggregated skin files | MD5 | They name the content |
 | `DistributedLayoutManager`, cache key | `java.util.Random` | It only has to differ from the last one |

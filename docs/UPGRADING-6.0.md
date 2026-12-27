@@ -2018,7 +2018,7 @@ the dialect choice in `PortalDialectResolver`. Do not override them in your own
 | Setting | Why it is there |
 | --- | --- |
 | `hibernate.dialect_resolvers=org.apereo.portal.utils.PortalDialectResolver` | Gives each database a dialect of uPortal's own, which declares the column types and keys that Hibernate 4.3 did. See [Dialects](#dialects). |
-| `hibernate.implicit_naming_strategy=org.apereo.portal.hibernate.PortalImplicitNamingStrategy` | Join column names and the `FK_…`/`UK_…` constraint names of Hibernate 4.3 |
+| `hibernate.implicit_naming_strategy=org.apereo.portal.hibernate.PortalImplicitNamingStrategy` | Join columns keep the names of Hibernate 4.3. Foreign and unique keys get readable names such as `UK_UP_MESSAGE__CODE_LOCALE` in place of `UK_` and a hash |
 | `hibernate.physical_naming_strategy=…PhysicalNamingStrategyStandardImpl` | Names are used as they are mapped |
 | `hibernate.id.optimizer.pooled.preferred=pooled` | Identifiers are allocated as before from the `UP_*_SEQ` sequences or one-row tables |
 | `hibernate.id.sequence.increment_size_mismatch_strategy=EXCEPTION` | Startup stops if a sequence's increment no longer matches its mapping. See [Sequence increments are checked at startup](#sequence-increments-are-checked-at-startup) |
