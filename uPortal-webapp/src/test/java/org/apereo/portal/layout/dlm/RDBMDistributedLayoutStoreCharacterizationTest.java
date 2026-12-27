@@ -1984,10 +1984,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 }) {
             final IPerson person = person((String) user[0], (Integer) user[1]);
             final List<String> exported = outline(dom(store.exportLayout(person, profile(person))));
-            // The file's text as this database's columns store it
             final List<String> shipped = new ArrayList<>();
             for (final String line : outline(parse(fixture((String) user[2])))) {
-                shipped.add(vendor == DatabaseVendor.SQLSERVER ? vendorLine(line) : line);
+                shipped.add(line);
             }
             lines.add("-- " + user[2] + ": exported, not in the file");
             lines.addAll(minus(exported, shipped));
@@ -4931,19 +4930,11 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
     }
 
     /**
-     * A golden line as this database returns it. SQL Server converts the text of its {@code
-     * varchar} columns to its code page. Oracle stores an empty string as null, so an empty value
-     * in a row line ({@code name= }) reads back as {@code name=null}.
+     * A golden line as this database returns it. Oracle stores an empty string as null, so an empty
+     * value in a row line ({@code name= }) reads back as {@code name=null}.
      */
     private String vendorLine(String line) {
-        switch (vendor) {
-            case SQLSERVER:
-                return DatabaseVendor.sqlServerVarchar(line);
-            case ORACLE:
-                return line.replaceAll("=(?= |$)", "=null");
-            default:
-                return line;
-        }
+        return vendor == DatabaseVendor.ORACLE ? line.replaceAll("=(?= |$)", "=null") : line;
     }
 
     /**

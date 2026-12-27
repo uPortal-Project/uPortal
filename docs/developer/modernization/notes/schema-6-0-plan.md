@@ -64,8 +64,8 @@ nonclustered, which allows 1700:
 
 Such a table has no order of its own, and a lookup reads the row in a second step.
 `UP_GROUP_MEMBERSHIP` has all its columns in the key and doesn't need that step. The tables of
-attributes (the first four) are read by their owner's id. They get a clustered index on that column,
-unless the measurement below doesn't show a gain.
+attributes (the first four) are read by their owner's id. They get a clustered
+index on that column, because the measurement showed a gain.
 
 ## Work in the copy tool
 
@@ -101,12 +101,26 @@ The tool looks at the target database. Most items work without a change.
 | SQL Server plans | The queries on the six tables, and logins, at the size of a large campus | See below |
 | Query budgets | The same statements for each request | None |
 
-**SQL Server at large-campus size.** G-index supports PostgreSQL and MariaDB only. A full port isn't
-needed for this question. The plan is a script for a manual run that loads the six tables at scale 1
-with the same generator (`BULK INSERT`), and runs the statements on them that G-index collects. It
-records the plans and the pages read for three variants: `varchar` as today, `nvarchar` with a
-nonclustered key, and the same with a clustered index on the owner's id. Whether scale 1 fits on a CI
-runner has to be tried. If not, the largest scale that does is used and named in the result.
+**SQL Server at large-campus size.** `tests/db/gindex/sqlserver_keys.py` in uPortal-start loads the six
+tables at scale 1 (100,000 accounts, 381,646 memberships) and runs the portal's statements on them. On
+SQL Server 2025, with the default collation, a statement read this many pages:
+
+| Statement | `varchar`, clustered key | `nvarchar`, heap | with an index on the owner |
+| --- | ---: | ---: | ---: |
+| Attributes of a layout node | 3.0 | 4.0 | 3.0 |
+| Parameters of a user's stylesheet | 3.0 | 5.0 | 3.0 |
+| Output properties of a user's stylesheet | 2.0 | 4.0 | 2.1 |
+| Attributes of a tenant | 3.1 | 12.1 | 3.3 |
+| Change one of these values | 2.0 to 3.2 | 3.0 to 4.0 | 4.0 to 6.0 |
+| Groups of a member | 2,327 | 6.7 | the same |
+| Members of a group | 2,327 | 3.1 | the same |
+| Locks of an entity | 50 | 3.0 | the same |
+
+* An index on the owner's id saves reads, so the tables of attributes get it. The portal reads these rows
+  much more often than it changes them.
+* With `varchar`, SQL Server scans the memberships, because the driver sends `nvarchar` and the default
+  collation then can't seek. `nvarchar` columns end that.
+* The tables take about twice the space, as expected.
 
 ## Order of the commits
 

@@ -19,12 +19,17 @@ import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.community.dialect.SQLServerLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.unique.UniqueDelegate;
+import org.hibernate.mapping.Table;
 import org.hibernate.service.ServiceRegistry;
+import org.hibernate.tool.schema.spi.Exporter;
+import org.hibernate.type.descriptor.sql.internal.CapacityDependentDdlType;
 
 /** SQL Server with the column types and keys of uPortal 5.17, and ids in sequences. */
 public class SQLServerFrozenDialect extends SQLServerLegacyDialect {
 
     private final UniqueDelegate uniqueKeys = new SQLServerUniqueKeys(this);
+
+    private final Exporter<Table> tables = new SQLServerTables(this);
 
     public SQLServerFrozenDialect() {
         super(DatabaseVersion.make(17)); // SQL Server 2025
@@ -35,6 +40,13 @@ public class SQLServerFrozenDialect extends SQLServerLegacyDialect {
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
         FrozenSchema.registerDouble(contributions, this, "double precision");
+        FrozenSchema.register(
+                contributions,
+                CapacityDependentDdlType.builder(
+                                Types.VARCHAR, "nvarchar(max)", "nvarchar(max)", this)
+                        .withTypeCapacity(getMaxNVarcharLength(), "nvarchar($l)")
+                        .build());
+        FrozenSchema.register(contributions, this, Types.CLOB, "nvarchar(max)");
         FrozenSchema.register(contributions, this, Types.TIME, "time(6)");
         FrozenSchema.register(contributions, this, Types.TIMESTAMP, "datetime2(6)");
     }
@@ -56,6 +68,11 @@ public class SQLServerFrozenDialect extends SQLServerLegacyDialect {
     @Override
     public boolean supportsTableCheck() {
         return false;
+    }
+
+    @Override
+    public Exporter<Table> getTableExporter() {
+        return tables;
     }
 
     @Override

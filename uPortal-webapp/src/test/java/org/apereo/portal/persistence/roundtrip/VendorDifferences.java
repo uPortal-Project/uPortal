@@ -47,19 +47,6 @@ final class VendorDifferences {
         return Math.copySign(magnitude, value);
     }
 
-    /**
-     * The id, or part of a composite id, an entity is stored under. SQL Server converts a String id
-     * to its code page like any other varchar ({@link DatabaseVendor#sqlServerVarchar}), so an
-     * entity whose id has other characters (the UNICODE variants of {@code JdbcAuthDao.Table} and
-     * of {@code MarketplaceRatingImpl}, keyed by user name) is found by the converted id only.
-     * Other ids are stored as they are.
-     */
-    static Object storedId(DatabaseVendor vendor, Object id) {
-        return vendor == DatabaseVendor.SQLSERVER && id instanceof String
-                ? DatabaseVendor.sqlServerVarchar((String) id)
-                : id;
-    }
-
     /** What the database is documented to return for {@code value} after a round trip */
     static Object expectedAfterRoundTrip(DatabaseVendor vendor, Slot slot, Object value) {
         if (value == null) {
@@ -72,26 +59,14 @@ final class VendorDifferences {
             }
             if (slot.isNullSafeString()) {
                 // Stored with a '_' prefix, so an empty string survives on Oracle too
-                return vendor == DatabaseVendor.SQLSERVER
-                        ? DatabaseVendor.sqlServerVarchar(string)
-                        : string;
+                return string;
             }
             return expectedString(vendor, string);
         }
         return value;
     }
 
-    /**
-     * Strings in plain {@code varchar}/{@code clob} columns.
-     *
-     * <ul>
-     *   <li>Oracle stores the empty string as NULL.
-     *   <li>SQL Server: Hibernate 4.3's SQLServer2005Dialect maps strings to {@code varchar}, not
-     *       {@code nvarchar}, so the database converts them to its code page ({@link
-     *       DatabaseVendor#sqlServerVarchar}). Columns using uPortal's nullSafeString or fname
-     *       types are the same, but fnames are ASCII anyway.
-     * </ul>
-     */
+    /** Strings in plain {@code varchar}/{@code clob} columns. */
     static String expectedString(DatabaseVendor vendor, String value) {
         return vendor.storedString(value);
     }

@@ -96,9 +96,9 @@ enum TableColumnTypes {
             case Types.NVARCHAR:
                 return (this == ORACLE ? "nvarchar2(" : "nvarchar(") + length + ")";
             case Types.LONGVARCHAR:
-                return pick("longvarchar", "text", "longtext", "varchar(MAX)", "long");
+                return pick("longvarchar", "text", "longtext", "nvarchar(max)", "long");
             case Types.CLOB:
-                return pick("longvarchar", "text", "longtext", "varchar(MAX)", "clob");
+                return pick("longvarchar", "text", "longtext", "nvarchar(max)", "clob");
             case Types.DATE:
                 return "date";
             case Types.TIME:
@@ -136,8 +136,8 @@ enum TableColumnTypes {
         if (this == MYSQL && length > 65535) {
             return "longtext";
         }
-        if (this == SQL_SERVER && length > 8000) {
-            return "varchar(MAX)";
+        if (this == SQL_SERVER) {
+            return length > 4000 ? "nvarchar(max)" : "nvarchar(" + length + ")";
         }
         if (this == ORACLE) {
             return length > 4000 ? "clob" : "varchar2(" + length + " char)";

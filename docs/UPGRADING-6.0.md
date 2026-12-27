@@ -38,16 +38,13 @@ stopped, because some of these rights cover only what exists at that moment:
   Pass that schema as `--source-schema`.
 * **HSQLDB:** `SELECT` on each table and `USAGE` on each sequence.
 
-Before it writes a row, the copy tool also checks that the target can store your text. On SQL
-Server's default collation, `varchar` columns keep only windows-1252, so emoji or CJK text in
-group names, portlet titles, layout names or user attributes doesn't fit. The tool then stops
-and reports each such column, the number of rows, and the key and the first such character of one
-of them. You can then do one of these:
+uPortal 6.0 creates `nvarchar` columns on SQL Server, so they can store all characters. Before it writes a
+row, the copy tool checks that the target can store your text. If a target has other columns or another
+character set, the tool stops and reports each column that can't, the number of rows, and the key and the
+first such character of one of them. You can then do one of these:
 
 * Replace those characters in the 5.17 database, and copy again. The portal shows the new text.
-* Copy to a database with a Unicode character set, such as PostgreSQL, MySQL, MariaDB or Oracle
-  with UTF-8 (`utf8mb4` on MySQL and MariaDB, `AL32UTF8` on Oracle).
-* Wait until uPortal creates `nvarchar` columns on SQL Server (MOD-D44).
+* Copy to a database with a Unicode character set (`utf8mb4` on MySQL and MariaDB, `AL32UTF8` on Oracle).
 
 A text value can also hold half of a character, an unpaired UTF-16 surrogate. HSQLDB and SQL
 Server's `nvarchar` columns can store one, and PostgreSQL, MySQL, MariaDB and Oracle can't. The
@@ -64,10 +61,6 @@ once, before the copy starts. On HSQLDB,
 Dates before 15 October 1582 in an HSQLDB source don't copy exactly. HSQLDB's driver moves them by
 the difference between the Julian and Gregorian calendars, and the check after the copy reports
 those rows.
-
-A 6.0 portal on SQL Server still creates those `varchar` columns. Until they become `nvarchar`
-(MOD-D44), SQL Server changes text that people enter outside windows-1252. A portlet list named
-"Λίστα" is stored as "??sta", and each character that has no windows-1252 form becomes `?`.
 
 On MariaDB 11.6 and later, InnoDB's REPEATABLE READ refuses to update a row that another
 transaction changed after this one read it ("Record has changed since last read", error 1020).
@@ -2211,6 +2204,13 @@ of them has no effect:
 * In the aggregation unit, the `.Query` regions of `LoginAggregationImpl`,
   `ConcurrentUserAggregationImpl`, `TabRenderAggregationImpl`, `PortletExecutionAggregationImpl`
   and `EventSessionImpl`.
+
+### SQL Server: text is `nvarchar`
+
+5.17 stored text in `varchar` columns, which keep only windows-1252 on the default collation. "Λίστα" was
+stored as "??sta". The columns are now `nvarchar`. Characters that 5.17 lost can't come back. The primary
+keys of six tables, among them `UP_GROUP_MEMBERSHIP`, aren't clustered any more, because a clustered index
+has room for 900 bytes only.
 
 ### SQL Server: some unique keys are indexes with a filter
 

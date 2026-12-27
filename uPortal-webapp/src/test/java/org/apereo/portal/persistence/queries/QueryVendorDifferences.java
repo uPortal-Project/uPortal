@@ -136,24 +136,6 @@ final class QueryVendorDifferences {
                         "after aggregateMarketplaceRating: weather",
                         Arrays.asList("\"rating=3.6667 (Double), usersRated=3 (Long)\""));
                 break;
-            case SQLSERVER:
-                // The varchar column holds "Zo\u00eb's ??? Portlet" (see storedString), which
-                // the nvarchar parameter no longer equals
-                differences.put(
-                        "portletDefinitionDao.getPortletDefinitionByName(unicode)",
-                        Arrays.asList("null"));
-                // The varchar title holds the Greek letters as "?", so no Greek term finds it
-                for (final String label :
-                        Arrays.asList(
-                                "portletDefinitionDao.searchForPortlets(\"\\u03a3\\u03bf\\u03c6"
-                                        + "\\u03af\\u03b1 \\u03a0\\u03cd\\u03bb\\u03b7\", false)",
-                                "portletDefinitionDao.searchForPortlets(\"\\u03c3\\u03bf\\u03c6"
-                                        + "\\u03af\\u03b1\", CONTAINS)",
-                                "portletDefinitionDao.searchForPortlets(\"\\u03a0\\u038e\\u039b"
-                                        + "\\u0397\", CONTAINS)")) {
-                    differences.put(label, Arrays.asList("ArrayList of 0"));
-                }
-                break;
             default:
                 break;
         }

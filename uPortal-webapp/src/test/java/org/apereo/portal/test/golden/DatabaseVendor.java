@@ -16,12 +16,8 @@ package org.apereo.portal.test.golden;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
 
 /**
@@ -37,22 +33,12 @@ public enum DatabaseVendor {
     SQLSERVER,
     ORACLE;
 
-    /** The SQL Server database last seen by {@link #of(DataSource)}, for {@link #storedString} */
-    private static volatile DataSource sqlServer;
-
-    private static final Map<String, String> SQL_SERVER_VARCHAR = new ConcurrentHashMap<>();
-
     public static DatabaseVendor of(DataSource dataSource) {
-        final DatabaseVendor vendor;
         try (Connection connection = dataSource.getConnection()) {
-            vendor = of(connection.getMetaData());
+            return of(connection.getMetaData());
         } catch (SQLException e) {
             throw new IllegalStateException("Cannot read the database metadata", e);
         }
-        if (vendor == SQLSERVER) {
-            sqlServer = dataSource;
-        }
-        return vendor;
     }
 
     public static DatabaseVendor of(DatabaseMetaData metaData) throws SQLException {
@@ -85,61 +71,9 @@ public enum DatabaseVendor {
         throw new IllegalStateException("Unknown database: " + product + " " + version);
     }
 
-    /**
-     * A string as it reads back from a 5.17 string column of this database:
-     *
-     * <ul>
-     *   <li>Oracle: the empty string is stored as null.
-     *   <li>SQL Server: Hibernate 4.3's SQLServer2005Dialect maps strings to {@code varchar}, not
-     *       {@code nvarchar}, so the database converts each value to its code page ({@link
-     *       #sqlServerVarchar}).
-     *   <li>The others store the string as it is.
-     * </ul>
-     */
+    /** A string as it reads back from this database: Oracle stores the empty string as null. */
     public String storedString(String value) {
-        if (value == null) {
-            return null;
-        }
-        switch (this) {
-            case ORACLE:
-                return value.isEmpty() ? null : value;
-            case SQLSERVER:
-                return sqlServerVarchar(value);
-            default:
-                return value;
-        }
-    }
-
-    /**
-     * {@code value} as a {@code varchar} column of the SQL Server database stores it. The JDBC
-     * driver sends strings as {@code nvarchar}, and the database converts them to the code page of
-     * its collation (windows-1252 for the default one): characters without an exact or best-fit
-     * mapping become '?'. The conversion is read from the database itself, with {@code CAST(? AS
-     * VARCHAR(MAX))}, so it matches what an insert stores. Printable ASCII is unchanged.
-     */
-    public static String sqlServerVarchar(String value) {
-        if (value.chars().allMatch(c -> c >= 0x20 && c <= 0x7e)) {
-            return value;
-        }
-        final DataSource dataSource = sqlServer;
-        if (dataSource == null) {
-            throw new IllegalStateException("No SQL Server database was seen by of(DataSource)");
-        }
-        return SQL_SERVER_VARCHAR.computeIfAbsent(value, v -> castToVarchar(dataSource, v));
-    }
-
-    private static String castToVarchar(DataSource dataSource, String value) {
-        try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement =
-                        connection.prepareStatement("SELECT CAST(? AS VARCHAR(MAX))")) {
-            statement.setString(1, value);
-            try (ResultSet result = statement.executeQuery()) {
-                result.next();
-                return result.getString(1);
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Cannot convert a string on SQL Server", e);
-        }
+        return this == ORACLE && value != null && value.isEmpty() ? null : value;
     }
 
     /** Lower-case name used in messages and file names */

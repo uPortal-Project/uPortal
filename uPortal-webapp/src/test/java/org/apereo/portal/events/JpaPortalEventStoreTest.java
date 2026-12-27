@@ -19,7 +19,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
 
 import com.google.common.base.Function;
 import com.google.common.collect.ImmutableList;
@@ -40,7 +39,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import javax.sql.DataSource;
 import javax.xml.namespace.QName;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.concurrency.FunctionWithoutResult;
@@ -48,7 +46,6 @@ import org.apereo.portal.events.handlers.db.IPortalEventDao;
 import org.apereo.portal.mock.portlet.om.MockPortletWindowId;
 import org.apereo.portal.security.SystemPerson;
 import org.apereo.portal.test.BaseRawEventsJpaDaoTest;
-import org.apereo.portal.test.golden.DatabaseVendor;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -61,8 +58,6 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 @ContextConfiguration(locations = "classpath:jpaRawEventsTestApplicationContext.xml")
 public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
     @Autowired private IPortalEventDao portalEventDao;
-
-    @Autowired private DataSource dataSource;
 
     /**
      * Twelve events with a flush and clear of the session after every fifth: a stop, an event whose
@@ -152,9 +147,6 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
      */
     @Test
     public void keepsEveryCharacterOfALongEvent() throws Exception {
-        assumeTrue(
-                "varchar(max) can't store these characters",
-                DatabaseVendor.of(dataSource) != DatabaseVendor.SQLSERVER);
         final PortalEvent.PortalEventBuilder builder =
                 new PortalEvent.PortalEventBuilder(
                         this,

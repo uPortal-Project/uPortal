@@ -44,8 +44,8 @@ public class TableColumnTypesTest {
     public void longColumnsGetALargerType() {
         assertType("varchar(65535)", TableColumnTypes.MYSQL, Types.VARCHAR, 65535);
         assertType("longtext", TableColumnTypes.MYSQL, Types.VARCHAR, 65536);
-        assertType("varchar(8000)", TableColumnTypes.SQL_SERVER, Types.VARCHAR, 8000);
-        assertType("varchar(MAX)", TableColumnTypes.SQL_SERVER, Types.VARCHAR, 8001);
+        assertType("nvarchar(4000)", TableColumnTypes.SQL_SERVER, Types.VARCHAR, 4000);
+        assertType("nvarchar(max)", TableColumnTypes.SQL_SERVER, Types.VARCHAR, 4001);
         assertType("varchar2(4000 char)", TableColumnTypes.ORACLE, Types.VARCHAR, 4000);
         assertType("clob", TableColumnTypes.ORACLE, Types.VARCHAR, 4001);
 
