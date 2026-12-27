@@ -603,12 +603,13 @@ public final class DbServer {
                                 + " OR p.STATE LIKE 'Waiting for table%')";
                 break;
             case MYSQL:
-                // Its PROCESSLIST fails on a statement with a character outside the BMP
+                // Its PROCESSLIST and INNODB_TRX fail on a statement with a character outside the
+                // BMP
                 sql =
                         "SELECT COUNT(*) FROM performance_schema.threads p"
-                                + " LEFT JOIN information_schema.INNODB_TRX t"
-                                + " ON t.trx_mysql_thread_id = p.PROCESSLIST_ID"
-                                + " WHERE p.PROCESSLIST_DB = ? AND (t.trx_state = 'LOCK WAIT'"
+                                + " WHERE p.PROCESSLIST_DB = ? AND (EXISTS (SELECT 1"
+                                + " FROM performance_schema.data_lock_waits w"
+                                + " WHERE w.REQUESTING_THREAD_ID = p.THREAD_ID)"
                                 + " OR p.PROCESSLIST_STATE LIKE 'Waiting for table%')";
                 break;
             case SQLSERVER:
