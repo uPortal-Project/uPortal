@@ -104,7 +104,12 @@ enum TableColumnTypes {
             case Types.TIME:
                 return pick("time", "time", "time", "datetime", "date");
             case Types.TIMESTAMP:
-                return pick("timestamp", "timestamp", "datetime", "datetime", "timestamp");
+                return pick(
+                        "timestamp(6)",
+                        "timestamp(6)",
+                        "datetime(6)",
+                        "datetime2(6)",
+                        "timestamp(6)");
             case Types.BINARY:
             case Types.VARBINARY:
                 return varbinary(length);

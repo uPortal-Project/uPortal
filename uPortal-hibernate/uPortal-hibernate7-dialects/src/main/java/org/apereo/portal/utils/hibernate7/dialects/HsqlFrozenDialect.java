@@ -35,7 +35,7 @@ public class HsqlFrozenDialect extends HSQLDialect {
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
         FrozenSchema.registerDouble(contributions, this, "double");
-        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp");
+        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp(6)");
         FrozenSchema.register(contributions, this, Types.TIME, "time");
     }
 

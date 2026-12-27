@@ -71,7 +71,7 @@ create table UP_DLM_EVALUATOR_SEQ (next_val bigint)
 create table UP_JGROUPS_AUTH (SERVICE_NAME varchar(100) not null, RANDOM_TOKEN varchar(4000), primary key (SERVICE_NAME)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_MESSAGE (ID bigint not null, CODE varchar(128) not null, LOCALE varchar(64) not null, VALUE varchar(1024) not null, primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_MESSAGE_SEQ (next_val bigint)
-create table UP_MUTEX (MUTEX_ID bigint not null, ENTITY_VERSION bigint, LOCK_UPDATE datetime not null, LOCK_END datetime not null, LOCK_START datetime not null, LOCKED bit not null, MUTEX_NAME varchar(200) not null, PREV_SERVER_ID varchar(200), SERVER_ID varchar(200), primary key (MUTEX_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_MUTEX (MUTEX_ID bigint not null, ENTITY_VERSION bigint, LOCK_UPDATE datetime(6) not null, LOCK_END datetime(6) not null, LOCK_START datetime(6) not null, LOCKED bit not null, MUTEX_NAME varchar(200) not null, PREV_SERVER_ID varchar(200), SERVER_ID varchar(200), primary key (MUTEX_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_MUTEX_SEQ (next_val bigint)
 create table UP_PAGS_GROUP (PAGS_GROUP_ID bigint not null, DESCRIPTION varchar(500), ENTITY_VERSION bigint, NAME varchar(500) not null, primary key (PAGS_GROUP_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PAGS_GROUP_MEMBERS (PAGS_GROUP_ID bigint not null, PAGS_GROUP_MEMBER_ID bigint not null, primary key (PAGS_GROUP_ID, PAGS_GROUP_MEMBER_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
@@ -87,11 +87,11 @@ create table UP_PERMISSION_OWNER_SEQ (next_val bigint)
 create table UP_PERSON_ATTR (id integer not null, ENTITY_VERSION bigint, ATTR_NAME varchar(255) not null, USER_DIR_ID bigint not null, primary key (id)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PERSON_ATTR_SEQ (next_val bigint)
 create table UP_PERSON_ATTR_VALUES (ATTR_ID integer not null, ATTR_VALUE varchar(255), VALUE_ORDER integer not null, primary key (ATTR_ID, VALUE_ORDER)) engine=InnoDB ROW_FORMAT=COMPRESSED
-create table UP_PERSON_DIR (USER_DIR_ID bigint not null, ENTITY_VERSION bigint, LST_PSWD_CGH_DT datetime, USER_NAME varchar(100) not null, ENCRPTD_PSWD varchar(256), primary key (USER_DIR_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_PERSON_DIR (USER_DIR_ID bigint not null, ENTITY_VERSION bigint, LST_PSWD_CGH_DT datetime(6), USER_NAME varchar(100) not null, ENCRPTD_PSWD varchar(256), primary key (USER_DIR_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PERSON_DIR_SEQ (next_val bigint)
-create table UP_PORTAL_COOKIES (PORTAL_COOKIE_ID bigint not null, CREATED datetime not null, ENTITY_VERSION bigint, EXPIRES datetime not null, COOKIE_VALUE varchar(100) not null, primary key (PORTAL_COOKIE_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_PORTAL_COOKIES (PORTAL_COOKIE_ID bigint not null, CREATED datetime(6) not null, ENTITY_VERSION bigint, EXPIRES datetime(6) not null, COOKIE_VALUE varchar(100) not null, primary key (PORTAL_COOKIE_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PORTAL_COOKIES_SEQ (next_val bigint)
-create table UP_PORTLET_COOKIES (PORTLET_COOKIE_ID bigint not null, COOKIE_COMMENT varchar(1000), COOKIE_DOMAIN varchar(500), ENTITY_VERSION bigint, EXPIRES datetime not null, COOKIE_NAME varchar(500) not null, COOKIE_PATH varchar(1000), SECURE bit not null, COOKIE_VALUE varchar(1000) not null, VERSION integer not null, portalCookie_PORTAL_COOKIE_ID bigint, PORTAL_COOKIE_ID bigint, primary key (PORTLET_COOKIE_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_PORTLET_COOKIES (PORTLET_COOKIE_ID bigint not null, COOKIE_COMMENT varchar(1000), COOKIE_DOMAIN varchar(500), ENTITY_VERSION bigint, EXPIRES datetime(6) not null, COOKIE_NAME varchar(500) not null, COOKIE_PATH varchar(1000), SECURE bit not null, COOKIE_VALUE varchar(1000) not null, VERSION integer not null, portalCookie_PORTAL_COOKIE_ID bigint, PORTAL_COOKIE_ID bigint, primary key (PORTLET_COOKIE_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PORTLET_COOKIES_SEQ (next_val bigint)
 create table UP_PORTLET_DEF (PORTLET_DEF_ID bigint not null, ACTION_TIMEOUT integer, PORTLET_DESC varchar(255), ENTITY_VERSION bigint, EVENT_TIMEOUT integer, PORTLET_FNAME varchar(255) not null, PORTLET_NAME varchar(128) not null, PORTLET_FRAMEWORK bit not null, PORTLET_APPLICATION_NAME varchar(255) not null, PORTLET_WEBAPP_NAME varchar(255), AVG_RATING double precision, RENDER_TIMEOUT integer, RESOURCE_TIMEOUT integer, PORTLET_TIMEOUT integer not null, PORTLET_TITLE varchar(128) not null, AVG_RATING_USER_COUNT bigint, PORTLET_PREFS_ID bigint not null, PORTLET_TYPE_ID integer not null, primary key (PORTLET_DEF_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PORTLET_DEF_MDATA (PORTLET_ID bigint not null, PORTLET_DESC varchar(255), PORTLET_NAME varchar(128), PORTLET_TITLE varchar(128), LOCALE varchar(64) not null, primary key (PORTLET_ID, LOCALE)) engine=InnoDB ROW_FORMAT=COMPRESSED
@@ -101,9 +101,9 @@ create table UP_PORTLET_DEF_SEQ (next_val bigint)
 create table UP_PORTLET_ENT (PORTLET_ENT_ID bigint not null, ENTITY_VERSION bigint, LAYOUT_NODE_ID varchar(255) not null, USER_ID integer not null, PORTLET_DEF_ID bigint not null, PORTLET_PREFS_ID bigint not null, primary key (PORTLET_ENT_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PORTLET_ENT_SEQ (next_val bigint)
 create table UP_PORTLET_ENT__STATES (PORTLET_ENT_ID bigint not null, WINDOW_STATE varchar(255), STYLESHEET_DESCRIPTOR_ID bigint not null, primary key (PORTLET_ENT_ID, STYLESHEET_DESCRIPTOR_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
-create table UP_PORTLET_LIFECYCLE (ENTRY_ID bigint not null, ENTRY_DATE datetime, LIFECYCLE_STATE_ID integer, USER_ID integer, PORTLET_DEF_ID bigint not null, primary key (ENTRY_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_PORTLET_LIFECYCLE (ENTRY_ID bigint not null, ENTRY_DATE datetime(6), LIFECYCLE_STATE_ID integer, USER_ID integer, PORTLET_DEF_ID bigint not null, primary key (ENTRY_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PORTLET_LIFECYCLE_SEQ (next_val bigint)
-create table UP_PORTLET_LIST (ID varchar(255) not null, CREATED_BY varchar(255) not null, CREATED_ON datetime not null, NAME varchar(255) not null, OWNER_USERNAME varchar(255) not null, UPDATED_BY varchar(255) not null, UPDATED_ON datetime not null, primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_PORTLET_LIST (ID varchar(255) not null, CREATED_BY varchar(255) not null, CREATED_ON datetime(6) not null, NAME varchar(255) not null, OWNER_USERNAME varchar(255) not null, UPDATED_BY varchar(255) not null, UPDATED_ON datetime(6) not null, primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PORTLET_LIST_ITEM (ID varchar(255) not null, ENTITY_ID varchar(255) not null, LIST_ORDER integer not null, LIST_ID varchar(255) not null, primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PORTLET_PREF (PORTLET_PREF_ID bigint not null, ENTITY_VERSION bigint, PREF_NAME longtext, NULL_VALUES bit not null, READ_ONLY bit not null, PORTLET_PREFS_ID bigint, PREF_ORDER integer, primary key (PORTLET_PREF_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_PORTLET_PREFS (PORTLET_PREFS_ID bigint not null, ENTITY_VERSION bigint, primary key (PORTLET_PREFS_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
@@ -281,9 +281,9 @@ create index IDX_UP_RAW_EVENTS_SERVER_ID on UP_RAW_EVENTS (SERVER_ID)
 create index IDX_UP_RAW_EVENTS_SESSION_ID on UP_RAW_EVENTS (SESSION_ID)
 create index IDX_UP_RAW_EVENTS_TIMESTAMP on UP_RAW_EVENTS (TIMESTAMP)
 create index IDX_UP_RAW_EVENTS_USER_NAME on UP_RAW_EVENTS (USER_NAME)
-create table UP_ANALYTICS_EVENTS (EVENT_ID bigint not null, EVENT_DATA longtext not null, SESSION_ID varchar(500) not null, EVENT_TYPE varchar(200) not null, SERVER_ID varchar(200) not null, TIMESTAMP datetime not null, USER_NAME varchar(100) not null, primary key (EVENT_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_ANALYTICS_EVENTS (EVENT_ID bigint not null, EVENT_DATA longtext not null, SESSION_ID varchar(500) not null, EVENT_TYPE varchar(200) not null, SERVER_ID varchar(200) not null, TIMESTAMP datetime(6) not null, USER_NAME varchar(100) not null, primary key (EVENT_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_ANALYTICS_EVENTS_SEQ (next_val bigint)
-create table UP_RAW_EVENTS (EVENT_ID bigint not null, AGGREGATED bit, ERROR_AGGR bit, EVENT_DATA longtext not null, SESSION_ID varchar(500) not null, EVENT_TYPE varchar(200) not null, SERVER_ID varchar(200) not null, TIMESTAMP datetime not null, USER_NAME varchar(100) not null, primary key (EVENT_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_RAW_EVENTS (EVENT_ID bigint not null, AGGREGATED bit, ERROR_AGGR bit, EVENT_DATA longtext not null, SESSION_ID varchar(500) not null, EVENT_TYPE varchar(200) not null, SERVER_ID varchar(200) not null, TIMESTAMP datetime(6) not null, USER_NAME varchar(100) not null, primary key (EVENT_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_RAW_EVENTS_SEQ (next_val bigint)
 insert into UP_ANALYTICS_EVENTS_SEQ ( next_val ) values ( 1 )
 insert into UP_RAW_EVENTS_SEQ ( next_val ) values ( 1 )
@@ -376,7 +376,7 @@ create index IDX_UP_TAB_REND_INTRVL on UP_TAB_RENDER_AGGR (AGGR_INTERVAL)
 create index IDX_UP_TD_FIVE_MIN_INCR on UP_TIME_DIMENSION (TD_FIVE_MINUTE_INCREMENT)
 create index IDX_UP_TD_HOUR on UP_TIME_DIMENSION (TD_HOUR)
 create index IDX_UP_TD_MINUTE on UP_TIME_DIMENSION (TD_MINUTE)
-create table UP_ACADEMIC_TERM_DETAIL (TERM_ID bigint not null, TERM_END datetime not null, TERM_START datetime not null, TERM_NAME varchar(255) not null, primary key (TERM_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_ACADEMIC_TERM_DETAIL (TERM_ID bigint not null, TERM_END datetime(6) not null, TERM_START datetime(6) not null, TERM_NAME varchar(255) not null, primary key (TERM_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_ACADEMIC_TERM_DETAIL_SEQ (next_val bigint)
 create table UP_AGGR_GROUP_MAPPING (ID bigint not null, GROUP_NAME varchar(200) not null, GROUP_SERVICE varchar(200) not null, primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_AGGR_GROUP_MAPPING_SEQ (next_val bigint)
@@ -396,9 +396,9 @@ create table UP_EVENT_AGGR_CONF_INTRVL (ID bigint not null, AGGREGATOR_TYPE varc
 create table UP_EVENT_AGGR_CONF_INTRVL_EXC (UP_EVENT_AGGR_CONF_INTRVL_ID bigint not null, AGGR_INTERVAL varchar(255)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_EVENT_AGGR_CONF_INTRVL_INC (UP_EVENT_AGGR_CONF_INTRVL_ID bigint not null, AGGR_INTERVAL varchar(255)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_EVENT_AGGR_CONF_INTRVL_SEQ (next_val bigint)
-create table UP_EVENT_AGGR_STATUS (ID bigint not null, ENTITY_VERSION bigint, LAST_END datetime, LAST_EVENT_DATE datetime, LAST_START datetime, PROCESSING_TYPE varchar(255) not null, SERVER_NAME varchar(200), primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_EVENT_AGGR_STATUS (ID bigint not null, ENTITY_VERSION bigint, LAST_END datetime(6), LAST_EVENT_DATE datetime(6), LAST_START datetime(6), PROCESSING_TYPE varchar(255) not null, SERVER_NAME varchar(200), primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_EVENT_AGGR_STATUS_SEQ (next_val bigint)
-create table UP_EVENT_SESSION (ID bigint not null, SESSION_ID varchar(500) not null, LAST_ACCESSED datetime not null, primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_EVENT_SESSION (ID bigint not null, SESSION_ID varchar(500) not null, LAST_ACCESSED datetime(6) not null, primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_EVENT_SESSION_GROUPS (UP_EVENT_SESSION_ID bigint not null, GROUP_ID bigint not null, primary key (UP_EVENT_SESSION_ID, GROUP_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_EVENT_SESSION_SEQ (next_val bigint)
 create table UP_LOGIN_EVENT_AGGR (ID bigint not null, DURATION integer not null, AGGR_INTERVAL varchar(255) not null, LOGIN_COUNT integer not null, UNIQUE_LOGIN_COUNT integer not null, AGGR_GROUP_ID bigint not null, DATE_DIMENSION_ID bigint not null, TIME_DIMENSION_ID bigint not null, UNIQUE_STRINGS_ID bigint, primary key (ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
@@ -530,16 +530,16 @@ create index UPPERM_IDX__PRKEY on UP_PERMISSION (PRINCIPAL_KEY)
 create index UPPERM_IDX__PRTYPE on UP_PERMISSION (PRINCIPAL_TYPE)
 create index UPPERM_IDX__TARGET on UP_PERMISSION (TARGET)
 create table JGROUPSPING (own_addr varchar(200) not null, cluster_name varchar(200) not null, ping_data blob, primary key (own_addr, cluster_name)) engine=InnoDB ROW_FORMAT=COMPRESSED
-create table UP_ENTITY_CACHE_INVALIDATION (ENTITY_TYPE_ID integer not null, ENTITY_KEY varchar(240) not null, INVALIDATION_TIME datetime not null, ENTITY_CACHE_ID integer not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY)) engine=InnoDB ROW_FORMAT=COMPRESSED
-create table UP_ENTITY_LOCK (ENTITY_TYPE_ID integer not null, ENTITY_KEY varchar(240) not null, LOCK_TYPE integer not null, EXPIRATION_TIME datetime not null, LOCK_OWNER varchar(240) not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY, LOCK_OWNER, EXPIRATION_TIME)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_ENTITY_CACHE_INVALIDATION (ENTITY_TYPE_ID integer not null, ENTITY_KEY varchar(240) not null, INVALIDATION_TIME datetime(6) not null, ENTITY_CACHE_ID integer not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_ENTITY_LOCK (ENTITY_TYPE_ID integer not null, ENTITY_KEY varchar(240) not null, LOCK_TYPE integer not null, EXPIRATION_TIME datetime(6) not null, LOCK_OWNER varchar(240) not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY, LOCK_OWNER, EXPIRATION_TIME)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_ENTITY_TYPE (ENTITY_TYPE_ID integer not null, ENTITY_TYPE_NAME varchar(255), DESCRIPTIVE_NAME varchar(255), primary key (ENTITY_TYPE_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_GROUP (GROUP_ID varchar(240) not null, CREATOR_ID varchar(240) not null, ENTITY_TYPE_ID integer not null, GROUP_NAME varchar(255) not null, DESCRIPTION varchar(255), primary key (GROUP_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_GROUP_MEMBERSHIP (GROUP_ID varchar(200) not null, MEMBER_SERVICE varchar(80) not null, MEMBER_KEY varchar(200) not null, MEMBER_IS_GROUP varchar(1) not null, primary key (GROUP_ID, MEMBER_SERVICE, MEMBER_KEY, MEMBER_IS_GROUP)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_LAYOUT_PARAM (USER_ID integer not null, LAYOUT_ID integer not null, STRUCT_ID integer not null, STRUCT_PARM_NM varchar(35) not null, STRUCT_PARM_VAL varchar(2000) not null, primary key (USER_ID, LAYOUT_ID, STRUCT_ID, STRUCT_PARM_NM)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_LAYOUT_STRUCT (USER_ID integer not null, LAYOUT_ID integer not null, STRUCT_ID integer not null, NEXT_STRUCT_ID integer, CHLD_STRUCT_ID integer, EXTERNAL_ID varchar(64), CHAN_ID integer, NAME varchar(35), TYPE varchar(35), HIDDEN varchar(1), IMMUTABLE varchar(1), UNREMOVABLE varchar(1), primary key (LAYOUT_ID, USER_ID, STRUCT_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
-create table UP_PERMISSION (OWNER varchar(255), PRINCIPAL_TYPE integer, PRINCIPAL_KEY varchar(255), ACTIVITY varchar(255), TARGET varchar(255), PERMISSION_TYPE varchar(255), EFFECTIVE datetime, EXPIRES datetime) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_PERMISSION (OWNER varchar(255), PRINCIPAL_TYPE integer, PRINCIPAL_KEY varchar(255), ACTIVITY varchar(255), TARGET varchar(255), PERMISSION_TYPE varchar(255), EFFECTIVE datetime(6), EXPIRES datetime(6)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_SEQUENCE (SEQUENCE_NAME varchar(255) not null, SEQUENCE_VALUE integer, primary key (SEQUENCE_NAME)) engine=InnoDB ROW_FORMAT=COMPRESSED
-create table UP_USER (USER_ID integer not null, USER_NAME varchar(100), USER_DFLT_LAY_ID integer, NEXT_STRUCT_ID integer, LST_CHAN_UPDT_DT datetime, primary key (USER_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
+create table UP_USER (USER_ID integer not null, USER_NAME varchar(100), USER_DFLT_LAY_ID integer, NEXT_STRUCT_ID integer, LST_CHAN_UPDT_DT datetime(6), primary key (USER_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_USER_LAYOUT (LAYOUT_ID integer not null, USER_ID integer not null, LAYOUT_TITLE varchar(15), INIT_STRUCT_ID integer, primary key (LAYOUT_ID, USER_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_USER_LOCALE (USER_ID integer not null, LOCALE varchar(64) not null, PRIORITY integer, primary key (USER_ID, LOCALE)) engine=InnoDB ROW_FORMAT=COMPRESSED
 create table UP_USER_PROFILE (USER_ID integer not null, PROFILE_ID integer not null, PROFILE_FNAME varchar(50) not null, PROFILE_NAME varchar(50), DESCRIPTION varchar(100), LAYOUT_ID integer, STRUCTURE_SS_ID integer, THEME_SS_ID integer, primary key (USER_ID, PROFILE_ID)) engine=InnoDB ROW_FORMAT=COMPRESSED

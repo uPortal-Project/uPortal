@@ -40,7 +40,7 @@ public class OracleFrozenDialect extends OracleLegacyDialect {
         // Hibernate 7 looks up the column type of a boolean by this code
         FrozenSchema.register(contributions, this, Types.BIT, "number(1,0)");
         FrozenSchema.register(contributions, this, Types.CHAR, "char(1 char)");
-        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp");
+        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp(6)");
         FrozenSchema.register(contributions, this, Types.TIME, "date");
     }
 

@@ -37,7 +37,7 @@ public class SQLServerFrozenDialect extends SQLServerLegacyDialect {
         FrozenSchema.registerDouble(contributions, this, "double precision");
         FrozenSchema.register(contributions, this, Types.DATE, "datetime");
         FrozenSchema.register(contributions, this, Types.TIME, "datetime");
-        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "datetime");
+        FrozenSchema.register(contributions, this, Types.TIMESTAMP, "datetime2(6)");
     }
 
     @Override

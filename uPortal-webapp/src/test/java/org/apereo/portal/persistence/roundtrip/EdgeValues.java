@@ -46,7 +46,7 @@ final class EdgeValues {
     private static final String ASCII_FILL = "abcdefghijklmnopqrstuvwxyz0123456789";
     private static final String FNAME_FILL = "abcdefghijklmnopqrstuvwxyz0123456789_-";
 
-    /** 9999-12-31 (not at midnight, so rounding to whole seconds stays in year 9999) */
+    /** 9999-12-31 */
     static final Instant LATEST = Instant.parse("9999-12-31T12:34:56.789Z");
 
     /** One second after the 32-bit Unix time overflow */

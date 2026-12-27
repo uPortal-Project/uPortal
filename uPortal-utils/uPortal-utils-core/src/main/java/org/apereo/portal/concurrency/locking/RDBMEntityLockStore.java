@@ -46,16 +46,6 @@ public class RDBMEntityLockStore implements IEntityLockStore {
     private static final String GT = " > ";
     private static final String LT = " < ";
 
-    /**
-     * SQL Server rounds a DATETIME by up to 1.7 milliseconds, and compares it with the exact time
-     * of the parameter. So a lock's time is one between two parameters. Two locks of one owner on
-     * one entity that expire less than 2 milliseconds apart count as the same.
-     */
-    private static final long TIME_ROUNDING_MILLIS = 2;
-
-    private static final String AT_EXPIRATION_TIME =
-            EXPIRATION_TIME_COLUMN + GT + "? AND " + EXPIRATION_TIME_COLUMN + LT + "?";
-
     private static final String ALL_LOCK_COLUMNS =
             ENTITY_TYPE_COLUMN
                     + ", "
@@ -238,7 +228,9 @@ public class RDBMEntityLockStore implements IEntityLockStore {
                             + EQ
                             + "?"
                             + " AND "
-                            + AT_EXPIRATION_TIME
+                            + EXPIRATION_TIME_COLUMN
+                            + EQ
+                            + "?"
                             + " AND "
                             + LOCK_TYPE_COLUMN
                             + EQ
@@ -284,7 +276,9 @@ public class RDBMEntityLockStore implements IEntityLockStore {
                             + EQ
                             + "?"
                             + " AND "
-                            + AT_EXPIRATION_TIME
+                            + EXPIRATION_TIME_COLUMN
+                            + EQ
+                            + "?"
                             + " AND "
                             + LOCK_TYPE_COLUMN
                             + EQ
@@ -386,10 +380,9 @@ public class RDBMEntityLockStore implements IEntityLockStore {
             try {
                 ps.setInt(1, typeID); // entity type
                 ps.setString(2, key); // entity key
-                ps.setTimestamp(3, before(ts)); // lock expiration
-                ps.setTimestamp(4, after(ts));
-                ps.setInt(5, lockType); // lock type
-                ps.setString(6, owner); // lock owner
+                ps.setTimestamp(3, ts); // lock expiration
+                ps.setInt(4, lockType); // lock type
+                ps.setString(5, owner); // lock owner
 
                 if (log.isDebugEnabled()) log.debug("RDBMEntityLockStore.primDelete(): " + ps);
 
@@ -468,14 +461,6 @@ public class RDBMEntityLockStore implements IEntityLockStore {
         }
     }
 
-    private static Timestamp before(Date time) {
-        return new Timestamp(time.getTime() - TIME_ROUNDING_MILLIS);
-    }
-
-    private static Timestamp after(Date time) {
-        return new Timestamp(time.getTime() + TIME_ROUNDING_MILLIS);
-    }
-
     private static void setParameters(PreparedStatement ps, List<Object> parameters)
             throws SQLException {
         int index = 1;
@@ -547,9 +532,8 @@ public class RDBMEntityLockStore implements IEntityLockStore {
                 ps.setInt(3, typeID); // entity type
                 ps.setString(4, key); // entity key
                 ps.setString(5, owner); // lock owner
-                ps.setTimestamp(6, before(oldTs)); // old expiration
-                ps.setTimestamp(7, after(oldTs));
-                ps.setInt(8, oldLockType); // old lock type;
+                ps.setTimestamp(6, oldTs); // old expiration
+                ps.setInt(7, oldLockType); // old lock type;
 
                 if (log.isDebugEnabled()) log.debug("RDBMEntityLockStore.primUpdate(): " + ps);
 
@@ -584,11 +568,11 @@ public class RDBMEntityLockStore implements IEntityLockStore {
         final StringBuilder sql = new StringBuilder(getSelectSql() + " WHERE 1 = 1");
         final List<Object> parameters = new ArrayList<>();
         addConditions(sql, parameters, entityType, entityKey, lockType, lockOwner);
-        if (expiration != null) {
-            sql.append(" AND " + AT_EXPIRATION_TIME);
-            parameters.add(before(expiration));
-            parameters.add(after(expiration));
-        }
+        addCondition(
+                sql,
+                parameters,
+                EXPIRATION_TIME_COLUMN,
+                expiration == null ? null : new Timestamp(expiration.getTime()));
         return primSelect(sql.toString(), parameters);
     }
 

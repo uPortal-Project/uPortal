@@ -164,8 +164,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
     public void testLockTakenBetweenReadAndUpdate() throws Exception {
         reset(portalInfoProvider);
         when(portalInfoProvider.getUniqueServerName()).thenReturn("ServerA");
-        // B only asks for its name after A has locked; MySQL and MariaDB keep LOCK_START in whole
-        // seconds, so the owner tells the two locks apart
+        // B only asks for its name after A has locked, so the owner tells the two locks apart
         final String mutexName = "testLockTakenBetweenReadAndUpdate";
         execute(() -> clusterLockDao.getClusterMutex(mutexName));
 
@@ -271,9 +270,8 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
                     }
                 });
 
-        // The context's DAO treats a lock as abandoned after 100ms, but MySQL and MariaDB keep
-        // LOCK_UPDATE in whole seconds: a thread that reads the lock just after another thread
-        // took it can see it as older than that, and take it over. Lock with the default (60s).
+        // The context's DAO treats a lock as abandoned after 100ms. On a busy machine a thread can
+        // hold it longer than that. Lock with the default (60s).
         final IClusterLockDao lockingDao =
                 (IClusterLockDao)
                         beanFactory.createBean(
@@ -430,8 +428,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
 
     /**
      * A lock whose server last updated it less than the abandoned-lock age ago stays with that
-     * server, and the server's update makes it current again. The margins are seconds, wider than
-     * the whole-second times of MySQL and MariaDB.
+     * server, and the server's update makes it current again. The margins are seconds.
      */
     @Test
     public void testNotAbandoned() throws Exception {
@@ -725,9 +722,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
 
     /**
      * A lock its server stopped updating is taken over once it is older than the abandoned-lock
-     * age. Deterministic, unlike testAbandoned: the age is 1 ms and the lock is 1.1 s old. MySQL
-     * rounds the lock's times to whole seconds, so a lock taken at .5 s or later is stored up to
-     * half a second in the future.
+     * age. Deterministic, unlike testAbandoned: the age is 1 ms and the lock is 100 ms old.
      */
     @Test
     public void anAbandonedLockIsTakenOver() throws Exception {
@@ -737,7 +732,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         final IClusterLockDao dao = daoWithAbandonedLockAge(1);
         final String mutexName = "anAbandonedLockIsTakenOver";
         assertNotNull(execute(() -> dao.getLock(mutexName)));
-        TimeUnit.MILLISECONDS.sleep(1100);
+        TimeUnit.MILLISECONDS.sleep(100);
 
         server.set("ServerB");
         final ClusterMutex taken = execute(() -> dao.getLock(mutexName));
@@ -763,8 +758,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         server.set("ServerB");
         assertNull("the lock is not abandoned", execute(() -> dao.getLock(mutexName)));
 
-        // MySQL and MariaDB keep the times in whole seconds
-        TimeUnit.MILLISECONDS.sleep(1100);
+        TimeUnit.MILLISECONDS.sleep(100);
         server.set("ServerA");
         execute(
                 new CallableWithoutResult() {

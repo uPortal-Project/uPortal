@@ -2221,6 +2221,13 @@ sequences with the same names. The copy tool sets each one above the ids it copi
 If a script of yours reads or changes `next_val` in these tables, change it to use the sequence. An
 account of your own that inserts rows on SQL Server needs `UPDATE` on the sequences.
 
+### Timestamps have microseconds
+
+Timestamp columns have six digits after the second on every database. In 5.17, MySQL and MariaDB stored
+whole seconds, and SQL Server rounded to about 3 milliseconds. The columns are now `datetime(6)` on MySQL
+and MariaDB, and `datetime2(6)` in place of `datetime` on SQL Server. The copy tool can't bring back the
+fractions that a 5.17 database didn't store.
+
 ### SQL Server: average ratings keep their decimals
 
 On SQL Server, uPortal 5.17 stored the average rating of a portlet without its decimals, because

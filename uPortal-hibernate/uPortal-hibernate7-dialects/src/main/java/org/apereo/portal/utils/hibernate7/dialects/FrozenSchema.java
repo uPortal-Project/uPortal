@@ -62,7 +62,7 @@ final class FrozenSchema {
             TypeContributions contributions, Dialect dialect, int maxVarcharLength) {
         registerDouble(contributions, dialect, "double precision");
         register(contributions, dialect, Types.TIME, "time");
-        register(contributions, dialect, Types.TIMESTAMP, "datetime");
+        register(contributions, dialect, Types.TIMESTAMP, "datetime(6)");
         // PREF_NAME and PREF_VALUE of the portlet preferences: Hibernate declares mediumtext
         register(
                 contributions,

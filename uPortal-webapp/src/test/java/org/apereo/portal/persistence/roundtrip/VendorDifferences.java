@@ -14,13 +14,7 @@
  */
 package org.apereo.portal.persistence.roundtrip;
 
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.Calendar;
 import java.util.Collections;
-import java.util.Date;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
@@ -84,20 +78,6 @@ final class VendorDifferences {
             }
             return expectedString(vendor, string);
         }
-        if (value instanceof Instant) {
-            return Instant.ofEpochMilli(timestampMillis(vendor, ((Instant) value).toEpochMilli()));
-        }
-        if (value instanceof Timestamp) {
-            return new Timestamp(timestampMillis(vendor, ((Timestamp) value).getTime()));
-        }
-        if (value instanceof Date) {
-            return new Date(timestampMillis(vendor, ((Date) value).getTime()));
-        }
-        if (value instanceof Calendar) {
-            final Calendar calendar = (Calendar) ((Calendar) value).clone();
-            calendar.setTimeInMillis(timestampMillis(vendor, calendar.getTimeInMillis()));
-            return calendar;
-        }
         return value;
     }
 
@@ -119,8 +99,7 @@ final class VendorDifferences {
     /**
      * Maps a line of a round-trip golden (recorded on HSQLDB) to what {@code vendor} is documented
      * to produce: the stored rows ({@code row} lines, read by the column tags of the preceding
-     * {@code table} line) and the instants in {@code lossy} lines get the same adjustments as
-     * {@link #expectedAfterRoundTrip}.
+     * {@code table} line) get the same adjustments as {@link #expectedAfterRoundTrip}.
      */
     static UnaryOperator<String> goldenLines(DatabaseVendor vendor) {
         if (vendor == DatabaseVendor.HSQLDB) {
@@ -142,31 +121,12 @@ final class VendorDifferences {
                 if (line.startsWith("row ")) {
                     return row(vendor, line, tags);
                 }
-                if (line.startsWith("lossy ")) {
-                    return instants(vendor, line);
-                }
                 return line;
             }
         };
     }
 
-    private static final Pattern INSTANT =
-            Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z");
     private static final Pattern QUOTED = Pattern.compile("\"((?:[^\"\\\\]|\\\\u[0-9a-f]{4})*)\"");
-
-    private static String instants(DatabaseVendor vendor, String line) {
-        final Matcher matcher = INSTANT.matcher(line);
-        final StringBuffer result = new StringBuffer();
-        while (matcher.find()) {
-            final Instant instant = Instant.parse(matcher.group());
-            matcher.appendReplacement(
-                    result,
-                    Instant.ofEpochMilli(timestampMillis(vendor, instant.toEpochMilli()))
-                            .toString());
-        }
-        matcher.appendTail(result);
-        return result.toString();
-    }
 
     private static String row(DatabaseVendor vendor, String line, Map<String, String> tags) {
         final int colon = line.indexOf(": ");
@@ -205,48 +165,10 @@ final class VendorDifferences {
                             expectedString(vendor, GoldenRenderer.unescape(matcher.group(1)));
                     return expected == null ? StoredRows.NULL : StoredRows.renderValue(expected);
                 }
-            case "ts":
-                {
-                    final LocalDateTime stored = LocalDateTime.parse(value);
-                    final long millis = stored.toInstant(ZoneOffset.UTC).toEpochMilli();
-                    return LocalDateTime.ofInstant(
-                                    Instant.ofEpochMilli(timestampMillis(vendor, millis)),
-                                    ZoneOffset.UTC)
-                            .toString();
-                }
             case "f":
                 return String.valueOf(storableDouble(vendor, Double.parseDouble(value)));
             default:
                 return value;
-        }
-    }
-
-    /**
-     * Timestamps ({@code Instant}, {@code java.util.Date}/{@code Calendar}):
-     *
-     * <ul>
-     *   <li>MySQL: {@code datetime} without fractional seconds (MySQL5Dialect, MOD-I95); the server
-     *       rounds to the nearest second.
-     *   <li>MariaDB: the same column type, but the server truncates the fraction.
-     *   <li>SQL Server: {@code datetime} (SQLServer2005Dialect) has a resolution of 1/300 s, so
-     *       milliseconds round to .000, .003 or .007.
-     * </ul>
-     */
-    static long timestampMillis(DatabaseVendor vendor, long millis) {
-        final long second = Math.floorDiv(millis, 1000L) * 1000L;
-        final long fraction = millis - second;
-        switch (vendor) {
-            case MYSQL:
-                return fraction >= 500 ? second + 1000 : second;
-            case MARIADB:
-                return second;
-            case SQLSERVER:
-                {
-                    final long ticks = Math.round(fraction * 3 / 10.0);
-                    return second + Math.round(ticks * 10 / 3.0);
-                }
-            default:
-                return millis;
         }
     }
 }

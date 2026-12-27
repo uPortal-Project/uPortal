@@ -159,12 +159,9 @@ public class RDBMEntityLockStoreTest {
         assertEquals(
                 List.of("Note a", "Page a"), describe(store.find(null, "a", null, null, null)));
         assertEquals(List.of("Page a"), describe(store.find(null, null, 0, null, null)));
-        if (!wholeSecondsOnly()) {
-            assertEquals(
-                    List.of("Note a", "Page c"),
-                    describe(store.find(null, null, null, PAST, null)));
-            assertEquals(List.of("Page c"), describe(store.find(Page.class, "c", 1, PAST, "amy")));
-        }
+        assertEquals(
+                List.of("Note a", "Page c"), describe(store.find(null, null, null, PAST, null)));
+        assertEquals(List.of("Page c"), describe(store.find(Page.class, "c", 1, PAST, "amy")));
         assertEquals(List.of("Page b"), describe(store.find(null, null, null, null, "O'Brien")));
     }
 
@@ -199,10 +196,9 @@ public class RDBMEntityLockStoreTest {
         assertEquals(4, all().size());
     }
 
-    /** SQL Server rounds a time to 0, 3 or 7 milliseconds. */
     @Test
     public void findsChangesAndDeletesALockByItsTime() throws Exception {
-        for (final int millis : wholeSecondsOnly() ? new int[] {0} : new int[] {0, 123, 124, 999}) {
+        for (final int millis : new int[] {0, 123, 124, 999}) {
             final Date first = new Date(2_100_000_000_000L + millis);
             final Date second = new Date(2_200_000_000_000L + millis);
             final IEntityLock lock = new EntityLockImpl(Page.class, "timed", 0, first, "amy");
@@ -236,15 +232,5 @@ public class RDBMEntityLockStoreTest {
         store.delete(new EntityLockImpl(Page.class, "timed", 1, later, "amy"));
         assertEquals(0, store.find(null, null, null, later, null).length);
         assertEquals(3, store.find(null, null, 0, time, null).length);
-    }
-
-    /** The column of MariaDB and MySQL has no fractions of a second. */
-    private boolean wholeSecondsOnly() {
-        return jdbc.queryForObject(
-                                        "SELECT EXPIRATION_TIME FROM UP_ENTITY_LOCK WHERE LOCK_OWNER = 'bob'",
-                                        Timestamp.class)
-                                .getTime()
-                        % 1000
-                == 0;
     }
 }
