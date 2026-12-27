@@ -12,11 +12,7 @@
 # express or implied. See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# uPortal 6.0 schema facts the database metadata cannot tell (rule syntax: RuleSet). Until the
-# 6.0 schema step (Hibernate 7) the tables are the 5.17 ones; the stored values differ (see
-# from-5.17.rules). The generator catalog next to it (generators.tsv) is generated from the
-# entity annotations.
-#
-# PostgreSQL large objects, as in 5.17 (MOD-I24).
-lob-oid UP_RAW_EVENTS.EVENT_DATA
-lob-oid UP_ANALYTICS_EVENTS.EVENT_DATA
+# uPortal 6.0 schema facts the database metadata cannot tell (rule syntax: RuleSet). There are none:
+# the text of events is in the column itself, where 5.17 has the OID of a large object on PostgreSQL
+# (lob-oid in ../5.17/schema.rules). Values that differ are in from-5.17.rules. The generator catalog
+# next to it (generators.tsv) is generated from the entity annotations.

@@ -21,16 +21,7 @@ import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.service.ServiceRegistry;
 
-/**
- * PostgreSQL with the column types and keys of uPortal 5.17.
- *
- * <p>The {@code @Lob} strings {@code UP_RAW_EVENTS.EVENT_DATA} and {@code
- * UP_ANALYTICS_EVENTS.EVENT_DATA} are {@code text} columns in every existing database. Hibernate
- * keeps their values as large objects and stores each object's OID in the column. Its own dialects
- * declare such a column as {@code oid}, so a new database would no longer match the existing ones.
- * Until a migration converts them, {@code vacuumlo} must not be run against a uPortal database: it
- * deletes large objects that are referenced only from {@code text} columns.
- */
+/** PostgreSQL with the column types and keys of uPortal 5.17. */
 public class PostgreSQLFrozenDialect extends PostgreSQLLegacyDialect {
 
     private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
@@ -44,7 +35,6 @@ public class PostgreSQLFrozenDialect extends PostgreSQLLegacyDialect {
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
         FrozenSchema.registerDouble(contributions, this, "float8");
-        FrozenSchema.register(contributions, this, Types.CLOB, "text");
         FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp");
         FrozenSchema.register(contributions, this, Types.TIME, "time");
         FrozenSchema.register(contributions, this, Types.BIGINT, "int8");

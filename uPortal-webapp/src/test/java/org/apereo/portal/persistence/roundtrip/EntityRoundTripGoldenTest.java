@@ -270,10 +270,6 @@ public class EntityRoundTripGoldenTest {
         }
         final StoredRows stored = readRows(dataSource, vendor, storedTags).minus(before);
         golden.addAll(stored.render());
-        if (vendor == DatabaseVendor.POSTGRESQL) {
-            VendorDifferences.checkPostgresqlLobs(
-                    persistenceUnit, stored.oidLobColumns(), failures);
-        }
         if (!failures.isEmpty()) {
             final String message =
                     failures.size()

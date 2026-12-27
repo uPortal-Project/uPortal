@@ -28,6 +28,7 @@ import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
 import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
+import org.hibernate.Length;
 
 /**
  * One mapped value: a basic attribute, a collection element or a map key, with what its mapping
@@ -35,6 +36,9 @@ import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
  * so it does not depend on Hibernate's internal metadata API.
  */
 final class Slot {
+    /** How far to fill a column that has no limit of its own */
+    private static final int LONG_TEXT_LENGTH = 10_000;
+
     /** JPA's default {@code @Column(length)} */
     static final int DEFAULT_LENGTH = 255;
 
@@ -71,7 +75,7 @@ final class Slot {
         this.path = path;
         this.type = type;
         this.genericType = genericType;
-        this.length = length;
+        this.length = length == Length.LONG32 ? LONG_TEXT_LENGTH : length;
         this.explicitLength = explicitLength;
         this.nullable = nullable;
         this.unique = unique;

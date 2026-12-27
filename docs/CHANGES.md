@@ -124,15 +124,12 @@
   An overlay that uses one of the six type names, or has its own
   `hibernate*.cfg.xml`, must change: see
   [UPGRADING-6.0.md](UPGRADING-6.0.md).
-- **PostgreSQL: `vacuumlo` deletes raw event data.** The large-object
-  strings `UP_RAW_EVENTS.EVENT_DATA` and `UP_ANALYTICS_EVENTS.EVENT_DATA`
-  keep their large-object OIDs in `text` columns, which `vacuumlo`
-  ignores, so it deletes the data of every stored raw event. This is
-  already the case on 5.17. Do not run `vacuumlo`; see
-  [UPGRADING-6.0.md](UPGRADING-6.0.md). The PostgreSQL dialect now pins
-  CLOB columns to `text` so that new databases keep matching existing
-  ones, and `PortletPreferenceImpl`'s `PREF_NAME`/`PREF_VALUE` (long
-  VARCHAR columns) are no longer annotated `@Lob`.
+- **PostgreSQL: the data of events is text.** 5.17 stores
+  `UP_RAW_EVENTS.EVENT_DATA` and `UP_ANALYTICS_EVENTS.EVENT_DATA` as large
+  objects and keeps their OIDs in `text` columns, where `vacuumlo` misses
+  them and deletes the data. 6.0 stores the text itself. Do not run
+  `vacuumlo` on a 5.17 database; see
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
 - **On a cluster, a cached query sees what another node changed.** Hibernate's table timestamps
   for the portal database are now copied to the other nodes, and the `.Query` caches don't
   send their removals any more. See [UPGRADING-6.0.md](UPGRADING-6.0.md).

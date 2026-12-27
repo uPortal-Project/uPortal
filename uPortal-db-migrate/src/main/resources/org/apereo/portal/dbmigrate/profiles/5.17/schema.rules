@@ -17,6 +17,6 @@
 #
 # On PostgreSQL, Hibernate 4.3 writes these @Lob String fields as large objects and stores the
 # OID, as digits, in a text column (MOD-I24). The copy reads the large object's bytes from a
-# PostgreSQL source and writes a new large object (OID in the text column) to a PostgreSQL target.
+# PostgreSQL source. A target of 5.17 on PostgreSQL gets a new large object, and 6.0 gets the text.
 lob-oid UP_RAW_EVENTS.EVENT_DATA
 lob-oid UP_ANALYTICS_EVENTS.EVENT_DATA

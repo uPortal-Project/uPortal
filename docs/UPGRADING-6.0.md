@@ -2484,21 +2484,19 @@ HMAC-SHA-512, 220,000 iterations, the password in Unicode normal form C and UTF-
 `org.apereo.portal/soffit-jwt`. The portal and each soffit make the key once, at the start. That takes
 a fraction of a second. A token is up to about 200 bytes longer than before.
 
-## PostgreSQL: do not run `vacuumlo`
+## PostgreSQL: events are text
 
-On PostgreSQL, uPortal stores the raw event data (`UP_RAW_EVENTS.EVENT_DATA` and
-`UP_ANALYTICS_EVENTS.EVENT_DATA`) as large objects and keeps each large object's OID in a `text`
-column. uPortal 5.17 does this, and 6.0 keeps it: its dialect for PostgreSQL still declares these
-columns `text`, where Hibernate's own would declare them `oid`.
+uPortal 5.17 stores the data of an event (`UP_RAW_EVENTS.EVENT_DATA` and
+`UP_ANALYTICS_EVENTS.EVENT_DATA`) as a large object on PostgreSQL, and keeps only its number (OID) in the
+`text` column. 6.0 stores the text in the column. The copy tool reads the large objects of the 5.17
+database and writes their text. A query of yours that reads these columns no longer needs `lo_get`.
 
-`vacuumlo` only counts references from `oid` and `lo` columns, so it treats the data of
-every stored raw event as orphaned and deletes it: on a 5.17 test portal, `vacuumlo -n` reported
-that it would remove all 720 large objects written during one portal session. Do not run
-`vacuumlo` (or any other clean-up of "orphaned" large objects) against a uPortal database, and
-exclude it from scheduled maintenance.
+Don't run `vacuumlo` against a 5.17 database, and stop scheduled maintenance that does. It doesn't count
+references from `text` columns, so it deletes the data of all stored events: on a 5.17 test portal,
+`vacuumlo -n` reported that it would remove all 720 large objects of one portal session. On a 6.0
+database you can run it.
 
-A later release will migrate these columns to a large-object type. After that, `vacuumlo` is safe
-to use again.
+A 6.0 database from a test before this change holds numbers in these columns. Create it again.
 
 ## A directory that doesn't answer is given up
 

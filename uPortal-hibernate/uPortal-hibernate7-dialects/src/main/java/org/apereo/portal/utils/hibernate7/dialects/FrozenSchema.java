@@ -61,7 +61,6 @@ final class FrozenSchema {
     static void registerMySqlTypes(
             TypeContributions contributions, Dialect dialect, int maxVarcharLength) {
         registerDouble(contributions, dialect, "double precision");
-        register(contributions, dialect, Types.CLOB, "longtext");
         register(contributions, dialect, Types.TIME, "time");
         register(contributions, dialect, Types.TIMESTAMP, "datetime");
         // PREF_NAME and PREF_VALUE of the portlet preferences: Hibernate declares mediumtext

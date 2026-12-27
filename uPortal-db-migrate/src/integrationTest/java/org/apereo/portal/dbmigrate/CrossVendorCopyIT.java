@@ -193,16 +193,10 @@ public class CrossVendorCopyIT {
         try (Connection c = back.connect();
                 Statement st = c.createStatement()) {
             assertEquals(30, scalar(st, "SELECT count(*) FROM up_raw_events_2026_10"));
-            assertEquals(
-                    30,
-                    scalar(
-                            st,
-                            "SELECT count(*) FROM up_raw_events e JOIN pg_largeobject_metadata m"
-                                    + " ON m.oid = CAST(e.event_data AS oid)"));
+            // 6.0 keeps the text of an event in the column
+            assertEquals(0, scalar(st, "SELECT count(*) FROM pg_largeobject_metadata"));
             try (ResultSet rs =
-                    st.executeQuery(
-                            "SELECT convert_from(lo_get(CAST(event_data AS oid)), 'UTF8')"
-                                    + " FROM up_raw_events WHERE event_id = 1030")) {
+                    st.executeQuery("SELECT event_data FROM up_raw_events WHERE event_id = 1030")) {
                 rs.next();
                 assertEquals(
                         "{\"@c\":\".LoginEvent\",\"id\":30,\"user\":\"ü30\"}", rs.getString(1));

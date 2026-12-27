@@ -14,7 +14,6 @@
  */
 package org.apereo.portal.utils.hibernate7.dialects;
 
-import java.sql.Types;
 import org.hibernate.LockMode;
 import org.hibernate.LockOptions;
 import org.hibernate.boot.model.TypeContributions;
@@ -49,7 +48,6 @@ public class SQLServerFrozenDialect extends SQLServerLegacyDialect {
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
         FrozenSchema.registerDouble(contributions, this, "double precision");
-        FrozenSchema.register(contributions, this, Types.CLOB, "varchar(MAX)");
     }
 
     @Override

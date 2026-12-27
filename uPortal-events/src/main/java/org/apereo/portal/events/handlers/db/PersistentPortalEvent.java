@@ -21,12 +21,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
-import jakarta.persistence.Lob;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.time.Instant;
 import org.apereo.portal.events.PortalEvent;
+import org.hibernate.Length;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Persistent wrapper for storing portal events */
 @Entity
@@ -73,8 +75,8 @@ public class PersistentPortalEvent implements Serializable {
     @Column(name = "EVENT_TYPE", length = 200, nullable = false, updatable = false)
     private final Class<PortalEvent> eventType;
 
-    @Column(name = "EVENT_DATA", nullable = false, updatable = false, length = 10000)
-    @Lob
+    @Column(name = "EVENT_DATA", nullable = false, updatable = false, length = Length.LONG32)
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
     private final String eventData;
 
     @Column(name = "AGGREGATED")

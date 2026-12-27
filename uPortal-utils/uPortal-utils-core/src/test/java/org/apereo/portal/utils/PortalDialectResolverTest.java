@@ -17,18 +17,12 @@ package org.apereo.portal.utils;
 import static org.junit.Assert.assertEquals;
 
 import java.sql.DatabaseMetaData;
-import java.sql.Types;
 import java.util.Collections;
 import java.util.Map;
 import org.hibernate.LockMode;
 import org.hibernate.LockOptions;
-import org.hibernate.boot.MetadataSources;
-import org.hibernate.boot.registry.StandardServiceRegistry;
-import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
-import org.hibernate.cfg.AvailableSettings;
 import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.Dialect;
-import org.hibernate.engine.jdbc.Size;
 import org.hibernate.engine.jdbc.dialect.internal.StandardDialectResolver;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.junit.Test;
@@ -114,30 +108,6 @@ public class PortalDialectResolverTest {
     public void oracle() {
         assertDialect("OracleFrozenDialect", "Oracle", 23, 26, null);
         assertDialect("OracleFrozenDialect", "Oracle", 19, 0, null);
-    }
-
-    /**
-     * The large-object strings (UP_RAW_EVENTS.EVENT_DATA, UP_ANALYTICS_EVENTS.EVENT_DATA) stay text
-     * columns on PostgreSQL, as in every existing uPortal database (Hibernate 5.6.2+ would declare
-     * them oid).
-     */
-    @Test
-    public void postgresqlClobColumnsAreText() {
-        final Dialect dialect = resolve("PostgreSQL", 16, 15, null);
-        try (StandardServiceRegistry registry =
-                new StandardServiceRegistryBuilder()
-                        .applySetting(AvailableSettings.DIALECT, dialect)
-                        .applySetting(AvailableSettings.ALLOW_METADATA_ON_BOOT, false)
-                        .build()) {
-            assertEquals(
-                    "text",
-                    new MetadataSources(registry)
-                            .buildMetadata()
-                            .getDatabase()
-                            .getTypeConfiguration()
-                            .getDdlTypeRegistry()
-                            .getTypeName(Types.CLOB, Size.nil()));
-        }
     }
 
     private static void assertDialect(

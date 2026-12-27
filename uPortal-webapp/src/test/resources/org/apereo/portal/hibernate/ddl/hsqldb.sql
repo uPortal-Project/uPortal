@@ -221,8 +221,8 @@ create index IDX_UP_RAW_EVENTS_TIMESTAMP on UP_RAW_EVENTS (TIMESTAMP)
 create index IDX_UP_RAW_EVENTS_USER_NAME on UP_RAW_EVENTS (USER_NAME)
 create sequence UP_ANALYTICS_EVENTS_SEQ start with 1 increment by 1000
 create sequence UP_RAW_EVENTS_SEQ start with 1 increment by 1000
-create table UP_ANALYTICS_EVENTS (EVENT_ID bigint not null, EVENT_DATA clob(10000) not null, SESSION_ID varchar(500) not null, EVENT_TYPE varchar(200) not null, SERVER_ID varchar(200) not null, TIMESTAMP timestamp not null, USER_NAME varchar(100) not null, primary key (EVENT_ID))
-create table UP_RAW_EVENTS (EVENT_ID bigint not null, AGGREGATED boolean, ERROR_AGGR boolean, EVENT_DATA clob(10000) not null, SESSION_ID varchar(500) not null, EVENT_TYPE varchar(200) not null, SERVER_ID varchar(200) not null, TIMESTAMP timestamp not null, USER_NAME varchar(100) not null, primary key (EVENT_ID))
+create table UP_ANALYTICS_EVENTS (EVENT_ID bigint not null, EVENT_DATA clob not null, SESSION_ID varchar(500) not null, EVENT_TYPE varchar(200) not null, SERVER_ID varchar(200) not null, TIMESTAMP timestamp not null, USER_NAME varchar(100) not null, primary key (EVENT_ID))
+create table UP_RAW_EVENTS (EVENT_ID bigint not null, AGGREGATED boolean, ERROR_AGGR boolean, EVENT_DATA clob not null, SESSION_ID varchar(500) not null, EVENT_TYPE varchar(200) not null, SERVER_ID varchar(200) not null, TIMESTAMP timestamp not null, USER_NAME varchar(100) not null, primary key (EVENT_ID))
 -- RawEventsDb drop
 drop sequence UP_ANALYTICS_EVENTS_SEQ if exists
 drop sequence UP_RAW_EVENTS_SEQ if exists

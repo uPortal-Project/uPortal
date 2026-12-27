@@ -37,7 +37,6 @@ public class HsqlFrozenDialect extends HSQLDialect {
         FrozenSchema.registerDouble(contributions, this, "double");
         FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp");
         FrozenSchema.register(contributions, this, Types.TIME, "time");
-        FrozenSchema.register(contributions, this, Types.CLOB, "clob($l)");
     }
 
     @Override

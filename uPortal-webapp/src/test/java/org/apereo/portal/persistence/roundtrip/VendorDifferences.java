@@ -54,36 +54,6 @@ final class VendorDifferences {
     }
 
     /**
-     * PostgreSQL: Hibernate binds {@code @Lob} strings as large objects, so these {@code text}
-     * columns hold the OID of a large object, not the text (P2 confirmed 5.2 keeps doing this;
-     * {@code vacuumlo} would delete them). If a Hibernate upgrade starts writing the text inline,
-     * existing rows still hold OIDs: this check fails so the change is handled deliberately.
-     */
-    static final Map<String, java.util.Set<String>> POSTGRESQL_OID_LOB_COLUMNS =
-            Collections.singletonMap(
-                    "RawEventsDb",
-                    new java.util.TreeSet<>(
-                            java.util.Arrays.asList(
-                                    "UP_ANALYTICS_EVENTS.EVENT_DATA", "UP_RAW_EVENTS.EVENT_DATA")));
-
-    static void checkPostgresqlLobs(
-            String persistenceUnit,
-            java.util.Set<String> oidColumns,
-            java.util.List<String> failures) {
-        final java.util.Set<String> expected =
-                POSTGRESQL_OID_LOB_COLUMNS.getOrDefault(persistenceUnit, Collections.emptySet());
-        if (!expected.equals(oidColumns)) {
-            failures.add(
-                    "PostgreSQL large-object columns of "
-                            + persistenceUnit
-                            + ": expected "
-                            + expected
-                            + " but was "
-                            + oidColumns);
-        }
-    }
-
-    /**
      * The id, or part of a composite id, an entity is stored under. SQL Server converts a String id
      * to its code page like any other varchar ({@link DatabaseVendor#sqlServerVarchar}), so an
      * entity whose id has other characters (the UNICODE variants of {@code JdbcAuthDao.Table} and

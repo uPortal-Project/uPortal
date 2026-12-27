@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.persistence.roundtrip;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.sql.Clob;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -34,9 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.regex.Pattern;
 import javax.sql.DataSource;
 import org.apereo.portal.test.golden.DatabaseVendor;
@@ -63,7 +57,6 @@ final class StoredRows {
     static final String NULL = "null";
     private static final Pattern UUID =
             Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
-    private static final Pattern DIGITS = Pattern.compile("\\d+");
     private static final int SHORT_STRING = 120;
 
     /** table -> column -> tag, sorted */
@@ -77,9 +70,6 @@ final class StoredRows {
 
     /** table -> raw rows (column -> raw value) */
     private final Map<String, List<Map<String, Object>>> rows = new TreeMap<>();
-
-    /** LOB columns that hold a large-object OID instead of the text (PostgreSQL) */
-    private final Set<String> oidLobColumns = new TreeSet<>();
 
     private StoredRows() {}
 
@@ -193,14 +183,7 @@ final class StoredRows {
                 final Map<String, Object> row = new TreeMap<>();
                 for (final Map.Entry<String, String> column : columnTags.entrySet()) {
                     final String name = column.getKey();
-                    row.put(
-                            name,
-                            value(
-                                    resultSet,
-                                    jdbcNames.get(name),
-                                    column.getValue(),
-                                    vendor,
-                                    table + "." + name));
+                    row.put(name, value(resultSet, jdbcNames.get(name), column.getValue(), vendor));
                 }
                 tableRows.add(row);
             }
@@ -221,25 +204,12 @@ final class StoredRows {
         }
     }
 
-    private Object value(
-            ResultSet resultSet, String column, String tag, DatabaseVendor vendor, String path)
+    private Object value(ResultSet resultSet, String column, String tag, DatabaseVendor vendor)
             throws SQLException {
         switch (tag) {
             case "s":
-                return resultSet.getString(column);
             case "lob":
-                {
-                    if (vendor == DatabaseVendor.POSTGRESQL) {
-                        final String raw = resultSet.getString(column);
-                        if (raw == null || !DIGITS.matcher(raw).matches()) {
-                            return raw;
-                        }
-                        // Hibernate binds @Lob strings as large objects: the column holds the OID
-                        oidLobColumns.add(path);
-                    }
-                    final Clob clob = resultSet.getClob(column);
-                    return clob == null ? null : read(clob);
-                }
+                return resultSet.getString(column);
             case "bin":
                 {
                     final byte[] bytes = resultSet.getBytes(column);
@@ -293,7 +263,7 @@ final class StoredRows {
                     return value;
                 }
             default:
-                throw new IllegalStateException(path + ": unknown tag " + tag);
+                throw new IllegalStateException(column + ": unknown tag " + tag);
         }
     }
 
@@ -305,19 +275,6 @@ final class StoredRows {
         } catch (SQLException | RuntimeException e) {
             final Timestamp timestamp = resultSet.getTimestamp(column);
             return timestamp == null ? null : timestamp.toLocalDateTime();
-        }
-    }
-
-    private static String read(Clob clob) throws SQLException {
-        try (Reader reader = clob.getCharacterStream()) {
-            final StringBuilder text = new StringBuilder();
-            final char[] buffer = new char[8192];
-            for (int n = reader.read(buffer); n >= 0; n = reader.read(buffer)) {
-                text.append(buffer, 0, n);
-            }
-            return text.toString();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 
@@ -364,17 +321,12 @@ final class StoredRows {
         }
     }
 
-    Set<String> oidLobColumns() {
-        return oidLobColumns;
-    }
-
     /** The rows of {@code after} that are not in {@code before}, with the tables they are in */
     StoredRows minus(StoredRows before) {
         final StoredRows result = new StoredRows();
         result.tags.putAll(tags);
         result.primaryKeys.putAll(primaryKeys);
         result.foreignKeys.putAll(foreignKeys);
-        result.oidLobColumns.addAll(oidLobColumns);
         for (final Map.Entry<String, List<Map<String, Object>>> table : rows.entrySet()) {
             final List<Map<String, Object>> remaining = new ArrayList<>(table.getValue());
             for (final Map<String, Object> row :
