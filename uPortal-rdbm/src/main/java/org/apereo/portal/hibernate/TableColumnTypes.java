@@ -100,9 +100,9 @@ enum TableColumnTypes {
             case Types.CLOB:
                 return pick("longvarchar", "text", "longtext", "varchar(MAX)", "clob");
             case Types.DATE:
-                return pick("date", "date", "date", "datetime", "date");
+                return "date";
             case Types.TIME:
-                return pick("time", "time", "time", "datetime", "date");
+                return pick("time", "time", "time", "time(6)", "date");
             case Types.TIMESTAMP:
                 return pick(
                         "timestamp(6)",
