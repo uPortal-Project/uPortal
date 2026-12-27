@@ -33,10 +33,13 @@ import org.hibernate.resource.transaction.spi.TransactionObserver;
  * loaded for one of the rows would close the results of the query, and the query fails at its next
  * row. Hibernate checks that for a collection, but not for a proxy. So here a session with open
  * statements answers that a transaction is in progress. When the query is done, it closes its
- * statement and gives the connection back.
+ * statement, and Hibernate gives the connection back. After a stream it does that only at the next
+ * load, or when the session closes.
  *
- * <p>Apart from that, the answer only matters to a query in JPQL or SQL that runs meanwhile: it
- * writes changed entities first, as in a transaction. Finds and lazy loads don't.
+ * <p>No transaction is open, though. If JPQL or SQL runs meanwhile, Hibernate writes changed
+ * entities first, and doesn't refuse an {@code executeUpdate} or a lock. With an auto-commit
+ * connection each of those statements commits by itself and can't be rolled back. Finds and lazy
+ * loads write nothing.
  */
 public class ReadingTransactionCoordinatorBuilder implements TransactionCoordinatorBuilder {
     private static final long serialVersionUID = 1L;
@@ -47,10 +50,12 @@ public class ReadingTransactionCoordinatorBuilder implements TransactionCoordina
     @Override
     public TransactionCoordinator buildTransactionCoordinator(
             TransactionCoordinatorOwner owner, Options options) {
-        final TransactionCoordinator coordinator = JDBC.buildTransactionCoordinator(owner, options);
-        return owner instanceof JdbcCoordinator jdbcCoordinator
-                ? new ReadingTransactionCoordinator(coordinator, jdbcCoordinator)
-                : coordinator;
+        if (!(owner instanceof JdbcCoordinator jdbcCoordinator)) {
+            throw new IllegalArgumentException(
+                    "Can't see the open statements of " + owner.getClass().getName());
+        }
+        return new ReadingTransactionCoordinator(
+                JDBC.buildTransactionCoordinator(owner, options), jdbcCoordinator);
     }
 
     @Override
