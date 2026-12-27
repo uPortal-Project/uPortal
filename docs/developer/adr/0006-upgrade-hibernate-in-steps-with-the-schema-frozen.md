@@ -65,6 +65,12 @@ The Hibernate 7.4 step kept the schema as well. uPortal's dialects and `FrozenKe
 declares differently, and MariaDB has a dialect of its own, because Hibernate 7 writes some statements
 for MySQL in a form that MariaDB can't run.
 
+The 6.0 schema followed in a step of its own and ended the freeze (ADR 0008). uPortal's dialects now
+extend Hibernate's current ones for the minimum versions. They keep a few differences: no check
+constraints, no `enum` columns on MySQL and MariaDB, and six digits in timestamps.
+`PortalImplicitNamingStrategy` keeps the names of join columns, and names keys after their table and
+columns.
+
 The Hibernate 5.2 step (P2) is built on a branch in four commits:
 
 1. `refactor(rdbm)`: schema generation goes behind a uPortal schema tool interface, still on 4.3.

@@ -1998,24 +1998,71 @@ the wrong type throws `IllegalArgumentException` instead. The view bean names,
 The CSV and HTML downloads format numbers and dates as before. In locales whose default calendar
 isn't Gregorian or Buddhist, such as `ar-SA` and `fa-IR`, dates are now Gregorian.
 
+## The database schema of 6.0
+
+uPortal 6.0 has a schema of its own. A new database gets it from `dataInit`, and the copy tool fills it
+with your 5.17 data. Check your own reports and scripts on uPortal's tables against this list:
+
+| Change | Databases |
+| --- | --- |
+| Ids come from sequences in place of one-row tables ([details](#mariadb-and-sql-server-ids-come-from-sequences)) | MariaDB, SQL Server |
+| The data of events is text ([details](#postgresql-events-are-text)) | PostgreSQL |
+| Timestamps have microseconds ([details](#timestamps-have-microseconds)) | MySQL, MariaDB, SQL Server |
+| Text is `nvarchar` ([details](#sql-server-text-is-nvarchar)) | SQL Server |
+| `DD_DATE` is a `date` and `TD_TIME` is a `time(6)` | SQL Server |
+| Booleans are `boolean` in place of `number(1,0)`. A comparison with 1 or 0 has to become one with `true` or `false` | Oracle |
+| Doubles are `binary_double` in place of `double precision` | Oracle |
+| Foreign and unique keys have names such as `FK_UP_PORTLET_DEF__PORTLET_TYPE_ID`. Names over 63 characters end with a short hash | all |
+| `ENTITY_VERSION` is never NULL | all |
+| `UP_EVENT_AGGR_CONF_INTRVL_INC` and `_EXC` have a primary key on both columns | all |
+| A group can be in the settings of more than one aggregator. The unique keys on `GROUP_ID` of `UP_EVENT_AGGR_CONF_GROUPS_INC` and `_EXC` are gone | all |
+| New unique keys, see below | all |
+
+### Duplicates that stop the copy
+
+The mappings of 5.17 declared some keys that its databases didn't have. The copy tool refuses a source
+that breaks one of them, before it writes anything, and names the table. A trial run with `--dry-run`
+shows it early. These queries find the rows in the 5.17 database, and each should return nothing:
+
+```sql
+SELECT PORTLET_PREFS_ID, COUNT(*) FROM UP_PORTLET_DEF GROUP BY PORTLET_PREFS_ID HAVING COUNT(*) > 1;
+SELECT PORTLET_PREFS_ID, COUNT(*) FROM UP_PORTLET_ENT GROUP BY PORTLET_PREFS_ID HAVING COUNT(*) > 1;
+SELECT UNIQUE_STRINGS_ID, COUNT(*) FROM UP_LOGIN_EVENT_AGGR
+  WHERE UNIQUE_STRINGS_ID IS NOT NULL GROUP BY UNIQUE_STRINGS_ID HAVING COUNT(*) > 1;
+SELECT UNIQUE_STRINGS_ID, COUNT(*) FROM UP_CONCURRENT_USER_AGGR
+  WHERE UNIQUE_STRINGS_ID IS NOT NULL GROUP BY UNIQUE_STRINGS_ID HAVING COUNT(*) > 1;
+SELECT ATTR_ID, ELEMENT_NAME, COUNT(*) FROM UP_SS_DESC_LAY_ATTR_ELMS
+  GROUP BY ATTR_ID, ELEMENT_NAME HAVING COUNT(*) > 1;
+SELECT UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL, COUNT(*) FROM UP_EVENT_AGGR_CONF_INTRVL_INC
+  GROUP BY UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL HAVING COUNT(*) > 1 OR AGGR_INTERVAL IS NULL;
+SELECT UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL, COUNT(*) FROM UP_EVENT_AGGR_CONF_INTRVL_EXC
+  GROUP BY UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL HAVING COUNT(*) > 1 OR AGGR_INTERVAL IS NULL;
+```
+
+uPortal itself doesn't write such rows. They can come from a script or a manual change. Stop the 5.17
+portal and remove the extra rows. If the tool reports a NULL in `ENTITY_VERSION`, set it to 0:
+
+```sql
+UPDATE <table> SET ENTITY_VERSION = 0 WHERE ENTITY_VERSION IS NULL;
+```
+
 ## Hibernate 7.4
 
 uPortal now runs on Hibernate ORM 7.4 instead of 4.3.11, and on version 3.2 of the JPA API. For the
 second-level cache, see [Ehcache 2 is gone](#ehcache-2-is-gone).
 
-uPortal keeps every database on the schema and identifier generation it had under Hibernate
-4.3. The settings that do this are in `hibernate.properties` (a "freeze block"), together with
-the dialect choice in `PortalDialectResolver`. Do not override them in your own
-`hibernate.properties` or `hibernate*.cfg.xml`:
+The schema of uPortal depends on these settings in `hibernate.properties`. Do not override them in your
+own `hibernate.properties` or `hibernate*.cfg.xml`:
 
 | Setting | Why it is there |
 | --- | --- |
-| `hibernate.dialect_resolvers=org.apereo.portal.utils.PortalDialectResolver` | Gives each database a dialect of uPortal's own, which declares the column types and keys that Hibernate 4.3 did. See [Dialects](#dialects). |
+| `hibernate.dialect_resolvers=org.apereo.portal.utils.PortalDialectResolver` | Gives each database a dialect of uPortal's own, which declares the column types and keys of the 6.0 schema. See [Dialects](#dialects). |
 | `hibernate.implicit_naming_strategy=org.apereo.portal.hibernate.PortalImplicitNamingStrategy` | Join columns keep the names of Hibernate 4.3. Foreign and unique keys get readable names such as `UK_UP_MESSAGE__CODE_LOCALE` in place of `UK_` and a hash |
 | `hibernate.physical_naming_strategy=…PhysicalNamingStrategyStandardImpl` | Names are used as they are mapped |
 | `hibernate.id.optimizer.pooled.preferred=pooled` | Identifiers are allocated as before from the `UP_*_SEQ` sequences or one-row tables |
 | `hibernate.id.sequence.increment_size_mismatch_strategy=EXCEPTION` | Startup stops if a sequence's increment no longer matches its mapping. See [Sequence increments are checked at startup](#sequence-increments-are-checked-at-startup) |
 | `hibernate.type.preferred_instant_jdbc_type=TIMESTAMP` | `Instant` columns stay timestamps without a time zone. |
+| `hibernate.dialect.oracle.value_lob_enabled=false` | Hibernate would declare `clob` columns of Oracle 23 with `query as value`, which fails in a tablespace without automatic segment space management. |
 
 If you customized any of the following, adapt it before you upgrade:
 
@@ -2064,8 +2111,7 @@ If you customized any of the following, adapt it before you upgrade:
   In your files, declare the entities inside the document (`<!DOCTYPE a [<!ENTITY ...>]>`), which
   still works. Your own code can turn the DTD on again, for files that you trust:
   `reader.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", true)`.
-* **A custom dialect that overrides an exporter**, as uPortal's `MySQLCompressedFrozenDialect`
-  does: the `Exporter` methods take a third argument, a `SqlStringGenerationContext`. The
+* **A custom dialect that overrides an exporter**: the `Exporter` methods take a third argument, a `SqlStringGenerationContext`. The
   two-argument methods still compile and throw `IllegalStateException` when called.
 * **A custom region factory.** Hibernate 5.3 replaced the cache SPI
   (`org.hibernate.cache.spi.support`). uPortal's is now
@@ -2090,16 +2136,16 @@ If you customized any of the following, adapt it before you upgrade:
 ### Dialects
 
 `PortalDialectResolver` picks the dialect, so most sites have nothing to do. The dialects are in
-`org.apereo.portal.utils.hibernate7.dialects`: `PostgreSQLFrozenDialect`, `MySQLFrozenDialect`,
-`MariaDBFrozenDialect`, `SQLServerFrozenDialect`, `OracleFrozenDialect` and `HsqlFrozenDialect`. They
-are meant for the minimum versions in the table at the start of this page.
+`org.apereo.portal.utils.hibernate7.dialects`: `PortalPostgreSQLDialect`, `PortalMySQLDialect`,
+`PortalMariaDBDialect`, `PortalSQLServerDialect`, `PortalOracleDialect` and `PortalHsqlDialect`. They extend
+Hibernate's own and are meant for the minimum versions in the table at the start of this page.
 
 If your own configuration sets `hibernate.dialect` for the portal's persistence units, remove the
 setting. With the name of a class that is gone, the portal doesn't start, and the log has a
 `ClassNotFoundException` with that name. Many of the old classes are gone, among them those in
 `org.apereo.portal.utils.hibernate3.dialects` and `org.apereo.portal.utils.hibernate4.dialects`,
 `org.hibernate.dialect.MySQL5InnoDBDialect` and `org.hibernate.dialect.PostgreSQL81Dialect`. Hibernate's
-own dialects expect other column types than uPortal has.
+own dialects declare some columns with other types than uPortal has.
 
 A portlet with a Hibernate of its own keeps its setting.
 

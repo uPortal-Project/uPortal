@@ -124,6 +124,13 @@
   An overlay that uses one of the six type names, or has its own
   `hibernate*.cfg.xml`, must change: see
   [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **uPortal 6.0 has a schema of its own.** Ids come from sequences on
+  MariaDB and SQL Server, timestamps have microseconds, SQL Server stores
+  text as `nvarchar`, and Oracle has `boolean` columns. Keys have readable
+  names, and some that the mappings always declared now exist. The copy tool
+  fills the schema from a 5.17 database; an upgrade in place isn't
+  supported. See "The database schema of 6.0" in
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
 - **PostgreSQL: the data of events is text.** 5.17 stores
   `UP_RAW_EVENTS.EVENT_DATA` and `UP_ANALYTICS_EVENTS.EVENT_DATA` as large
   objects and keeps their OIDs in `text` columns, where `vacuumlo` misses

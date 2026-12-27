@@ -84,6 +84,11 @@ The 6.0 schema is planned to use these server features:
   Server, where the workload shows a gain.
 * Hibernate dialects configured with the actual server version.
 
+The first 6.0 schema has the `boolean` type of Oracle and dialects for the minimum versions. The other
+items wait. On SQL Server, `nvarchar` made the primary keys of six tables too long for a clustered index.
+Four of them have a clustered index on the owner's id, chosen by a measurement at the size of a large
+campus (`notes/schema-6-0-plan.md`).
+
 The index set comes from a required check, G-index, that is planned:
 
 1. Load a synthetic dataset from a seeded generator, sized for a large campus: about 100,000 users,

@@ -58,12 +58,19 @@ The 6.0 schema has:
 * Native sequences on HSQLDB, PostgreSQL, MariaDB, SQL Server and Oracle. MySQL has no sequences, so it keeps one-row
   generator tables that the copy tool positions, unless the index workload (ADR 0009) shows that
   `AUTO_INCREMENT` works better there.
-* LOB and text column types that match each vendor.
+* LOB and text column types that match each vendor. The data of events is `text` on PostgreSQL, and all
+  text is `nvarchar` on SQL Server.
 * `java.time` timestamp columns with explicit time zone semantics, and fractional seconds on MySQL
   and MariaDB (`DATETIME(6)`).
-* Readable constraint and index names, the dead objects dropped, indexes on foreign keys, and
-  MySQL without the `lower_case_table_names` requirement.
-* Native JSON, UUID and Boolean types where current servers have them (ADR 0009).
+* Readable constraint and index names, the dead objects dropped, and indexes on foreign keys.
+* `boolean` and `binary_double` on Oracle, and `date` and `time` on SQL Server.
+* The keys that the mappings declare and 5.17's databases lacked (two primary and five unique keys). Version
+  columns are never NULL.
+
+`notes/schema-6-0-plan.md` in `docs/developer/modernization` lists each change per database. The owner
+left these out on 2026-12-27: check constraints, `enum` columns, and shorter types for the names and
+values of portlet preferences. MySQL and MariaDB still need `lower_case_table_names=1`. JSON and UUID
+types aren't part of the step.
 
 The copy tool reads a 5.17 database on any supported vendor and writes the 6.0 schema on any
 supported vendor. The old database is never written to, so rolling back means pointing the portal
@@ -100,7 +107,8 @@ adopters and tests the hard parts before the 6.0 changes go in. That version is 
   with `--clear-target --discard-target-changes`. When a migrated database is the source, the tool
   leaves the table out.
 
-Still to build: the 6.0 generator profile, splitting and merging tables, and the 6.0 schema itself.
+The tool looks at the target to find out whether an ID generator is a sequence or a one-row table, and
+converts the types that differ. In-place upgrades of a 5.17 database aren't supported.
 
 ### Consequences
 
