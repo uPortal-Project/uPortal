@@ -29,7 +29,6 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
-import javax.sql.DataSource;
 import org.apereo.portal.EntityTypes;
 import org.apereo.portal.IBasicEntity;
 import org.apereo.portal.concurrency.IEntityLock;
@@ -41,7 +40,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 /**
  * What the store finds and deletes, on HSQLDB or on the database of the uportal.test.db.*
@@ -59,7 +58,7 @@ public class RDBMEntityLockStoreTest {
     private static final Date NOW = new Date(1_500_000_000_000L);
     private static final Date FUTURE = new Date(2_000_000_000_456L);
 
-    private DataSource database;
+    private SingleConnectionDataSource database;
     private JdbcTemplate jdbc;
     private MockedStatic<RDBMServices> services;
     private MockedStatic<EntityTypesLocator> locator;
@@ -67,11 +66,13 @@ public class RDBMEntityLockStoreTest {
 
     @Before
     public void setUp() throws Exception {
+        // Oracle refuses connections (ORA-12516) if each statement opens one of its own
         database =
-                new DriverManagerDataSource(
+                new SingleConnectionDataSource(
                         System.getProperty("uportal.test.db.url", "jdbc:hsqldb:mem:lockStoreTest"),
                         System.getProperty("uportal.test.db.username", "sa"),
-                        System.getProperty("uportal.test.db.password", ""));
+                        System.getProperty("uportal.test.db.password", ""),
+                        true);
         jdbc = new JdbcTemplate(database);
         dropTable();
         jdbc.execute(createTable());
@@ -103,6 +104,7 @@ public class RDBMEntityLockStoreTest {
         services.close();
         locator.close();
         dropTable();
+        database.destroy();
     }
 
     private void dropTable() {
