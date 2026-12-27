@@ -119,7 +119,7 @@ class PortletWindowCache<T extends IPortletWindowDescriptor> implements Serializ
 
     public Set<T> getWindows(IPortletEntityId portletEntityId) {
         if (this.windowSetByEntityId.isEmpty()) {
-            return null;
+            return Collections.emptySet();
         }
 
         readLock.lock();

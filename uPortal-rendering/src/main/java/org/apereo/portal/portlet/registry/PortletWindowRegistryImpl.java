@@ -407,7 +407,9 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
         if (portletWindows.isEmpty()) {
             final IPortletWindow portletWindow =
                     this.getOrCreateDefaultPortletWindow(request, portletEntityId);
-            portletWindows.add(portletWindow);
+            if (portletWindow != null) {
+                portletWindows.add(portletWindow);
+            }
         }
 
         return portletWindows;
@@ -512,6 +514,10 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
 
             // Wrap the data in a window and stick it in the request cache
             IPortletWindow portletWindow = this.wrapPortletWindowData(request, portletWindowData);
+            if (portletWindow == null) {
+                // The portlet was deleted
+                continue;
+            }
             portletWindow = portletWindowMap.storeIfAbsentWindow(portletWindow);
 
             portletWindows.add(portletWindow);

@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
@@ -141,6 +142,7 @@ public class PortletWindowRegistryImplTest {
         this.registry.setPortletEntityRegistry(mock(IPortletEntityRegistry.class));
         inRequest(
                 request -> {
+                    assertNoWindows(request);
                     assertNull(window(request));
                 });
     }
@@ -153,10 +155,16 @@ public class PortletWindowRegistryImplTest {
         this.registry.setPortletEntityRegistry(mock(IPortletEntityRegistry.class));
         inRequest(
                 request -> {
+                    assertNoWindows(request);
                     assertNull(
                             this.registry.getPortletWindow(
                                     request, new PortletWindowIdImpl(this.entityId, null)));
                 });
+    }
+
+    /** As when an event looks for the windows that receive it. */
+    private void assertNoWindows(HttpServletRequest request) {
+        assertEquals(Set.of(), this.registry.getAllPortletWindowsForEntity(request, this.entityId));
     }
 
     private interface Request {
