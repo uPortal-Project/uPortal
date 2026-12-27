@@ -1543,7 +1543,8 @@ aggregation API uses `java.time` throughout.
 
 ### Stored values
 
-The columns and their values stay the same, on every database and in every JVM time zone:
+The values stay the same, on every database and in every JVM time zone. [The schema of
+6.0](#the-database-schema-of-60) changes the types of some of these columns:
 
 * Timestamps (raw and analytics events, event sessions, aggregation status, academic terms,
   portal and portlet cookies) are `Instant` fields and hold UTC clock time to the millisecond, as
@@ -2012,7 +2013,7 @@ with your 5.17 data. Check your own reports and scripts on uPortal's tables agai
 | Text is `nvarchar` ([details](#sql-server-text-is-nvarchar)) | SQL Server |
 | `DD_DATE` is a `date` and `TD_TIME` is a `time(6)` | SQL Server |
 | Booleans are `boolean` in place of `number(1,0)`. A comparison with 1 or 0 has to become one with `true` or `false` | Oracle |
-| Doubles are `binary_double` in place of `double precision` | Oracle |
+| Doubles are `binary_double` in place of `double precision`. The driver still refuses values above 1E126 | Oracle |
 | Foreign and unique keys have names such as `FK_UP_PORTLET_DEF__PORTLET_TYPE_ID`. Names over 63 characters end with a short hash | all |
 | `ENTITY_VERSION` is never NULL | all |
 | `UP_EVENT_AGGR_CONF_INTRVL_INC` and `_EXC` have a primary key on both columns | all |
@@ -2033,7 +2034,7 @@ SELECT UNIQUE_STRINGS_ID, COUNT(*) FROM UP_LOGIN_EVENT_AGGR
 SELECT UNIQUE_STRINGS_ID, COUNT(*) FROM UP_CONCURRENT_USER_AGGR
   WHERE UNIQUE_STRINGS_ID IS NOT NULL GROUP BY UNIQUE_STRINGS_ID HAVING COUNT(*) > 1;
 SELECT ATTR_ID, ELEMENT_NAME, COUNT(*) FROM UP_SS_DESC_LAY_ATTR_ELMS
-  GROUP BY ATTR_ID, ELEMENT_NAME HAVING COUNT(*) > 1;
+  WHERE ELEMENT_NAME IS NOT NULL GROUP BY ATTR_ID, ELEMENT_NAME HAVING COUNT(*) > 1;
 SELECT UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL, COUNT(*) FROM UP_EVENT_AGGR_CONF_INTRVL_INC
   GROUP BY UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL HAVING COUNT(*) > 1 OR AGGR_INTERVAL IS NULL;
 SELECT UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL, COUNT(*) FROM UP_EVENT_AGGR_CONF_INTRVL_EXC
@@ -2261,9 +2262,9 @@ has room for 900 bytes only.
 
 ### SQL Server: some unique keys are indexes with a filter
 
-A unique key of SQL Server accepts one NULL. For the columns of a key that can be NULL, uPortal
+A unique key of SQL Server accepts one NULL. For the keys with a column that is NULL in many rows, uPortal
 creates a unique index that leaves the NULLs out: on `UNIQUE_STRINGS_ID` in `UP_LOGIN_EVENT_AGGR` and
-`UP_CONCURRENT_USER_AGGR`, and on `UP_SS_DESC_LAY_ATTR_ELMS`. SQL Server then refuses to change these
+`UP_CONCURRENT_USER_AGGR`, and on `ATTR_ID` and `ELEMENT_NAME` in `UP_SS_DESC_LAY_ATTR_ELMS`. SQL Server then refuses to change these
 tables from a session with `QUOTED_IDENTIFIER OFF`, with error 1934. That is the default of `sqlcmd`.
 Start it with `-I` for scripts that write to them.
 
@@ -2552,8 +2553,12 @@ database and writes their text. A query of yours that reads these columns no lon
 
 Don't run `vacuumlo` against a 5.17 database, and stop scheduled maintenance that does. It doesn't count
 references from `text` columns, so it deletes the data of all stored events: on a 5.17 test portal,
-`vacuumlo -n` reported that it would remove all 720 large objects of one portal session. On a 6.0
-database you can run it.
+`vacuumlo -n` reported that it would remove all 720 large objects of one portal session.
+
+On a 6.0 database you can run it. uPortal's own tables have no large objects there. The bundled
+Notification and Simple Content portlets have some, but in columns of type `oid`, which `vacuumlo` counts.
+If a portlet of your own has its tables in this database, check with `vacuumlo -n -v` first. It lists the
+columns that it counts.
 
 A 6.0 database from a test before this change holds numbers in these columns. Create it again.
 

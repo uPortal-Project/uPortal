@@ -169,7 +169,7 @@ Merge both branches together, because the harness of one side doesn't accept the
 
 * **Long text on Oracle.** The driver sends a string in chunks of 32,768 characters. A character outside
   of the Basic Multilingual Plane that lies across the end of a chunk was stored as two U+FFFD. The dialect
-  now sends such text as a Clob. The owner accepted this as an extra commit.
+  now sends such text as a Clob, for events and for portlet preferences. The owner accepted this as an extra commit.
 * **Times on SQL Server.** The driver sends a time as a `datetime`, and SQL Server doesn't compare that with
   a `time` column. Every query for an interval of the statistics failed. The dialect sends text, and a
   site doesn't have to set `sendTimeAsDatetime=false`.

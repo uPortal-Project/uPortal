@@ -94,10 +94,9 @@
   and `org.apereo.portal.portlet.session`; their methods that return or
   accept null are now annotated `@Nullable`.
 - **Hibernate ORM 4.3.11 → 5.2.18** (Spring 4.3 supports Hibernate up
-  to 5.2). Existing databases upgrade in place: a "freeze block" in
-  `hibernate.properties` and `PortalDialectResolver` keep the Hibernate
-  4.3 dialects, table, column and constraint names, and identifier
-  generation. `hibernate-entitymanager` is now part of `hibernate-core`;
+  to 5.2), and later 7.4. Tables, columns and identifier generation
+  stayed those of Hibernate 4.3 until the schema of 6.0, see below.
+  `hibernate-entitymanager` is now part of `hibernate-core`;
   Jadira Usertype 3.2.0.GA → 6.0.1.GA (later removed, see below);
   Javassist 3.30.2-GA (the 3.22 Hibernate asks for cannot define its
   proxy classes on JDK 21). Adopters with code or settings
@@ -114,12 +113,12 @@
   aggregation API.** The event, event aggregation and cookie entities
   map `java.time` types, and Joda-Time, Jadira's Joda-Time types and
   `jackson-datatype-joda` are no longer in the web application. The
-  columns keep their types and stored values. The API changes,
+  stored values stay the same. The API changes,
   and the JVM zone ids that Joda-Time read differently, are in
   [UPGRADING-6.0.md](UPGRADING-6.0.md).
 - **Jadira Usertype and `global.hbm.xml` removed.** The fname columns and
   the strings stored with a `_` prefix use JPA attribute converters. The
-  columns and their values stay the same. The `qname`, `json`,
+  stored values stay the same. The `qname`, `json`,
   `stats_json` and `windowState` types, which no mapping used, are gone.
   An overlay that uses one of the six type names, or has its own
   `hibernate*.cfg.xml`, must change: see
