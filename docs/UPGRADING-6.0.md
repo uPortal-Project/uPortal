@@ -2111,6 +2111,15 @@ one-row tables.
 
 A portlet with a Hibernate of its own keeps its setting.
 
+### Loggers of Hibernate
+
+Hibernate has new names for some loggers. Change them if you have a logback file of your own:
+
+| Old name | New name |
+| --- | --- |
+| `org.hibernate.engine.jdbc.spi.SqlExceptionHelper` | `org.hibernate.orm.jdbc.error` and `org.hibernate.orm.jdbc.warn` |
+| `org.hibernate.engine.internal.StatisticalLoggingSessionEventListener` | `org.hibernate.session.metrics` |
+
 ### Sequence increments are checked at startup
 
 On databases with sequences (PostgreSQL, Oracle and HSQLDB), Hibernate now reads each sequence's
