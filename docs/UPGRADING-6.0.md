@@ -38,7 +38,8 @@ stopped, because some of these rights cover only what exists at that moment:
   Pass that schema as `--source-schema`.
 * **HSQLDB:** `SELECT` on each table and `USAGE` on each sequence.
 
-uPortal 6.0 creates `nvarchar` columns on SQL Server, so they can store all characters. Before it writes a
+uPortal 6.0 creates `nvarchar` columns on SQL Server, so they can store all characters. The bundled
+portlets, such as News Reader, still create `varchar` columns for their own tables there. Before it writes a
 row, the copy tool checks that the target can store your text. If a target has other columns or another
 character set, the tool stops and reports each column that can't, the number of rows, and the key and the
 first such character of one of them. You can then do one of these:

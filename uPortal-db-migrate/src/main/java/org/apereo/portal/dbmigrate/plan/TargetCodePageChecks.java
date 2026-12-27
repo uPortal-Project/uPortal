@@ -133,8 +133,8 @@ public final class TargetCodePageChecks {
                         + " to a database with a Unicode character set";
         return target == Vendor.SQLSERVER
                 ? advice
-                        + ", such as PostgreSQL, MySQL, MariaDB or Oracle with UTF-8, or wait until"
-                        + " uPortal creates nvarchar columns on SQL Server"
+                        + ", such as PostgreSQL, MySQL, MariaDB or Oracle with UTF-8. uPortal's own"
+                        + " columns are nvarchar on SQL Server, but a portlet's can be varchar"
                 : advice;
     }
 

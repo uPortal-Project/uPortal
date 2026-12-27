@@ -149,8 +149,8 @@ public class TargetCodePageChecksTest {
         assertEquals(
                 "To copy this data, replace those characters in the source and copy again, or copy"
                         + " to a database with a Unicode character set, such as PostgreSQL, MySQL,"
-                        + " MariaDB or Oracle with UTF-8, or wait until uPortal creates nvarchar"
-                        + " columns on SQL Server",
+                        + " MariaDB or Oracle with UTF-8. uPortal's own columns are nvarchar"
+                        + " on SQL Server, but a portlet's can be varchar",
                 TargetCodePageChecks.advice(Vendor.SQLSERVER));
     }
 

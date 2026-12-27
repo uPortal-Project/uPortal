@@ -178,6 +178,9 @@ Merge both branches together, because the harness of one side doesn't accept the
   `binary_double` kept each one, and `double precision` changed 986 of them.
 * **G-migrate.** It filled its sources with the build under test. Oracle 21 has no `boolean` type, so 6.0
   can't create its schema there, and a site has a 5.17 source anyway. The sources are now filled with 5.17.9.
+* **The bundled portlets on SQL Server.** They create their own tables, with `varchar`. A copy from another
+  database still stops when News Reader has a feed whose name isn't in windows-1252. This needs a change in the
+  portlets.
 * **The copy tool with two schemas of one Oracle database.** It takes two users with the same URL for the same
   database and refuses, unless `--source-schema` and `--target-schema` are given.
 
