@@ -50,6 +50,7 @@ import org.apereo.portal.UserProfile;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManagerFactory;
 import org.apereo.portal.jdbc.IDatabaseMetadata;
+import org.apereo.portal.jpa.IsolationRestoringDataSource;
 import org.apereo.portal.layout.LayoutStructure;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.CounterStoreLocator;
@@ -65,6 +66,8 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -422,6 +425,9 @@ public class RDBMUserLayoutStoreConcurrencyTest {
     /**
      * A new user's load is about to move the next structure id up to the system user's, and the
      * user adds two nodes meanwhile. Their ids must not be handed out again.
+     *
+     * <p>The load runs in READ COMMITTED, as in the portal. Under this test's SERIALIZABLE, Oracle
+     * refuses its update of the row that the user has just changed.
      */
     @Test
     public void testFirstLoadKeepsALargerStructId() throws Exception {
@@ -432,9 +438,14 @@ public class RDBMUserLayoutStoreConcurrencyTest {
         store.setDatabaseMetadata(mock(IDatabaseMetadata.class));
         store.setLocaleManagerFactory(mock(LocaleManagerFactory.class));
 
+        final TransactionTemplate readCommitted = new TransactionTemplate(transactionManager);
+        readCommitted.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+
         runPausedAt(
                 "UPDATE UP_USER SET NEXT_STRUCT_ID",
-                () -> store.getPersonalUserLayout(person, profile),
+                () ->
+                        readCommitted.executeWithoutResult(
+                                status -> store.getPersonalUserLayout(person, profile)),
                 () -> {
                     assertEquals("s5", store.getNextStructId(person, "s"));
                     assertEquals("s6", store.getNextStructId(person, "s"));
@@ -475,18 +486,22 @@ public class RDBMUserLayoutStoreConcurrencyTest {
         assertEquals(0, counting.open.get());
     }
 
-    /** Counts the connections that are open at once. */
+    /**
+     * Counts the connections that are open at once. They have READ COMMITTED, as a load has in the
+     * portal: under SERIALIZABLE, Oracle can refuse to update a row that was changed just before.
+     */
     private static class CountingDataSource extends DelegatingDataSource {
         final AtomicInteger open = new AtomicInteger();
         final AtomicInteger mostOpen = new AtomicInteger();
 
         CountingDataSource(DataSource dataSource) {
-            super(dataSource);
+            super(new IsolationRestoringDataSource(dataSource));
         }
 
         @Override
         public Connection getConnection() throws SQLException {
             final Connection connection = super.getConnection();
+            connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
             mostOpen.accumulateAndGet(open.incrementAndGet(), Math::max);
             return (Connection)
                     Proxy.newProxyInstance(
