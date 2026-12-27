@@ -164,3 +164,28 @@ Merge both branches together, because the harness of one side doesn't accept the
 * **A4, A6.** The keys were never enforced. A site with duplicates learns of them from the copy tool, before
   anything is written.
 * **B5.** SQL of a site that compares these columns with 0 or 1 fails on Oracle.
+
+## Changes and limits since the plan
+
+* **Long text on Oracle.** The driver sends a string in chunks of 32,768 characters. A character outside
+  of the Basic Multilingual Plane that lies across the end of a chunk was stored as two U+FFFD. The dialect
+  now sends such text as a Clob. The owner accepted this as an extra commit.
+* **Times on SQL Server.** The driver sends a time as a `datetime`, and SQL Server doesn't compare that with
+  a `time` column. Every query for an interval of the statistics failed. The dialect sends text, and a
+  site doesn't have to set `sendTimeAsDatetime=false`.
+* **Doubles on Oracle.** The driver converts a double to a decimal number and refuses magnitudes above
+  1E126, also for a `binary_double` column. 5.17 had the same limit. In a test with 3,000 random values,
+  `binary_double` kept each one, and `double precision` changed 986 of them.
+* **G-migrate.** It filled its sources with the build under test. Oracle 21 has no `boolean` type, so 6.0
+  can't create its schema there, and a site has a 5.17 source anyway. The sources are now filled with 5.17.9.
+* **The copy tool with two schemas of one Oracle database.** It takes two users with the same URL for the same
+  database and refuses, unless `--source-schema` and `--target-schema` are given.
+
+`PortletDefinitionImpl` and `ExternalPortletDefinitionUnmarshaller` still cut the date of a portlet's
+lifecycle to whole seconds, because MySQL and MariaDB did it before. A later change can remove that.
+
+## LOG rows
+
+* `MOD-I740` is fixed by this step.
+* `MOD-I907` (persistence): in text of 32,768 or more characters, Oracle could lose a character outside of
+  the Basic Multilingual Plane. Fixed by sending it as a Clob.
