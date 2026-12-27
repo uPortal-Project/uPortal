@@ -1,7 +1,8 @@
 # Plan for the 6.0 schema step
 
-The owner accepted the list of changes on 2026-12-27 and wants to see this plan before anything is
-applied. It follows the step to Hibernate 7.4 (`hibernate-7.md`), where the letters come
+The owner approved this plan on 2026-12-27. The work starts on `build/schema-6-0` in both repositories
+when the version step has passed its runs. If a database forces a change that this plan doesn't list,
+the work stops for a decision. It follows the step to Hibernate 7.4 (`hibernate-7.md`), where the letters come
 from. Each 6.0 site starts with a fresh database that the copy tool fills.
 
 ## What changes on each database
