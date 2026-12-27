@@ -124,7 +124,7 @@ public class StaleCollectionReloadIntegrator implements Integrator {
 
         /**
          * Evicts the lifecycle if its cache entry has the id of a row that is gone, and says
-         * whether it did. This has to come before Hibernate fills the collection: Hibernate 6 can't
+         * whether it did. This has to come before Hibernate fills the collection: Hibernate can't
          * read a collection again after that failed. The entries that it loads here are in the
          * session when Hibernate asks for them, so they are read once.
          */

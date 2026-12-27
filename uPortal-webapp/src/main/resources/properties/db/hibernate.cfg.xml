@@ -28,7 +28,7 @@
         <property name="hibernate.max_fetch_depth">3</property>
         <property name="hibernate.default_batch_fetch_size">16</property>
         <property name="hibernate.jdbc.batch_size">25</property>
-        <!-- On Oracle, Hibernate 6 would create a temporary table for each entity when the portal starts.
+        <!-- On Oracle, Hibernate would create a temporary table for each entity when the portal starts.
              Only an insert from a select or a bulk change of an entity with several tables uses them -->
         <property name="hibernate.query.mutation_strategy.global_temporary.create_tables">false</property>
 

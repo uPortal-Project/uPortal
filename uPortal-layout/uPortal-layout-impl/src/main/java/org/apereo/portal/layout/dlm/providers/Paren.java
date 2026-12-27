@@ -42,7 +42,7 @@ public class Paren extends EvaluatorGroup {
     }
 
     /**
-     * Keeps {@code PAREN_TYPE} an integer column with the position of the type. Hibernate 6 gives
+     * Keeps {@code PAREN_TYPE} an integer column with the position of the type. Hibernate gives
      * an enum without a converter a smaller column type.
      */
     @Converter

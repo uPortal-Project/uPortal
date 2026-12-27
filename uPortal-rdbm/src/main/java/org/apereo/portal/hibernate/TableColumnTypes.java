@@ -20,7 +20,7 @@ import org.hibernate.dialect.Dialect;
 /**
  * The column types that {@code tables.xml} gets on each database: the ones that Hibernate 5.6 gave
  * them, which existing databases have. They are written out here because Hibernate's own choice
- * changes with its version. Hibernate 6 picks others for VARBINARY and TIMESTAMP, for example.
+ * changes with its version. Hibernate picks others for VARBINARY and TIMESTAMP, for example.
  */
 enum TableColumnTypes {
     /** Also stands in for a database that isn't listed here */
@@ -34,7 +34,7 @@ enum TableColumnTypes {
     private static final int DEFAULT_LENGTH = 255;
 
     /**
-     * Goes by the names of the dialect and its superclasses: Hibernate 6 moves the old dialects to
+     * Goes by the names of the dialect and its superclasses: Hibernate moves the old dialects to
      * another package, and changes which class they extend.
      */
     static TableColumnTypes of(Dialect dialect) {

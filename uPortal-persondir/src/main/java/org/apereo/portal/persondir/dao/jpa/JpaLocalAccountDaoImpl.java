@@ -260,7 +260,7 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
 
                 params.put(nameParam, entry.getKey());
                 // A stored value starts with the prefix of NullSafeStringColumnConverter, which
-                // Hibernate 6 doesn't add to the pattern. The first wildcard stands for it.
+                // Hibernate doesn't add to the pattern. The first wildcard stands for it.
                 params.put(valueParam, "_%" + value.toLowerCase() + "%");
 
                 // Build the and(eq, like) predicate and add it to the list of predicates for the

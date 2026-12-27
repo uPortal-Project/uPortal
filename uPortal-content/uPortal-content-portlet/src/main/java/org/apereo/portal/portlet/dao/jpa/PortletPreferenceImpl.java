@@ -69,7 +69,7 @@ public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
      * PREF_NAME and PREF_VALUE are long VARCHAR columns, read and written as strings. Their type
      * follows from the length: varchar(100000) on HSQLDB and PostgreSQL, longtext on MySQL and
      * MariaDB, varchar(MAX) on SQL Server, clob on Oracle. They used to be annotated as LOBs as
-     * well, which the @Type overrode; Hibernate 6 drops string @Type and would then turn them into
+     * well, which the @Type overrode; Hibernate drops string @Type and would then turn them into
      * CLOB columns (oid on PostgreSQL).
      */
     @Column(name = "PREF_NAME", length = 100000)

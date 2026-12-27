@@ -79,7 +79,7 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao
     @Override
     public void setConfiguration(
             String persistenceUnit, HibernateConfiguration hibernateConfiguration) {
-        // The dialect for SQL Server that uPortal uses isn't a SQLServerDialect on Hibernate 6
+        // The dialect for SQL Server that uPortal uses isn't a SQLServerDialect
         this.escapeBracket =
                 hibernateConfiguration.getDialect() instanceof AbstractTransactSQLDialect;
     }

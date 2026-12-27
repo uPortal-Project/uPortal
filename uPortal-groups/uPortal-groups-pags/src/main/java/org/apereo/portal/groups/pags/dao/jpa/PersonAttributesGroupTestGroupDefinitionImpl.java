@@ -43,7 +43,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 
 /**
  * Test groups are equal only if they are the same object. Hibernate puts them in a set while it
- * reads them, and a hash of the tests would read the tests at that moment. Hibernate 6 then caches
+ * reads them, and a hash of the tests would read the tests at that moment. Hibernate then caches
  * them as empty.
  */
 @ToString

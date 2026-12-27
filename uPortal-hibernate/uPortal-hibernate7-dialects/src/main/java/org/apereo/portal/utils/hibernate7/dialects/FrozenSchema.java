@@ -31,9 +31,9 @@ import org.hibernate.type.descriptor.sql.internal.CapacityDependentDdlType;
 import org.hibernate.type.descriptor.sql.internal.DdlTypeImpl;
 
 /**
- * What uPortal's dialects share so that Hibernate 6 declares the schema of uPortal 5.17. The
- * dialects also refuse the check constraints that Hibernate 6 adds to enum and boolean columns, and
- * the ones that Hibernate 7 adds to a table for its discriminator and the positions of a list.
+ * What uPortal's dialects share so that Hibernate declares the schema of uPortal 5.17. The dialects
+ * also refuse the check constraints that Hibernate adds to enum and boolean columns, and to a table
+ * for its discriminator and the positions of a list.
  */
 final class FrozenSchema {
 
@@ -51,7 +51,7 @@ final class FrozenSchema {
         contributions.getTypeConfiguration().getDdlTypeRegistry().addDescriptor(type);
     }
 
-    /** Hibernate 6 declares a double as {@code float(53)}. */
+    /** Hibernate declares a double as {@code float(53)}. */
     static void registerDouble(TypeContributions contributions, Dialect dialect, String typeName) {
         register(contributions, dialect, Types.DOUBLE, typeName);
         register(contributions, dialect, Types.FLOAT, typeName);
@@ -64,7 +64,7 @@ final class FrozenSchema {
         register(contributions, dialect, Types.CLOB, "longtext");
         register(contributions, dialect, Types.TIME, "time");
         register(contributions, dialect, Types.TIMESTAMP, "datetime");
-        // PREF_NAME and PREF_VALUE of the portlet preferences: Hibernate 6 declares mediumtext
+        // PREF_NAME and PREF_VALUE of the portlet preferences: Hibernate declares mediumtext
         register(
                 contributions,
                 CapacityDependentDdlType.builder(Types.VARCHAR, "longtext", "char", dialect)
@@ -74,7 +74,7 @@ final class FrozenSchema {
     }
 
     /**
-     * Adds each unique key with its name after the tables. Hibernate 6 would declare most of them
+     * Adds each unique key with its name after the tables. Hibernate would declare most of them
      * in the table without a name.
      */
     static final class UniqueKeys extends AlterTableUniqueDelegate {
@@ -84,8 +84,8 @@ final class FrozenSchema {
         }
 
         /**
-         * Leaves out the keys that Hibernate 6 adds to the column of a one-to-one association, and
-         * Hibernate 7 to a set of values that can be null.
+         * Leaves out the keys that Hibernate adds to the column of a one-to-one association and to a
+         * set of values that can be null.
          */
         @Override
         public String getAlterTableToAddUniqueKeyCommand(

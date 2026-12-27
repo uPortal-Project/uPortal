@@ -40,7 +40,7 @@ public class EventingLocalContainerEntityManagerFactoryBean
     private ApplicationEventPublisher applicationEventPublisher;
 
     /**
-     * The proxies have the interface of JPA only. Hibernate 6's {@code SessionFactory} and Jakarta
+     * The proxies have the interface of JPA only. Hibernate's {@code SessionFactory} and Jakarta
      * Persistence 3.2 each declare a {@code getSchemaManager} of their own, so no proxy can have
      * both. {@link EntityManagerFactory#unwrap} gives Hibernate's.
      */

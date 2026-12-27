@@ -314,7 +314,7 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao
 
     /**
      * The definition by its id, without reading it. A new object with the id of a stored definition
-     * would not do: Hibernate 6 refuses it, because it has an id but no version.
+     * would not do: Hibernate refuses it, because it has an id but no version.
      */
     private PortletDefinitionImpl reference(IPortletDefinition portletDefinition) {
         final String id = portletDefinition.getPortletDefinitionId().getStringId();

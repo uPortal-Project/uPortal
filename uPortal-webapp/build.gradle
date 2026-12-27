@@ -408,7 +408,7 @@ processResources.dependsOn('compressSkinFiles')
 // Some tests read files by path that aren't on their classpath. Without these inputs, `test` is up
 // to date after a change to such a file, for example to a JSP. Add the files of a new test here.
 tasks.named('test') {
-    // The contexts that the tests keep need more than Gradle's default of 512 MB with Hibernate 6: a
+    // The contexts that the tests keep need more than Gradle's default of 512 MB with Hibernate: a
     // full run spent its time in 272 full collections, or ended with an OutOfMemoryError
     maxHeapSize = '1g'
     // The deployment descriptors, web flows, tags and JSPs
