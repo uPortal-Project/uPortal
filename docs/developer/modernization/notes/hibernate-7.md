@@ -72,9 +72,12 @@ versions of 6.0, generated the schema on every database but HSQLDB.
 * **With the copy tool,** the target is a fresh 6.0 schema. A change costs the site nothing if the tool
   can pair the two column types. Its plan already refuses NULLs, long values and duplicates that the target
   can't take. "Nearly free" below means that nothing has to be added to the tool.
-* **In place,** a change needs statements. `UPGRADING-6.0.md` still says that an existing database upgrades in place. Every change
-  below would then need some for each database. If 6.0 only accepts a copied database, none of
-  them has to be written. This is the first question for the owner.
+* **In place,** a change would need statements for each database. 6.0 doesn't support this (owner,
+  2026-12-27): it always starts with a fresh database that the copy tool fills. The column on it below
+  is from before that decision.
+
+The owner also accepted the recommendations below on that day. The schema step gets a plan of its own,
+which the owner sees before anything is applied.
 
 ### Changes that Hibernate 7.4 makes by default
 

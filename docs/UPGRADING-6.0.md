@@ -21,9 +21,11 @@ These are hard minimums. uPortal 6.0 is not tested on older servers and has no w
 them. It does not check the server version, so it may start on an older server, but it fails
 wherever it uses a feature that server lacks.
 
-If your 5.17 database runs on an older server, use it as a migration source. The copy tool
-(`uPortal-db-migrate`, run with `./gradlew dbMigrate` in uPortal-start) copies 5.17 data from it
-into a new server of any supported vendor and checks every table after the copy.
+uPortal 6.0 always starts with a new database. The copy tool (`uPortal-db-migrate`, run with
+`./gradlew dbMigrate` in uPortal-start) fills it with the data of your 5.17 database, which can be on
+an older server and of another vendor, and checks every table after the copy. It only reads the
+5.17 database, so you can go back to it. Don't start a 6.0 portal on the 5.17 database: 6.0 doesn't
+support that.
 
 The tool needs only an account that may read the source database. Create it when the 5.17 portal has
 stopped, because some of these rights cover only what exists at that moment:
@@ -2014,11 +2016,8 @@ isn't Gregorian or Buddhist, such as `ar-SA` and `fa-IR`, dates are now Gregoria
 
 ## Hibernate 6.6
 
-uPortal now runs on Hibernate ORM 6.6 instead of 4.3.11, and on version 3.2 of the JPA API. An
-existing database upgrades in place. Hibernate doesn't need any SQL for that, and new rows keep the
-identifiers the old ones were given. The only statements to run create
-[indexes](#create-the-new-indexes-on-an-existing-database). For the second-level cache, see
-[Ehcache 2 is gone](#ehcache-2-is-gone).
+uPortal now runs on Hibernate ORM 6.6 instead of 4.3.11, and on version 3.2 of the JPA API. For the
+second-level cache, see [Ehcache 2 is gone](#ehcache-2-is-gone).
 
 uPortal keeps every database on the schema and identifier generation it had under Hibernate
 4.3. The settings that do this are in `hibernate.properties` (a "freeze block"), together with
@@ -2123,9 +2122,8 @@ The increment size of the [UP_PORTLET_PREF_SEQ] sequence is set to [10] in the e
 while the associated database sequence increment size is [1].
 ```
 
-Every sequence that uPortal 5 created has the right increment. An unchanged database starts.
-A sequence that was created again manually, or by a copy tool that doesn't keep the increment,
-can differ. Set its increment to the first number in the message, which is the mapping's:
+`dataInit` creates every sequence with the right increment, and the copy tool keeps it. A sequence
+that was created again manually can differ. Set its increment to the first number in the message, which is the mapping's:
 `ALTER SEQUENCE … INCREMENT BY 10` for the message above. Its next value must also be above the
 largest identifier in the table. Don't relax the
 setting: with a smaller increment in the database, Hibernate would hand out identifiers that
@@ -3045,47 +3043,6 @@ chose it for the other (MOD-I274).
 The key isn't stored. A script or skin that builds a key itself from a group or person id, or
 that compares keys it saved from 5.x, must use the new form. Code that only passes on the key the
 API returned keeps working.
-
-## Create the new indexes on an existing database
-
-uPortal 6.0 has three more indexes. Without them, some databases read a whole table to find the
-groups of a person, the attributes of a local account or the layout nodes of a user. A database that
-6.0 created has them, also when the copy tool filled it. The portal doesn't add them to a
-database that you upgrade in place. Create them there while the portal is stopped. The statements
-are the same on every database:
-
-```sql
-CREATE INDEX IDX_UP_GROUP_MEMBERSHIP__KEY ON UP_GROUP_MEMBERSHIP (MEMBER_KEY, MEMBER_SERVICE, MEMBER_IS_GROUP);
-CREATE INDEX IDX_UP_PERSON_ATTR__USER_DIR ON UP_PERSON_ATTR (USER_DIR_ID);
-CREATE INDEX IDX_UP_LAYOUT_STRUCT__USER ON UP_LAYOUT_STRUCT (USER_ID);
-```
-
-With 200,000 group memberships and 300,000 layout nodes, all three together took about a second.
-
-This query lists those that your database has. It should return three rows:
-
-| Database | Query |
-| --- | --- |
-| PostgreSQL | `SELECT indexname FROM pg_indexes WHERE lower(indexname) IN (<names>)` |
-| MySQL, MariaDB | `SELECT DISTINCT index_name FROM information_schema.statistics WHERE table_schema = DATABASE() AND lower(index_name) IN (<names>)` |
-| SQL Server | `SELECT name FROM sys.indexes WHERE lower(name) IN (<names>)` |
-| Oracle | `SELECT index_name FROM user_indexes WHERE lower(index_name) IN (<names>)` |
-| HSQLDB | `SELECT DISTINCT index_name FROM information_schema.system_indexinfo WHERE lower(index_name) IN (<names>)` |
-
-In place of `<names>`, write:
-
-```text
-'idx_up_group_membership__key', 'idx_up_person_attr__user_dir', 'idx_up_layout_struct__user'
-```
-
-If you added an index of your own on the same columns, you need only one of the two. Oracle refuses a
-second one with ORA-01408. Drop yours first, or keep it and skip the statement. MySQL and MariaDB
-replace the index they made for the foreign key of `UP_PERSON_ATTR`, so the old one is gone
-afterwards.
-
-On SQL Server, create all three as well. The one on `UP_GROUP_MEMBERSHIP` helps little for now, because
-the JDBC driver sends text as `nvarchar` and the columns are `varchar`. It takes full effect when the
-columns become `nvarchar` (MOD-D44).
 
 ## Size the database's connection limit
 
