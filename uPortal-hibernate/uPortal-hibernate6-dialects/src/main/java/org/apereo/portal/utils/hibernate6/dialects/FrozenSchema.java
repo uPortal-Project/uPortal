@@ -15,11 +15,14 @@
 package org.apereo.portal.utils.hibernate6.dialects;
 
 import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
 import org.hibernate.boot.Metadata;
 import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.boot.model.relational.SqlStringGenerationContext;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
+import org.hibernate.mapping.Collection;
 import org.hibernate.mapping.Column;
 import org.hibernate.mapping.ManyToOne;
 import org.hibernate.mapping.UniqueKey;
@@ -61,11 +64,14 @@ final class FrozenSchema {
             super(dialect);
         }
 
-        /** Leaves out the keys that Hibernate 6 adds to the column of a one-to-one association. */
+        /**
+         * Leaves out the keys that Hibernate 6 adds to the column of a one-to-one association, and
+         * Hibernate 7 to a set of values that can be null.
+         */
         @Override
         public String getAlterTableToAddUniqueKeyCommand(
                 UniqueKey uniqueKey, Metadata metadata, SqlStringGenerationContext context) {
-            return isOfOneToOne(uniqueKey)
+            return isOfOneToOne(uniqueKey) || isOfSet(uniqueKey, metadata)
                     ? ""
                     : super.getAlterTableToAddUniqueKeyCommand(uniqueKey, metadata, context);
         }
@@ -73,9 +79,20 @@ final class FrozenSchema {
         @Override
         public String getAlterTableToDropUniqueKeyCommand(
                 UniqueKey uniqueKey, Metadata metadata, SqlStringGenerationContext context) {
-            return isOfOneToOne(uniqueKey)
+            return isOfOneToOne(uniqueKey) || isOfSet(uniqueKey, metadata)
                     ? ""
                     : super.getAlterTableToDropUniqueKeyCommand(uniqueKey, metadata, context);
+        }
+
+        private static boolean isOfSet(UniqueKey uniqueKey, Metadata metadata) {
+            for (final Collection collection : metadata.getCollectionBindings()) {
+                if (collection.isSet() && collection.getCollectionTable() == uniqueKey.getTable()) {
+                    final List<Column> columns = new ArrayList<>(collection.getKey().getColumns());
+                    columns.addAll(collection.getElement().getColumns());
+                    return columns.equals(uniqueKey.getColumns());
+                }
+            }
+            return false;
         }
 
         private static boolean isOfOneToOne(UniqueKey uniqueKey) {

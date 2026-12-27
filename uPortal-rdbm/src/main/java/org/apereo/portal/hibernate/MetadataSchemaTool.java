@@ -105,6 +105,7 @@ public class MetadataSchemaTool implements SchemaTool {
 
     public MetadataSchemaTool(MetadataImplementor metadata, ServiceRegistry serviceRegistry) {
         this.metadata = metadata;
+        FrozenKeys.restore(metadata);
         this.serviceRegistry = serviceRegistry;
         final JdbcServices jdbcServices = serviceRegistry.requireService(JdbcServices.class);
         this.dialect = jdbcServices.getDialect();
