@@ -14,7 +14,7 @@ dependencies {
     implementation "org.apache.httpcomponents.core5:httpcore5:${httpcore5Version}"
 
     compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
-    annotationProcessor "org.hibernate.orm:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}"
     compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
 }

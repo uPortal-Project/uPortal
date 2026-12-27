@@ -4,7 +4,7 @@
   detectors. Left out: MALICIOUS_CODE (mostly EI_EXPOSE_REP on getters and setters),
   I18N (default-charset use) and EXPERIMENTAL.
 
-  Also left out: unused fields in the JPA metamodel. hibernate-jpamodelgen generates a class
+  Also left out: unused fields in the JPA metamodel. hibernate-processor generates a class
   named after the entity with a "_" at the end, with a field for each attribute, used or not.
 -->
 <FindBugsFilter>

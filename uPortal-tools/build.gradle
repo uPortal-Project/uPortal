@@ -14,7 +14,7 @@ dependencies {
     implementation "org.apache.ant:ant:${antVersion}"
     implementation "org.codehaus.groovy:groovy:${groovyVersion}"
 
-    annotationProcessor "org.hibernate.orm:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}" // Required for javac -s
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}" // Required for javac -s
     compileOnly "${servletApiDependency}"
 }
 

@@ -16,7 +16,7 @@ dependencies {
     testImplementation "${servletApiDependency}"
 
     compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
-    annotationProcessor "org.hibernate.orm:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}"
     compileOnly "${servletApiDependency}"
 
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"

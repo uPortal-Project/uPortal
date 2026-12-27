@@ -9,7 +9,7 @@ dependencies {
 
     implementation "org.slf4j:log4j-over-slf4j:${slf4jVersion}"
 
-    annotationProcessor "org.hibernate.orm:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}"
     compileOnly "${servletApiDependency}"
 }
 

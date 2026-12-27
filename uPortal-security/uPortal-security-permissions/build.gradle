@@ -11,7 +11,7 @@ dependencies {
     api project(':uPortal-security:uPortal-security-core')
     api project(':uPortal-spring')
 
-    annotationProcessor "org.hibernate.orm:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}"
 
     testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
     testImplementation "${servletApiDependency}"
