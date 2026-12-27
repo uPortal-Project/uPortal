@@ -24,8 +24,6 @@ import java.io.Serializable;
 import org.apache.commons.lang.builder.EqualsBuilder;
 import org.apache.commons.lang.builder.HashCodeBuilder;
 import org.apereo.portal.portlet.om.IPortletDefinition;
-import org.hibernate.annotations.Cascade;
-import org.hibernate.annotations.CascadeType;
 
 @SecondaryTables({
     @SecondaryTable(name = "UP_PORTLET_DEF"),
@@ -45,7 +43,6 @@ public class MarketplaceRatingPK implements Serializable {
     protected String userName;
 
     @ManyToOne
-    @Cascade({CascadeType.PERSIST})
     @JoinColumn(
             name = "PORTLET_ID",
             referencedColumnName = "PORTLET_DEF_ID",
