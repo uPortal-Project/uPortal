@@ -2256,8 +2256,10 @@ of them has no effect:
 ### SQL Server: text is `nvarchar`
 
 5.17 stored text in `varchar` columns, which keep only windows-1252 on the default collation. "Λίστα" was
-stored as "??sta". The columns are now `nvarchar`. Characters that 5.17 lost can't come back. The primary
-keys of six tables, among them `UP_GROUP_MEMBERSHIP`, aren't clustered any more, because a clustered index
+stored as "??sta". The columns are now `nvarchar`. Characters that 5.17 lost can't come back. This works
+with the default settings of the JDBC driver. If your URL has `sendStringParametersAsUnicode=false`, remove
+it, because the driver then sends text in the database's code page and characters are lost as before. The primary keys of
+six tables, among them `UP_GROUP_MEMBERSHIP`, aren't clustered any more, because a clustered index
 has room for 900 bytes only.
 
 ### SQL Server: some unique keys are indexes with a filter
