@@ -32,6 +32,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.apache.tomcat.jdbc.pool.ConnectionPool;
 import org.apache.tomcat.jdbc.pool.DataSource;
 import org.apache.tomcat.jdbc.pool.JdbcInterceptor;
@@ -42,6 +43,7 @@ import org.apereo.portal.permission.dao.IPermissionOwnerDao;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.dao.IPortletTypeDao;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
+import org.apereo.portal.portlet.dao.jpa.PortletTypeImpl;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.test.golden.PersistenceUnits;
 import org.hibernate.Session;
@@ -186,6 +188,35 @@ public class ConnectionHandlingTest {
                         .unwrap(Session.class)
                         .findMultiple(PortletDefinitionImpl.class, List.of(-1L, -2L)));
         assertEquals("After definitions that are gone", 0, pool.getActive());
+    }
+
+    /** The last row is read after the loads, and the connection is given back after the query. */
+    @Test
+    public void aLoadWhileAQueryReadsItsRowsKeepsTheConnection() {
+        final List<Integer> types =
+                entityManager
+                        .createQuery("SELECT t.internalId FROM PortletTypeImpl t", Integer.class)
+                        .getResultList();
+        final IPortletType proxy = entityManager.getReference(PortletTypeImpl.class, types.get(0));
+        final IPortletDefinitionDao definitions = context.getBean(IPortletDefinitionDao.class);
+        int rows = 0;
+        try (Stream<String> names =
+                entityManager
+                        .createQuery("SELECT d.fname FROM PortletDefinitionImpl d", String.class)
+                        .getResultStream()) {
+            for (final String name : (Iterable<String>) names::iterator) {
+                assertFalse(name.isEmpty());
+                // A proxy, a find by natural id, a query with its collections
+                assertEquals("Portlet", proxy.getName());
+                assertNotNull(definitions.getPortletDefinitionByFname("weather"));
+                assertEquals(2, definitions.getPortletDefinitions().size());
+                assertEquals("While the rows are read", 1, pool.getActive());
+                rows++;
+            }
+        }
+        assertEquals(2, rows);
+        entityManager.createQuery(QUERY, Long.class).getSingleResult();
+        assertEquals("After the next query", 0, pool.getActive());
     }
 
     /** Neither of these loads may give the connection of a transaction back. */
@@ -413,6 +444,9 @@ public class ConnectionHandlingTest {
         assertEquals(
                 IsolationRestoringDataSource.class.getName(),
                 className(properties.get("jakarta.persistence.nonJtaDataSource")));
+        assertEquals(
+                ReadingTransactionCoordinatorBuilder.class.getName(),
+                className(properties.get("hibernate.transaction.coordinator_class")));
     }
 
     private static String className(Object innerBean) {

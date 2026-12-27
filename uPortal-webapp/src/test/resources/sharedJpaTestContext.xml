@@ -74,6 +74,9 @@
         <property name="jpaPropertyMap">
             <map>
                 <entry key="hibernate.connection.handling_mode" value="DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION" />
+                <entry key="hibernate.transaction.coordinator_class">
+                    <bean class="org.apereo.portal.jpa.ReadingTransactionCoordinatorBuilder" />
+                </entry>
                 <entry key="jakarta.persistence.nonJtaDataSource">
                     <bean class="org.apereo.portal.jpa.IsolationRestoringDataSource" autowire="constructor" />
                 </entry>
