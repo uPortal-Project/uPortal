@@ -3429,6 +3429,8 @@ portlet that calls one when it starts can need more. Its site gives it a longer 
 | MOD-I895 | API | On Spring 7 the short JSON of `/health-check` isn't compressed any more, because Spring MVC ignores the flush of a converter. The body is the same. | **Intended.** The HTTP replay lists it since landing 53. (`notes/spring-7.md`) |
 | MOD-I896 | Persistence | Spring 7.1 supports Hibernate 7.1 to 7.4, and uPortal runs on 6.6. A call of a method that is new in JPA 3.2 compiles and fails at runtime. | **Open** until the Hibernate 7.4 step. uPortal has no such call, and the note lists the methods. (`notes/spring-7.md`) |
 | MOD-I897 | Security | Spring Security 7 redirects to `/login` with a relative address. Version 6.5 sent the scheme and the host too. | **Kept** in landing 53: it leads to the same page. `SecurityFilterChainTest` checks it. (`notes/spring-7.md`) |
+| MOD-I898 | Security | An ID token of the portal ends with the session it was issued in, on all servers. | **Done** in landing 53. The claim `sid` has the id of the sign-in. (`docs/UPGRADING-6.0.md`) |
+| MOD-I899 | Security | A bearer token signs a user in for its request only. The answer to an API request doesn't set a session cookie. | **Done** in landing 53. (`docs/UPGRADING-6.0.md`) |
 
 ## Open questions
 
