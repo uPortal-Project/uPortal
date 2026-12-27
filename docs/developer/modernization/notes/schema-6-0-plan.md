@@ -1,0 +1,140 @@
+# Plan for the 6.0 schema step
+
+The owner accepted the list of changes on 2026-12-27 and wants to see this plan before anything is
+applied. It follows the step to Hibernate 7.4 (`hibernate-7.md`), where the letters come
+from. Each 6.0 site starts with a fresh database that the copy tool fills.
+
+## What changes on each database
+
+"Same" means that the type or key is as today, or only has another name on that database. The types
+were read from what Hibernate 7.4's own dialects generate, except where the last column says otherwise.
+
+| Item | PostgreSQL 18 | MySQL 9.7 | MariaDB 12.3 | SQL Server 2025 | Oracle 23.26 | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1. 27 `ENTITY_VERSION` columns | `not null` | `not null` | `not null` | `not null` | `not null` | |
+| A3. `UP_EVENT_AGGR_CONF_INTRVL_INC`, `_EXC` | interval `not null`, primary key on both columns | the same | the same | the same | the same | `nullable = false` in the mapping |
+| A4. `UP_SS_DESC_LAY_ATTR_ELMS` | unique key on both columns | the same | the same | the same | the same | the column can still be NULL |
+| A5. `UP_EVENT_AGGR_CONF_GROUPS_INC`, `_EXC` | unique key on `GROUP_ID` goes, primary key as today | the same | the same | the same | the same | `@ManyToMany` |
+| A6. `PORTLET_PREFS_ID` and `UNIQUE_STRINGS_ID`, two tables each | unique key | the same | the same | the same | the same | |
+| B1. 49 id generators | same | same, one-row tables | sequences | sequences | same | names, increments and optimizer as today |
+| B2. 18 timestamps of entities, 5 of `tables.xml` | `timestamp(6)`, same precision | `datetime(6)` from `datetime` | `datetime(6)` from `datetime` | `datetime2(6)` from `datetime` | `timestamp(6)`, same precision | Hibernate would take 7 digits on SQL Server and 9 on Oracle. MySQL and MariaDB have at most six |
+| B4. `DD_DATE`, `TD_TIME` | same | same | same | `date`, `time(6)` from `datetime` | same, `date` | Hibernate would take a timestamp for `TD_TIME` on Oracle. `date` holds the whole seconds it has |
+| B5. 11 booleans | same | same, `bit` | same, `bit` | same, `bit` | `boolean` from `number(1,0)` | |
+| B6. 42 doubles | same | same | same | same | `binary_double` from `double precision` | |
+| B7. `EVENT_DATA`, two tables | `text` with the text itself, today the number of a large object | `longtext`, same | `longtext`, same | `nvarchar(max)` from `varchar(MAX)` | `clob`, same | long text in the mapping in place of `@Lob` |
+| B9. Text (MOD-D44) | same | same | same | `nvarchar(n)` and `nvarchar(max)` | same | see "SQL Server" |
+| B11. 67 foreign keys and 42 unique keys | readable names | the same | the same | the same | the same | A5 drops two unique keys. A4 and A6 add five, with readable names from the start |
+
+HSQLDB, for development only, gets A1 to A6, B2, B7 and B11.
+
+These defaults of Hibernate stay out:
+
+* No checks (A2) and no `enum` columns on MySQL and MariaDB (B10).
+* `PREF_NAME` and `PREF_VALUE` keep `longtext` on MySQL and MariaDB. Hibernate would take `mediumtext`,
+  and B14 waits.
+* On Oracle 23, Hibernate adds `query as value` to the four `clob` columns. That fails in a tablespace
+  without automatic segment space management. Set `hibernate.dialect.oracle.value_lob_enabled=false`.
+
+### Names (B11)
+
+`PortalImplicitNamingStrategy` builds `FK_<table>__<columns>` and `UK_<table>__<columns>` in place of the
+MD5 hash. The longest foreign key name today would have 62 characters, and PostgreSQL allows 63. A longer
+one is cut and ends with a short hash. Unique keys that come from `unique = true` on a column (six) need
+a named constraint on the table, because Hibernate's own dialects create them without a name.
+
+### SQL Server (B9)
+
+Only the declared types change. Microsoft's driver already sends text as `nvarchar`. The
+primary keys of these tables can be longer than the 900 bytes of a clustered index, so they become
+nonclustered, which allows 1700:
+`UP_SS_USER_PREF_LAY_ATTR_VAL`, `UP_SS_USER_PREF_OUTPUT_PROP`, `UP_SS_USER_PREF_PARAM`,
+`UP_TENANT_ATTRIBUTES`, `UP_ENTITY_LOCK` and `UP_GROUP_MEMBERSHIP`.
+
+Such a table has no order of its own, and a lookup reads the row in a second step.
+`UP_GROUP_MEMBERSHIP` has all its columns in the key and doesn't need that step. The tables of
+attributes (the first four) are read by their owner's id. They get a clustered index on that column,
+unless the measurement below doesn't show a gain.
+
+## Work in the copy tool
+
+The tool looks at the target database. Most items work without a change.
+
+| Item | In the tool today | To add |
+| --- | --- | --- |
+| A1, A3, A4, A6 | Before it writes, the plan refuses NULLs and duplicates that the target can't take, with the table | A test for each. A duplicate or a NULL stops a site's copy, so UPGRADING needs a query that finds them |
+| A5 | A looser key can't refuse a row | None |
+| B1 | It finds out whether the target has a sequence or a table, and sets it above the largest id and never below the source's value. Copies from MariaDB to PostgreSQL do this already | None for the code. The same test for MariaDB and SQL Server as targets with sequences |
+| B2 | It pairs the types. Columns that 5.17 wrote in local time (seven) are converted with `--source-zone` (MOD-I141), and the rest are copied as they are | None for the code. Fractions that 5.17 lost can't come back |
+| B4 | It pairs `datetime` with `date` and `time` | None |
+| B5 | It pairs a one-digit number with a boolean | A test with Oracle on both sides |
+| B6 | It pairs them. Oracle's `double precision` is decimal, so digits after the 15th can change. The report says so | None |
+| B7 | It reads the large object behind a PostgreSQL source, and writes plain text elsewhere | Remove the two `lob-oid` rules from the 6.0 profile. Text goes to a PostgreSQL target as text. The clean-up of the target's large objects stays for a target of 5.17 |
+| B9 | It pairs them. The check of the target's code page passes for `nvarchar` | UPGRADING drops the advice for text outside of windows-1252 |
+| B11 | It doesn't compare names | None |
+
+`UP_DB_MIGRATE` stays in the target, as decided.
+
+## What proves it
+
+| Check | What it has to show | Work |
+| --- | --- | --- |
+| DDL test (`PersistenceUnitDdlTest`) | The expected files of all databases change only as in the table above | New expected files in each commit. The database list moves to the minimum versions |
+| DB integration on five servers | All JVM tests, with parallel ids on MariaDB and SQL Server sequences | None |
+| DB harness | A fresh 6.0 schema equals a new baseline `6.0`, and its difference from `5.17` is the list above | Record the baseline for six databases |
+| G-migrate | A copied schema equals a fresh one plus `UP_DB_MIGRATE`. The rows of each table are the same after the listed conversions, and each entity can insert a row | Compare with the `6.0` baseline. Add the insert for each entity if it is still missing |
+| Migration equivalence | 5.17 writes, the tool copies, 6.0 reads the same data | The `in-place` runs end, because 6.0 no longer runs on 5.17's schema. The copies already cover each vendor, nightly |
+| Copy tool tests | The types and generators above, on real servers | The tests named above |
+| Round trip golden | Stored values read back the same, now with microseconds on every database | New expected files for the changed types |
+| G-index on PostgreSQL 18 and MariaDB 12.3 | No new sequential scan, and no index that another one makes redundant | Its generator writes events as text and no longer as large objects |
+| SQL Server plans | The queries on the six tables, and logins, at the size of a large campus | See below |
+| Query budgets | The same statements for each request | None |
+
+**SQL Server at large-campus size.** G-index supports PostgreSQL and MariaDB only. A full port isn't
+needed for this question. The plan is a script for a manual run that loads the six tables at scale 1
+with the same generator (`BULK INSERT`), and runs the statements on them that G-index collects. It
+records the plans and the pages read for three variants: `varchar` as today, `nvarchar` with a
+nonclustered key, and the same with a clustered index on the owner's id. Whether scale 1 fits on a CI
+runner has to be tried. If not, the largest scale that does is used and named in the result.
+
+## Order of the commits
+
+Each one compiles, passes and changes the expected DDL only for its own item.
+
+uPortal:
+
+1. `test(db-migrate)`: a target with sequences on MariaDB and SQL Server, and booleans on Oracle. These
+   pass before the schema changes.
+2. `feat(schema)!`: readable names for keys (B11). First, because it touches every line of the expected
+   files that later commits change.
+3. `feat(events)!`: event data as text (B7), with the change of the 6.0 profile of the copy tool.
+4. `feat(schema)!`: sequences on MariaDB and SQL Server (B1). The lock hint for SQL Server goes.
+5. `feat(schema)!`: timestamps with microseconds (B2), also in `tables.xml`.
+6. `feat(schema)!`: date and time on SQL Server (B4).
+7. `feat(schema)!`: booleans and doubles on Oracle (B5, B6).
+8. `feat(schema)!`: keys and version columns (A1, A3, A4, A6).
+9. `fix(statistics)!`: a group in the configurations of two aggregators (A5, MOD-I740), with a test that
+   fails before.
+10. `feat(schema)!`: `nvarchar` on SQL Server, with the six nonclustered keys (B9, MOD-D44).
+11. `refactor(hibernate)`: use Hibernate's current dialects at the minimum versions. What is left of ours is
+    small. `hibernate-community-dialects`, `FrozenKeys` and the MD5 names go.
+12. `docs(upgrade)`: UPGRADING with the queries for duplicates and NULLs, reports that read booleans on
+    Oracle, `vacuumlo`, and ADR 0006, 0008 and 0009.
+
+uPortal-start:
+
+1. The `6.0` baseline, and the harness and G-migrate that compare with it.
+2. The end of the `in-place` runs.
+3. G-index with events as text.
+4. The script for SQL Server's plans.
+
+Merge both branches together, because the harness of one side doesn't accept the schema of the other.
+
+## Risks
+
+* **B1.** The version step showed what a dialect of another version can do: a query failed on MariaDB
+  only. Commit 11 changes the dialect version on every database, so it comes last and alone.
+* **B7.** 6.0 databases of testers from before this step hold large object numbers in `EVENT_DATA`. They
+  have to be created again.
+* **A4, A6.** The keys were never enforced. A site with duplicates learns of them from the copy tool, before
+  anything is written.
+* **B5.** SQL of a site that compares these columns with 0 or 1 fails on Oracle.
