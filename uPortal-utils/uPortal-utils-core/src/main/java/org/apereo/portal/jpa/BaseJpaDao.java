@@ -26,9 +26,11 @@ import jakarta.persistence.metamodel.Attribute;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.hibernate.KeyType;
 import org.hibernate.ReadOnlyMode;
 import org.hibernate.Session;
+import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.InitializingBean;
@@ -142,6 +144,24 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
     }
 
     /**
+     * Runs a load and then lets the session give its connection back, unless a transaction is open.
+     * Hibernate does that by itself after {@link Session#find} by id, {@link Session#findMultiple}
+     * and a query, but not after a find with {@link KeyType#NATURAL}. The session of a request
+     * would keep the connection while the portlets render, and JDBC code would need another one.
+     */
+    protected static <R> R loadAndRelease(Session session, Supplier<R> load) {
+        boolean loaded = false;
+        try {
+            final R result = load.get();
+            loaded = true;
+            return result;
+        } finally {
+            // Not a cast: this can be the proxy of a shared EntityManager
+            session.unwrap(SharedSessionContractImplementor.class).afterOperation(loaded);
+        }
+    }
+
+    /**
      * Creates the cache region name for the criteria query
      *
      * @param criteriaQuery The criteria to create the cache name for
@@ -194,11 +214,16 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
          * @see KeyType#NATURAL
          */
         public T load() {
-            return session.find(
-                    type,
-                    naturalId,
-                    KeyType.NATURAL,
-                    session.isDefaultReadOnly() ? ReadOnlyMode.READ_ONLY : ReadOnlyMode.READ_WRITE);
+            return loadAndRelease(
+                    session,
+                    () ->
+                            session.find(
+                                    type,
+                                    naturalId,
+                                    KeyType.NATURAL,
+                                    session.isDefaultReadOnly()
+                                            ? ReadOnlyMode.READ_ONLY
+                                            : ReadOnlyMode.READ_WRITE));
         }
     }
 }

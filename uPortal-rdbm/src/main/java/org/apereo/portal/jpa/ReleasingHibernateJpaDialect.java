@@ -16,21 +16,24 @@ package org.apereo.portal.jpa;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
-import java.sql.Connection;
+import java.io.Serializable;
 import java.sql.SQLException;
 import org.hibernate.ConnectionReleaseMode;
 import org.hibernate.engine.spi.SessionImplementor;
 import org.hibernate.resource.jdbc.spi.LogicalConnectionImplementor;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.orm.jpa.vendor.HibernateJpaDialect;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.DelegatingTransactionDefinition;
+import org.springframework.transaction.support.ResourceTransactionDefinition;
 
 /**
- * Lets a transaction choose its isolation level when Hibernate gives the connection back after each
- * transaction. Spring's dialect refuses that, because it restores the level at the end of the
- * transaction, when the connection is gone already. The connections have to restore their level
- * themselves: see {@link IsolationRestoringDataSource}.
+ * Lets a transaction choose its isolation level, and marks the connection of a read-only one, when
+ * Hibernate gives the connection back after each transaction. Spring's dialect refuses the first
+ * and leaves out the second, because it restores the connection at the end of the transaction, when
+ * the connection is gone already. The connections have to do that themselves: see {@link
+ * IsolationRestoringDataSource}.
  */
 public class ReleasingHibernateJpaDialect extends HibernateJpaDialect {
     private static final long serialVersionUID = 1L;
@@ -38,28 +41,79 @@ public class ReleasingHibernateJpaDialect extends HibernateJpaDialect {
     @Override
     public Object beginTransaction(EntityManager entityManager, TransactionDefinition definition)
             throws PersistenceException, SQLException, TransactionException {
-        final int isolation = definition.getIsolationLevel();
         final SessionImplementor session = entityManager.unwrap(SessionImplementor.class);
         final LogicalConnectionImplementor logicalConnection =
                 session.getJdbcCoordinator().getLogicalConnection();
-        if (isolation == TransactionDefinition.ISOLATION_DEFAULT
-                || logicalConnection.getConnectionHandlingMode().getReleaseMode()
-                        == ConnectionReleaseMode.ON_CLOSE) {
+        if (logicalConnection.getConnectionHandlingMode().getReleaseMode()
+                == ConnectionReleaseMode.ON_CLOSE) {
             return super.beginTransaction(entityManager, definition);
         }
 
-        // The session keeps this connection until the end of the transaction that starts below
-        final Connection connection = logicalConnection.getPhysicalConnection();
-        if (connection.getTransactionIsolation() != isolation) {
-            connection.setTransactionIsolation(isolation);
+        boolean begun = false;
+        try {
+            if (definition.isReadOnly()
+                    || definition.getIsolationLevel() != TransactionDefinition.ISOLATION_DEFAULT) {
+                // The session keeps this connection until the end of the transaction
+                DataSourceUtils.prepareConnectionForTransaction(
+                        logicalConnection.getPhysicalConnection(), definition);
+            }
+            final Object data =
+                    super.beginTransaction(entityManager, new PreparedDefinition(definition));
+            begun = true;
+            return new ReleasingTransactionData(session, data);
+        } finally {
+            if (!begun) {
+                session.afterOperation(false);
+            }
         }
-        return super.beginTransaction(
-                entityManager,
-                new DelegatingTransactionDefinition(definition) {
-                    @Override
-                    public int getIsolationLevel() {
-                        return ISOLATION_DEFAULT;
-                    }
-                });
+    }
+
+    /**
+     * The session can have a connection again, or still: after a commit that failed, or if a
+     * synchronization used the database after the commit.
+     */
+    @Override
+    public void cleanupTransaction(Object transactionData) {
+        if (transactionData instanceof ReleasingTransactionData releasing) {
+            super.cleanupTransaction(releasing.data);
+            releasing.session.afterOperation(false);
+        } else {
+            super.cleanupTransaction(transactionData);
+        }
+    }
+
+    private static final class ReleasingTransactionData {
+        private final SessionImplementor session;
+        private final Object data;
+
+        private ReleasingTransactionData(SessionImplementor session, Object data) {
+            this.session = session;
+            this.data = data;
+        }
+    }
+
+    /** The same transaction, whose connection has its isolation level already */
+    private static final class PreparedDefinition extends DelegatingTransactionDefinition
+            implements ResourceTransactionDefinition, Serializable {
+        private static final long serialVersionUID = 1L;
+
+        private final boolean localResource;
+
+        private PreparedDefinition(TransactionDefinition definition) {
+            super(definition);
+            localResource =
+                    definition instanceof ResourceTransactionDefinition resource
+                            && resource.isLocalResource();
+        }
+
+        @Override
+        public int getIsolationLevel() {
+            return ISOLATION_DEFAULT;
+        }
+
+        @Override
+        public boolean isLocalResource() {
+            return localResource;
+        }
     }
 }

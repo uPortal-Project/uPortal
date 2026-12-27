@@ -15,14 +15,36 @@
 package org.apereo.portal.jpa;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
+import java.lang.reflect.Method;
 import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import org.apache.tomcat.jdbc.pool.ConnectionPool;
 import org.apache.tomcat.jdbc.pool.DataSource;
+import org.apache.tomcat.jdbc.pool.JdbcInterceptor;
+import org.apache.tomcat.jdbc.pool.PooledConnection;
+import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
+import org.apereo.portal.layout.profile.dao.IProfileSelectionDao;
+import org.apereo.portal.permission.dao.IPermissionOwnerDao;
+import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
+import org.apereo.portal.portlet.dao.IPortletTypeDao;
+import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
+import org.apereo.portal.portlet.om.IPortletType;
+import org.apereo.portal.test.golden.PersistenceUnits;
+import org.hibernate.Session;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -34,11 +56,14 @@ import org.springframework.beans.factory.config.TypedStringValue;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.context.support.GenericXmlApplicationContext;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -49,6 +74,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ConnectionHandlingTest {
     private static final String QUERY = "SELECT COUNT(t) FROM PortletTypeImpl t";
 
+    private static final String COUNT_TYPES = "SELECT COUNT(*) FROM UP_PORTLET_TYPE";
+
     private static GenericXmlApplicationContext context;
     private static EntityManagerFactory factory;
     private static DataSource pool;
@@ -58,14 +85,28 @@ public class ConnectionHandlingTest {
 
     @BeforeClass
     public static void createContext() {
-        context = new GenericXmlApplicationContext("classpath:goldenPersistenceTestContext.xml");
+        context = new GenericXmlApplicationContext("classpath:goldenDaoTestContext.xml");
         factory = context.getBean("PortalDbEntityManagerFactory", EntityManagerFactory.class);
         pool = context.getBean("PortalDb", DataSource.class);
         jdbc = new JdbcTemplate(pool);
+        // A new handler chain for each connection, so none may be left from the start
+        pool.setJdbcInterceptors(FailingCommit.class.getName());
+        pool.purge();
+
+        PersistenceUnits.deleteAll(factory);
+        final IPortletType type =
+                context.getBean(IPortletTypeDao.class).createPortletType("Portlet", "/type.xml");
+        final IPortletDefinitionDao definitions = context.getBean(IPortletDefinitionDao.class);
+        for (final String fname : new String[] {"weather", "calendar"}) {
+            definitions.savePortletDefinition(
+                    new PortletDefinitionImpl(
+                            type, fname, fname, fname, "/" + fname, fname + "-portlet", false));
+        }
     }
 
     @AfterClass
     public static void closeContext() {
+        PersistenceUnits.deleteAll(factory);
         context.close();
     }
 
@@ -101,6 +142,64 @@ public class ConnectionHandlingTest {
     public void aReadGivesItsConnectionBack() {
         entityManager.createQuery(QUERY, Long.class).getSingleResult();
         assertEquals("Connections of the open EntityManager", 0, pool.getActive());
+    }
+
+    /**
+     * Hibernate gives the connection back after a find or a query by itself, but not after these.
+     * This context has no second-level cache, so each of them reads the database.
+     */
+    @Test
+    public void aLoadByNaturalIdGivesItsConnectionBack() {
+        final IPortletDefinitionDao definitions = context.getBean(IPortletDefinitionDao.class);
+        assertNotNull(definitions.getPortletDefinitionByFname("weather"));
+        assertEquals("After a load", 0, pool.getActive());
+        assertNull(definitions.getPortletDefinitionByFname("nobody"));
+        assertEquals("After a load of nothing", 0, pool.getActive());
+
+        assertNotNull(context.getBean(IPortletTypeDao.class).getPortletType("Portlet"));
+        assertEquals("After a portlet type", 0, pool.getActive());
+        assertNull(
+                context.getBean(IStylesheetDescriptorDao.class)
+                        .getStylesheetDescriptorByName("nobody"));
+        assertEquals("After a stylesheet", 0, pool.getActive());
+        assertNull(context.getBean(IPermissionOwnerDao.class).getPermissionOwner("nobody"));
+        assertEquals("After a permission owner", 0, pool.getActive());
+        assertNull(
+                context.getBean(IProfileSelectionDao.class).readProfileSelectionForUser("nobody"));
+        assertEquals("After a profile", 0, pool.getActive());
+    }
+
+    /**
+     * If a portlet definition is found, its collections are read next, and that gives the
+     * connection back. So the case to check is that none is left.
+     */
+    @Test
+    public void aLoadOfManyIdsGivesItsConnectionBack() {
+        assertEquals(
+                2, context.getBean(IPortletDefinitionDao.class).getPortletDefinitions().size());
+        assertEquals("After the definitions", 0, pool.getActive());
+
+        // Hibernate 7.4 does it by itself, so the DAO doesn't
+        assertEquals(
+                Arrays.asList(null, null),
+                entityManager
+                        .unwrap(Session.class)
+                        .findMultiple(PortletDefinitionImpl.class, List.of(-1L, -2L)));
+        assertEquals("After definitions that are gone", 0, pool.getActive());
+    }
+
+    /** Neither of these loads may give the connection of a transaction back. */
+    @Test
+    public void theseLoadsKeepTheConnectionOfATransaction() {
+        final IPortletDefinitionDao definitions = context.getBean(IPortletDefinitionDao.class);
+        transaction(TransactionDefinition.ISOLATION_SERIALIZABLE)
+                .executeWithoutResult(
+                        status -> {
+                            definitions.getPortletDefinitionByFname("weather");
+                            definitions.getPortletDefinitions();
+                            assertEquals(1, pool.getActive());
+                            assertEquals(Connection.TRANSACTION_SERIALIZABLE, isolationOfJdbc());
+                        });
     }
 
     /** JPA and JDBC share the connection of a transaction, and see each other's changes. */
@@ -147,6 +246,149 @@ public class ConnectionHandlingTest {
                             });
             assertEquals("The next one to get the connection", usual, isolationOfJdbc());
         }
+    }
+
+    /** What the driver says of a connection that is set to read-only, which some ignore. */
+    @Test
+    public void aReadOnlyTransactionMarksItsConnection() throws SQLException {
+        final boolean marked;
+        try (Connection connection = pool.getConnection()) {
+            connection.setReadOnly(true);
+            marked = connection.isReadOnly();
+            connection.setReadOnly(false);
+        }
+        for (final int isolation :
+                new int[] {
+                    TransactionDefinition.ISOLATION_DEFAULT,
+                    TransactionDefinition.ISOLATION_READ_COMMITTED
+                }) {
+            final TransactionTemplate template = transaction(isolation);
+            template.setReadOnly(true);
+            template.executeWithoutResult(status -> assertEquals(marked, isReadOnlyJdbc()));
+            assertFalse("The next one to get the connection", isReadOnlyJdbc());
+        }
+    }
+
+    private static boolean isReadOnlyJdbc() {
+        final Boolean readOnly = jdbc.execute((ConnectionCallback<Boolean>) Connection::isReadOnly);
+        return readOnly;
+    }
+
+    /** Spring tells Hibernate not to track the changes of entities, in a session of its own. */
+    @Test
+    public void aReadOnlyTransactionWithALevelHasAReadOnlySession() {
+        for (final int isolation :
+                new int[] {
+                    TransactionDefinition.ISOLATION_DEFAULT,
+                    TransactionDefinition.ISOLATION_SERIALIZABLE
+                }) {
+            final TransactionTemplate outer = transaction(TransactionDefinition.ISOLATION_DEFAULT);
+            final TransactionTemplate own = transaction(isolation);
+            own.setReadOnly(true);
+            own.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            outer.executeWithoutResult(
+                    status ->
+                            own.executeWithoutResult(
+                                    inner ->
+                                            assertTrue(
+                                                    "Isolation " + isolation,
+                                                    boundEntityManager()
+                                                            .unwrap(Session.class)
+                                                            .isDefaultReadOnly())));
+        }
+    }
+
+    private static EntityManager boundEntityManager() {
+        return ((EntityManagerHolder) TransactionSynchronizationManager.getResource(factory))
+                .getEntityManager();
+    }
+
+    /** As the counter does. The two transactions have a connection each. */
+    @Test
+    public void aTransactionWithinAnotherHasItsOwnLevel() {
+        final int usual = isolationOfJdbc();
+        final TransactionTemplate inner = transaction(TransactionDefinition.ISOLATION_SERIALIZABLE);
+        inner.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        transaction(TransactionDefinition.ISOLATION_DEFAULT)
+                .executeWithoutResult(
+                        status -> {
+                            jdbc.queryForObject(COUNT_TYPES, Integer.class);
+                            inner.executeWithoutResult(
+                                    innerStatus -> {
+                                        assertEquals(
+                                                Connection.TRANSACTION_SERIALIZABLE,
+                                                isolationOfJdbc());
+                                        assertEquals(2, pool.getActive());
+                                    });
+                            assertEquals(1, pool.getActive());
+                            assertEquals(usual, isolationOfJdbc());
+                        });
+        assertEquals(0, pool.getActive());
+        assertEquals(usual, isolationOfJdbc());
+    }
+
+    @Test
+    public void aFailedCommitLeavesNothingBehind() throws SQLException {
+        final int usual = isolationOfJdbc();
+        final Integer before = jdbc.queryForObject(COUNT_TYPES, Integer.class);
+        final TransactionTemplate template =
+                transaction(TransactionDefinition.ISOLATION_SERIALIZABLE);
+        FailingCommit.fail = true;
+        try {
+            template.executeWithoutResult(
+                    status ->
+                            jdbc.update(
+                                    "INSERT INTO UP_PORTLET_TYPE (TYPE_ID, ENTITY_VERSION,"
+                                            + " TYPE_NAME, TYPE_DEF_URI)"
+                                            + " VALUES (987655, 0, 'y', 'y')"));
+            fail("The commit had to fail");
+        } catch (TransactionException | DataAccessException e) {
+            // As it should
+        } finally {
+            FailingCommit.fail = false;
+        }
+        assertEquals("Connections of the open EntityManager", 0, pool.getActive());
+        try (Connection connection = pool.getConnection()) {
+            assertTrue("Auto-commit", connection.getAutoCommit());
+            assertEquals(usual, connection.getTransactionIsolation());
+        }
+        assertEquals(before, jdbc.queryForObject(COUNT_TYPES, Integer.class));
+    }
+
+    /** Makes the commit fail while it is told to. */
+    public static class FailingCommit extends JdbcInterceptor {
+        static volatile boolean fail;
+
+        @Override
+        public void reset(ConnectionPool parent, PooledConnection connection) {}
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            if (fail && "commit".equals(method.getName())) {
+                throw new SQLException("The commit fails");
+            }
+            return super.invoke(proxy, method, args);
+        }
+    }
+
+    /** The database is still read through the session's connection then. */
+    @Test
+    public void aReadAfterTheCommitGivesItsConnectionBack() {
+        final List<Integer> read = new ArrayList<>();
+        transaction(TransactionDefinition.ISOLATION_DEFAULT)
+                .executeWithoutResult(
+                        status ->
+                                TransactionSynchronizationManager.registerSynchronization(
+                                        new TransactionSynchronization() {
+                                            @Override
+                                            public void afterCommit() {
+                                                read.add(
+                                                        jdbc.queryForObject(
+                                                                COUNT_TYPES, Integer.class));
+                                            }
+                                        }));
+        assertEquals(1, read.size());
+        assertEquals(0, pool.getActive());
     }
 
     /** This context has the portal's settings as a copy. */

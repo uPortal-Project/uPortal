@@ -26,8 +26,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 
 /**
- * Gives a connection back to its pool with the isolation level that it had, whatever level a
- * transaction chose. Otherwise the next one to get the connection would run with that level.
+ * Gives a connection back to its pool as it was: with its isolation level, and not read-only,
+ * whatever a transaction chose. Otherwise the next one to get the connection would have the same. A
+ * transaction that is still open is rolled back, as after a commit that failed, because a database
+ * can refuse those changes within a transaction, or apply them to the next one only.
  */
 public class IsolationRestoringDataSource extends DelegatingDataSource {
     private static final Logger LOGGER =
@@ -58,8 +60,12 @@ public class IsolationRestoringDataSource extends DelegatingDataSource {
     private static final class RestoringHandler implements InvocationHandler {
         private final Connection connection;
 
-        /** The level to restore, or null if nobody changed it */
-        private Integer original;
+        // What to restore, or null if nobody changed it
+        private Integer isolation;
+        private Boolean readOnly;
+
+        /** Whether auto-commit was turned off, and not on again */
+        private boolean inTransaction;
 
         private RestoringHandler(Connection connection) {
             this.connection = connection;
@@ -73,9 +79,18 @@ public class IsolationRestoringDataSource extends DelegatingDataSource {
                 case "hashCode":
                     return System.identityHashCode(proxy);
                 case "setTransactionIsolation":
-                    if (original == null) {
-                        original = connection.getTransactionIsolation();
+                    if (isolation == null) {
+                        isolation = connection.getTransactionIsolation();
                     }
+                    break;
+                case "setReadOnly":
+                    if (readOnly == null) {
+                        readOnly = connection.isReadOnly();
+                    }
+                    break;
+                case "setAutoCommit":
+                    inTransaction =
+                            !(Boolean) args[0] && (inTransaction || connection.getAutoCommit());
                     break;
                 case "close":
                     restore();
@@ -91,16 +106,24 @@ public class IsolationRestoringDataSource extends DelegatingDataSource {
         }
 
         private void restore() {
-            final Integer level = original;
-            original = null;
-            if (level == null) {
-                return;
-            }
             try {
-                connection.setTransactionIsolation(level);
+                if (inTransaction) {
+                    inTransaction = false;
+                    connection.rollback();
+                    connection.setAutoCommit(true);
+                }
+                if (readOnly != null) {
+                    connection.setReadOnly(readOnly);
+                }
+                if (isolation != null) {
+                    connection.setTransactionIsolation(isolation);
+                }
             } catch (SQLException e) {
                 // A broken connection, which the pool finds when it tests it
-                LOGGER.warn("Could not restore the isolation level {} of a connection", level, e);
+                LOGGER.warn("Could not restore a connection before it goes back to its pool", e);
+            } finally {
+                readOnly = null;
+                isolation = null;
             }
         }
     }
