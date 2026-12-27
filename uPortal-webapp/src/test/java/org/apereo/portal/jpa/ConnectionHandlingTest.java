@@ -490,6 +490,8 @@ public class ConnectionHandlingTest {
 
     @Test
     public void aTransactionThatCannotStartLeavesNothingBehindDuringAQuery() {
+        // So that the last line gets the connection of the transaction, and no other idle one
+        pool.purge();
         final int usual = isolationOfJdbc();
         readOneOfTwo(entityManager);
         FailingCalls.failing = "setAutoCommit";

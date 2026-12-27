@@ -63,9 +63,7 @@ public class IsolationRestoringDataSource extends DelegatingDataSource {
         // What to restore, or null if nobody changed it
         private Integer isolation;
         private Boolean readOnly;
-
-        /** Whether auto-commit was to be turned off, and not on again */
-        private boolean inTransaction;
+        private Boolean autoCommit;
 
         private RestoringHandler(Connection connection) {
             this.connection = connection;
@@ -89,8 +87,9 @@ public class IsolationRestoringDataSource extends DelegatingDataSource {
                     }
                     break;
                 case "setAutoCommit":
-                    inTransaction =
-                            !(Boolean) args[0] && (inTransaction || connection.getAutoCommit());
+                    if (autoCommit == null) {
+                        autoCommit = connection.getAutoCommit();
+                    }
                     break;
                 case "close":
                     restore();
@@ -105,30 +104,41 @@ public class IsolationRestoringDataSource extends DelegatingDataSource {
             }
         }
 
+        /** Each on its own, so that one that fails doesn't keep the others from being restored */
         private void restore() {
+            attempt(this::endTransaction);
+            if (readOnly != null) {
+                attempt(() -> connection.setReadOnly(readOnly));
+            }
+            if (isolation != null) {
+                attempt(() -> connection.setTransactionIsolation(isolation));
+            }
+            autoCommit = null;
+            readOnly = null;
+            isolation = null;
+        }
+
+        private void endTransaction() throws SQLException {
+            // If turning auto-commit off failed, there is nothing to roll back, and PostgreSQL
+            // refuses to
+            if (Boolean.TRUE.equals(autoCommit) && !connection.getAutoCommit()) {
+                // First, because turning auto-commit on commits what is open
+                connection.rollback();
+                connection.setAutoCommit(true);
+            }
+        }
+
+        private static void attempt(Step step) {
             try {
-                if (inTransaction) {
-                    inTransaction = false;
-                    // If turning it off failed, there is nothing to roll back, and PostgreSQL
-                    // refuses to
-                    if (!connection.getAutoCommit()) {
-                        connection.rollback();
-                        connection.setAutoCommit(true);
-                    }
-                }
-                if (readOnly != null) {
-                    connection.setReadOnly(readOnly);
-                }
-                if (isolation != null) {
-                    connection.setTransactionIsolation(isolation);
-                }
+                step.run();
             } catch (SQLException e) {
                 // A broken connection, which the pool finds when it tests it
                 LOGGER.warn("Could not restore a connection before it goes back to its pool", e);
-            } finally {
-                readOnly = null;
-                isolation = null;
             }
         }
+    }
+
+    private interface Step {
+        void run() throws SQLException;
     }
 }

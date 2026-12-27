@@ -59,7 +59,7 @@ keeps its connection until the query is done. This also means:
 
 One case is left: a transaction that ends on the session while a query from before it still reads its rows. Its end
 always gives the connection back, and the query fails (`aTransactionEndsAQueryFromBeforeIt`). On MariaDB it doesn't
-fail, because the driver has all rows in memory. Read such results to
+fail. That driver has all rows in memory if no fetch size is set. It returns them even from closed results. Read such results to
 the end first, or start the transaction before the query.
 
 By reading Hibernate's code, a statement isn't closed if a `RuntimeException` is thrown while its parameters are bound.
