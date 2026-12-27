@@ -15,16 +15,12 @@
 package org.apereo.portal.hibernate;
 
 import org.hibernate.boot.Metadata;
-import org.hibernate.mapping.Collection;
 import org.hibernate.mapping.Column;
-import org.hibernate.mapping.ManyToOne;
 import org.hibernate.mapping.PersistentClass;
-import org.hibernate.mapping.PrimaryKey;
-import org.hibernate.mapping.Table;
 
 /**
- * Gives the mapped tables the keys and nullable columns of uPortal 5.17 where Hibernate 7 declares
- * others. Only the generated schema uses this. The dialects take care of the rest.
+ * Lets the version columns be null, as in uPortal 5.17. Only the generated schema uses this. The
+ * dialects take care of the rest.
  */
 final class FrozenKeys {
 
@@ -38,27 +34,5 @@ final class FrozenKeys {
                 }
             }
         }
-        for (final Collection collection : metadata.getCollectionBindings()) {
-            if (collection.isSet() && collection.getElement() instanceof ManyToOne) {
-                restorePrimaryKey(collection, (ManyToOne) collection.getElement());
-            }
-        }
-    }
-
-    /**
-     * Hibernate 7 makes the element of a one-to-many set the primary key of the join table. Before,
-     * the primary key had the owner too, and the element had a unique key.
-     */
-    private static void restorePrimaryKey(Collection collection, ManyToOne element) {
-        final Table table = collection.getCollectionTable();
-        if (!table.hasPrimaryKey()
-                || !table.getPrimaryKey().getColumns().equals(element.getColumns())) {
-            return;
-        }
-        final PrimaryKey primaryKey = new PrimaryKey(table);
-        primaryKey.addColumns(collection.getKey());
-        primaryKey.addColumns(element);
-        table.setPrimaryKey(primaryKey);
-        table.createUniqueKey(element.getColumns(), element.getBuildingContext());
     }
 }

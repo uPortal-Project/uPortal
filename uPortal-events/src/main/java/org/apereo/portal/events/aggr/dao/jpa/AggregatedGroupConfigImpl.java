@@ -22,7 +22,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -67,7 +67,7 @@ public class AggregatedGroupConfigImpl
     @Column(name = "AGGREGATOR_TYPE", nullable = false, updatable = false)
     private final Class<? extends IPortalEventAggregator> aggregatorType;
 
-    @OneToMany(targetEntity = AggregatedGroupMappingImpl.class, fetch = FetchType.EAGER)
+    @ManyToMany(targetEntity = AggregatedGroupMappingImpl.class, fetch = FetchType.EAGER)
     @JoinTable(
             name = "UP_EVENT_AGGR_CONF_GROUPS_INC",
             joinColumns = @JoinColumn(name = "UP_EVENT_AGGR_CONF_GROUPS_ID"),
@@ -76,7 +76,7 @@ public class AggregatedGroupConfigImpl
     @Fetch(FetchMode.JOIN)
     private final Set<AggregatedGroupMapping> includedGroups;
 
-    @OneToMany(targetEntity = AggregatedGroupMappingImpl.class, fetch = FetchType.EAGER)
+    @ManyToMany(targetEntity = AggregatedGroupMappingImpl.class, fetch = FetchType.EAGER)
     @JoinTable(
             name = "UP_EVENT_AGGR_CONF_GROUPS_EXC",
             joinColumns = @JoinColumn(name = "UP_EVENT_AGGR_CONF_GROUPS_ID"),

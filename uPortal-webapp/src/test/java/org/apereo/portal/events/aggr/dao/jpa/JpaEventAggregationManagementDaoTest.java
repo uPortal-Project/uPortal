@@ -33,7 +33,9 @@ import org.apereo.portal.events.aggr.AggregatedGroupConfig;
 import org.apereo.portal.events.aggr.AggregatedIntervalConfig;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.EventDateTimeUtils;
+import org.apereo.portal.events.aggr.IPortalEventAggregator;
 import org.apereo.portal.events.aggr.QuarterDetail;
+import org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregator;
 import org.apereo.portal.events.aggr.dao.IEventAggregationManagementDao;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupLookupDao;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
@@ -137,6 +139,48 @@ public class JpaEventAggregationManagementDaoTest extends BaseAggrEventsJpaDaoTe
                         assertNull(loginAggregatedGroupConfig);
                     }
                 });
+    }
+
+    @Test
+    public void aGroupCanBeInTheConfigurationsOfTwoAggregators() throws Exception {
+        final IEntityGroup everyoneGroup = mock(IEntityGroup.class);
+        when(everyoneGroup.getServiceName()).thenReturn(new CompositeName("local"));
+        when(everyoneGroup.getName()).thenReturn("Everyone");
+        when(compositeGroupService.findGroup("local.0")).thenReturn(everyoneGroup);
+        final List<Class<? extends IPortalEventAggregator>> aggregators =
+                List.of(LoginPortalEventAggregator.class, ConcurrentUserAggregator.class);
+
+        for (final Class<? extends IPortalEventAggregator> aggregator : aggregators) {
+            this.execute(
+                    new CallableWithoutResult() {
+                        @Override
+                        protected void callWithoutResult() {
+                            final AggregatedGroupConfig config =
+                                    eventAggregationManagementDao.createAggregatedGroupConfig(
+                                            aggregator);
+                            final AggregatedGroupMapping group =
+                                    aggregatedGroupLookupDao.getGroupMapping("local.0");
+                            config.getIncluded().add(group);
+                            config.getExcluded().add(group);
+                            eventAggregationManagementDao.updateAggregatedGroupConfig(config);
+                        }
+                    });
+        }
+
+        for (final Class<? extends IPortalEventAggregator> aggregator : aggregators) {
+            this.execute(
+                    new CallableWithoutResult() {
+                        @Override
+                        protected void callWithoutResult() {
+                            final AggregatedGroupConfig config =
+                                    eventAggregationManagementDao.getAggregatedGroupConfig(
+                                            aggregator);
+                            assertEquals(1, config.getIncluded().size());
+                            assertEquals(1, config.getExcluded().size());
+                            eventAggregationManagementDao.deleteAggregatedGroupConfig(config);
+                        }
+                    });
+        }
     }
 
     @Test
