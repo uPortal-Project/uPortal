@@ -34,8 +34,10 @@ import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
+import org.hibernate.BatchSize;
 import org.hibernate.CacheMode;
 import org.hibernate.Session;
+import org.hibernate.SessionCheckMode;
 import org.hibernate.dialect.AbstractTransactSQLDialect;
 import org.hibernate.query.NativeQuery;
 import org.slf4j.Logger;
@@ -328,11 +330,12 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao
                 new ArrayList<>(
                         this.getEntityManager()
                                 .unwrap(Session.class)
-                                .byMultipleIds(PortletDefinitionImpl.class)
-                                .enableSessionCheck(true)
-                                .with(CacheMode.NORMAL)
-                                .withBatchSize(DEFINITIONS_PER_STATEMENT)
-                                .multiLoad(ids));
+                                .findMultiple(
+                                        PortletDefinitionImpl.class,
+                                        ids,
+                                        SessionCheckMode.ENABLED,
+                                        CacheMode.NORMAL,
+                                        new BatchSize(DEFINITIONS_PER_STATEMENT)));
         portletDefinitions.removeIf(Objects::isNull);
         return portletDefinitions;
     }
