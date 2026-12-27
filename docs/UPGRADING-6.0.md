@@ -2105,9 +2105,8 @@ If your own configuration sets `hibernate.dialect` for the portal's persistence 
 setting. With the name of a class that is gone, the portal doesn't start, and the log has a
 `ClassNotFoundException` with that name. Many of the old classes are gone, among them those in
 `org.apereo.portal.utils.hibernate3.dialects` and `org.apereo.portal.utils.hibernate4.dialects`,
-`org.hibernate.dialect.MySQL5InnoDBDialect` and `org.hibernate.dialect.PostgreSQL81Dialect`. With
-Hibernate's own dialects the portal looks for sequences on MariaDB and SQL Server, where uPortal has
-one-row tables.
+`org.hibernate.dialect.MySQL5InnoDBDialect` and `org.hibernate.dialect.PostgreSQL81Dialect`. Hibernate's
+own dialects expect other column types than uPortal has.
 
 A portlet with a Hibernate of its own keeps its setting.
 
@@ -2213,16 +2212,14 @@ of them has no effect:
   `ConcurrentUserAggregationImpl`, `TabRenderAggregationImpl`, `PortletExecutionAggregationImpl`
   and `EventSessionImpl`.
 
-### SQL Server: parallel inserts
+### MariaDB and SQL Server: ids come from sequences
 
-On SQL Server, uPortal keeps each id generator in a one-row table (`UP_…_SEQ`), as 5.17 did.
-Since version 5 Hibernate reads that row with `with (updlock, holdlock, rowlock)`, where
-Hibernate 4.3 used `with (updlock, rowlock)`. With `holdlock`, inserts of the same entity that run at the same
-moment deadlock, and SQL Server ends one of them with error 1205. uPortal's
-`SQLServerFrozenDialect` goes back to the 4.3 hint. Ids stay unique, because the second
-reader waits for the first to commit.
+uPortal 5.17 keeps each id generator (`UP_…_SEQ`) in a one-row table on MySQL, MariaDB and SQL Server.
+In 6.0 only MySQL does, because it has no sequences. On MariaDB and SQL Server the generators are
+sequences with the same names. The copy tool sets each one above the ids it copied.
 
-A `hibernate.dialect` of your own for SQL Server loses this. See [Dialects](#dialects).
+If a script of yours reads or changes `next_val` in these tables, change it to use the sequence. An
+account of your own that inserts rows on SQL Server needs `UPDATE` on the sequences.
 
 ### SQL Server: average ratings keep their decimals
 

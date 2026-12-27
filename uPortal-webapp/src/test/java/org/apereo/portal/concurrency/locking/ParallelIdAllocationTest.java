@@ -35,10 +35,10 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
 /**
  * Several threads insert new rows of one entity at the same moment, each on its own connections.
- * Every insert takes its id from the entity's generator: a sequence, or on MySQL, MariaDB and SQL
- * Server a one-row table that Hibernate reads and updates in a transaction of its own. {@code
- * UP_MUTEX_SEQ} has an allocation size of 1, so every new {@link ClusterMutex} goes to the database
- * for its id. No insert may fail, and no id may be handed out twice.
+ * Every insert takes its id from the entity's generator: a sequence, or on MySQL a one-row table
+ * that Hibernate reads and updates in a transaction of its own. {@code UP_MUTEX_SEQ} has an
+ * allocation size of 1, so every new {@link ClusterMutex} goes to the database for its id. No
+ * insert may fail, and no id may be handed out twice.
  */
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(locations = "classpath:jpaParallelIdAllocationTestContext.xml")

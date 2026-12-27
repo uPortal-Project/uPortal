@@ -42,7 +42,7 @@ import org.apereo.portal.test.golden.DatabaseVendor;
  *
  * <ul>
  *   <li>Identifiers and column names are upper-cased; tables are those named {@code UP_*}, minus
- *       the one-column {@code next_val} tables that emulate sequences on MySQL and SQL Server.
+ *       the one-column {@code next_val} tables that emulate sequences on MySQL.
  *   <li>Each column is read by its type tag: {@code s} string, {@code lob} character LOB, {@code
  *       bin} binary, {@code b} boolean, {@code i} integer, {@code n} decimal, {@code f} floating
  *       point, {@code d} date, {@code t} time, {@code ts} timestamp (the stored wall-clock time).

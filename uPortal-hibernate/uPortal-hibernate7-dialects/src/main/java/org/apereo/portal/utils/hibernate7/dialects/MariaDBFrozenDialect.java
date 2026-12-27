@@ -17,14 +17,12 @@ package org.apereo.portal.utils.hibernate7.dialects;
 import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.community.dialect.MariaDBLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
-import org.hibernate.dialect.sequence.NoSequenceSupport;
-import org.hibernate.dialect.sequence.SequenceSupport;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.hibernate.service.ServiceRegistry;
 
 /**
- * MariaDB with the column types and keys of uPortal 5.17, and ids in one-row tables.
+ * MariaDB with the column types and keys of uPortal 5.17, and ids in sequences.
  *
  * <p>MariaDB can't use the dialect of MySQL. In a delete, Hibernate 7 puts a subquery into another
  * one there, and MariaDB doesn't find the columns of the outer table in it.
@@ -43,12 +41,6 @@ public class MariaDBFrozenDialect extends MariaDBLegacyDialect {
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
         FrozenSchema.registerMySqlTypes(contributions, this, getMaxVarcharLength());
-    }
-
-    /** The ids of uPortal 5.17 are in one-row tables. */
-    @Override
-    public SequenceSupport getSequenceSupport() {
-        return NoSequenceSupport.INSTANCE;
     }
 
     @Override

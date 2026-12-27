@@ -29,10 +29,9 @@ import org.hibernate.engine.jdbc.dialect.spi.DialectResolver;
  * Picks uPortal's dialect for a database before Hibernate's standard resolver does.
  *
  * <p>The dialect decides column types, the names of keys, and whether generated ids are backed by
- * sequences or by one-row tables. Existing databases only keep working unchanged if none of that
- * moves, so each database gets a dialect that declares the schema of uPortal 5.17. Hibernate's own
- * dialects would use real sequences on SQL Server and MariaDB in place of the {@code UP_*_SEQ}
- * tables, and other column types on every database.
+ * sequences or by one-row tables. uPortal's dialects declare the schema of 6.0, which has other
+ * column types than Hibernate's own dialects would choose. MySQL has no sequences, so only its ids
+ * are in one-row tables.
  *
  * @see <a
  *     href="https://github.com/uPortal-Project/uPortal-start/blob/master/docs/db-upgrade-harness.md">DB
