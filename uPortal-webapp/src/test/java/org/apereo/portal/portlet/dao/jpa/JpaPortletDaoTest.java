@@ -18,6 +18,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
@@ -295,6 +296,49 @@ public class JpaPortletDaoTest extends BasePortalJpaDaoTest {
                                         .get(0)
                                         .getValues());
         assertArrayEquals(values, stored);
+    }
+
+    /**
+     * Oracle's driver sends a long string in chunks of 32,768 characters. A character outside the
+     * basic plane is two of them, and must not break when it lies across the end of a chunk.
+     */
+    @Test
+    public void aLongPreferenceKeepsEveryCharacter() throws Exception {
+        final String even = "\ud83c\udf93".repeat(40_000);
+        final Set<String> texts = Set.of(even, "x" + even);
+        execute(
+                () -> {
+                    final IPortletDefinition definition =
+                            new PortletDefinitionImpl(
+                                    jpaChannelTypeDao.createPortletType("BaseType", "foobar"),
+                                    "fname1",
+                                    "Test Portlet 1",
+                                    "Test Portlet 1 Title",
+                                    "/context1",
+                                    "portletName1",
+                                    false);
+                    for (final String text : texts) {
+                        definition
+                                .getPortletPreferences()
+                                .add(new PortletPreferenceImpl(text, false, text));
+                    }
+                    return jpaPortletDefinitionDao.savePortletDefinition(definition);
+                });
+        execute(
+                () -> {
+                    final Set<String> names = new HashSet<>();
+                    final Set<String> values = new HashSet<>();
+                    for (final IPortletPreference preference :
+                            jpaPortletDefinitionDao
+                                    .getPortletDefinitionByFname("fname1")
+                                    .getPortletPreferences()) {
+                        names.add(preference.getName());
+                        values.add(preference.getValues()[0]);
+                    }
+                    assertTrue("A name changed", texts.equals(names));
+                    assertTrue("A value changed", texts.equals(values));
+                    return null;
+                });
     }
 
     /**

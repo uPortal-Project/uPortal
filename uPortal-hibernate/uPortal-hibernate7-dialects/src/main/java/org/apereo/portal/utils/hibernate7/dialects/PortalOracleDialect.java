@@ -43,6 +43,8 @@ public class PortalOracleDialect extends OracleDialect {
         final JdbcTypeRegistry jdbcTypes =
                 contributions.getTypeConfiguration().getJdbcTypeRegistry();
         jdbcTypes.addDescriptor(Types.CLOB, OracleClobJdbcType.INSTANCE);
+        // A String that is too long for varchar2, such as the value of a portlet preference
+        jdbcTypes.addDescriptor(SqlTypes.MATERIALIZED_CLOB, OracleClobJdbcType.INSTANCE);
         jdbcTypes.addDescriptor(SqlTypes.LONG32VARCHAR, OracleClobJdbcType.INSTANCE);
     }
 
