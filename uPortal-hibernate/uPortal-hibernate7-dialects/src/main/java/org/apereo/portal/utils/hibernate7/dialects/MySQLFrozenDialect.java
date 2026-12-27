@@ -17,13 +17,14 @@ package org.apereo.portal.utils.hibernate7.dialects;
 import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.community.dialect.MySQLLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
+import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.service.ServiceRegistry;
 
 /** MySQL with the column types and keys of uPortal 5.17, and ids in one-row tables. */
 public class MySQLFrozenDialect extends MySQLLegacyDialect {
 
-    private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
+    private final UniqueDelegate uniqueKeys = new AlterTableUniqueDelegate(this);
 
     public MySQLFrozenDialect() {
         super(DatabaseVersion.make(5, 5));

@@ -45,6 +45,42 @@ public class NewSchemaIT {
         }
     }
 
+    /**
+     * A unique key on a column that can be NULL is a unique index with a filter on SQL Server. The
+     * NULLs that it leaves out aren't duplicates, and other values that repeat still are. CODE is
+     * NULL in every third row.
+     */
+    @Test
+    public void repeatedNullsPassAUniqueIndexThatLeavesThemOut() throws Exception {
+        if (!DbServer.isEnabled(Kind.SQLSERVER)) {
+            return;
+        }
+        String index = "CREATE UNIQUE NONCLUSTERED INDEX UK_CODE ON UP_THING (CODE)";
+        assertEquals(DbMigrate.OK, copyInto(index + " WHERE CODE IS NOT NULL", null));
+        assertEquals(
+                DbMigrate.PLAN_ERROR,
+                copyInto(
+                        index + " WHERE CODE IS NOT NULL",
+                        "UPDATE UP_THING SET CODE = 'C1' WHERE THING_ID = 2"));
+        assertEquals(DbMigrate.PLAN_ERROR, copyInto(index, null));
+    }
+
+    private static int copyInto(String index, String sourceChange) throws Exception {
+        try (TestDatabase source = DbServer.shared(Kind.SQLSERVER).create("nsrc");
+                TestDatabase target = DbServer.shared(Kind.SQLSERVER).create("ntgt")) {
+            createSchema(source, false);
+            try (Connection c = source.connect()) {
+                Fixture.insertRows(c, Vendor.SQLSERVER);
+            }
+            if (sourceChange != null) {
+                source.execute(sourceChange);
+            }
+            createSchema(target, true);
+            target.execute(index);
+            return copy(source, target).status;
+        }
+    }
+
     private static void check(Kind kind) throws Exception {
         try (TestDatabase old = DbServer.shared(kind).create("nold");
                 TestDatabase current = DbServer.shared(kind).create("nnew");

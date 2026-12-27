@@ -20,6 +20,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -158,6 +159,10 @@ public final class SchemaReader {
             }
         }
 
+        Set<String> withoutNulls =
+                dialect.vendor() == Vendor.SQLSERVER
+                        ? sqlServerIndexesWithoutNulls(c, schema)
+                        : new TreeSet<>();
         for (Table t : tables.values()) {
             List<Column> cols = columns.getOrDefault(t.key(), new ArrayList<>());
             cols.sort((a, b) -> Integer.compare(a.position(), b.position()));
@@ -166,9 +171,15 @@ public final class SchemaReader {
             for (ForeignKey fk : importedKeys(md, catalog, schema, t.name())) {
                 t.addForeignKey(fk);
             }
-            for (List<String> uk : uniqueKeys(md, catalog, schema, t.name())) {
-                t.addUniqueKey(uk);
-            }
+            uniqueKeys(md, catalog, schema, t.name())
+                    .forEach(
+                            (index, uk) -> {
+                                if (withoutNulls.contains(t.name() + "." + index)) {
+                                    t.addUniqueKeyWithoutNulls(uk);
+                                } else {
+                                    t.addUniqueKey(uk);
+                                }
+                            });
             model.addTable(t);
         }
         return model;
@@ -210,6 +221,37 @@ public final class SchemaReader {
         return names;
     }
 
+    /**
+     * The unique indexes, by TABLE.INDEX, whose filter leaves out the rows with a NULL in a column
+     * and no other rows. Hibernate creates them for a unique key on a column that can be NULL.
+     */
+    private static Set<String> sqlServerIndexesWithoutNulls(Connection c, String schema)
+            throws SQLException {
+        Set<String> names = new TreeSet<>();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT t.name, i.name, i.filter_definition FROM sys.indexes i"
+                                + " JOIN sys.tables t ON t.object_id = i.object_id"
+                                + " JOIN sys.schemas s ON s.schema_id = t.schema_id"
+                                + " WHERE i.is_unique = 1 AND i.has_filter = 1 AND s.name = ?")) {
+            ps.setString(1, schema);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (leavesOutOnlyNulls(rs.getString(3))) {
+                        names.add(rs.getString(1) + "." + rs.getString(2));
+                    }
+                }
+            }
+        }
+        return names;
+    }
+
+    /** A filter as SQL Server prints it, such as {@code ([A] IS NOT NULL AND [B] IS NOT NULL)}. */
+    private static boolean leavesOutOnlyNulls(String filter) {
+        return Arrays.stream(filter.substring(1, filter.length() - 1).split(" AND "))
+                .allMatch(c -> c.startsWith("[") && c.endsWith("] IS NOT NULL"));
+    }
+
     private static boolean inScope(Dialect d, String cat, String schem) {
         if (d.vendor().isMySqlFamily()) {
             return d.catalog() == null || cat == null || d.catalog().equalsIgnoreCase(cat);
@@ -237,7 +279,7 @@ public final class SchemaReader {
      * Unique indexes (unique constraints are backed by one), by name. Approximate statistics: an
      * exact request makes Oracle analyze the table.
      */
-    private static List<List<String>> uniqueKeys(
+    private static Map<String, List<String>> uniqueKeys(
             DatabaseMetaData md, String catalog, String schema, String table) throws SQLException {
         Map<String, TreeMap<Integer, String>> indexes = new TreeMap<>();
         try (ResultSet rs = md.getIndexInfo(catalog, schema, table, true, true)) {
@@ -254,10 +296,8 @@ public final class SchemaReader {
                         .put((int) rs.getShort("ORDINAL_POSITION"), column);
             }
         }
-        List<List<String>> out = new ArrayList<>();
-        for (TreeMap<Integer, String> cols : indexes.values()) {
-            out.add(new ArrayList<>(cols.values()));
-        }
+        Map<String, List<String>> out = new TreeMap<>();
+        indexes.forEach((name, cols) -> out.put(name, new ArrayList<>(cols.values())));
         return out;
     }
 

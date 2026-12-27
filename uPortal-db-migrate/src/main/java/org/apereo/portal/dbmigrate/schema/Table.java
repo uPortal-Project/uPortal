@@ -16,9 +16,11 @@ package org.apereo.portal.dbmigrate.schema;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** A table with its columns (in database order), primary key and foreign keys. */
 public final class Table {
@@ -30,6 +32,7 @@ public final class Table {
     private final List<String> primaryKey = new ArrayList<>();
     private final List<ForeignKey> foreignKeys = new ArrayList<>();
     private final List<List<String>> uniqueKeys = new ArrayList<>();
+    private final Set<List<String>> uniqueKeysWithoutNulls = new HashSet<>();
 
     public Table(String catalog, String schema, String name) {
         this.catalog = catalog;
@@ -82,6 +85,18 @@ public final class Table {
     public Table addUniqueKey(List<String> columns) {
         uniqueKeys.add(Collections.unmodifiableList(new ArrayList<>(columns)));
         return this;
+    }
+
+    /** A unique index of SQL Server that leaves out the rows with a NULL in it. */
+    public Table addUniqueKeyWithoutNulls(List<String> columns) {
+        addUniqueKey(columns);
+        uniqueKeysWithoutNulls.add(uniqueKeys.get(uniqueKeys.size() - 1));
+        return this;
+    }
+
+    /** Whether a unique key of this table leaves out the rows with a NULL in it. */
+    public boolean leavesOutNulls(List<String> uniqueKey) {
+        return uniqueKeysWithoutNulls.contains(uniqueKey);
     }
 
     /** Unique constraints and unique indexes, the primary key's own index included. */

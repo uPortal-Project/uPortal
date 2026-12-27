@@ -72,7 +72,7 @@ public class AggregatedIntervalConfigImpl
             joinColumns = @JoinColumn(name = "UP_EVENT_AGGR_CONF_INTRVL_ID"))
     @Fetch(FetchMode.JOIN)
     @Enumerated(EnumType.STRING)
-    @Column(name = "AGGR_INTERVAL")
+    @Column(name = "AGGR_INTERVAL", nullable = false)
     @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     private final Set<AggregationInterval> includedIntervals;
 
@@ -82,7 +82,7 @@ public class AggregatedIntervalConfigImpl
             joinColumns = @JoinColumn(name = "UP_EVENT_AGGR_CONF_INTRVL_ID"))
     @Fetch(FetchMode.JOIN)
     @Enumerated(EnumType.STRING)
-    @Column(name = "AGGR_INTERVAL")
+    @Column(name = "AGGR_INTERVAL", nullable = false)
     @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     private final Set<AggregationInterval> excludedIntervals;
 

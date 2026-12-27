@@ -15,17 +15,8 @@
 package org.apereo.portal.utils.hibernate7.dialects;
 
 import java.sql.Types;
-import java.util.ArrayList;
-import java.util.List;
-import org.hibernate.boot.Metadata;
 import org.hibernate.boot.model.TypeContributions;
-import org.hibernate.boot.model.relational.SqlStringGenerationContext;
 import org.hibernate.dialect.Dialect;
-import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
-import org.hibernate.mapping.Collection;
-import org.hibernate.mapping.Column;
-import org.hibernate.mapping.ManyToOne;
-import org.hibernate.mapping.UniqueKey;
 import org.hibernate.type.descriptor.sql.DdlType;
 import org.hibernate.type.descriptor.sql.internal.CapacityDependentDdlType;
 import org.hibernate.type.descriptor.sql.internal.DdlTypeImpl;
@@ -70,56 +61,5 @@ final class FrozenSchema {
                         .withTypeCapacity(maxVarcharLength, "varchar($l)")
                         .withTypeCapacity(MAX_MEDIUMTEXT, "longtext")
                         .build());
-    }
-
-    /**
-     * Adds each unique key with its name after the tables. Hibernate would declare most of them in
-     * the table without a name.
-     */
-    static final class UniqueKeys extends AlterTableUniqueDelegate {
-
-        UniqueKeys(Dialect dialect) {
-            super(dialect);
-        }
-
-        /**
-         * Leaves out the keys that Hibernate adds to the column of a one-to-one association and to
-         * a set of values that can be null.
-         */
-        @Override
-        public String getAlterTableToAddUniqueKeyCommand(
-                UniqueKey uniqueKey, Metadata metadata, SqlStringGenerationContext context) {
-            return isOfOneToOne(uniqueKey) || isOfSet(uniqueKey, metadata)
-                    ? ""
-                    : super.getAlterTableToAddUniqueKeyCommand(uniqueKey, metadata, context);
-        }
-
-        @Override
-        public String getAlterTableToDropUniqueKeyCommand(
-                UniqueKey uniqueKey, Metadata metadata, SqlStringGenerationContext context) {
-            return isOfOneToOne(uniqueKey) || isOfSet(uniqueKey, metadata)
-                    ? ""
-                    : super.getAlterTableToDropUniqueKeyCommand(uniqueKey, metadata, context);
-        }
-
-        private static boolean isOfSet(UniqueKey uniqueKey, Metadata metadata) {
-            for (final Collection collection : metadata.getCollectionBindings()) {
-                if (collection.isSet() && collection.getCollectionTable() == uniqueKey.getTable()) {
-                    final List<Column> columns = new ArrayList<>(collection.getKey().getColumns());
-                    columns.addAll(collection.getElement().getColumns());
-                    return columns.equals(uniqueKey.getColumns());
-                }
-            }
-            return false;
-        }
-
-        private static boolean isOfOneToOne(UniqueKey uniqueKey) {
-            if (uniqueKey.getColumns().size() != 1) {
-                return false;
-            }
-            final Column column = uniqueKey.getColumns().get(0);
-            return column.getValue() instanceof ManyToOne
-                    && ((ManyToOne) column.getValue()).isLogicalOneToOne();
-        }
     }
 }

@@ -170,8 +170,9 @@ public final class TargetConstraintChecks {
         if (!m.source().primaryKey().isEmpty()) {
             enforced.add(keySet(m.source().primaryKey()));
         }
-        // SQL Server's unique indexes count NULL as a value; the others let NULLs repeat
-        boolean nullsCollide = plan.target().vendor() == Vendor.SQLSERVER;
+        // SQL Server's unique indexes count NULL as a value, unless their filter leaves NULLs out;
+        // the others let NULLs repeat
+        boolean sqlServer = plan.target().vendor() == Vendor.SQLSERVER;
         List<List<String>> keys = new ArrayList<>(m.target().uniqueKeys());
         if (!m.target().primaryKey().isEmpty()) {
             keys.add(m.target().primaryKey());
@@ -187,6 +188,7 @@ public final class TargetConstraintChecks {
                 quoted.add(sd.quote(c));
                 notNull.add(sd.quote(c) + " IS NOT NULL");
             }
+            boolean nullsCollide = sqlServer && !m.target().leavesOutNulls(uk);
             String where = nullsCollide ? null : String.join(" AND ", notNull);
             String filter = and(where, m.sourceFilter());
             String sql =

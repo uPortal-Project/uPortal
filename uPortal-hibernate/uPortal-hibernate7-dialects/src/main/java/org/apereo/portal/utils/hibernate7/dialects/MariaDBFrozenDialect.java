@@ -17,6 +17,7 @@ package org.apereo.portal.utils.hibernate7.dialects;
 import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.community.dialect.MariaDBLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
+import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.hibernate.service.ServiceRegistry;
@@ -29,7 +30,7 @@ import org.hibernate.service.ServiceRegistry;
  */
 public class MariaDBFrozenDialect extends MariaDBLegacyDialect {
 
-    private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
+    private final UniqueDelegate uniqueKeys = new AlterTableUniqueDelegate(this);
 
     /** Takes the version of the server, because Hibernate uses what each version can do. */
     public MariaDBFrozenDialect(DialectResolutionInfo info) {

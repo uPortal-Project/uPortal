@@ -14,9 +14,9 @@ were read from what Hibernate 7.4's own dialects generate, except where the last
 | --- | --- | --- | --- | --- | --- | --- |
 | A1. 27 `ENTITY_VERSION` columns | `not null` | `not null` | `not null` | `not null` | `not null` | |
 | A3. `UP_EVENT_AGGR_CONF_INTRVL_INC`, `_EXC` | interval `not null`, primary key on both columns | the same | the same | the same | the same | `nullable = false` in the mapping |
-| A4. `UP_SS_DESC_LAY_ATTR_ELMS` | unique key on both columns | the same | the same | the same | the same | the column can still be NULL |
+| A4. `UP_SS_DESC_LAY_ATTR_ELMS` | unique key on both columns | the same | the same | unique index with a filter | the same | the column can still be NULL. See "SQL Server" |
 | A5. `UP_EVENT_AGGR_CONF_GROUPS_INC`, `_EXC` | unique key on `GROUP_ID` goes, primary key as today | the same | the same | the same | the same | `@ManyToMany` |
-| A6. `PORTLET_PREFS_ID` and `UNIQUE_STRINGS_ID`, two tables each | unique key | the same | the same | the same | the same | |
+| A6. `PORTLET_PREFS_ID` and `UNIQUE_STRINGS_ID`, two tables each | unique key | the same | the same | the same, with a filter for `UNIQUE_STRINGS_ID` | the same | see "SQL Server" |
 | B1. 49 id generators | same | same, one-row tables | sequences | sequences | same | names, increments and optimizer as today |
 | B2. 18 timestamps of entities, 5 of `tables.xml` | `timestamp(6)`, same precision | `datetime(6)` from `datetime` | `datetime(6)` from `datetime` | `datetime2(6)` from `datetime` | `timestamp(6)`, same precision | Hibernate would take 7 digits on SQL Server and 9 on Oracle. MySQL and MariaDB have at most six |
 | B4. `DD_DATE`, `TD_TIME` | same | same | same | `date`, `time(6)` from `datetime` | same, `date` | Hibernate would take a timestamp for `TD_TIME` on Oracle. `date` holds the whole seconds it has |
@@ -43,6 +43,17 @@ MD5 hash. The longest foreign key name today would have 62 characters, and Postg
 one is cut and ends with a short hash. Unique keys that come from `unique = true` on a column (six) need
 a named constraint on the table, because Hibernate's own dialects create them without a name.
 
+### SQL Server (A4, A6): keys on columns that can be NULL
+
+Decided by the owner on 2026-12-27, after the plan. `UNIQUE_STRINGS_ID` is NULL in each finished
+aggregation, and a unique key of SQL Server accepts one NULL. A second closed interval would then
+fail with error 2627. SQL Server gets a unique index with `where UNIQUE_STRINGS_ID is not null` in its
+place, and A4 gets the same form for `ELEMENT_NAME`. Hibernate's own dialect generates it. The other
+databases accept repeated NULLs, so all of them enforce the same rule.
+
+SQL Server refuses writes to such a table from a session with `QUOTED_IDENTIFIER OFF`, which is the
+default of `sqlcmd`. JDBC turns it on.
+
 ### SQL Server (B9)
 
 Only the declared types change. Microsoft's driver already sends text as `nvarchar`. The
@@ -62,7 +73,7 @@ The tool looks at the target database. Most items work without a change.
 
 | Item | In the tool today | To add |
 | --- | --- | --- |
-| A1, A3, A4, A6 | Before it writes, the plan refuses NULLs and duplicates that the target can't take, with the table | A test for each. A duplicate or a NULL stops a site's copy, so UPGRADING needs a query that finds them |
+| A1, A3, A4, A6 | Before it writes, the plan refuses NULLs and duplicates that the target can't take, with the table | NULLs that the filter of a SQL Server index leaves out aren't duplicates. A test for each. A duplicate or a NULL stops a site's copy, so UPGRADING needs a query that finds them |
 | A5 | A looser key can't refuse a row | None |
 | B1 | It finds out whether the target has a sequence or a table, and sets it above the largest id and never below the source's value. Copies from MariaDB to PostgreSQL do this already | None for the code. The same test for MariaDB and SQL Server as targets with sequences |
 | B2 | It pairs the types. Columns that 5.17 wrote in local time (seven) are converted with `--source-zone` (MOD-I141), and the rest are copied as they are | None for the code. Fractions that 5.17 lost can't come back |

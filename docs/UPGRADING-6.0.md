@@ -2212,6 +2212,14 @@ of them has no effect:
   `ConcurrentUserAggregationImpl`, `TabRenderAggregationImpl`, `PortletExecutionAggregationImpl`
   and `EventSessionImpl`.
 
+### SQL Server: some unique keys are indexes with a filter
+
+A unique key of SQL Server accepts one NULL. For the columns of a key that can be NULL, uPortal
+creates a unique index that leaves the NULLs out: on `UNIQUE_STRINGS_ID` in `UP_LOGIN_EVENT_AGGR` and
+`UP_CONCURRENT_USER_AGGR`, and on `UP_SS_DESC_LAY_ATTR_ELMS`. SQL Server then refuses to change these
+tables from a session with `QUOTED_IDENTIFIER OFF`, with error 1934. That is the default of `sqlcmd`.
+Start it with `-I` for scripts that write to them.
+
 ### MariaDB and SQL Server: ids come from sequences
 
 uPortal 5.17 keeps each id generator (`UP_…_SEQ`) in a one-row table on MySQL, MariaDB and SQL Server.

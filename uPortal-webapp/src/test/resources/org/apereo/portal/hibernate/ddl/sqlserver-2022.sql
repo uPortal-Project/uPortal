@@ -24,11 +24,13 @@ alter table UP_PORTLET_DEF add constraint FK_UP_PORTLET_DEF__PORTLET_PREFS_ID fo
 alter table UP_PORTLET_DEF add constraint FK_UP_PORTLET_DEF__PORTLET_TYPE_ID foreign key (PORTLET_TYPE_ID) references UP_PORTLET_TYPE
 alter table UP_PORTLET_DEF add constraint UK_UP_PORTLET_DEF__PORTLET_FNAME unique (PORTLET_FNAME)
 alter table UP_PORTLET_DEF add constraint UK_UP_PORTLET_DEF__PORTLET_NAME unique (PORTLET_NAME)
+alter table UP_PORTLET_DEF add constraint UK_UP_PORTLET_DEF__PORTLET_PREFS_ID unique (PORTLET_PREFS_ID)
 alter table UP_PORTLET_DEF_MDATA add constraint FK_UP_PORTLET_DEF_MDATA__PORTLET_ID foreign key (PORTLET_ID) references UP_PORTLET_DEF
 alter table UP_PORTLET_DEF_PARAM add constraint FK_UP_PORTLET_DEF_PARAM__PORTLET_DEF_ID foreign key (PORTLET_DEF_ID) references UP_PORTLET_DEF
 alter table UP_PORTLET_ENT add constraint FK_UP_PORTLET_ENT__PORTLET_DEF_ID foreign key (PORTLET_DEF_ID) references UP_PORTLET_DEF
 alter table UP_PORTLET_ENT add constraint FK_UP_PORTLET_ENT__PORTLET_PREFS_ID foreign key (PORTLET_PREFS_ID) references UP_PORTLET_PREFS
 alter table UP_PORTLET_ENT add constraint UK_UP_PORTLET_ENT__LAYOUT_NODE_ID_USER_ID unique (LAYOUT_NODE_ID, USER_ID)
+alter table UP_PORTLET_ENT add constraint UK_UP_PORTLET_ENT__PORTLET_PREFS_ID unique (PORTLET_PREFS_ID)
 alter table UP_PORTLET_ENT__STATES add constraint FK_UP_PORTLET_ENT__STATES__PORTLET_ENT_ID foreign key (PORTLET_ENT_ID) references UP_PORTLET_ENT
 alter table UP_PORTLET_ENT__STATES add constraint FK_UP_PORTLET_ENT__STATES__STYLESHEET_DESCRIPTOR_ID foreign key (STYLESHEET_DESCRIPTOR_ID) references UP_SS_DESC
 alter table UP_PORTLET_LIFECYCLE add constraint FK_UP_PORTLET_LIFECYCLE__PORTLET_DEF_ID foreign key (PORTLET_DEF_ID) references UP_PORTLET_DEF
@@ -93,49 +95,50 @@ create sequence UP_SS_USER_PREF_LAY_ATTR_SEQ start with 1 increment by 5
 create sequence UP_SS_USER_PREF_SEQ start with 1 increment by 5
 create sequence UP_TENANT_SEQ start with 1 increment by 1
 create sequence UP_VERSION_SEQ start with 1 increment by 1
-create table UP_DLM_EVALUATOR (EVALUATOR_TYPE varchar(31) not null, EVALUATOR_ID bigint not null, ENTITY_VERSION bigint, DESCRIPTION varchar(255), FRAGMENT_NAME varchar(255), OWNER_ID varchar(255), PRECEDENCE double precision, ATTRIBUTE_MODE int, ATTRIBUTE_NAME varchar(255), ATTRIBUTE_VALUE varchar(255), EVALUATOR_MODE int, GROUP_KEY varchar(255), GROUP_NAME varchar(255), PROFILE_FNAME varchar(255), PAREN_TYPE int, primary key (EVALUATOR_ID))
+create table UP_DLM_EVALUATOR (EVALUATOR_TYPE varchar(31) not null, EVALUATOR_ID bigint not null, ENTITY_VERSION bigint not null, DESCRIPTION varchar(255), FRAGMENT_NAME varchar(255), OWNER_ID varchar(255), PRECEDENCE double precision, ATTRIBUTE_MODE int, ATTRIBUTE_NAME varchar(255), ATTRIBUTE_VALUE varchar(255), EVALUATOR_MODE int, GROUP_KEY varchar(255), GROUP_NAME varchar(255), PROFILE_FNAME varchar(255), PAREN_TYPE int, primary key (EVALUATOR_ID))
 create table UP_DLM_EVALUATOR_PAREN (PAREN_EVAL_ID bigint not null, CHILD_EVAL_ID bigint not null, EVAL_INDEX int not null, primary key (PAREN_EVAL_ID, EVAL_INDEX))
 create table UP_JGROUPS_AUTH (SERVICE_NAME varchar(100) not null, RANDOM_TOKEN varchar(4000), primary key (SERVICE_NAME))
 create table UP_MESSAGE (ID bigint not null, CODE varchar(128) not null, LOCALE varchar(64) not null, VALUE varchar(1024) not null, primary key (ID))
-create table UP_MUTEX (MUTEX_ID bigint not null, ENTITY_VERSION bigint, LOCK_UPDATE datetime2(6) not null, LOCK_END datetime2(6) not null, LOCK_START datetime2(6) not null, LOCKED bit not null, MUTEX_NAME varchar(200) not null, PREV_SERVER_ID varchar(200), SERVER_ID varchar(200), primary key (MUTEX_ID))
-create table UP_PAGS_GROUP (PAGS_GROUP_ID bigint not null, DESCRIPTION varchar(500), ENTITY_VERSION bigint, NAME varchar(500) not null, primary key (PAGS_GROUP_ID))
+create table UP_MUTEX (MUTEX_ID bigint not null, ENTITY_VERSION bigint not null, LOCK_UPDATE datetime2(6) not null, LOCK_END datetime2(6) not null, LOCK_START datetime2(6) not null, LOCKED bit not null, MUTEX_NAME varchar(200) not null, PREV_SERVER_ID varchar(200), SERVER_ID varchar(200), primary key (MUTEX_ID))
+create table UP_PAGS_GROUP (PAGS_GROUP_ID bigint not null, DESCRIPTION varchar(500), ENTITY_VERSION bigint not null, NAME varchar(500) not null, primary key (PAGS_GROUP_ID))
 create table UP_PAGS_GROUP_MEMBERS (PAGS_GROUP_ID bigint not null, PAGS_GROUP_MEMBER_ID bigint not null, primary key (PAGS_GROUP_ID, PAGS_GROUP_MEMBER_ID))
-create table UP_PAGS_TEST (PAGS_TEST_ID bigint not null, ATTRIBUTE_NAME varchar(500), ENTITY_VERSION bigint, TEST_VALUE varchar(500), TESTER_CLASS varchar(500), PAGS_TEST_GROUP_ID bigint not null, primary key (PAGS_TEST_ID))
-create table UP_PAGS_TEST_GROUP (PAGS_TEST_GROUP_ID bigint not null, ENTITY_VERSION bigint, PAGS_GROUP_ID bigint not null, primary key (PAGS_TEST_GROUP_ID))
-create table UP_PERMISSION_ACTIVITY (ACTIVITY_ID bigint not null, ACTIVITY_DESCRIPTION varchar(255), ENTITY_VERSION bigint, ACTIVITY_FNAME varchar(128) not null, ACTIVITY_NAME varchar(128) not null, OWNER_TARGET_PROVIDER varchar(255) not null, OWNER_ID bigint, primary key (ACTIVITY_ID))
-create table UP_PERMISSION_OWNER (OWNER_ID bigint not null, OWNER_DESCRIPTION varchar(255), ENTITY_VERSION bigint, OWNER_FNAME varchar(128) not null, OWNER_NAME varchar(128) not null, primary key (OWNER_ID))
-create table UP_PERSON_ATTR (id int not null, ENTITY_VERSION bigint, ATTR_NAME varchar(255) not null, USER_DIR_ID bigint not null, primary key (id))
+create table UP_PAGS_TEST (PAGS_TEST_ID bigint not null, ATTRIBUTE_NAME varchar(500), ENTITY_VERSION bigint not null, TEST_VALUE varchar(500), TESTER_CLASS varchar(500), PAGS_TEST_GROUP_ID bigint not null, primary key (PAGS_TEST_ID))
+create table UP_PAGS_TEST_GROUP (PAGS_TEST_GROUP_ID bigint not null, ENTITY_VERSION bigint not null, PAGS_GROUP_ID bigint not null, primary key (PAGS_TEST_GROUP_ID))
+create table UP_PERMISSION_ACTIVITY (ACTIVITY_ID bigint not null, ACTIVITY_DESCRIPTION varchar(255), ENTITY_VERSION bigint not null, ACTIVITY_FNAME varchar(128) not null, ACTIVITY_NAME varchar(128) not null, OWNER_TARGET_PROVIDER varchar(255) not null, OWNER_ID bigint, primary key (ACTIVITY_ID))
+create table UP_PERMISSION_OWNER (OWNER_ID bigint not null, OWNER_DESCRIPTION varchar(255), ENTITY_VERSION bigint not null, OWNER_FNAME varchar(128) not null, OWNER_NAME varchar(128) not null, primary key (OWNER_ID))
+create table UP_PERSON_ATTR (id int not null, ENTITY_VERSION bigint not null, ATTR_NAME varchar(255) not null, USER_DIR_ID bigint not null, primary key (id))
 create table UP_PERSON_ATTR_VALUES (ATTR_ID int not null, ATTR_VALUE varchar(255), VALUE_ORDER int not null, primary key (ATTR_ID, VALUE_ORDER))
-create table UP_PERSON_DIR (USER_DIR_ID bigint not null, ENTITY_VERSION bigint, LST_PSWD_CGH_DT datetime2(6), USER_NAME varchar(100) not null, ENCRPTD_PSWD varchar(256), primary key (USER_DIR_ID))
-create table UP_PORTAL_COOKIES (PORTAL_COOKIE_ID bigint not null, CREATED datetime2(6) not null, ENTITY_VERSION bigint, EXPIRES datetime2(6) not null, COOKIE_VALUE varchar(100) not null, primary key (PORTAL_COOKIE_ID))
-create table UP_PORTLET_COOKIES (PORTLET_COOKIE_ID bigint not null, COOKIE_COMMENT varchar(1000), COOKIE_DOMAIN varchar(500), ENTITY_VERSION bigint, EXPIRES datetime2(6) not null, COOKIE_NAME varchar(500) not null, COOKIE_PATH varchar(1000), SECURE bit not null, COOKIE_VALUE varchar(1000) not null, VERSION int not null, portalCookie_PORTAL_COOKIE_ID bigint, PORTAL_COOKIE_ID bigint, primary key (PORTLET_COOKIE_ID))
-create table UP_PORTLET_DEF (PORTLET_DEF_ID bigint not null, ACTION_TIMEOUT int, PORTLET_DESC varchar(255), ENTITY_VERSION bigint, EVENT_TIMEOUT int, PORTLET_FNAME varchar(255) not null, PORTLET_NAME varchar(128) not null, PORTLET_FRAMEWORK bit not null, PORTLET_APPLICATION_NAME varchar(255) not null, PORTLET_WEBAPP_NAME varchar(255), AVG_RATING double precision, RENDER_TIMEOUT int, RESOURCE_TIMEOUT int, PORTLET_TIMEOUT int not null, PORTLET_TITLE varchar(128) not null, AVG_RATING_USER_COUNT bigint, PORTLET_PREFS_ID bigint not null, PORTLET_TYPE_ID int not null, primary key (PORTLET_DEF_ID))
+create table UP_PERSON_DIR (USER_DIR_ID bigint not null, ENTITY_VERSION bigint not null, LST_PSWD_CGH_DT datetime2(6), USER_NAME varchar(100) not null, ENCRPTD_PSWD varchar(256), primary key (USER_DIR_ID))
+create table UP_PORTAL_COOKIES (PORTAL_COOKIE_ID bigint not null, CREATED datetime2(6) not null, ENTITY_VERSION bigint not null, EXPIRES datetime2(6) not null, COOKIE_VALUE varchar(100) not null, primary key (PORTAL_COOKIE_ID))
+create table UP_PORTLET_COOKIES (PORTLET_COOKIE_ID bigint not null, COOKIE_COMMENT varchar(1000), COOKIE_DOMAIN varchar(500), ENTITY_VERSION bigint not null, EXPIRES datetime2(6) not null, COOKIE_NAME varchar(500) not null, COOKIE_PATH varchar(1000), SECURE bit not null, COOKIE_VALUE varchar(1000) not null, VERSION int not null, portalCookie_PORTAL_COOKIE_ID bigint, PORTAL_COOKIE_ID bigint, primary key (PORTLET_COOKIE_ID))
+create table UP_PORTLET_DEF (PORTLET_DEF_ID bigint not null, ACTION_TIMEOUT int, PORTLET_DESC varchar(255), ENTITY_VERSION bigint not null, EVENT_TIMEOUT int, PORTLET_FNAME varchar(255) not null, PORTLET_NAME varchar(128) not null, PORTLET_FRAMEWORK bit not null, PORTLET_APPLICATION_NAME varchar(255) not null, PORTLET_WEBAPP_NAME varchar(255), AVG_RATING double precision, RENDER_TIMEOUT int, RESOURCE_TIMEOUT int, PORTLET_TIMEOUT int not null, PORTLET_TITLE varchar(128) not null, AVG_RATING_USER_COUNT bigint, PORTLET_PREFS_ID bigint not null, PORTLET_TYPE_ID int not null, primary key (PORTLET_DEF_ID))
 create table UP_PORTLET_DEF_MDATA (PORTLET_ID bigint not null, PORTLET_DESC varchar(255), PORTLET_NAME varchar(128), PORTLET_TITLE varchar(128), LOCALE varchar(64) not null, primary key (PORTLET_ID, LOCALE))
 create table UP_PORTLET_DEF_PARAM (PARAM_ID bigint not null, PARAM_DESC varchar(255), PARAM_NAME varchar(255) not null, PARAM_VAL varchar(2000), PORTLET_DEF_ID bigint not null, primary key (PARAM_ID))
-create table UP_PORTLET_ENT (PORTLET_ENT_ID bigint not null, ENTITY_VERSION bigint, LAYOUT_NODE_ID varchar(255) not null, USER_ID int not null, PORTLET_DEF_ID bigint not null, PORTLET_PREFS_ID bigint not null, primary key (PORTLET_ENT_ID))
+create table UP_PORTLET_ENT (PORTLET_ENT_ID bigint not null, ENTITY_VERSION bigint not null, LAYOUT_NODE_ID varchar(255) not null, USER_ID int not null, PORTLET_DEF_ID bigint not null, PORTLET_PREFS_ID bigint not null, primary key (PORTLET_ENT_ID))
 create table UP_PORTLET_ENT__STATES (PORTLET_ENT_ID bigint not null, WINDOW_STATE varchar(255), STYLESHEET_DESCRIPTOR_ID bigint not null, primary key (PORTLET_ENT_ID, STYLESHEET_DESCRIPTOR_ID))
 create table UP_PORTLET_LIFECYCLE (ENTRY_ID bigint not null, ENTRY_DATE datetime2(6), LIFECYCLE_STATE_ID int, USER_ID int, PORTLET_DEF_ID bigint not null, primary key (ENTRY_ID))
 create table UP_PORTLET_LIST (ID varchar(255) not null, CREATED_BY varchar(255) not null, CREATED_ON datetime2(6) not null, NAME varchar(255) not null, OWNER_USERNAME varchar(255) not null, UPDATED_BY varchar(255) not null, UPDATED_ON datetime2(6) not null, primary key (ID))
 create table UP_PORTLET_LIST_ITEM (ID varchar(255) not null, ENTITY_ID varchar(255) not null, LIST_ORDER int not null, LIST_ID varchar(255) not null, primary key (ID))
-create table UP_PORTLET_PREF (PORTLET_PREF_ID bigint not null, ENTITY_VERSION bigint, PREF_NAME varchar(max), NULL_VALUES bit not null, READ_ONLY bit not null, PORTLET_PREFS_ID bigint, PREF_ORDER int, primary key (PORTLET_PREF_ID))
-create table UP_PORTLET_PREFS (PORTLET_PREFS_ID bigint not null, ENTITY_VERSION bigint, primary key (PORTLET_PREFS_ID))
+create table UP_PORTLET_PREF (PORTLET_PREF_ID bigint not null, ENTITY_VERSION bigint not null, PREF_NAME varchar(max), NULL_VALUES bit not null, READ_ONLY bit not null, PORTLET_PREFS_ID bigint, PREF_ORDER int, primary key (PORTLET_PREF_ID))
+create table UP_PORTLET_PREFS (PORTLET_PREFS_ID bigint not null, ENTITY_VERSION bigint not null, primary key (PORTLET_PREFS_ID))
 create table UP_PORTLET_PREF_VALUES (PORTLET_PREF_ID bigint not null, PREF_VALUE varchar(max), VALUE_ORDER int not null, primary key (PORTLET_PREF_ID, VALUE_ORDER))
 create table UP_PORTLET_RATING (USER_NAME varchar(255) not null, RATING int, REVIEW varchar(160), PORTLET_ID bigint not null, primary key (PORTLET_ID, USER_NAME))
-create table UP_PORTLET_TYPE (TYPE_ID int not null, TYPE_DEF_URI varchar(255) not null, TYPE_DESCR varchar(2000), ENTITY_VERSION bigint, TYPE_NAME varchar(70), primary key (TYPE_ID))
-create table UP_PROFILE_SELECTION (SELECTION_ID int not null, ENTITY_VERSION bigint, PROFILE_FNAME varchar(70) not null, USERNAME varchar(70) not null, primary key (SELECTION_ID))
-create table UP_SS_DESC (SS_DESC_ID bigint not null, DESCRIPTION varchar(2000), ENTITY_VERSION bigint, SS_NAME varchar(100) not null, STYLESHEET varchar(2000) not null, URL_SYNTAX_HELPER_NAME varchar(100), primary key (SS_DESC_ID))
-create table UP_SS_DESC_LAY_ATTR (SS_DESC_LAYOUT_ATTR_ID bigint not null, DEFAULT_VALUE varchar(500), DESCRIPTION varchar(2000), DATA_NAME varchar(100) not null, PERSISTENCE_SCOPE varchar(255) not null, ENTITY_VERSION bigint, SS_DESC_ID bigint not null, primary key (SS_DESC_LAYOUT_ATTR_ID))
+create table UP_PORTLET_TYPE (TYPE_ID int not null, TYPE_DEF_URI varchar(255) not null, TYPE_DESCR varchar(2000), ENTITY_VERSION bigint not null, TYPE_NAME varchar(70), primary key (TYPE_ID))
+create table UP_PROFILE_SELECTION (SELECTION_ID int not null, ENTITY_VERSION bigint not null, PROFILE_FNAME varchar(70) not null, USERNAME varchar(70) not null, primary key (SELECTION_ID))
+create table UP_SS_DESC (SS_DESC_ID bigint not null, DESCRIPTION varchar(2000), ENTITY_VERSION bigint not null, SS_NAME varchar(100) not null, STYLESHEET varchar(2000) not null, URL_SYNTAX_HELPER_NAME varchar(100), primary key (SS_DESC_ID))
+create table UP_SS_DESC_LAY_ATTR (SS_DESC_LAYOUT_ATTR_ID bigint not null, DEFAULT_VALUE varchar(500), DESCRIPTION varchar(2000), DATA_NAME varchar(100) not null, PERSISTENCE_SCOPE varchar(255) not null, ENTITY_VERSION bigint not null, SS_DESC_ID bigint not null, primary key (SS_DESC_LAYOUT_ATTR_ID))
 create table UP_SS_DESC_LAY_ATTR_ELMS (ATTR_ID bigint not null, ELEMENT_NAME varchar(255))
-create table UP_SS_DESC_OUTPUT_PROP (SS_DESC_LAYOUT_ATTR_ID bigint not null, DEFAULT_VALUE varchar(500), DESCRIPTION varchar(2000), DATA_NAME varchar(100) not null, PERSISTENCE_SCOPE varchar(255) not null, ENTITY_VERSION bigint, SS_DESC_ID bigint not null, primary key (SS_DESC_LAYOUT_ATTR_ID))
-create table UP_SS_DESC_PARAM (SS_DESC_PARAM_ID bigint not null, DEFAULT_VALUE varchar(500), DESCRIPTION varchar(2000), DATA_NAME varchar(100) not null, PERSISTENCE_SCOPE varchar(255) not null, ENTITY_VERSION bigint, SS_DESC_ID bigint not null, primary key (SS_DESC_PARAM_ID))
-create table UP_SS_USER_PREF (SS_USER_PREF_ID bigint not null, ENTITY_VERSION bigint, PROFILE_ID int not null, USER_ID int not null, UP_SS_DESCRIPTOR_ID bigint not null, primary key (SS_USER_PREF_ID))
-create table UP_SS_USER_PREF_LAY_ATTR (UP_SS_USER_PREF_LAY_ATTR_ID bigint not null, ENTITY_VERSION bigint, NODE_ID varchar(200) not null, SS_USER_PREF_ID bigint not null, primary key (UP_SS_USER_PREF_LAY_ATTR_ID))
+create table UP_SS_DESC_OUTPUT_PROP (SS_DESC_LAYOUT_ATTR_ID bigint not null, DEFAULT_VALUE varchar(500), DESCRIPTION varchar(2000), DATA_NAME varchar(100) not null, PERSISTENCE_SCOPE varchar(255) not null, ENTITY_VERSION bigint not null, SS_DESC_ID bigint not null, primary key (SS_DESC_LAYOUT_ATTR_ID))
+create table UP_SS_DESC_PARAM (SS_DESC_PARAM_ID bigint not null, DEFAULT_VALUE varchar(500), DESCRIPTION varchar(2000), DATA_NAME varchar(100) not null, PERSISTENCE_SCOPE varchar(255) not null, ENTITY_VERSION bigint not null, SS_DESC_ID bigint not null, primary key (SS_DESC_PARAM_ID))
+create table UP_SS_USER_PREF (SS_USER_PREF_ID bigint not null, ENTITY_VERSION bigint not null, PROFILE_ID int not null, USER_ID int not null, UP_SS_DESCRIPTOR_ID bigint not null, primary key (SS_USER_PREF_ID))
+create table UP_SS_USER_PREF_LAY_ATTR (UP_SS_USER_PREF_LAY_ATTR_ID bigint not null, ENTITY_VERSION bigint not null, NODE_ID varchar(200) not null, SS_USER_PREF_ID bigint not null, primary key (UP_SS_USER_PREF_LAY_ATTR_ID))
 create table UP_SS_USER_PREF_LAY_ATTR_VAL (UP_SS_USER_PREF_LAY_ATTR_ID bigint not null, ATTR_VALUE varchar(2000) not null, ATTR_NAME varchar(500) not null, primary key (UP_SS_USER_PREF_LAY_ATTR_ID, ATTR_NAME))
 create table UP_SS_USER_PREF_OUTPUT_PROP (SS_USER_PREF_ID bigint not null, PROP_VALUE varchar(2000) not null, PROP_NAME varchar(500) not null, primary key (SS_USER_PREF_ID, PROP_NAME))
 create table UP_SS_USER_PREF_PARAM (SS_USER_PREF_ID bigint not null, PARAM_VALUE varchar(2000) not null, PARAM_NAME varchar(500) not null, primary key (SS_USER_PREF_ID, PARAM_NAME))
 create table UP_TENANT (TENANT_ID bigint not null, TENANT_FNAME varchar(128) not null, TENANT_NAME varchar(255) not null, primary key (TENANT_ID))
 create table UP_TENANT_ATTRIBUTES (TENANT_ID bigint not null, ATTR_VALUE varchar(2000) not null, ATTR_NAME varchar(500) not null, primary key (TENANT_ID, ATTR_NAME))
-create table UP_VERSION (VERSION_ID bigint not null, ENTITY_VERSION bigint, LOCAL_VER int, MAJOR_VER int not null, MINOR_VER int not null, PATCH_VER int not null, PRODUCT varchar(128) not null, primary key (VERSION_ID))
+create table UP_VERSION (VERSION_ID bigint not null, ENTITY_VERSION bigint not null, LOCAL_VER int, MAJOR_VER int not null, MINOR_VER int not null, PATCH_VER int not null, PRODUCT varchar(128) not null, primary key (VERSION_ID))
+create unique nonclustered index UK_UP_SS_DESC_LAY_ATTR_ELMS__ATTR_ID_ELEMENT_NAME on UP_SS_DESC_LAY_ATTR_ELMS (ATTR_ID, ELEMENT_NAME) where ELEMENT_NAME is not null
 -- PortalDb drop
 alter table UP_DLM_EVALUATOR_PAREN drop constraint if exists FK_UP_DLM_EVALUATOR_PAREN__CHILD_EVAL_ID
 alter table UP_DLM_EVALUATOR_PAREN drop constraint if exists FK_UP_DLM_EVALUATOR_PAREN__PAREN_EVAL_ID
@@ -369,13 +372,13 @@ create table UP_AGGR_PORTLET_MAPPING (ID bigint not null, PORTLET_FNAME varchar(
 create table UP_AGGR_TAB_MAPPING (ID bigint not null, FRAGMENT_NAME varchar(200) not null, TAB_NAME varchar(200) not null, primary key (ID))
 create table UP_CONCURRENT_USER_AGGR (ID bigint not null, DURATION int not null, AGGR_INTERVAL varchar(255) not null, CONCURRENT_USERS int not null, AGGR_GROUP_ID bigint not null, DATE_DIMENSION_ID bigint not null, TIME_DIMENSION_ID bigint not null, UNIQUE_STRINGS_ID bigint, primary key (ID))
 create table UP_DATE_DIMENSION (DATE_ID bigint not null, DD_DATE date not null, DD_DAY int not null, DD_MONTH int not null, DD_QUARTER int not null, DD_TERM varchar(200), DD_WEEK int not null, DD_YEAR int not null, primary key (DATE_ID))
-create table UP_EVENT_AGGR_CONF_GROUPS (ID bigint not null, AGGREGATOR_TYPE varchar(255) not null, ENTITY_VERSION bigint, primary key (ID))
+create table UP_EVENT_AGGR_CONF_GROUPS (ID bigint not null, AGGREGATOR_TYPE varchar(255) not null, ENTITY_VERSION bigint not null, primary key (ID))
 create table UP_EVENT_AGGR_CONF_GROUPS_EXC (UP_EVENT_AGGR_CONF_GROUPS_ID bigint not null, GROUP_ID bigint not null, primary key (UP_EVENT_AGGR_CONF_GROUPS_ID, GROUP_ID))
 create table UP_EVENT_AGGR_CONF_GROUPS_INC (UP_EVENT_AGGR_CONF_GROUPS_ID bigint not null, GROUP_ID bigint not null, primary key (UP_EVENT_AGGR_CONF_GROUPS_ID, GROUP_ID))
-create table UP_EVENT_AGGR_CONF_INTRVL (ID bigint not null, AGGREGATOR_TYPE varchar(255) not null, ENTITY_VERSION bigint, primary key (ID))
-create table UP_EVENT_AGGR_CONF_INTRVL_EXC (UP_EVENT_AGGR_CONF_INTRVL_ID bigint not null, AGGR_INTERVAL varchar(255))
-create table UP_EVENT_AGGR_CONF_INTRVL_INC (UP_EVENT_AGGR_CONF_INTRVL_ID bigint not null, AGGR_INTERVAL varchar(255))
-create table UP_EVENT_AGGR_STATUS (ID bigint not null, ENTITY_VERSION bigint, LAST_END datetime2(6), LAST_EVENT_DATE datetime2(6), LAST_START datetime2(6), PROCESSING_TYPE varchar(255) not null, SERVER_NAME varchar(200), primary key (ID))
+create table UP_EVENT_AGGR_CONF_INTRVL (ID bigint not null, AGGREGATOR_TYPE varchar(255) not null, ENTITY_VERSION bigint not null, primary key (ID))
+create table UP_EVENT_AGGR_CONF_INTRVL_EXC (UP_EVENT_AGGR_CONF_INTRVL_ID bigint not null, AGGR_INTERVAL varchar(255) not null, primary key (UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL))
+create table UP_EVENT_AGGR_CONF_INTRVL_INC (UP_EVENT_AGGR_CONF_INTRVL_ID bigint not null, AGGR_INTERVAL varchar(255) not null, primary key (UP_EVENT_AGGR_CONF_INTRVL_ID, AGGR_INTERVAL))
+create table UP_EVENT_AGGR_STATUS (ID bigint not null, ENTITY_VERSION bigint not null, LAST_END datetime2(6), LAST_EVENT_DATE datetime2(6), LAST_START datetime2(6), PROCESSING_TYPE varchar(255) not null, SERVER_NAME varchar(200), primary key (ID))
 create table UP_EVENT_SESSION (ID bigint not null, SESSION_ID varchar(500) not null, LAST_ACCESSED datetime2(6) not null, primary key (ID))
 create table UP_EVENT_SESSION_GROUPS (UP_EVENT_SESSION_ID bigint not null, GROUP_ID bigint not null, primary key (UP_EVENT_SESSION_ID, GROUP_ID))
 create table UP_LOGIN_EVENT_AGGR (ID bigint not null, DURATION int not null, AGGR_INTERVAL varchar(255) not null, LOGIN_COUNT int not null, UNIQUE_LOGIN_COUNT int not null, AGGR_GROUP_ID bigint not null, DATE_DIMENSION_ID bigint not null, TIME_DIMENSION_ID bigint not null, UNIQUE_STRINGS_ID bigint, primary key (ID))
@@ -388,6 +391,8 @@ create table UP_TIME_DIMENSION (TIME_ID bigint not null, TD_FIVE_MINUTE_INCREMEN
 create table UP_UNIQUE_STR (UNIQUE_STR_ID bigint not null, primary key (UNIQUE_STR_ID))
 create table UP_UNIQUE_STR_SEGMENT (UNIQUE_STR_SEGMENT_ID bigint not null, UNIQUE_STR_ID bigint not null, primary key (UNIQUE_STR_SEGMENT_ID))
 create table UP_UNIQUE_STR_SEGMENT__UIDS (UNIQUE_STR_SEGMENT_ID bigint not null, UNIQUE_STR varchar(255) not null, primary key (UNIQUE_STR_SEGMENT_ID, UNIQUE_STR))
+create unique nonclustered index UK_UP_CONCURRENT_USER_AGGR__UNIQUE_STRINGS_ID on UP_CONCURRENT_USER_AGGR (UNIQUE_STRINGS_ID) where UNIQUE_STRINGS_ID is not null
+create unique nonclustered index UK_UP_LOGIN_EVENT_AGGR__UNIQUE_STRINGS_ID on UP_LOGIN_EVENT_AGGR (UNIQUE_STRINGS_ID) where UNIQUE_STRINGS_ID is not null
 -- AggrEventsDb drop
 alter table UP_CONCURRENT_USER_AGGR drop constraint if exists FK_UP_CONCURRENT_USER_AGGR__AGGR_GROUP_ID
 alter table UP_CONCURRENT_USER_AGGR drop constraint if exists FK_UP_CONCURRENT_USER_AGGR__DATE_DIMENSION_ID

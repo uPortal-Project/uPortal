@@ -24,7 +24,7 @@ import org.hibernate.service.ServiceRegistry;
 /** SQL Server with the column types and keys of uPortal 5.17, and ids in sequences. */
 public class SQLServerFrozenDialect extends SQLServerLegacyDialect {
 
-    private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
+    private final UniqueDelegate uniqueKeys = new SQLServerUniqueKeys(this);
 
     public SQLServerFrozenDialect() {
         super(DatabaseVersion.make(17)); // SQL Server 2025

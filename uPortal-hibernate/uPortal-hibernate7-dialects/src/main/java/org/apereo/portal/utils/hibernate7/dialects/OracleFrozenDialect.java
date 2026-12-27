@@ -18,6 +18,7 @@ import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.community.dialect.OracleLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
+import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.service.ServiceRegistry;
 import org.hibernate.sql.ast.spi.SqlAppender;
@@ -28,7 +29,7 @@ import org.hibernate.type.descriptor.jdbc.spi.JdbcTypeRegistry;
 /** Oracle with the column types and keys of uPortal 5.17. */
 public class OracleFrozenDialect extends OracleLegacyDialect {
 
-    private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
+    private final UniqueDelegate uniqueKeys = new AlterTableUniqueDelegate(this);
 
     public OracleFrozenDialect() {
         super(DatabaseVersion.make(10));

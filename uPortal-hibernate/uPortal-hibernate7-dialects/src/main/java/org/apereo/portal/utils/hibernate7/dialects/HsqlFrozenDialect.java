@@ -17,6 +17,7 @@ package org.apereo.portal.utils.hibernate7.dialects;
 import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.dialect.HSQLDialect;
+import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.hibernate.service.ServiceRegistry;
@@ -24,7 +25,7 @@ import org.hibernate.service.ServiceRegistry;
 /** HSQLDB with the column types and keys of uPortal 5.17. */
 public class HsqlFrozenDialect extends HSQLDialect {
 
-    private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
+    private final UniqueDelegate uniqueKeys = new AlterTableUniqueDelegate(this);
 
     public HsqlFrozenDialect(DialectResolutionInfo info) {
         super(info);

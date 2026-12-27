@@ -18,13 +18,14 @@ import java.sql.Types;
 import org.hibernate.boot.model.TypeContributions;
 import org.hibernate.community.dialect.PostgreSQLLegacyDialect;
 import org.hibernate.dialect.DatabaseVersion;
+import org.hibernate.dialect.unique.AlterTableUniqueDelegate;
 import org.hibernate.dialect.unique.UniqueDelegate;
 import org.hibernate.service.ServiceRegistry;
 
 /** PostgreSQL with the column types and keys of uPortal 5.17. */
 public class PostgreSQLFrozenDialect extends PostgreSQLLegacyDialect {
 
-    private final UniqueDelegate uniqueKeys = new FrozenSchema.UniqueKeys(this);
+    private final UniqueDelegate uniqueKeys = new AlterTableUniqueDelegate(this);
 
     public PostgreSQLFrozenDialect() {
         super(DatabaseVersion.make(10));
