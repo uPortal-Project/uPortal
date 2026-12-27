@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import org.hibernate.KeyType;
+import org.hibernate.ReadOnlyMode;
 import org.hibernate.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -186,11 +187,18 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
         }
 
         /**
+         * Without a mode, Hibernate would ignore the default of the session, which Spring sets to
+         * read-only in a read-only transaction.
+         *
          * @return the entity, or null if there is none
          * @see KeyType#NATURAL
          */
         public T load() {
-            return session.find(type, naturalId, KeyType.NATURAL);
+            return session.find(
+                    type,
+                    naturalId,
+                    KeyType.NATURAL,
+                    session.isDefaultReadOnly() ? ReadOnlyMode.READ_ONLY : ReadOnlyMode.READ_WRITE);
         }
     }
 }
