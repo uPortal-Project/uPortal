@@ -45,6 +45,7 @@ import java.net.Proxy;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -63,8 +64,10 @@ import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.ISecurityContextFactory;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.security.IdentitySwapperManagerImpl;
+import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
 import org.apereo.portal.security.oauth.IdTokenFactory;
+import org.apereo.portal.security.provider.BasePersonManager;
 import org.apereo.portal.services.PersonService;
 import org.apereo.portal.spring.security.preauth.PortalPreAuthenticatedUserDetailsService;
 import org.apereo.portal.url.ReplacedSessionIds;
@@ -74,6 +77,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.mock.web.MockHttpServletMapping;
@@ -90,7 +94,11 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.SavedRequest;
+import org.springframework.security.web.session.HttpSessionDestroyedEvent;
 import org.springframework.web.HttpRequestHandler;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Requests through the Spring Security filter chain that {@code securityContext.xml} sets up, with
@@ -113,11 +121,17 @@ public class SecurityFilterChainTest {
     private GenericXmlApplicationContext context;
     private Filter chain;
 
+    /** The sessions that the filter said the end of. */
+    private final List<HttpSession> ended = new ArrayList<>();
+
     /** What the request after the chain saw. */
     private final AtomicReference<Authentication> seen = new AtomicReference<>();
 
     @Before
     public void createChain() {
+        final PersonFactory personFactory = new PersonFactory();
+        personFactory.setGuestUsernamesProperty("guest");
+        personFactory.init();
         when(personManager.getPerson(any())).thenAnswer(call -> personOf(call.getArgument(0)));
         context = new GenericXmlApplicationContext();
         // As singletons, because Spring would inject the real dependencies into a mock it creates
@@ -159,6 +173,9 @@ public class SecurityFilterChainTest {
         context.load("classpath:/properties/contexts/securityContext.xml");
         org.springframework.context.annotation.AnnotationConfigUtils
                 .registerAnnotationConfigProcessors(context);
+        context.addApplicationListener(
+                (ApplicationListener<HttpSessionDestroyedEvent>)
+                        event -> ended.add(event.getSession()));
         context.refresh();
         chain = context.getBean("springSecurityFilterChain", Filter.class);
     }
@@ -185,37 +202,110 @@ public class SecurityFilterChainTest {
         assertEquals(id, page.getSession(false).getId());
     }
 
-    @Test
-    public void aBearerTokenThatSignsAUserInToASessionChangesTheSessionId() throws Exception {
-        final HttpSession session = signIn(new MockHttpSession(), null);
-        final String id = session.getId();
-        final MockHttpServletRequest call = get("/api/v5-1/userinfo", session);
+    /**
+     * The portal's code asks for a session and stores the user in it, as {@code getPerson} does.
+     */
+    private void sendWithOnlyAToken(MockHttpServletRequest call) throws Exception {
         signInByBearerToken(STUDENT);
-
-        send(call);
-
+        final AtomicReference<HttpSession> used = new AtomicReference<>();
+        // RequestContextListener does this before the filters
+        final RequestAttributes original = new ServletRequestAttributes(call);
+        RequestContextHolder.setRequestAttributes(original);
+        send(
+                call,
+                (request, response) -> {
+                    seen.set(SecurityContextHolder.getContext().getAuthentication());
+                    final HttpServletRequest portalRequest = (HttpServletRequest) request;
+                    assertEquals(STUDENT, personManager.getPerson(portalRequest).getName());
+                    used.set(portalRequest.getSession());
+                    used.get().setAttribute("layout", "of the student");
+                    assertSame(used.get(), portalRequest.getSession(false));
+                    // As a session-scoped bean does
+                    final RequestAttributes current = RequestContextHolder.getRequestAttributes();
+                    current.setAttribute("bean", "of the student", RequestAttributes.SCOPE_SESSION);
+                    assertEquals("of the student", used.get().getAttribute("bean"));
+                });
+        assertSame(original, RequestContextHolder.getRequestAttributes());
+        assertEquals("the caches of the session", Collections.singletonList(used.get()), ended);
+        ended.clear();
+        RequestContextHolder.resetRequestAttributes();
         assertEquals(STUDENT, seen.get().getName());
-        assertNotEquals(id, call.getSession(false).getId());
+        assertNull("it ends with the request", used.get().getAttribute("layout"));
+        when(idTokenFactory.getBearerToken(any())).thenReturn(null);
+        when(idTokenFactory.getUserInfo(any())).thenReturn(null);
     }
 
     @Test
-    public void aBearerTokenForTheFirstUserOfASessionChangesTheCsrfToken() throws Exception {
-        final MockHttpServletRequest page = get("/f/welcome/normal/render.uP", null);
-        final AtomicReference<String> token = new AtomicReference<>();
-        send(
-                page,
-                (request, response) ->
-                        token.set(((CsrfToken) request.getAttribute("_csrf")).getToken()));
-        final HttpSession session = page.getSession(false);
-        assertEquals(200, post(session, token.get()));
-        session.removeAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+    public void aRequestWithOnlyATokenStartsNoSession() throws Exception {
+        final MockHttpServletRequest call = get("/api/v5-1/userinfo", null);
+        sendWithOnlyAToken(call);
+        assertNull(call.getSession(false));
+    }
+
+    /** As for /api/v5-1/userinfo: there are no caches to clean up on the servers. */
+    @Test
+    public void aRequestThatStoresNothingEndsQuietly() throws Exception {
         signInByBearerToken(STUDENT);
+        send(
+                get("/api/v5-1/userinfo", null),
+                (request, response) ->
+                        assertEquals(
+                                STUDENT,
+                                personManager.getPerson((HttpServletRequest) request).getName()));
+        assertEquals(Collections.emptyList(), ended);
+    }
 
-        final String next = tokenOnAPageOf(session);
+    @Test
+    public void aTokenDoesNotSignAUserInToTheSessionOfAGuest() throws Exception {
+        final HttpSession session = signIn(new MockHttpSession(), null);
+        final String token = tokenOnAPageOf(session);
+        final String id = session.getId();
+        final MockHttpServletRequest call = get("/api/v5-1/userinfo", session);
 
-        when(idTokenFactory.getBearerToken(any())).thenReturn(null);
-        assertEquals(403, post(session, token.get()));
-        assertEquals(200, post(session, next));
+        sendWithOnlyAToken(call);
+
+        assertSame(session, call.getSession(false));
+        assertEquals(id, session.getId());
+        assertNull(session.getAttribute("layout"));
+        assertNull(session.getAttribute("bean"));
+        assertEquals("guest", savedIn(session).getName());
+        assertEquals("guest", seenBy(get("/f/welcome/normal/render.uP", session)).getName());
+        assertEquals("the CSRF token stays", 200, post(session, token));
+    }
+
+    /** The user of the session sent the request, whatever token it has. */
+    @Test
+    public void theSignedInUserOfTheSessionComesBeforeTheToken() throws Exception {
+        final HttpSession session = signIn(new MockHttpSession(), ADMIN);
+        signInByBearerToken(STUDENT);
+        // The first request after the sign-in, and a later one
+        for (int i = 0; i < 2; i++) {
+            final MockHttpServletRequest call = get("/api/v5-1/userinfo", session);
+            assertEquals(ADMIN, seenBy(call).getName());
+            assertSame(session, call.getSession(false));
+        }
+        assertEquals(ADMIN, savedIn(session).getName());
+    }
+
+    @Test
+    public void aSignedInUserCanSendTheirToken() throws Exception {
+        final HttpSession session = signIn(new MockHttpSession(), STUDENT);
+        signInByBearerToken(STUDENT);
+        final MockHttpServletRequest call = get("/api/v5-1/userinfo", session);
+        assertEquals(STUDENT, seenBy(call).getName());
+        assertSame(session, call.getSession(false));
+        assertEquals(STUDENT, savedIn(session).getName());
+    }
+
+    /** The web components of a guest's page send a token too. */
+    @Test
+    public void theTokenOfAGuestKeepsTheSession() throws Exception {
+        final HttpSession session = signIn(new MockHttpSession(), null);
+        signInByBearerToken("guest");
+        send(
+                get("/api/v5-1/userinfo", session),
+                (request, response) ->
+                        assertSame(session, ((HttpServletRequest) request).getSession(false)));
     }
 
     @Test
@@ -541,15 +631,14 @@ public class SecurityFilterChainTest {
     }
 
     @Test
-    public void aSignInWithABearerTokenGetsASessionIdOfItsOwn() throws Exception {
+    public void aRequestWithOnlyATokenGetsNoSessionCookie() throws Exception {
         try (Server server = new Server()) {
             final String other = server.get("/other/", null, "");
             signInByBearerToken(STUDENT);
 
-            final String signedIn = server.get("/uPortal/api/v5-1/userinfo", other, STUDENT);
+            assertNull(server.get("/uPortal/api/v5-1/userinfo", other, STUDENT));
+            assertNull(server.get("/uPortal/api/v5-1/userinfo", null, STUDENT));
 
-            assertNotNull("a new session cookie", signedIn);
-            assertNotEquals(other, signedIn);
             when(idTokenFactory.getBearerToken(any())).thenReturn(null);
             when(idTokenFactory.getUserInfo(any())).thenReturn(null);
             server.get("/uPortal/page", other, "anonymousUser");
@@ -748,9 +837,11 @@ public class SecurityFilterChainTest {
         if (session == null) {
             return person("guest");
         }
+        final String token =
+                (String) session.getAttribute(BasePersonManager.TOKEN_USERNAME_ATTRIBUTE);
         IPerson person = (IPerson) session.getAttribute(IPersonManager.PERSON_SESSION_KEY);
         if (person == null) {
-            person = person("guest");
+            person = person(token == null ? "guest" : token);
             session.setAttribute(IPersonManager.PERSON_SESSION_KEY, person);
         }
         return person;
@@ -762,6 +853,7 @@ public class SecurityFilterChainTest {
         final ISecurityContext securityContext = mock(ISecurityContext.class);
         when(person.getSecurityContext()).thenReturn(securityContext);
         when(person.getName()).thenAnswer(call -> name.get());
+        when(person.isGuest()).thenAnswer(call -> "guest".equals(name.get()));
         doAnswer(
                         call -> {
                             name.set(call.getArgument(0));

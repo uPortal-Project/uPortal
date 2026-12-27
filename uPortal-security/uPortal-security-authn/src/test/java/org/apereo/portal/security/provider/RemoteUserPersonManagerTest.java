@@ -34,7 +34,6 @@ import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.ISecurityContextFactory;
 import org.apereo.portal.security.InitialSecurityContextFactory;
 import org.apereo.portal.security.PersonFactory;
-import org.apereo.portal.security.oauth.IdTokenFactory;
 import org.junit.Before;
 import org.junit.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -176,7 +175,6 @@ public class RemoteUserPersonManagerTest {
         ReflectionTestUtils.setField(result, "guestUsernameSelectors", List.of());
         ReflectionTestUtils.setField(result, "userIdentityStore", userIdentityStore);
         ReflectionTestUtils.setField(result, "initialSecurityContextFactory", contexts);
-        ReflectionTestUtils.setField(result, "idTokenFactory", mock(IdTokenFactory.class));
         return result;
     }
 

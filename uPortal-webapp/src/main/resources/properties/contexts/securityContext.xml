@@ -37,7 +37,7 @@
              refuses a URL without a rule to a user who isn't signed in. -->
         <security:intercept-url pattern="**" access="permitAll" />
         <!-- A filter that authenticates a user calls the session strategy itself.  /Login starts a new
-             session, and portalPreAuthenticationFilter changes the session id for a bearer token. -->
+             session, and a bearer token doesn't sign a user in to a session. -->
         <security:session-management session-authentication-strategy-ref="sessionAuthenticationStrategy"
                                      authentication-strategy-explicit-invocation="true" />
         <security:request-cache ref="requestCache" />

@@ -43,7 +43,6 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.InitialSecurityContextFactory;
 import org.apereo.portal.security.PersonFactory;
-import org.apereo.portal.security.oauth.IdTokenFactory;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -143,9 +142,29 @@ public class BasePersonManagerTest {
                 idOf("guest0"), personManager.createPersonForRequest(requestFor("guest0")).getID());
     }
 
+    /** As for a request to sign in: the token isn't what decides who the user of a session is. */
+    @Test
+    public void aTokenAloneNamesNoUserOfASession() throws Exception {
+        final MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter(GUEST_PARAMETER, "guest0");
+        request.addHeader("Authorization", "Bearer a.bearer.token");
+        request.getSession(true);
+        assertEquals("guest0", newPersonManager().getPerson(request).getUserName());
+    }
+
+    @Test
+    public void theUserOfARequestWithOnlyATokenComesFromTheAttribute() throws Exception {
+        when(userIdentityStore.getPortalUserId("student")).thenReturn(7);
+        final MockHttpServletRequest request = new MockHttpServletRequest();
+        request.getSession(true)
+                .setAttribute(BasePersonManager.TOKEN_USERNAME_ATTRIBUTE, "student");
+        final IPerson person = newPersonManager().getPerson(request);
+        assertEquals("student", person.getUserName());
+        assertEquals(7, person.getID());
+    }
+
     private BasePersonManager newPersonManager() throws Exception {
         final BasePersonManager result = new BasePersonManager();
-        final IdTokenFactory idTokenFactory = mock(IdTokenFactory.class);
         final InitialSecurityContextFactory securityContextFactory =
                 mock(InitialSecurityContextFactory.class);
         when(securityContextFactory.getInitialContext()).thenReturn(mock(ISecurityContext.class));
@@ -155,7 +174,6 @@ public class BasePersonManagerTest {
                         invocation ->
                                 ((HttpServletRequest) invocation.getArgument(0))
                                         .getParameter(GUEST_PARAMETER));
-        ReflectionTestUtils.setField(result, "idTokenFactory", idTokenFactory);
         ReflectionTestUtils.setField(result, "userIdentityStore", userIdentityStore);
         ReflectionTestUtils.setField(
                 result, "initialSecurityContextFactory", securityContextFactory);

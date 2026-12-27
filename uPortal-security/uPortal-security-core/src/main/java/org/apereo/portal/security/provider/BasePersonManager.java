@@ -14,8 +14,6 @@
  */
 package org.apereo.portal.security.provider;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jws;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.util.Collections;
@@ -28,23 +26,29 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.InitialSecurityContextFactory;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.PortalSecurityException;
-import org.apereo.portal.security.oauth.IdTokenFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
 
 public class BasePersonManager implements IPersonManager {
 
     /**
+     * The session attribute with the user name of a request that has only a bearer token. The
+     * portal's security filter gives such a request a session that ends with it, and only these
+     * sessions have the attribute.
+     *
+     * @since 6.0
+     */
+    public static final String TOKEN_USERNAME_ATTRIBUTE =
+            BasePersonManager.class.getName() + ".tokenUsername";
+
+    /**
      * Guest usernames to their user IDs. Requests read it without a lock, while {@link
      * #loadGuestUserId} adds to it under one, so it must be safe for concurrent use (MOD-I104).
      */
     private final Map<String, Integer> guestUserIds = new ConcurrentHashMap<>();
-
-    @Autowired private ApplicationContext context;
 
     @Autowired(required = false)
     private List<IGuestUsernameSelector> guestUsernameSelectors;
@@ -53,18 +57,11 @@ public class BasePersonManager implements IPersonManager {
 
     @Autowired private InitialSecurityContextFactory initialSecurityContextFactory;
 
-    private IdTokenFactory idTokenFactory;
-
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
-    /**
-     * To avoid circular reference issues, this bean obtains its dependencies when the context
-     * finishes starting.
-     */
+    /** Sorts the selectors when the context has started. */
     @EventListener
     public void init(ContextRefreshedEvent event) {
-        idTokenFactory = context.getBean(IdTokenFactory.class);
-
         // Make sure we have a guestUsernameSelectors collection & sort it
         if (guestUsernameSelectors == null) {
             guestUsernameSelectors = Collections.emptyList();
@@ -111,8 +108,8 @@ public class BasePersonManager implements IPersonManager {
     }
 
     /**
-     * Creates a new {@link IPerson} to represent the user based on (1) an OIDC Id token specified
-     * in the Authorization header or (2) the value of the <code>
+     * Creates a new {@link IPerson} to represent the user based on (1) the user of a request that
+     * has only a token (see {@link #TOKEN_USERNAME_ATTRIBUTE}) or (2) the value of the <code>
      * org.apereo.portal.security.PersonFactory.guest_user_names</code> property in
      * portal.properties and (optionally) any beans that implement {@link IGuestUsernameSelector}.
      * This approach supports pluggable, open-ended strategies for multiple guest users who may have
@@ -123,16 +120,17 @@ public class BasePersonManager implements IPersonManager {
     protected IPerson createPersonForRequest(HttpServletRequest request) {
 
         /*
-         * Is there an an identity specified by OIDC Id token?
+         * Does the request have only an OIDC Id token?
          */
 
-        final Jws<Claims> claims = idTokenFactory.getUserInfo(request);
-        if (claims != null) {
-            final String username = claims.getPayload().getSubject();
-            logger.debug("Found OIDC Id token for username='{}'", username);
+        final HttpSession session = request.getSession(false);
+        final String tokenUsername =
+                session == null ? null : (String) session.getAttribute(TOKEN_USERNAME_ATTRIBUTE);
+        if (tokenUsername != null) {
+            logger.debug("Found OIDC Id token for username='{}'", tokenUsername);
             final IPerson result = new PersonImpl();
-            result.setAttribute(IPerson.USERNAME, username);
-            result.setID(userIdentityStore.getPortalUserId(username));
+            result.setAttribute(IPerson.USERNAME, tokenUsername);
+            result.setID(userIdentityStore.getPortalUserId(tokenUsername));
             return result;
         }
 

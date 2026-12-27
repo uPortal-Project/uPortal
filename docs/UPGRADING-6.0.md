@@ -3098,6 +3098,16 @@ Set PostgreSQL's `max_connections` to at least 150, or size it from your own pea
 `docs/connection-budget.md` lists every pool, the measurements, and how to read your peak from the
 pools' JMX beans (`uPortal:section=DataSource,name=PortalDb`) or from `pg_stat_activity`.
 
+## A bearer token is for one request
+
+The portal handles a request with a bearer token and no signed-in session as a request of the
+token's user, for that request only. The session of a guest stays as it is, and the answer to an API
+request doesn't set a session cookie. If the session has a signed-in user, that user sent the
+request.
+
+* **A client that calls the API with a token** sends the token with each request.
+* You don't have to change a `web.xml` or `securityContext.xml` of your own.
+
 ## A short Soffit signing key stops the portal at startup
 
 uPortal 6.0 uses jjwt 0.13. The portal now builds the signing key from

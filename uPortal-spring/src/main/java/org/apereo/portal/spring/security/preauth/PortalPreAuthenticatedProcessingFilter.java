@@ -25,6 +25,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -37,12 +38,14 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContextFactory;
 import org.apereo.portal.security.IdentitySwapperManager;
+import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.mvc.LoginController;
 import org.apereo.portal.security.oauth.IdTokenFactory;
 import org.apereo.portal.services.Authentication;
 import org.apereo.portal.services.PersonService;
 import org.apereo.portal.spring.security.PortalPersonUserDetails;
 import org.apereo.portal.url.ReplacedSessionIds;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,9 +56,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.AbstractPreAuthenticatedProcessingFilter;
 import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
-import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
-import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.session.HttpSessionDestroyedEvent;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * PortalPreAuthenticatedProcessingFilter enables Spring Security pre-authentication in uPortal by
@@ -97,10 +101,6 @@ public class PortalPreAuthenticatedProcessingFilter
     private IdTokenFactory idTokenFactory;
 
     private ReplacedSessionIds replacedSessionIds;
-
-    /** Replaces the CSRF token of a session, if it has one, when its first user is added. */
-    private final CsrfAuthenticationStrategy newCsrfToken =
-            new CsrfAuthenticationStrategy(new HttpSessionCsrfTokenRepository());
 
     /** The superclass has the same field, private and without a getter. */
     private SecurityContextRepository securityContextRepository =
@@ -144,12 +144,6 @@ public class PortalPreAuthenticatedProcessingFilter
     public void setSecurityContextRepository(SecurityContextRepository securityContextRepository) {
         super.setSecurityContextRepository(securityContextRepository);
         this.securityContextRepository = securityContextRepository;
-    }
-
-    /** Puts a replaced CSRF token on the request. Must be the one that the filter chain uses. */
-    @Autowired(required = false)
-    public void setCsrfTokenRequestHandler(CsrfTokenRequestHandler csrfTokenRequestHandler) {
-        newCsrfToken.setRequestHandler(csrfTokenRequestHandler);
     }
 
     /**
@@ -243,7 +237,7 @@ public class PortalPreAuthenticatedProcessingFilter
         // otherwise, call the base class logic
         else {
             logForNonLoginOrLogoutPath(currentPath);
-            super.doFilter(request, response, chain);
+            doFilterForUser(httpServletRequest, response, chain);
         }
 
         if (logger.isDebugEnabled()) {
@@ -256,24 +250,62 @@ public class PortalPreAuthenticatedProcessingFilter
     }
 
     /**
-     * A user from the session keeps the session id: {@code /Login} has just started that session. A
-     * user from a bearer token can be new to the session the request came with.
+     * The user of the session sent the request, if the session has one. Otherwise a bearer token
+     * can name the user, for this request only: it doesn't sign a user in to a session.
      */
-    @Override
-    protected void successfulAuthentication(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            org.springframework.security.core.Authentication authResult)
+    private void doFilterForUser(
+            HttpServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        final boolean firstUser = !securityContextRepository.containsContext(request);
-        super.successfulAuthentication(request, response, authResult);
-        // After the superclass, because it starts a session if the request has none
-        if (StringUtils.isNotBlank(idTokenFactory.getBearerToken(request))) {
-            useNewSessionId(request);
-            if (firstUser) {
-                newCsrfToken.onAuthentication(authResult, request, response);
+        final HttpSession session = request.getSession(false);
+        final IPerson person = session == null ? null : personManager.getPerson(request);
+        if (person != null && !person.isGuest()) {
+            super.doFilter(request, response, chain);
+            return;
+        }
+        final TokenRequest tokenRequest = tokenRequest(request);
+        if (tokenRequest == null) {
+            super.doFilter(request, response, chain);
+            return;
+        }
+
+        // The context of a guest's session, if there is one
+        SecurityContextHolder.clearContext();
+        // Session-scoped beans, and code without a request at hand, use the one that Spring has
+        final RequestAttributes original = RequestContextHolder.getRequestAttributes();
+        final ServletRequestAttributes attributes = new ServletRequestAttributes(tokenRequest);
+        RequestContextHolder.setRequestAttributes(attributes);
+        try {
+            super.doFilter(tokenRequest, response, chain);
+        } finally {
+            RequestContextHolder.setRequestAttributes(original);
+            attributes.requestCompleted();
+            if (!request.isAsyncStarted()) {
+                if (tokenRequest.isSessionUsed()) {
+                    // The caches and the portlets' sessions that belong to it end with it
+                    eventPublisher.publishEvent(
+                            new HttpSessionDestroyedEvent(tokenRequest.getSession()));
+                }
+                tokenRequest.getSession().invalidate();
             }
         }
+    }
+
+    /** The request as one of the user that its token names, or null if it names none. */
+    private @Nullable TokenRequest tokenRequest(HttpServletRequest request) {
+        final Jws<Claims> token = idTokenFactory.getUserInfo(request);
+        if (token == null
+                || PersonFactory.getGuestUsernames().contains(token.getPayload().getSubject())) {
+            return null;
+        }
+        final Claims claims = token.getPayload();
+        return new TokenRequest(request, claims.getSubject(), secondsLeft(claims));
+    }
+
+    private static int secondsLeft(Claims claims) {
+        final Date expires = claims.getExpiration();
+        return expires == null
+                ? 1
+                : (int) Math.max(1L, (expires.getTime() - System.currentTimeMillis()) / 1000L);
     }
 
     /**
@@ -298,9 +330,8 @@ public class PortalPreAuthenticatedProcessingFilter
         /*
          * First consult the Authorization header
          */
-        final String bearerToken = idTokenFactory.getBearerToken(request);
-        if (StringUtils.isNotBlank(bearerToken)) {
-            return bearerToken;
+        if (request instanceof TokenRequest) {
+            return idTokenFactory.getBearerToken(request);
         }
 
         // if there's no session, the user hasn't yet visited the login servlet and we should just
@@ -321,9 +352,8 @@ public class PortalPreAuthenticatedProcessingFilter
         /*
          * First consult the Authorization header
          */
-        final Jws<Claims> userinfo = idTokenFactory.getUserInfo(request);
-        if (userinfo != null) {
-            final String username = userinfo.getPayload().getSubject();
+        if (request instanceof TokenRequest) {
+            final String username = ((TokenRequest) request).getUsername();
             logger.debug(
                     "Processing authentication for username='{}' based on OIDC Id token in the {} header",
                     username,
