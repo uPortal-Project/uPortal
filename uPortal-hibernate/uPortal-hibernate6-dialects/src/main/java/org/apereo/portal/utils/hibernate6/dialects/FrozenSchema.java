@@ -28,7 +28,8 @@ import org.hibernate.type.descriptor.sql.internal.DdlTypeImpl;
 
 /**
  * What uPortal's dialects share so that Hibernate 6 declares the schema of uPortal 5.17. The
- * dialects also refuse the check constraints that Hibernate 6 adds to enum and boolean columns.
+ * dialects also refuse the check constraints that Hibernate 6 adds to enum and boolean columns, and
+ * the ones that Hibernate 7 adds to a table for its discriminator and the positions of a list.
  */
 final class FrozenSchema {
 

@@ -35,6 +35,8 @@ public class OracleFrozenDialect extends OracleLegacyDialect {
             TypeContributions contributions, ServiceRegistry serviceRegistry) {
         super.registerColumnTypes(contributions, serviceRegistry);
         FrozenSchema.registerDouble(contributions, this, "double precision");
+        // Hibernate 7 looks up the column type of a boolean by this code
+        FrozenSchema.register(contributions, this, Types.BIT, "number(1,0)");
         FrozenSchema.register(contributions, this, Types.CHAR, "char(1 char)");
         FrozenSchema.register(contributions, this, Types.TIMESTAMP, "timestamp");
         FrozenSchema.register(contributions, this, Types.TIME, "date");
@@ -42,6 +44,11 @@ public class OracleFrozenDialect extends OracleLegacyDialect {
 
     @Override
     public boolean supportsColumnCheck() {
+        return false;
+    }
+
+    @Override
+    public boolean supportsTableCheck() {
         return false;
     }
 

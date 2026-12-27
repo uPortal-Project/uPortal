@@ -46,6 +46,11 @@ public class HsqlFrozenDialect extends HSQLDialect {
     }
 
     @Override
+    public boolean supportsTableCheck() {
+        return false;
+    }
+
+    @Override
     public UniqueDelegate getUniqueDelegate() {
         return uniqueKeys;
     }

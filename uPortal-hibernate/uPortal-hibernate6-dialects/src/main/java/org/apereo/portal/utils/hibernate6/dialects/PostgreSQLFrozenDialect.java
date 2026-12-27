@@ -57,6 +57,11 @@ public class PostgreSQLFrozenDialect extends PostgreSQLLegacyDialect {
     }
 
     @Override
+    public boolean supportsTableCheck() {
+        return false;
+    }
+
+    @Override
     public UniqueDelegate getUniqueDelegate() {
         return uniqueKeys;
     }

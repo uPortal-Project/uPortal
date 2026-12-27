@@ -58,6 +58,11 @@ public class SQLServerFrozenDialect extends SQLServerLegacyDialect {
     }
 
     @Override
+    public boolean supportsTableCheck() {
+        return false;
+    }
+
+    @Override
     public UniqueDelegate getUniqueDelegate() {
         return uniqueKeys;
     }

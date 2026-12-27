@@ -55,6 +55,11 @@ public class MySQLFrozenDialect extends MySQLLegacyDialect {
     }
 
     @Override
+    public boolean supportsTableCheck() {
+        return false;
+    }
+
+    @Override
     public UniqueDelegate getUniqueDelegate() {
         return uniqueKeys;
     }
