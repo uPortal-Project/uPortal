@@ -15,7 +15,7 @@ These override any instinct to "be helpful by doing more."
 
 - **Java 21** bytecode and platform API (`javac --release 21`). The portal needs Java 21+. It is **built and tested on JDK 21 and 25** (CI matrix: Temurin × JDK 21/25 on Linux and Temurin 25 on Windows; the nightly run, started by hand, adds Zulu and Corretto × JDK 21/25 on Linux and Temurin 25 on macOS)
 - **Gradle 9.8** (wrapper; needs JDK 21+ to build) multi-project build (~45 subprojects), Groovy DSL — all dependency versions in `gradle.properties`
-- **Spring 4.3.30** (XML + annotation DI, no Spring Boot), **Hibernate 4.3.11** with JPA
+- **Spring 7.1** (XML + annotation DI, no Spring Boot), **Hibernate 7.4** with JPA
 - **Portlet API 2.1** (JSR-286); **Soffit** REST alternative
 - **JUnit 4.13.2 + Mockito 5.24.0** (NOT JUnit 5); **Groovy 4.0** + Spock 2.4 for the Groovy tests in uPortal-webapp (the runtime Groovy shipped in the war stays 3.0)
 - **JavaScript ES2021 + jQuery** (no React/Vue), **SCSS** + **Bootstrap 5.3.8** (webjar; one deprecated `common.less` remains), **Node 20.15.1** for linting only

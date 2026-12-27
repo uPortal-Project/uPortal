@@ -498,15 +498,6 @@ among others, Spring Portlet MVC (uPortal's own copy is described above), the
 * A controller that returns a JAXB class answers in XML only if you register the JAXB converter.
 * The entity manager factories can no longer be injected as Hibernate's `SessionFactory`. Inject
   `EntityManagerFactory`, and call `unwrap(SessionFactory.class)` on it.
-* A persistence unit of your own stops the portal at startup if it uses Spring's
-  `LocalContainerEntityManagerFactoryBean` with `HibernateJpaVendorAdapter`. Spring then makes a
-  proxy with the interfaces of Hibernate 6.6 and of JPA 3.2, whose `getSchemaManager` methods return
-  different types. Set the bean's `entityManagerFactoryInterface` property, as below. uPortal's
-  own `EventingLocalContainerEntityManagerFactoryBean` does this already.
-
-  ```xml
-  <property name="entityManagerFactoryInterface" value="jakarta.persistence.EntityManagerFactory" />
-  ```
 * When a request needs a sign-in, Spring Security redirects to its `/login` with a relative address
   (`/uPortal/login`) in `Location`. It used to send the whole address, with scheme and host.
 * Web Flow 4 binds a form's fields through plain bean properties and maps only. If a flow of your own
@@ -730,8 +721,8 @@ the same without a deployment. Neither looks for the other old names in the tabl
 
 ### Libraries
 
-* Hibernate goes from 4.3 to 6.6. The group of its artifacts is now `org.hibernate.orm`. See
-  [Hibernate 6.6](#hibernate-66). A dependency of your overlay that asks for
+* Hibernate goes from 4.3 to 7.4. The group of its artifacts is now `org.hibernate.orm`. See
+  [Hibernate 7.4](#hibernate-74). A dependency of your overlay that asks for
   `org.hibernate:hibernate-core` puts another Hibernate in the web application, so exclude it.
 * `org.eclipse.angus:angus-mail` replaces `javax.mail:mail`. With
   `org.apereo.portal.email.protocol=smtps` it checks that the certificate of the mail server is for
@@ -2014,9 +2005,9 @@ the wrong type throws `IllegalArgumentException` instead. The view bean names,
 The CSV and HTML downloads format numbers and dates as before. In locales whose default calendar
 isn't Gregorian or Buddhist, such as `ar-SA` and `fa-IR`, dates are now Gregorian.
 
-## Hibernate 6.6
+## Hibernate 7.4
 
-uPortal now runs on Hibernate ORM 6.6 instead of 4.3.11, and on version 3.2 of the JPA API. For the
+uPortal now runs on Hibernate ORM 7.4 instead of 4.3.11, and on version 3.2 of the JPA API. For the
 second-level cache, see [Ehcache 2 is gone](#ehcache-2-is-gone).
 
 uPortal keeps every database on the schema and identifier generation it had under Hibernate
@@ -2042,8 +2033,17 @@ If you customized any of the following, adapt it before you upgrade:
   receives a `org.hibernate.boot.Metadata` instead of a `Configuration`.
   `HibernateConfigurationAware` beans get the dialect and a `SchemaTool` from
   `HibernateConfiguration`, and `getConfiguration()` is gone. `BaseJpaDao.NaturalIdQuery` no longer
-  has `with(LockOptions)` and `getReference()`. Hibernate's
-  [migration guides](https://hibernate.org/orm/documentation/6.6/) list the rest.
+  has `with(LockOptions)` and `getReference()`. `Session.save`, `update`, `saveOrUpdate`, `delete` and
+  `load` are gone: use `persist`, `merge`, `remove` and `getReference`. Hibernate's
+  [migration guides](https://hibernate.org/orm/documentation/7.4/) list the rest.
+* **Mappings of your own.** Hibernate removed its annotations `@Index`, `@ForeignKey`, `@Where`,
+  `@OrderBy`, `@Proxy` and `@LazyCollection`. JPA has the first two, and `@SQLRestriction` replaces
+  `@Where`. An annotation in a place where Hibernate used to ignore it stops the portal at startup.
+* **A field of type `Locale` in an entity of your own.** Hibernate can't read a stored locale whose
+  variant has fewer than five characters, such as `no_NO_NY`. Add
+  `@Convert(converter = LocaleColumnConverter.class)`, as uPortal's messages do.
+* **A native query of your own that reads a date or time.** Without a result type it now returns
+  `java.time` values in place of `java.sql.Date`, `Time` and `Timestamp`.
 * **A dialect of your own that changes column types.** It no longer changes the tables in
   `tables.xml`. `TableColumnTypes` has their types for each database, the same as before. The tables
   of the JPA entities still follow the dialect.

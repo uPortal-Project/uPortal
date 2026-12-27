@@ -72,7 +72,7 @@ The code moves along Spring and Hibernate versions that support each other:
    starts from green code. It is never tagged or released, because Spring 6.2 has no open-source
    support.
 4. Spring 7.1 on Tomcat 11, first with Hibernate 6.6, then with Hibernate 7.4 in a step of its own.
-   Spring 7.1 supports Hibernate 7.1 to 7.4. The second step follows soon.
+   Spring 7.1 supports Hibernate 7.1 to 7.4.
 
 The work is split into phases P0 to P8, about fifty pull requests. Each one passes the required
 checks below. Everything that can happen while uPortal still uses `javax` happens first. Four

@@ -61,6 +61,10 @@ comparable with 5.17 and still ends with a cleaner schema.
   settings are removed there. The copy tool moves existing databases to it (ADR 0008).
 * The first step targets Hibernate 5.2.18 or later, never 5.2.9 or 5.2.10.
 
+The Hibernate 7.4 step kept the schema as well. uPortal's dialects and `FrozenKeys` take back what 7.4
+declares differently, and MariaDB has a dialect of its own, because Hibernate 7 writes some statements
+for MySQL in a form that MariaDB can't run.
+
 The Hibernate 5.2 step (P2) is built on a branch in four commits:
 
 1. `refactor(rdbm)`: schema generation goes behind a uPortal schema tool interface, still on 4.3.
