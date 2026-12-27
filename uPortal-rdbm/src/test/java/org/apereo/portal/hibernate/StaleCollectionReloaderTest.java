@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.hibernate;
 
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,9 +39,12 @@ public class StaleCollectionReloaderTest {
         when(context.getCollectionEntry(collection)).thenReturn(mock(CollectionEntry.class));
         final EventSource session = mock(EventSource.class);
         when(session.getPersistenceContextInternal()).thenReturn(context);
+        // The constructor of a real event reads more of the session than this test needs
+        final InitializeCollectionEvent event = mock(InitializeCollectionEvent.class);
+        doReturn(collection).when(event).getCollection();
+        when(event.getSession()).thenReturn(session);
 
-        new StaleCollectionReloader()
-                .onInitializeCollection(new InitializeCollectionEvent(collection, session));
+        new StaleCollectionReloader().onInitializeCollection(event);
 
         // Only Hibernate's own listener asks this here
         verify(collection).wasInitialized();
