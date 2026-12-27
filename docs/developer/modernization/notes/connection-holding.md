@@ -18,6 +18,13 @@ because it restores the level at the end. The layout store, the locale store, th
 cluster locks ask for READ COMMITTED. `ReleasingHibernateJpaDialect` sets the level at the start, and
 `IsolationRestoringDataSource` restores it when Hibernate closes the connection.
 
+### Before Hibernate 7.4
+
+Both classes compile against Hibernate 7.4.18 with Spring 7.1.1. Hibernate 7.4 releases the connection at the same
+point, within the commit or rollback, so the level still has to be restored when the connection is closed.
+`ConnectionHandlingTest` checks the levels, the release and that JDBC code joins the transaction. It ran on Hibernate 6.6
+only.
+
 ## Measured
 
 PostgreSQL 18, the campus of `tests/db/gindex` at scale 0.01, 4 cores. A temporary interceptor in the
@@ -77,20 +84,21 @@ same. Nobody checked its old traces.
 ## A lost rename with sessions in Redis
 
 `two-session-tab-rename.spec.ts` was flaky in the nightly run 51994156904: two sessions of one user renamed
-a tab each at the same moment, and one rename was lost. That is the open MOD-I364. With sessions in Redis on one
+a tab each at the same moment, and one rename was lost. That is MOD-I364. The last save
+wins, as the owner decided, and the test allows that now. With sessions in Redis on one
 machine, it failed in 2 of 120 runs without these commits and in 1 of 120 with them.
 
 ## Would it apply to 5.17 (657741e9b)
 
 Nobody tried it. The changes to `RDBMUserLayoutStore` and the registries use nothing that 5.17 lacks. The
-change to Hibernate was written against Hibernate 6.6 and Spring 6.2, and would need its own measurement.
+change to Hibernate was written for Hibernate 6.6 with Spring 6.2 and 7.1, and would need its own measurement.
 
 ## Proposed LOG rows
 
 | Row | Area | Text | Status |
 | --- | --- | --- | --- |
-| MOD-I244 | Persistence | (existing row) A request kept its database connection while its portlets rendered | **Fixed** on `fix/connections-and-fonts`. (`notes/connection-holding.md`) |
-| MOD-I? | Layout | A first sign-in kept one connection and waited for others. With a pool of 10, none of 60 people who came at once could sign in | **Fixed** on `fix/connections-and-fonts`. (`notes/connection-holding.md`) |
-| MOD-I? | Layout | A node added while a new layout loaded for the first time could get an id that is handed out again | **Fixed** on `fix/connections-and-fonts`. (`notes/connection-holding.md`) |
-| MOD-I? | Rendering | A portlet deleted between two lookups of one request caused a NullPointerException | **Fixed** on `fix/connections-and-fonts`. (`notes/connection-holding.md`) |
-| MOD-I? | Skin | Every page waited for a font from Google that nothing used, and told Google about the visit | **Fixed** on `fix/connections-and-fonts`. (`notes/connection-holding.md`) |
+| MOD-I244 | Persistence | (existing row) A request kept its database connection while its portlets rendered | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
+| MOD-I900 | Layout | A first sign-in kept one connection and waited for others. With a pool of 10, none of 60 people who came at once could sign in | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
+| MOD-I901 | Layout | A node added while a new layout loaded for the first time could get an id that is handed out again | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
+| MOD-I902 | Rendering | A portlet deleted between two lookups of one request caused a NullPointerException | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
+| MOD-I903 | Skin | Every page waited for a font from Google that nothing used, and told Google about the visit | **Fixed** on `fix/connections-and-fonts-4`. (`notes/connection-holding.md`) |
