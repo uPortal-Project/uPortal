@@ -371,7 +371,7 @@ public class ValueCodecVendorTest {
                         ValueCodec.normalize(Double.NEGATIVE_INFINITY, exact)));
         // Other pairs verify them by name
         ColumnPair p =
-                ColumnPair.resolve(type(Vendor.ORACLE, 101, "BINARY_DOUBLE", 8, null), dbl, null);
+                ColumnPair.resolve(type(Vendor.ORACLE, Types.FLOAT, "FLOAT", 126, null), dbl, null);
         assertArrayEquals(
                 "NaN".getBytes(StandardCharsets.US_ASCII), ValueCodec.normalize(Double.NaN, p));
         assertArrayEquals(

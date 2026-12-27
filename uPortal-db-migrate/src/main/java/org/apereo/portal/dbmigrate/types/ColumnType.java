@@ -50,6 +50,10 @@ public final class ColumnType {
     private final int fractionDigits;
     private final boolean sqlServerDatetime;
     private final boolean dateTimeStorage;
+
+    /** The type code of Oracle's driver, OracleTypes.BINARY_DOUBLE. */
+    static final int ORACLE_BINARY_DOUBLE = 101;
+
     private final boolean booleanLike;
 
     private ColumnType(Vendor vendor, Column column, Builder b) {
@@ -106,7 +110,7 @@ public final class ColumnType {
                 case Types.REAL:
                 case Types.DOUBLE:
                 case 100: // Oracle BINARY_FLOAT
-                case 101: // Oracle BINARY_DOUBLE
+                case ORACLE_BINARY_DOUBLE:
                     b.family = Family.DOUBLE;
                     break;
                 case Types.CHAR:

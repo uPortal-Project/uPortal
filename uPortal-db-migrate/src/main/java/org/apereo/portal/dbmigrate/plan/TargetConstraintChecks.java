@@ -35,9 +35,10 @@ import org.springframework.jdbc.core.RowCallbackHandler;
 /**
  * Checks, before anything is written, that the source rows fit the constraints the target declares
  * where the two schemas differ: a NOT NULL column the source has NULLs for (or empty strings, which
- * Oracle stores as NULL), a column shorter than source values, a unique key or a foreign key the
- * source rows violate. Without this the copy would fail half-way, with some tables loaded. A target
- * constraint the source declares too is not queried: the source database already enforces it.
+ * Oracle stores as NULL), a boolean for a number other than 0 and 1, a column shorter than source
+ * values, a unique key or a foreign key the source rows violate. Without this the copy would fail
+ * half-way, with some tables loaded. A target constraint the source declares too is not queried:
+ * the source database already enforces it.
  *
  * <p>Not covered, so still found by the copy itself (exit status 1): lengths a vendor counts in
  * bytes (Oracle VARCHAR2 in BYTE semantics), values that collide only under the target's collation
@@ -97,6 +98,24 @@ public final class TargetConstraintChecks {
                                         + " are NULL"
                                         + (tt.emptyStringIsNull() ? " or empty" : ""));
                     }
+                }
+            }
+            if (st.family() == Family.INTEGER && tt.family() == Family.BOOLEAN) {
+                // It would become true, and the check of the copy reads both sides as booleans
+                long n = count(source, sd, m, col + " NOT IN (0, 1)");
+                if (n > 0) {
+                    plan.error(
+                            "Target column "
+                                    + m.target().name()
+                                    + "."
+                                    + cm.target().name()
+                                    + " is a boolean, but "
+                                    + n
+                                    + " source rows of "
+                                    + m.source().name()
+                                    + "."
+                                    + cm.source().name()
+                                    + " are neither 0 nor 1");
                 }
             }
             int size = tt.column().size();

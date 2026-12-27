@@ -64,7 +64,7 @@ public class ColumnPairTest {
             type(Vendor.MARIADB, Types.VARCHAR, "VARCHAR", 100, null);
 
     @Test
-    public void doublesAreComparedBitForBitExceptWithOracle() {
+    public void doublesAreComparedBitForBitExceptWithADecimal() {
         ColumnType pg = type(Vendor.POSTGRESQL, Types.DOUBLE, "float8", 17, 17);
         ColumnType mariadb = type(Vendor.MARIADB, Types.DOUBLE, "DOUBLE", 22, null);
         ColumnType oracle = type(Vendor.ORACLE, Types.FLOAT, "FLOAT", 126, null);
@@ -73,6 +73,10 @@ public class ColumnPairTest {
         assertTrue(pair(pg, mariadb).exactDouble());
         assertFalse(pair(oracle, pg).exactDouble());
         assertFalse(pair(pg, oracle).exactDouble());
+        ColumnType binary = type(Vendor.ORACLE, 101, "BINARY_DOUBLE", 8, null);
+        assertTrue(pair(pg, binary).exactDouble());
+        assertTrue(pair(binary, binary).exactDouble());
+        assertFalse(pair(oracle, binary).exactDouble());
         assertFalse(pair(pg, single).exactDouble());
         assertFalse(pair(number, pg).exactDouble());
         assertFalse(ColumnPair.resolve(null, pg, ColumnType.Family.DOUBLE).exactDouble());

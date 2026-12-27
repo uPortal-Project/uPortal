@@ -229,14 +229,19 @@ public final class ColumnPair {
 
     /**
      * Whether both columns hold a double as it is, so that its bits are the same on both sides.
-     * Oracle's FLOAT is a decimal type.
+     * Oracle's FLOAT is a decimal type, and its BINARY_DOUBLE isn't.
      */
     public boolean exactDouble() {
         return logical == Family.DOUBLE && isBinaryDouble(source) && isBinaryDouble(target);
     }
 
     private static boolean isBinaryDouble(ColumnType c) {
-        return c != null && c.vendor() != Vendor.ORACLE && c.column().jdbcType() == Types.DOUBLE;
+        if (c == null) {
+            return false;
+        }
+        return c.vendor() == Vendor.ORACLE
+                ? c.column().jdbcType() == ColumnType.ORACLE_BINARY_DOUBLE
+                : c.column().jdbcType() == Types.DOUBLE;
     }
 
     public boolean sqlServerGrid() {

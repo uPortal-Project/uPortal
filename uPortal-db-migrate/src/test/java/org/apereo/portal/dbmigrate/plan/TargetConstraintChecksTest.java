@@ -118,6 +118,45 @@ public class TargetConstraintChecksTest {
                 plan.errors());
     }
 
+    /**
+     * Oracle's 5.17 schema has numbers for the booleans, and a script can store any digit there.
+     */
+    @Test
+    public void aNumberOtherThanZeroAndOneIsNoBoolean() throws Exception {
+        try (Statement st = source.getConnection().createStatement()) {
+            st.execute("ALTER TABLE UP_THING_TYPE DROP COLUMN ENABLED");
+            st.execute("ALTER TABLE UP_THING_TYPE ADD COLUMN ENABLED INTEGER DEFAULT 1 NOT NULL");
+        }
+        try (Statement st = target.getConnection().createStatement()) {
+            st.execute("ALTER TABLE UP_THING ALTER COLUMN TITLE SET DATA TYPE VARCHAR(200)");
+            st.execute("ALTER TABLE UP_THING ALTER COLUMN CODE SET DATA TYPE VARCHAR(8)");
+        }
+        assertEquals(List.of(), check().errors());
+
+        try (Statement st = source.getConnection().createStatement()) {
+            st.execute("UPDATE UP_THING_TYPE SET ENABLED = 0");
+            st.execute(
+                    "UPDATE UP_THING_TYPE SET ENABLED = 2 WHERE TYPE_ID ="
+                            + " (SELECT MIN(TYPE_ID) FROM UP_THING_TYPE)");
+        }
+        assertEquals(
+                List.of(
+                        "Target column UP_THING_TYPE.ENABLED is a boolean, but 1 source rows of"
+                                + " UP_THING_TYPE.ENABLED are neither 0 nor 1"),
+                check().errors());
+    }
+
+    private MigrationPlan check() {
+        SchemaProfile profile = SchemaProfile.load("5.17");
+        RuleSet rules = RuleSet.parse(Fixture.RULES, "fixture");
+        profile.generators().addRules(rules);
+        MigrationPlan plan =
+                new Planner(profile, profile, rules, Collections.emptyList())
+                        .plan(SchemaReader.read(source, null), SchemaReader.read(target, null));
+        TargetConstraintChecks.check(plan, new JdbcTemplate(source));
+        return plan;
+    }
+
     /** The same tables under an Oracle dialect, with UP_THING.TITLE and CODE as LONG columns. */
     private static SchemaModel asOracleWithLongColumns(SchemaModel hsqldb) {
         Dialect d = hsqldb.dialect();
