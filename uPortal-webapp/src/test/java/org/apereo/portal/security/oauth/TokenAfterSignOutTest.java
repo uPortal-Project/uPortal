@@ -30,7 +30,10 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apereo.portal.cache.invalidation.TwoLinkedServers;
 import org.apereo.portal.security.IPerson;
@@ -157,6 +160,30 @@ public class TokenAfterSignOutTest {
 
         for (Server server : new Server[] {a, b}) {
             assertFalse(server.accepts(idToken));
+        }
+    }
+
+    /** With sessions in Redis, each request has a copy of the session. */
+    @Test
+    public void requestsWithACopyOfTheSessionShareItsSignIn() {
+        a.signIns.start(session);
+        final List<String> tokens = new ArrayList<>();
+        for (Server server : new Server[] {a, b}) {
+            final MockHttpSession copy = new MockHttpSession();
+            for (String name : Collections.list(session.getAttributeNames())) {
+                copy.setAttribute(name, session.getAttribute(name));
+            }
+            final HttpServletRequest request = current();
+            server.signIns.setCurrent(request, copy, STUDENT);
+            tokens.add(server.idToken(request));
+        }
+
+        a.signIns.end(session);
+        servers.deliver();
+
+        for (String token : tokens) {
+            assertFalse(a.accepts(token));
+            assertFalse(b.accepts(token));
         }
     }
 

@@ -370,9 +370,9 @@ public class PortalPreAuthenticatedProcessingFilter
             return null;
         }
         // otherwise, use the person's current SecurityContext as the credentials
-        final IPerson person = personManager.getPerson(request);
+        final IPerson person = getPersonOf(session, request);
         logger.debug("getPreAuthenticatedCredentials -- person=[{}]", person);
-        return person.getSecurityContext();
+        return person == null ? null : person.getSecurityContext();
     }
 
     @Override
@@ -396,13 +396,27 @@ public class PortalPreAuthenticatedProcessingFilter
          */
         final HttpSession session = request.getSession(false);
         if (session != null) {
-            final IPerson person = personManager.getPerson(request);
+            final IPerson person = getPersonOf(session, request);
             logger.debug("getPreAuthenticatedPrincipal -- person=[{}]", person);
-            return new PortalPersonUserDetails(person);
+            return person == null ? null : new PortalPersonUserDetails(person);
         }
 
         // Neither mechanism produced a principal
         return null;
+    }
+
+    /**
+     * @return null if the session has just ended
+     */
+    private @Nullable IPerson getPersonOf(HttpSession session, HttpServletRequest request) {
+        try {
+            return personManager.getPerson(request);
+        } catch (IllegalStateException e) {
+            if (request.getSession(false) == session) {
+                throw e;
+            }
+            return null;
+        }
     }
 
     private void doPortalAuthentication(
@@ -448,6 +462,9 @@ public class PortalPreAuthenticatedProcessingFilter
 
             // Attempt to authenticate using the incoming request
             authenticationService.authenticate(request, principals, credentials, person);
+            if (person != null && !person.isGuest()) {
+                signIns.start(s);
+            }
 
             // The authentication restored by a return from a swapped identity goes into the new
             // session. Otherwise there is none yet, and the next request adds it.

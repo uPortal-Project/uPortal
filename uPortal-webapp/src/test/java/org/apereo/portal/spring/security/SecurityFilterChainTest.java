@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -309,6 +310,15 @@ public class SecurityFilterChainTest {
     }
 
     @Test
+    public void theSignInStartsWithTheSession() throws Exception {
+        signIn(new MockHttpSession(), null);
+        verify(signIns, never()).start(any());
+        signIn(new MockHttpSession(), STUDENT);
+        verify(signIns).start(any());
+        verify(signIns, never()).setCurrent(any(), any(HttpSession.class), any());
+    }
+
+    @Test
     public void anotherSignInEndsTheOneBefore() throws Exception {
         final HttpSession session = signIn(new MockHttpSession(), STUDENT);
         signIn(session, ADMIN);
@@ -368,19 +378,24 @@ public class SecurityFilterChainTest {
                         })
                 .when(signIns)
                 .setCurrent(any(), any(HttpSession.class), any());
-        for (boolean inThePerson : new boolean[] {false, true}) {
+        // The filter reads the person up to three times for the first request after a sign-in
+        for (int read : new int[] {0, 1, 2, 3}) {
             for (boolean first : new boolean[] {false, true}) {
                 final HttpSession session = signIn(new MockHttpSession(), ADMIN);
                 if (!first) {
                     assertEquals(
                             ADMIN, seenBy(get("/f/welcome/normal/render.uP", session)).getName());
                 }
+                // With 0, the session ends after the first read
+                final AtomicInteger left = new AtomicInteger(first ? Math.max(1, read) : 1);
                 afterPersonRead =
                         () -> {
-                            afterPersonRead = () -> {};
-                            session.invalidate();
-                            if (inThePerson) {
-                                session.getAttribute(IPersonManager.PERSON_SESSION_KEY);
+                            if (left.decrementAndGet() == 0) {
+                                afterPersonRead = () -> {};
+                                session.invalidate();
+                                if (read > 0) {
+                                    session.getAttribute(IPersonManager.PERSON_SESSION_KEY);
+                                }
                             }
                         };
                 final MockHttpServletRequest late = get("/api/v5-1/userinfo", session);
@@ -391,6 +406,7 @@ public class SecurityFilterChainTest {
                             user.set(SecurityContextHolder.getContext().getAuthentication());
                             ((HttpServletRequest) request).getSession();
                         });
+                assertTrue("read " + read, left.get() <= 0);
                 assertTrue(user.get() == null || !ADMIN.equals(user.get().getName()));
                 assertNoUserIn(late);
             }

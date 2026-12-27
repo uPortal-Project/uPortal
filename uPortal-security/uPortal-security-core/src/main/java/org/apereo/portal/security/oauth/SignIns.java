@@ -62,17 +62,29 @@ public final class SignIns implements ApplicationListener<HttpSessionDestroyedEv
         this.portalRequestUtils = portalRequestUtils;
     }
 
+    /**
+     * Gives a session its id when a user signs in, so that all requests of the session find the
+     * same one.
+     */
+    public void start(HttpSession session) {
+        getOrCreateId(session);
+    }
+
     /** Says that the user of this session sent the request. */
     public void setCurrent(HttpServletRequest request, HttpSession session, String username) {
-        final String id;
+        request.setAttribute(CURRENT_ATTRIBUTE, new SignIn(getOrCreateId(session), username));
+    }
+
+    private static String getOrCreateId(HttpSession session) {
         synchronized (WebUtils.getSessionMutex(session)) {
             final String existing = (String) session.getAttribute(ID_ATTRIBUTE);
-            id = existing != null ? existing : UUID.randomUUID().toString();
-            if (existing == null) {
-                session.setAttribute(ID_ATTRIBUTE, id);
+            if (existing != null) {
+                return existing;
             }
+            final String id = UUID.randomUUID().toString();
+            session.setAttribute(ID_ATTRIBUTE, id);
+            return id;
         }
-        request.setAttribute(CURRENT_ATTRIBUTE, new SignIn(id, username));
     }
 
     /**
@@ -105,7 +117,7 @@ public final class SignIns implements ApplicationListener<HttpSessionDestroyedEv
         return current != null && current.username().equals(username) ? current : null;
     }
 
-    /** Ends the sign-in of a session, on all servers. */
+    /** Ends the sign-in of a session, and sends its id to the other servers of the cluster. */
     public void end(HttpSession session) {
         final String id = (String) session.getAttribute(ID_ATTRIBUTE);
         if (id != null) {
