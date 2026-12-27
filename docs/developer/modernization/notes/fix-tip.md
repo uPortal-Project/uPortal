@@ -50,7 +50,8 @@ The DB harness and G-migrate pass the vendor to Playwright as `UPORTAL_DB_VENDOR
 `tests/general-config.ts` parses it into the database family and throws on an unknown name.
 Without the variable every test keeps its strict expectation. On SQL Server the portlet-list
 tests expect windows-1252 names back unchanged and every other name changed, so they fail once
-the column is `nvarchar` (coordinator decision, option 1).
+the column is `nvarchar` (coordinator decision, option 1). It is since the 6.0 schema
+step, which removed the variable and the check.
 
 | Run | Result |
 | --- | --- |

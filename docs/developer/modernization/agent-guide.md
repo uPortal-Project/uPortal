@@ -106,9 +106,8 @@ counted as the expected failure.
   the last zone. `uPortal-db-migrate` pins `user.timezone=America/New_York`
   (`uPortal-db-migrate/build.gradle:190`), so there `TZ` reruns the tests without changing their
   zone, and `JAVA_TOOL_OPTIONS` doesn't change it either.
-* A spec that accepts any Unicode text (MOD-D49) asks the database vendor on SQL Server until the
-  6.0 schema step (MOD-D44). The 5.17 schema stores `varchar` there, so text outside
-  windows-1252 becomes `?` (MOD-I372).
+* A spec that accepts any Unicode text (MOD-D49) expects it back unchanged on every database. SQL
+  Server's text columns are `nvarchar` since the 6.0 schema step (MOD-D44, MOD-I372).
 * With each local Playwright result, record the browser revision (the `chromium-<n>` directory
   that ran it) and the memory available when it ran. Chromium 1248 crashed on this machine when it
   was near its memory limit, and CI didn't (MOD-I373).
