@@ -19,8 +19,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -75,6 +77,7 @@ import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.security.provider.BasePersonManager;
 import org.apereo.portal.services.PersonService;
 import org.apereo.portal.spring.security.preauth.PortalPreAuthenticatedUserDetailsService;
+import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.url.ReplacedSessionIds;
 import org.junit.After;
 import org.junit.Before;
@@ -82,6 +85,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
@@ -127,6 +131,9 @@ public class SecurityFilterChainTest {
     private GenericXmlApplicationContext context;
     private Filter chain;
 
+    /** Set by a test to act as another request at that moment. */
+    private Runnable afterPersonRead = () -> {};
+
     /** The sessions that the filter said the end of. */
     private final List<HttpSession> ended = new ArrayList<>();
 
@@ -138,7 +145,13 @@ public class SecurityFilterChainTest {
         final PersonFactory personFactory = new PersonFactory();
         personFactory.setGuestUsernamesProperty("guest");
         personFactory.init();
-        when(personManager.getPerson(any())).thenAnswer(call -> personOf(call.getArgument(0)));
+        when(personManager.getPerson(any()))
+                .thenAnswer(
+                        call -> {
+                            final IPerson person = personOf(call.getArgument(0));
+                            afterPersonRead.run();
+                            return person;
+                        });
         context = new GenericXmlApplicationContext();
         // As singletons, because Spring would inject the real dependencies into a mock it creates
         singleton(personManager);
@@ -300,6 +313,121 @@ public class SecurityFilterChainTest {
         final HttpSession session = signIn(new MockHttpSession(), STUDENT);
         signIn(session, ADMIN);
         verify(signIns).end(session);
+    }
+
+    /** The session that the request started is one of a guest. */
+    private void assertNoUserIn(MockHttpServletRequest late) throws Exception {
+        final HttpSession started = late.getSession(false);
+        assertNotNull(started);
+        assertNull(
+                started.getAttribute(
+                        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY));
+        when(idTokenFactory.getUserInfo(any())).thenReturn(null);
+        assertEquals("guest", seenBy(get("/f/welcome/normal/render.uP", started)).getName());
+    }
+
+    @Test
+    public void aSessionStartedAfterTheSignOutIsOneOfAGuest() throws Exception {
+        for (boolean first : new boolean[] {false, true}) {
+            for (boolean commits : new boolean[] {false, true}) {
+                final HttpSession session = signIn(new MockHttpSession(), ADMIN);
+                if (!first) {
+                    assertEquals(
+                            ADMIN, seenBy(get("/f/welcome/normal/render.uP", session)).getName());
+                }
+                signInByBearerToken(ADMIN);
+                final MockHttpServletRequest late = get("/api/v5-1/userinfo", session);
+                send(
+                        late,
+                        (request, response) -> {
+                            session.invalidate();
+                            assertNotSame(session, ((HttpServletRequest) request).getSession());
+                            if (commits) {
+                                response.flushBuffer();
+                            }
+                        });
+                assertNoUserIn(late);
+            }
+        }
+    }
+
+    /** The container refuses to read a session that has ended, for the person or its sign-in. */
+    @Test
+    public void aRequestGoesOnWithoutASessionThatHasEnded() throws Exception {
+        final SignIns real =
+                new SignIns(
+                        new ConcurrentMapCacheManager(SignIns.class.getName() + ".ended"),
+                        mock(IPortalRequestUtils.class));
+        doAnswer(
+                        call -> {
+                            real.setCurrent(
+                                    call.getArgument(0),
+                                    call.<HttpSession>getArgument(1),
+                                    call.getArgument(2));
+                            return null;
+                        })
+                .when(signIns)
+                .setCurrent(any(), any(HttpSession.class), any());
+        for (boolean inThePerson : new boolean[] {false, true}) {
+            for (boolean first : new boolean[] {false, true}) {
+                final HttpSession session = signIn(new MockHttpSession(), ADMIN);
+                if (!first) {
+                    assertEquals(
+                            ADMIN, seenBy(get("/f/welcome/normal/render.uP", session)).getName());
+                }
+                afterPersonRead =
+                        () -> {
+                            afterPersonRead = () -> {};
+                            session.invalidate();
+                            if (inThePerson) {
+                                session.getAttribute(IPersonManager.PERSON_SESSION_KEY);
+                            }
+                        };
+                final MockHttpServletRequest late = get("/api/v5-1/userinfo", session);
+                final AtomicReference<Authentication> user = new AtomicReference<>();
+                send(
+                        late,
+                        (request, response) -> {
+                            user.set(SecurityContextHolder.getContext().getAuthentication());
+                            ((HttpServletRequest) request).getSession();
+                        });
+                assertTrue(user.get() == null || !ADMIN.equals(user.get().getName()));
+                assertNoUserIn(late);
+            }
+        }
+    }
+
+    @Test
+    public void anotherFailureToReadThePersonIsReported() throws Exception {
+        final HttpSession session = signIn(new MockHttpSession(), ADMIN);
+        afterPersonRead =
+                () -> {
+                    afterPersonRead = () -> {};
+                    throw new IllegalStateException("no user name");
+                };
+        assertThrows(
+                IllegalStateException.class,
+                () -> send(get("/api/v5-1/userinfo", session), (request, response) -> {}));
+    }
+
+    /** At each point where the filter reads the user, for the first request after a sign-in. */
+    @Test
+    public void aSessionStartedDuringTheAuthenticationIsOneOfAGuest() throws Exception {
+        for (int reads = 1; reads <= 3; reads++) {
+            final HttpSession session = signIn(new MockHttpSession(), ADMIN);
+            final AtomicInteger left = new AtomicInteger(reads);
+            afterPersonRead =
+                    () -> {
+                        if (left.decrementAndGet() == 0) {
+                            session.invalidate();
+                        }
+                    };
+            final MockHttpServletRequest late = get("/api/v5-1/userinfo", session);
+            send(late, (request, response) -> ((HttpServletRequest) request).getSession());
+            assertTrue("read " + reads, left.get() <= 0);
+            afterPersonRead = () -> {};
+            assertNoUserIn(late);
+        }
     }
 
     @Test

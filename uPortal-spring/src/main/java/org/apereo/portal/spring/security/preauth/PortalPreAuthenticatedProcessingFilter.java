@@ -21,6 +21,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
@@ -52,9 +53,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.context.DeferredSecurityContext;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.AbstractPreAuthenticatedProcessingFilter;
+import org.springframework.security.web.context.HttpRequestResponseHolder;
 import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.session.HttpSessionDestroyedEvent;
@@ -150,7 +153,7 @@ public class PortalPreAuthenticatedProcessingFilter
      */
     @Override
     public void setSecurityContextRepository(SecurityContextRepository securityContextRepository) {
-        super.setSecurityContextRepository(securityContextRepository);
+        super.setSecurityContextRepository(new ExistingSession(securityContextRepository));
         this.securityContextRepository = securityContextRepository;
     }
 
@@ -265,9 +268,23 @@ public class PortalPreAuthenticatedProcessingFilter
             HttpServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         final HttpSession session = request.getSession(false);
-        final IPerson person = session == null ? null : personManager.getPerson(request);
-        if (person != null && !person.isGuest()) {
-            signIns.setCurrent(request, session, person.getName());
+        boolean signedIn = false;
+        if (session != null) {
+            try {
+                final IPerson person = personManager.getPerson(request);
+                if (person != null && !person.isGuest()) {
+                    signIns.setCurrent(request, session, person.getName());
+                    signedIn = true;
+                }
+            } catch (IllegalStateException e) {
+                if (request.getSession(false) == session) {
+                    throw e;
+                }
+                // The session has just ended: the request goes on as one without a session
+                SecurityContextHolder.clearContext();
+            }
+        }
+        if (signedIn) {
             super.doFilter(request, response, chain);
             return;
         }
@@ -721,5 +738,54 @@ public class PortalPreAuthenticatedProcessingFilter
             ApplicationEventPublisher anApplicationEventPublisher) {
         super.setApplicationEventPublisher(anApplicationEventPublisher);
         this.eventPublisher = anApplicationEventPublisher;
+    }
+
+    /**
+     * Saves the context to the session that the user comes from. If this session has ended
+     * meanwhile, the context isn't saved, and doesn't start another session.
+     */
+    private static final class ExistingSession implements SecurityContextRepository {
+
+        private final SecurityContextRepository repository;
+
+        ExistingSession(SecurityContextRepository repository) {
+            this.repository = repository;
+        }
+
+        @Override
+        public void saveContext(
+                SecurityContext context, HttpServletRequest request, HttpServletResponse response) {
+            repository.saveContext(
+                    context,
+                    new HttpServletRequestWrapper(request) {
+                        @Override
+                        public HttpSession getSession() {
+                            return super.getSession(false);
+                        }
+
+                        @Override
+                        public HttpSession getSession(boolean create) {
+                            return super.getSession(false);
+                        }
+                    },
+                    response);
+        }
+
+        @Override
+        @Deprecated
+        @SuppressWarnings("deprecation")
+        public SecurityContext loadContext(HttpRequestResponseHolder holder) {
+            return repository.loadContext(holder);
+        }
+
+        @Override
+        public DeferredSecurityContext loadDeferredContext(HttpServletRequest request) {
+            return repository.loadDeferredContext(request);
+        }
+
+        @Override
+        public boolean containsContext(HttpServletRequest request) {
+            return repository.containsContext(request);
+        }
     }
 }
