@@ -175,16 +175,14 @@ import org.xml.sax.InputSource;
 
 /**
  * Characterization tests of the DLM layout store ({@link RDBMDistributedLayoutStore} and its JDBC
- * superclass): they pin what the store reads, writes and exports today, on a real database, so a
- * later step that changes the behaviour fails here with a diff. A test marked "Questionable" pins
- * behaviour that looks like a bug; it is reported in {@code
- * docs/developer/modernization/notes/dlm-layout-store.md} and left as it is.
+ * superclass): they pin what the store reads, writes and exports, on a real database, so a change
+ * of the behavior fails here with a diff.
  *
  * <p>The data is the portal's own: the system layout, two quickstart fragment layouts and the
  * migration-equivalence fixture (a fragment, and fixture-zoe's layout as uPortal 5.17.9 exported it
- * after she renamed, deleted, moved and added nodes), copied from uPortal-start commit 56c8c36
- * (Apache License 2.0) into {@code org/apereo/portal/layout/dlm/characterization}. Each test
- * imports them through {@link IUserLayoutStore#importLayout}, as {@code dataInit} does.
+ * after she renamed, deleted, moved and added nodes), copied from uPortal-start (Apache License
+ * 2.0) into {@code org/apereo/portal/layout/dlm/characterization}. Each test imports them through
+ * {@link IUserLayoutStore#importLayout}, as {@code dataInit} does.
  *
  * <p>The layout tables are created from the 5.17 schema of the database the test runs on ({@code
  * org/apereo/portal/hibernate/ddl}), so the DB integration workflow runs these tests on every

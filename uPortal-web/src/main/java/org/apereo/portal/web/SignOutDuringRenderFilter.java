@@ -46,7 +46,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *
  * <p>Limitation: with a distributed session store (Spring Session) a sign-out that arrives on
  * another request or node is not seen by this request's own copy of the session, so the failure
- * there is still a 500 (see docs/developer/modernization/notes/two-session-specs.md).
+ * there is still a 500.
  */
 public class SignOutDuringRenderFilter extends OncePerRequestFilter {
 
