@@ -42,9 +42,9 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-D27 | Static analysis | CI fails on any SpotBugs or FindSecBugs finding that a module's baseline in `config/spotbugs/baseline/` doesn't list. NullAway fails the compile on null errors in packages marked `@NullMarked`. |
 | MOD-D28 | Database | The copy tool is a separate Spring Boot command-line program, `uPortal-db-migrate`, that uPortal-start runs as `./gradlew dbMigrate`. It copies between database vendors and then checks the rows of each table and the id generators. |
 | MOD-D29 | Tests | The tests for 6.0 use what 5.17 does as the reference for stored data, queries, event statistics, exports and HTTP answers, and a difference fails unless it is recorded as intended. The decision also added the property and mutation tests of the copy tool, the rules against retired APIs, the tests with a pair of servers, and those for browsers, accessibility, SQL counts and load. A test that passes only on a retry fails the run. |
-| MOD-D30 | CI | A topic branch gets a smaller set of CI jobs than the integration branch, such as one database server in place of all. This leaves runners free for other branches. |
+| MOD-D30 | CI | A slow workflow that somebody starts by hand on a topic branch runs a smaller set of jobs than on the integration branch, with PostgreSQL 18 as the only database server. This leaves runners free for other branches. MOD-D64 says what a push runs. |
 | MOD-D31 | Web components | Web components keep their state in XState machines, connected to Lit by a small controller of uPortal's own. Tests can then drive a component through each of its possible states. |
-| MOD-D32 | CI | CI checks that every commit subject follows Conventional Commits and has at most 72 characters. The history is linear, and each commit can become one pull request. |
+| MOD-D32 | CI | CI checks that the subject of each new commit follows Conventional Commits and has at most 72 characters. It skips merge commits and what a merge of another project's history brings in. A change of our own that comes in through a merge commit fails the check. |
 | MOD-D33 | Persistence | The move from Hibernate 4.3 to 5.2 kept the 5.17 schema and stored values unchanged, so any difference counted as a bug. uPortal now runs on Hibernate 7.4 with the schema of 6.0. |
 | MOD-D34 | Statistics | Apache ECharts is chosen to replace Google Charts, which a site can't host itself. uPortal already builds the chart data with its own `ReportTable` in place of `google-visualization-java`, and the report pages still draw with Google Charts. |
 | MOD-D35 | CI | CI checks commit messages and the 6.0 docs with Vale, the `ai-tells` rules and uPortal's own style, through `.github/scripts/vale.sh`. Any finding fails the check. |
@@ -60,13 +60,13 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-D45 | Users | The password forms check the confirmation, ask for the current password and give every user name the same answer. Password reset links expire after one hour by default. |
 | MOD-D46 | Users | Self Edit Account and Reset My Layout are web components on top of REST APIs. The user name and password fields sit in the page's own DOM with `autocomplete` hints, so password managers can fill them. |
 | MOD-D47 | Tomcat | Tomcat's own error pages in uPortal-start don't show the server version. Known accessibility violations are listed in `tests/a11y/baseline.ts`, and entries may only be removed. |
-| MOD-D48 | Database | The connection pools keep their default limit of 100 each until the way uPortal holds connections has changed. Reading a cached portlet definition no longer takes a connection, but a page still uses one until its portlets are rendered. |
+| MOD-D48 | Database | The connection pools keep their default limit of 100 each until the way uPortal holds connections has changed. Reading a cached portlet definition no longer takes a connection (MOD-I243), but a page seems to use one until its portlets are rendered (MOD-I244). |
 | MOD-D49 | Validation | A field where people type text accepts any Unicode text. Only identifiers that the portal puts in URLs or keys, such as fnames, limit their characters, and the error message lists the allowed ones. |
 | MOD-D50 | Web components | Each message of a web component has English, Spanish and French text, and a test fails when one is missing. The other bundles show English for new messages until someone translates them. |
 | MOD-D51 | Web components | A site can run the web components in another language by adding a message bundle and its locale, without code changes. The components follow the locale for plurals, numbers, dates and reading direction. |
 | MOD-D52 | Theme | Pages and web components have to fit screen widths from 320 to 1920 pixels without sideways scrolling, cut-off text or overlaps. Browser tests in uPortal-start (`tests/layout`) measure this. |
-| MOD-D53 | CI | CI jobs save time and have readable logs. Only the branches in `branches.sh` save a Gradle cache, from one job for each system, and the logs of compiling and of the data import are short. MOD-D57 and MOD-D64 say which jobs a branch runs. |
-| MOD-D54 | Cluster | Each server empties its caches when a network split heals, so an entry that missed a removal during the split does not stay. A server that joins or leaves normally clears nothing, and `org.apereo.portal.cache.clearCachesOnMerge` turns this off. |
+| MOD-D53 | CI | A CI run should take less time and have a readable log. Besides `master`, only the branches in `branches.sh` save a Gradle cache, from one job for each operating system. The logs of compiling and of the data import are short. MOD-D57 and MOD-D64 say which jobs a branch runs. |
+| MOD-D54 | Cluster | When a network split heals, each server empties its caches, except those with `keep-on-clear-all`. An entry that missed a removal during the split doesn't stay. A server that joins or leaves normally clears nothing, and `org.apereo.portal.cache.clearCachesOnMerge=false` turns this off. |
 | MOD-D55 | CI | CI runs the Zulu and Corretto builds only in the nightly set, and the lint and web component checks run once per build. Jobs then wait less for a free runner. |
 | MOD-D56 | Caching | The portal caches in Caffeine and sends removals to other servers over its own JGroups channel, because Hibernate 6 and Spring 6 no longer support Ehcache 2. |
 | MOD-D57 | CI | A change is merged only after the full set of jobs passed for the same files on a staging branch in both repositories. Topic branches run too few jobs to show every fault. |
@@ -75,12 +75,12 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-D60 | CI | The job that counts SQL statements runs in every run of the Integration workflow of uPortal-start, because a new version of a library alone can raise the counts. A staging result that has expired isn't accepted for a merge. |
 | MOD-D61 | Several areas | uPortal has no Swagger UI, and person-directory stays at 1.8.16. A request with the session id from before sign-in is refused, and a layout action on a node that no longer exists answers 400. |
 | MOD-D62 | Portlets | It is undecided whether 6.0 stops bundling esup-filemanager, cas-proxy-test-portlet and ResourceServingWebapp. uPortal-start still bundles all three, and the WAR transform works for each. |
-| MOD-D63 | Layout | Web components scale their sizes by 1.4 on a skin with a 10 px root font. A deleted portlet no longer removes the nodes after it, and layout exports keep the preferences of a user's own portlets. |
+| MOD-D63 | Layout | Web components multiply their sizes by the CSS property `--up-rem-scale`. Respondr sets it to 1.4 for its 10 px root font, and a skin with another root font size sets its own. A deleted portlet no longer removes the nodes after it, and layout exports keep the preferences of a user's own portlets. |
 | MOD-D64 | CI | A push to a topic branch runs only the `CI` and `Workflow lint` workflows, and a newer push cancels the older run. The staging branch runs the slow jobs, so running them twice only added waiting time. |
 | MOD-D65 | CI | The macOS build runs only in the nightly set, because GitHub often has no Mac runner free. Merges don't wait for it. |
 | MOD-D66 | Layout | Users can sign in while the layout of a fragment is missing, and they keep their changes to it. Those with such changes get a 409 when they change their layout, until the fragment is back or its audience leaves them out. |
 | MOD-D67 | Portlets | uPortal 6.0 has no CC/PP support, because that API has no Jakarta release. A portlet that reads the CC/PP profile gets null, as it did in 5.17 without a CC/PP library. |
-| MOD-D68 | uPortal-start | `uPortalVersion` chooses the platform in uPortal-start: uPortal 5 gets Tomcat 9 and unchanged WARs, and uPortal 6 gets Tomcat 11 and WARs transformed to `jakarta`. `jakartaTransform` overrides the choice. |
+| MOD-D68 | uPortal-start | `uPortalVersion` chooses the platform in uPortal-start. A released uPortal 5, or a site's own build of one up to 5.17.9, gets Tomcat 9 and unchanged WARs, and any other version gets Tomcat 11 and WARs transformed to `jakarta`. `jakartaTransform` overrides the choice, which a site's own build of a later 5.17 needs. |
 | MOD-D69 | Marketplace | Rating a portlet needs a sign-in. For a guest, `POST` to the rating API answers 401 and `getRating` has no rating, while ratings that guests stored earlier stay until a site removes them. |
 | MOD-D70 | Groups | The older LDAP group store, `LDAPGroupStore`, is gone. SmartLDAP and PAGS cover the same needs, and `docs/MOVE-LDAP-GROUPS.md` describes the move. |
 | MOD-D71 | Portlets | After a start, a portlet gets 5 times its timeout for its first executions, where 5.17 gives 20 times. A portlet that hangs then holds up a page for a shorter time, and `org.apereo.portal.portlet.extendedTimeoutMultiplier` changes the factor. |
@@ -118,19 +118,19 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I23 | Persistence | In 5.17, SQL Server, MySQL and MariaDB keep each id generator in a one-row table. In 6.0 SQL Server and MariaDB use real sequences with the same names, and only MySQL keeps the tables. |
 | MOD-I24 | Database | On PostgreSQL, 5.17 stores event data as large objects and keeps only their numbers in text columns, so `vacuumlo` deletes data in use. In 6.0 the columns contain the text itself. |
 | MOD-I25 | Persistence | Newer Hibernate versions would have turned the column for portlet preference values into a large object. `PortletPreferenceImpl` now maps it as long text, so it keeps its type. |
-| MOD-I26 | Persistence | Newer Hibernate versions change the defaults for times, booleans, sequence names and increments. uPortal's own dialects and mappings now set these types and names, and the 6.0 schema plan lists each change. |
+| MOD-I26 | Persistence | Newer Hibernate versions change the defaults for times, booleans, sequence names and increments. uPortal's own dialects, mappings and `hibernate.properties` set these types and names, and `docs/developer/internals/database-schema.md` lists each change of the 6.0 schema. |
 | MOD-I27 | uPortal-start | The HSQLDB in uPortal-start was too old for current Hibernate versions. uPortal-start now uses 2.7.4, the same version as uPortal. |
 | MOD-I28 | Tools | The build doesn't use the OpenRewrite recipes for Spring and Hibernate, because they have a source-available license and cover only simple renames. |
 | MOD-I29 | Spring | Newer Spring Security versions refuse XML files that name an old version of its schema. The security files now use the schema without a version. |
 | MOD-I30 | Build | Spring 6.1 and later need the names of method parameters in the class files. The build compiles with `-parameters`, and overlays with their own code need the same. |
 | MOD-I31 | JSON | Spring 7 prefers Jackson 3 and will drop Jackson 2 in version 7.2. uPortal still uses Jackson 2, and a move has to keep the JSON that is stored in the database unchanged. |
 | MOD-I32 | Sessions | Sessions that 5.17 stored in Redis cannot be read by 6.0. Everyone is signed out once at the upgrade. |
-| MOD-I33 | CI | A newer `actions/setup-java` dropped the Java distribution that CI used. CI now uses Temurin, with Zulu and Corretto in the nightly set. |
+| MOD-I33 | CI | A newer `actions/setup-java` dropped the Java distribution that CI used. CI now uses Temurin. Zulu and Corretto run only when somebody starts `CI` by hand with `nightly` ticked, because that workflow has no schedule. |
 | MOD-I34 | Logging | The build names SLF4J 1.7.36, while Logback needs SLF4J 2. The dependency resolution picks SLF4J 2, so logging works. |
 | MOD-I35 | Tomcat | Support for Tomcat 9.0 ends in 2027. uPortal 6 runs on Tomcat 11, and uPortal-start keeps Tomcat 9 for uPortal 5 only. |
 | MOD-I36 | Sign-in | Current CAS servers cannot share a Tomcat with a `javax` portal, and CAS 3.6 is past its end of life. uPortal-start signs users in with the portal's own form and offers CAS as an option on a server of its own. |
 | MOD-I37 | Search | Lucene 10 needs the search index to be built again. uPortal stays on Lucene 8.11 for now. |
-| MOD-I38 | Libraries | Some libraries have few or no releases. jasypt and commons-fileupload are gone from uPortal, and person-directory stays at 1.8.16, with the classes that uPortal needs copied into it. |
+| MOD-I38 | Libraries | Some libraries have few or no releases. jasypt and commons-fileupload are gone from uPortal. person-directory stays as a library at 1.8.16, and uPortal has its own copies of five of its classes in `org.apereo.portal.persondir.support`. |
 | MOD-I39 | Caching | Ehcache 3 has no JGroups replication, and Infinispan was the first candidate for clusters. uPortal uses Caffeine with its own channel for removals over JGroups. |
 | MOD-I40 | Portlets | Spring Web Flow has had no portlet support since version 2.5. uPortal has a copy of that code for Web Flow 4.0, and most admin flows were replaced by admin pages. |
 | MOD-I41 | Tests | Several browser tests in uPortal-start failed against 5.17 too. They were corrected first, so that a failure on 6.0 points to a change. |
@@ -169,7 +169,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I74 | CI | CI ran only for `master`. The workflows also run for the branches that `branches.sh` names. |
 | MOD-I75 | CI | The workflows in both repositories pin each action to a commit, remove the credentials after checkout and have read-only rights by default. `Workflow lint` checks this with zizmor and actionlint. |
 | MOD-I76 | Housekeeping | Housekeeping with no effect on the product. |
-| MOD-I77 | uPortal-start | uPortal-start's `server.xml` sets `maxParameterCount` to 10000 and `maxPartCount` to 50 explicitly, because the default in Tomcat's own configuration is too low for large portal forms. |
+| MOD-I77 | uPortal-start | uPortal-start's `server.xml` sets `maxParameterCount` to 10000, because Tomcat 11's default of 1000 is too low for large portal forms. It also sets `maxPartCount` to 50, which limits the parts of an upload request. |
 | MOD-I78 | uPortal-start | The `dataExport` of NewsReader failed because its export script was missing from the portlet's WAR. The NewsReader overlay in uPortal-start now adds the script. |
 | MOD-I79 | uPortal-start | The LOB file of the development HSQLDB database grows with each `dataInit`, because `dataInit` doesn't delete the old database files. |
 | MOD-I80 | Rendering | JDK 24 and later turn off XSLT extension functions. `TemplatesBuilder` turns them on for the portal, and the build sets a system property for tests that create their own `TransformerFactory`. |
@@ -180,17 +180,17 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I85 | uPortal-start | The CAS overlay always used HSQLDB as its user database, so CAS login failed on other databases. uPortal-start no longer has a CAS data source. |
 | MOD-I86 | Tests | `JpaVersionDaoTest` used `ALTER TABLE` forms that SQL Server and Oracle reject. It now uses portable statements and runs on every database. |
 | MOD-I87 | Portlets | A session workaround in `ScopingPortletSessionImpl` recognized only Spring's own `DispatcherPortlet`. It now recognizes uPortal's copy of that class too, so it works for built-in and external portlets. |
-| MOD-I88 | Portlets | Web Flow recognizes a portlet context only by Spring's own class. This has no effect in uPortal, because the flow executor is in the root servlet context. |
+| MOD-I88 | Portlets | Web Flow 2.4 recognized a portlet context only by Spring's own class. Web Flow has had no portlet support since version 2.5. This has no effect in uPortal, because the flow executor is in the root context of the web application. |
 | MOD-I89 | Spring | uPortal carried its own `FixedXMLEventStreamReader` to correct a Spring class. Spring's reader now does the same, so the copy is gone. |
 | MOD-I90 | Portlets | A new login during a page render could cause a `NullPointerException` in `PortletPreferencesFactoryImpl`. A missing person or security context now counts as a guest. |
 | MOD-I91 | uPortal-start | `dataImport` always failed because `playwright.gradle` looked up a task that didn't exist in that run. The lookup now accepts a missing task, and `dataImport` works. |
 | MOD-I92 | Copy tool | Some bundled portlets create their tables when the portal first starts. A target database needs `dataInit` and one portal start before the copy tool can fill it. |
-| MOD-I93 | Copy tool | Several bundled portlets share one `hibernate_sequence`, which is an auto-increment column on MariaDB. Rules for the copy tool in uPortal-start handle it. |
+| MOD-I93 | Copy tool | Several bundled portlets take their ids from one shared sequence, `hibernate_sequence`, on PostgreSQL, HSQLDB and Oracle. On MySQL and MariaDB they use auto-increment columns or a table of that name with one row. Rules for the copy tool in uPortal-start handle both. |
 | MOD-I94 | Copy tool | The Notification and SimpleContent portlets also keep data in PostgreSQL large objects. `vacuumlo` keeps that data because the columns have the type `oid`, and the copy tool handles them. |
 | MOD-I95 | Schema | On MySQL and MariaDB, 5.17 stores timestamps in whole seconds. The 6.0 schema stores six digits of a second there. |
 | MOD-I96 | Copy tool | JDBC drivers are not part of the copy tool's jar. The tool loads the driver that the site supplies directly, which avoids conflicts between two copies of a driver. |
-| MOD-I97 | Persistence | On Oracle, `SQLNextExceptionLoggerAspect` hid the real database error behind an `IllegalStateException`, so duplicate names answered 500 in place of 400. The aspect now logs the next exception and leaves the original one alone. |
-| MOD-I98 | CI | Maven Central can refuse a download during a CI run. The cause is outside the project. |
+| MOD-I97 | Persistence | On Oracle, `SQLNextExceptionLoggerAspect` hid the real database error behind an `IllegalStateException`, so duplicate names answered 500 in place of 400. The original exception now goes on where the driver doesn't allow a new cause, and the log has the next exceptions. |
+| MOD-I98 | CI | Maven Central can refuse downloads of CI jobs. The Gradle jobs of both repositories now get its files through Google's mirror, which `central-mirror.sh` sets up. The repository variable `CENTRAL_MIRROR=off` turns the mirror off. |
 | MOD-I99 | Cluster | On MariaDB 11.6 and later, a server that lost the race for a cluster lock got a database error. `JpaClusterLockDao` now runs its transactions under READ COMMITTED, and the server simply doesn't get the lock. |
 | MOD-I100 | REST API | `EntityService` threw a `NullPointerException` for an unknown entity type. It now returns null when the type is unknown or the id is blank. |
 | MOD-I101 | Import and export | An import kept a placeholder date from 1999 in portlet lifecycle entries that should get the current time. They now get the time of the import. |
@@ -238,7 +238,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I161 | Copy tool | The copy tool misread how many digits of a second some MySQL, MariaDB and HSQLDB columns hold. It now reads the precision from the database's own catalog on MySQL and MariaDB. |
 | MOD-I162 | Copy tool | A `lob-oid` rule given with `--rules` had no effect. It now applies to the source column and the target column. |
 | MOD-I163 | Copy tool | The console summary of the copy tool now lists every conversion that can change a value, such as fewer digits of a second or an empty string that Oracle stores as NULL. |
-| MOD-I164 | Copy tool | Source rows that break a constraint of the target stopped a copy halfway. The plan now counts such rows and refuses the copy before it writes anything. |
+| MOD-I164 | Copy tool | Source rows that break a constraint of the target stopped a copy halfway. The plan now counts rows that break a NOT NULL, length, unique or foreign key rule, and refuses the copy before it writes anything. Lengths counted in bytes, keys that collide only under the target's collation, and CHECK constraints still fail during the copy. |
 | MOD-I165 | Tests | A test that interrupts a copy could start too late, after the copy had finished. It now holds the copy at a known row before it interrupts it. |
 | MOD-I166 | Copy tool | Long text with an emoji or another supplementary character could arrive damaged in an Oracle CLOB, and verification then failed the copy. The tool now writes such text with `setClob`, which keeps every character. |
 | MOD-I167 | Copy tool | Oracle stores an empty binary value as NULL. The copy tool now reports this conversion and accepts it in the verification. |
@@ -271,7 +271,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I194 | Popular portlets | The Popular Portlets portlet failed when the `days` parameter was missing. `/api/v6-0/popular-portlets` uses 30 days then, and answers 400 unless the value is from 1 to 365. |
 | MOD-I195 | User Administration | "Create a User" refuses a user name that is already taken. The form for a user and Self-Edit Account check that the password and its confirmation match. |
 | MOD-I196 | Database | On SQL Server, 5.17 stores only characters of the windows-1252 code page and replaces others with `?`. The comparison of 5.17 and 6.0 in uPortal-start converts its test data to match. |
-| MOD-I197 | Tests | A cluster lock test failed at random on MySQL, which rounded the stored lock time to whole seconds. The test now waits long enough. |
+| MOD-I197 | Tests | A cluster lock test failed at random on MySQL, which rounded the stored lock time to whole seconds. The 6.0 schema stores fractions of a second there. |
 | MOD-I198 | Build | Leaving out dom4j 2 for Hibernate 5.2 stopped SpotBugs from starting. SpotBugs now gets the library it needs. |
 | MOD-I199 | Build | SQL files could get Windows line endings in a checkout, which broke comparisons with the recorded schema. `.gitattributes` now gives `*.sql` files LF endings. |
 | MOD-I200 | Import and export | On Oracle, `dataExport` failed for every layout profile, because Oracle returns ids in another number type. The export script now converts the ids. |
@@ -323,7 +323,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I280 | Tests | uPortal-start has tests that measure whether pages fit the standard screen sizes. Planted faults show that the checks work. |
 | MOD-I281 | Tests | The layout tests in uPortal-start have a list of known problems in `tests/layout/baseline.ts`. A new problem fails the test, and each correction removes its entries. |
 | MOD-I282 | Tests | Tests check the web components in containers from 280 to 1200 pixels wide, because a portlet column can be much narrower than the screen. |
-| MOD-I283 | Theme | Respondr hides content that is wider than the screen, because its body has `overflow-x: hidden`. Nobody can scroll to it, and the layout tests report it. |
+| MOD-I283 | Theme | Respondr hides content that is wider than the screen, because both `html` and `body` have `overflow-x: hidden`. Nobody can scroll to it, and the layout tests report it. |
 | MOD-I284 | Build | After an edit to Respondr's SCSS, the build could use the old files until a clean build. The task `prepareSkinResources` now watches those files. |
 | MOD-I285 | Theme | On phones, Respondr's menu toggle went past the edge of the screen and the tabs were cut off. The toggle and the tabs now fit, and the tabs stand in a column. |
 | MOD-I286 | Tests | The layout tests measured only the first screen of a page and missed problems further down. They now measure the whole page. |
@@ -353,7 +353,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I325 | Housekeeping | The Spanish and French texts of Session Timeout exist. Nothing had to change. |
 | MOD-I326 | REST API | The addresses under `/api/preferences` are removed. They always answered 500 in 5.17, and nothing in uPortal called them. |
 | MOD-I327 | Browser tests | The background image test clicked the options panel while it was still sliding open, so the click could miss. It now waits until the panel has stopped moving. |
-| MOD-I330 | Layout | When two sessions of one user remove the same favorite at once, the second removal can find the node already gone and answer HTTP 500, because each session has a layout copy. |
+| MOD-I330 | Layout | When two sessions of one user remove the same favorite at once, the second removal can answer HTTP 500. The sessions share one layout document, so the node can disappear after the request has looked it up and before it removes it. |
 | MOD-I340 | REST API | On every page that a signed-in user opens, the search box in the header loads the whole `/api/portletList`, which is slow on a busy server. Loading it at the first focus of the search field would avoid that. |
 | MOD-I341 | Browser tests | The tests of the portlet modes ran one after another on one worker and took most of the suite's time. They now run on all workers. |
 | MOD-I342 | CI | Several uPortal-start workflows built the same uPortal commit on each push. A build is now uploaded under its commit, and later jobs and runs reuse it (`find-uportal-build.sh`). |
@@ -393,7 +393,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I381 | Translations | The German, Japanese, Latvian, Macedonian and Swedish texts of Reset My Layout still ask the user to sign in again, which isn't needed any more. The build's check of translations doesn't read those files. |
 | MOD-I382 | Persistence | On MariaDB 11.6 and later, other code that reads a row and then updates it may fail with error 1020 when requests overlap. This concerns stylesheet preferences, portlet preferences and portlet cookies. |
 | MOD-I383 | Browser tests | A few browser tests fail now and then without a known cause. One of them, a sign-in that failed at random, came from the cache key of entity types (MOD-I392). |
-| MOD-I384 | Tests | `lock-overlap.mjs` in uPortal-start in the cluster tests reads the local time of the portal log as UTC. The check for overlapping locks works only on a machine that is set to UTC. |
+| MOD-I384 | Tests | `lock-overlap.mjs` in the cluster tests of uPortal-start reads the local time of the portal log as UTC. When a test kills a node, the check for overlapping locks is right only on a machine that is set to UTC. |
 | MOD-I385 | Browser tests | CI fails when a test passes only on a retry, and the set of such tests changed from run to run under load. Much of it came from tests that shared one user, and those now have accounts of their own. |
 | MOD-I386 | Browser tests | The layout check reported an overlap when a link wrapped over two lines beside another link. It now compares each line of a control in place of one box around all lines. |
 | MOD-I387 | Browser tests | After a copy from PostgreSQL to MariaDB, some portlet and layout tests passed only on a retry. Tests that shared one user are the likely cause for part of it, and those have accounts of their own now. |
@@ -426,12 +426,12 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I414 | Persistence | Six of uPortal's Hibernate types depended on Jadira, which doesn't support Hibernate 6 and later. They no longer use it, and Jadira is gone from the build. |
 | MOD-I415 | Import and export | The import of the event aggregation settings reads a quarter date as `--04-01`, `--4-1` or a full ISO date. It refuses some rarer forms that 5.17 accepted, and the upgrade guide lists them. |
 | MOD-I416 | Build | A library brought an old Joda-Time back after uPortal had stopped using it, so it was excluded. That library, `portlet-ws-util`, has since left the web application (MOD-I540). |
-| MOD-I417 | Time zones | The Java zone ids `EST`, `MST`, `HST` and `SystemV/*` mean other zones in 6.0 than in 5.17, because Joda-Time read them in its own way. The portal logs a warning at startup, and a region id avoids the difference. |
+| MOD-I417 | Time zones | The Java zone ids `EST`, `MST` and `SystemV/*` mean other zones in 6.0 than in 5.17, because Joda-Time read them in its own way. `HST` differs only before Java 24. The portal logs a warning at startup for an id that differs, and a region id avoids the difference. |
 | MOD-I418 | Statistics | In a few zones with unusual clock changes, `java.time` started statistics intervals at other times than 5.17, and one report ran out of memory. `AggregationInterval` now gives the same starts as 5.17 there. |
 | MOD-I419 | Statistics | In the zone Australia/Lord_Howe, hourly statistics don't get past the day when clocks go back, because the half-hour change repeats the interval. 5.17 has the same limit. |
 | MOD-I420 | Time zones | The rules of the time zones come from the JDK in 6.0, where 5.17 used the copy in Joda-Time. Update the JDK or run `tzupdater` when a zone changes its rules. |
 | MOD-I421 | Browser tests | The portlet mode tests rendered NewsReader portlets as one user on two workers at once, which NewsReader can't do. Each worker now has a user of its own for them. |
-| MOD-I422 | Portlets | NewsReaderPortlet 5.1.5 shares one cached news set between all sessions of a user, so two sessions that render it at the same moment can get an error in place of the news. A newer release of the portlet has to bring the fix. The portlet should save a copy of the cached news set. |
+| MOD-I422 | Portlets | NewsReaderPortlet 5.1.5 shares one cached news set between all sessions of a user, so two sessions that render it at the same moment can get an error in place of the news. The fix is merged in NewsReaderPortlet (pull request 450). Take the first release after 5.1.5 that has it. |
 | MOD-I423 | Persistence | A move to Hibernate 5.6 broke parts of compiling, the schema scripts and caching. Those points were resolved, and the portal now runs on Hibernate 7.4. |
 | MOD-I424 | Caching | Some Hibernate cache regions had no settings of their own and other entries were used by nothing. Every region in use now has an entry in `cache-regions.properties`. |
 | MOD-I425 | Caching | Infinispan was considered as the cache provider. Its standard interface cleared a cache on one server only, so uPortal uses Caffeine with its own messages between servers. |
@@ -445,7 +445,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I433 | Build | The web application held two JPA jars and a Byte Buddy version other than the one the tests used. It now has one JPA jar and one declared Byte Buddy version, and uPortal no longer declares Javassist. |
 | MOD-I434 | Persistence | On Oracle, Hibernate checks the increment of a sequence by name only, in all schemas that the user can read. The upgrade guide has the query that finds a sequence of the same name in another schema. |
 | MOD-I435 | Build | Hibernate brings a second JAXB runtime, `jaxb-runtime`, beside the one that uPortal has. uPortal excludes it, so the web application has one. |
-| MOD-I436 | Tests | The connection pools of the database tests opened more connections than some database servers allow. They now open connections only when needed and keep none idle. |
+| MOD-I436 | Tests | The connection pools of the database tests opened more connections than some database servers allow. The shared test pool now opens a connection only when a test needs it and keeps at most 10 idle. |
 | MOD-I437 | Caching | After a Hibernate update, the subclasses of `Evaluator` were no longer cached, and each sign-in read the fragment definitions from the database. They now inherit the cache setting of their base class, and `CachedEntityHierarchyTest` checks this. |
 | MOD-I438 | CI | A change to the caches could be merged without the job that counts SQL statements. That job now runs before such a change is merged. |
 | MOD-I439 | Sessions | After a refused sign-in, the message about the wrong password could be missing, because an overlapping request had started another session. A request with a just replaced session id no longer starts one (MOD-I517). |
@@ -461,13 +461,13 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I449 | Housekeeping | Housekeeping with no effect on the product. |
 | MOD-I450 | Tests | Tests compared with recorded values for future dates, and failed when a JDK update changed the time zone rules. They now use dates from 2020, and new tests should do the same with dates years in the past. |
 | MOD-I451 | Time zones | The start and end of an academic term are stored as instants, as in 5.17. When a zone's rules change later, they can be an hour off midnight, and the upgrade guide says when to import the terms again. |
-| MOD-I452 | Statistics | When a quarter starts on a day whose midnight occurs twice, 6.0 always uses the second midnight, where 5.17 sometimes used the first. This is accepted, because no site is known to have such a quarter. |
-| MOD-I453 | Soffit | The portal builds the signing key for soffits when it starts. A key of fewer than 32 bytes stops the startup with a message that gives the property `org.apereo.portal.soffit.jwt.signatureKey`. |
+| MOD-I452 | Statistics | When a quarter starts on a day whose midnight occurs twice, 6.0 counts from the second midnight. Only a time in the first pass of that repeated hour gets the first one. 5.17 also used the first midnight for some times in later months. The difference is accepted, because no site is known to have such a quarter. |
+| MOD-I453 | Soffit | The portal builds the signing key for soffits when it starts. A key that decodes from Base64 to fewer than 32 bytes stops the startup with a message that gives the property `org.apereo.portal.soffit.jwt.signatureKey`. |
 | MOD-I454 | CI | The checks of commit messages failed on commits that came in with a merge of upstream. They now read only the first-parent commits of a range. |
 | MOD-I455 | Tokens | An update of the JWT library wrote the audience of the ID token as a list with one element. `IdTokenFactory` writes it as a string again, as 5.17 did. |
 | MOD-I456 | Housekeeping | The 6.0 code includes the upstream commits made to `master`. Where both had the same fix, upstream's code was kept with the extra tests of 6.0. |
 | MOD-I457 | Libraries | uPortal stays on person-directory 1.8.16, which works with Spring 7. Version 3 changes `IPersonAttributeDao` and drops the LDAP source that the documentation recommends. |
-| MOD-I458 | Libraries | `uPortal-persondir` has copies of five classes that person-directory 3 no longer has. It also has uPortal's own Jakarta version of the filter that reads request attributes. |
+| MOD-I458 | Libraries | `uPortal-persondir` has copies of five classes that person-directory 3 no longer has. One of them is `RequestAttributeSourceFilter`, which reads request attributes and uses the Jakarta names in uPortal's copy. |
 | MOD-I459 | Libraries | uPortal still uses Cernunnos 1.4.0, which runs the import and export scripts, after the move to Jakarta. Its servlet and portlet classes have the old names, and uPortal's scripts don't use them. |
 | MOD-I460 | Resource server | The page cache for aggregated scripts and styles mainly compressed them and told browsers to check them on each use. Files compressed by the build are as fast, so the page cache was removed (MOD-I543). |
 | MOD-I461 | Resource server | The resource-server libraries need the old JAXB, and uPortal used only some of their classes and never their tag library. uPortal now has its own copy of the classes it uses (MOD-I541). |
@@ -476,7 +476,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I464 | Web components | In right-to-left languages, Popular Portlets showed the arrows of its lists on the wrong side in Firefox and Safari. The styles now follow the `dir` attribute of the component. |
 | MOD-I465 | Tests | Tests were added for the parts where faults had been found without a test: cache messages between servers, the Hibernate mapping and the session at sign-in. |
 | MOD-I466 | Tests | Of the tests ignored since the move to Gradle, those of the portlet output cache and the cluster lock run again. `AuthorizationTester`, `ImportTest` and a few others are still ignored. |
-| MOD-I467 | Tests | The tests of the permission checks for portlet definition preferences had four empty methods. They now check who may read and write these preferences (MOD-I548). |
+| MOD-I467 | Tests | The tests of the REST controller for portlet preferences had four empty methods. The endpoints under `/api/preferences` never worked, so 6.0 removed the controller and its tests. |
 | MOD-I468 | CI | GitHub runs scheduled workflows only on the default branch, so the nightly sets have to be started by hand elsewhere. |
 | MOD-I469 | Caching | For the statistics tables, only the first change on one server was sent to the cached queries of the others. The change times of these tables are now copied to all servers each time. |
 | MOD-I470 | Tests | `ClusterCacheInvalidationTest` checks for every cache what a change does on the other servers. `EffectiveMappingGoldenTest` records Hibernate's mapping, and `PortalSignInSessionTest` checks the session after a sign-in. |
@@ -501,22 +501,22 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I489 | CI | Most Gradle jobs started without a cache. They now start from a read-only copy that a passed run saved (`gradle-seed.sh`). |
 | MOD-I490 | CI | SpotBugs runs beside the tests in the main CI job and slows them. A job of its own would need more runner time in total, so it stays there. |
 | MOD-I491 | CI | The long workflows of uPortal-start reuse an earlier pass for the same files in both repositories. |
-| MOD-I492 | CI | A hung installation of the test browsers blocked a runner until the time limit. `install-browsers.sh` in uPortal-start now stops each try after five minutes and tries three times. |
+| MOD-I492 | CI | A hung installation of the test browsers blocked a runner until the time limit. `install-browsers.sh` in uPortal-start now stops each of its two install commands after five minutes and makes at most three tries. |
 | MOD-I493 | CI | The nightly run started 36 database copy pairs at once and kept other runs waiting. At most six now run at a time. |
 | MOD-I494 | Static analysis | SpotBugs 4.10.5 reported 25 new findings about lazily built SQL strings and unsynchronized fields. The strings are now constants and the fields are `volatile`. |
 | MOD-I495 | Build | SpotBugs was updated from 4.10.4 to 4.10.5. |
-| MOD-I496 | CI | The check of commit messages didn't read the commits of a pull request or of a merged topic. It now covers both. |
+| MOD-I496 | CI | The check of commit messages now reads the commits of a pull request up to its own head. It doesn't read commits that a merge brings in. It fails when such a commit has the same committer as the newest commit and isn't on the integration branch yet. |
 | MOD-I497 | CI | In uPortal-start, the jobs that build uPortal looked for the mirror script after the checkout had removed it, and failed. They now copy it first, and a test checks the order. |
 | MOD-I498 | CI | The mirror for Maven Central missed build scripts that have their own `buildscript` block. It now covers them on Gradle 9 and later. |
 | MOD-I499 | CI | The changes MOD-I500 to MOD-I507 made the CI runs of topic branches cheaper. |
 | MOD-I500 | CI | At first a newer push let a running staging run finish. Since MOD-I562 it cancels the run. |
-| MOD-I501 | CI | Playwright's browsers are installed by `install-browsers.sh` in uPortal-start, with a limit of 300 seconds and three tries, because an install sometimes hung. The browsers are cached by version. |
+| MOD-I501 | CI | Playwright's browsers are installed by `install-browsers.sh` in uPortal-start, because an install sometimes hung. Each of its two commands has a limit of 300 seconds, and the script makes at most three tries. The browsers are cached by Playwright version. |
 | MOD-I502 | CI | The copy tool check runs at most six database pairs at once. Other jobs can then find a free runner while the nightly set runs. |
 | MOD-I503 | CI | A failed deployment in the index check fails its own step, so the cause is visible. |
-| MOD-I504 | CI | Topic and staging branches read the Gradle home of the integration branch from the artifact `gradle-home-seed`. They don't save a Gradle cache of their own. |
-| MOD-I505 | CI | The index check, the migration check and the HTTP replay wait for the uPortal build of the Integration workflow for the same push, in place of building uPortal again. |
-| MOD-I506 | CI | The index check has a light form of about 15 minutes, without the browser suite and the seeded faults, for changes that touch only persistence. |
-| MOD-I507 | CI | A topic branch skips slow jobs that already passed for the same files on another branch. |
+| MOD-I504 | CI | In uPortal-start, topic and staging branches read the Gradle home of the integration branch from the artifact `gradle-home-seed` and don't save a Gradle cache of their own. uPortal works in another way. Its artifact is `gradle-seed-Linux`, staging branches write it too, and new branches still save a cache. |
+| MOD-I505 | CI | The index check, the migration check, the HTTP replay and the Docker image build reuse the uPortal build of the Integration workflow for the same push. They wait about six minutes for it at most, and only while that build is running. Otherwise they build uPortal themselves. |
+| MOD-I506 | CI | The index check has a light form of about 15 minutes, without the browser suite and the seeded faults. `gindex-changes.sh` picks it for a push to a topic branch that changes persistence but no schema, index or part of the check. Such a push doesn't start the workflow now, and every other run is full. |
+| MOD-I507 | CI | A topic branch skips slow jobs that already passed for the same files on the integration branch, on a staging branch or in an earlier push of its own. It doesn't accept a pass from another topic branch. |
 | MOD-I508 | Caching | uPortal's code called Ehcache 2 directly in many places. It now uses Spring's cache interfaces, and Caffeine holds the data in place of Ehcache. |
 | MOD-I509 | Build | The check against new uses of old APIs missed a new use when others were removed in the same change, and now fails for any added entry. It reads only uPortal's Java classes, so Spring XML and JSPs aren't checked. |
 | MOD-I510 | Search | The header search had become smaller than in 5.17 and had moved when it became a web component. It again has the size, position and icon button of 5.17, and a skin can override them. |
@@ -526,8 +526,8 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I514 | Caching | After a change to the statistics settings on one server, other servers could use the old quarters and terms until a restart. The change times of these tables are now copied to every server. |
 | MOD-I515 | Caching | For up to six hours, a server could miss a change that another server had made to cached query results, such as a newly published portlet. The change times of the tables are now copied to every server. |
 | MOD-I516 | Performance | Once statistics have been collected, each view of the guest page runs about ten SQL queries for the Portal Activity portlet, which doesn't cache them. The check of SQL statements measures a new portal, so it doesn't see this. |
-| MOD-I517 | Sessions | A request with the session id that a sign-in has just replaced doesn't start a guest session. Each server remembers a replaced id for 10 seconds and answers such requests with 409 or a reload, without a cookie. |
-| MOD-I518 | Sessions | The first request after a sign-in gets another new session id, and the session keeps its data. No lost request is known from this. |
+| MOD-I517 | Sessions | A request with the session id that a sign-in has just replaced doesn't start a guest session. Each server remembers a replaced id for 10 seconds by default (`org.apereo.portal.url.ReplacedSessionIds.windowSeconds`). It answers such a request with 409, or sends a page load once to the same address, without a new session cookie. |
+| MOD-I518 | Sessions | The first request after a sign-in keeps the session id that the sign-in gave. Earlier it got another new id. `SecurityFilterChainTest` checks this. |
 | MOD-I519 | Caching | The servers of a cluster tell each other about changed cache entries over JGroups with uPortal's own module, `uPortal-utils-cache`. It holds the cached data in memory with Caffeine and also serves Hibernate. |
 | MOD-I520 | Caching | The caches with the change times of tables must copy every value to the other servers. A removal alone would make an outdated query result look current, so don't change their `cluster=copy` setting. |
 | MOD-I521 | Copy tool | The code page check failed on an Oracle source when a text column was also the primary key, because the query listed the column twice. It now orders by the position of the key columns. |
@@ -536,7 +536,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I524 | Copy tool | Mutation tests showed gaps in the tests of `ValueCodec` and `GeneratorPositioner`. New tests cover them, and about 80 percent of the seeded faults in the copy tool's core are caught. |
 | MOD-I525 | Copy tool | `GeneratorPositioner` reads the increment of an unknown sequence as a 32-bit number. An increment above 2,147,483,647 would be read wrongly. |
 | MOD-I526 | CI | `check-placeholders.sh` now also finds upper-case placeholders in the documentation, such as names that end in `_RESULT` or `_TODO`. |
-| MOD-I527 | Copy tool | `TimeDigitsIT` checks that the copy tool writes times with the full precision of each database server. It passes on PostgreSQL, MariaDB, MySQL, SQL Server and Oracle. |
+| MOD-I527 | Copy tool | `TimeDigitsIT` checks that the copy tool writes times with every digit after the second that the column keeps. It covers PostgreSQL, MariaDB, MySQL, SQL Server and HSQLDB. It leaves out Oracle, which has no time type. |
 | MOD-I528 | Tests | `RDBMDistributedLayoutStoreCharacterizationTest` records what the layout store reads, saves, imports and exports on each database. The class had no tests before. |
 | MOD-I529 | Layout | When a portlet is deleted in 5.17, the next save of a user's layout also drops every portlet after it in the same column. In 6.0 only the deleted portlet goes. |
 | MOD-I530 | Import and export | In 5.17 the layout export leaves out the preferences of a user's own portlets, and the import of that file then deletes them. The export of 6.0 contains them. |
@@ -550,14 +550,14 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I538 | REST API | The library that wrote the JSON of the layout API was abandoned. `JsonLibCompatibleJsonView` replaces it and still writes empty values the way the old library did, so clients see the same answers. |
 | MOD-I539 | Libraries | uPortal's own code and the Soffit API `IHeaderProvider` use HttpClient 5 in place of version 4. Version 4 stays in the web application for person-directory. |
 | MOD-I540 | Build | `servicesContext.xml` defined seven beans from `portlet-ws-util` that nothing used. The beans, that library, Spring-WS and the CAS ticket storage for Ehcache are gone. |
-| MOD-I541 | Resource server | The 14 classes of resource-server 1.5.3 that uPortal used are now part of uPortal, with the same behavior. The library depends on old Java EE APIs and isn't in the web application any more. |
+| MOD-I541 | Resource server | The 14 classes of resource-server 1.5.3 that uPortal used are now part of uPortal, and the library isn't in the web application any more. They behave as before, except that `PathBasedCacheExpirationFilter` leaves its cache headers off an error (MOD-I564). |
 | MOD-I542 | Build | A resource-server library had brought the JAXB runtime into the web application. `uPortal-utils-core` now declares it, so no older version takes its place. |
 | MOD-I543 | Resource server | The build writes a compressed copy of the main scripts and styles, and Tomcat sends it in place of the old page cache. Browsers may now keep the aggregated files for a year, where they asked again on each use in 5.17. |
 | MOD-I544 | Resource server | The tag library and core of resource-server, `ehcache-web` and an unused esbuild bundle are no longer in the web application. uPortal now declares commons-compress itself. |
 | MOD-I545 | Resource server | Tomcat sends the `.gz` file beside a script or style without checking that both match. Anyone who changes such a file must write its `.gz` again or delete it, as the builds of uPortal and uPortal-start do. |
 | MOD-I546 | Tests | The tests of the portlet output cache were ignored for years and run again. They check who gets cached output and how long it lasts, also after a purge. |
 | MOD-I547 | Tests | The ignored tests of the cluster lock run again. They set the last update back in the database in place of waiting for a lock to expire. |
-| MOD-I548 | Tests | The empty tests of the preference permissions now check through Spring MVC who may read and write the preferences of portlet definitions and entities. |
+| MOD-I548 | Tests | The empty tests of the preference permissions were filled in, and later removed with the code they tested. The endpoints `/api/preferences` for the preferences of portlet definitions and entities are gone, because they never worked. |
 | MOD-I549 | Cluster | When two servers found the same abandoned lock one after the other, the second one failed and skipped its run. It now checks first that the lock is still held. |
 | MOD-I550 | Tests | The tests of the cluster lock treated a lock as abandoned after 100 ms, which is shorter than the whole seconds that MySQL and MariaDB store. They now use 60 seconds, as in production. |
 | MOD-I551 | Caching | The lifetime that a portlet sets for its output isn't used as the expiry of the cache entry, because the output caches have no `ttl` to compare it with. Entries leave the cache when they are idle, as in 5.17. |
@@ -567,14 +567,14 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I555 | Layout | Renaming a tab that another session of the user had removed answered 500. It now answers 400 (MOD-I533), and `two-session-tab-rename.spec.ts` in uPortal-start checks it. |
 | MOD-I556 | Sign-in | A refused sign-in starts two sessions, one at `POST /Login` and one at the redirect to `/p/login`. No test covers it. |
 | MOD-I557 | Sign-in | When the first page of a new browser opens in two tabs at once, both run the first-visit cookie check, and one tab can end up without the Sign In button. No test covers it. |
-| MOD-I558 | CI | Each push to a topic branch ran the database and copy tool tests, which run again before the merge. Pushes to staging branches, pull requests, schedules and manual starts now run them. |
-| MOD-I559 | CI | A push canceled a run that someone had started by hand on the same branch. Runs are now grouped by workflow, branch and event, and a newer push cancels only older push runs of topic and staging branches. |
-| MOD-I560 | CI | `check-workflows.sh` runs before a merge that changes a workflow, so the merged result is checked too. |
-| MOD-I561 | CI | A push to a topic branch starts only the `CI` and `Workflow lint` workflows in uPortal-start. |
+| MOD-I558 | CI | A push to a topic branch doesn't start the database tests or the tests of the copy tool. Pushes to `master`, the integration branch and staging branches, pull requests, schedules and manual starts run them. |
+| MOD-I559 | CI | A push canceled a run that someone had started by hand on the same branch. Most workflows now group their runs by workflow, branch and event. A newer push cancels the older push run of a topic or staging branch, or the older run of a pull request. |
+| MOD-I560 | CI | `check-workflows.sh` runs actionlint and the tests of the scripts on your own machine. Run it before you push or merge a change to `.github/`. The `Workflow lint` workflow also runs on each push that changes `.github/`. |
+| MOD-I561 | CI | In uPortal-start, a push to a topic branch starts only the `CI` workflow, and `Workflow lint` if the push changes `.github/`. |
 | MOD-I562 | CI | A newer push cancels the older push run of a topic or staging branch in every workflow. |
-| MOD-I563 | CI | A manual run of the Integration workflow on a topic branch can be limited to a set of specs through its inputs. |
+| MOD-I563 | CI | A manual run of the Integration workflow on a topic branch uses PostgreSQL 18 as the only database server in the jobs that test several. The input `full` gives it the set of the integration branch. |
 | MOD-I564 | Caching | A 404 for a missing file on a path with a one-year cache lifetime had that lifetime too. `PathBasedCacheExpirationFilter` now sets its cache headers only on answers with a status below 400. |
-| MOD-I565 | User interface | Links in running text are underlined, also in a maximized portlet and the footer on a phone. In 5.17 they had no underline there. |
+| MOD-I565 | User interface | Links in paragraphs and in the footer are underlined on every screen size. In 5.17 they were underlined only on hover or focus. The rule is in Respondr's `tags.scss`. |
 | MOD-I566 | Layout | When sessions of one user changed the layout at once, they could damage the shared layout document, and `addTab` answered 500. `DistributedLayoutManager` now locks that document while it adds, moves or deletes a node. |
 | MOD-I567 | Caching | A new import of an unchanged portlet replaced its lifecycle rows, and another server with the old ids could then fail to load the portlet. The import now leaves the rows alone when the lifecycle is the same. |
 | MOD-I568 | Caching | A server that missed a change of a portlet's lifecycle rows during a network split couldn't load that portlet. It now drops the stale collection from its cache, logs a warning and reads the rows again. |
@@ -583,7 +583,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I571 | CI | uPortal-start had no script to check its workflows before a push. Its `check-workflows.sh` now runs actionlint and every script test, and the Workflow lint job uses it. |
 | MOD-I572 | Web | `RemoteCookieCheckFilter` threw a `NullPointerException` for a request without a User-Agent header. The fix from uPortal 5 is included, and such requests now work. |
 | MOD-I573 | Layout | `LayoutRESTController` and `PortletMarketplaceController` read the user's layout, and may save it, without the lock of the layout manager. A change at the same moment in the same session can collide with that. |
-| MOD-I574 | Layout | Layout actions of one session now run one after the other. A page that loads the layout again during an action can still collide with it, because changes to nodes don't take the layout manager's lock. |
+| MOD-I574 | Layout | Layout actions of one session run one after the other, and each works on the same layout until it ends. `addNode`, `moveNode` and `deleteNode` still don't take the layout manager's lock, so other code that changes a layout should call `keepLayout()` around its changes. |
 | MOD-I575 | Spring | Spring 6 removed `@Required`, which stopped the portal when a bean lacked a property. The classes that need it now check their properties at startup, and an ArchUnit rule blocks new uses. |
 | MOD-I576 | Spring | Spring 6 removed the `Assert` methods without a message. Every call in uPortal now has a message, and an ArchUnit rule blocks new calls without one. |
 | MOD-I577 | Portlets | Pluto's output streams lacked `isReady` and `setWriteListener`, so a call to either failed with an `AbstractMethodError`. The streams now have both methods. |
@@ -602,7 +602,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I590 | uPortal-start | The imports of CalendarPortlet and NewsReaderPortlet failed on JDK 25 because `js-engine-1.1-jdk14.jar` registers a script engine that isn't there. Their overlays now leave that jar out. |
 | MOD-I591 | Spring | `TransactionManagerCachingTransactionInterceptor`, uPortal's own cache of transaction managers, is gone. Spring caches them itself and does it faster. |
 | MOD-I592 | Spring | Spring 6.2 matches the type arguments of injection points, and the DAOs of the statistics didn't match. Their types are corrected, and `GenericInjectionPointsTest` fails on a new mismatch. |
-| MOD-I593 | Logging | Since Spring 6 the message of a Spring exception leaves out its cause, so some log lines lost it. They now have the root cause or the stack trace, and errors of the PAGS API have a fixed text. |
+| MOD-I593 | Logging | Since Spring 6 the message of a Spring exception leaves out its cause, so some log lines lost it. They now have the root cause or the stack trace. The answer of the PAGS API to an unexpected error (500) is a fixed text. |
 | MOD-I594 | Build | Cernunnos brought in the old JavaMail 1.4.1. The build now excludes it. |
 | MOD-I595 | Portlets | A web flow failed when it was opened after an attribute swap, because the user in the session couldn't be serialized. It can be now. |
 | MOD-I596 | Groups | After a change of a group's members, the caches drop the member's old groups at once, so the new category of a portlet shows without a wait. |
@@ -620,7 +620,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I608 | Permissions | The list of the permissions on a target answered 500 when a deleted group still had one on it. It now opens. |
 | MOD-I609 | Permissions | Depending on how the portal had started, the permission lists could show the key of a target, such as `local.35`. They now show its name. |
 | MOD-I610 | Permissions | A portlet category had the type of a group in the permission pages. It now has its own type. |
-| MOD-I611 | Permissions | The breadcrumbs of the old `edit-permission` flow answer 404, because they are action addresses in plain links. The Permissions Administration page replaces that editor. |
+| MOD-I611 | Permissions | The breadcrumbs of the old `edit-permission` flow are action addresses in plain links, which answer 404. No portlet of uPortal starts this flow any more, because the admin pages have their own permission editor. |
 | MOD-I612 | Portlets | A portlet that became an admin page keeps its name in `portlet.xml`, and its stored definition works without a data upgrade. Only the portlets that web components replaced need one. |
 | MOD-I613 | Portlets | SQL Query is still a portlet. It shows data to users in tabs, so a web component would fit it better than an admin page, with an admin page for its settings only. |
 | MOD-I614 | Portlets | Snooper is still one of uPortal's portlets. It is open whether 6.0 drops it. |
@@ -656,7 +656,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I644 | Accessibility | The window with a portlet's settings lost the keyboard focus, and Cancel in the settings of the skin did nothing. Both now work. |
 | MOD-I645 | Portlets | The settings of the Google Analytics portlet can't work in the settings window, because their script doesn't run there. |
 | MOD-I646 | uPortal-start | A skin file that a site deleted stayed in `uPortal.war` until a clean build. The build now empties its work folder first. |
-| MOD-I647 | Permissions | A change of a group's members, or a deleted group, refreshes the cached permission answers on every server as soon as it is stored. |
+| MOD-I647 | Permissions | When the members of a group that the portal stores change, or such a group is deleted, every server of the cluster refreshes its cached permission answers. Changes of PAGS, LDAP and Grouper groups apply when the caches expire. |
 | MOD-I648 | Groups | A changed PAGS definition applies when the caches of groups and of permission answers expire. |
 | MOD-I649 | Groups | After a group was deleted and imported again under the same name, a group search in the REST API could answer 500 for up to 300 seconds. The cache of searches is now cleared on every server when a group changes. |
 | MOD-I650 | REST API | `DELETE /api/entity/user/{name}` removes the user and ends the user's open sessions. An unknown name gets 404, and the delete of a permission owner gets 400. |
@@ -664,7 +664,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I652 | Layout | After the layout of a fragment's owner was reset, subscribers lost their changes to that fragment at the next sign-in. They now keep them until the owner's first save. |
 | MOD-I653 | Import and export | After the import of a profile file, a user without a layout got error 500 at the sign-in. A layout id without a layout now counts as none. |
 | MOD-I654 | Import and export | An exported layout has the style preferences of the profile `default` only. Those of other profiles are left out, because the file format has no place for a profile's name. |
-| MOD-I655 | Caching | A removal whose key couldn't be sent emptied the whole cache on the other servers. That no longer happens. |
+| MOD-I655 | Caching | A server empties a whole cache when it gets a removal whose key can't be serialized or isn't allowed by the key filter. The filter `InvalidationChannel.DEFAULT_KEY_FILTER` now allows the keys that uPortal sends, and `HibernateCacheRegionsTest` checks this. |
 | MOD-I656 | Caching | After a change on one server, the others didn't use their cached queries of that table for 60 seconds. They now use them again right away. |
 | MOD-I657 | Caching | When a late removal took away a lock on a cache entry, another server could keep the old row until it expired. That no longer happens. |
 | MOD-I658 | Persistence | Some entity fields gave their Hibernate type as a string in `@Type`, which Hibernate 6 no longer supports. The mappings no longer do that. |
@@ -674,7 +674,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I662 | Layout | Since 5.17.3 the Customize panel couldn't reduce the number of columns of a tab. It can again. |
 | MOD-I663 | Layout | A fragment's portlet that a user had moved to another column was gone after the user removed the column it came from. The portlet now stays. |
 | MOD-I664 | Layout | When a user moves a fragment's portlet to a column of their own and then removes that column, the portlet returns to its original column. |
-| MOD-I665 | Layout | A fragment's portlet that was moved out of a removed column was lost when the user signed in without the permission to see it. Its new place is now kept, and it comes back with the permission. |
+| MOD-I665 | Layout | If a user moved a fragment's portlet and then removed its old column, the portlet was lost at a sign-in without the permission to see it. The portal now keeps its new place, and it comes back with the permission. |
 | MOD-I666 | Portlets | The time zone in the Calendar's settings can't be saved, because `editCalendars.jsp` of CalendarPortlet 2.7.4 escapes the form's address twice. 5.17 has this too. |
 | MOD-I667 | Import and export | The export of a portlet definition leaves out its translations, so an import into another portal loses them. The file format has no place for them. |
 | MOD-I668 | Translator | The Translator page can change a message in the database but can't delete one. |
@@ -685,7 +685,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I673 | Layout | When a fragment's owner had no readable layout, nobody in its audience could sign in. The portal now leaves that fragment out. |
 | MOD-I674 | Import and export | When a user has changes to a missing fragment, the export of the layout has ids in place of paths. The import of that file fails or loses those changes, and the export logs a warning. |
 | MOD-I675 | REST API | The portal can't delete the definition of a fragment, and `DELETE /api/entity/fragment-definition/` with a name answers 500. Giving the fragment another audience has the same effect. |
-| MOD-I676 | Layout | After a user resets their layout, a second open session of the same user that saves a change can bring the old layout back. |
+| MOD-I676 | Layout | After a user resets their layout, a second open session of the same user can bring the old layout back with its next change, if another session filled the cache first. This does not happen with sessions in Redis. |
 | MOD-I677 | Layout | After the layout of a fragment's owner is reset, a new node can get the id of an old one. A user's change to the old node then applies to the new one. |
 | MOD-I678 | Import and export | The exporter kept each layout in a cache that never expired, so a later export gave the old layout. An export now has the current one. |
 | MOD-I679 | Import and export | A full export left out all later types when one object of a type failed. It now exports every type and reports the failure at the end. |
@@ -713,7 +713,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I701 | Web | The answer to a HEAD request has the headers of the GET, as Servlet 6 requires. In 5.17, a HEAD of `/api/session.json` said gzip although the GET didn't. |
 | MOD-I702 | Tests | Some browser tests of uPortal-start failed when another host didn't deliver a picture. The tests now replace these pictures, but a few still need a page or script of another host. |
 | MOD-I703 | Import and export | An export wrote a placeholder for a deleted portlet, and the import then refused the user's whole layout or gave a change to the wrong portlet. Such layouts can now be imported, and `UPGRADING-6.0.md` says which changes are dropped. |
-| MOD-I704 | Import and export | `dataExport` stopped at a user with preferences for a portlet outside their layout, and an import in the browser deleted them or gave them to another portlet. The export goes on now, and the preferences stay with their portlet. |
+| MOD-I704 | Import and export | `dataExport` stopped at a user with preferences for a portlet outside their layout, and an import in the browser deleted them or gave them to another portlet. An export now leaves these preferences out with a warning, and an import keeps the ones that the portal has. |
 | MOD-I705 | Import and export | When one item failed, a full export left out the types after it. It now exports all types and throws the error at the end. |
 | MOD-I706 | Sessions | With sessions in Redis, an attribute that a portlet set while the session was being saved could be lost. It is now kept. |
 | MOD-I707 | Sessions | With sessions in Redis, a user whose session never times out was signed out after five minutes without a request. Such a session is now stored for a year from its last request. |
@@ -723,7 +723,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I711 | REST API | `/api/v6-0/popular-portlets` listed portlets that nobody had added in the period, with the count 0. It now leaves them out. |
 | MOD-I712 | Sign-in | With a wide system font, the text fields of the login form were wider than their column on a small screen. They now fit. |
 | MOD-I713 | Build | The portal uses Guava 33.8.0-jre. The older Android build used `sun.misc.Unsafe`, which JDK 24 and later warn about. |
-| MOD-I714 | uPortal-start | On JDK 24 and later, Tomcat's start prints a warning about `Unsafe`, because resource-server 1.0.48 contains classgraph 4.8.173. It needs a resource-server release with a newer classgraph. |
+| MOD-I714 | uPortal-start | On JDK 24 and later, Tomcat's start prints a warning about `Unsafe`, because resource-server 1.5.3 contains classgraph 4.8.173. It needs a resource-server release with a newer classgraph. |
 | MOD-I715 | Build | The rules of FindSecBugs know HttpClient 3 and 4 only. A copy of the rule file with the names of HttpClient 5, as in `config/spotbugs/jakarta`, could add them. Nobody has tried it. |
 | MOD-I716 | Permissions | If two groups contain each other, `AnyUnblockedGrantPermissionPolicy` can refuse a permission that the user has until its cache is emptied. It never allows too much, and the portal refuses to save such a ring. |
 | MOD-I717 | uPortal-start | `./gradlew dockerBuildImages` failed since Gradle 9, because its tasks used each other's output without an order. It works now, and a workflow builds and starts the three images. |
@@ -737,7 +737,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I725 | Portlets | On MySQL, a portlet that was just published didn't exist for up to half a second, because the database rounded the time up. It is now there at once. |
 | MOD-I726 | Admin pages | After a refused form, Firefox and Safari didn't move the focus to the wrong field. All browsers do now. |
 | MOD-I727 | Theme | Cancel in the settings of the Dynamic Respondr Skin portlet was sent twice. It is now sent once. |
-| MOD-I728 | Gallery | A click on Customize was lost if it came before the page had set up the panel. The panel now opens for it. |
+| MOD-I728 | Gallery | The Customize button ignored clicks for 100 milliseconds after the page had set up the panel. It now works as soon as the panel is set up. |
 | MOD-I729 | Import and export | On MariaDB, MySQL and SQL Server, the import refuses a group file when its name differs from an existing group only in upper and lower case, such as `students` and `Students`. |
 | MOD-I730 | Import and export | The import took the files of a directory in the order of the file system, so the same data got other ids on another server. The files of each type are now sorted. |
 | MOD-I731 | Users | Deleting a user removes exactly the memberships of that user, and it works for a user in a group with a text id. |
@@ -756,8 +756,8 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I744 | REST API | `/api/people` answered 500 for a user name that is an e-mail address. It now finds the person. |
 | MOD-I745 | Translations | `MessageImpl.equals` was false for every other message, even one with the same content. It now compares the content. |
 | MOD-I746 | Soffit | A soffit with only the annotation `@SoffitApplication` didn't start. It now does. |
-| MOD-I747 | uPortal-start | When a user's first two views of Bookmarks ran at once, the user got two rows of settings and the portlet failed from then on. uPortal-start replaces the portlet's class for settings to prevent that. |
-| MOD-I748 | uPortal-start | The CAS server for development asked for the password again at each application, because single sign-on was off. It is on now. |
+| MOD-I747 | uPortal-start | When a user's first two views of Bookmarks ran at once, the user got two rows of settings and the portlet failed from then on. uPortal-start replaces the portlet's class for settings with one that reads the oldest row. The portlet then works with both rows present. |
+| MOD-I748 | uPortal-start | The CAS server for development asked for the password again at each sign-in, because browsers drop a cookie with `SameSite=None` over plain HTTP. Its cookie now has `SameSite=Lax`, so single sign-on works. |
 | MOD-I749 | Persistence | On Hibernate 6.6, a second import of a PAGS group failed, because the `hashCode` of a test group read its tests too early. The import now works. |
 | MOD-I750 | REST API | A `GET` of a background preference can answer 500 in rare cases, because the portlet's entity isn't found at the second lookup. Nobody has reproduced it. |
 | MOD-I751 | Portlet Administration | A portlet couldn't be edited when a group with a permission on it was deleted or its source didn't answer. The form now leaves the group out, and a save keeps its permissions. |
@@ -775,14 +775,14 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I763 | Layout | One fragment that couldn't be loaded kept all users from renaming tabs of the fragments after it. It no longer affects the other fragments. |
 | MOD-I764 | Sign-in | A browser without a session cookie that signs in through `/Login?userName=` has its password checked twice, before and after the cookie check. That takes about 0.2 seconds more, and CAS isn't affected. |
 | MOD-I765 | Portlets | The emergency alert of NotificationPortlet sends a blocking request while a page loads, and Firefox drops keys that are pressed meanwhile. The fix belongs in NotificationPortlet. |
-| MOD-I766 | Person attributes | When the cached attributes of a person expire, each portlet of a page that needs them reads the directory at the same moment. One read would be enough. |
-| MOD-I767 | Import and export | `dataExport` stopped at the permission set of a deleted group or of a user outside the exported list. It now logs a warning and leaves that set out, but still stops, with the group's key, when an outside source such as Grouper is away. |
+| MOD-I766 | Person attributes | When the cached attributes of a person expired, each portlet of a page that needed them read the directory at the same moment. Now one request reads, and the others wait up to 10 seconds for its answer. |
+| MOD-I767 | Import and export | `dataExport` stopped at the permission set of a deleted group or of a user outside the exported list. It now logs a warning and leaves that set out. If a group from an outside source such as Grouper can't be found, its set fails with the group's key in the message, and the export goes on and reports the failure at the end. |
 | MOD-I768 | Import and export | `export-group_membership.crn` marks a user that it skips with a `cancel` attribute, which nothing reads. It has no effect on the export. |
 | MOD-I769 | Sessions | With sessions in Redis, a user who saved a portlet's settings saw the old ones until the next sign-in, and a second save removed the first. Saved settings now show at once and stay. |
 | MOD-I770 | Sessions | With sessions in Redis, a change to the layout could answer 500 while another page of the same user loaded. A change now keeps the layout that it starts with. |
 | MOD-I771 | Sessions | With sessions in Redis, a guest who chose a language got only one page in it. The choice now stays for the session. |
 | MOD-I772 | Sign-in | A sign-out in one tab could cut off a page that was loading in another. That page is now sent whole, without the portlets that weren't ready, and is missing from the statistics. |
-| MOD-I773 | Sign-in | A sign-out while a page is being made writes many error lines to `portal.log`. The user still gets a complete page or the home page, so this stays as it is. |
+| MOD-I773 | Sign-in | A sign-out while a page is being made writes many error lines to `portal.log`. The user gets the home page, or a page without the portlets that had not finished. With sessions in Redis, the page can still answer 500. |
 | MOD-I774 | Import and export | The Export link had no address when the form was filled in before the page's script ran. The script now also reads the form when it starts. |
 | MOD-I775 | Layout | A change of the favorites that failed half way still showed on the user's pages, and the next change saved it. What isn't saved when a change ends is now dropped. |
 | MOD-I776 | Sessions | With sessions in Redis, two layout changes that one browser sends within about 50 ms can both be answered as saved while only one is kept. `UPGRADING-6.0.md` describes the limit. |
@@ -791,13 +791,13 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I779 | Groups | SmartLDAP found a person's groups only through `memberOf`, which many directories lack. With `ldap.smartLdap.personGroupsFrom=members` it uses the members that each group lists, and `memberOf` stays the default. |
 | MOD-I780 | Groups | SmartLDAP missed a group when `memberOf` wrote its DN with other case or spaces, and logged an error for each group outside the search. The spelling no longer matters, and such values are left out. |
 | MOD-I781 | Groups | SmartLDAP needed a copy of `groupsContext.xml` in the overlay. Its settings are now `ldap.smartLdap.*` in `uPortal.properties`. |
-| MOD-I782 | Groups | A directory with a size limit gave SmartLDAP only a part of the groups or members, without a message. It now reads in pages and ranges, and keeps the earlier groups if the directory still holds back a part. |
+| MOD-I782 | Groups | A directory with a size limit gave SmartLDAP only a part of the groups or members, without a message. It now reads in pages and ranges. If the directory still stops at a limit, the log has an error and the earlier groups stay, but after a start of the portal there are none until the limit is raised. |
 | MOD-I783 | Groups | `docs/MOVE-LDAP-GROUPS.md` describes how to move from the older LDAP group store to SmartLDAP, with denials and memberships together. The steps are tested with OpenLDAP and not with Active Directory. |
 | MOD-I784 | Groups | With `resolveMemberGroups`, SmartLDAP took a connection for each member of a group and never gave it back, so the pool ran empty. It now gives them back. |
 | MOD-I785 | Groups | The sample configuration used `distinguishedName` as the key of a group, which OpenLDAP doesn't have, so SmartLDAP couldn't read its groups. Without that attribute, the DN of the entry is now the key. |
 | MOD-I786 | REST API | With personalization on, a GET under `/api` whose answer was text other than JSON came back empty, such as an XML export. The portal now personalizes the layout JSON and sends other answers as they are. |
 | MOD-I787 | Security | Spring Security sends `X-Frame-Options: DENY` and, on HTTPS, `Strict-Transport-Security` for a year, whatever `sec.anti.click.jacking.*` and `sec.hsts.enabled=false` say. The comments and `docs/audit/secure-setup.md` describe this. |
-| MOD-I788 | Security | With `sec.hsts.maxage.seconds=0` the portal sends a valid header, so a site can withdraw HSTS. |
+| MOD-I788 | Security | A site can withdraw HSTS with `sec.hsts.enabled=true` and `sec.hsts.maxage.seconds=0`. The portal then sends a valid header with an age of 0. |
 | MOD-I789 | Portlets | After a start, each portlet gets 5 times its timeout for its first five executions, and its first timeout ends that. In 5.17 it was 20 times for six executions, so a stuck portlet held up pages longer. |
 | MOD-I790 | Portlets | With `worker.threadPool.queueSize` above 0, a portlet that times out while it waits for a thread still runs later. Keep the default, 0. |
 | MOD-I791 | Portlets | The clean-up of a portlet worker thread always runs, also after an `Error`. |
@@ -818,7 +818,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I806 | Layout | A user's first saved layout belonged only to the profile that saved it, and another profile's first save replaced it. All profiles of a user now have the user's layout, and existing users are repaired at their next sign-in. |
 | MOD-I807 | Groups | A change of a Grouper group applies to open sessions when the caches expire. For one person it applies at once after a new sign-in, in older sessions too. |
 | MOD-I808 | Tomcat | On Tomcat 11 the page for a 500 lost its charset. `web.xml` now gives `.html` files the type `text/html;charset=UTF-8`. |
-| MOD-I809 | Persistence | On Hibernate 6 but not in uPortal 5, a cached query could store rows with missing columns, and an account form that was then saved removed attributes. `hibernate.query_cache_layout=auto` prevents that. |
+| MOD-I809 | Persistence | On Hibernate 6 but not in uPortal 5, a cached query could store rows with missing columns, and an account form that was then saved removed attributes. `hibernate.cache.query_cache_layout=auto` prevents that. |
 | MOD-I810 | User Administration | An attribute with several values couldn't be removed from a local account. It can be now. |
 | MOD-I811 | Import and export | The export named Grouper groups in a way that the import didn't find. It now writes the key where the name doesn't lead back to the group, and uPortal 5 can't import such permission sets and memberships. |
 | MOD-I812 | Tests | Tests cover sign-ins while an LDAP directory hangs, is slow or cuts the connection, and through an encrypted connection with good and bad certificates. The portal encrypts LDAP with an `ldaps://` address. |
@@ -833,12 +833,12 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I821 | Groups | When the groups of guests weren't cached, each guest request waited for the one before it and asked every source again. A request that waited now takes the answer from the cache. |
 | MOD-I822 | Import and export | The import of a user kept attributes that the file didn't have, so it didn't restore the exported account. It now replaces all attributes of the user. |
 | MOD-I823 | Groups | To find the PAGS groups of a person, the store read all definitions and then each of them once more by name. It now reads them once. |
-| MOD-I824 | Persistence | Hibernate now loads 16 entities or collections at a time in place of 4. A people search with about 1,250 hits runs 473 statements in place of 1,880. |
+| MOD-I824 | Persistence | For the main portal database, Hibernate now loads 16 entities or collections at a time in place of 4. A people search with about 1,250 hits runs 473 statements in place of 1,880. The databases for events still use 4. |
 | MOD-I825 | Permissions | The permission editor listed the members of a nested group again at each place of the group. Only the first place lists them now, and the REST API marks the others with `membersAbove`. |
-| MOD-I826 | Groups | With `personGroupsFrom=members` and a `personFilter`, every sign-in waited for a directory that hung. SmartLDAP now pauses that search for 10 seconds (`ldap.smartLdap.personFailurePauseSeconds`), and people found in the last 24 hours keep their groups. |
+| MOD-I826 | Groups | With `personGroupsFrom=members` and a `personFilter`, every sign-in waited for a directory that hung. For people found in the last 24 hours, SmartLDAP now skips that search for 10 seconds after a failure (`ldap.smartLdap.personFailurePauseSeconds`), and they keep their groups. Others still wait. |
 | MOD-I827 | Database | The groups of a member, the attributes of a local account and the layout nodes of a user were read without an index. The 6.0 schema has an index for each. |
 | MOD-I828 | Permissions | Each permission check ran in a transaction of its own, which made long lists of portlets slow. The check now runs without one. |
-| MOD-I829 | Groups | Group pages and permission lists read each member or target with statements of its own. They now read up to 500 names together, and each holder of a permission still needs one statement. |
+| MOD-I829 | Groups | Group pages and permission lists read each member or target with statements of its own. The sources in the portal's database now read up to 500 of them together, and a source such as LDAP is still asked for one person at a time. Each holder of a permission still needs one statement. |
 | MOD-I830 | Caching | The cache for layout nodes was smaller than the one for their attributes, so nodes were read one at a time. It now has room for them. |
 | MOD-I831 | Groups | A sign-in clears the groups that the group store has cached for the person. |
 | MOD-I832 | Groups | With many groups, the first page of a person was slow, because the portal read all groups below each audience. It now reads the groups above the person, which changes a few answers, and `UPGRADING-6.0.md` lists them. |
@@ -856,20 +856,20 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I844 | Copy tool | With `--resume`, the copy tool goes on after a failed copy in place of starting over. |
 | MOD-I845 | Copy tool | The copy tool can copy only the recent raw events first (`--raw-events recent`) and the older ones while 6.0 runs (`older`). This shortens the time that the portal is off. |
 | MOD-I846 | Copy tool | The copy tool could leave a database connection open until it ended, because its login timeout was read as 0. It now closes its connections. |
-| MOD-I847 | Copy tool | The copy tool records a finished copy in a table of its own, `UP_DB_MIGRATE`. A repeated command then can't replace what people changed in 6.0 since. |
+| MOD-I847 | Copy tool | The copy tool records a finished copy in a table of its own, `UP_DB_MIGRATE`, and then refuses to copy over that database. This protects what people changed in 6.0 since. The option `--discard-target-changes` turns the protection off, and so does deleting the table. |
 | MOD-I848 | Sessions | With sessions in Redis, a saved portlet setting could be lost when two portlets of a page saved at once. Each entry now has a session attribute of its own. |
 | MOD-I849 | Sessions | With sessions in Redis, a layout change could delete every tab added since the sign-in if another page of the user loaded at that moment. The layout manager now drops its old copy of the layout first. |
-| MOD-I850 | Sessions | After a restart of Redis, the portal wasn't told any more when a session ended, because Redis had forgotten the setting for these messages. The portal now checks the setting every 30 seconds. |
+| MOD-I850 | Sessions | After a restart of Redis, the portal wasn't told any more when a session ended, because Redis had forgotten the setting for these messages. The portal now checks the setting every 30 seconds. With `org.apereo.portal.session.redis.skipconfigcommand=true` it doesn't check. |
 | MOD-I851 | Sessions | The mode and window state of all portlets are in one session attribute. When requests overlap and each changes another portlet's window, one of the changes can be lost. |
 | MOD-I852 | Sessions | When two pages show a portlet for the first time and the user saves its settings before the slower page ends, that page can store an empty entry over them. |
-| MOD-I853 | Error pages | With sessions in Redis, while Redis is down, a guest waits about 8 seconds and gets Tomcat's plain error page. A signed-in user gets the portal's error page after 2 seconds. |
+| MOD-I853 | Error pages | With sessions in Redis, everybody gets an error page while Redis is down. With `org.apereo.portal.session.redis.timeout=2000`, a signed-in user gets the portal's page after about 2 seconds, and a guest gets Tomcat's plain page after about 8 seconds. Without this setting, a Redis command can take 60 seconds, so both wait longer. |
 | MOD-I854 | Sessions | With sessions in a Redis cluster, the portal listens to each master for the sessions that have ended. |
 | MOD-I855 | Sessions | With sessions in a Redis cluster, the portal didn't notice when a replica took over from a failed master. It now reads the nodes again every 30 seconds, and at once when a node can't be reached or redirects a command. |
 | MOD-I856 | Tests | uPortal-start tests the portal with sessions in real Valkey and Redis servers. |
 | MOD-I857 | Groups | A sign-in clears the cached attributes, groups and permissions of the person. A site's own listener that clears a source of attributes needs an order below -1. |
-| MOD-I858 | Groups | A page with a long list of people became slow while many others signed in, because it read up to 500 people again for each one. The number now starts at 10 and doubles up to 500. |
+| MOD-I858 | Groups | A page with a long list of people became slow while many others signed in, because it read up to 500 people again for each one. After a sign-in or another change, the next read now has 10 people, and the number doubles up to 500. |
 | MOD-I859 | Caching | The caches of the portlet definitions now have room for 5,000 portlets in place of 1,000. With more portlets than the old limit, each request for the portlet registry read the database again. |
-| MOD-I860 | Copy tool | The copy into PostgreSQL uses COPY and checks the foreign keys once at the end, which takes less than half the time of single INSERTs. |
+| MOD-I860 | Copy tool | The copy into PostgreSQL uses COPY where it can load the table, and INSERT for tables with large objects or rules. It checks the foreign keys once at the end if the database user may turn the checks off and no table has a trigger, a rule or a deferrable unique key. In a test this took less than half the time of single INSERTs. |
 | MOD-I865 | Security | The number of iterations of a password hash is a setting, with 600,000 as the smallest value. |
 | MOD-I866 | Security | uPortal 5.17 can't check the password hashes of 6.0. A site that goes back to 5.17 needs a build with the reader for them, a backup from before the upgrade, or new passwords. |
 | MOD-I867 | Soffit | Tokens for soffits are encrypted with AES-256-GCM in place of jasypt's format. A soffit with an older `uPortal-soffit-renderer` needs a new build, or the portal the setting `encryptionFormat=uportal5`. |
@@ -892,9 +892,9 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I884 | Gallery | A portlet dragged from the Customize panel onto the page wasn't added, and "Add to my Layout" did nothing. Both now work. |
 | MOD-I885 | Gallery | A search or category in the Customize panel was empty after a change of the page in the list. It now shows its results. |
 | MOD-I886 | Gallery | The Customize panel was in English for everyone and used `/uPortal` as a fixed path. It now follows the user's language and the portal's own path. |
-| MOD-I887 | Tests | The scripts of the theme have unit tests with Vitest, in `uPortal-webapp/src/test/javascript`. They don't cover every script yet. |
+| MOD-I887 | Tests | The scripts of the Customize panel have unit tests with Vitest, in `uPortal-webapp/src/test/javascript`. The other scripts of the theme don't have unit tests yet. |
 | MOD-I888 | Accessibility | The arrows of the Customize panel have no accessible name, so a screen reader can't say what they do. |
-| MOD-I889 | User interface | The entity selector uses the fixed path `/uPortal` for PAGS groups, so creating one there fails in a portal with another path. |
+| MOD-I889 | User interface | The script of the older entity selector, `modern-entity-selector.js`, uses the fixed path `/uPortal` to create a PAGS group. This fails in a portal with another path. The selector of the admin pages is separate and doesn't use this script. |
 | MOD-I890 | Tests | uPortal-start's Integration workflow has a smoke test with a soffit in a running portal. |
 | MOD-I891 | Layout | A page that saved the merged layout could overwrite a tab that was saved at the same moment, mostly with sessions in Redis. It now saves only if the stored layout is still the one that it read, and otherwise merges again. |
 | MOD-I892 | Sessions | With sessions in Redis, a deleted portlet made another portlet with the same temporary id fail. It no longer does. |
@@ -904,7 +904,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I896 | Persistence | uPortal runs on Hibernate 7.4, which Spring 7.1 supports. On 6.6, calls to methods that are new in Jakarta Persistence 3.2 compiled and then failed at runtime. |
 | MOD-I897 | Security | Spring Security 7 redirects to `/login` with a relative address, without the scheme and the host. It leads to the same page. |
 | MOD-I898 | Security | An ID token of the portal ends with the session it was issued in, by a sign-out or a timeout. The claim `sid` has the id of the sign-in, and the servers of a cluster tell each other which ones have ended. |
-| MOD-I899 | Security | A bearer token signs a user in for its own request only, and the client sends it with each request. The answer to an API request doesn't set a session cookie. |
+| MOD-I899 | Security | A bearer token signs a user in for its own request only, and the client sends it with each request. The answer to such an API request doesn't set a session cookie. If the session already has a signed-in user, the request belongs to that user. |
 | MOD-I904 | Database | MariaDB has a Hibernate dialect of its own in uPortal, which reads the version of the server. On Hibernate 7, a query failed there with the dialect for MySQL. |
 | MOD-I905 | Translations | Hibernate 7 can't read a stored locale with a short variant. uPortal reads and writes locales with a converter of its own. |
 | MOD-I906 | Persistence | On Hibernate 7, an entity found by a cached natural id could be changed in a read-only transaction. `BaseJpaDao` now passes the read-only mode on. |

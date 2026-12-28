@@ -50,8 +50,8 @@ keeps CAS tested without coupling its Java and Jakarta level to uPortal's.
   Adopters opt in to it with `authMode=cas`.
 * CI starts the CAS service and runs the `auth` spec against it.
 * uPortal talks to CAS through java-cas-client 4.1, which needs Java 21 and Servlet 6.1.
-* The change went in before uPortal-start's runtime JDK moved past 11, because CAS 3.6 doesn't
-  run on a later one.
+* The change went in before uPortal-start's runtime JDK moved past 11, so that nobody had to make
+  CAS 3.6 work on a later one.
 
 This is done. `docs/authentication.md` in uPortal-start describes both modes.
 

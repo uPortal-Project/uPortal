@@ -137,6 +137,7 @@ upgrade guide.
 
 * After a reset, another session can fill the cache before the user's second open session reads. The
   second one then keeps its old PLF, and its next save brings the old layout back.
+  This doesn't happen with sessions in Redis.
 * `FavoritesService` keeps the layout but doesn't take the first lock. `UserLocaleHelper` does
   neither. A layout action of the same session that fails at that moment can drop their change.
 * `LayoutRESTController` and `PortletMarketplaceController` call the store's `getUserLayout`. That

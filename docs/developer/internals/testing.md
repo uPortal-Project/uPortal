@@ -107,7 +107,8 @@ remove one, the test fails until you make the list smaller:
 
 [Choosing how users sign
 in](https://github.com/uPortal-Project/uPortal-start/blob/master/docs/authentication.md) says how to
-run a portal with CAS. Single sign-out isn't tested.
+run a portal with CAS. There is no test of single sign-out with
+CAS, because uPortal doesn't offer it.
 
 ## Mail
 

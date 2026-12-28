@@ -293,7 +293,7 @@ The example is a portlet `Demo` with the fname `demo-page`.
 
 Several portlets used the flows `entity-selector`, `person-lookup` and `edit-permission`. Their
 files are still in `WEB-INF/flows`, but no portlet of uPortal starts them any more, nor
-`update-password`. In their place are parts that a page puts into its own templates and controllers.
+`update-password` or `reset-user-layout`. In their place are parts that a page puts into its own templates and controllers.
 Each part checks on the server what the user may see and change. The page's own checks come on top
 of that.
 

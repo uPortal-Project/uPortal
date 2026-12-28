@@ -148,8 +148,9 @@ public class UserLayoutHelperImpl implements IUserLayoutHelper {
     /*
      * The user's other sessions share one cached layout and keep using it until it is purged. A
      * session that saves its layout after the reset would write its old copy back and undo the
-     * reset (MOD-I363). After the purge each session reloads from the database at its next
-     * request. Purging before the commit would let a session reload the layout from before the
+     * reset (MOD-I363). After the purge the next request reloads from the database. A session that
+     * finds the layout cached again keeps its old copy (docs/developer/internals/layout-saving.md,
+     * Known gaps). Purging before the commit would let a session reload the layout from before the
      * reset.
      */
     private void purgeCachedLayoutAfterCommit(String userName) {

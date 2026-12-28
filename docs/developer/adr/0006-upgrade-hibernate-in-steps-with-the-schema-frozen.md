@@ -140,8 +140,8 @@ was 5.17's until the 6.0 schema replaced it. For the Hibernate 5.2 step:
   it, so each step also has to pass the value comparison in ADR 0010.
 * Hibernate 7.4 needs at least PostgreSQL 14, MariaDB 10.6, SQL Server 2014, Oracle 19, MySQL 8 and
   HSQLDB 2.6.1. uPortal 6.0 requires newer servers anyway (ADR 0009).
-* Which tool handles schema changes after 6.0 (Flyway or Liquibase) is still open. Liquibase 5.0
-  moved to the Functional Source License, and Flyway's open-source edition is Apache-2.0.
+* Schema changes after 6.0 are to use Flyway, because its open-source edition is Apache-2.0, while
+  Liquibase 5.0 moved to the Functional Source License. Flyway isn't in the build yet.
 * [Hibernate 5.2 migration guide](https://github.com/hibernate/hibernate-orm/blob/5.2/migration-guide.adoc),
   [Hibernate 6.0 migration guide](https://github.com/hibernate/hibernate-orm/blob/6.0/migration-guide.adoc),
   [Hibernate 7.0 migration guide](https://github.com/hibernate/hibernate-orm/blob/7.0/migration-guide.adoc)

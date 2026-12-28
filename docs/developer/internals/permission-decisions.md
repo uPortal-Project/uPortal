@@ -84,7 +84,8 @@ can keep them until its caches expire, as the upgrade guide describes.
 
 `ReadAhead` lets a list read many people or groups at once, for the pickers, the groups manager and
 the lists of permissions. What was read ahead before a change must not be used after it, so
-`DecisionCacheMarker` and `ParentGroupsCacheGuard` call `ReadAhead.changed()`. A cache that other
+`DecisionCacheMarker`, `ParentGroupsCacheGuard` and the caches of person attributes call
+`ReadAhead.changed()`. A cache that other
 servers evict from doesn't store what `ReadAhead.covers()`.
 
 `RDBMEntityGroupStore` clears its cache of searches itself, because a new name or an empty group
