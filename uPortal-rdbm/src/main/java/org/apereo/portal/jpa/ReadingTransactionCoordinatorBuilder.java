@@ -31,7 +31,8 @@ import org.hibernate.resource.transaction.spi.TransactionObserver;
  *
  * <p>Hibernate does that after each load, unless a transaction is in progress. A proxy that is
  * loaded for one of the rows would close the results of the query, and the query fails at its next
- * row. Hibernate checks that for a collection, but not for a proxy. So here a session with open
+ * row. A collection, a find or another query between two rows does the same. Hibernate only
+ * protects a collection that is loaded while it processes a row. So here a session with open
  * statements answers that a transaction is in progress. When the query is done, it closes its
  * statement, and Hibernate gives the connection back. After a stream it does that only at the next
  * load, or when the session closes.

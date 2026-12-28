@@ -40,9 +40,11 @@ test and `EntitiesWhileReadTest` first after an update.
 
 Outside a transaction, Hibernate gives the connection back after each load. If a query on the same session is still
 reading its rows, that closes its results, and it fails at the next row: "Error advancing (next) ResultSet position".
-Hibernate checks for this before it does so for a lazy collection, but not for a proxy, `find`, `findMultiple` or
-another query. `loadAndRelease` had the same fault. The missing check for a proxy (`AbstractLazyInitializer`) looks
-like a gap in Hibernate. It isn't reported there.
+Between two rows, a proxy, a lazy collection, `find`, `findMultiple` and another query all do that. While Hibernate
+processes a row, as in a setter, a proxy does it and a lazy collection doesn't. Hibernate has a check for
+that case in `AbstractPersistentCollection`, but not in `AbstractLazyInitializer`, which looks like a gap. A test
+with plain Hibernate and H2 showed the same on 6.6.59, 7.3.13, 7.4.18 and 8.0.0.CR3. It isn't reported there yet.
+`loadAndRelease` had the same fault.
 
 `ReadingTransactionCoordinatorBuilder` adds the check for `PortalDb` (`hibernate.transaction.coordinator_class`).
 Hibernate releases nothing while a transaction is in progress. A session with open statements now counts as that, and
