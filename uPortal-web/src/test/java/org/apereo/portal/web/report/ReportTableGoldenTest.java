@@ -36,9 +36,8 @@ import org.junit.Test;
 
 /**
  * Compares the report table output with what google-visualization-java produced for the same tables
- * in uPortal 5 (MOD-I51). The golden files were recorded with
- * docs/developer/modernization/notes/gviz-golden/RecordGviz.java, which builds these tables with
- * the old library.
+ * in uPortal 5 (MOD-I51). The golden files were recorded with RecordGviz.java, which is in the
+ * folder above them in src/test/resources and builds these tables with the old library.
  *
  * <p>Two documented differences: a null value that isn't in the last column is {@code {"v":null}}
  * in the JSON (the library wrote invalid JSON there), and the HTML has characters above ASCII as

@@ -1,8 +1,23 @@
+/**
+ * Licensed to Apereo under one or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information regarding copyright ownership. Apereo
+ * licenses this file to you under the Apache License, Version 2.0 (the "License"); you may not use
+ * this file except in compliance with the License. You may obtain a copy of the License at the
+ * following location:
+ *
+ * <p>http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * <p>Unless required by applicable law or agreed to in writing, software distributed under the
+ * License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+ * express or implied. See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 /*
  * Records the JSON, CSV and HTML that uPortal 5.17.x produced through
  * google-visualization-java (com.github.ci-rt release-1.1.3) for the tables in
  * ReportTableGoldenTest, so the report table model that replaced the library can be
- * compared against it (MOD-I51). Not part of the build.
+ * compared against it (MOD-I51). Not part of the build:
+ * it is a test resource because the library is no longer a dependency.
  *
  * Run with the jars from WEB-INF/lib of uPortal-webapp-5.17.9.war:
  *   google-visualization-java-release-1.1.3.jar (SHA-256 eca09172...bad63), icu4j-63.1,
