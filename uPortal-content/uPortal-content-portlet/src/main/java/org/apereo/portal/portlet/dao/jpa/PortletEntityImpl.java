@@ -66,7 +66,7 @@ import org.hibernate.annotations.NaturalId;
         sequenceName = "UP_PORTLET_ENT_SEQ",
         allocationSize = 10)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class PortletEntityImpl implements IPortletEntity {
     // Properties are final to stop changes in code, hibernate overrides the final via reflection to
     // set their values
