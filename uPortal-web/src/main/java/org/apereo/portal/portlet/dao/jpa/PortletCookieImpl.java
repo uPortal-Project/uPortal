@@ -47,7 +47,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
         sequenceName = "UP_PORTLET_COOKIES_SEQ",
         allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 @NamedQueries({
     @NamedQuery(
             name = PortletCookieImpl.UP_PORTLET_COOKIES__DELETE_EXPIRED,

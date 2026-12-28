@@ -15,12 +15,16 @@
 package org.apereo.portal.portlet.dao.jpa;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.servlet.http.Cookie;
+import java.time.Instant;
 import org.apereo.portal.portlet.dao.IPortletCookieDao;
 import org.apereo.portal.portlet.om.IPortalCookie;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,12 +34,20 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 /**
  * The cookies of portlets can be read when the cache doesn't have them, as after a restart.
  * Hibernate puts them into the cache before it has read the portal cookie that they belong to.
+ *
+ * <p>A change of a cookie must also last if another request reads the cookies at the same time
+ * (MOD-I918).
  */
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class PortalCookieCacheTest extends BasePortalJpaDaoTest {
 
     @Autowired private IPortletCookieDao portletCookieDao;
+
+    @After
+    public void evictCache() {
+        CacheRace.evictAll(emf());
+    }
 
     @Test
     public void portletCookiesAreReadFromTheDatabase() {
@@ -61,5 +73,86 @@ public class PortalCookieCacheTest extends BasePortalJpaDaoTest {
                                             .size());
             assertEquals("Portlet cookies from the " + source, 1, cookies);
         }
+    }
+
+    /** One request of a user reads the cookies while a portlet changes one in another request. */
+    @Test
+    public void aCookieChangedDuringALoadHasItsNewValue() throws Exception {
+        final String portalCookie = createCookies();
+        CacheRace.race(
+                emf(),
+                PortletCookieImpl.class,
+                () -> cookieValue(portalCookie),
+                () -> setCookie(portalCookie, "changed"));
+
+        // The first read can take the cookies from the database, the second takes the cached ones
+        for (int read = 1; read <= 2; read++) {
+            assertEquals("Read " + read, "changed", cookieValue(portalCookie));
+        }
+        setCookie(portalCookie, "changed again");
+        assertEquals("changed again", cookieValue(portalCookie));
+    }
+
+    /** A request reads the portal cookie while another one extends it. */
+    @Test
+    public void aPortalCookieExtendedDuringALoadExpiresLater() throws Exception {
+        final String portalCookie = createCookies();
+        final Instant before = expiration(portalCookie);
+        CacheRace.evictAll(emf());
+        CacheRace.race(
+                emf(),
+                PortalCookieImpl.class,
+                () -> expiration(portalCookie),
+                () -> extend(portalCookie, 5000));
+
+        for (int read = 1; read <= 2; read++) {
+            assertTrue("Read " + read, expiration(portalCookie).isAfter(before.plusSeconds(3000)));
+        }
+        extend(portalCookie, 9000);
+        assertTrue(expiration(portalCookie).isAfter(before.plusSeconds(7000)));
+    }
+
+    private EntityManagerFactory emf() {
+        return getEntityManager().getEntityManagerFactory();
+    }
+
+    private String createCookies() {
+        final String portalCookie =
+                execute(() -> portletCookieDao.createPortalCookie(1000).getValue());
+        setCookie(portalCookie, "first");
+        CacheRace.evictAll(emf());
+        return portalCookie;
+    }
+
+    private void setCookie(String portalCookie, String value) {
+        executeInTransaction(
+                () -> {
+                    final Cookie cookie = new Cookie("name", value);
+                    cookie.setMaxAge(500);
+                    return portletCookieDao.addOrUpdatePortletCookie(
+                            portletCookieDao.getPortalCookie(portalCookie), cookie);
+                });
+    }
+
+    private String cookieValue(String portalCookie) {
+        return execute(
+                () ->
+                        portletCookieDao
+                                .getPortalCookie(portalCookie)
+                                .getPortletCookies()
+                                .iterator()
+                                .next()
+                                .getValue());
+    }
+
+    private void extend(String portalCookie, int maxAge) {
+        executeInTransaction(
+                () ->
+                        portletCookieDao.updatePortalCookieExpiration(
+                                portletCookieDao.getPortalCookie(portalCookie), maxAge));
+    }
+
+    private Instant expiration(String portalCookie) {
+        return execute(() -> portletCookieDao.getPortalCookie(portalCookie).getExpires());
     }
 }

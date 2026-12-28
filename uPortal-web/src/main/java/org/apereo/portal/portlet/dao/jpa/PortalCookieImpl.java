@@ -51,7 +51,7 @@ import org.hibernate.annotations.NaturalIdCache;
         allocationSize = 100)
 @NaturalIdCache(region = "org.apereo.portal.portlet.dao.jpa.PortalCookieImpl-NaturalId")
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class PortalCookieImpl implements IPortalCookie {
     @Id
     @GeneratedValue(generator = "UP_PORTAL_COOKIES_GEN")
