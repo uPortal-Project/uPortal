@@ -1,7 +1,7 @@
 # What a change to each cache of cache-regions.properties does on the other nodes of a cluster.
 # ClusterCacheInvalidationTest checks the configuration against this list, and checks the
 # behavior of each mode on two nodes. Change a line only on purpose: a cache that stops
-# removing entries on the other nodes serves old data there (notes/p4-3-plan.md, section 2).
+# removing entries on the other nodes serves old data there (docs/developer/internals/caching.md).
 #
 # Modes, one or more words:
 #   local          nothing is sent to the other nodes

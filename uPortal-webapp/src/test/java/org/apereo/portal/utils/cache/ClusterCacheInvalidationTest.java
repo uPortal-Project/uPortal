@@ -38,7 +38,7 @@ import org.springframework.cache.Cache;
 
 /**
  * What a change to a cache on one node does to the same cache on the other nodes of a cluster, for
- * every cache of cache-regions.properties (G1, G3 and G4 of notes/p4-3-plan.md, section 2).
+ * every cache of cache-regions.properties (docs/developer/internals/caching.md).
  *
  * <p>cluster-cache-modes.txt lists each cache with its mode. One test checks the configuration
  * against that list, and the others check each mode's behavior on two nodes through Spring's {@link
@@ -94,7 +94,7 @@ public class ClusterCacheInvalidationTest {
                 String.join("\n", differences));
     }
 
-    /** G3: the other nodes forget the key even when the node that removes it never had it. */
+    /** The other nodes forget the key even when the node that removes it never had it. */
     @Test
     public void aRemovalReachesTheOtherNodesAlsoWhenTheSenderHasNoEntry() {
         check(
@@ -127,7 +127,7 @@ public class ClusterCacheInvalidationTest {
                 });
     }
 
-    /** G4: a clear empties the cache on the other nodes, whatever keys each node holds. */
+    /** A clear empties the cache on the other nodes, whatever keys each node holds. */
     @Test
     public void aClearEmptiesTheCacheOnTheOtherNodes() {
         check(
@@ -167,7 +167,7 @@ public class ClusterCacheInvalidationTest {
     /**
      * The modes without "replace" or "copy-replaced" keep the other nodes' entry when one node
      * replaces it. For the two permission decision caches that is safe, because a permission change
-     * removes their entries (notes/permission-race.md).
+     * puts their entries out of use (docs/developer/internals/permission-decisions.md).
      */
     @Test
     public void aReplacedEntryStaysOnTheOtherNodesWithoutReplace() {
@@ -213,7 +213,7 @@ public class ClusterCacheInvalidationTest {
                 });
     }
 
-    /** G1: each node computes its own entries. Only "copy-new" sends the value. */
+    /** Each node computes its own entries. Only "copy-new" sends the value. */
     @Test
     public void aNewEntryReachesTheOtherNodesOnlyWithCopyNew() {
         final List<String> failures = new ArrayList<>();

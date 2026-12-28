@@ -317,7 +317,7 @@ public class InvalidationClusterTest {
         a.cache(REMOVALS).evict("removed");
         await("B applied the removal", () -> !b.holds(REMOVALS, "removed"));
         fence(a, b);
-        // The fault landed between the split and the merge: C missed the removal
+        // The fault came between the split and the merge: C missed the removal
         assertTrue("C still holds the removed key while split", c.holds(REMOVALS, "removed"));
         assertTrue(c.wire.entries().isEmpty());
 
@@ -351,7 +351,7 @@ public class InvalidationClusterTest {
         await("B applied the first batch", () -> !b.holds(REMOVALS, "first"));
         a.cache(REMOVALS).evict("second");
         assertTrue("B holds the second batch", b.wire.awaitHeld());
-        // The fault landed between B's first and second batch
+        // The fault came between B's first and second batch
         assertTrue(b.holds(REMOVALS, "second"));
         assertEquals(1, b.wire.received.size());
 
@@ -387,7 +387,7 @@ public class InvalidationClusterTest {
         await("B applied the first batch", () -> !b.holds(REMOVALS, "first"));
         a.cache(REMOVALS).evict("second");
         assertTrue("A's sender is held", a.wire.awaitSendHeld());
-        // The fault landed between A's first and second batch
+        // The fault came between A's first and second batch
         assertTrue(b.holds(REMOVALS, "second"));
 
         writeMany(a);

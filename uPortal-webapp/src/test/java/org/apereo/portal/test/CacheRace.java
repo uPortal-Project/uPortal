@@ -27,7 +27,7 @@ import org.hibernate.event.spi.PreLoadEventListener;
 
 /**
  * Runs a load and a write in the order that leaves a stale second-level cache entry, if the
- * entity's cache strategy allows it (MOD-I204, MOD-I310 to MOD-I319).
+ * entity's cache strategy allows it (MOD-I204, MOD-I310 to MOD-I312).
  *
  * <p>Hibernate reads an entity's row, calls the pre-load listeners, then puts the loaded state into
  * the second-level cache. {@link #race} starts the reader in a new thread and pauses it at its

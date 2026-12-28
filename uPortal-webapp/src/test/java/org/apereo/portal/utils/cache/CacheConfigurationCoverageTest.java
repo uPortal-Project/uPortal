@@ -50,8 +50,9 @@ import org.junit.Test;
 public class CacheConfigurationCoverageTest {
 
     /**
-     * Names that are knowingly left to the default settings, with the reason. Adding to this list
-     * is a decision that belongs in the cache inventory (docs/developer/modernization/notes).
+     * Names that are knowingly left to the default settings, with the reason. Give a new cache a
+     * line in cache-regions.properties in place of an entry here
+     * (docs/developer/internals/caching.md).
      */
     private static final Map<String, String> ALLOWED_UNCONFIGURED = new HashMap<>();
 
