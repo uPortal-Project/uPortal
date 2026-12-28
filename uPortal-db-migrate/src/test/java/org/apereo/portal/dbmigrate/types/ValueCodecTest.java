@@ -201,8 +201,7 @@ public class ValueCodecTest {
     /**
      * SQL Server datetime into a column with whole seconds (MySQL and MariaDB DATETIME under 5.17):
      * the copy truncates .997 to the second, so verification must compare both sides at the second
-     * too, not on SQL Server's 1/300 s grid. G-migrate run 38080746162 reported five tables of SQL
-     * Server 2019 and 2022 sources as MISMATCH in MariaDB 12.3 and MySQL 9.7.
+     * too, not on SQL Server's 1/300 s grid.
      */
     @Test
     public void sqlServerDatetimeIntoWholeSeconds() {

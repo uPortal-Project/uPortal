@@ -18,11 +18,10 @@ import org.junit.platform.launcher.LauncherSession;
 import org.junit.platform.launcher.LauncherSessionListener;
 
 /**
- * Removes the text that jqwik's engine prints for AI agents before running properties (MOD-D39,
- * MOD-I179). The owner treats that text as prompt injection: it addresses agents and tells them to
- * ignore test results. This listener wraps the test JVM's standard output when the JUnit Platform
- * session opens, before any engine runs, and drops whatever jqwik prints from the one method that
- * prints that text. All other output, jqwik's own reports included, passes through.
+ * jqwik's engine prints a notice before it runs properties, which doesn't belong in build output.
+ * This listener removes it. It wraps the test JVM's standard output when the JUnit Platform session
+ * opens, before any engine runs, and drops whatever jqwik prints from the one method that prints
+ * the notice. All other output, jqwik's own reports included, passes through.
  *
  * <p>Registered in {@code META-INF/services/org.junit.platform.launcher.LauncherSessionListener},
  * which the unit tests and the integration tests share.

@@ -45,8 +45,8 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  *
  * <p>A Hibernate upgrade can change these for the same annotations without any test failing:
  * Hibernate 5.6 stopped caching the subclasses of a cached root that had their own {@code @Cache}
- * (MOD-I437), which only the query budgets found, after the landing. With this golden such a change
- * shows as a diff on the topic's own push. Re-record it on purpose as {@link GoldenFiles} says.
+ * (MOD-I437). With this golden such a change shows as a diff. Re-record it on purpose as {@link
+ * GoldenFiles} says.
  *
  * <p>The lines don't depend on the database: the region names, generator names and increments come
  * from the annotations. Whether a generator is a real sequence or a one-row table depends on the

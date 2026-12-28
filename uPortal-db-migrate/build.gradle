@@ -75,16 +75,17 @@ dependencies {
     // properties, the Vintage engine for the JUnit 4 tests.
     testImplementation "net.jqwik:jqwik:${jqwikVersion}"
     testRuntimeOnly 'org.junit.vintage:junit-vintage-engine'
-    // Compile scope for the launcher session listener that filters jqwik's agent notice (MOD-I179)
+    // Compile scope for the launcher session listener JqwikAgentNoticeFilter, which removes a notice of
+    // jqwik that doesn't belong in build output
     testImplementation 'org.junit.platform:junit-platform-launcher'
 }
 
 /*
- * The catalog describes the entity mappings of the code being built, which is the 5.17 schema
- * today, and so also the 6.0 profile's until the 6.0 schema step: the task writes the same file
- * into both profile directories. When the 6.0 schema change lands, freeze this output as a
- * checked-in 5.17 resource and point the task at the 6.0 profile directory only. The scanner (its own source set, no Spring)
- * runs against the entity modules' classes, apart from the tool's own classpath.
+ * The catalog describes the entity mappings of the code being built. The generators of 5.17 and 6.0
+ * serve the same columns with the same allocation sizes, so the task writes the same file into both
+ * profile directories. Before a mapping changes that, check in the present file as the resource of
+ * 5.17 and point the task at the 6.0 profile directory only. The scanner (its own source set, no
+ * Spring) runs against the entity modules' classes, apart from the tool's own classpath.
  */
 sourceSets {
     scanner

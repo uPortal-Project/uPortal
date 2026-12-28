@@ -1,11 +1,11 @@
-# Testing the Database Copy Tool
+# Testing the database copy tool
 
-The copy tool (`uPortal-db-migrate`, MOD-D11/MOD-D28 in
-`docs/developer/modernization/LOG.md`) moves an adopter's whole database,
-often to another vendor. These tests are there so that adopters can trust
-it with production data (MOD-D29). Every value must arrive exactly, or
-converted as documented and reported. Any other outcome must end the run
-with a non-zero exit status and without a SUCCESS line.
+The copy tool (`uPortal-db-migrate`) moves a site's whole database, often to
+another vendor. These tests are there so that sites can trust it with
+production data. Every value must arrive exactly, or converted as documented
+and reported. Any other outcome must end the run with a non-zero exit status
+and without a SUCCESS line. [The database copy
+tool](../internals/copy-tool.md) describes the tool itself.
 
 | Suite | Run | Needs | What |
 | --- | --- | --- | --- |
@@ -13,15 +13,16 @@ with a non-zero exit status and without a SUCCESS line.
 | Integration tests | `./gradlew :uPortal-db-migrate:integrationTest` | Docker | Copies between real servers (type and generator properties, fault injection) and the PostgreSQL 16 → MariaDB 12.3 → PostgreSQL 18 chain |
 | Mutation testing | `./gradlew :uPortal-db-migrate:pitest`, `./gradlew :uPortal-webapp:pitest` | nothing | PIT on the tool's core and on `JpaClusterLockDao` |
 
-CI: the `DB copy tool` workflow (`.github/workflows/db-migrate.yml`) runs the
-integration tests on every push and pull request, and nightly the deep run,
-the SQL Server and Oracle pairs, and PIT.
+In CI, the `DB copy tool` workflow (`.github/workflows/db-migrate.yml`) runs the
+integration tests on pushes to `master` and on pull requests. The nightly run, and
+one started by hand, add more tries, the pairs with SQL Server and Oracle, and PIT.
 
 ## Integration tests
 
 Testcontainers starts the servers once per run; each test creates its own
-databases on them. The images are the 6.0 runtime servers (MOD-D25), pinned
-by digest in
+databases on them. The images are the servers that 6.0 supports
+([ADR 0009](../adr/0009-run-on-current-database-servers-with-a-measured-index-set.md)),
+pinned by digest in
 `uPortal-db-migrate/src/integrationTest/resources/db-images.properties`
 (Renovate updates them). HSQLDB, in memory, always takes part as a source.
 
@@ -61,11 +62,11 @@ on every run.
 | CHAR(10) | as VARCHAR | without trailing padding |
 | VARCHAR(1), (255), (4000) | empty, spaces, control characters (no U+0000), combining marks, RTL, CJK, emoji and ZWJ sequences, U+FEFF, U+FFFF, SQL quotes and backslashes, maximal length in 1-, 2-, 3- and 4-byte characters | exactly; '' as NULL on Oracle (reported) |
 | CLOB / text, BLOB / bytea | up to `MaxLob`; empty, one NUL byte, all 256 byte values | exactly |
-| PostgreSQL `oid` and OIDs in `text` (5.17's `@Lob String`, MOD-I24) | as CLOB / BLOB | exactly, re-created as large objects on PostgreSQL |
+| PostgreSQL `oid` and OIDs in `text` (5.17's `@Lob String`) | as CLOB / BLOB | exactly, re-created as large objects on PostgreSQL |
 | DATE | year 1000 (MySQL's minimum) to 9999; 1582-10-04/15, 1900-01-01, 1969-12-31, DST days | exactly |
 | TIME | to the microsecond; midnight, 23:59:59.999999, the DST gap's hour | truncated to the lower precision (reported) |
 | TIMESTAMP(0), (3), (6) | to the microsecond, year 1000 to 9999; New York's DST gap and overlap (the tests run in America/New_York), its last LMT second, pre-1970, 2038-01-19, 9999-12-31 23:59:59.999999 | exactly |
-| 5.17's timestamp (MySQL/MariaDB `DATETIME`, SQL Server `datetime`) | as TIMESTAMP | truncated (MOD-I95) or on SQL Server's 1/300 s grid (reported) |
+| 5.17's timestamp (MySQL/MariaDB `DATETIME`, SQL Server `datetime`) | as TIMESTAMP | truncated or on SQL Server's 1/300 s grid (reported) |
 | TIMESTAMP WITH TIME ZONE | from 1583 (HSQLDB 2.7 shifts earlier ones), offsets -14:00 to +14:00 | same instant |
 | uuid (PostgreSQL to PostgreSQL) | nil, max, v7 | exactly |
 
@@ -95,6 +96,12 @@ rows of every table, the next value of every sequence and PostgreSQL's large
 objects before and after each mode. The source is the small test schema, not
 uPortal's own.
 
+### Other tests
+
+`NewSchemaIT` copies a 5.17 database into the 6.0 schema of the same vendor, and
+back. `CrossVendorCopyIT` has the chain from PostgreSQL 16. `TimeDigitsIT` writes
+times with every digit that a column keeps.
+
 ### Fault injection (`CopyFaultIT`)
 
 Run for each target server of the run, with the 5.17-shaped fixture as
@@ -108,9 +115,9 @@ source:
 | JVM killed (SIGKILL) mid-copy | non-zero exit, no SUCCESS |
 | One target row changed, deleted or added; one BLOB byte, one CLOB character, a timestamp one second off, values swapped between rows, a self-reference re-pointed, a boolean flipped, '' made NULL, a large object's byte (PostgreSQL) | `--verify-only` exits 1 and names that table, and only that table |
 | A generator set below the copied ids | `--verify-only` exits 1 and names the generator |
-| A missing target table (MOD-I92), an unexpected source column, a target NOT NULL column nothing fills | exit 2, nothing written |
+| A missing target table, an unexpected source column, a target NOT NULL column nothing fills | exit 2, nothing written |
 | A target NOT NULL, length, unique key or foreign key the source rows violate | exit 2, nothing written |
-| An emoji in a source title, for a target column in windows-1252 (`VARCHAR` on SQL Server's default collation, a MySQL/MariaDB `latin1` column) or in MySQL/MariaDB `utf8mb3` (MOD-I202) | exit 2, nothing written, the column and the row's key named |
+| An emoji in a source title, for a target column in windows-1252 (`VARCHAR` on SQL Server's default collation, a MySQL/MariaDB `latin1` column) or in MySQL/MariaDB `utf8mb3` | exit 2, nothing written, the column and the row's key named |
 
 Before a lost-target fault, the test stops the copy at a known row. A
 second session inserts one of the source's keys (`COUNTER_15000`) into the
@@ -142,7 +149,7 @@ is only read. Without another option the plan refuses the non-empty target
 A copy that stopped during the verification has copied and positioned
 everything. `--resume` keeps it all, checks it again and then notes the copy
 as finished in `UP_DB_MIGRATE`. `--verify-only` checks it too, but it writes
-nothing. So the copy stays unfinished, and the run ends with exit 1.
+nothing. So the copy still counts as unfinished, and the run ends with exit 1.
 
 #### After a finished copy
 
@@ -150,8 +157,9 @@ The tool's table `UP_DB_MIGRATE` then has a `FINISHED_AT` for the first copy,
 and `--resume` and `--clear-target` are refused (`HsqldbCopyTest`, and
 `CopyFaultIT` on each server). With `--no-verify` a copy counts as finished
 without the verification. Of two runs that start at once, one stops before it
-changes anything, and a run whose row another one replaced can't finish it. The tests of the older checks, which compare
-events and dates, delete the table first.
+changes anything, and a run whose row another one replaced can't finish it.
+Without the table the tool compares events and dates. The tests of those
+checks delete the table first.
 
 ## Mutation testing
 
@@ -162,11 +170,11 @@ place, the tests don't pin down that piece of code.
 
 ```sh
 ./gradlew :uPortal-db-migrate:pitest   # planning, load order, conversions, verification, generators
-./gradlew :uPortal-webapp:pitest       # JpaClusterLockDao (MOD-I82, MOD-I99)
+./gradlew :uPortal-webapp:pitest       # JpaClusterLockDao
 ```
 
 Neither runs in `build` or `check`. The `DB copy tool` workflow runs both
-nightly, and the reports are in each module's `build/reports/pitest/`.
+nightly and when started by hand, and the reports are in each module's `build/reports/pitest/`.
 
 ### Copy tool
 
@@ -174,7 +182,7 @@ PIT mutates the planner and load order, the type classification and value
 conversions, the table hash and the generator formula, and runs the unit
 tests and properties against them. Of the HSQLDB copy tests only those of the
 raw events run too, because they alone reach the checks that keep a run from
-deleting what people changed in the target. The others are left out: each
+deleting what people changed in the target. PIT leaves out the others, because each
 takes seconds and would run again for every surviving mutant, which took a
 full run past 40 minutes. With the raw events tests a run takes about nine
 minutes. The target constraint checks and the PostgreSQL
@@ -183,12 +191,8 @@ run, so they are not mutated.
 
 | | Mutants | Killed | No coverage | Score | Test strength |
 | --- | --- | --- | --- | --- | --- |
-| The tests as first pushed (6a014728c) | 622 | 344 | 211 | 55 % | 84 % |
-| With the tests added for the survivors | 622 | 405 | 189 | 65 % | 94 % |
-| Before the value and generator tests (f3c9d78) | 758 | 496 | 219 | 65 % | 92 % |
-| With the value and generator tests | 782 | 626 | 112 | 80 % | 93 % |
-| With parts, resuming and raw events in two runs | 948 | 703 | 189 | 74 % | 93 % |
-| With the raw events tests in PIT | 948 | 813 | 66 | 86 % | 92 % |
+| Without the HSQLDB copy tests | 948 | 703 | 189 | 74 % | 93 % |
+| With the raw events tests, as configured | 948 | 813 | 66 | 86 % | 92 % |
 
 Test strength counts only the mutants some test reaches. The value and
 generator tests run `ValueCodec`'s reading and binding and the generator
@@ -197,16 +201,15 @@ which are fast enough for PIT. Each class has one survivor left, and both
 are equivalent: `digits >= 9` against `> 9` in `truncateNanos`, and `>`
 against `>=` where an equal max id is assigned again. Most mutants still
 without coverage are in the planner and in the checks of the target's code
-page, which the excluded tests and the integration tests reach.
+page, which the excluded tests and the integration tests cover.
 
-The tests added for the survivors pin what the properties take as given:
-the flags and notes of each column pair (`ColumnPairTest`), the table
-hash's row count, width and long value lengths, and planning branches no
-test reached (a cycle of NOT NULL foreign keys, identity columns,
-generators on one side only, a lob-oid rule on a renamed column). The
-survivors left are equivalent mutants (a `round` counter the loop never
-reaches, `digits >= 9` against `> 9`, a sum taken by subtraction) or
-change only the wording of messages and `toString`.
+A few plain unit tests pin what the properties take as given: the flags and
+notes of each column pair (`ColumnPairTest`), the table hash's row count,
+width and long value lengths, and rare branches of the planning (a cycle of
+NOT NULL foreign keys, identity columns, generators on one side only, a
+lob-oid rule on a renamed column). The other survivors are equivalent mutants
+(a `round` counter the loop never reaches, `digits >= 9` against `> 9`, a sum
+taken by subtraction) or change only the wording of messages and `toString`.
 
 The run fails below 75 % mutation score or 90 % test strength, a few points
 under the measured values: a mutant that times out on a loaded machine
@@ -215,22 +218,16 @@ counts differently from run to run. `-PpitestThreshold=N` and
 
 ### JpaClusterLockDao
 
-PIT mutates `JpaClusterLockDao` (MOD-I82, MOD-I99) and runs
-`JpaClusterLockDaoTest` and `JpaClusterLockDaoSnapshotIsolationTest` on
-HSQLDB.
+PIT mutates `JpaClusterLockDao` and runs `JpaClusterLockDaoTest` and
+`JpaClusterLockDaoSnapshotIsolationTest` on HSQLDB.
 
-| | Mutants | Killed | No coverage | Score | Line coverage |
-| --- | --- | --- | --- | --- | --- |
-| The existing tests | 52 | 30 | 10 | 58 % | 74 % |
-| With three new tests | 52 | 39 | 1 | 75 % | 89 % |
+They kill 39 of 52 mutants (75 %) and leave one without coverage. The line
+coverage is 89 %.
 
-`JpaClusterLockDaoTest` ignores its takeover tests as nondeterministic.
-Nothing ran the update and the takeover of an abandoned lock, and no test
-failed without the READ COMMITTED isolation of MOD-I99, since HSQLDB reads
-committed rows anyway. The new tests give a
-DAO of their own an abandoned-lock age of 1 ms or one hour, so a lock is
-taken over or kept without timing races, and check the transaction the
-DAO asks for with a mock transaction manager. The survivors left remove
-`persist` and `flush` calls on entities the session already manages,
-which matters only when two servers race, or change the `<` boundary of
-a millisecond clock. The run fails below 70 %.
+The tests of the takeover give a DAO of their own an abandoned-lock age of
+1 ms or one hour, so a lock is taken over or kept without timing races.
+HSQLDB reads committed rows anyway, so a mock transaction manager checks that
+the DAO's transactions are READ COMMITTED. The survivors left remove `persist` and
+`flush` calls on entities the session already manages, which matters only
+when two servers race, or change the `<` boundary of a millisecond clock. The
+run fails below 70 %.
