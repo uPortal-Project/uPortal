@@ -77,11 +77,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * A re-import of a portlet whose lifecycle didn't change must leave its lifecycle rows in place.
  *
- * <p>uPortal-start's cluster test split the nodes, re-imported a portlet on node A, and node B
- * denied the portlet to the administrator. Node B still cached the portlet's list of lifecycle
- * entry ids (the collection region) but not the entries, which an earlier replicated removal had
- * taken out. The import had deleted those rows and inserted new ones, so node B found no lifecycle,
- * and with no lifecycle state no one may subscribe.
+ * <p>uPortal-start's cluster test splits the nodes and re-imports a portlet on node A. Node B can
+ * then have the portlet's list of lifecycle entry ids in its cache (the collection region) but not
+ * the entries, which an earlier replicated removal took out. It reads them from the database by
+ * these ids, so the rows have to keep them.
  *
  * <p>This test puts one node's caches in node B's state: it keeps the collection entry from before
  * the re-import, and evicts the entries. The next load must still see the portlet as published.
@@ -177,8 +176,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         final EntityManager em = emf.createEntityManager();
         try {
             final PortletDefinitionImpl definition = em.find(PortletDefinitionImpl.class, id);
-            // With the old import, Hibernate found no definition at all here: the portlet API
-            // then answers 403 with an empty body, as node B did in the cluster test
+            // Loading the definition also loads its lifecycle, by the ids in the cache
             assertNotNull("this node finds the portlet definition", definition);
             return definition.getLifecycleState();
         } finally {

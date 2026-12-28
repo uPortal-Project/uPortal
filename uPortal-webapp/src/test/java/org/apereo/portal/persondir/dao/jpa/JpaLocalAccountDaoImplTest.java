@@ -48,7 +48,7 @@ public class JpaLocalAccountDaoImplTest extends BasePortalJpaDaoTest {
     /**
      * A password change at 01:30 EDT, in the hour that repeats when New York leaves daylight time,
      * is stored as UTC clock time and reads back as the same instant (MOD-I141). 5.17 stored the
-     * JVM's local clock time and read it back an hour late.
+     * JVM's local clock time.
      */
     @Test
     public void aPasswordChangeIsStoredInUtc() throws Exception {

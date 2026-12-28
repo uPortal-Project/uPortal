@@ -110,7 +110,7 @@ public class CasAssertionSecurityContextTest {
         assertNull(context.getPrincipal());
     }
 
-    /** A user name in the request must not win over the one from CAS (CVE-2014-5059) */
+    /** A user name in the request must not win over the one from CAS */
     @Test
     public void aTicketOfOneUserDoesNotSignInAnother() {
         validated("student", Collections.emptyMap());
@@ -226,10 +226,7 @@ public class CasAssertionSecurityContextTest {
                 restored.getCasServiceToken("https://mail.example.edu/"));
     }
 
-    /**
-     * The first context after a start doesn't get the key, because it reads the algorithm last.
-     * These tests are about the sign-ins after it.
-     */
+    /** Reads the key and the algorithm, which are static, with the settings of this test. */
     private static void readKey() {
         new CasAssertionSecurityContext();
     }

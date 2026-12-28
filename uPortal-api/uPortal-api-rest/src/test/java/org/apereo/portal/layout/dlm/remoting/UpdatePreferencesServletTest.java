@@ -429,7 +429,7 @@ public class UpdatePreferencesServletTest {
         verify(ulm, never()).saveUserLayout();
     }
 
-    /** It saved the tab before its columns, so an empty tab stayed. */
+    /** The tab and its columns are saved together, so a failing column leaves no empty tab. */
     @Test
     public void testAddTabSavesNothingWhenAColumnFails() throws IOException {
         allowAddTab();
@@ -461,7 +461,7 @@ public class UpdatePreferencesServletTest {
         verify(ulm, times(1)).saveUserLayout();
     }
 
-    /** It went on with the next copy of the portlet and answered 403 with the success text. */
+    /** A refused delete ends the action, which answers 403 with the error text. */
     @Test
     public void testRemoveFavoriteStopsAtARefusedDelete() throws IOException {
         when(messageSource.getMessage(any(), any(), any(), any()))

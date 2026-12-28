@@ -97,7 +97,7 @@ public class AttributeSwapperTest {
         assertNull(person.getAttribute("title"));
     }
 
-    /** The portlet left the earlier value on the person of the session. */
+    /** The person of the session keeps only the values of the last update. */
     @Test
     public void takesBackAValueThatTheNextUpdateDoesNotHave() {
         swapper.swap(person, Map.of("displayName", "Sigrid", "title", "Dean"));

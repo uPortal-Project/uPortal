@@ -117,7 +117,7 @@ public class FailureNotingMergingPersonAttributeDaoTest {
         verify(ldap, times(3)).getPeopleWithMultivaluedAttributes(any(), any());
     }
 
-    /** The account is "Zoe" and the database finds it for "zoe". The sign-in failed. */
+    /** The account is "Zoe" and the database finds it for "zoe". Both are one person. */
     @Test
     public void aNameInAnotherCaseIsTheSamePerson() {
         when(ldap.getPeopleWithMultivaluedAttributes(any(), any()))
