@@ -72,9 +72,9 @@ transaction of the import. So for a short time a category has a member whose por
 find.
 
 * **A read must skip such a member and leave it in the category**, as
-  `PortletCategoryRegistryImpl.getChildPortlets` does. Under load, with four sessions reading the
-  portlet registry, a read that removed these members took the category from 130 of 730 imported
-  portlets. With the skip, all 734 kept theirs.
+  `PortletCategoryRegistryImpl.getChildPortlets` does. A read that removes it takes the category
+  from a portlet that is being imported. Under load, with four sessions reading the portlet
+  registry, all 734 imported portlets kept their categories.
 * An import that fails later leaves the membership and the permissions in the database. The lists of
   portlets skip them, with a debug message.
 * `PortletDefinitionImporterExporter.deleteData` removes the portlet last, as Portlet Administration

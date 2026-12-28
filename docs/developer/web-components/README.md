@@ -742,7 +742,7 @@ like a 401 and asks the user to sign in again.
 
 ### Background Preference
 
-The Background Preference portlet (Spring Portlet MVC, one JSP that wrote `<style>` elements) is
+The Background Preference portlet (Spring Portlet MVC, one JSP) is
 `<up-background-preference>` (`uPortal-webcomponents/src/components/up-background-preference`).
 Its machine has `loading`, `failed`, `signedOut` and `ready` (`closed`, `open`, `saving`). The
 background belongs to the page, outside the shadow root, so `page-background.ts` keeps one

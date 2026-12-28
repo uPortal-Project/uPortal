@@ -49,8 +49,7 @@ usual. Don't send attributes that no portlet or group needs.
 To keep attributes out of the sign-in event, set `attributeIncludes` or `attributeExcludes` of
 `PortalEventFactoryImpl` in your overlay.
 
-PostgreSQL keeps the event text in large objects outside the table. Whether the purge also removes
-them is to be checked. The times above are for the rows.
+On every database the purge removes the text of an event together with its row.
 
 ## Tables of the bundled portlets
 

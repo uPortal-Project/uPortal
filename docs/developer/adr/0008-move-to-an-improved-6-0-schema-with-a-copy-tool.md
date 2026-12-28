@@ -11,14 +11,14 @@ informed: none yet
 
 ## Context and Problem Statement
 
-The uPortal 5.17 schema carries choices from Hibernate 4.3 that cause problems today:
+The uPortal 5.17 schema carries choices from Hibernate 4.3 that 6.0 should replace:
 
 * On SQL Server, MySQL and MariaDB, all 49 ID generators are one-row tables. 49 `@TableGenerator`
   declarations are dead, because no vendor creates the table they name.
 * On PostgreSQL, `UP_RAW_EVENTS.EVENT_DATA` and `UP_ANALYTICS_EVENTS.EVENT_DATA` are `text`
   columns that hold large-object OIDs. After one portal run, `vacuumlo -n` reported that it would
-  remove 720 large objects that were still in use. Notification and SimpleContent portlet tables
-  have the same problem.
+  remove 720 large objects that were still in use. The tables of the Notification and SimpleContent
+  portlets also keep data in large objects.
 * Timestamps are stored through Joda-Time and Jadira (ADR 0007), and MySQL and MariaDB columns
   have no fractional seconds (34 columns).
 * Constraint and index names are hashes, some foreign keys have no index, and MySQL and MariaDB

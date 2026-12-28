@@ -19,8 +19,8 @@ Transformed with the Jakarta migration tool, CAS 3.6 runs on Tomcat 10.1 as is, 
 with a jar in `shared/lib` that supplies the removed `jsp.el` classes. CAS 3.6 can serve until the
 Jakarta checkpoint, but it remains end of life.
 
-The CAS overlay also hard-coded HSQLDB in `deployerConfigContext.xml`, so adopters who switched
-databases had to edit it by hand. uPortal-start already enabled uPortal's local login
+The CAS overlay also named HSQLDB in `deployerConfigContext.xml`, so adopters with another database
+edited it by hand. uPortal-start already enabled uPortal's local login
 (`SimpleSecurityContextFactory`), and the Playwright `auth` spec exercised CAS.
 
 How should a fresh uPortal-start portal log users in during and after the move to Jakarta?

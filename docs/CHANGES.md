@@ -9,9 +9,9 @@
 - **Portlet Administration is an admin page** at
   `/uPortal/admin/portlet-admin`, without Spring Web Flow and JavaScript.
   See "Portlet Administration is an admin page" in `UPGRADING-6.0.md`.
-  Three faults of the old form are fixed: a parameter can be cleared, a
-  portlet planned for noon or midnight is published at that time, and a
-  portlet with planned maintenance is published until it starts.
+  In its form, a parameter can be cleared, a portlet planned for noon or
+  midnight is published at that time, and a portlet with planned
+  maintenance is published until it starts.
 - **JDK 21 or newer is required to build uPortal, with Gradle 9.8.1**
   (from 6.9.4). CI builds and tests on JDK 21 and 25, and `.sdkmanrc` pins
   Temurin 25. The Gradle wrapper is the recommended entry point and
@@ -36,9 +36,8 @@
   javadoc, signatures). POM changes: test-scoped dependencies are no
   longer listed; `runtimeOnly` dependencies (for example `jjwt-impl` in
   `uPortal-security-core` and `uPortal-soffit-core`) are now listed with
-  `runtime` scope instead of being dropped; `uPortal-security-filters`
-  lists `slf4j-api` as `runtime`; the developer organization is written
-  correctly.
+  `runtime` scope; `uPortal-security-filters` lists `slf4j-api` as
+  `runtime`; the developer organization is `uPortal Developers`.
 - **Java formatter switched from the sherter google-java-format plugin
   to Spotless 8.10.4 with google-java-format 1.36.1.** The previous plugin
   (`com.github.sherter.google-java-format` 0.9) was last released in 2019
@@ -80,7 +79,7 @@
   [UPGRADING-6.0.md](UPGRADING-6.0.md).
 - **dom4j 1.6.1 → 2.2.0**, now `org.dom4j:dom4j`. The packages are the
   same. Exclude `dom4j:dom4j` if a library in your overlay brings it.
-  dom4j no longer loads external DTDs, and leaves out their entities
+  dom4j doesn't load external DTDs, and leaves out their entities
   without an error: see [UPGRADING-6.0.md](UPGRADING-6.0.md).
 - **Unused libraries removed.** `spring-ldap-core-tiger`,
   `webjars-locator-core`, `classgraph` and `xml-apis` are no longer in
@@ -113,8 +112,8 @@
   `vacuumlo` on a 5.17 database; see
   [UPGRADING-6.0.md](UPGRADING-6.0.md).
 - **On a cluster, a cached query sees what another node changed.** Hibernate's table timestamps
-  for the portal database are now copied to the other nodes, and the `.Query` caches don't
-  send their removals any more. See [UPGRADING-6.0.md](UPGRADING-6.0.md).
+  for the portal database are copied to the other nodes, and the `.Query` caches don't
+  send their removals. See [UPGRADING-6.0.md](UPGRADING-6.0.md).
 
 - **User Administration is a server-rendered page** at
   `/uPortal/admin/user-administration` in place of a Web Flow portlet.

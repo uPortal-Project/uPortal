@@ -16,8 +16,8 @@ a SpotBugs task was named on the command line, with `ignoreFailures = true`, so 
 Error Prone 2.50.0 ran on every compile with four ERROR-level checks turned off. The code had no
 nullness annotations at all.
 
-Null handling had already caused a real failure. Once, a re-login that replaced the session during
-a render made `PortletPreferencesFactoryImpl.isGuestUser` throw a `NullPointerException`.
+Null handling matters in this code. A re-login can replace the session during a render, and
+`PortletPreferencesFactoryImpl.isGuestUser` then has no person.
 
 How can the build catch these bugs in new code, when the existing code already has many findings?
 
@@ -62,10 +62,9 @@ had can be fixed later.
 
 * Good, because new code can't add SpotBugs findings, and null-marked code can't add null
   dereferences.
-* Good, because SpotBugs found real bugs: an `&&` that should have been `||`, a
-  `Calendar.equals(Date)` that was always false, a dereference right after logging that the value
-  was missing, unsafe publication of lazily loaded properties, and a comparator that threw on a
-  null value. Each was fixed with a regression test, and their 7 baseline entries were removed.
+* Good, because SpotBugs finds errors in conditions and comparisons, dereferences of missing values
+  and unsafe publication of lazily loaded values. The code behind 7 such findings was changed, each
+  with a regression test, and their baseline entries were removed.
 * Good, because after the Spring 7 step NullAway also reads Spring's own nullness annotations.
 * Bad, because the baseline starts large: 1051 findings in 43 modules, 421 of them in the category
   STYLE.

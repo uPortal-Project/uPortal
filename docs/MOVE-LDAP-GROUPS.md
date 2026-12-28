@@ -92,8 +92,8 @@ Your choice decides which parts you follow:
 
 * **Only PAGS groups:** follow [part 1](#part-1-pags-groups-still-on-517), on 5.17. You can upgrade later.
 * **Only SmartLDAP groups:** follow [part 2](#part-2-smartldap-groups-during-the-upgrade), as part of the upgrade
-  to 6.0. On 5.17, SmartLDAP doesn't work with a directory that has no `distinguishedName` attribute, such as
-  OpenLDAP.
+  to 6.0. On 5.17, SmartLDAP needs a directory with the attribute `distinguishedName`, which OpenLDAP doesn't
+  have.
 * **Both:** follow part 1, and then part 2.
 
 Now make a list like this one, with a line for each group that you need. You use it in every later step.
@@ -196,7 +196,7 @@ In a search such as `(cn=*smith)`, each `*` becomes `.*`. Put a backslash before
 only a "not", put the test for `objectClass` from the table in the same `<test-group>`.
 
 Don't use `InvertedRegexTester` or `AdHocGroupTester` for this move. Their names fit, but `InvertedRegexTester`
-gives a wrong answer for people who have several values of the attribute, or none.
+is only for an attribute with exactly one value.
 
 **Combined searches.** A person must pass all the tests in one `<test-group>`. With several `<test-group>`
 elements, passing one of them is enough. The examples below combine two searches. In the
@@ -257,7 +257,7 @@ The new form of its tests:
 
 ### 3. Import the files
 
-In uPortal-start for 5.17.9, first correct a mistake that stops every import. In
+In uPortal-start for 5.17.9, first change one line. The import needs it. In
 `gradle/tasks/playwright.gradle`, if you have that file, change
 
 ```groovy

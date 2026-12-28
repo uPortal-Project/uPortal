@@ -21,7 +21,7 @@ that now do the same jobs. Several of them stop working on the 6.0 platform (ADR
 * REST calls from web components authenticate with custom JWT code on jjwt (10 files).
 * JSON views use json-lib (`net.sf.json`, 3 files) through json-lib-ext-spring, last released in
   2008.
-* Passwords are hashed with jasypt (MD5 and SHA-256), which has been unmaintained since 2019.
+* Passwords are hashed with jasypt, which has been unmaintained since 2019.
 
 These counts are from the start of the 6.0 work. When something has to be replaced, which
 replacement should uPortal pick? And which API should caching use?
@@ -52,7 +52,7 @@ API", because it gives one consistent rule and the smallest set of outside libra
 | REST authentication for web components | jjwt | Spring Security OAuth2 Resource Server (JWT). uPortal keeps issuing the tokens. |
 | CAS client | cas-client filters wired by hand (8 files) | `spring-security-cas`, evaluated and not taken (see below) |
 | HTTP clients | `RestTemplate` (9 files) on HttpClient 4 | `RestClient` on the JDK or HttpClient 5 request factory |
-| Password hashing | jasypt MD5 and SHA-256 | Spring Security's `DelegatingPasswordEncoder`, rehashing on login |
+| Password hashing | jasypt | Spring Security's `DelegatingPasswordEncoder`, rehashing on login |
 | Dates | Joda-Time (86 files) | `java.time` with Spring's JSR-310 formatting (ADR 0007) |
 | JSON views | json-lib (3 files) | Spring MVC's Jackson message converters |
 | Scheduling | `task:scheduled`, `@Scheduled`, a custom cluster lock | `@Scheduled` and `TaskScheduler`, and Spring Integration's `JdbcLockRegistry` if it proves simpler than the custom lock |

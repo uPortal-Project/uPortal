@@ -16,7 +16,7 @@ versions).
 | Change | Databases | Reason |
 | --- | --- | --- |
 | The 49 id generators are sequences in place of one-row tables. Names, increments and the pooled optimizer are the same | MariaDB, SQL Server | A one-row table needs a locked row and a transaction of its own for each block of ids. MySQL has no sequences and keeps the tables |
-| `EVENT_DATA` of `UP_RAW_EVENTS` and `UP_ANALYTICS_EVENTS` holds the text itself | PostgreSQL | It held the number of a large object. `vacuumlo` doesn't count references from a `text` column, and a purge left the objects behind |
+| `EVENT_DATA` of `UP_RAW_EVENTS` and `UP_ANALYTICS_EVENTS` holds the text itself | PostgreSQL | 5.17 holds the number of a large object there. `vacuumlo` doesn't count references from a `text` column |
 | `EVENT_DATA` has room for 1 GB in place of 10,000 characters | HSQLDB | Follows from the same mapping as the row above |
 | The 23 timestamps are `datetime(6)` in place of `datetime` | MySQL, MariaDB | They held whole seconds only |
 | The 23 timestamps are `datetime2(6)` in place of `datetime` | SQL Server | `datetime` rounds to 1/300 s |
@@ -29,7 +29,7 @@ versions).
 | `UP_EVENT_AGGR_CONF_INTRVL_INC` and `_EXC` have a primary key on both columns, and `AGGR_INTERVAL` is `not null` | all | The mapping is a set, and the tables had no key |
 | `UP_SS_DESC_LAY_ATTR_ELMS` has a unique key on both columns | all | The same. `ELEMENT_NAME` can still be NULL, because Oracle stores an empty name so |
 | Unique keys on `PORTLET_PREFS_ID` of `UP_PORTLET_DEF` and `UP_PORTLET_ENT`, and on `UNIQUE_STRINGS_ID` of `UP_LOGIN_EVENT_AGGR` and `UP_CONCURRENT_USER_AGGR` | all | The associations are one-to-one, and no database enforced it |
-| No unique key on `GROUP_ID` of `UP_EVENT_AGGR_CONF_GROUPS_INC` and `_EXC` | all | It kept a group out of the settings of a second aggregator. The mapping is `@ManyToMany` now |
+| No unique key on `GROUP_ID` of `UP_EVENT_AGGR_CONF_GROUPS_INC` and `_EXC` | all | A group can be in the settings of several aggregators. The mapping is `@ManyToMany` |
 | An index on `UP_GROUP_MEMBERSHIP (MEMBER_KEY, MEMBER_SERVICE, MEMBER_IS_GROUP)` | all | Finds the groups of a member |
 | An index on `UP_PERSON_ATTR (USER_DIR_ID)` | all | Finds the attributes of a local account at sign-in. MySQL and MariaDB index a foreign key by themselves |
 | An index on `UP_LAYOUT_STRUCT (USER_ID)` | all | Finds the layout nodes of a user. The primary key starts with `LAYOUT_ID` |

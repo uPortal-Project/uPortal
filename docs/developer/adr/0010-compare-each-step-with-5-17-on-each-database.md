@@ -81,15 +81,15 @@ A step is done only when it passes these checks unchanged, or with each differen
 
 ### Consequences
 
-* Good, because the checks found real bugs that HSQLDB hid. Under InnoDB's `REPEATABLE READ` on
-  MySQL and MariaDB, the cluster lock code couldn't see the row it had just created, and an exception logging aspect hid
-  Oracle's constraint errors so two API calls returned 500 instead of 400. Both are fixed with
-  regression tests.
+* Good, because the checks cover what HSQLDB can't show, such as the cluster lock under InnoDB's
+  `REPEATABLE READ` on MySQL and MariaDB, and Oracle's constraint errors, for which the API returns
+  400. Both have regression tests.
 * Good, because the Hibernate 5.2 step showed why values matter. Upgraded portals lost their tab
   external IDs while fresh installs and row counts looked fine (ADR 0006).
 * Bad, because SQL Server and Oracle containers are slow and large, and the full set of vendors,
   pairs and the campus-scale data has to run nightly.
-* Bad, because 5.17 bugs are recorded too, and fixing one means updating the recording on purpose.
+* Bad, because everything that 5.17 does is recorded, and each intended change means updating the
+  recording on purpose.
 
 ### Confirmation
 
@@ -112,7 +112,7 @@ may be marked allowed-to-fail except the declared canaries for unreleased server
 ### Rely on the existing unit tests and Playwright specs on HSQLDB
 
 * Good, because it costs nothing more.
-* Bad, because the cluster lock and Oracle bugs above passed on HSQLDB.
+* Bad, because HSQLDB doesn't show the cases of the cluster lock and of Oracle above.
 
 ### Test other databases by hand before each release
 

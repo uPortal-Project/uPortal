@@ -51,7 +51,7 @@ The change comes in two steps:
 
 1. uPortal gets its own small table model in place of `google-visualization-java`. Jackson writes
    its JSON and plain RFC 4180 escaping writes its CSV. The JSON is the same as what Google Charts
-   reads today, so the pages don't change, and the null-cell bug is fixed. jitpack.io leaves the
+   reads today, so the pages don't change, and null cells give valid JSON. jitpack.io leaves the
    build.
 2. With the portlet replacement (ADR 0012), REST endpoints return plain JSON rows, and web
    components draw them with ECharts imported from `echarts/core`. Google Charts then leaves the

@@ -138,10 +138,10 @@ undo the change.
 
 ## Traps
 
-* **A test that passes only on a retry** has a bug, or the portal has. Many races in the portal were
-  found this way. In CI, `failOnFlakyTests` of uPortal-start fails the run. Find the cause, and
-  don't add a retry or a skip. Frequent causes are a slow first sign-in after the start, and two
-  specs that sign in as the same user.
+* **A test that passes only on a retry** has a bug, or the portal has, such as a race. In CI,
+  `failOnFlakyTests` of uPortal-start fails the run. Find the cause, and don't add a retry or a
+  skip. Frequent causes are a slow first sign-in after the start, and two specs that sign in as the
+  same user.
 * **Apostrophes in messages** are written twice (`''`), because `mvcContext.xml` sets
   `alwaysUseMessageFormat`.
 * **Keys in message bundles** may be there once only. Java keeps the last one without a word.
