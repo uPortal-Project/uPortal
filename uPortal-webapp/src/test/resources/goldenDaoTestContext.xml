@@ -19,7 +19,7 @@
 
 -->
 <!--
- | The PortalDb DAOs whose queries the query goldens characterise (MOD-D29 item 7). The raw-event
+ | The PortalDb DAOs whose queries the query goldens characterise (MOD-D29). The raw-event
  | and aggregation DAOs are characterised by the aggregation goldens, on the data the pipeline
  | writes.
  +-->

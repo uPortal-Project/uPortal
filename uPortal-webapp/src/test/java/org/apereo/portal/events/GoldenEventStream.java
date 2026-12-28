@@ -35,7 +35,7 @@ import org.apereo.portal.url.UrlType;
 import org.springframework.context.ApplicationEvent;
 
 /**
- * A deterministic stream of raw portal events for the analytics goldens (MOD-D29 item 3): visits by
+ * A deterministic stream of raw portal events for the analytics goldens (MOD-D29): visits by
  * students, faculty, staff and a guest, each a login, tab renders, portlet renders, actions,
  * resource and event requests, a search, layout changes and (usually) a logout. The visits are
  * placed on the boundaries that time-zone and time-library changes are most likely to move: month,

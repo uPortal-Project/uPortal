@@ -85,7 +85,7 @@ import org.junit.runners.Parameterized.Parameters;
 import org.springframework.context.support.GenericXmlApplicationContext;
 
 /**
- * Analytics aggregation goldens (MOD-D29 item 3): {@link GoldenEventStream} is stored through the
+ * Analytics aggregation goldens (MOD-D29): {@link GoldenEventStream} is stored through the
  * raw-event store and aggregated by the real pipeline, the way the scheduler runs it ({@code
  * populateDimensions}, then {@code aggregateRawEvents}, which also closes finished intervals), in
  * three JVM time zones (JvmTimeZone.GOLDEN_ZONES). The aggregate rows (logins, concurrent users,
@@ -549,7 +549,7 @@ public class AggregationGoldenTest {
             }
         }
         // The HOUR rows of a day sum to its DAY row, except where a local hour repeats: there the
-        // second hour is dropped from the HOUR rows (MOD-I140, fixed in the 6.0 schema step)
+        // second hour is dropped from the HOUR rows (MOD-I140, a known limit)
         for (final Map.Entry<String, int[]> day : everyoneByDay.entrySet()) {
             lines.add(
                     prefix

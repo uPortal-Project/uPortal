@@ -18,8 +18,8 @@ These override any instinct to "be helpful by doing more."
 - **Spring 7.1** (XML + annotation DI, no Spring Boot), **Hibernate 7.4** with JPA
 - **Portlet API 2.1** (JSR-286); **Soffit** REST alternative
 - **JUnit 4.13.2 + Mockito 5.24.0** (NOT JUnit 5); **Groovy 4.0** + Spock 2.4 for the Groovy tests in uPortal-webapp (the runtime Groovy shipped in the war stays 3.0)
-- **JavaScript ES2021 + jQuery** (no React/Vue), **SCSS** + **Bootstrap 5.3.8** (webjar; one deprecated `common.less` remains), **Node 20.15.1** for linting only
-- **XSLT** rendering pipeline (calls Java extension functions, which JDK 24+ turns off; `TemplatesBuilder` turns them on, and `build.gradle` does for the tests); **CAS 3.6.2** SSO, **LDAP/Grouper** groups; **HSQLDB** dev / RDBMS prod
+- **JavaScript ES2021 + jQuery** (no React/Vue), **SCSS** + **Bootstrap 5.3.8** (webjar; one deprecated `common.less` remains), **Node 24.11.1** (`nodejsVersion`) for the SCSS build, the linters and the JavaScript tests
+- **XSLT** rendering pipeline (calls Java extension functions, which JDK 24+ turns off; `TemplatesBuilder` turns them on, and `build.gradle` does for the tests); **CAS** SSO (Java client 4.1.1), **LDAP/Grouper** groups; **HSQLDB** dev / RDBMS prod
 - **AOSP Java style** via google-java-format 1.36.1 (driven by Spotless 8.10.4); Error Prone 2.50 at compile time
 
 Java versions are managed with [SDKMAN](https://sdkman.io/); each repo's `.sdkmanrc` pins the version — run `sdk env` to activate. uPortal builds with `25.0.4-tem` (any JDK 21+ works); uPortal-start pins its own JDK.
@@ -28,23 +28,23 @@ Java versions are managed with [SDKMAN](https://sdkman.io/); each repo's `.sdkma
 
 This repo is the framework source only. To run a portal, use [uPortal-start](https://github.com/uPortal-Project/uPortal-start) (Tomcat, HSQLDB, data, deploy). Quick start: `./gradlew portalInit && ./gradlew tomcatStart`, then http://localhost:8080/uPortal.
 
-Default local accounts (username = password): `admin` (superuser), `faculty`, `staff`, `student`, plus anonymous `guest`. Log in via `http://localhost:8080/uPortal/Login?userName=student&password=student`; log out at `/uPortal/Logout`. With CAS (the uPortal-start default) the flow redirects through `http://localhost:8080/cas/login` against the same local DB.
+Default local accounts (username = password): `admin` (superuser), `faculty`, `staff`, `student`, plus anonymous `guest`. Log in via `http://localhost:8080/uPortal/Login?userName=student&password=student`; log out at `/uPortal/Logout`. uPortal-start uses the portal's own login form by default (`authMode=local`). With `authMode=cas`, Sign In goes to the CAS server at `casServerUrl`.
 
 To test local changes against a running portal:
 ```bash
-# In uPortal: build + publish 6.0.0-SNAPSHOT to ~/.m2
+# In uPortal: build + publish the version in gradle.properties (5.17.10-SNAPSHOT) to ~/.m2
 ./gradlew install
-# In uPortal-start: set uPortalVersion=6.0.0-SNAPSHOT in gradle.properties, then
+# In uPortal-start: set uPortalVersion to that version in gradle.properties, then
 ./gradlew tomcatStop tomcatDeploy tomcatStart
 ```
-Confirm the deploy by checking JAR versions in `.gradle/tomcat/webapps/uPortal/WEB-INF/lib/` — if you still see `5.17.1` instead of `6.0.0-SNAPSHOT`, the `uPortalVersion` change or `install` didn't take. Changes not visible after deploy usually mean Tomcat cached classes — `tomcatStop` then `tomcatDeploy` (not just `tomcatStart`).
+Confirm the deploy by checking JAR versions in `.gradle/tomcat/webapps/uPortal/WEB-INF/lib/` — if you see another version than the one you published, the `uPortalVersion` change or `install` didn't take. Changes not visible after deploy usually mean Tomcat cached classes — `tomcatStop` then `tomcatDeploy` (not just `tomcatStart`).
 
 End-to-end Playwright tests (TypeScript) also live in uPortal-start under `tests/` (`api/` for API-level, `ux/` for browser). Run them from there with `npx playwright test --config=tests/uportal-pw.config.ts` against a running portal. Use the `loginUrl()`/`logout()` helpers and `config.users.*`; scope portlet assertions with `.up-portlet-titlebar` to avoid strict-mode violations.
 
 ## Commands
 
 ```bash
-./gradlew -S --no-daemon --no-parallel build jacocoAggregateReport  # full CI build (CI uploads coverage with the Coveralls GitHub Action)
+./gradlew -S --no-daemon build jacocoAggregateReport  # full CI build (CI uploads coverage with the Coveralls GitHub Action)
 ./gradlew build -x test                       # compile, skip tests
 ./gradlew :uPortal-core:test                  # test one module
 ./gradlew :uPortal-core:test --tests "org.apereo.portal.PortalExceptionTest"  # single class
@@ -57,8 +57,8 @@ npm run test-js                               # Vitest tests of the theme's scri
 npm run lint-scss                             # lint SCSS
 npx remark -f *.md docs/**                    # lint Markdown
 .github/scripts/check-commit-messages.sh origin/master..HEAD  # check commit subjects (CI runs it)
-.github/scripts/vale.sh commits origin/master..HEAD  # check commit messages for AI writing tells (CI runs it)
-.github/scripts/vale.sh docs                         # check the 6.0 modernization docs for AI writing tells
+.github/scripts/vale.sh commits origin/master..HEAD  # check the prose of commit messages (CI runs it)
+.github/scripts/vale.sh docs                         # check the prose of the docs in scope (CI runs it)
 ```
 
 ## Project structure
@@ -66,15 +66,18 @@ npx remark -f *.md docs/**                    # lint Markdown
 ```
 build.gradle / settings.gradle / gradle.properties   # build; gradle.properties holds ALL versions
 uPortal-core/             # Core: IPerson, PortalException, ...
-uPortal-api/              # -rest (JSON), -internal, -search
+uPortal-api/              # -rest (JSON), -internal
 uPortal-rendering/        # ⚠️ XSLT rendering pipeline — see danger zone
 uPortal-security/         # -authn (CAS), -core, -permissions
 uPortal-layout/           # User layout (tabs, columns)
 uPortal-portlets/         # Built-in portlets
+uPortal-admin-pages/      # Admin pages (Thymeleaf);  uPortal-webcomponents/  # Web components (Lit)
 uPortal-groups/           # Group providers (LDAP, Grouper, PAGS, filesystem)
 uPortal-events/           # Event/analytics tracking
 uPortal-io/               # Import/export (JAXB, XML)
 uPortal-spring/  uPortal-hibernate/           # Spring + Hibernate integration
+uPortal-db-migrate/       # Copies a 5.17 database into a 6.0 one
+uPortal-pluto/            # Pluto portlet container, moved to jakarta
 uPortal-webapp/           # WAR assembly, JSP, SCSS, JS, config properties
   src/main/resources/properties/portal.properties, security.properties, i18n/Messages.properties
 docs/                     # Markdown/Jekyll;  .github/workflows/CI.yml

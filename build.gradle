@@ -107,7 +107,7 @@ allprojects {
         // packages, so Gradle would put both jars in the WAR
         exclude group: 'dom4j', module: 'dom4j'
         // Cernunnos brings it, and only its CernunnosServlet and CernunnosPortlet use it, which
-        // uPortal doesn't load. Tomcat parses multipart requests (P5-a), and Spring 6 removed
+        // uPortal doesn't load. Tomcat parses multipart requests, and Spring 6 removed
         // CommonsMultipartResolver.
         exclude group: 'commons-fileupload', module: 'commons-fileupload'
     }

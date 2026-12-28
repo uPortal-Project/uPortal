@@ -21,7 +21,7 @@
 -->
 <!--
  | The raw-event store and the whole aggregation pipeline, wired as in eventHandlerContext.xml and
- | the component-scanned beans of uPortal-events, for the analytics goldens (MOD-D29 item 3). Only
+ | the component-scanned beans of uPortal-events, for the analytics goldens (MOD-D29). Only
  | what lies outside the pipeline is replaced: the cluster lock (single node), the groups service,
  | the layout tables that name tabs, the portlet registry and the server name.
  +-->

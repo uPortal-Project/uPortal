@@ -77,9 +77,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Query characterisation (MOD-D29 item 7): a fixed data set is written through the PortalDb DAOs,
- * then every query method of those DAOs is called and its result rendered (values, order where the
- * query defines one, collection and number classes, nulls and exceptions) into {@code
+ * Query characterisation (MOD-D29): a fixed data set is written through the PortalDb DAOs, then
+ * every query method of those DAOs is called and its result rendered (values, order where the query
+ * defines one, collection and number classes, nulls and exceptions) into {@code
  * queries/portal-dao.txt}. Hibernate and Spring upgrades change HQL/JPQL translation, result types
  * (Long vs Integer, Double), null handling and ordering; this pins what 5.17 returns. Each query
  * runs in its own transaction, as the DAOs' callers do.
