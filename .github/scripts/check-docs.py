@@ -10,9 +10,8 @@
   (docs/developer/change-register.md in uPortal).
 
 Usage: check-docs.py [--other <checkout of the other repository>] [<path>...]
-  --other   Without it, the numbers are checked only in uPortal, which has the register, and a path
-            that doesn't exist here is reported only if the line doesn't mention the other
-            repository.
+  --other   Without it, the numbers are checked only in uPortal, which has the register, and paths
+            aren't checked, because they may be in the other repository.
   <path>    Report only what is wrong in these files or folders.
 
 Exit status: 0 when nothing is wrong, 1 when something is. .github/scripts/check-docs.test.sh
@@ -129,11 +128,9 @@ def main():
                         if anchor.lower() not in heading_ids[goal]:
                             problems.append((path, number, f"{goal} has no heading #{anchor}"))
         for number, line in enumerate(text, 1):
-            for match in DOC_PATH.finditer("" if ".test." in path else line):
+            for match in DOC_PATH.finditer(line if args.other and ".test." not in path else ""):
                 beside = os.path.normpath(os.path.join(os.path.dirname(path), match[1]))
                 if match[1] in here or match[1] in MOVED or beside in here or match[1] in there:
-                    continue
-                if not args.other and re.search(r"uportal", line, re.I):
                     continue
                 problems.append((path, number, f"{match[1]} doesn't exist"))
             if register is not None:

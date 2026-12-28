@@ -46,11 +46,9 @@ rm docs/bad.md
 printf '// MOD-I2\n' > Code.java
 expect "a number without a row" 1 "Code.java:1: MOD-I2 isn't in"
 printf '// see docs/gone.md\n' > Code.java
-expect "a missing page in a comment" 1 "docs/gone.md doesn't exist"
+expect "a missing page in a comment" 1 "docs/gone.md doesn't exist" --other "$work/two"
 printf '// see docs/other.md\n' > Code.java
 expect "a page of the other repository" 0 "0 problem(s)" --other "$work/two"
-expect "that page without the other checkout" 1 "docs/other.md doesn't exist"
-printf "// see uPortal-start's docs/other.md\n" > Code.java
-expect "that page with the name of the repository" 0 "0 problem(s)"
+expect "that page without the other checkout" 0 "0 problem(s)"
 
 exit "$failed"
