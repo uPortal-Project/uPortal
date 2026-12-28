@@ -90,10 +90,10 @@ About 8 %, for 204 MB on disk (58 MB compressed), a database in the image build 
 | ID | Area | Finding | Status |
 | --- | --- | --- | --- |
 | MOD-I214 | Caching | (update) The port settings of the cluster had no effect. | **Fixed**: 7800 and 7900 by default, and `bind_addr` is new. |
-| MOD-I? | Caching | Servers that started together each formed a cluster of their own, for 53 s in the median and up to 104 s. | **Fixed** with `AnnouncingJdbcPing`: 7 to 8 s. |
-| MOD-I? | Operations | `/health-check` answered 200 without a database, so users were sent to servers that don't work. | **Fixed**: `/health-check/ready` and `/health-check/live`. |
-| MOD-I? | Performance | The first users of a new server waited 8 s for the sign-in under load. | **Fixed**: a warm-up before `ready`. |
-| MOD-I? | Operations | A load balancer with sticky sessions sent users to a server that was shutting down (24 requests with 502). | **Fixed**: a stop file, and a hook in the examples. |
-| MOD-I? | Performance | An AOT cache of Java 25 makes a start 8 % shorter. | **Won't do** now. Numbers in the note. |
-| MOD-I? | Build | Demo and test databases ran `dataInit` each time (44 to 61 s). | **Fixed**: `etc/db/dump.sh` loads a dump in 1 to 20 s, if it fits the data. |
-| MOD-I? | Build | The same 28 MB esbuild jar is in seven webapps. | Open. |
+| MOD-I908 | Caching | Servers that started together each formed a cluster of their own, for 53 s in the median and up to 104 s. | **Fixed** with `AnnouncingJdbcPing`: 7 to 8 s. |
+| MOD-I909 | Operations | `/health-check` answered 200 without a database, so users were sent to servers that don't work. | **Fixed**: `/health-check/ready` and `/health-check/live`. |
+| MOD-I910 | Performance | The first users of a new server waited 8 s for the sign-in under load. | **Fixed**: a warm-up before `ready`. |
+| MOD-I911 | Operations | A load balancer with sticky sessions sent users to a server that was shutting down (24 requests with 502). | **Fixed**: a stop file, and a hook in the examples. |
+| MOD-I912 | Performance | An AOT cache of Java 25 makes a start 8 % shorter. | **Won't do** now. Numbers in the note. |
+| MOD-I913 | Build | Demo and test databases ran `dataInit` each time (44 to 61 s). | **Fixed**: `etc/db/dump.sh` loads a dump in 1 to 20 s, if it fits the data. |
+| MOD-I914 | Build | The same 28 MB esbuild jar is in seven webapps. | Open. |
