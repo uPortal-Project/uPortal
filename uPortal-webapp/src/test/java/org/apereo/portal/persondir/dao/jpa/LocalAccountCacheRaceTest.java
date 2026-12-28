@@ -196,4 +196,20 @@ public class LocalAccountCacheRaceTest extends BasePortalJpaDaoTest {
         assertNull("the account by name", execute(() -> localAccountDao.getPerson(USER)));
         assertNull("the account by id", execute(() -> localAccountDao.getPerson(id)));
     }
+
+    /** An attribute has a version of its own, which the next change compares (MOD-I918). */
+    @Test
+    public void anAttributeCanChangeAgainAfterALoginDuringAChange() throws Exception {
+        CacheRace.race(
+                emf,
+                LocalAccountPersonAttributeImpl.class,
+                () -> login("old password"),
+                () -> change(account -> account.setAttribute("affiliation", "former staff")));
+        view(id());
+
+        change(account -> account.setAttribute("affiliation", "guest"));
+        assertEquals(
+                Arrays.asList("guest"),
+                execute(() -> localAccountDao.getPerson(USER).getAttributeValues("affiliation")));
+    }
 }

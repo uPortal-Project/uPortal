@@ -48,7 +48,7 @@ import org.hibernate.annotations.FetchMode;
         sequenceName = "UP_PERSON_ATTR_SEQ",
         allocationSize = 10)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class LocalAccountPersonAttributeImpl implements Serializable {
     private static final long serialVersionUID = 1L;
 
