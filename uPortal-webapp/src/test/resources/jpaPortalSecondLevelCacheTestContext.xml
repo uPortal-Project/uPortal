@@ -41,6 +41,7 @@
             <props>
                 <prop key="hibernate.cache.use_second_level_cache">true</prop>
                 <prop key="hibernate.cache.use_query_cache">false</prop>
+                <prop key="hibernate.cache.use_minimal_puts">true</prop>
                 <!-- Empty (the default in dataSource.properties): resolved from the JDBC metadata -->
                 <prop key="hibernate.dialect">${hibernate.dialect}</prop>
                 <prop key="persistenceUnitName">${persistenceUnitName}</prop>

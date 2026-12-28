@@ -68,9 +68,12 @@ public final class CacheRace {
                     && thread.compareAndSet(Thread.currentThread(), null)) {
                 read.countDown();
                 try {
-                    release.await(WAIT_SECONDS, TimeUnit.SECONDS);
+                    if (!release.await(WAIT_SECONDS, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("the writer took too long");
+                    }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
                 }
             }
         }
@@ -99,7 +102,8 @@ public final class CacheRace {
      * Runs {@code reader} in a new thread, paused at its first pre-load of {@code entity} while
      * {@code writer} runs to its commit in this thread. Returns what the reader returned.
      *
-     * @throws AssertionError if the reader didn't load an {@code entity} from the database
+     * @throws AssertionError if the reader didn't load an {@code entity} from the database, or if
+     *     the reader or the writer took too long
      */
     public static <T> T race(
             EntityManagerFactory emf, Class<?> entity, Callable<T> reader, Runnable writer)
@@ -144,6 +148,9 @@ public final class CacheRace {
             PAUSE.thread.set(null);
             release.countDown();
             thread.join(TimeUnit.SECONDS.toMillis(WAIT_SECONDS));
+        }
+        if (thread.isAlive()) {
+            throw new AssertionError("the reader didn't end");
         }
         if (failure.get() != null) {
             throw new AssertionError("the reader failed", failure.get());
