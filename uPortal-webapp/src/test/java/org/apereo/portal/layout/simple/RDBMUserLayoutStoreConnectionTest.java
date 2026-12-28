@@ -19,6 +19,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
@@ -32,10 +33,13 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
+import org.apereo.portal.IUserProfile;
 import org.apereo.portal.UserProfile;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManager;
 import org.apereo.portal.i18n.LocaleManagerFactory;
+import org.apereo.portal.jdbc.IDatabaseMetadata;
+import org.apereo.portal.layout.LayoutStructure;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.CounterStoreLocator;
 import org.junit.After;
@@ -47,6 +51,9 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
 /**
  * Requests that each hold a connection and ask for another one can take the whole pool, and then
@@ -81,6 +88,17 @@ public class RDBMUserLayoutStoreConnectionTest {
                         + " PROFILE_NAME varchar(100), DESCRIPTION varchar(100),"
                         + " LAYOUT_ID integer, STRUCTURE_SS_ID integer, THEME_SS_ID integer,"
                         + " PRIMARY KEY (USER_ID, PROFILE_ID))");
+        jdbcTemplate.execute(
+                "CREATE TABLE UP_USER_LAYOUT (LAYOUT_ID integer NOT NULL,"
+                        + " USER_ID integer NOT NULL, INIT_STRUCT_ID integer,"
+                        + " PRIMARY KEY (LAYOUT_ID, USER_ID))");
+        jdbcTemplate.execute(
+                "CREATE TABLE UP_LAYOUT_STRUCT (USER_ID integer NOT NULL,"
+                        + " LAYOUT_ID integer NOT NULL, STRUCT_ID integer NOT NULL,"
+                        + " NEXT_STRUCT_ID integer, CHLD_STRUCT_ID integer, CHAN_ID integer,"
+                        + " NAME varchar(35), TYPE varchar(35), HIDDEN varchar(1),"
+                        + " IMMUTABLE varchar(1), UNREMOVABLE varchar(1),"
+                        + " PRIMARY KEY (LAYOUT_ID, USER_ID, STRUCT_ID))");
         jdbcTemplate.update(
                 "INSERT INTO UP_USER (USER_ID, USER_NAME, NEXT_STRUCT_ID) VALUES (?, 'system', 0)",
                 SYSTEM_USER_ID);
@@ -240,6 +258,98 @@ public class RDBMUserLayoutStoreConnectionTest {
         } finally {
             store.setProfileImportExportCache(null);
         }
+    }
+
+    @Test
+    public void testLayout() {
+        insertProfile(USER_ID, 5, 3, 17, 18);
+        insertLayout(USER_ID, 3, "own");
+
+        assertEquals("own", loadedFolders());
+    }
+
+    /** A person who never saved a layout gets that of the system user. */
+    @Test
+    public void testFirstLayout() {
+        insertProfile(USER_ID, 5, 0, 17, 18);
+        insertLayout(SYSTEM_USER_ID, 1, "template");
+        jdbcTemplate.update("UPDATE UP_USER SET USER_DFLT_LAY_ID=1");
+        jdbcTemplate.update("UPDATE UP_USER SET NEXT_STRUCT_ID=5 WHERE USER_ID=?", SYSTEM_USER_ID);
+
+        assertEquals("template", loadedFolders());
+        assertEquals(
+                Integer.valueOf(5),
+                jdbcTemplate.queryForObject(
+                        "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID=?",
+                        Integer.class,
+                        USER_ID));
+    }
+
+    /** An id that the person took already isn't handed out again. */
+    @Test
+    public void testFirstLayoutKeepsALargerStructId() {
+        insertProfile(USER_ID, 5, 0, 17, 18);
+        insertLayout(SYSTEM_USER_ID, 1, "template");
+        jdbcTemplate.update("UPDATE UP_USER SET USER_DFLT_LAY_ID=1, NEXT_STRUCT_ID=5");
+        jdbcTemplate.update("UPDATE UP_USER SET NEXT_STRUCT_ID=9 WHERE USER_ID=?", USER_ID);
+
+        assertEquals("template", loadedFolders());
+        assertEquals(
+                Integer.valueOf(9),
+                jdbcTemplate.queryForObject(
+                        "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID=?",
+                        Integer.class,
+                        USER_ID));
+    }
+
+    /** A stored layout without nodes gives way to that of the system user. */
+    @Test
+    public void testEmptyLayout() {
+        insertProfile(USER_ID, 5, 3, 17, 18);
+        insertLayout(USER_ID, 3, "own");
+        jdbcTemplate.update("DELETE FROM UP_LAYOUT_STRUCT");
+        insertLayout(SYSTEM_USER_ID, 1, "template");
+        jdbcTemplate.update("UPDATE UP_USER SET USER_DFLT_LAY_ID=1");
+
+        assertEquals("template", loadedFolders());
+    }
+
+    private void insertLayout(int userId, int layoutId, String folder) {
+        jdbcTemplate.update(
+                "INSERT INTO UP_USER_LAYOUT (LAYOUT_ID, USER_ID, INIT_STRUCT_ID) VALUES (?, ?, 1)",
+                layoutId,
+                userId);
+        jdbcTemplate.update(
+                "INSERT INTO UP_LAYOUT_STRUCT (USER_ID, LAYOUT_ID, STRUCT_ID, NAME, TYPE)"
+                        + " VALUES (?, ?, 1, ?, 'regular')",
+                userId,
+                layoutId,
+                folder);
+    }
+
+    private String loadedFolders() {
+        store.setDatabaseMetadata(mock(IDatabaseMetadata.class));
+        doAnswer(
+                        call -> {
+                            // The real store looks up the portlet definition
+                            useAConnection();
+                            final Document document = call.getArgument(0);
+                            final LayoutStructure structure = call.getArgument(1);
+                            final Element folder = document.createElement("folder");
+                            folder.setAttribute("name", structure.getName());
+                            return folder;
+                        })
+                .when(store)
+                .getStructure(any(), any());
+        final IUserProfile profile = mock(IUserProfile.class);
+        when(profile.getProfileId()).thenReturn(5);
+
+        final Document layout = store.getPersonalUserLayout(person, profile);
+
+        assertOneConnectionAtATime();
+        final NodeList folders = layout.getDocumentElement().getChildNodes();
+        assertEquals(1, folders.getLength());
+        return ((Element) folders.item(0)).getAttribute("name");
     }
 
     /** Counts the connections that are open at once. */
