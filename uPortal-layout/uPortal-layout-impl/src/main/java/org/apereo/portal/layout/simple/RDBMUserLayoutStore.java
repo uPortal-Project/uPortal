@@ -81,6 +81,9 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
 
     private static final String PROFILE_TABLE_NAME = "UP_USER_PROFILE";
 
+    /** Stands for a null STRUCTURE_SS_ID or THEME_SS_ID until the system user's takes its place */
+    private static final int MISSING_STYLESHEET = Integer.MIN_VALUE;
+
     private static final String UNSUPPORTED_MULTIPLE_LAYOUTS_FOUND =
             "User ID {}'s profiles contain more than one non-zero layout id.  This is currently not supported.";
 
@@ -209,7 +212,8 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
     public UserProfile addUserProfile(final IPerson person, final IUserProfile profile) {
         final int userId = person.getID();
         final int layoutId = getLayoutId(person, profile);
-        // generate an id for this profile
+        // Generate an id for this profile. Not in the callback, because it can take a connection
+        final int profileId = getNextKey();
 
         return jdbcOperations.execute(
                 (ConnectionCallback<UserProfile>)
@@ -220,7 +224,6 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                                             "INSERT INTO UP_USER_PROFILE "
                                                     + "(USER_ID, PROFILE_ID, PROFILE_FNAME, PROFILE_NAME, STRUCTURE_SS_ID, THEME_SS_ID,"
                                                     + "DESCRIPTION, LAYOUT_ID) VALUES (?,?,?,?,?,?,?,?)");
-                            int profileId = getNextKey();
                             pstmt.setInt(1, userId);
                             pstmt.setInt(2, profileId);
                             pstmt.setString(3, profile.getProfileFname());
@@ -908,131 +911,94 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
 
         logger.debug("Getting profile {} for user {}", profileFname, person.getID());
         final int userId = person.getID();
-        final UserProfile userProfile =
-                jdbcOperations.execute(
-                        (ConnectionCallback<UserProfile>)
-                                con -> {
-                                    String query =
-                                            "SELECT USER_ID, PROFILE_ID, PROFILE_NAME, DESCRIPTION, "
-                                                    + "LAYOUT_ID, STRUCTURE_SS_ID, THEME_SS_ID FROM UP_USER_PROFILE WHERE "
-                                                    + "USER_ID=? AND PROFILE_FNAME=?";
-                                    PreparedStatement pstmt = con.prepareStatement(query);
-                                    pstmt.setInt(1, userId);
-                                    pstmt.setString(2, profileFname);
-                                    try {
-                                        logger.debug(
-                                                "getUserProfileByFname(): {} userId: {} profileFname: {}",
-                                                query,
-                                                userId,
-                                                profileFname);
-                                        try (ResultSet rs = pstmt.executeQuery()) {
-                                            if (rs.next()) {
-                                                int profileId = rs.getInt(2);
-                                                String profileName = rs.getString(3);
-                                                String profileDesc = rs.getString(4);
-                                                int layoutId = rs.getInt(5);
-                                                if (rs.wasNull()) {
-                                                    layoutId = 0;
-                                                }
-                                                int structSsId = rs.getInt(6);
-                                                if (rs.wasNull()) {
-                                                    // This is probably a data issue and probably an
-                                                    // export operation;  defer to the system
-                                                    // user...
-                                                    if (!person.equals(getSystemUser())) {
-                                                        structSsId =
-                                                                getSystemProfileByFname(
-                                                                                profileFname)
-                                                                        .getStructureStylesheetId();
-                                                    } else {
-                                                        String msg =
-                                                                "The system user profile has no structure stylesheet Id.";
-                                                        throw new IllegalStateException(msg);
-                                                    }
-                                                }
-                                                int themeSsId = rs.getInt(7);
-                                                if (rs.wasNull()) {
-                                                    // This is probably a data issue and probably an
-                                                    // export operation;  defer to the system
-                                                    // user...
-                                                    if (!person.equals(getSystemUser())) {
-                                                        themeSsId =
-                                                                getSystemProfileByFname(
-                                                                                profileFname)
-                                                                        .getThemeStylesheetId();
-                                                    } else {
-                                                        String msg =
-                                                                "The system user profile has no theme stylesheet Id.";
-                                                        throw new IllegalStateException(msg);
-                                                    }
-                                                }
-                                                UserProfile userProfile1 =
-                                                        new UserProfile(
-                                                                profileId,
-                                                                profileFname,
-                                                                profileName,
-                                                                profileDesc,
-                                                                layoutId,
-                                                                structSsId,
-                                                                themeSsId);
-                                                final Locale[] userLocales =
-                                                        localeStore.getUserLocales(person);
-                                                final LocaleManager localeManager =
-                                                        localeManagerFactory.createLocaleManager(
-                                                                person, Arrays.asList(userLocales));
-                                                userProfile1.setLocaleManager(localeManager);
-                                                return userProfile1;
-                                            }
+        final String query =
+                "SELECT PROFILE_ID, PROFILE_NAME, DESCRIPTION, LAYOUT_ID, STRUCTURE_SS_ID, THEME_SS_ID"
+                        + " FROM UP_USER_PROFILE WHERE USER_ID=? AND PROFILE_FNAME=?";
+        logger.debug(
+                "getUserProfileByFname(): {} userId: {} profileFname: {}",
+                query,
+                userId,
+                profileFname);
+        // The query gives its connection back before anything below takes another one. When many
+        // people sign in at once, each of them would hold one and wait for a second.
+        final List<UserProfile> stored =
+                jdbcOperations.query(
+                        query,
+                        (rs, row) ->
+                                new UserProfile(
+                                        rs.getInt(1),
+                                        profileFname,
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getInt(4), // 0 for null
+                                        getIdOrMissing(rs, 5),
+                                        getIdOrMissing(rs, 6)),
+                        userId,
+                        profileFname);
+        final LocaleManager localeManager =
+                localeManagerFactory.createLocaleManager(
+                        person, Arrays.asList(localeStore.getUserLocales(person)));
+        final UserProfile userProfile;
+        if (stored.isEmpty()) {
+            userProfile = copyTemplateProfile(person, profileFname);
+        } else {
+            userProfile = stored.get(0);
+            addMissingStylesheets(person, userProfile);
+        }
+        userProfile.setLocaleManager(localeManager);
 
-                                            /* Try to copy the template profile. */
-                                            logger.debug(
-                                                    "Copying template profile {} to user {}",
-                                                    profileFname,
-                                                    person.getID());
-                                            rs.close();
-                                            pstmt.close();
-
-                                            int defaultProfileUser = getSystemUser().getID();
-                                            IPerson defaultProfilePerson = new PersonImpl();
-                                            defaultProfilePerson.setID(defaultProfileUser);
-                                            if (defaultProfilePerson.getID() != person.getID()) {
-                                                UserProfile templateProfile =
-                                                        getUserProfileByFname(
-                                                                defaultProfilePerson, profileFname);
-                                                if (templateProfile != null) {
-                                                    UserProfile newUserProfile =
-                                                            new UserProfile(templateProfile);
-                                                    final Locale[] userLocales =
-                                                            localeStore.getUserLocales(person);
-                                                    newUserProfile.setLayoutId(0);
-                                                    newUserProfile =
-                                                            addUserProfile(person, newUserProfile);
-
-                                                    final LocaleManager localeManager =
-                                                            localeManagerFactory
-                                                                    .createLocaleManager(
-                                                                            person,
-                                                                            Arrays.asList(
-                                                                                    userLocales));
-                                                    newUserProfile.setLocaleManager(localeManager);
-                                                    return newUserProfile;
-                                                }
-                                            }
-
-                                            throw new RuntimeException(
-                                                    "Unable to find User Profile for userId "
-                                                            + userId
-                                                            + " and profile "
-                                                            + profileFname);
-                                        }
-                                    } finally {
-                                        pstmt.close();
-                                    }
-                                });
         if (profileCache != null) {
             profileCache.put(key, userProfile);
         }
         return userProfile;
+    }
+
+    private static int getIdOrMissing(final ResultSet rs, final int column) throws SQLException {
+        final int id = rs.getInt(column);
+        return rs.wasNull() ? MISSING_STYLESHEET : id;
+    }
+
+    /**
+     * A profile without a stylesheet is probably a data issue and probably an export operation:
+     * defer to the system user.
+     */
+    private void addMissingStylesheets(final IPerson person, final UserProfile profile) {
+        final boolean noStructure = profile.getStructureStylesheetId() == MISSING_STYLESHEET;
+        final boolean noTheme = profile.getThemeStylesheetId() == MISSING_STYLESHEET;
+        if (!noStructure && !noTheme) {
+            return;
+        }
+        if (person.equals(getSystemUser())) {
+            throw new IllegalStateException(
+                    "The system user profile has no "
+                            + (noStructure ? "structure" : "theme")
+                            + " stylesheet Id.");
+        }
+        final IUserProfile systemProfile = getSystemProfileByFname(profile.getProfileFname());
+        if (noStructure) {
+            profile.setStructureStylesheetId(systemProfile.getStructureStylesheetId());
+        }
+        if (noTheme) {
+            profile.setThemeStylesheetId(systemProfile.getThemeStylesheetId());
+        }
+    }
+
+    /** Stores the system user's profile as this person's, for one who doesn't have it yet */
+    private UserProfile copyTemplateProfile(final IPerson person, final String profileFname) {
+        logger.debug("Copying template profile {} to user {}", profileFname, person.getID());
+        final IPerson defaultProfilePerson = new PersonImpl();
+        defaultProfilePerson.setID(getSystemUser().getID());
+        if (defaultProfilePerson.getID() == person.getID()) {
+            throw new RuntimeException(
+                    "Unable to find User Profile for userId "
+                            + person.getID()
+                            + " and profile "
+                            + profileFname);
+        }
+        final UserProfile newUserProfile =
+                new UserProfile(getUserProfileByFname(defaultProfilePerson, profileFname));
+        newUserProfile.setLayoutId(0);
+        return addUserProfile(person, newUserProfile);
     }
 
     @Override
