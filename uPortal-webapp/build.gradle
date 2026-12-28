@@ -199,3 +199,8 @@ afterEvaluate {
     publishing.publications.maven.artifacts.clear()
     publishing.publications.maven.artifact(war)
 }
+
+test {
+    // SkinResourcesTest reads them
+    inputs.dir('src/main/webapp/media/skins').withPathSensitivity(PathSensitivity.RELATIVE)
+}
