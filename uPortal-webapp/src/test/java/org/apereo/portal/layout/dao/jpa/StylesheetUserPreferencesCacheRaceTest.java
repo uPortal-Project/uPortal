@@ -140,4 +140,24 @@ public class StylesheetUserPreferencesCacheRaceTest extends BasePortalJpaDaoTest
                 "visitor",
                 execute(() -> preferences().getStylesheetParameter("userName")));
     }
+
+    /** The attributes of a node have a version of their own, which the next change compares. */
+    @Test
+    public void aNodeCanChangeAgainAfterALoadDuringAChange() throws Exception {
+        CacheRace.race(emf, LayoutNodeAttributesImpl.class, this::view, () -> setWidth("40%"));
+
+        assertEquals("n1.width=40%", view().get(2));
+        setWidth("20%");
+        assertEquals("n1.width=20%", view().get(2));
+    }
+
+    private void setWidth(String width) {
+        executeInTransaction(
+                () -> {
+                    final IStylesheetUserPreferences preferences = preferences();
+                    preferences.setLayoutAttribute("n1", "width", width);
+                    preferencesDao.storeStylesheetUserPreferences(preferences);
+                    return null;
+                });
+    }
 }

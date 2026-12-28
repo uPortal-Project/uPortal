@@ -50,7 +50,7 @@ import org.hibernate.annotations.FetchMode;
         sequenceName = "UP_SS_USER_PREF_LAY_ATTR_SEQ",
         allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class LayoutNodeAttributesImpl {
     @Id
     @GeneratedValue(generator = "UP_SS_USER_PREF_LAY_ATTR_GEN")
