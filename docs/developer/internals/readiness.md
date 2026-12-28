@@ -1,0 +1,33 @@
+# Readiness of a server
+
+This page is for maintainers who change the checks for load balancers or add one. For the settings of
+a site, see [Load balancers can ask whether a server is
+ready](../../UPGRADING-6.0.md#load-balancers-can-ask-whether-a-server-is-ready).
+
+`ReadinessController` in the module `uPortal-health` answers both addresses:
+
+* `/health-check/live` answers 200 while the portal answers at all. It leaves the database out, because
+  a restart doesn't repair that.
+* `/health-check/ready` asks each `IReadinessCheck` and answers 503 with the names of those that fail.
+  `web.xml` maps the servlet to exactly these paths.
+
+| Check | Name in the answer | Fails when |
+| --- | --- | --- |
+| `DatabaseReadinessCheck` | `database` | `PortalDb` doesn't answer |
+| `ClusterReadinessCheck` | `cluster` | the server hasn't joined a cluster, with clustering on |
+| `WarmUp` | `warm-up` | the server hasn't loaded its own pages yet |
+| `StopFileReadinessCheck` | `stop` | somebody created the stop file |
+
+* **The database check keeps its answer for 5 seconds.** A full pool or a slow answer doesn't count as a
+  failure. Otherwise a busy server would leave the load balancer, and the others would get its load.
+* **The first question starts the warm-up,** when only the warm-up is missing. The request shows the
+  port that the portal answers on. A page that fails, or a warm-up that takes too long, is logged, and
+  the server gets ready without it.
+* **The stop signal is a file.** With an HTTP address, anybody could take a server out.
+* **`cluster` can't tell that another server exists.** It says only that this one has joined a cluster.
+
+To add a check, write a component that implements `IReadinessCheck`. The answer has to come quickly,
+because each load balancer asks every few seconds. Anybody can read its name.
+
+Each class has a unit test. In uPortal-start, `tests/scaling/scale.sh` adds and removes servers on
+Kubernetes while people use the portal, and fails if a request does.

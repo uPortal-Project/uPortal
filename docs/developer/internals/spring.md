@@ -88,8 +88,9 @@ at once:
 | Virtual threads | 34.1 | 1,301 ms | 151 | 2,358 MB |
 
 With 150 users both stop near 23 pages per second, because the CPU is busy. With up to 8,000
-threads, the database pool `PortalDb` (100 connections) ran out. A page keeps a connection while its
-portlets render.
+threads, the database pool `PortalDb` (100 connections) ran out. At that time a page kept a connection
+while its portlets rendered. It [no longer does](hibernate.md#database-connections), and the test wasn't
+repeated.
 
 A change to virtual threads needs these first:
 

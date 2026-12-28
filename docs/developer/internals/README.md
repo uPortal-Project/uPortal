@@ -9,6 +9,7 @@ The [upgrade guide](../../UPGRADING-6.0.md) says what changed for sites since 5.
 | Page | What it covers |
 | --- | --- |
 | [Caching](caching.md) | The caches, how the servers of a cluster tell each other about changes, how to add a cache |
+| [Readiness of a server](readiness.md) | The checks for load balancers, the warm-up and the stop file |
 | [Permission decisions](permission-decisions.md) | How a cached permission answer follows a change of permissions or groups |
 | [User and group sources](user-and-group-sources.md) | What happens while a directory, Grouper or a person attribute source is down |
 | [Layout saving](layout-saving.md) | What a save writes, its locks, and edits that overlap |

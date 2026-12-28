@@ -166,9 +166,6 @@ the library reports an outage with exceptions of its own, pass a test to the lon
 * If one person's query is slow and nobody else asks the source in that time, the source is left out
   for everybody for one pause.
 * A `ContextSource` of a site's own without a read timeout waits without end.
-* A request keeps its database connection while its portlets wait for a source, because
-  `OpenEntityManagerInViewFilter` holds the `EntityManager`. The pause limits how many requests do
-  so at once.
 
 ## Tests
 

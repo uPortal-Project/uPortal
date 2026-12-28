@@ -3137,8 +3137,8 @@ API returned keeps working.
 ## Size the database's connection limit
 
 uPortal's three pools (`PortalDb`, `RawEventsDb`, `AggrEventsDb`) can each open 100 connections,
-and the bundled portlets open their own pools on top. Under load they need more than PostgreSQL's
-default `max_connections` of 100: with 16 people using a portal at once they opened 127. The web
+and the bundled portlets open their own pools on top. Together they can need more than PostgreSQL's
+default `max_connections` of 100. With 16 people using a portal at once they opened 48. The web
 application that asks last then fails with "too many clients".
 
 A page no longer keeps a connection of `PortalDb` open while its portlets render. Hibernate gives it back

@@ -53,6 +53,12 @@ missing timestamp as "this table hasn't changed".
 
 A server that can't start its JGroups channel doesn't start.
 
+The servers find each other through the table `JGROUPSPING`, without multicast. JGroups' own
+`JDBC_PING` reads the table before it writes its own row, so servers that start together each form a
+cluster of their own. `AnnouncingJdbcPing` writes the row first and waits half a second. The servers
+connect on the ports 7800 and 7900 (`portal.properties` has the settings). `JGroupsStackTest` checks
+both.
+
 ### Rejected alternatives
 
 * Ehcache 3 was rejected because it clusters only through a Terracotta server.

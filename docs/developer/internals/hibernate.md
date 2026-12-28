@@ -18,6 +18,7 @@ for a site's own code.
 | `StaleCollectionReloadIntegrator` | Reads the lifecycle of a portlet again if its cached ids are of rows that are gone. It looks before Hibernate fills the collection, because Hibernate can't read a collection again after a failure |
 | `ElementCollectionDeleteIntegrator` | Deletes the rows of an element collection that loaded as empty. Oracle stores `''` as NULL, Hibernate skips NULL elements, and the delete of the owner then failed |
 | `InvalidatingRegionFactory` | The second-level cache |
+| `ReleasingHibernateJpaDialect`, `IsolationRestoringDataSource`, `ReadingTransactionCoordinatorBuilder` | When a session gives its [database connection](#database-connections) back |
 | Converters in `org.apereo.portal.dao.usertype` | Column values that Hibernate would store or read another way |
 
 The settings in `hibernate.properties` explain themselves there.
@@ -30,6 +31,33 @@ fails.
 
 `uPortal-hibernate3-dialects` and `uPortal-hibernate4-dialects` are for portlets that bring their
 own old Hibernate. The portal doesn't use them.
+
+## Database connections
+
+A session of `PortalDb` gives its connection back after each transaction, and after each read outside
+of one (`DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION`). A request can stay open while its
+portlets render, and other code of the request can use JDBC, without a second connection. Three
+classes make this work:
+
+* `ReleasingHibernateJpaDialect` prepares the connection at the start of a transaction. Spring's own
+  dialect refuses an isolation level when the session doesn't hold a connection.
+* `IsolationRestoringDataSource` restores the connection when Hibernate closes it, and rolls back a
+  transaction that a failed commit left open.
+* `ReadingTransactionCoordinatorBuilder` keeps the connection while a query still reads its rows.
+  Otherwise a lazy load between two rows closes the results. Hibernate logs the warning HHH008193 at
+  each start because of it.
+
+Rules for code that uses `PortalDb`:
+
+* Don't call code that needs another connection while you hold one, as in a `ConnectionCallback`.
+  When as many requests as the pool has connections do that, all of them wait for each other.
+* A transaction inside another one (`REQUIRES_NEW`) needs a second connection. The counter for ids
+  does that when it takes its next block.
+* A `find` by natural id through Hibernate's `Session` keeps the connection. `loadAndRelease` of
+  `BaseJpaDao` gives it back.
+* Read the results of a query to the end before a transaction ends on the same session, or start the
+  transaction first. The end of a transaction closes them.
+* Close a `getResultStream`. An open one keeps the connection.
 
 ## Rules for entities
 
@@ -109,6 +137,8 @@ accents, which MySQL and MariaDB ignore. Copy its approach for another search:
 | `DaoQueryGoldenTest` | The result of each query of the portal's DAOs |
 | `CachedQueryStatesTest` | Cached queries return whole collections, for each content of the caches and the session |
 | `ParallelIdAllocationTest` | Id allocation by parallel threads |
+| `ConnectionHandlingTest` | When a session gives its connection back, and that JDBC code joins a transaction |
+| `EntitiesWhileReadTest` | Each entity can be read outside a transaction while a query reads its rows |
 
 [Golden tests](testing.md#golden-tests) says how to record the golden files again.
 
@@ -120,9 +150,11 @@ databases are in `VendorDifferences` and `QueryVendorDifferences`. The tests nee
 
 1. Change the version and run the tests above. A difference in the DDL needs a fix in a dialect or
    an intended [schema change](database-schema.md#change-the-schema).
-2. Run `JavaTimeColumnStorageTest`, because a version can bind dates with another calendar. See
+2. Run `ConnectionHandlingTest` and `EntitiesWhileReadTest`, because the classes for connections use
+   Hibernate's SPI.
+3. Run `JavaTimeColumnStorageTest`, because a version can bind dates with another calendar. See
    [Dates and times](java-time.md#storage).
-3. Look for renamed loggers. `logback.xml` turns off `org.hibernate.orm.jdbc.error` and
+4. Look for renamed loggers. `logback.xml` turns off `org.hibernate.orm.jdbc.error` and
    `org.hibernate.orm.jdbc.warn`, and a new name would fill the log.
-4. Start the `DB integration` workflow. A dialect can break one statement on one database.
-5. In uPortal-start, run the database harness, the query budgets and the cluster test.
+5. Start the `DB integration` workflow. A dialect can break one statement on one database.
+6. In uPortal-start, run the database harness, the query budgets and the cluster test.
