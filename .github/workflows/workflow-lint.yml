@@ -3,10 +3,8 @@ on:
   push:
     branches:
       - master
-      # Prototype only (MOD-I74): run CI on the modernization
-      # integration branches. Drop this line before upstreaming.
-      # The names are in .github/scripts/branches.sh, and its table test checks this list.
-      # 'ccr-*' is the scheme from before 2026-11-10. Drop it when those branches are deleted.
+      # The branches named in .github/scripts/branches.sh, whose table test checks this list.
+      # 'ccr-*' stands for the older names there.
       - 'ccr-*'
       - 'feat/**'
       - 'fix/**'
@@ -28,9 +26,8 @@ permissions:
   contents: read
 concurrency:
   # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
-  # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
-  # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
-  # (a staging push used to wait for it instead). A running integration run is never cancelled.
+  # run. A newer push to a topic or staging branch (.github/scripts/branches.sh) cancels the older
+  # run of that branch, whose tree is out of date. A running integration run is never cancelled.
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/'))) }}
 jobs:

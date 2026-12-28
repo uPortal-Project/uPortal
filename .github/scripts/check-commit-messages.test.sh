@@ -69,7 +69,7 @@ merge "$r" own@example.org upstream
 commit "$r" own@example.org "docs: note the merge"
 row "a merge of upstream is not judged" 0 2 "$r" base..HEAD
 
-# A merge of the fork's own topic: its commits would pass unread, so the check fails.
+# A merge of the author's own topic: its commits would pass unread, so the check fails.
 r="$WORK/topic"; repository "$r"
 git -C "$r" checkout -q -b topic
 commit "$r" own@example.org "WIP bad topic commit"
@@ -86,8 +86,7 @@ git -C "$r" checkout -q main
 merge "$r" own@example.org topic
 row "a merged topic alone in the range fails" 1 0 "$r" base..HEAD
 
-# A topic that takes in the integration branch, as the guide asks. Its commits were checked when they
-# landed.
+# A topic that takes in the integration branch. Its commits were checked when they got there.
 r="$WORK/integration"; repository "$r"
 git -C "$r" checkout -q -b integration
 commit "$r" own@example.org "Landed before the check knew this."
@@ -100,7 +99,7 @@ row "a merge of the integration branch passes" 0 1 "$r" base..HEAD
 # The merge as the only new commit, which is what a push of it alone gives.
 row "a merge of the integration branch alone passes" 0 0 "$r" HEAD^1..HEAD
 
-# The same topic then merges another topic, which hasn't landed.
+# The same topic then merges another topic, which the integration branch doesn't have.
 git -C "$r" checkout -q -b topic base
 commit "$r" own@example.org "WIP bad topic commit"
 git -C "$r" checkout -q main

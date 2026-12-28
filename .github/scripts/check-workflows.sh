@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# The checks of Workflow lint that can run on a coordinator's machine: actionlint at the version
-# that workflow pins, and every table test of .github/scripts. land-push.sh runs it when a landing
-# changes .github/ (prototype only), so that a broken workflow or script doesn't reach the
-# integration branch first.
+# The checks of Workflow lint that can run on your machine: actionlint at the version that workflow
+# pins, and every table test of .github/scripts. Run it before you push a change to .github/.
 #
 #   .github/scripts/check-workflows.sh
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prototype only (MOD-D16): sets up the database that RootContextImportExportTest uses on a CI
+# Sets up the database that RootContextImportExportTest uses on a CI
 # server, kept apart from the JPA/DAO tests' database. db-integration.yml's db and db-full jobs
 # both call it, so the setup is in one place.
 #
@@ -9,7 +9,7 @@
 # <vendor> is the matrix vendor (postgres-18, mariadb-12.3, ...). <service-container-id> is
 # ${{ job.services.db.id }}. PostgreSQL and SQL Server get a second database on the service
 # container; Oracle gets a second user. MariaDB and MySQL need lower_case_table_names=1, which only
-# takes on a server's first start and can't be set on a service container (MOD-I73), so a second
+# takes on a server's first start and can't be set on a service container, so a second
 # server is started from the same image on port 3307 with that option; "remove" stops it after the
 # test. A failed step fails here, not silently, because of set -e, sqlcmd's -b and sqlplus's WHENEVER SQLERROR.
 set -euo pipefail

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Prototype only (owner decision of 2026-12-05): installs .github/gradle/central-mirror.init.gradle
-# into the Gradle user home's init.d, so that every later Gradle call of the job resolves Maven
-# Central through Google's mirror. Each Gradle job runs it right after setup-gradle, on Linux,
-# Windows and macOS (shell: bash). The file says what it does and when it falls back.
+# Installs .github/gradle/central-mirror.init.gradle into the Gradle user home's init.d, so that
+# every later Gradle call of the job resolves Maven Central through Google's mirror. Each Gradle job
+# runs it right after setup-gradle, on Linux, Windows and macOS (shell: bash). The file says what it
+# does and when it falls back.
 #
 #   central-mirror.sh
 #

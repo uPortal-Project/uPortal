@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# The branch names of the modernization prototype, in one place. (Prototype only. uPortal and
-# uPortal-start each keep a copy of this file, and the copies are the same.)
+# The branch names that have rules of their own in CI, in one place. uPortal and uPortal-start each
+# keep a copy of this file, and the copies are the same.
 #
-#   integration   feat/uportal-6, where the coordinator lands reviewed work
-#   staging       staging/landing-<n>, where a landing passes the full matrix before it is pushed
+#   integration   feat/uportal-6, which collects changes before they go to master
+#   staging       staging/landing-<n>, where changes pass the full matrix before they go to the
+#                 integration branch
 #   topic         <type>/<topic> with a Conventional Commits type from TOPIC_TYPES below, except
 #                 the integration branch itself
 #   other         everything else, such as master or a branch of Renovate
 #
-# The names from before 2026-11-10 still count until the owner deletes those branches:
+# Older names of the same branches count too:
 # ccr-43ba0785-hzlrj5 (integration), ccr-43ba0785-hzlrj5-landing-<n> (staging) and
 # ccr-43ba0785-hzlrj5-<topic> (topic). To drop them, remove the OLD_ lines and their uses below,
 # the old names in the push trigger and in cancel-in-progress of each workflow, and the rows of

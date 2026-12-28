@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Have the slow jobs of a workflow already passed for this tree? (Prototype only. The design is in
-# uPortal's docs/developer/modernization/notes/ci-prelanding.md.)
+# Have the slow jobs of a workflow already passed for this tree? Only for branches named in
+# branches.sh.
 #
-# A landing is tested before it reaches the integration branch. The coordinator pushes it to a
-# staging branch (staging/landing-<n>), where every workflow runs the jobs that the
-# integration branch runs. When the slow jobs of a workflow pass, its last job uploads a marker: an
-# artifact named staged-<workflow>-<key>. The key is a hash of the tree those jobs tested. A later
-# push with the same key, such as the landing itself, finds the marker and skips the slow jobs.
+# Changes are tested before they reach the integration branch. A push to a staging branch runs the
+# jobs that the integration branch runs. When the slow jobs of a workflow pass, its last job
+# uploads a marker: an artifact named staged-<workflow>-<key>. The key is a hash of the tree those
+# jobs tested. A later push with the same key, such as the push of the same tree to the integration
+# branch, finds the marker and skips the slow jobs.
 #
 # The key is the SHA-256 of `git ls-tree -r` of the commit, without the files that match IGNORED
 # below. In uPortal-start, a workflow that builds uPortal adds the key of the uPortal commit it
@@ -23,20 +23,20 @@
 #       notice annotation. skip=true: the marker exists, so skip the slow jobs. mark=true: this is
 #       a full run without a marker, so upload one when the slow jobs pass
 #   staged.sh landing
-#       for land-push.sh. Looks for the marker of every workflow of this repository for HEAD (in
-#       uPortal-start, with the tip of uPortal's integration branch). Exit status 1 when one is
-#       missing
+#       for use before a push to the integration branch. Looks for the marker of every workflow of
+#       this repository for HEAD (in uPortal-start, with the tip of uPortal's integration branch).
+#       Exit status 1 when one is missing
 #
-# A topic branch (<type>/<topic>) uses the same markers, so that a push that changes only the notes
-# doesn't run the slow jobs again. Its push runs upload a marker too, and it accepts one from an
-# earlier push of the same topic branch, or from the integration branch or a staging branch, which
-# run more jobs than a topic push.
+# A topic branch (<type>/<topic>) uses the same markers, so that a push that changes only files in
+# IGNORED doesn't run the slow jobs again. Its push runs upload a marker too, and it accepts one
+# from an earlier push of the same topic branch, or from the integration branch or a staging branch,
+# which run more jobs than a topic push.
 #
-# A marker counts only when a push run of the same workflow file uploaded it, in this repository,
-# on the integration branch or a staging branch, or for a topic push, on that topic branch.
-# branches.sh has the names, the ones from before 2026-11-10 included, so a marker from a run on
-# an old name still counts. When anything is unclear (GitHub does not answer,
-# the tree cannot be listed, no uPortal commit), check says skip=false and the jobs run.
+# A marker counts only when a push run of the same workflow file uploaded it, in this repository, on
+# the integration branch or a staging branch, or for a topic push, on that topic branch. branches.sh
+# has the names, the older ones included, so a marker from a run on an older name counts too. When
+# anything is unclear (GitHub does not answer, the tree cannot be listed, no uPortal commit), check
+# says skip=false and the jobs run.
 #
 # Environment:
 #   REPOSITORY    owner/name of this repository (check and find; landing takes it from OWNER)
@@ -60,9 +60,8 @@ WITH_UPORTAL=()
 # shellcheck source=.github/scripts/branches.sh
 . "$(dirname "${BASH_SOURCE[0]}")/branches.sh"
 # Files that no slow job reads: the Markdown notes, log and guide of the modernization, and the
-# coordinator's Markdown files. A landing adds its log entry here after the staging runs. The
-# Prose job reads them, and it is never skipped. Add a path only when no build, test or lint step
-# of a slow job can read it.
+# Markdown files in .claude/modernization. The Prose job reads them, and it is never skipped. Add a
+# path only when no build, test or lint step of a slow job can read it.
 IGNORED='^(docs/developer/modernization/|\.claude/modernization/).*\.md$'
 
 tree_key() {  # tree_key <git directory> <commit>: the key of one tree

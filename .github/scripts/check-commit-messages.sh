@@ -2,20 +2,21 @@
 # Checks that commit subjects follow the Conventional Commits rules uPortal uses (AGENTS.md):
 # "type(scope)!: description", lowercase, imperative, no trailing period, at most 72 characters.
 # Merge commits are skipped, as commitlint does, and so are the commits a merge brings in: the
-# check follows first parents only, so a merge of upstream's master is not judged by this fork's
+# check follows first parents only, so a merge of another project's history is not judged by these
 # rules. Commits older than this script are not checked.
 #
-# A commit that a merge brings in must not be one of the fork's own, or a topic merged with a
-# merge commit would pass unread. The check fails for such a commit when it has the committer
-# of the newest commit in the range, which may be the merge itself. Replay the topic's commits
-# in place of the merge. Upstream's commits have GitHub's committer, so a commit made on
-# github.com at the head of a range with a merge of upstream fails this check too.
+# A commit that a merge brings in must not be one of the author's own, or a topic merged with a
+# merge commit would pass unread. The check fails for such a commit when it has the committer of the
+# newest commit in the range, which may be the merge itself. Replay the topic's commits in place of
+# the merge. A commit merged on github.com has GitHub's committer, so a commit made on github.com at
+# the head of a range with a merge of master fails this check too.
 #
-# Prototype only: a topic takes in the integration branch with a merge (branches.sh has its name).
-# Commits that the integration branch has were checked when they landed, so they may come in that
+# Only for branches named in branches.sh: a topic takes in the integration branch with a merge.
+# Commits that the integration branch has were checked when they got there, so they may come in that
 # way. This doesn't hold for a range that the integration branch has itself, such as a push to it:
-# there a merged topic would look as if it had landed. If the checkout doesn't have the integration
-# branch, no commit is left out, and the check says so when it fails for a merged commit.
+# there a merged topic would look as if it had been checked. If the checkout doesn't have the
+# integration branch, no commit is left out, and the check says so when it fails for a merged
+# commit.
 #
 # Usage: check-commit-messages.sh <revision range>    e.g. origin/master..HEAD
 set -euo pipefail

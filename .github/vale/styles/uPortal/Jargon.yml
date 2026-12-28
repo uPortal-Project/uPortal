@@ -1,9 +1,9 @@
-# Abstract architecture and planning metaphors that ai-tells doesn't cover (MOD-D35). The owner asked
-# for plain, concrete words: name the thing itself.
-#   gate -> the required check, or the check's name (G-unit, G-db)
+# Abstract architecture and planning metaphors that ai-tells doesn't cover (MOD-D35).
+# Plain, concrete words are clearer: name the thing itself.
+#   gate -> the required check, or the check's name (DB integration)
 #   seam, facade, bridge, glue, shim -> the API, class, jar or adapter it actually is
 #   slice, wave, groundwork -> the step, batch or change it is
-# Check IDs such as G-unit don't match. Quote upstream text verbatim under a suppression with a reason.
+# Quote upstream text verbatim under a suppression with a reason.
 extends: existence
 message: "Abstract term: '%s'. Name the concrete thing: the API, class, jar, check, step or change."
 level: error

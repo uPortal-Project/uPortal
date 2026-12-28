@@ -3,10 +3,8 @@ on:
   push:
     branches:
       - master
-      # Prototype only (MOD-I74): run CI on the modernization
-      # integration branches. Drop this line before upstreaming.
-      # The names are in .github/scripts/branches.sh, and its table test checks this list.
-      # 'ccr-*' is the scheme from before 2026-11-10. Drop it when those branches are deleted.
+      # The branches named in .github/scripts/branches.sh, whose table test checks this list.
+      # 'ccr-*' stands for the older names there.
       - 'ccr-*'
       - 'feat/**'
       - 'fix/**'
@@ -30,30 +28,27 @@ on:
 permissions:
   contents: read
 env:
-  # Prototype only (MOD-D53): a topic branch saves its own Gradle cache. setup-gradle
-  # writes the cache only on the default branch by default, and none of our work branches is that
-  # one, so no job ever saved or restored a cache. Pull requests keep the action's default.
-  # A workflow's env can't run branches.sh. So one of our branches is a name with a slash
-  # (fix/<topic>, feat/uportal-6, staging/landing-<n>) or the older ccr-*. The ref name of a
-  # pull request has a slash too (<number>/merge).
+  # setup-gradle saves its cache only on the default branch by default. The branches named in
+  # .github/scripts/branches.sh save one too, so that their next runs can restore it. A workflow's
+  # env can't run branches.sh, so a name with a slash or an older ccr-* name counts as one of them.
+  # The ref name of a pull request has a slash too (<number>/merge), and pull requests keep the
+  # action's default.
   GRADLE_CACHE_READ_ONLY: ${{ github.event.repository.default_branch != github.ref_name && !startsWith(github.ref_name, 'ccr-') && (github.event_name == 'pull_request' || !contains(github.ref_name, '/')) }}
-  # Prototype only (MOD-D53): the first job of a key to finish saves its Gradle cache, and an entry
-  # is never replaced. So one job per runner OS and set of build files saves it, the one whose
-  # Gradle work is the broadest, and the other jobs of the key only read (this variable). On the
-  # default branch and in pull requests every job keeps the action's default.
+  # The first job of a cache key to finish saves its Gradle cache, and an entry is never replaced.
+  # So one job per runner OS and set of build files saves it, the one whose Gradle work is the
+  # broadest, and the other jobs of the key only read (this variable). On the default branch and in
+  # pull requests every job keeps the action's default.
   GRADLE_CACHE_READ_ONLY_SHARED: ${{ github.event.repository.default_branch != github.ref_name }}
 concurrency:
   # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
-  # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
-  # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
-  # (a staging push used to wait for it instead). A running integration run is never cancelled.
+  # run. A newer push to a topic or staging branch (.github/scripts/branches.sh) cancels the older
+  # run of that branch, whose tree is out of date. A running integration run is never cancelled.
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/'))) }}
 jobs:
-  # Prototype only: on a push to the integration branch, a staging branch (staging/landing-<n>)
-  # or a topic branch, asks whether the slow jobs of this workflow already passed for this tree
-  # (.github/scripts/staged.sh), such as before a push that changed only the notes. They are
-  # skipped when they did, and the notice of this job gives the run that passed.
+  # Only for branches named in branches.sh: on a push to one of them, asks whether the slow jobs of
+  # this workflow already passed for this tree (.github/scripts/staged.sh). They are skipped when
+  # they did, and the notice of this job gives the run that passed.
   staged:
     name: Staging check
     runs-on: ubuntu-latest
@@ -99,16 +94,14 @@ jobs:
       # A failed cell doesn't cancel the others, so one run shows whether a failure is specific to
       # one Java version or platform
       fail-fast: false
-      # Which cells run (MOD-D55; the light topic push is MOD-D30, prototype only):
-      #   push to a workstream branch (<type>/<topic>): Linux with Temurin 21 and 25.
-      #     Java 25 is there because a test that failed only on Java 25 reached the integration
-      #     branch (MOD-I429);
-      #   master, pull requests, the integration branch, a staging branch
-      #     (staging/landing-<n>) and a manual run on any branch:
-      #     Linux with Temurin 21 and 25, plus Windows with Temurin 25;
+      # Which cells run:
+      #   push to a topic branch (branches.sh): Linux with Temurin 21 and 25. Some tests fail on
+      #     Java 25 alone;
+      #   master, pull requests, the integration branch, a staging branch and a manual run on any
+      #     branch: Linux with Temurin 21 and 25, plus Windows with Temurin 25;
       #   a manual run with "nightly" ticked: those, plus Linux with Zulu and Corretto on 21
-      #     and 25, and macOS with Temurin 25. GitHub often has no Mac, so no landing waits
-      #     for one (MOD-D65).
+      #     and 25, and macOS with Temurin 25. GitHub often has no Mac runner free, so no other
+      #     run waits for one.
       # Linux, Temurin 21 is in every set; it does the work no other cell repeats (MAIN_CELL).
       matrix: >-
         ${{ fromJSON(
@@ -139,15 +132,14 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY == 'true' || (env.GRADLE_CACHE_READ_ONLY_SHARED == 'true' && matrix.platform == 'ubuntu-latest' && !(matrix.java-distribution == 'temurin' && matrix.java-version == 21)) }}
-      # Prototype only (owner, 2026-12-05): resolve Maven Central through Google's mirror
-      # (.github/gradle/central-mirror.init.gradle). The repository variable CENTRAL_MIRROR=off
-      # turns it off without a commit.
+      # Resolve Maven Central through Google's mirror (.github/gradle/central-mirror.init.gradle).
+      # The repository variable CENTRAL_MIRROR=off turns it off without a commit.
       - name: Use the Maven Central mirror
         shell: bash
         env:
           CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
         run: .github/scripts/central-mirror.sh
-      # Prototype only: without a cache entry (a new branch), unpack the seed of a passed run of the
+      # Without a cache entry, as on a new branch, unpack the seed of a passed run of the
       # integration branch or a staging branch (.github/scripts/gradle-seed.sh)
       - name: Restore the Gradle seed for a new branch
         if: ${{ runner.os == 'Linux' }}
@@ -199,10 +191,10 @@ jobs:
       - name: Test the theme's JavaScript
         if: ${{ env.MAIN_CELL == 'true' }}
         run: ./gradlew -S --no-daemon --no-parallel :npm_run_test-js
-      # Prototype only: the Gradle seed for new branches (.github/scripts/gradle-seed.sh), from a
-      # push run of the integration branch or a staging branch. These steps run only when the
-      # build, the tests, SpotBugs and the lint passed, and a new branch restores the seed only when
-      # the whole run ended with success (MOD-I398).
+      # The Gradle seed for new branches (.github/scripts/gradle-seed.sh), only from a push run of
+      # the integration branch or a staging branch. These steps run only when the build, the tests,
+      # SpotBugs and the lint passed, and a new branch restores the seed only when the whole run
+      # ended with success.
       - name: Pack the Gradle seed
         if: ${{ env.MAIN_CELL == 'true' && github.event_name == 'push' && (needs.staged.outputs.kind == 'integration' || needs.staged.outputs.kind == 'staging') }}
         run: .github/scripts/gradle-seed.sh pack "$RUNNER_TEMP/seed.tar"
@@ -240,10 +232,9 @@ jobs:
           name: spotbugs-reports
           path: '**/build/reports/spotbugs/'
 
-  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
-  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
-  # for. A topic's marker counts only for later pushes of that topic. This job runs only when every
-  # job it needs passed.
+  # Only for branches named in branches.sh: a push run on one of them records that the slow jobs
+  # passed for this tree. The marker is an artifact that staged.sh looks for. A topic's marker
+  # counts only for later pushes of that topic. This job runs only when every job it needs passed.
   staged-mark:
     name: Record the pass for this tree
     needs: [staged, test]
@@ -293,9 +284,9 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          # The commits this push or pull request adds. Prototype only: a new topic or staging
-          # branch is checked from where it left the integration branch, and a new name of the
-          # integration branch from where it left the older name (.github/scripts/branches.sh).
+          # The commits this push or pull request adds. A new topic or staging branch is
+          # checked from where it left the integration branch, and a new name of the integration
+          # branch from where it left the older name (.github/scripts/branches.sh).
           # Any other new branch is checked from the commit that added each script onwards.
           if [ -n "$PR_BASE" ]; then
             # HEAD is the merge commit GitHub makes for a pull request, and the checks follow

@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Checks that Markdown files hold no placeholder the coordinator must fill in before a landing:
+# Checks that Markdown files hold no placeholder that must be filled in before a merge:
 # MOD-I?, MOD-D?, and an upper-case name that ends in _PLACEHOLDER, _RESULT, _RESULTS, _SHA, _TODO,
 # _TBD or _FIXME, such as RUNS_PLACEHOLDER, START_SHA or RUNS_RESULT. A placeholder inside
-# backticks is a mention, such as in the agent guide, and is skipped.
+# backticks is a mention and is skipped.
 #
 # Usage: check-placeholders.sh <base> [<head>]   lines that <base>..<head> adds (head: HEAD)
 #        check-placeholders.sh                    every tracked Markdown file
-# A landing uses the first form, with the merge base of the tip and the topic head as <base>
-# (agent-guide section 11). The second form also reports the placeholders still in the notes of
-# topics that have already landed. Either form checks the whole repository, from any directory
+# The first form is for a branch, with its merge base as <base>. The second form also reports the
+# placeholders that older changes left. Either form checks the whole repository, from any directory
 # in it.
 # Exit status: 0 when there is no placeholder, 1 when there is one, 2 when the check can't run,
 # such as outside a repository or with a revision that isn't a commit.

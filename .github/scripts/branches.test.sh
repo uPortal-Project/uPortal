@@ -44,7 +44,7 @@ kind chore/cleanup                              topic
 kind perf/layout-cache                          topic
 kind fix/a/b                                    topic
 kind ccr-43ba0785-hzlrj5-semantic-branches      topic
-# the old archive branch looks like a topic, so nobody pushes to it. The new one starts no run
+# an older archive name looks like a topic. A name that starts with archive/ starts no run
 kind ccr-43ba0785-hzlrj5-archive-2026-11-08     topic
 kind archive/2026-11-08                         other
 # look-alikes
@@ -161,7 +161,7 @@ git clone -q -b feat/uportal-6 "$WORK/cutover-remote" "$WORK/cutover"
 got=$("$SCRIPT" base feat/uportal-6 "$WORK/cutover")
 result "base: the new name at the tip of the old one is HEAD" "0:$(git_in "$WORK/cutover" rev-parse HEAD)" "$?:$got"
 
-# The push triggers. A workflow can't read branches.sh, so each one that runs on our branches
+# The push triggers. A workflow can't read branches.sh, so each one that runs on its branches
 # lists them itself. CI and Workflow lint run on every kind: every type as '<type>/**', the staging
 # branches and the old names. The slow workflows run on the integration branch and the staging
 # branches alone; a topic branch starts them by hand. Some also run on master.
@@ -192,7 +192,7 @@ checked=0
 slow_checked=0
 for workflow in "$WORKFLOWS"/*.yml; do
     got=$(triggers "$workflow" | sort)
-    # a workflow that runs on master alone, or has no push trigger, is not one of ours to check
+    # a workflow that runs on master alone, or has no push trigger, needs no check
     if [ -z "$got" ]; then continue; fi
     checked=$((checked + 1))
     expected=$expected_all

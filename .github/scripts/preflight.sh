@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Checks the local machine before a coordinator writes a brief or an agent starts a portal. Quote
-# its output in the brief, so the environment facts there come from this run.
+# Checks that this machine can run a local portal and uPortal-start's Playwright tests.
 #
 # Usage: .github/scripts/preflight.sh <uPortal-start checkout>    (from a uPortal checkout)
 #

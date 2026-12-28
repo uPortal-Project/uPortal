@@ -34,7 +34,7 @@ from collections import Counter
 STORE = 'uPortal-webapp/src/test/resources/archunit_store'
 
 # Classes that may gain store entries: each wraps a retired API behind a uPortal interface, and the
-# migration away from that API replaces the class (MOD-D43, notes/cache-api.md).
+# migration away from that API replaces the class (MOD-D43).
 # None is left: the adapters over Ehcache 2 went with it.
 ADAPTERS = set()
 

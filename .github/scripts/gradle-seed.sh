@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# A read-only seed for the Gradle cache of a new branch. (Prototype only. The design is in
-# docs/developer/modernization/notes/ci-faster-builds.md.)
+# A read-only seed for the Gradle cache of a new branch. Only for branches named in
+# branches.sh.
 #
-# setup-gradle restores a cache entry saved on the same branch or on the default branch (master),
-# and no job saves one on master. So the first runs of every topic and staging branch downloaded
-# every dependency and the Gradle distribution: 134 of 137 first-run jobs from 2026-11-08 to
-# 2026-12-05. The main CI cell of a push run on the integration branch or a staging branch packs
-# the downloaded dependencies and the distribution into an artifact, the seed, after its build,
-# tests and SpotBugs passed. A job that setup-gradle found no entry for unpacks the newest seed
-# instead.
+# setup-gradle restores a cache entry saved on the same branch or on the default branch (master).
+# When master has none for the same build files, the first runs of a branch download every
+# dependency and the Gradle distribution: 134 of 137 first-run jobs did, in a count over four weeks.
+# The main CI cell of a push run on the integration branch or a staging branch packs the downloaded
+# dependencies and the distribution into an artifact, the seed, after its build, tests and SpotBugs
+# passed. A job that setup-gradle found no entry for unpacks the newest seed instead.
 #
-# A seed counts only when a push run of CI.yml on the integration branch or a staging branch of
-# this repository uploaded it and that run ended with success. Only the coordinator pushes there,
-# so a topic branch can't change what another branch restores. A seed from a topic branch, a
-# manual run, a run that failed or hasn't ended, another workflow or a fork is never used.
+# A seed counts only when a push run of CI.yml on the integration branch or a staging branch of this
+# repository uploaded it and that run ended with success, so a topic branch can't change what
+# another branch restores. A seed from a topic branch, a manual run, a run that failed or hasn't
+# ended, another workflow or a fork is never used.
 #
 #   gradle-seed.sh restore
 #       for a job after setup-gradle. When the job has no dependencies yet, downloads the newest

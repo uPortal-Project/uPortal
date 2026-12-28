@@ -52,7 +52,7 @@ mkdir -p docs/notes src
 save() { git add -A && git commit -q -m "$1"; }
 topic() { git checkout -q -b "$1" "$base"; }
 
-# The tip: the guide mentions a placeholder, and the note of a topic that has landed still has one.
+# The tip: the guide mentions a placeholder, and the note of a merged topic still has one.
 printf '# Guide\n\nThe coordinator numbers each `MOD-I?` row.\n' > docs/guide.md
 printf '# Old topic\n\n| MOD-I? | a row of a topic that has landed |\n' > docs/notes/old.md
 printf 'code\n' > src/main.txt
@@ -84,7 +84,7 @@ save 'upper-case names that are not placeholders'
 topic clean
 printf 'other code\n' > src/main.txt
 save 'no placeholder'
-# The tip moves on: the coordinator numbers the old topic's row.
+# The tip moves on: the old topic's row gets its number.
 git checkout -q main
 printf '# Old topic\n\n| MOD-I400 | a row of a topic that has landed |\n' > docs/notes/old.md
 save 'number the old row'

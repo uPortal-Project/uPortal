@@ -37,7 +37,7 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: true
-      # Prototype only (owner, 2026-12-05): see CI.yml
+      # Google's mirror of Maven Central, as in CI.yml
       - name: Use the Maven Central mirror
         shell: bash
         env:

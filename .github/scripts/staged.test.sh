@@ -173,8 +173,8 @@ row "the artifacts can't be listed"                          false true  push "$
 row "the repository can't be read"                           false true  push "$INTEGRATION" "11 101 42 $STAGING" "101=$PUSH" "fail-repository"
 row "the run can't be read"                                  false true  push "$INTEGRATION" "11 101 42 $STAGING" "101=$PUSH" "fail-run-101"
 
-# The names since 2026-11-10 (branches.sh). The rows above use the names from before, which count
-# until those branches are deleted, and a marker under either name counts for a push to either.
+# The current names (branches.sh). The rows above use the older names, which count too, and a marker
+# under either name counts for a push to either.
 NEW=feat/uportal-6
 NEW_STAGING=staging/landing-7
 row "new names: integration branch, no marker"               false true  push "$NEW" "" ""
@@ -196,7 +196,8 @@ row "manual run on the new integration branch"               false false workflo
 
 # A topic push (<type>/<topic>) skips the slow jobs when an earlier push run of the same branch, or
 # a run on the integration branch or a staging branch, passed them for this tree, such as before a
-# push that changed only the notes. A marker from another topic branch doesn't count.
+# push that changed only files that staged.sh ignores. A marker from another topic branch doesn't
+# count.
 row "topic branch, no marker"                                false true  push fix/topic "" ""
 row "topic branch, marker from the same topic branch"        true  false push fix/topic "11 101 42 fix/topic" "101=$PUSH"
 row "topic branch, marker from another topic branch"         false true  push fix/topic "11 101 42 fix/other" "101=$PUSH"
@@ -209,8 +210,8 @@ row "topic branch, the artifacts can't be listed"            false true  push fi
 row "manual run on a topic branch"                           false false workflow_dispatch fix/topic "11 101 42 fix/topic" "101=$PUSH"
 row "staging branch, marker from a topic branch"             false true  push "$NEW_STAGING" "11 101 42 fix/topic" "101=$PUSH"
 
-# "staged.sh landing" (land-push.sh) accepts the markers of staging and integration runs only. A
-# topic's own marker for the same tree doesn't let a landing through.
+# "staged.sh landing" accepts the markers of staging and integration runs only. A topic's own marker
+# for the same tree doesn't count there.
 landing_row() {  # landing_row <name> <expected exit status> <artifact line>
     local name="$1" expected="$2" fake="$WORK/case$cases" got
     cases=$((cases + 1))

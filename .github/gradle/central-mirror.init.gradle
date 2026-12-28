@@ -1,7 +1,7 @@
-// Prototype only (owner decision of 2026-12-05): CI resolves Maven Central through Google's mirror,
-// because Maven Central answers 429 to the CI runners and failed jobs before any test ran. Drop
-// this file and the step that installs it before upstreaming. The build files don't change, so
-// sites, upstream and local builds without this script still resolve from Maven Central.
+// CI resolves Maven Central through Google's mirror, because Maven Central answers 429 to the CI
+// runners and failed jobs before any test ran. The build files don't change, so sites and local
+// builds without this script still resolve from Maven Central. To do without the mirror, delete
+// this file, central-mirror.sh and the workflow steps that run it.
 //
 // CI copies this file into the Gradle user home's init.d (.github/scripts/central-mirror.sh). For
 // every Maven repository of every build (settings, buildscript, project, buildSrc and included
