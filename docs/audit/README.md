@@ -19,7 +19,11 @@ complies with a law or a standard.
 
 The [accessibility report of 2017](../VPAT-2.0.odt) is for uPortal 5.0 and WCAG 2.0. Don't use it
 for uPortal 6. A newer report, a security policy and a list of components (SBOM) for each release don't
-exist yet. The maintainers have proposals for them.
+exist yet. These pages are proposals for the maintainers. None of them is in force:
+
+* [A new accessibility report](vpat-plan.md)
+* [A security policy](security-policy-proposal.md)
+* [A list of components with each release](sbom-proposal.md)
 
 ## Who shows what
 
@@ -56,6 +60,6 @@ The topics page marks each fact with one of these states.
 | Not verified | Nobody has checked it yet |
 | To be checked | A test is planned |
 
-The first version was checked on the 6.0 branch in December 2026, on HSQLDB, with uPortal-start and
-its demo users. Paths that start with `uPortal-start` are in the uPortal-start repository. All other
-paths are in this one.
+The first version was checked in December 2026 on the code of 6.0 before its release, on HSQLDB,
+with uPortal-start and its demo users. Paths that start with `uPortal-start` are in the
+uPortal-start repository. All other paths are in this one.

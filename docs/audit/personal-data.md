@@ -148,8 +148,9 @@ the next sign-in.
 
 ## Checks made
 
-In December 2026, in a portal built from the 6.0 branch, a user signed in, rated a portlet, made a
-list, changed the language and added a favorite. The rows were counted before and after each way to
-delete. The first run of the purge, the values of the cookies and the ID token were read in the same
-portal. `UP_PROFILE_SELECTION`, the portlet tables, Redis, LDAP, CAS, xAPI and Google Analytics were
-only read in the code or the schema. So was the export of permissions and memberships.
+In December 2026, in a portal built from the code of 6.0 before its release, a user signed in, rated
+a portlet, made a list, changed the language and added a favorite. The rows were counted before and
+after each way to delete. The first run of the purge, the values of the cookies and the ID token
+were read in the same portal. `UP_PROFILE_SELECTION`, the portlet tables, Redis, LDAP, CAS, xAPI and
+Google Analytics were only read in the code or the schema. So was the export of permissions and
+memberships.
