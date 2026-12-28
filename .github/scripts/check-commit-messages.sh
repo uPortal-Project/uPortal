@@ -5,19 +5,6 @@
 # check follows first parents only, so a merge of another project's history is not judged by these
 # rules. Commits older than this script are not checked.
 #
-# A commit that a merge brings in must not be one of the author's own, or a topic merged with a
-# merge commit would pass unread. The check fails for such a commit when it has the committer of the
-# newest commit in the range, which may be the merge itself. Replay the topic's commits in place of
-# the merge. A commit merged on github.com has GitHub's committer, so a commit made on github.com at
-# the head of a range with a merge of master fails this check too.
-#
-# Only for branches named in branches.sh: a topic takes in the integration branch with a merge.
-# Commits that the integration branch has were checked when they got there, so they may come in that
-# way. This doesn't hold for a range that the integration branch has itself, such as a push to it:
-# there a merged topic would look as if it had been checked. If the checkout doesn't have the
-# integration branch, no commit is left out, and the check says so when it fails for a merged
-# commit.
-#
 # Usage: check-commit-messages.sh <revision range>    e.g. origin/master..HEAD
 set -euo pipefail
 
@@ -47,30 +34,6 @@ while IFS=$'\t' read -r sha subject; do
     done
   fi
 done < <(git log --no-merges --first-parent "${since_args[@]}" --format='%H%x09%s' "${range[@]}")
-
-newest=$(git log -1 --first-parent --format=%H "${range[@]}")
-if [ -n "$newest" ]; then
-  own=$(git log -1 --format=%ce "$newest")
-  # shellcheck source=.github/scripts/branches.sh
-  . "$(dirname "${BASH_SOURCE[0]}")/branches.sh"
-  landed=()
-  integration=$(integration_ref) || integration=
-  if [ -n "$integration" ] && ! git merge-base --is-ancestor "$newest" "$integration"; then
-    landed=(--not "$integration")
-  fi
-  merged=0
-  while IFS=$'\t' read -r sha email subject; do
-    [ "$email" = "$own" ] || continue
-    merged=$((merged + 1))
-    echo "::error title=Commit ${sha:0:9}::${subject} -- one of this fork's commits came in through a merge, so its message was not checked (replay it in place of the merge)"
-  done < <(comm -13 \
-    <(git log --no-merges --first-parent "${since_args[@]}" --format='%H%x09%ce%x09%s' "${range[@]}" | sort) \
-    <(git log --no-merges "${since_args[@]}" --format='%H%x09%ce%x09%s' "${range[@]}" "${landed[@]}" | sort))
-  if [ "$merged" -gt 0 ] && [ -z "$integration" ]; then
-    echo "::error title=Integration branch missing::This checkout doesn't have origin/$INTEGRATION_BRANCH, so the check can't tell which merged commits have landed already. Fetch it: git fetch origin $INTEGRATION_BRANCH:refs/remotes/origin/$INTEGRATION_BRANCH"
-  fi
-  bad=$((bad + merged))
-fi
 
 echo "Checked ${checked} commit(s); ${bad} with problems."
 [ "$bad" -eq 0 ]

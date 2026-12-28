@@ -47,7 +47,7 @@ Nobody updates them.
 | MOD-D27 | Static analysis | CI fails on any SpotBugs or FindSecBugs finding that a module's baseline in `config/spotbugs/baseline/` doesn't list. NullAway fails the compile on null errors in packages marked `@NullMarked`. |
 | MOD-D28 | Database | The copy tool is a separate Spring Boot command-line program, `uPortal-db-migrate`, that uPortal-start runs as `./gradlew dbMigrate`. It copies between database vendors and then checks the rows of each table and the id generators. |
 | MOD-D29 | Tests | The tests for 6.0 use what 5.17 does as the reference for stored data, queries, event statistics, exports and HTTP answers, and a difference fails unless it is recorded as intended. The decision also added the property and mutation tests of the copy tool, the rules against retired APIs, the tests with a pair of servers, and those for browsers, accessibility, SQL counts and load. A test that passes only on a retry fails the run. |
-| MOD-D30 | CI | A slow workflow that somebody starts by hand on a topic branch runs a smaller set of jobs than on the integration branch, with PostgreSQL 18 as the only database server. This leaves runners free for other branches. MOD-D64 says what a push runs. |
+| MOD-D30 | CI | The slow workflows run on pushes to `master`, on their schedule and by hand. The sets that run only at night can be started by hand too. |
 | MOD-D31 | Web components | Web components keep their state in XState machines, connected to Lit by a small controller of uPortal's own. Tests can then drive a component through each of its possible states. |
 | MOD-D32 | CI | CI checks that the subject of each new commit follows Conventional Commits and has at most 72 characters. It skips merge commits and what a merge of another project's history brings in. A change of our own that comes in through a merge commit fails the check. |
 | MOD-D33 | Persistence | The move of `master` from Hibernate 4.3 to 5.2 kept its schema and stored values unchanged, so any difference counted as a bug. uPortal now runs on Hibernate 7.4 with the schema of 6.0. |
@@ -70,18 +70,18 @@ Nobody updates them.
 | MOD-D50 | Web components | Each message of a web component has English, Spanish and French text, and a test fails when one is missing. The other bundles show English for new messages until someone translates them. |
 | MOD-D51 | Web components | A site can run the web components in another language by adding a message bundle and its locale, without code changes. The components follow the locale for plurals, numbers, dates and reading direction. |
 | MOD-D52 | Theme | Pages and web components have to fit screen widths from 320 to 1920 pixels without sideways scrolling, cut-off text or overlaps. Browser tests in uPortal-start (`tests/layout`) measure this. |
-| MOD-D53 | CI | A CI run should take less time and have a readable log. Besides `master`, only the branches in `branches.sh` save a Gradle cache, from one job for each operating system. The logs of compiling and of the data import are short. MOD-D57 and MOD-D64 say which jobs a branch runs. |
+| MOD-D53 | CI | A CI run should take less time and have a readable log. Only the default branch saves a Gradle cache, from one job for each operating system. The logs of compiling and of the data import are short. |
 | MOD-D54 | Cluster | When a network split heals, each server empties its caches, except those with `keep-on-clear-all`. An entry that missed a removal during the split doesn't stay. A server that joins or leaves normally clears nothing, and `org.apereo.portal.cache.clearCachesOnMerge=false` turns this off. |
 | MOD-D55 | CI | CI runs the Zulu and Corretto builds only in the nightly set, and the lint and web component checks run once per build. Jobs then wait less for a free runner. |
 | MOD-D56 | Caching | The portal caches in Caffeine and sends removals to other servers over its own JGroups channel, because Hibernate 6 and Spring 6 no longer support Ehcache 2. |
-| MOD-D57 | CI | A change is merged only after the full set of jobs passed for the same files on a staging branch in both repositories. Topic branches run too few jobs to show every fault. |
-| MOD-D58 | CI | `.github/scripts/branches.sh` defines the branch names that the workflows treat differently: the integration branch, staging branches and topic branches. |
+| MOD-D57 | CI | During the 6.0 work, a change was merged only after the full set of jobs had passed for the same files in both repositories. The rule and its scripts are gone. |
+| MOD-D58 | CI | During the 6.0 work, a script defined the branch names that the workflows treated differently. It is gone, and the workflows know only `master`. |
 | MOD-D59 | Jakarta | The switch from `javax` to `jakarta` was made on Hibernate 5.6 for Jakarta with Spring 6.2, before the move to newer Hibernate versions. That kept two large changes apart, and 6.0 now runs on Hibernate 7.4. |
-| MOD-D60 | CI | The job that counts SQL statements runs in every run of the Integration workflow of uPortal-start, because a new version of a library alone can raise the counts. A staging result that has expired isn't accepted for a merge. |
+| MOD-D60 | CI | The job that counts SQL statements runs in every run of the Integration workflow of uPortal-start, because a new version of a library alone can raise the counts. |
 | MOD-D61 | Several areas | uPortal has no Swagger UI, and person-directory stays at 1.8.16. A request with the session id from before sign-in is refused, and a layout action on a node that no longer exists answers 400. |
 | MOD-D62 | Portlets | It is undecided whether 6.0 stops bundling esup-filemanager, cas-proxy-test-portlet and ResourceServingWebapp. uPortal-start still bundles all three, and the WAR transform works for each. |
 | MOD-D63 | Layout | Web components multiply their sizes by the CSS property `--up-rem-scale`. Respondr sets it to 1.4 for its 10 px root font, and a skin with another root font size sets its own. Deleting a portlet removes only that portlet from a layout, and layout exports have the preferences of a user's own portlets. |
-| MOD-D64 | CI | A push to a topic branch runs only the `CI` and `Workflow lint` workflows, and a newer push cancels the older run. The staging branch runs the slow jobs, so running them twice only added waiting time. |
+| MOD-D64 | CI | A push starts workflows only on `master`. A change on another branch is tested by its pull request or by a run that somebody starts by hand. |
 | MOD-D65 | CI | The macOS build runs only in the nightly set, because GitHub often has no Mac runner free. Merges don't wait for it. |
 | MOD-D66 | Layout | Users can sign in while the layout of a fragment is missing, and they keep their changes to it. Those with such changes get a 409 when they change their layout, until the fragment is back or its audience leaves them out. |
 | MOD-D67 | Portlets | uPortal 6.0 has no CC/PP support, because that API has no Jakarta release. A portlet that reads the CC/PP profile gets null, as it did in 5.17 without a CC/PP library. |
@@ -171,7 +171,7 @@ Nobody updates them.
 | MOD-I71 | Search | The worker threads of the people search get the data of the request they work for. An idle thread keeps its reference to that data until its next search. |
 | MOD-I72 | Persistence | The version of uPortal after 5.17.9 hands out ids from the `UP_SEQUENCE` counters in another way than 5.17.9. The copy tool allows for both and sets each generator above the highest id in use. |
 | MOD-I73 | Database | uPortal needs `lower_case_table_names=1` on MySQL and MariaDB, because some scripts write table names in lower case. `PortalDialectResolver` now recognizes MariaDB with either driver. |
-| MOD-I74 | CI | CI ran only for `master`. The workflows also run for the branches that `branches.sh` names. |
+| MOD-I74 | CI | CI runs for pushes to `master` and for pull requests. For the 6.0 work it also ran on other branches. |
 | MOD-I75 | CI | The workflows in both repositories pin each action to a commit, remove the credentials after checkout and have read-only rights by default. `Workflow lint` checks this with zizmor and actionlint. |
 | MOD-I76 | Housekeeping | Housekeeping with no effect on the product. |
 | MOD-I77 | uPortal-start | uPortal-start's `server.xml` sets `maxParameterCount` to 10000, because Tomcat 11's default of 1000 is too low for large portal forms. It also sets `maxPartCount` to 50, which limits the parts of an upload request. |
@@ -195,7 +195,7 @@ Nobody updates them.
 | MOD-I95 | Schema | On MySQL and MariaDB, 5.17 stores timestamps in whole seconds. The 6.0 schema stores six digits of a second there. |
 | MOD-I96 | Copy tool | JDBC drivers are not part of the copy tool's jar. The tool loads the driver that the site supplies directly, which avoids conflicts between two copies of a driver. |
 | MOD-I97 | Persistence | On Oracle, `SQLNextExceptionLoggerAspect` passes the original exception on where the driver doesn't allow a new cause. The answer to a duplicate name is 400, and the log has the next exceptions. |
-| MOD-I98 | CI | Maven Central can refuse downloads of CI jobs. The Gradle jobs of both repositories now get its files through Google's mirror, which `central-mirror.sh` sets up. The repository variable `CENTRAL_MIRROR=off` turns the mirror off. |
+| MOD-I98 | CI | Maven Central can refuse downloads of CI jobs with the status 429. During the 6.0 work the Gradle jobs used a mirror, which is gone. A job that failed this way can be started again. |
 | MOD-I99 | Cluster | `JpaClusterLockDao` runs its transactions under READ COMMITTED. On MariaDB 11.6 and later, a server that loses the race for a cluster lock simply doesn't get the lock. |
 | MOD-I100 | REST API | `EntityService.lookupEntityName` returns null when the entity type is unknown or the id is blank. |
 | MOD-I101 | Import and export | Portlet lifecycle entries that should get the current time at an import get the time of the import. |
@@ -345,8 +345,8 @@ Nobody updates them.
 | MOD-I303 | CI | The database workflows of uPortal-start plan their work in the first steps of the build job, which saves a separate job. |
 | MOD-I304 | CI | The database scripts of uPortal-start show the time of each step in the job log and in a summary. |
 | MOD-I305 | CI | CI builds with the Zulu and Corretto JDKs only in a manual run with the `nightly` option. Other runs use Temurin. |
-| MOD-I306 | CI | The index audit in uPortal-start takes about an hour, so it doesn't run on every push to a topic branch. |
-| MOD-I307 | CI | uPortal-start's workflows could test an outdated branch of uPortal. They now build the branch of the same name, then the 6.0 branch, then `master`, and show which commit they used. |
+| MOD-I306 | CI | The index audit in uPortal-start takes about an hour. It runs on pushes to `master`, at night and by hand, and not in pull requests. |
+| MOD-I307 | CI | uPortal-start's workflows build the uPortal branch with the name of the uPortal-start branch, or else `master`, and show which commit they used. |
 | MOD-I310 | Caching | A change to a local account applies on every server. The account's cache regions use `READ_WRITE`, and the servers tell each other to drop their cached copies. |
 | MOD-I311 | Caching | A change to the members or tests of a PAGS group replaces the cached copy. Both cache regions use `READ_WRITE`. |
 | MOD-I312 | Caching | The cached stylesheet preferences of a user use `READ_WRITE`, so an outdated cache entry can't undo a layout change. |
@@ -452,16 +452,16 @@ Nobody updates them.
 | MOD-I435 | Build | Hibernate brings a second JAXB runtime, `jaxb-runtime`, beside the one that uPortal has. uPortal excludes it, so the web application has one. |
 | MOD-I436 | Tests | The connection pools of the database tests opened more connections than some database servers allow. The shared test pool now opens a connection only when a test needs it and keeps at most 10 idle. |
 | MOD-I437 | Caching | After a Hibernate update, the subclasses of `Evaluator` were no longer cached, and each sign-in read the fragment definitions from the database. They now inherit the cache setting of their base class, and `CachedEntityHierarchyTest` checks this. |
-| MOD-I438 | CI | A change to the caches could be merged without the job that counts SQL statements. That job now runs before such a change is merged. |
+| MOD-I438 | CI | The job that counts SQL statements runs in each run of the Integration workflow of uPortal-start. Start it by hand for a change to the caches before you merge it. |
 | MOD-I439 | Sessions | A request with a just replaced session id doesn't start another session (MOD-I517). After a refused sign-in, the message about the wrong password then shows also when requests overlap. |
-| MOD-I440 | CI | The full set of CI jobs runs on a staging branch before a merge. Faults show up there before they get into the integration branch. |
-| MOD-I441 | CI | CI skips the slow jobs when the same files already passed on a staging branch. A hash of the files identifies them (`staged.sh`). |
-| MOD-I442 | CI | On the first push of a new branch, the check of commit messages read the whole history and failed on old commits. It now starts where the branch left the integration branch. |
-| MOD-I443 | CI | The nightly and manual-only test sets don't run on staging branches. GitHub starts scheduled workflows only on the default branch, so elsewhere someone has to start them. |
+| MOD-I440 | CI | A rule of the 6.0 work, now gone: the full set of CI jobs ran before a merge. |
+| MOD-I441 | CI | A rule of the 6.0 work, now gone: CI skipped the slow jobs when the same files had passed before. |
+| MOD-I442 | CI | The check of commit messages reads the commits that a pull request or a push adds. |
+| MOD-I443 | CI | GitHub starts scheduled workflows only on the default branch. On another branch, somebody has to start the nightly set by hand. |
 | MOD-I444 | CI | The installation of the test browsers sometimes hung until the job's time limit, for an unknown reason. `install-browsers.sh` in uPortal-start now stops a hung try and starts again. |
 | MOD-I445 | CI | The workflow lint runs only for pushes that change `.github`, so a new branch without new commits doesn't start it. The same commit was already checked on its first branch. |
-| MOD-I446 | CI | The branch names were spread over the workflows and scripts. `branches.sh` now decides which kind a branch is, and its table test checks the push triggers. |
-| MOD-I447 | CI | `branches.sh base` gives the commit from which the messages of a new branch are checked, so a new branch name doesn't make CI check old commits again. |
+| MOD-I446 | CI | A script of the 6.0 work, now gone: it decided which rules a branch had by its name. |
+| MOD-I447 | CI | A script of the 6.0 work, now gone: it found the commit from which the messages of a new branch were checked. |
 | MOD-I448 | Search | Type-ahead in the header search shows its suggestions once the portlet list is there, also when the user has stopped typing by then. |
 | MOD-I449 | Housekeeping | Housekeeping with no effect on the product. |
 | MOD-I450 | Tests | Tests compared with recorded values for future dates, and failed when a JDK update changed the time zone rules. They now use dates from 2020, and new tests should do the same with dates years in the past. |
@@ -499,29 +499,29 @@ Nobody updates them.
 | MOD-I482 | Portlets | FeedbackPortlet sets `disableURLRewriting` in its `context.xml`, which Tomcat 10 removed. The overlay's `web.xml` in uPortal-start sets the tracking mode to cookies in its place. |
 | MOD-I483 | Housekeeping | Housekeeping with no effect on the product. |
 | MOD-I484 | Portlets | Portlet resource responses with an expiration time send their scope and lifetime in the `Cache-Control` header. |
-| MOD-I485 | CI | Maven Central refused many requests from the CI runners. The Gradle jobs now read from a mirror, and the variable `CENTRAL_MIRROR=off` turns it off. |
-| MOD-I486 | CI | CI reuses an earlier pass when a push changes only files that no job reads. |
+| MOD-I485 | CI | The mirror of MOD-I98, now gone. |
+| MOD-I486 | CI | A rule of the 6.0 work, now gone: CI reused an earlier pass when a push changed only files that no job reads. |
 | MOD-I487 | CI | One failed cell of the CI matrix canceled all others and hid their results. `fail-fast` is now off. |
-| MOD-I488 | CI | Tests against coming database releases ran on every manual database run. On a topic branch they now run only with the `canaries` input. |
-| MOD-I489 | CI | Most Gradle jobs started without a cache. They now start from a read-only copy that a passed run saved (`gradle-seed.sh`). |
+| MOD-I488 | CI | The tests against coming database releases run at night and in every manual run of `DB integration`. |
+| MOD-I489 | CI | Gradle jobs start from the cache that a passed run on the default branch saved. |
 | MOD-I490 | CI | SpotBugs runs beside the tests in the main CI job and slows them. A job of its own would need more runner time in total, so it stays there. |
-| MOD-I491 | CI | The long workflows of uPortal-start reuse an earlier pass for the same files in both repositories. |
+| MOD-I491 | CI | A rule of the 6.0 work, now gone: the long workflows of uPortal-start reused an earlier pass for the same files in both repositories. |
 | MOD-I492 | CI | A hung installation of the test browsers blocked a runner until the time limit. `install-browsers.sh` in uPortal-start now stops each of its two install commands after five minutes and makes at most three tries. |
 | MOD-I493 | CI | The nightly run started 36 database copy pairs at once and kept other runs waiting. At most six now run at a time. |
 | MOD-I494 | Static analysis | SpotBugs 4.10.5 reported 25 new findings about lazily built SQL strings and unsynchronized fields. The strings are now constants and the fields are `volatile`. |
 | MOD-I495 | Build | SpotBugs was updated from 4.10.4 to 4.10.5. |
-| MOD-I496 | CI | The check of commit messages now reads the commits of a pull request up to its own head. It doesn't read commits that a merge brings in. It fails when such a commit has the same committer as the newest commit and isn't on the integration branch yet. |
-| MOD-I497 | CI | In uPortal-start, the jobs that build uPortal looked for the mirror script after the checkout had removed it, and failed. They now copy it first, and a test checks the order. |
-| MOD-I498 | CI | The mirror for Maven Central missed build scripts that have their own `buildscript` block. It now covers them on Gradle 9 and later. |
-| MOD-I499 | CI | The changes MOD-I500 to MOD-I507 made the CI runs of topic branches cheaper. |
-| MOD-I500 | CI | At first a newer push let a running staging run finish. Since MOD-I562 it cancels the run. |
+| MOD-I496 | CI | The check of commit messages reads the commits of a pull request up to its own head. It doesn't read commits that a merge brings in. |
+| MOD-I497 | CI | A step for the mirror of MOD-I98 in uPortal-start, now gone. |
+| MOD-I498 | CI | A part of the mirror of MOD-I98, now gone: it covered build scripts that have their own `buildscript` block. |
+| MOD-I499 | CI | The numbers MOD-I500 to MOD-I507 were changes for cheaper CI runs during the 6.0 work. Most of them are gone. |
+| MOD-I500 | CI | A rule of the 6.0 work, now gone: it was about which running runs a newer push cancels. |
 | MOD-I501 | CI | Playwright's browsers are installed by `install-browsers.sh` in uPortal-start, because an install sometimes hung. Each of its two commands has a limit of 300 seconds, and the script makes at most three tries. The browsers are cached by Playwright version. |
 | MOD-I502 | CI | The copy tool check runs at most six database pairs at once. Other jobs can then find a free runner while the nightly set runs. |
 | MOD-I503 | CI | A failed deployment in the index check fails its own step, so the cause is visible. |
-| MOD-I504 | CI | In uPortal-start, topic and staging branches read the Gradle home of the integration branch from the artifact `gradle-home-seed` and don't save a Gradle cache of their own. uPortal works in another way. Its artifact is `gradle-seed-Linux`, staging branches write it too, and new branches still save a cache. |
+| MOD-I504 | CI | An artifact with the Gradle home for new branches of the 6.0 work, now gone. |
 | MOD-I505 | CI | The index check, the migration check, the HTTP replay and the Docker image build reuse the uPortal build of the Integration workflow for the same push. They wait about six minutes for it at most, and only while that build is running. Otherwise they build uPortal themselves. |
-| MOD-I506 | CI | The index check has a light form of about 15 minutes, without the browser suite and the seeded faults. `gindex-changes.sh` picks it for a push to a topic branch that changes persistence but no schema, index or part of the check. Such a push doesn't start the workflow now, and every other run is full. |
-| MOD-I507 | CI | A topic branch skips slow jobs that already passed for the same files on the integration branch, on a staging branch or in an earlier push of its own. It doesn't accept a pass from another topic branch. |
+| MOD-I506 | CI | The index check always runs in full. The option `--no-suite` of `gindex.sh` leaves out the browser suite, for the seeded faults. |
+| MOD-I507 | CI | A rule of the 6.0 work, now gone: a branch skipped slow jobs that had passed for the same files. |
 | MOD-I508 | Caching | uPortal's code called Ehcache 2 directly in many places. It now uses Spring's cache interfaces, and Caffeine holds the data in place of Ehcache. |
 | MOD-I509 | Build | The check against new uses of old APIs missed a new use when others were removed in the same change, and now fails for any added entry. It reads only uPortal's Java classes, so Spring XML and JSPs aren't checked. |
 | MOD-I510 | Search | The header search had become smaller than in 5.17 and had moved when it became a web component. It again has the size, position and icon button of 5.17, and a skin can override them. |
@@ -540,7 +540,7 @@ Nobody updates them.
 | MOD-I523 | Copy tool | The check after the copy accepted a question mark in place of a broken Unicode character. It now reports the difference, and the plan warns about such rows before the copy. |
 | MOD-I524 | Copy tool | Mutation tests showed gaps in the tests of `ValueCodec` and `GeneratorPositioner`. New tests cover them, and about 80 percent of the seeded faults in the copy tool's core are caught. |
 | MOD-I525 | Copy tool | `GeneratorPositioner` reads the increment of an unknown sequence as a 32-bit number. An increment above 2,147,483,647 would be read wrongly. |
-| MOD-I526 | CI | `check-placeholders.sh` now also finds upper-case placeholders in the documentation, such as names that end in `_RESULT` or `_TODO`. |
+| MOD-I526 | CI | A check for placeholders in the documentation of the 6.0 work, now gone. |
 | MOD-I527 | Copy tool | `TimeDigitsIT` checks that the copy tool writes times with every digit after the second that the column keeps. It covers PostgreSQL, MariaDB, MySQL, SQL Server and HSQLDB. It leaves out Oracle, which has no time type. |
 | MOD-I528 | Tests | `RDBMDistributedLayoutStoreCharacterizationTest` records what the layout store reads, saves, imports and exports on each database. The class had no tests before. |
 | MOD-I529 | Layout | When a portlet is deleted, the next save of a user's layout drops only that portlet. The portlets after it in the same column stay. |
@@ -572,12 +572,12 @@ Nobody updates them.
 | MOD-I555 | Layout | Renaming a tab that another session of the user has removed answers 400 (MOD-I533), and `two-session-tab-rename.spec.ts` in uPortal-start checks it. |
 | MOD-I556 | Sign-in | A refused sign-in starts two sessions, one at `POST /Login` and one at the redirect to `/p/login`. No test covers it. |
 | MOD-I557 | Sign-in | When the first page of a new browser opens in two tabs at once, both run the first-visit cookie check, and one tab can end up without the Sign In button. No test covers it. |
-| MOD-I558 | CI | A push to a topic branch doesn't start the database tests or the tests of the copy tool. Pushes to `master`, the integration branch and staging branches, pull requests, schedules and manual starts run them. |
-| MOD-I559 | CI | A push canceled a run that someone had started by hand on the same branch. Most workflows now group their runs by workflow, branch and event. A newer push cancels the older push run of a topic or staging branch, or the older run of a pull request. |
+| MOD-I558 | CI | Pushes to `master`, pull requests, schedules and manual starts run the database tests and the tests of the copy tool. |
+| MOD-I559 | CI | The workflows group their runs by workflow, branch and event, so a push doesn't cancel a run that someone started by hand. A newer push to a pull request cancels its older run. |
 | MOD-I560 | CI | `check-workflows.sh` runs actionlint and the tests of the scripts on your own machine. Run it before you push or merge a change to `.github/`. The `Workflow lint` workflow also runs on each push that changes `.github/`. |
-| MOD-I561 | CI | In uPortal-start, a push to a topic branch starts only the `CI` workflow, and `Workflow lint` if the push changes `.github/`. |
-| MOD-I562 | CI | A newer push cancels the older push run of a topic or staging branch in every workflow. |
-| MOD-I563 | CI | A manual run of the Integration workflow on a topic branch uses PostgreSQL 18 as the only database server in the jobs that test several. The input `full` gives it the set of the integration branch. |
+| MOD-I561 | CI | In uPortal-start, pull requests start the `CI` workflow, and `Workflow lint` if they change `.github/`. The other workflows run on `master`, at night or by hand. |
+| MOD-I562 | CI | A running run on `master` isn't canceled by a newer push. |
+| MOD-I563 | CI | A manual run of the Integration workflow has the jobs of a push to `master`. The input `nightly` adds the nightly ones. |
 | MOD-I564 | Caching | `PathBasedCacheExpirationFilter` sets its cache headers only on answers with a status below 400, so a 404 for a missing file has no one-year lifetime. |
 | MOD-I565 | User interface | Links in paragraphs and in the footer are underlined on every screen size. In 5.17 they were underlined only on hover or focus. The rule is in Respondr's `tags.scss`. |
 | MOD-I566 | Layout | `DistributedLayoutManager` locks the shared layout document while it adds, moves or deletes a node, so sessions of one user can change the layout at once. |
@@ -709,7 +709,7 @@ Nobody updates them.
 | MOD-I692 | uPortal-start | The scan for removed APIs kept the name of every member of a WAR in memory, more than 120 MB for uPortal's. It now keeps only the names that its rules need. |
 | MOD-I693 | Sessions | With sessions in Redis, the forms of Forgot Password, the local login, the password update and Snooper work, because their flows keep the request in the request scope. |
 | MOD-I694 | Theme | For a user who may not use the Portlet Marketplace, the theme leaves out the rating dialog. Other links to portlets that the user may not use become `#`. |
-| MOD-I695 | CI | The check of commit messages leaves out commits that came in with a merge of the integration branch, because they were checked before. |
+| MOD-I695 | CI | The check of commit messages leaves out commits that came in with a merge. |
 | MOD-I696 | Caching | Hibernate's second-level cache works with Caffeine in a running portal. |
 | MOD-I697 | Build | FindSecBugs missed several kinds of findings in code that uses `jakarta` names. `config/spotbugs/jakarta` has copies of its rule files with those names, and it finds them again. |
 | MOD-I698 | Import and export | A new import of an existing stylesheet descriptor keeps the descriptions of its properties. |

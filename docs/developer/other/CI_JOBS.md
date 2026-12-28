@@ -8,14 +8,19 @@ are in `.github/workflows`, and their scripts are in `.github/scripts`.
 
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
-| `CI` (`CI.yml`) | Pushes, pull requests, by hand | The build and the tests, static analysis, the JavaScript, commit messages and prose |
-| `DB integration` (`db-integration.yml`) | Pushes, pull requests, nightly, by hand | The tests of `uPortal-webapp` on PostgreSQL 18, MariaDB 12.3, SQL Server 2025, MySQL 9.7 and Oracle 23 |
-| `DB copy tool` (`db-migrate.yml`) | Pushes, pull requests, nightly, by hand | `uPortal-db-migrate` on real servers, see [Testing the database copy tool](DB_COPY_TOOL_TESTING.md) |
+| `CI` (`CI.yml`) | Pushes to `master`, pull requests, by hand | The build and the tests, static analysis, the JavaScript, commit messages and prose |
+| `DB integration` (`db-integration.yml`) | Pushes to `master`, pull requests, nightly, by hand | The tests of `uPortal-webapp` on PostgreSQL 18, MariaDB 12.3, SQL Server 2025, MySQL 9.7 and Oracle 23 |
+| `DB copy tool` (`db-migrate.yml`) | Pushes to `master`, pull requests, nightly, by hand | `uPortal-db-migrate` on real servers, see [Testing the database copy tool](DB_COPY_TOOL_TESTING.md) |
 | `AD LDS` (`adlds.yml`) | Nightly, by hand | SmartLDAP against Microsoft's AD LDS, which has the search limits of Active Directory |
-| `Workflow lint` (`workflow-lint.yml`) | Changes in `.github` | zizmor, actionlint and the tests of the scripts in `.github/scripts` |
+| `Workflow lint` (`workflow-lint.yml`) | Changes in `.github` in pushes to `master` and pull requests, by hand | zizmor, actionlint and the tests of the scripts in `.github/scripts` |
 
-A newer push to a pull request cancels the older run. A push never cancels a run that was started by
-hand or by the schedule, because the event is part of the concurrency group.
+A newer push to a pull request cancels the older run. A push to `master` waits for the run before
+it, and GitHub drops an older run that is still waiting. A push never cancels a run that was started
+by hand or by the schedule, because the event is part of the concurrency group.
+
+A push to any other branch starts nothing. Open a pull request, or start a workflow by hand on the
+branch. A manual run has all jobs of a push to `master`, except the dependency graph. In
+`DB integration` and `DB copy tool` it also has the nightly jobs.
 
 ### CI
 
@@ -47,7 +52,7 @@ The smaller jobs of `CI`:
 
 | Job | Checks |
 | --- | --- |
-| `Commit messages` | Conventional Commits subjects, the prose of the messages, and that the ArchUnit store of old API uses didn't grow (`check-freeze-store.py`) |
+| `Commit messages` | Conventional Commits subjects, the prose of the messages, and that the ArchUnit store of old API uses didn't grow (`check-freeze-store.py`, not in a manual run) |
 | `Prose (Vale)` | The docs that `vale.sh` lists in `DOC_PATHS` |
 | `Submit dependency graph` | Nothing. On a push to `master` it sends the dependencies to GitHub |
 
@@ -79,31 +84,15 @@ GitHub never replaces an entry, so the first job to finish decides what is in it
 job is often the first. Its entry had 416 MB, and the widest job needs 550 MB. The jobs that need more
 would then download the rest in every run. So
 one job per key saves it, the one with the widest Gradle work: the Linux cell with Temurin 21, and
-the Windows and macOS cells for their own keys. All other jobs only read. The workflows set this
-with `cache-read-only`, from `GRADLE_CACHE_READ_ONLY` and `GRADLE_CACHE_READ_ONLY_SHARED`.
+the Windows and macOS cells for their own keys. All other jobs only read, with
+`cache-read-only: true`.
 
-* On `master` every job may save, and pull requests only read. A branch can read its own entries and
-  those of `master`.
+* Only a run on the default branch saves an entry. Pull requests and other branches read the entries
+  of the default branch.
 * An entry stays until a `*.gradle` file or the wrapper's properties change. A new version in
   `gradle.properties` doesn't change the key. GitHub deletes entries that nobody used for 7 days.
 * GitHub allows 10 GB of entries per repository.
 * With an entry, the test step on PostgreSQL took 146 seconds in place of 306.
-
-### Maven Central mirror
-
-Maven Central answers some requests of CI runners with 429, and jobs failed before their first test.
-So each Gradle job runs `central-mirror.sh` after `setup-gradle`. It installs
-`.github/gradle/central-mirror.init.gradle`, which resolves Maven Central through Google's mirror.
-There is no fallback: a file that the mirror lacks fails the job. The repository variable
-`CENTRAL_MIRROR=off` turns it off without a commit. Builds on your machine go to Maven Central,
-unless you pass that file with `-I`.
-
-### Seed
-
-A new branch has no entry of its own. Without one from `master` for the same build files, every job
-downloads all dependencies. `gradle-seed.sh restore` then unpacks the seed: an artifact with the
-dependencies and the Gradle distribution, from a passed push run. When there is no seed, the job
-downloads as usual. The step never fails a job.
 
 ## Run the checks on your machine
 
@@ -132,9 +121,8 @@ to run them on another database.
    updates both.
 3. Set `permissions` to what the job needs, `persist-credentials: false` at the checkout, and
    `timeout-minutes`. Pass `${{ }}` values to a script through `env`. zizmor checks most of this.
-4. In a Gradle job, copy the steps `Setup Gradle` and `Use the Maven Central mirror`, and let the
-   job only read the cache. A job that does wider Gradle work than the Linux cell should save in its
-   place.
+4. In a Gradle job, copy the step `Setup Gradle` with `cache-read-only: true`. A job that does wider
+   Gradle work than the Linux cell should save the cache in its place.
 5. Print the cause of a failure as an `::error` annotation or in the last lines of the log. Not
    everybody can download the artifacts.
 6. Put more than a few lines of shell into a script with a table test, `<name>.test.sh`, beside it.
@@ -142,27 +130,3 @@ to run them on another database.
 7. Break something on purpose and see the job fail for that reason.
 
 A required check is known by its job name. When you rename a job, change the branch protection too.
-
-## Rules by branch name
-
-Some rules apply only to branches that `.github/scripts/branches.sh` names. The names are in that
-script, and `branches.test.sh` compares the push triggers of the workflows with it:
-
-* Changes go to the integration branch before they go to `master`. It runs what `master` runs.
-* A staging branch tests changes before they go to the integration branch. It runs the same jobs.
-* A topic branch is for one change. A push runs `CI` on Linux with Temurin 21 and 25 only, and
-  `Workflow lint`. Start `DB integration` and `DB copy tool` by hand there. The first runs the
-  canaries only when `canaries` is ticked. The second always runs its nightly jobs too, with every
-  server and PIT.
-
-These branches save their own Gradle cache. The seed comes from a push run of the integration branch
-or a staging branch that passed as a whole. A newer push to a topic or staging branch cancels the
-older push run.
-
-The job `Staging check` (`staged.sh`) skips the slow jobs of a workflow when they already passed for
-the same files. The proof is a marker, an artifact that the job `Record the pass for this tree`
-uploads. A topic branch accepts its own markers and those of the integration and staging branches.
-The other two kinds don't accept a topic's. `staged.sh` leaves out the Markdown files that match
-`IGNORED`.
-
-`AD LDS` also runs on a push to a branch whose name starts with `test/adlds`.

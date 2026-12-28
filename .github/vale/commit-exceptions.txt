@@ -4,3 +4,6 @@
 d66bdc5a5c0bb7b1600f4a99c66d00d03d3af1e0 a figurative phrase
 cd841c8c3a7eb2ccdf1911c53b3f94bf1c79936d quotes a jargon word
 2dd6334cea9c58043a51772644a48fac6c1d0fb4 uses two words that a jargon rule, added later, flags
+0de7af087036ff865f69c918f5c7c74c52bc7aa5 quotes jargon words
+68cc2dd91e40230aa9e44a6e6fef01a194e78672 quotes jargon words
+7efb5b173af7cdd97e9989e9ad803d34df0736c6 uses a phrase that a rule, added later, flags

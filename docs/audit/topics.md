@@ -80,7 +80,7 @@ receivers of data. The project, for an exact list.
 
 | Fact | Proof | State |
 | --- | --- | --- |
-| Each push runs the unit tests on Linux with Java 21 and 25. The main branches also run on Windows | `CI.yml`, [CI jobs](../developer/other/CI_JOBS.md) | Tested |
+| Each push to `master` and each pull request runs the unit tests on Linux with Java 21 and 25, and on Windows with Java 25 | `CI.yml`, [CI jobs](../developer/other/CI_JOBS.md) | Tested |
 | SpotBugs with FindSecBugs fails CI on a new finding. Older findings are in a list in the repository | [Static analysis](../developer/other/STATIC_ANALYSIS.md), `config/spotbugs/baseline` | Tested |
 | Browser tests run against a complete portal | `integration.yml` | Tested |
 | Decisions and their reasons are written down | [Decision records](../developer/adr/README.md) | Read |

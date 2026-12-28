@@ -4,11 +4,9 @@ name: AD LDS
 # 1000 entries in an answer and 1500 values of an attribute. OpenLDAP doesn't have them. It is no
 # full Active Directory: there is no domain, no sAMAccountName and no referral to another domain.
 #
-# It runs nightly, by hand, and on test/adlds* branches.
+# It runs nightly and by hand.
 #
 on:
-  push:
-    branches: ['test/adlds*']
   schedule:
     - cron: '47 3 * * *'
   workflow_dispatch:
@@ -16,7 +14,7 @@ permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  cancel-in-progress: false
 jobs:
   smartldap:
     name: SmartLDAP
@@ -37,12 +35,6 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: true
-      # Google's mirror of Maven Central, as in CI.yml
-      - name: Use the Maven Central mirror
-        shell: bash
-        env:
-          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
-        run: .github/scripts/central-mirror.sh
       - name: Install AD LDS
         shell: powershell
         run: .github/scripts/adlds.ps1

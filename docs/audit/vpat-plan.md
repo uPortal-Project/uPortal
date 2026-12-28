@@ -19,7 +19,7 @@ portlets are gone. This page says what a report for uPortal 6 needs. It doesn't 
 | Test | What it checks | When it runs |
 | --- | --- | --- |
 | uPortal-start `tests/a11y/key-pages.a11y.ts` | 32 pages with the axe-core rules for WCAG 2.1 A and AA. A new violation fails the test | In the nightly set, job `Browsers: a11y` of `integration.yml` |
-| uPortal `uPortal-webcomponents/src/components/*/*.browser.test.ts` | axe-core with the WCAG 2.2 A and AA rules on each web component | Each push, `CI.yml` |
+| uPortal `uPortal-webcomponents/src/components/*/*.browser.test.ts` | axe-core with the WCAG 2.2 A and AA rules on each web component | Each push to `master` and each pull request, `CI.yml` |
 | uPortal-start `tests/layout` | Overflow and overlap at widths from 320 to 1920 pixels | With the browser tests |
 | Specs in uPortal-start `tests/ux` that use the keyboard | Some keyboard use of menus, dialogs, favorites, search and the session timeout | With the browser tests |
 | uPortal-start `tests/ux/i18n/rtl-theme.spec.ts` | The page from right to left | With the browser tests |
