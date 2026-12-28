@@ -68,3 +68,5 @@ jobs:
         run: .github/scripts/gradle-seed.test.sh
       - name: Test the commit subject check
         run: .github/scripts/check-commit-messages.test.sh
+      - name: Test the check of links and MOD numbers
+        run: .github/scripts/check-docs.test.sh

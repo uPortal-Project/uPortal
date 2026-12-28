@@ -35,9 +35,9 @@ own old Hibernate. The portal doesn't use them.
 ## Database connections
 
 A session of `PortalDb` gives its connection back after each transaction, and after each read outside
-of one (`DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION`). A request can stay open while its
-portlets render, and other code of the request can use JDBC, without a second connection. Three
-classes make this work:
+of one (`DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION`). So a request
+normally needs one connection at a time, also while its portlets render or when its code uses JDBC.
+These classes make this work:
 
 * `ReleasingHibernateJpaDialect` prepares the connection at the start of a transaction. Spring's own
   dialect refuses an isolation level when the session doesn't hold a connection.

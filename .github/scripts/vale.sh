@@ -16,15 +16,18 @@ AI_TELLS_VERSION=1.37.0
 AI_TELLS_SHA256=f8d1e981abbfbac1aa092d1623a1ac9bc935f0b15e8071e7a072915abddf0570
 AI_TELLS_COMMITS_SHA256=12e86278246813a3d26f5623e04843c6a8b814ad4a50eada2c781829077cbabe
 
-# Docs written for the 6.0 modernization. Upstream docs join as they are rewritten.
+# The docs written for uPortal 6.0. Older docs join as they are rewritten.
 DOC_PATHS=(
   docs/MOVE-LDAP-GROUPS.md
   docs/UPGRADING-6.0.md
   docs/audit
+  docs/developer/admin-pages
   docs/developer/adr
-  docs/developer/modernization
+  docs/developer/change-register.md
+  docs/developer/internals
   docs/developer/other/STATIC_ANALYSIS.md
   docs/developer/other/CI_JOBS.md
+  docs/developer/web-components
 )
 
 root=$(git rev-parse --show-toplevel)

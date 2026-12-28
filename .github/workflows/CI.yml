@@ -327,6 +327,8 @@ jobs:
       - name: Check the 6.0 docs for AI writing tells (Vale, MOD-D35)
         # Lints every doc in scope, so a docs-only [skip ci] push is checked by the next run.
         run: .github/scripts/vale.sh docs
+      - name: Check links, paths of pages and MOD numbers
+        run: .github/scripts/check-docs.py
 
   dependency-submission:
     name: Submit dependency graph

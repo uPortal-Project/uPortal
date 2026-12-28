@@ -9,6 +9,11 @@ give the reasons of the large decisions, and the [pages on how parts of uPortal 
 describe them in detail. Paths without a repository name are in uPortal, except where the text says
 uPortal-start. Numbers that are missing were never used.
 
+A fork keeps notes from the 6.0 work, for
+[uPortal](https://github.com/ChristianMurphy/uPortal/tree/archive/uportal-6-work-notes) and
+[uPortal-start](https://github.com/ChristianMurphy/uPortal-start/tree/archive/uportal-6-work-notes).
+Nobody updates them.
+
 ## Decisions
 
 | Number | Area | What it is |
@@ -930,7 +935,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I918 | Caching | The caches of portlet entities, layout attributes of nodes, portlet cookies, attributes of local accounts and PAGS groups use `READ_WRITE`. A page that loads one of them during a change on the same server no longer makes the next change fail. |
 | MOD-I919 | uPortal-start | The recorded 5.17 schemas are those of the release 5.17.9. The upgrade guide names 11 booleans that become `bit(1)` and 32 duplicate indexes that are gone on MySQL and MariaDB. |
 | MOD-I920 | Caching | `hibernate.cache.use_minimal_puts` is off. With Hibernate 7 it kept cached data without a version, such as the rows of the statistics, out of the cache after its first change. |
-| MOD-I921 | Portlet administration | Two administrators can open the list of portlets for a new portlet together. Before, one of them could get an error page. |
+| MOD-I921 | Portlet administration | Administrators can open the list of portlets for a new portlet together. The page sorts copies of the container's lists, which all requests share. |
 
 ## Questions and their answers
 

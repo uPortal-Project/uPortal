@@ -18,8 +18,8 @@ ready](../../UPGRADING-6.0.md#load-balancers-can-ask-whether-a-server-is-ready).
 | `WarmUp` | `warm-up` | the server hasn't loaded its own pages yet |
 | `StopFileReadinessCheck` | `stop` | somebody created the stop file |
 
-* **The database check keeps its answer for 5 seconds.** While the pool is full, or the database takes
-  longer than a second to answer, the last result counts. Otherwise a busy server would leave the load
+* **The database check keeps its answer for 5 seconds.** The last result counts when the pool is
+  full or when the database takes longer than a second to answer. Otherwise a busy server would leave the load
   balancer, and the others would get its load. A connection that doesn't answer within 5 seconds is a
   failure. Until the database has answered for the first time, the server isn't ready.
 * **The first question starts the warm-up,** when only the warm-up is missing. The request shows the
@@ -28,7 +28,7 @@ ready](../../UPGRADING-6.0.md#load-balancers-can-ask-whether-a-server-is-ready).
 * **The stop signal is a file.** With an HTTP address, anybody could take a server out.
 * **`cluster` can't tell that another server exists.** It says only that this one has joined a cluster.
 
-To add a check, write a component that implements `IReadinessCheck`. The answer has to come quickly,
+To add a check, write a component of the type `IReadinessCheck`. The answer has to come quickly,
 because each load balancer asks every few seconds. Anybody can read its name.
 
 `ReadinessController`, `DatabaseReadinessCheck`, `WarmUp` and `StopFileReadinessCheck` have unit tests.
