@@ -78,10 +78,6 @@ sign-in](../../UPGRADING-6.0.md#requests-sent-just-before-a-sign-in).
 * **`/Logout` doesn't record its id.** The sessions before and after a late request are both a
   guest's.
 
-Each server has the list in its memory. With sessions in Redis, a load balancer can send a late
-request to a server that doesn't know the id. To cover that, each id could be a Redis key that
-expires with the window, through the connection factory of `RedisSessionConfig`. This isn't built.
-
 ## Users who are removed
 
 `DELETE /api/entity/user/{name}`, `dataDelete` and `deleteUser` all call
@@ -106,13 +102,8 @@ compares user ids, because some databases find a user under a name in another ca
 A refused delete rolls back, which detaches the entities of the request. So
 `JpaTenantDao.removeTenant` attaches the tenant again before it removes it.
 
-Limits:
-
-* A tool tells the portal about a removal only while the cache cluster is on.
-* A server that starts after a removal and takes over the session doesn't know of it. The pages of
-  that session answer 500 until it ends.
-* The attributes of a person are in a region with `cluster=local`. Another server can show them for
-  up to 15 minutes.
+The attributes of a person are in a region with `cluster=local`. Another server can show them for up to
+15 minutes.
 
 ## Tests
 
