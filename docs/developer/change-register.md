@@ -60,7 +60,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-D45 | Users | The password forms check the confirmation, ask for the current password and give every user name the same answer. Password reset links expire after one hour by default. |
 | MOD-D46 | Users | Self Edit Account and Reset My Layout are web components on top of REST APIs. The user name and password fields sit in the page's own DOM with `autocomplete` hints, so password managers can fill them. |
 | MOD-D47 | Tomcat | Tomcat's own error pages in uPortal-start don't show the server version. Known accessibility violations are listed in `tests/a11y/baseline.ts`, and entries may only be removed. |
-| MOD-D48 | Database | The connection pools keep their default limit of 100 each until the way uPortal holds connections has changed. Reading a cached portlet definition no longer takes a connection (MOD-I243), but a page seems to use one until its portlets are rendered (MOD-I244). |
+| MOD-D48 | Database | The connection pools keep their default limit of 100 each. A page no longer keeps a connection while its portlets render (MOD-I244), so a site can work with a smaller limit. `docs/connection-budget.md` in uPortal-start has the measurements. |
 | MOD-D49 | Validation | A field where people type text accepts any Unicode text. Only identifiers that the portal puts in URLs or keys, such as fnames, limit their characters, and the error message lists the allowed ones. |
 | MOD-D50 | Web components | Each message of a web component has English, Spanish and French text, and a test fails when one is missing. The other bundles show English for new messages until someone translates them. |
 | MOD-D51 | Web components | A site can run the web components in another language by adding a message bundle and its locale, without code changes. The components follow the locale for plurals, numbers, dates and reading direction. |
@@ -283,7 +283,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I211 | Statistics | The event queue has its own scheduler and is written from the start, so the statistics of a cluster have the events from a server's first two minutes. |
 | MOD-I212 | Permissions | A change of permissions clears the cached permission decisions on every server, so it applies at once. |
 | MOD-I213 | Tests | When two browsers opened their first page on a freshly started portal at the same moment, one page sometimes never finished loading. The cause isn't known, and the visual tests run with one worker. |
-| MOD-I214 | Cluster | The setting `uPortal.cacheManager.jgroups.tcp.bind_port` has no effect, because `jgroups.xml` reads `jgroups.tcp.bind_port`. The port can be set with a JVM system property of that name. |
+| MOD-I214 | Cluster | The servers of a cluster use the ports 7800 and 7900. The settings `uPortal.cacheManager.jgroups.tcp.bind_port` and `uPortal.cacheManager.jgroups.fd_sock.start_port` change them, and `uPortal.cacheManager.jgroups.bind_addr` chooses the address of a server that has several. |
 | MOD-I215 | Statistics | Aggregated statistics are cached on each server without a version. If the aggregation moves to another server and back within minutes, counts might be lost, which has not been tested. |
 | MOD-I216 | Housekeeping | Housekeeping with no effect on the product. |
 | MOD-I217 | Accessibility | The bell button of the Notification portlet has no name for screen readers when a user has no notifications. The cause is in the portlet's `notification-icon` webjar. |
@@ -303,7 +303,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I241 | Tests | Several checks that must fail on a planted fault accepted any failure, even a crash. Each one now requires the expected reason. |
 | MOD-I242 | Tests | A check that must fail has to state the expected reason, such as a message or an exit status. It reports a crash as an error. |
 | MOD-I243 | Persistence | The portlet tables are read without a transaction, and a cached portlet definition is used without a database connection. |
-| MOD-I244 | Persistence | A page seems to keep its database connection while it waits for its portlets to render. This would mean that a busy portal needs more connections than its queries alone. |
+| MOD-I244 | Persistence | A page gives its database connection back after each transaction, and after each read outside of one. It doesn't keep one while it waits for its portlets to render. |
 | MOD-I250 | uPortal-start | Tomcat's error pages in uPortal-start show neither the Tomcat version nor details of an exception. An `ErrorReportValve` in `server.xml` turns both off. |
 | MOD-I251 | uPortal-start | uPortal-start removes Tomcat's documentation, examples and default start page. The address `/` now leads to `/uPortal/`, and the two manager applications stay. |
 | MOD-I252 | Accessibility | Respondr and uPortal's own portlet pages use valid ARIA roles and give their controls names, and links in text are underlined, so more than their color sets them apart. `tests/a11y/baseline.ts` in uPortal-start lists the violations that are left, which come from the `esco-content-menu` webjar and the Calendar portlet. |
@@ -870,6 +870,10 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I858 | Groups | A page with a long list of people reads up to 500 people together. After a sign-in or another change, the next read has 10 people, and the number doubles up to 500. The page is then fast also while many others sign in. |
 | MOD-I859 | Caching | The caches of the portlet definitions have room for 5,000 portlets in place of 1,000. With more portlets than the limit, each request for the portlet registry reads the database. |
 | MOD-I860 | Copy tool | The copy into PostgreSQL uses COPY where it can load the table, and INSERT for tables with large objects or rules. It checks the foreign keys once at the end if the database user may turn the checks off and no table has a trigger, a rule or a deferrable unique key. In a test this took less than half the time of single INSERTs. |
+| MOD-I861 | uPortal-start | A WAR is assembled, transformed and deployed only when it changed, so `dataInit` on a deployed checkout takes less time. |
+| MOD-I862 | uPortal-start | The tools of `dataInit` run without the second JIT compiler, because they end before it pays. `dataInit` doesn't join the cluster. |
+| MOD-I863 | uPortal-start | Tomcat doesn't look for servlet annotations in the libraries that `jarsToSkip` in `catalina.properties` names. The task `jarScanCheck` fails if one of them has something that Tomcat needs. |
+| MOD-I864 | uPortal-start | When Tomcat stops, it refuses new connections and gives running requests up to 20 seconds. A stop with idle connections can take as long. |
 | MOD-I865 | Security | The number of iterations of a password hash is a setting, with 600,000 as the smallest value. |
 | MOD-I866 | Security | uPortal 5.17 can't check the password hashes of 6.0. A site that goes back to 5.17 needs a build with the reader for them, a backup from before the upgrade, or new passwords. |
 | MOD-I867 | Soffit | Tokens for soffits are encrypted with AES-256-GCM in place of jasypt's format. A soffit with an older `uPortal-soffit-renderer` needs a new build, or the portal the setting `encryptionFormat=uportal5`. |
@@ -905,10 +909,23 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I897 | Security | Spring Security 7 redirects to `/login` with a relative address, without the scheme and the host. It leads to the same page. |
 | MOD-I898 | Security | An ID token of the portal ends with the session it was issued in, by a sign-out or a timeout. The claim `sid` has the id of the sign-in, and the servers of a cluster tell each other which ones have ended. |
 | MOD-I899 | Security | A bearer token signs a user in for its own request only, and the client sends it with each request. The answer to such an API request doesn't set a session cookie. If the session already has a signed-in user, the request belongs to that user. |
+| MOD-I900 | Layout | A first sign-in uses one database connection at a time, so many new people can sign in at once with a small pool. |
+| MOD-I901 | Layout | The first load of a new layout checks the number for the next node before it sets it. A node that is added at the same moment then keeps an id of its own. |
+| MOD-I902 | Rendering | A page has no window for a portlet that is deleted while the page renders. |
+| MOD-I903 | Skins | Pages don't load a font or an icon from Google. |
 | MOD-I904 | Database | MariaDB has a Hibernate dialect of its own in uPortal, which reads the version of the server. On Hibernate 7, a query failed there with the dialect for MySQL. |
 | MOD-I905 | Translations | Hibernate 7 can't read a stored locale with a short variant. uPortal reads and writes locales with a converter of its own. |
 | MOD-I906 | Persistence | On Hibernate 7, an entity found by a cached natural id could be changed in a read-only transaction. `BaseJpaDao` now passes the read-only mode on. |
 | MOD-I907 | Database | On Oracle, the dialect sends the long text of events and portlet preferences in a way that keeps characters such as an emoji in a very long text. |
+| MOD-I908 | Cluster | Servers that start together form one cluster, because `AnnouncingJdbcPing` writes a server's row before it reads those of the others. |
+| MOD-I909 | Operations | `/health-check/ready` says whether a server can serve a signed-in user, and `/health-check/live` whether the portal answers at all. `/health-check` answers 200 also without a database. |
+| MOD-I910 | Operations | A server loads its own pages before it says that it is ready, so its first users don't wait for a cold portal. |
+| MOD-I911 | Operations | While the file `uportal-is-stopping` exists, a server says that it isn't ready. Load balancers then send users elsewhere before the server stops. |
+| MOD-I912 | uPortal-start | The portal image has no AOT cache of Java 25. It made a start about 8% shorter and the image about 200 MB larger. |
+| MOD-I913 | uPortal-start | `etc/db/dump.sh` loads a dump of the database in place of `dataInit`, if the dump fits the data, the settings and the versions. |
+| MOD-I914 | uPortal-start | The same `esbuild-java-bundle-original` jar of 28 MB is in seven webapps, which makes the images larger. |
+| MOD-I915 | uPortal-start | The portal image runs on a Java 25 JRE as any user, also with a read-only root file system. The heap gets half of the container's memory. |
+| MOD-I916 | uPortal-start | The workflow `Publish demo image` publishes the demo image for amd64 and arm64 when a release is tagged. Sites build their own portal and CLI images. |
 
 ## Questions and their answers
 
