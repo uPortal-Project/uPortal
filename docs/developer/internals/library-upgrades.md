@@ -1,0 +1,115 @@
+# Library upgrades
+
+What a maintainer meets when raising the versions in `gradle.properties` from those of uPortal 6.0,
+and why some libraries are held or were replaced. The comments in `gradle.properties` have the
+reasons for smaller ones, such as HttpClient 4 and the Hibernate 5 of the old dialects.
+
+The plans of other projects on this page come from their release notes and migration guides, read in
+October 2026 and in part again in December 2026. Plans change, so check the current release notes
+before you act on one.
+
+`renovate.json` limits Spring, Spring Security and Hibernate to versions below 5.0, from before
+uPortal 6. Renovate doesn't offer updates of them until the limits are raised.
+
+## Spring
+
+[Spring in the portal](spring.md) has the rules for the current versions and the tests to run first.
+Open-source support for Spring Framework 7.1 and Spring Security 7.2 is planned to end on
+2027-12-31.
+
+| Used now | Plan of Spring | What to do in uPortal |
+| --- | --- | --- |
+| Jackson 2 | Support is deprecated and is to be removed in 7.2 | Move to Jackson 3 before that. See below |
+| `RestTemplate` | Deprecated in 7.1, removal in 8.0 | `DefaultTinCanAPIProvider` uses it, with `BasicAuthInterceptor` and `ZeroLeggedOAuthInterceptor`. Sites configure it in `tincanAPIContext.xml`, so the change to `RestClient` needs an upgrade note |
+| JUnit 4 runners of `spring-test` | Deprecated in 7.0 | Close to 70 test classes use one. They move with a move to a newer JUnit |
+| `<mvc:annotation-driven>` | Deprecated, with no date for the removal | It is in `GoogleAnalytics-portlet.xml`, `analyticsEventsServletContext.xml`, `healthCheckServletContext.xml` and `mvcServletContext.xml`. `<bean>` isn't deprecated |
+
+A new major version of Spring Security can't read the sessions that the old one stored in Redis.
+Plan for users to sign in again.
+
+### Jackson 3
+
+This is the largest item. More than 50 classes use `com.fasterxml.jackson.databind`. The points
+where Spring meets it are the views in `mvcViews.xml` and `JsonLibCompatibleJsonView`.
+
+Jackson 3 has other defaults. It sorts properties by name and writes dates as ISO-8601 text. That
+changes the answers of the REST API and the JSON of the portal events in the database. So set the
+defaults of Jackson 2 on the `JsonMapper`, and compare the output before and after. The annotations
+stay in `com.fasterxml.jackson.annotation`.
+
+Move all of it in one step. When both versions are on the class path, Spring takes Jackson 3.
+
+## Hibernate
+
+Spring 7.1 supports Hibernate 7.1 to 7.4. Hibernate 8.0 is for Jakarta Persistence 4.0, so it needs
+a Spring version that supports that. It was a beta when its guide was read. The guide has these
+changes that uPortal would meet:
+
+* **Times.** `hibernate.type.java_time_use_direct_jdbc` becomes `true`. The portal stores times in
+  UTC with `hibernate.jdbc.time_zone=UTC`, and the converters in `org.apereo.portal.dao.usertype`
+  build their values for that. Set the property to `false` first, then let
+  `JavaTimeColumnStorageTest` decide.
+* **Statements.** `@NamedQuery` can't hold an update or a delete any more. `PortletCookieImpl` has
+  one, which becomes a `@NamedStatement`.
+
+[Hibernate in uPortal](hibernate.md#raise-the-version) has the steps and tests for each upgrade. Two
+points belong to every one of them:
+
+* **Keep `hibernate.criteria.copy_tree=false`.** The DAOs keep their Criteria queries in fields.
+  Hibernate copies each query by default and then misses its plan cache. On 7.4.18, a query with two
+  fetches took 81 microseconds with the copy and 41 without.
+* **Don't run `hbm2ddl update`** on an existing database. It matches keys by name and can add a
+  second one.
+
+## Libraries that are held
+
+### Guava stays on a `-jre` version
+
+On JDK 24 and later the JVM warns when a class uses the memory methods of `sun.misc.Unsafe`, and a
+later JDK removes them (JEP 471, JEP 498). The `-android` variant of Guava uses them. This was
+measured on JDK 25 with futures, a cache with statistics, `UnsignedBytes.lexicographicalComparator`
+and `Hashing.farmHashFingerprint64`:
+
+| Version | Uses the methods in |
+| --- | --- |
+| 32.0.0-android to 33.4.0-android | all four |
+| 33.6.0-android, 33.8.0-android | the cache, the comparator and the hash |
+| 33.4.5-jre, 33.4.8-jre, 33.8.0-jre | none |
+
+To find other users of these methods, start the JVM with `--sun-misc-unsafe-memory-access=debug`,
+which reports each use, or with `=deny`. With `deny`, the portal starts on JDK 25 and users can sign
+in.
+
+### person-directory stays on 1.8.16
+
+It works on Spring 7. The last release on Maven Central was 3.0.1, of November 2022, and it costs
+more than it gives:
+
+* It changes `IPersonAttributeDao`, which touches about 25 to 30 files of uPortal.
+* It has no `LdapPersonAttributeDao`, so every site with an LDAP source would rewrite its bean. The
+  replacement escapes `*`, so a directory search for `S*` finds nobody.
+
+uPortal has [copies of five of its
+classes](../../UPGRADING-6.0.md#the-request-attribute-classes-moved-into-uportal) in
+`org.apereo.portal.persondir.support`. `CopiedPersonDirectoryClassesTest` compares them with the
+originals. When uPortal leaves 1.8.x, delete the comparisons and keep the expected values.
+
+### Cernunnos stays on 1.4.0
+
+The import and export scripts (`.crn`) run on it. It has no Jakarta release and doesn't need one.
+Only the package `org.danann.cernunnos.runtime.web` and `mail.SendEmailTask` name `javax.servlet`,
+`javax.portlet` or `javax.mail`. Cernunnos loads the class of an element when a script first uses
+it, and uPortal's scripts use none of these. A new script with a web or mail element, such as
+`request-dispatcher`, fails with `NoClassDefFoundError`.
+
+After a change, run `dataInit` and `dataExport` in uPortal-start with `-Xlog:class+load`. No class
+of `runtime.web` may appear.
+
+## Libraries that were replaced
+
+* **resource-server.** Its classes are now part of uPortal ([upgrade
+  guide](../../UPGRADING-6.0.md#the-resource-server-classes-are-part-of-uportal-and-the-page-cache-is-gone)),
+  and [`.gz` files](theme-and-skins.md#why-there-are-gz-files) took the place of its page cache. The
+  build still uses `resource-server-core` to aggregate the skin files, and that is why it needs JAXB
+  2.
+* **jasypt.** See [Passwords and encryption](passwords-and-encryption.md).

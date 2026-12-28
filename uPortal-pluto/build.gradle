@@ -1,7 +1,7 @@
 /*
- * Apache Pluto 2.1.0-M3 and the Java Portlet API 2.1.0, imported unchanged from their official
- * -sources jars on Maven Central (see README.md). Apache Portals is in the Attic, so uPortal owns
- * this code; P5-5 and P6-1 move it to jakarta.servlet.
+ * Apache Pluto 2.1.0-M3 and the Java Portlet API 2.1.0, imported from their official -sources jars
+ * on Maven Central and moved to jakarta.servlet (see README.md). Apache Portals is in the Attic, so
+ * uPortal owns this code.
  *
  * Skip publishing this level of the hierarchy; it's merely a convenient grouping for submodules.
  */

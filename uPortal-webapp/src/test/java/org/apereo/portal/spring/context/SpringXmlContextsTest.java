@@ -45,8 +45,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /**
- * Safety net for Spring upgrades (WS6, P4-1): loads every Spring XML application context of the
- * portal, the way the web application groups them, and checks every bean definition with {@link
+ * Safety net for Spring upgrades: loads every Spring XML application context of the portal, the way
+ * the web application groups them, and checks every bean definition with {@link
  * SpringXmlContextValidator}. Also validates the Web Flow definitions against their schema.
  *
  * <ul>
