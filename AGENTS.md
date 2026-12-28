@@ -37,7 +37,7 @@ To test local changes against a running portal:
 # In uPortal-start: set uPortalVersion to that version in gradle.properties, then
 ./gradlew tomcatStop tomcatDeploy tomcatStart
 ```
-Confirm the deploy by checking JAR versions in `.gradle/tomcat/webapps/uPortal/WEB-INF/lib/` — if you see another version than the one you published, the `uPortalVersion` change or `install` didn't take. Changes not visible after deploy usually mean Tomcat cached classes — `tomcatStop` then `tomcatDeploy` (not just `tomcatStart`).
+Confirm the deploy by checking JAR versions in `.gradle/tomcat/webapps/uPortal/WEB-INF/lib/`: if you see another version than the one you published, the `uPortalVersion` change or `install` didn't take. Changes not visible after deploy usually mean Tomcat cached classes: run `tomcatStop` then `tomcatDeploy` (not just `tomcatStart`).
 
 End-to-end Playwright tests (TypeScript) also live in uPortal-start under `tests/` (`api/` for API-level, `ux/` for browser). Run them from there with `npx playwright test --config=tests/uportal-pw.config.ts` against a running portal. Use the `loginUrl()`/`logout()` helpers and `config.users.*`; scope portlet assertions with `.up-portlet-titlebar` to avoid strict-mode violations.
 
