@@ -61,6 +61,8 @@ next reads must not find that element. It does this for each query of the reader
 
 * This covers one server. With two servers, a reader on one can still cache an old collection after a
   change on the other. `StaleCollectionReloadIntegrator` repairs that for `lifecycleEntries` only.
+* An old row of a portlet preference can also get into the cache of another server, which has no lock
+  or entry to compare with. It stays there until it expires, after up to 30 minutes.
 * After two changes in quick succession, a reader that loaded the collection between them can still
   cache it.
 * The purge of expired portlet cookies deletes rows with a query, which only clears the region. A
@@ -68,22 +70,26 @@ next reads must not find that element. It does this for each query of the reader
 
 ## The version of a portlet preference (MOD-I917)
 
-The spec for Cache Manager changes a preference of a published portlet and then opens the portlet. At the end
-it deletes it. Once, the delete answered 500: `StaleStateException` on `delete from UP_PORTLET_PREF
-where PORTLET_PREF_ID=? and ENTITY_VERSION=?`.
+The spec for Cache Manager changes a preference of a published portlet and then opens the portlet.
+At the end it deletes it. Once, the delete answered 500: `StaleStateException` on `delete from
+UP_PORTLET_PREF where PORTLET_PREF_ID=? and ENTITY_VERSION=?`.
 
 `PortletPreferenceImpl` used `NONSTRICT_READ_WRITE`. A request that loads the portlet while it is
-published again can put the old row back into the cache, with the old version. The values of a preference
-have a region of their own, so pages show the new value. When the definition comes from the cache too,
-as after a page has shown it, a delete compares the old version and fails. If the definition is read
-from the database, its query brings the preferences along, and the delete works.
+published again can put the old row back into the cache, with the old version. The values of a
+preference have a region of their own, so pages show the new value. When the definition comes from
+the cache too, as after a page has shown it, a delete compares the old version and fails. If the
+definition is read from the database, its query brings the preferences along, and the delete works.
 
 `PortletDefinitionCacheRaceTest` runs this order for a definition that is imported again, and
-`PortletPreferencesCacheTest` for the preferences of a user. Both fail with `NONSTRICT_READ_WRITE` and pass with `READ_WRITE`.
+`PortletPreferencesCacheTest` for the preferences of a user. Both fail with `NONSTRICT_READ_WRITE`
+and pass with `READ_WRITE`.
+
+This holds for one server. With several, the old version can still get into the cache of another
+server (see "Still open" above).
 
 | ID | Area | Finding | Resolution |
 | --- | --- | --- | --- |
-| MOD-I917 | Persistence | After a portlet was published again while another request loaded it, its deletion could answer 500. The cache kept the old version of a preference row. | **Fixed**: `PortletPreferenceImpl` uses `READ_WRITE`. (`notes/cache-races.md`) |
+| MOD-I917 | Persistence | After a portlet was published again while another request loaded it, its deletion could answer 500. The cache kept the old version of a preference row. | **Fixed** within one server: `PortletPreferenceImpl` uses `READ_WRITE`. (`notes/cache-races.md`) |
 
 ## How long a stale entry lasts (MOD-I310, for UPGRADING)
 

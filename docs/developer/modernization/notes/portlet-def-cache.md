@@ -32,9 +32,10 @@ test:
 | `PortletPreferenceImpl.values` | preference values (the content) | `content[old content]` |
 
 `PortletPreferenceImpl` (the entity) kept `NONSTRICT_READ_WRITE` at first, because this test passed
-with it. The test pauses the reader at the first entity it loads, which is before it has read the
-preference. `cache-races.md` describes a test that shows it stale (MOD-I917), and it uses
-`READ_WRITE` now.
+with it. The old row did get into the cache, but the test looks at the next session only. That one
+reads the list of preferences from the database, and the current version with it. The session after
+it takes the old version from the cache. `cache-races.md` describes a test that shows this
+(MOD-I917), and the entity uses `READ_WRITE` now.
 
 ## MOD-D54 (clearing replicated caches after a split)
 
