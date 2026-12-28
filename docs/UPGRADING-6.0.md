@@ -62,20 +62,17 @@ Dates before 15 October 1582 in an HSQLDB source don't copy exactly. HSQLDB's dr
 the difference between the Julian and Gregorian calendars, and the check after the copy reports
 those rows.
 
-On MariaDB 11.6 and later, InnoDB's REPEATABLE READ refuses to update a row that another
-transaction changed after this one read it ("Record has changed since last read", error 1020).
-uPortal runs its layout saves, its counter blocks (`UP_SEQUENCE`) and its cluster locks under READ
-COMMITTED on every database. Layout saves of the same user that overlap no longer fail on
-MariaDB, and neither do servers that fetch a block of the same counter at the same moment. The
-later save replaces the earlier one, as on the other databases. Your database settings don't need
-to change.
+On MariaDB 11.6 and later, InnoDB's REPEATABLE READ refuses to update a row that another transaction
+changed after this one read it ("Record has changed since last read", error 1020). uPortal runs its
+layout saves, its counter blocks (`UP_SEQUENCE`) and its cluster locks under READ COMMITTED on every
+database. So layout saves of the same user can overlap on MariaDB too, and servers can fetch a block of
+the same counter at the same moment. As on the other databases, the later save replaces the earlier
+one. You don't have to change your database settings.
 
-A user's sessions show a layout reset at their next page load
-([Reset My Layout is a web component](#reset-my-layout-is-a-web-component)). They show a layout
-change made in another session at their next page load after any sign-in of that user, and no
-longer only at their own next sign-in. Before, such a session could save its older copy of the
-layout back, which undid a reset or removed the other session's change. A change made in a
-session that still shows the older layout still replaces the saved one.
+A user's sessions show a layout reset at their next page load ([Reset My Layout is a web
+component](#reset-my-layout-is-a-web-component)). They show a layout change made in another session
+at their next page load after any sign-in of that user. A change made in a session that still shows
+the older layout still replaces the saved one.
 
 ### Plan the copy of a large database
 
@@ -372,17 +369,16 @@ Commons cut the path.
 Filters now see the form fields of a multipart request to `/api/*`, `/health-check` and
 `/api/analytics`, because Tomcat parses the body when a filter calls `getParameter`. So the CSRF
 check accepts the token as a `_csrf` form field in a multipart `POST` to `/api/import`, as well as
-in the `X-CSRF-TOKEN` header. Before 6.0 only the header worked there. A request without a valid
-token is still refused with 403.
+in the `X-CSRF-TOKEN` header. A request without a valid token gets 403 (see
+[Unsafe requests to `/api` need the CSRF token](#unsafe-requests-to-api-need-the-csrf-token)).
 
 ## The `jsonView` bean uses Jackson
 
 The `jsonView` bean in `mvcViews.xml` is now `org.apereo.portal.web.view.JsonLibCompatibleJsonView`,
 a `MappingJackson2JsonView` that writes null bean properties as json-lib did (`""`, `0`, `false`
 or `[]`, by type). The `json-lib-ext-spring` jar is gone. The layout API (`/api/layout`) gives the
-same JSON as before. The `getData` resource URL of the Google Analytics configuration portlet now
-answers with the stored configuration. json-lib wrote the getters of Jackson's node class there
-instead. The portlet's page doesn't call that URL.
+same JSON as before. The `getData` resource URL of the Google Analytics configuration portlet
+answers with the stored configuration. The portlet's page doesn't call that URL.
 
 If your overlay has a view or a controller that uses `net.sf.json.spring.web.servlet.view.JsonView`,
 use `MappingJackson2JsonView` instead. Cernunnos still brings the `json-lib` jar itself.
@@ -544,8 +540,8 @@ Found. Use the paths the controllers declare:
 Paths that uPortal declares with their extension, such as `/api/people.json`, `/api/portlets.json`
 and `/api/v4-3/dlm/layout.json`, are unchanged.
 
-A dot in the last part of the path is now part of the value. `/api/v5-0/people/john.smith`
-looks up the user `john.smith`. uPortal 5.17 cut the name at the dot and looked up `john`.
+A dot in the last part of the path is now part of the value. `/api/v5-0/people/john.smith` looks up the
+user `john.smith`.
 
 ### Views of your own controllers under `/api`
 
@@ -592,9 +588,8 @@ If your overlay replaces `mvcServletContext.xml`, take over the bean `permission
   Redis is on another computer.
 * If your overlay defines its own `RedisConnectionFactory` with `JedisConnectionFactory`, add Jedis 3
   to the web application or move it to `LettuceConnectionFactory`.
-* The mode, window state and render parameters of a portlet now last from one page to the next. In
-  5.17 they were lost with sessions in Redis, so forms such as "Add a calendar" never opened.
-  Attributes from CAS or from request headers now last after the sign-in, too.
+* The mode, window state and render parameters of a portlet last from one page to the next, and
+  attributes from CAS or from request headers last after the sign-in.
 * As in 5.17, only the portal's own session is in Redis. What a portlet from another web application
   keeps in its session, such as Calendar, stays in the memory of that Tomcat. It is gone after a
   restart and on another node, while the user is still signed in. So send a user's requests to the
@@ -602,7 +597,7 @@ If your overlay replaces `mvcServletContext.xml`, take over the bean `permission
 * As in 5.17, a servlet that a portlet's web application has of its own doesn't see the portlet's
   session. The browser sends the cookie `SESSION` only to `/uPortal`, so Tomcat starts another session
   for the servlet. The upload of attachments in Simple Content is such a servlet, and answers 500.
-* A guest's choice of language now lasts for the session. In 5.17 it lasted for one page only.
+* A guest's choice of language lasts for the session.
 * The portal's session cookie is `SESSION`. Code that looks for `JSESSIONID` doesn't find it.
 * When one browser sends another layout change within about 50 ms, such as a second tab, only one of
   them is kept, although both are answered as saved. With sessions in Tomcat, they wait for each other
@@ -718,11 +713,11 @@ the same without a deployment. Neither looks for the other old names in the tabl
   [Hibernate 7.4](#hibernate-74). A dependency of your overlay that asks for
   `org.hibernate:hibernate-core` puts another Hibernate in the web application, so exclude it.
 * `org.eclipse.angus:angus-mail` replaces `javax.mail:mail`. With
-  `org.apereo.portal.email.protocol=smtps` it checks that the certificate of the mail server is for
-  the name in `org.apereo.portal.email.host`, which the old library didn't. If the two differ, the
-  mail for Forgot Password isn't sent. The user sees the same page as always, and the portal writes the
-  error to its log. Set the host to a name in the certificate. The default protocol, `smtp`, isn't affected.
-  See also [Encrypted mail](#encrypted-mail).
+  `org.apereo.portal.email.protocol=smtps`, 6.0 requires that the certificate of the mail server is
+  for the name in `org.apereo.portal.email.host`. If the two differ, the mail for Forgot Password
+  isn't sent. The user sees the same page as always, and the portal writes the error to its log. Set
+  the host to a name in the certificate. The default protocol, `smtp`, isn't affected. See also
+  [Encrypted mail](#encrypted-mail).
 * The Jakarta Tags replace JSTL 1.1. JSPs keep their `http://java.sun.com/jsp/jstl/...` addresses.
 * The Servlet, JSP and EL APIs come from Tomcat. Don't put them in the web application.
 
@@ -755,7 +750,7 @@ only when its bean `passwordResetMailSender` is that of the new file.
   it. The request attribute `PortletRequest.CCPP_PROFILE` is always null, as it was without a library.
   `CCPPProfileService` is gone from Pluto's container API, and `cCPPProfileService` from the
   portal's beans.
-* An address with a doubled slash or a `;` in its path answers 400 where 5.17 answered 500.
+* An address with a doubled slash or a `;` in its path answers 400, and not 500.
 * Spring 6 reads the error codes of the database only if `sql-error-codes.xml` is at the root of the
   class path. uPortal has such a file, without entries, in one of its jars. If you have your own in
   `WEB-INF/classes`, it is used in its place, as before.
@@ -825,9 +820,7 @@ uPortal-start installs Tomcat 11 for uPortal 6 instead of 8.5. For your site:
   Tomcat's own `conf/web.xml` sets this for requests and responses. If you replace that file, keep
   `request-character-encoding` and `response-character-encoding`.
 * JSON error responses from the `/api` controllers (401, 403 and 404) say
-  `Content-Type: application/json;charset=UTF-8`. On Tomcat 8.5 the same responses said
-  `charset=ISO-8859-1`, although their bodies were UTF-8. A client that decodes by the declared
-  charset now reads non-ASCII characters correctly.
+  `Content-Type: application/json;charset=UTF-8`, where Tomcat 8.5 sent `charset=ISO-8859-1`.
 
 ### What Tomcat 11 does differently
 
@@ -913,23 +906,21 @@ Take out Apache's `portlet-api_2.1.0_spec` and `pluto-*` jars, which use `javax.
 ## Pluto's shared jars come from uPortal
 
 uPortal now builds Apache Pluto 2.1.0-M3 from its own copy of the sources (`uPortal-pluto`) and
-fixes it there. uPortal-start's `tomcatConfig` (which `tomcatInstall` runs) puts uPortal's build of
+changes it there. uPortal-start's `tomcatConfig` (which `tomcatInstall` runs) puts uPortal's build of
 three Pluto jars in Tomcat's `shared/lib`: `uPortal-pluto-container-api`,
 `uPortal-pluto-container-driver-api` and `uPortal-pluto-taglib`, with uPortal's version. They
 replace Apache's `pluto-container-api`, `pluto-container-driver-api` and `pluto-taglib` 2.1.0-M3.
 The portlet API comes from uPortal too (`uPortal-pluto-portlet-api`), because Apache's jar uses
 `javax.servlet`.
 
-One fix is in the driver API's `PortletServlet`. Each portlet registers with the
-portal from a timer once the portal has started. A request for a portlet that hadn't registered
-yet took that portlet out of service until Tomcat restarted, so a page rendered just after a
-restart could break Simple Content or another portlet until the next restart. Now such a request
-has the portlet registered at once and waits up to 10 seconds for that, after which Tomcat refuses
-the portlet for one second only.
+One change is in the driver API's `PortletServlet`. Each portlet registers with the
+portal from a timer once the portal has started. A request for a portlet that hasn't registered
+yet has the portlet registered at once and waits up to 10 seconds for that, after which Tomcat
+refuses the portlet for one second only.
 
 A site that fills `shared/lib` itself, such as in its own container image, replaces the three
 Apache jars with uPortal's (`org.jasig.portal:uPortal-pluto-*` in Maven Central, the same version
-as uPortal) to get the fix. Keep only one of each pair, because Apache's and uPortal's jars hold the
+as uPortal) to get this. Keep only one of each pair, because Apache's and uPortal's jars hold the
 same classes. `tomcatConfig` removes the Pluto jars an earlier run put in `shared/lib` before it
 copies the new ones. uPortal-start still uses Apache's jars for a released uPortal 5.17, which
 doesn't publish uPortal's. uPortal 6 needs uPortal's jars, so don't set `-PsharedPluto=apache` with it.
@@ -1063,14 +1054,14 @@ libraries under `/webjars/` and `/rs/`, keeps its name when it changes. These st
 `max-age=0`, now as `public, max-age=0`, so browsers check them on each use as before. With
 aggregation turned off, uPortal sends no `Cache-Control` for any of them, as before.
 
-An error for one of these addresses no longer gets the long lifetime. The 404 for a missing
-aggregated file now says `no-store`, so a proxy or CDN can't keep it while you update your
+An error for one of these addresses doesn't get the long lifetime. The 404 for a missing
+aggregated file says `no-store`, so a proxy or CDN can't keep it while you update your
 servers one by one.
 
 ## Fixes made after uPortal 5.17.9
 
-* The portal's analytics script (`scripts/portal-analytics.js`) no longer stops Bootstrap drop-down
-  menus from opening (uPortal f301239691).
+* The portal's analytics script (`scripts/portal-analytics.js`) no longer has a click handler of its
+  own for drop-down menus. Bootstrap opens them (uPortal f301239691).
 
 ## Definitions of portlets that web components replaced
 
@@ -1156,8 +1147,7 @@ PopularPortlets portlet, a DataTables table. It is now a **Web Component** chann
 see the same table: the choice of previous days, a link and count for each portlet, sorting,
 the Title and # Times filters, and paging. The differences:
 
-* A filter keeps the rows it names. The portlet's filters kept the right number of rows but
-  showed other portlets once the table was sorted.
+* A filter keeps the rows it names, also when the table is sorted.
 * A portlet without a description has no tooltip. The portlet showed
   `[no description available]`.
 * Choosing other days keeps the sort, the filters and the rows per page, and shows the first
@@ -1178,13 +1168,11 @@ The Password Management channel (`passwordmgr`) was the `SelfEditAccount` portle
 `<up-self-edit-account>`, with its data from the new REST API `/api/v6-0/account`. Users see the
 same account details. Users allowed to edit their own local account (`UP_USERS` `EDIT_USER` on
 `SELF`, and `EDIT_USER_ATTRIBUTE` on each attribute) get the same Edit button, form, labels and
-"Account Updated" message. Saved details still show from the next login. What changed:
+"Account Updated" message. Saved details still show from the next login. In 6.0:
 
-* A new password needs the current password. The portlet changed the password without asking
-  for it.
-* A confirmation that differs from the new password is refused with "Passwords must match". The
-  portlet saved the password field whatever the confirmation said, because its check never ran.
-* The form's "Add Preference" link is gone. Saving always ignored what it added.
+* A new password needs the current password. Without the right one, the API answers 400.
+* A confirmation that differs from the new password is refused with "Passwords must match" (400).
+* The form's "Add Preference" link is gone.
 * The form shows the user name, read-only, above the password fields. The user name has the
   `autocomplete` hint `username`, the current password `current-password` and the new one and
   its confirmation `new-password`. These four inputs are in a form in the page's own DOM, not
@@ -1209,15 +1197,13 @@ Administration, the forgot-password and reset-password flows and the tenant mana
 The Reset My Layout channel (`reset-my-layout`) was the ResetMyLayout portlet, a Spring Web Flow.
 It is now a **Web Component** channel that renders `<up-reset-my-layout>`. The element reads the
 signed-in user's name from `GET /api/v6-0/layout/reset` and resets that user's layout with
-`POST /api/v6-0/layout/reset`. The request contains no user name or ID. The API resets only the
-layout of the session's user, and guests get 401. It resets all profiles of the user, because they
-share one layout. The portlet reset the `default` profile only, and changed nothing for a user of
-another one. Users see the same steps and text. The first
-step explains the reset and offers Reset Now. The confirmation shows the user's name, with Reset
-Layout and Cancel. After the reset, the channel says Success and offers Continue. Every session
-of the user shows the default layout at its next page load, the page that reset included. The
-portlet showed it only from the user's next sign-in. The note under the description now says that
-the default layout shows the next time a page loads.
+`POST /api/v6-0/layout/reset`. The request contains no user name or ID. The API resets only the layout of
+the session's user, and guests get 401. It resets all profiles of the user, because they share one
+layout. Users see the same steps and text. The first step explains the reset and offers Reset Now.
+The confirmation shows the user's name, with Reset Layout and Cancel. After the reset, the channel
+says Success and offers Continue. Every session of the user shows the default layout at its next
+page load, the page that reset included. The note under the description now says that the default
+layout shows the next time a page loads.
 
 Some things look different:
 
@@ -1250,7 +1236,7 @@ Some things are different:
 
 * The background is set through one stylesheet that the element adopts into the page
   (`document.adoptedStyleSheets`), not through `<style>` elements, so a Content-Security-Policy
-  that forbids inline styles no longer blocks it.
+  that forbids inline styles doesn't block it.
 * The element applies the background after it has loaded the choice, so it appears a moment
   after the page.
 * None removes the chosen image, and the skin's own background shows, as after a reload with the
@@ -1278,22 +1264,21 @@ REST API answers 404 for a definition that still names it.
 ## The user locale selector is a web component
 
 The User Locales Selector channel (`user-locales-selector`) was the `UserLocale` portlet, a Web
-Flow. It is now a **Web Component** channel that renders `<up-user-locale>`, with its data from
-the new REST API `/api/v6-0/locale`. Users see the same list of the portal's languages, and
-Update still reloads the page in the chosen language. A signed-in user's choice is stored, and a
-guest's lasts the session, as before. What changed:
+Flow. It is now a **Web Component** channel that renders `<up-user-locale>`, with its data from the
+new REST API `/api/v6-0/locale`. Users see the same list of the portal's languages, and Update still
+reloads the page in the chosen language. A signed-in user's choice is stored, and a guest's lasts
+the session. The API accepts only the locales in
+`org.apereo.portal.i18n.LocaleManager.portal_locales`, and answers 400 to any other code. What
+changed:
 
 * Each language is named in its own language, then in the user's current language when that reads
   differently: "Français (French)" for an English user, "English (anglais)" for a French one. A
   user who can't read the current language can still find their own. The browser supplies each
   own name, so a language added to `portal_locales` doesn't need a new message.
 
-* A user who hasn't chosen a language sees the one the page is in checked. The portlet checked
-  none until the user saved a choice.
+* A user who hasn't chosen a language sees the one the page is in checked.
 * The flag icons next to the languages are gone. A flag stands for a country, and several
   countries share a language.
-* The API accepts only the locales in `org.apereo.portal.i18n.LocaleManager.portal_locales`, and
-  answers 400 to any other code. The portlet stored whatever code the form sent.
 
 Existing definitions are converted, see
 [Definitions of portlets that web components replaced](#definitions-of-portlets-that-web-components-replaced).
@@ -1502,8 +1487,8 @@ such as `PT1M`. The event settings (`PortalRawEventsAggregatorImpl.aggregationDe
 `PortalEventDimensionPopulatorImpl.dimensionBuffer`, `PortalEventPurgerImpl.purgeDelay` and
 `PortalEventSessionPurgerImpl.eventSessionDuration`) take ISO-8601 periods such as `P1D`,
 `PT30S` or `P1DT12H`: days, weeks, months and years count calendar days in the portal's time
-zone, and hours, minutes and seconds count elapsed time, as they did with Joda-Time. The old
-comment's `purgeDelay=P1H` example was never valid. The default is `PT1H`.
+zone, and hours, minutes and seconds count elapsed time, as they did with Joda-Time. The default of
+`purgeDelay` is `PT1H`. `P1H`, without the `T`, isn't valid.
 
 ### Spring property editors
 
@@ -1717,13 +1702,12 @@ If your overlay defines its own caching person attribute DAO:
 * The `cacheKeyAttributes`, `nullResultsObject`, `getQueries()` and `getMisses()` members are not
   carried over. Cache hit and miss counts are on the Cache Manager page.
 
-**The attribute `impersonating` is no longer cached.** It says whether an administrator is signed in as the
-user. The cache has one entry for each user, so the user's own session could get the answer of an
-administrator's session, or none. The bean `impersonationStatusPersonAttributeDao` moved from
-`innerMergedPersonAttributeDaoList` to `requestAttributeMergingDao`. If your overlay defines one of these
-two beans, change it in the same way: take the source out of the first, and add it as the last source of
-the second. PAGS groups that test the attribute still keep their answer for each user until the next
-sign-in or until it expires.
+**The attribute `impersonating` is read for each session.** It says whether an administrator is
+signed in as the user, and isn't part of the cached attributes. The bean
+`impersonationStatusPersonAttributeDao` moved from `innerMergedPersonAttributeDaoList` to
+`requestAttributeMergingDao`. If your overlay defines one of these two beans, you have to change it
+in the same way before you start 6.0: take the source out of the first, and add it as the last source of the second. PAGS groups that
+test the attribute still keep their answer for each user until the next sign-in or until it expires.
 
 ## The request attribute classes moved into uPortal
 
@@ -1749,12 +1733,12 @@ Person Directory classes. Person Directory 3 dropped them, and the 1.8.16 filter
 * The DAO's `setDescriptors` no longer has `@Required`. A Spring XML bean of the new DAO class
   without a `descriptors` property starts, and fails when it is first asked for a person.
   uPortal's Java configuration always sets it.
-* The filter reads request attributes as UTF-8, which Shibboleth sends. In 5.x a name such as
-  "Zoë" from `mod_shib` over AJP showed as "ZoÃ«". You can remove code that corrected this. An
+* The filter reads request attributes as UTF-8, which Shibboleth sends, such as the name "Zoë" from
+  `mod_shib` over AJP. You can remove code of your own that converts "ZoÃ«" to "Zoë". An
   attribute whose text is already right almost always stays as it is. The exception is ISO-8859-1
   text that is valid UTF-8 too: a value that really is "Ã«" becomes "ë".
-* The filter's log lines show a CR or LF in a request header, cookie or parameter value as `_`,
-  so a value can't start a new log line. The attributes it stores keep the value as sent.
+* The filter's log lines show a CR or LF in a request header, cookie or parameter value as `_`.
+  The attributes it stores keep the value as sent.
 
 ## Ehcache 2 is gone
 
@@ -1764,17 +1748,16 @@ uPortal's own code. `ehcache.xml` and `ehcache-no-jgroups.xml` are gone. The cac
 and lifetimes of `ehcache.xml`. Compare these with uPortal 5.17:
 
 * The caches of the portlet definitions and their lifecycle are larger: 5,000 portlets fit, up from
-  1,000. A site with more than 1,000 read portlets from the database again whenever a page listed them.
-  The caches take less than 1 MB of heap for 400 portlets, and less than 23 MB when full. If you set a
-  `size` for one of them, compare it with the new one.
+  1,000. The caches take less than 1 MB of heap for 400 portlets, and less than 23 MB when full. If
+  you set a `size` for one of them, compare it with the new one.
 * `default-update-timestamps-region` and `AggrEvents.default-update-timestamps-region` copy every
-  value to the other servers. Without that a server could keep using a cached query result after
-  another server had changed the table, for up to six hours with portlet definitions. A server that
-  receives such a message uses its own clock for the time of the change, so a difference between
-  the clocks doesn't matter here. Keep them in step anyway, for the logs and the stored dates. If a
-  server stops after a commit and before it sends the message, the others can use an old result
-  until the table changes again or the result expires. When a later message shows that one was
-  lost, or a split of the cluster heals, a server empties its query caches with the rest.
+  value to the other servers, so that each server knows when a cached query result is older than a
+  change that another server made to the table. A server that receives such a message uses its own
+  clock for the time of the change, so a difference between the clocks doesn't matter here. Keep
+  them in step anyway, for the logs and the stored dates. If a server stops after a commit and
+  before it sends the message, the others can use an old result until the table changes again or the
+  result expires. When a later message shows that one was lost, or a split of the cluster heals, a
+  server empties its query caches with the rest.
 * The query regions, whose names end with `.Query`, no longer send removals to the other servers.
   With the copied times each server finds out by itself that a result is old.
 * `org.jasig.cas.client.proxy.EhcacheBackedProxyGrantingTicketStorageImpl.cache` is gone with the
@@ -1895,8 +1878,7 @@ Ehcache built a missing cache from `defaultCache`. Now:
   start.
 * Ehcache's MBeans are gone from JMX. The Cache Manager portlet still shows each cache's hits,
   misses and size.
-* A Soffit response with `Cache-Control: max-age=0` is no longer cached. Ehcache read a lifetime of
-  0 as "no limit" and kept it.
+* A Soffit response with `Cache-Control: max-age=0` isn't cached.
 * The jars `ehcache-core`, `hibernate-ehcache` and `ehcache-jgroups3replication` are gone from the
   web application. Portlets with an Ehcache of their own aren't affected.
 
@@ -1977,8 +1959,7 @@ was only published on jitpack.io. uPortal now has a small table model of its own
 `org.apereo.portal.web.report`, and the library is no longer in the uPortal web application.
 
 The report pages, their charts and the CSV and HTML downloads look and work as before. The JSON
-the charts read is unchanged, except that a missing value is now always `{"v":null}`; the
-library wrote invalid JSON for a missing value that wasn't in a row's last column.
+the charts read is unchanged, except that a missing value is now always `{"v":null}`.
 
 If your overlay has Java code that extends the statistics controllers, or a Spring context that
 names the table views, change it as follows:
@@ -2214,18 +2195,17 @@ that has access to its own sequences only.
 * On HSQLDB, `dataInit` drops tables with `drop table if exists … CASCADE`. The schema it creates
   is the same.
 
-On Oracle, some deletes that failed in 5.17 now work. Oracle stores an empty string as NULL, and
-Hibernate does not load a NULL value of an element collection, so it did not delete that row with
-its owner, and the owner's delete failed with ORA-02292. This hit a portlet entity with an empty
-window state, a layout attribute with an empty target element name, and a portlet definition with
-an empty localization. uPortal now deletes those rows with their owner.
+Oracle stores an empty string as NULL, and Hibernate does not load a NULL value of an element
+collection. On Oracle, uPortal deletes such rows together with their owner. The owner can be a
+portlet entity with an empty window state, a layout attribute with an empty target element name, or
+a portlet definition with an empty localization.
 
 ### Regions that had no entry in uPortal 5.17
 
 These twelve regions were built from `defaultCache` in uPortal 5.17, with 1000 entries and 600
-seconds to live, and they weren't replicated. They are in `cache-regions.properties` now with that
-size and lifetime. A change to one of the first eight, apart from `PortletList.Query`, now removes the
-old entry on the other servers too.
+seconds to live. They are in `cache-regions.properties` now with that lifetime. The first two hold
+20000 and 5000 entries, the others 1000. A change to one of the first eight, apart from
+`PortletList.Query`, now removes the old entry on the other servers too.
 
 * `org.apereo.portal.portlet.dao.jpa.PortletLifecycleEntryImpl`
 * `org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl.lifecycleEntries`
@@ -2257,12 +2237,13 @@ of them has no effect:
 
 ### SQL Server: text is `nvarchar`
 
-5.17 stored text in `varchar` columns, which keep only windows-1252 on the default collation. "Λίστα" was
-stored as "??sta". The columns are now `nvarchar`. Characters that 5.17 lost can't come back. This works
-with the default settings of the JDBC driver. If your URL has `sendStringParametersAsUnicode=false`, remove
-it, because the driver then sends text in the database's code page and characters are lost as before. The primary keys of
-six tables, among them `UP_GROUP_MEMBERSHIP`, aren't clustered any more, because a clustered index
-has room for 900 bytes only.
+5.17 stored text in `varchar` columns, which keep only windows-1252 on the default collation. The
+columns are now `nvarchar`, and keep all characters. This works with the default settings of the
+JDBC driver. If your URL has `sendStringParametersAsUnicode=false`, remove it, because the driver
+then sends text in the database's code page and other characters are lost. The copy tool can't bring
+back characters that a 5.17 database didn't store. The primary keys of six tables, among them
+`UP_GROUP_MEMBERSHIP`, aren't clustered any more, because a clustered index has room for 900 bytes
+only.
 
 ### SQL Server: some unique keys are indexes with a filter
 
@@ -2290,11 +2271,10 @@ fractions that a 5.17 database didn't store.
 
 ### SQL Server: average ratings keep their decimals
 
-On SQL Server, uPortal 5.17 stored the average rating of a portlet without its decimals, because
-`AVG` of an integer column is an integer there: ratings of 5, 4 and 2 gave 3. Hibernate 6 converts
-the ratings before it averages them. The same ratings now give 3.67. The stored averages
-(`AVG_RATING` in `UP_PORTLET_DEF`) change when the portal next computes them. It does that when it
-starts and then about every six hours. You don't need to do anything.
+On SQL Server, the average rating of a portlet has decimals: ratings of 5, 4 and 2 give 3.67. 5.17
+stored whole numbers there. The stored averages (`AVG_RATING` in `UP_PORTLET_DEF`) change when the
+portal next computes them. It does that when it starts and then about every six hours. You don't
+need to do anything.
 
 ## Libraries that uPortal didn't use are gone
 
@@ -2419,11 +2399,10 @@ list REST API) returns the same instants as before.
 Local account passwords may contain any Unicode text. uPortal hashes a password as its UTF-8 bytes,
 as 5.x did, so a stored hash doesn't depend on the server's default charset. You don't need to reset any password.
 
-The sign-in path changed. 5.x turned the typed password into bytes with the
-JVM's default charset before checking it. On a server whose default charset wasn't UTF-8 (Java 11
-to 17 on Windows, or a Linux container in the POSIX locale), a password with letters outside that
-charset didn't sign in, although its hash was right. 6.0 uses UTF-8 on every step, for local
-accounts, LDAP and JAAS.
+The sign-in path changed. 6.0 turns the typed password into bytes as UTF-8 on every step, for local
+accounts, LDAP and JAAS. 5.x used the JVM's default charset there. That makes a difference for letters
+outside ASCII on a server whose default charset isn't UTF-8 (Java 11 to 17 on Windows, or a Linux container
+in the POSIX locale).
 
 `CliPasswordUpdateTool` reads the new password from standard input as UTF-8. Run it in a terminal
 that uses UTF-8 when the password has letters outside ASCII.
@@ -2476,8 +2455,8 @@ query finds them:
 SELECT USER_NAME FROM UP_PERSON_DIR WHERE ENCRPTD_PSWD LIKE '{pbkdf2%'
 ```
 
-To check a new hash, uPortal 5.17 and its CAS server need the change on the branch
-`fix/read-newer-password-hashes`. Without it, the import of 5.17 takes a user file that
+To go back to 5.17 with new hashes, you need a 5.17 release that can read the newer password hashes, and
+the same support in the CAS server of its uPortal-start. Without it, the import of 5.17 takes a user file that
 6.0 exported, but the user can't sign in with that hash. Keep the database backup from before the upgrade
 if you may go back, or reset the passwords there.
 
@@ -2523,8 +2502,8 @@ first.
 **Your own code.** An `ILocalAccountDao` of your own needs `upgradePasswordHash` for the upgrade at
 sign-in. Without it, old hashes remain.
 
-**Empty passwords.** An account whose stored hash is the hash of an empty password can't sign in any
-more. uPortal's own forms never stored one, but a script or an imported user file could. Set a
+**Empty passwords.** An account whose stored hash is the hash of an empty password can't sign in.
+uPortal's own forms never stored one, but a script or an imported user file could. Set a
 password for such an account, or remove its hash.
 
 ## Tokens for soffits are encrypted with AES-256-GCM
@@ -2579,10 +2558,9 @@ columns that it counts.
 
 ## A directory that doesn't answer is given up
 
-`ldapContext.xml` had no time limit. When the LDAP server accepted a connection and never answered, a
-sign-in waited as long as the server did. The connection pool also tested its connections one after the
-other, for all users. With limits alone, the last of 20 users who signed in at once would still have
-waited 147 seconds. The new pool tests them side by side, and the last one waited 13 seconds.
+The connections of `ldapContext.xml` have time limits, for an LDAP server that accepts a connection and
+never answers. The connection pool tests its connections side by side. In a test with such a server and 20
+users who signed in at once, the last one waited 13 seconds.
 
 | Property | Before | Now |
 | --- | --- | --- |
@@ -2606,13 +2584,13 @@ of your own needs both timeouts in its `baseEnvironmentProperties`.
 
 `defaultLdapContext` is now a `PooledContextSource` from `org.springframework.ldap.pool2`. The other
 `ldap.defaultLdapContext.pool` properties keep their names and defaults. If your overlay has its own
-`ldapContext.xml`, it keeps the old pool and no limits until you copy these beans.
+`ldapContext.xml`, it keeps the old pool and no limits until you copy these beans. Copy the pool as well
+as the limits. With the limits alone, the last of the 20 users in the test would wait 147 seconds.
 
 ## The cookie check of `/Login` keeps the address
 
 A browser without a session cookie goes from `/Login` to `/api/cookiecheck` and back. The query string of
-`/Login` now travels in the address of the check. In 5.x the session held it, and a browser that opened
-several tabs at once could end on an empty page or on the page of another tab.
+`/Login` travels in the address of the check, and not in the session, which all tabs of a browser share.
 
 The session attribute `COOKIE_CHECK_REFERER` and the constant
 `RemoteCookieCheckFilter.REFERER_ATTRIBUTE` are gone. The check always returns to `/Login`, the only
@@ -2621,11 +2599,10 @@ mappings.
 
 ## A CAS server that doesn't answer is given up
 
-When the CAS server accepted a connection and never answered, a sign-in waited as long as the server did,
-and so did a portlet that asked for a proxy ticket. uPortal now waits at most 5 seconds for a connection
-and 10 seconds for the answer. After that the user gets the same error page as when CAS refuses the
-connection, and can sign in again. A site whose CAS needs longer changes these in `security.properties`
-or `uPortal.properties`, where `0` turns a limit off:
+uPortal waits at most 5 seconds for a connection to the CAS server and 10 seconds for its answer, at a
+sign-in and when it gets a proxy ticket for a portlet. After that the user gets the same error page as when CAS
+refuses the connection, and can sign in again. A site whose CAS needs longer changes these in
+`security.properties` or `uPortal.properties`, where `0` turns a limit off:
 
 | Property | Default, in milliseconds |
 | --- | --- |
@@ -2639,13 +2616,13 @@ validator. The older ClearPass support (`PasswordCachingCasAssertionSecurityCont
 ## Portlets get less extra time after a restart
 
 After a restart, a portlet gets a multiple of its timeout for its first executions, because it can be slow to
-start. A portlet whose backend was down had that time too. The multiple was 20, so with a timeout of 5 seconds
-each of its first 6 requests waited 100 seconds. It is now 5, which makes that 25 seconds. The first execution
+start. The multiple is now 5 and was 20 in 5.x. With a timeout of 5 seconds, that makes 25 seconds in place
+of 100. The first execution
 that times out also ends the extra time of its portlet until the next restart, and later requests wait for the
 normal timeout. Requests that already wait for the portlet at that moment keep the extra time.
 
-`org.apereo.portal.portlet.extendedTimeoutExecutions` now means what it says: `5` is 5 executions and not 6,
-and `0` switches the extra time off.
+`org.apereo.portal.portlet.extendedTimeoutExecutions` is the exact number of these executions: `5` is 5
+executions, where 5.x counted 6, and `0` switches the extra time off.
 
 If a portlet shows an error after a restart because it calls a slow system when it starts, give it a
 longer timeout in its definition. For the old extra time for all portlets, set
@@ -2705,36 +2682,34 @@ version of it, and one that wraps uPortal's has to pass the call on.
 
 **Changes of group members take effect at once too.** When members are added to a local group or
 removed from it, or a local group is deleted, the cached permission answers are refreshed in the same
-way, on every node. Before, they followed when they expired. Each change of a group now costs a
+way, on every node. Each change of a group now costs a
 round of fresh permission checks. PAGS, LDAP and Grouper groups aren't covered: their changes apply
 when the caches expire, as before. Code of your own can listen for `GroupMembersChangedEvent`, which
 comes once for each change.
 
-One case is left in a cluster, and uPortal 5 has it too. A node can read the groups of a person just
+One case remains in a cluster. A node can read the groups of a person just
 before another node changes them, and cache them just after the removal came. The caches are filled
 from each other, and their times add up: 300 s and 300 s for the groups, 300 s and 180 s for the
 answers. The old answer can stay for up to 1080 s (18 minutes) on that node, and up to 300 s longer
 for each group between the person and the group with the permission.
 
 **A group file changes only the group with exactly its name.** MariaDB, MySQL and SQL Server ignore case
-by default. There, a file for `students` replaced the members of `Students`, and the import reported
-success. It is refused now, with both names in the message. If the database has both groups, a file
+by default. There, the import refuses a file for `students` when the database has only `Students`, with
+both names in the message. If the database has both groups, a file
 changes its own one, and the export writes a file for each. A member group (`<group>`) needs its exact
 name too, so correct files that name it in other case. Where the database tells the names apart, nothing
 changes.
 
-**An export writes the key of a group that an import can't find by its name.** In 5.17 it always wrote the
-name. For a group from Grouper that is the display name, which Grouper doesn't look groups up by, so the import
-stopped. Now the file has the key, such as `grouper.test:lab`. The files of portlets, permissions and group
+**An export writes the key of a group that an import can't find by its name.** For a group from Grouper the
+name is the display name, which Grouper doesn't look groups up by, so
+the file has the key, such as `grouper.test:lab`. The files of portlets, permissions and group
 memberships can all have such a key in place of a name. Local groups always have their name in the file, because
 their key is a number of one database. Old files work as before.
 
-**A search for a group shows a change at once.** A search kept its result for 300 s, also when a
-group in it was deleted. After an import that made a new group of the same name, the search in the
-REST API answered 500 until then. The results are now removed whenever a group is saved, imported
-or deleted. A script of your own that writes to `UP_GROUP` has to call
+**A search for a group shows a change at once.** The cached results of searches are removed whenever a
+group is saved, imported or deleted. A script of your own that writes to `UP_GROUP` has to call
 `RDBMEntityGroupStore.forgetSearches()` after its commit. The cache
-`org.apereo.portal.groups.RDBMEntityGroupStore.search` sends its removals to the other nodes now.
+`org.apereo.portal.groups.RDBMEntityGroupStore.search` sends its removals to the other nodes.
 
 An import from the command line runs in its own JVM. With
 `org.apereo.portal.cache.cluster.enabled=false` a running portal isn't told about it, so restart the
@@ -2750,23 +2725,21 @@ expire.
 After a permission change, each node reads the permission set of each principal again when it is
 next needed. uPortal 5 read only those of the principals in the change.
 
-**Portal events are written from the start.** A node used to queue its portal events in memory
-for the first 120 s after it started, with its other scheduled tasks. Another node's aggregator
-had passed their time by then, so they were never aggregated, and every restart in a running
-cluster lost the statistics of its first minutes. The queue is now flushed from the start, on
-its own scheduler. The new setting
+**Portal events are written from the start.** A node queues its portal events in memory and flushes
+the queue from its start, on its own scheduler. Its other scheduled tasks start after 120 s. The events
+of a node's first minutes are then in the database when another node's aggregator comes to their time.
+The new setting
 `org.apereo.portal.events.handlers.db.PortalEventDaoQueuingEventHandler.flushInitialDelay`
 (default `PT0S`) sets when the first flush runs. Keep it well under
 `org.apereo.portal.events.aggr.PortalRawEventsAggregatorImpl.aggregationDelay` (default `PT30S`).
 
-**A starting node keeps trying to join the cluster.** In uPortal 5 a node that started next to a
-running one sent its JGroups JOIN 4 times and waited 1 s for each answer. The running node can
-answer only once it has the new node's address, which took a little over 4 s in a two-node test.
-In 6 of 20 starts the new node gave up and formed a cluster of its own. Until JGroups merged the
-two, 48 s or more later, it dropped the other node's cache invalidations, and what it cached in
-that time kept its old value until it expired (6 hours for portlet definitions). `jgroups.xml`
-now tries 8 times (`<pbcast.GMS join_timeout="1000" max_join_attempts="8">`), and the new node
-joined in all of 20 starts. A portal with its own `jgroups.xml` should make the same change.
+**A starting node keeps trying to join the cluster.** A running node can answer the JGroups JOIN of a
+starting one only once it has the new node's address, which took a little over 4 s in a two-node test.
+`jgroups.xml` tries 8 times and waits 1 s for each answer
+(`<pbcast.GMS join_timeout="1000" max_join_attempts="8">`), where uPortal 5 tried 4 times. The new node
+joined in all of 20 starts. A node that gives up forms a cluster of its own until JGroups merges the
+two, which can take 48 s or more. Until then the two don't get each other's cache removals. So make the
+same change in a `jgroups.xml` of your own.
 
 The cost falls on a portal with one server that restarts after a crash. Its old row in
 `JGROUPSPING` still names it the coordinator, so it sends JOINs to that dead address before it
@@ -2788,10 +2761,9 @@ attributes. The cost is half a second at each start of a server with clustering 
 waits for the rows of the others.
 
 **Caches are emptied when a split heals.** Servers split by the network, or by a server that failed
-to join, drop each other's cache invalidations. JGroups doesn't resend them when the two sides merge
-again, and in uPortal 5 an entry read during the split kept its old value until it expired. In 6.0
-each server empties its caches when the two sides merge, and logs an INFO line. It leaves alone the
-caches with `keep-on-clear-all` in `cache-regions.properties`, such as the lock objects, Hibernate's
+to join, drop each other's cache invalidations, and JGroups doesn't resend them when the two sides merge
+again. In 6.0 each server empties its caches when the two sides merge, and logs an INFO line. It leaves
+alone the caches with `keep-on-clear-all` in `cache-regions.properties`, such as the lock objects, Hibernate's
 update timestamps and the ids of ended sign-ins. A server also empties its caches when it finds that
 another server's removals were lost, as when it missed some while it joined. The servers read the
 entries again from the database, which costs a short burst of load right after the heal. A plain
@@ -2847,9 +2819,9 @@ for Amazon ECS, which weren't.
 
 ## A portlet's new category shows at once
 
-After another category was chosen for a published portlet, 5.x showed the old one for up to 10
-minutes. The portal caches the groups that a portlet or another member belongs to, and it kept
-those entries when the groups changed. uPortal 6.0 removes them with each change, on every node.
+The portal caches the groups that a portlet or another member belongs to. uPortal 6.0 removes those
+entries with each change of the groups, on every node. A published portlet shows its new category at
+once.
 
 On a cluster, both caches of the group store now send their removals. Keep `cluster=removals` on them:
 
@@ -2858,10 +2830,9 @@ On a cluster, both caches of the group store now send their removals. Keep `clus
 
 ## Users without person attributes can sign in
 
-A user whom LDAP or another security provider accepted, but whom no attribute source knew, stayed a
-guest in 5.x. The portal failed with a `NullPointerException` when it recorded the sign-in. In 6.0
-such a user is signed in, with no attributes beyond the ones that the security provider gives. If
-your site relied on that failure to keep someone out, refuse the user in the security provider.
+A user whom LDAP or another security provider accepts, but whom no attribute source knows, is signed
+in, with no attributes beyond the ones that the security provider gives. In 5.x such a user stayed a
+guest. If your site relied on that to keep someone out, refuse the user in the security provider.
 
 ## Deep links and failed logins with local login
 
@@ -2873,12 +2844,11 @@ who opens a page that needs a login, such as `/uPortal/p/user-administration`, t
 * `local`: the Sign In URL is the portal's own login form, such as `${portal.context}/p/login`.
   The page goes in a `refUrl` parameter and the form posts it to `/Login`, which opens the page
   after signing in. A wrong user name or password returns to the form, which shows "Invalid
-  username or password" at once. In 5.x it went to the guest page without a message.
+  username or password" at once.
 
-A portal that signs users in with uPortal's login form sets `login.refUrlEncoder=local`. In 5.x
-such a portal sent guests' deep links to the form in the CAS encoding, which failed with HTTP 400
-unless the Sign In URL ended in a query parameter such as `?refUrl=`. Remove that suffix. An
-unknown value stops the portal at startup.
+A portal that signs users in with uPortal's login form sets `login.refUrlEncoder=local`. If its
+Sign In URL ends in a query parameter such as `?refUrl=`, for the CAS encoding of 5.x, remove that
+suffix. An unknown value of the setting stops the portal at startup.
 
 `LocalLoginRefUrlEncoder` now appends the page to its `loginUrl` (the Sign In URL) instead of
 always sending guests to `/Login`. If you wired it in your own Spring files, set `loginUrl`, or
@@ -2886,16 +2856,15 @@ use `login.refUrlEncoder=local` instead.
 
 ## Users can sign in with their name in another case
 
-MariaDB, MySQL and SQL Server find the local account `student` for `Student`. With that spelling, users
-who had signed in before got the sign-in page again, although the password was right. Now they are
-signed in, and the session has the name of the account. On PostgreSQL, Oracle and HSQLDB the case
-still has to match.
+MariaDB, MySQL and SQL Server find the local account `student` for `Student`. In 6.0 a user can sign in
+with that spelling, and the session has the name of the account. On PostgreSQL, Oracle and
+HSQLDB the case has to match.
 
 Depending on its collation, such a database also finds the account for a name with other accents or
 with spaces at the end. The session has the name of the account then too.
 
-Groups and permissions that name a user in another case than the account no longer apply to that
-user. Write them with the name of the account.
+In 6.0, groups and permissions that name a user in another case than the account don't apply to that
+user. Check yours before the upgrade, and write them with the name of the account.
 
 A sign-in with `REMOTE_USER` in another case than the local account still fails on these databases.
 Have the web server or the identity provider send the name as the account has it.
@@ -2903,19 +2872,16 @@ Have the web server or the identity provider send the name as the account has it
 ## Requests sent just before a sign-in
 
 A sign-in ends the browser's session and starts a new one. Requests that the page sent before
-the answer to the sign-in arrived still have the old session id. In 5.x the portal started a
-guest session for each of them, with a cookie of its own. When such a cookie arrived last, the
-browser kept it: a refused sign-in lost its "Invalid username or password" message, or a user
-was a guest right after signing in.
+the answer to the sign-in arrived still have the old session id. If such a request got a session of
+its own, its cookie would race with the one from the sign-in.
 
-Now the sign-in records the id it replaced for 10 seconds. A request with that id gets one of
+The sign-in records the id it replaced for 10 seconds. A request with that id gets one of
 these answers, without a new session:
 
 * A page load (a `GET` that accepts HTML), such as one from a second tab, is sent once to the
   same URL. The browser loads the page again with the cookie from the sign-in. The redirect
   sets the cookie `org.apereo.portal.SESSION_REPLACED_RETRY` for the same 10 seconds. A page
-  load that comes back with it gets 409, so the redirect can't repeat. In 5.x such a page load
-  went to `/Login`, which ended the new session.
+  load that comes back with it gets 409, so the redirect can't repeat.
 * Any other request, such as a script's background request, gets `409 Conflict` with a short
   text body and no cookie. uPortal's own scripts and web components treat it as a failed
   request. A script of your own that treats every error status as "signed out" should leave 409
@@ -2934,11 +2900,10 @@ starts a guest session as in 5.x, so the race can still happen there. Setting
 The check is the filter `replacedSessionFilter` in uPortal's `web.xml`, right after
 `ExceptionLoggingFilter`. If your overlay replaces `web.xml`, add the filter there too.
 
-## A sign-out while a page is being served answers 500 less often
+## A sign-out while a page is being served leads to the portal home
 
 A sign-out in one tab ends the session its other tabs share. A page request already running
-on that session used to answer 500 once the layout was gone, either while its URL was
-canonicalized or while the theme rendered it. It now goes to the portal home, where a request
+on that session goes to the portal home, where a request
 made just after the sign-out goes. A GET and a POST are both redirected; after a POST the
 browser then loads the home page with a GET.
 
@@ -2947,12 +2912,11 @@ The redirect is the filter `signOutDuringRenderFilter` in uPortal's `web.xml`, m
 canonicalization and the render. If your overlay replaces `web.xml`, add the filter there too.
 
 If the browser already has the first part of the page when the session ends, a redirect is no longer
-possible. The page then ends without the portlets that had not finished, instead of breaking off in
-the middle.
+possible. The page then ends without the portlets that had not finished.
 
 With sessions in Redis (`uPortal-session`), each request loads the session separately, so a
 sign-out that arrives on another request or server isn't seen while this one runs, and the
-page there still answers 500.
+page there can answer 500.
 
 ## Spring Security uses the defaults of version 7
 
@@ -2980,10 +2944,9 @@ own:
   refused.
 * **Portlet resource URLs** hold the CSRF token, so they are now different on each page. A browser
   can't reuse the answer it got for a resource URL of an earlier page.
-* **Requests without a session.** Spring Security made a CSRF token for each request and started a
-  session to store it. It now does so only when the token is read. The answer to a guest's
-  `/health-check` has no `JSESSIONID` cookie any more. A load balancer's checks no longer fill the
-  server with sessions. A check that expects the
+* **Requests without a session.** Spring Security makes a CSRF token, and a session to store it, only
+  when the token is read. The answer to a guest's
+  `/health-check` has no `JSESSIONID` cookie any more. A check that expects the
   cookie has to change.
 * **Your own rendering pipeline.** The theme gets a placeholder in its `CSRF_TOKEN` parameter.
   `csrfTokenIncorporationComponent`, right after `themeCachingComponent`, replaces it with the
@@ -2991,10 +2954,8 @@ own:
 
 ## Unsafe requests to `/api` need the CSRF token
 
-Every POST, PUT, PATCH and DELETE under `/api` now needs Spring Security's CSRF token, as
-`/api/v6-0/` already did. 5.x exempted all of `/api`, although browsers call these endpoints with
-the session cookie, so another web site could make a signed-in user's browser change their
-layout, permissions or portal data. The endpoints concerned are `/api/layout`,
+Every POST, PUT, PATCH and DELETE under `/api` now needs Spring Security's CSRF token. Besides
+`/api/v6-0/`, the endpoints concerned are `/api/layout`,
 `/api/marketplace/{fname}/rating/{rating}`, `/api/portlet-list`, `/api/v4-3/pags/{group}.json`,
 `/api/import`, `/api/entity/{type}/{id}`, `/api/deletePermission`, `/api/updatePermission`,
 `/api/v5-4/caches` and `/api/analytics`. Without a valid token they answer HTTP 403.
@@ -3013,8 +2974,7 @@ These requests don't need the CSRF token:
 * `/api/v5-5/oauth/token` and `/api/v5-1/userinfo`;
 * `/Login` and `/Logout`.
 
-`/api/updatePermission` changed permissions on a GET, which no CSRF check covers. It now accepts
-POST only.
+`/api/updatePermission` accepts POST only, and answers 404 to a GET. A client that sends a GET has to change.
 
 Customizations that call these endpoints with the session cookie must send the header. The
 archived projects uPortal-home and uportal-app-framework don't send a CSRF token, so their layout
@@ -3023,16 +2983,13 @@ on), Marketplace rating (`saveRating`), skin (`chooseSkin`) and add-to-home call
 6.0. Adopters still running them must change their own copies to send the token or a Bearer
 token, or stop using those calls.
 
-## The account forms check what they are given
+## Messages and validators of the account forms
 
-In 5.x the Self Edit Account and User Administration forms saved a password whose confirmation
-differed, and "Create a User" with a user name that was already taken saved over that account,
-because the validator of both forms never ran. Both now refuse a differing confirmation
-("Passwords must match") and a new account with a taken user name ("Username is already in use").
-"Create a User" also refuses a blank user name ("Please enter a username"). In 5.x it stored an
-account with a blank name.
+The account forms have these messages: "Passwords must match" for a confirmation that differs,
+"Username is already in use" for a user name that is taken, and "Please enter a username" for a blank
+one. The form refuses the input in each case.
 
-The Self Edit Account form is gone since
+The Self Edit Account form is gone
 ([Password Management is a web component](#password-management-is-a-web-component)), so a site's
 overlay of `self-edit-account/editLocalAccount.jsp` has no effect. User Administration is
 [an admin page](#user-administration-is-an-admin-page) with checks of its own, so the class
@@ -3040,8 +2997,7 @@ overlay of `self-edit-account/editLocalAccount.jsp` has no effect. User Administ
 
 ## Self Edit Account asks for the current password
 
-In 5.x anyone at a signed-in user's screen could change that user's password in Self Edit Account
-without knowing it. The form now has a "Current Password" field, and the portal saves a new
+The Self Edit Account form has a "Current Password" field, and the portal saves a new
 password only when that field holds the user's password. If it is empty, the form shows "Please
 enter your current password". If it is wrong, it shows "Provided password does not match the current
 account password". Saving changed attributes without a new password doesn't need it. User
@@ -3050,18 +3006,18 @@ Administration, where an administrator sets other users' passwords, does not ask
 The form is the `<up-self-edit-account>` web component, and `PUT /api/v6-0/account` makes the check.
 A site with its own message bundles can translate the new key `please.enter.current.password`.
 
-## Password reset links expire
+## The lifetime of password reset links
 
-In 5.x the link in a Forgot Password email worked until it was used or a new one replaced it,
-however old it was. Forgot Password now also stores when it issued the token, in the local
+The link in a Forgot Password email works until it is used, a new one replaces it or its time is
+over. Forgot Password stores when it issued the token, in the local
 account's `loginTokenIssued` attribute, and the link works for
 `org.apereo.portal.portlets.account.resetTokenLifetime` after that. The setting is an ISO-8601
 duration in `portal.properties` and defaults to `PT1H` (one hour). A value that is zero, negative
 or not a duration stops the portal at startup.
 
 An older link shows "Invalid password reset URL" with "This password reset URL has expired. Send a
-new email to get a new one." and the link to send one. A link sent by 5.x has no
-`loginTokenIssued`, so it has expired once the portal runs 6.0. Users who still need one ask for a
+new email to get a new one." and the link to send one. A link sent by 5.x
+doesn't work in 6.0, because the account has no `loginTokenIssued`. Users who still need one ask for a
 new email.
 
 `UserAccountHelper.issueLoginToken(account)` sets both attributes; the `forgot-password` flow
@@ -3069,21 +3025,19 @@ calls it through `requestPasswordReset`. A site with its own flow that sets `log
 links expire at once. A site with its own message bundles can translate the new key
 `password.reset.url.expired`.
 
-## Forgot Password gives every user name the same answer
+## Forgot Password has a new page and new messages
 
-In 5.x Forgot Password told anyone which local accounts exist: a known user name got "Reset email
-sent" and an unknown one the channel error. It also said the email was sent when sending failed.
-Known and unknown user names now get the same page, "Check your email": "If that user name has
-a local account with an email address, reset instructions were sent. Contact the help desk if
-nothing arrives."
+After the form, Forgot Password shows the page "Check your email": "If that user name has a local
+account with an email address, reset instructions were sent. Contact the help desk if nothing
+arrives."
 
 The portal doesn't send an email for an unknown user name or an account without an email
 address. A send that fails is logged at ERROR by `UserAccountHelper`, with the
 account name and without the link. Administrators who watch the log for those lines can help
 users who report that nothing arrived. An account without an email address is logged at WARN.
 
-`EmailPasswordResetNotificationImpl` now throws a `MailSendException` when it can't send, so Tenant
-Manager's report says "Unable to send tenant admin email" where it said that the email was sent. That
+`EmailPasswordResetNotificationImpl` now throws a `MailSendException` when it can't send, and Tenant
+Manager's report then says "Unable to send tenant admin email". That
 failure is logged at ERROR by `ResetPasswordTenantOperationsListener`, with the fname of the tenant. If your
 code calls it or `UserAccountHelper.sendLoginToken`, catch the exception. An `IPasswordResetNotification`
 of your own should throw one too.
@@ -3091,40 +3045,38 @@ of your own should throw one too.
 The flow now calls `UserAccountHelper.requestPasswordReset(request, userName)`. A site that
 overrides `forgot-password.xml` or `sendTokenSuccess.jsp` should take the new versions. The keys
 `reset.email.sent` and `password.reset.instructions.have.been.sent.to.your.email.address` are
-gone from every bundle, so no language still says the email was sent. Their replacements are
+gone from every bundle. Their replacements are
 `password.reset.requested` and `password.reset.requested.instructions`, in English only for now.
 
 ## Respondr fixes for the accessibility checks
 
-The accessibility check (axe-core, WCAG 2.1 A and AA) found these problems on the portal's key
-pages. Respondr and the portlets in uPortal now avoid them:
+Respondr and the portlets in uPortal have these changes for the accessibility check (axe-core, WCAG
+2.1 A and AA) of the portal's key pages:
 
-* Cards and title bars of the uPortal portlets and of Respondr's portlet chrome had
-  `role="section"` or `role="sectionhead"`. Both are abstract ARIA roles, which a page must not
-  use. The attributes are gone. A skin or script that selects on `[role="section"]` or
+* Cards and title bars of the uPortal portlets and of Respondr's portlet chrome don't have the
+  attributes `role="section"` and `role="sectionhead"` any more, which are abstract ARIA roles. A skin
+  or script that selects on `[role="section"]` or
   `[role="sectionhead"]` must select on the classes instead, such as `.portlet` and
   `.portlet-titlebar`.
-* `#portalNavigation` and each region portlet's `section` had `aria-selected="false"`, which
-  their roles don't allow. The attribute is gone.
-* Links in paragraphs and in the footer regions are underlined. Before, only their colour marked
-  them, and they were underlined only on hover. To keep the old look, a skin overrides
+* `#portalNavigation` and each region portlet's `section` don't have `aria-selected="false"` any more.
+* Links in paragraphs and in the footer regions are underlined. In 5.x they were underlined only on
+  hover. To keep the old look, a skin overrides
   `p a` and `footer a` in Respondr's `tags.scss` (the colour must then give a contrast of at
   least 3:1 with the text around it).
 * The Permissions search inputs and the Portlet Manager's State and Category filters have
   accessible names.
-* The header's search button showed only its icon, because `header.scss` hid its text with
-  `display: none`, which also hides it from screen readers. The text is now hidden only visually
-  (`.visually-hidden`), so the button's name is the `search.submit` message. The button looks
+* `header.scss` hides the text of the header's search button only visually (`.visually-hidden` in place
+  of `display: none`), so the button's name is the `search.submit` message. The button looks
   the same.
 
-## Tomcat's error pages no longer show the Tomcat version
+## Tomcat's error pages show only the status
 
 uPortal-start's `etc/tomcat/conf/server.xml` now puts an `ErrorReportValve` on the Host with
 `showReport="false"` and `showServerInfo="false"`. Tomcat writes its own error page when no
 webapp's `error-page` answers: a 404 in uPortal (whose `web.xml` maps only 500) or outside every
 webapp, a request the connector rejects (such as an invalid percent-encoding), and an exception in
-a webapp without an `error-page`. These pages used to end in "Apache Tomcat/9.0.x" and show the
-exception message. Now their title and heading give only the status code and its reason phrase.
+a webapp without an `error-page`. The title and heading of these pages give only the status code and its
+reason phrase.
 Tomcat's logs still record the cause. The connector sends no `Server` header unless its `server`
 attribute is set, and uPortal-start doesn't set it.
 
@@ -3136,8 +3088,7 @@ read the message text of these pages has to read the status code instead. uPorta
 
 uPortal-start's `tomcatConfig` (which `tomcatInstall` runs) now deletes Tomcat's `docs`,
 `examples` and `ROOT` webapps, and installs `etc/tomcat/webapps/ROOT`, which only redirects `/`
-to `/uPortal/`. Tomcat's ROOT page named the Tomcat version, and anyone could open the
-documentation and the examples, some of which echo request data. `/docs/` and `/examples/` now
+to `/uPortal/`. `/docs/` and `/examples/` now
 answer 404. A portal whose context path is not `/uPortal` changes the target in
 `etc/tomcat/webapps/ROOT/index.jsp`.
 
@@ -3147,25 +3098,21 @@ A site that uses them must add a user with the `manager-gui` or `admin-gui` role
 `webapps/host-manager` from its Tomcat. uPortal-start `tests/api/tomcat-webapps.spec.ts` checks
 the redirect and that the documentation and examples are gone.
 
-## Respondr's tab bar, header and phone menu fit their boxes again
+## Respondr's tab bar, header and phone menu fit their boxes
 
-Respondr's header, phone menu and tab bar broke in the move to Bootstrap 5, whose `.row > *` and `.container-fluid`
-now set `width: 100%`. The layout checks at standard screen sizes (uPortal-start
-`tests/layout`) found them, and the skin now fixes them:
+Bootstrap 5's `.row > *` and `.container-fluid` set `width: 100%`. Respondr's skin sets the widths of the
+header, phone menu and tab bar itself. The layout checks at standard screen sizes (uPortal-start
+`tests/layout`) cover them:
 
-* Below 576 pixels, the menu button was as wide as the screen, plus a 12-pixel margin that put
-  its right end past the edge. The user links went on a second row, and the fixed header covered
-  the top of the logo. The menu button is now a small button on the left, with the user links on
+* Below 576 pixels, the menu button is a small button on the left, with the user links on
   the same row.
-* Below 576 pixels, the open menu showed the tabs side by side in a sidebar wider than the 270
-  pixels that the page moves over. The first tab was cut off and the last ones could not be
-  reached. The tabs now stack in a 270-pixel sidebar.
-* From 576 pixels, the first tab started 4 pixels left of the tab bar, because every tab has a
-  -4px left margin. The tab bar now starts with the first tab, so all tabs sit 4 pixels further
-  right.
+* Below 576 pixels, the tabs of the open menu stack in a 270-pixel sidebar, the width that the
+  page moves over.
+* From 576 pixels, the tab bar starts with the first tab, so all tabs sit 4 pixels further
+  right than before.
 
 A portlet in the pre-content region that floats its content, such as the quickstart's feedback
-link, now has the height of that content instead of 0. Skins that copy Respondr's
+link, has the height of that content. Skins that copy Respondr's
 `navigation.scss`, `header.scss` or `regions.scss` need the same changes.
 
 ## Entity keys (typeAndIdHash) spell out every character
@@ -3173,17 +3120,15 @@ link, now has the height of that content instead of 0. Skins that copy Respondr'
 `typeAndIdHash`, the key that `/api/entities.json`, `/api/entities/{type}/{id}.json` and
 `/api/permissions/principals.json` return for each group and person, keeps the letters A to Z and
 a to z and the digits as they are. It now writes every other character, `_` included, as `_`, the
-character's code point in hexadecimal, and `_`. 5.x wrote each of them as `__`:
+character's code point in hexadecimal, and `_`. Compare:
 
 | Group or person | 5.x | 6.0 |
 | --- | --- | --- |
 | group `pags.Authenticated Users` | `group_pags__Authenticated__Users` | `group_pags_2e_Authenticated_20_Users` |
 | person `admin-lo` | `person_admin__lo` | `person_admin_2d_lo` |
 
-In 5.x different ids could get the same key: `pags.Café` and `pags.Cafè` both became
-`group_pags__Caf__`, and `a.b` and `a_b` collided too. The Portlet Manager puts this key in the
-`name` of each principal's permission checkboxes, so choosing BROWSE for one of those groups also
-chose it for the other.
+Portlet Administration has this key in the `name` of the permission checkboxes. A script or test that
+finds a checkbox by its name needs the new form.
 
 The key isn't stored. A script or skin that builds a key itself from a group or person id, or
 that compares keys it saved from 5.x, must use the new form. Code that only passes on the key the
@@ -3240,8 +3185,7 @@ the portal refuses tokens with this id, and sends the id to the other servers of
 
 uPortal 6.0 uses jjwt 0.13. The portal now builds the signing key from
 `org.apereo.portal.soffit.jwt.signatureKey` when it starts. A key that decodes from Base64 to
-fewer than 32 bytes stops the startup, with a message that gives the property. In 5.17 such a
-key failed, or was accepted, when the first token was signed. The default key and uPortal-start's
+fewer than 32 bytes stops the startup, with a message that gives the property. The default key and uPortal-start's
 settings are long enough. If you set your own key, check its length before the upgrade.
 
 ## Respondr reads right to left in Arabic, Hebrew, Persian and Urdu
@@ -3274,23 +3218,21 @@ npx rtlcss mySkin.css mySkin-rtl.css
 To offer a right-to-left language, add its locale to `portal_locales` and a message bundle for
 it, as for any language.
 
-## A deleted portlet no longer takes the rest of its column with it
+## A deleted portlet takes only its own place out of a layout
 
 When a portlet is deleted from the portal, the next save of a user's layout drops the layout node
-that placed it. In 5.17 the save also dropped every node after it in the same folder: the other
-portlets in that column, and the user's position directives there. Now only the deleted portlet's
-node is dropped. Layouts that already lost nodes this way don't get them back.
+that placed it, and only that node. The other portlets in that column stay, and so do the
+user's position directives there. Nodes that are already missing from a stored layout don't come back
+with the upgrade.
 
 ## All profiles of a user have the user's layout
 
 A user has one layout, also with several profiles, such as one for desktops and one for phones. uPortal 5
-stored it only for the profile in which the user changed something first. Another profile that the user had
-opened before showed the site's default layout. A change made there replaced the user's layout, and the tabs in it
-were lost. The same happened after Reset My Layout.
+stored it only for the profile in which the user changed something first.
 
-Now every profile shows the user's layout, and that includes profiles that uPortal 5 left without it. You don't
+Every profile shows the user's layout, and that includes profiles that uPortal 5 left without it. You don't
 have to do anything. A user who only saw the default layout on the phone sees their own tabs there after the
-upgrade. Layouts that were already replaced can't be brought back.
+upgrade. The upgrade doesn't bring back layouts that were replaced before it.
 
 * **A layout that was reset in uPortal 5 can come back.** Reset My Layout in 5.17 took the layout only from
   the "default" profile. If the user had another profile with the layout and didn't change anything after the
@@ -3314,31 +3256,29 @@ alone.
 
 ## Portlets moved out of a removed column
 
-A user can move a fragment's portlet to another column and later remove the column that it came
-from. In 5.17 the portlet was gone at the next sign-in. Now it stays where the user put it. The
-same goes for a portlet or a column that was moved to another tab, when its original tab is removed.
-A portlet that the fragment's owner later removes, or locks in its original column, still goes
-for the user too. Portlets that were lost this way before the upgrade usually don't
-come back, because the sign-in after the loss also removed the record of the move.
+A user can move a fragment's portlet to another column and later remove the column that it came from.
+The portlet stays where the user put it, and so does a portlet or a column that was moved to
+another tab, when its original tab is removed. A portlet that the fragment's owner later removes, or
+locks in its original column, still goes for the user too. If such a portlet is already missing from a
+user's layout before the upgrade, it usually doesn't come back, because the record of the move is
+missing too.
 
 ## Layout exports keep the preferences of a user's own portlets
 
 A user's exported layout (`*.layout.xml`) has a `preferences` element with the portlet
-preferences of the portlets on the layout. In 5.17 it listed only the portlets that came from a
-fragment: the export removed the layout's node ids before it matched each portlet to its node,
-and the portlets on the user's own tabs had no match. Importing such a file then deleted their
-preferences. Exports now list both, and their import restores both. Files exported from 5.17
-still lack the preferences of the user's own portlets.
+preferences of the portlets on the layout. It lists the portlets that came from a fragment and those on
+the user's own tabs, and the import restores both. Files exported from 5.17 have only the preferences of
+the portlets from fragments. An import of such a file can delete the stored preferences of the user's own
+portlets.
 
 A portlet that isn't on the layout, such as one the user opened by its address, can have preferences
-too. An export leaves them out with a warning, and an import no longer deletes them. In 5.17
-`dataExport` stopped at such a user, and an import in the browser deleted them.
+too. An export leaves them out with a warning, and an import keeps the stored ones.
 
 ## The import of a user replaces all attributes
 
 The import of a `*.user.xml` file now removes the attributes of the user's local account that the file
-doesn't have. The export writes all of them, so the import of an export restores the account. In 5.17 such
-an attribute stayed, also when a group or a fragment's audience depended on it. The import compares names
+doesn't have. The export writes all of them, so the import of an export restores the account. This also
+counts for groups and audiences of fragments that depend on such an attribute. The import compares names
 with their case, so `telephonenumber` in the file replaces a stored `telephoneNumber`.
 
 This includes attributes that users set in Password Management, such as a phone number. If you import the
@@ -3357,10 +3297,9 @@ update one. If the contact already has an account, attributes that this file doe
 
 ## The data tools don't run the portal's scheduled tasks
 
-`dataImport`, `dataExport` and the other tools start most of the portal. In 5.17 they also ran its scheduled
-tasks once they had worked for two minutes: counting and deleting events, deleting cookies and updating the
-state of portlets. So a long export changed the database that it read. The tools now leave these tasks to the
-portal.
+`dataImport`, `dataExport` and the other tools start most of the portal, but not its scheduled tasks:
+counting and deleting events, deleting cookies and updating the state of portlets. The tools leave these
+tasks to the portal.
 
 ## A group or profile without a description
 
@@ -3370,26 +3309,24 @@ exports have the word `null` there. The import takes that word as no description
 ## A data export goes on after a failure
 
 When `dataExport` can't export an item, it logs the failure and goes on with the other items and types. At
-the end it still fails, with the number of failures for each type. It used to stop after the
-type with the failure.
+the end it still fails, with the number of failures for each type.
 
-## Layouts with a deleted portlet can be imported again
+## Layouts with a deleted portlet can be imported
 
-When a portlet was deleted from the portal, the exported layouts that still placed it had a channel
-with the fname `DLMStaticMissingChannel`. The import refused such a file with "No portlet with
-fname=DLMStaticMissingChannel exists", so the user got nothing of the layout.
+When a portlet was deleted from the portal, the layouts that uPortal 5 exported can still have a channel
+with the fname `DLMStaticMissingChannel` in its place. The import accepts such a file.
 
 * An export leaves the deleted portlet out, with its position. A warning in the log has the user and
   the node.
 * An import leaves out a channel with this fname and logs a warning. The rest of the layout is
   imported, except in the case below.
 
-The exception is a fragment with a deleted portlet right after another one. uPortal 5 dropped only the
-first of them from the fragment, so the files of its users count the second one, and the paths of the
-portlets after it are one too high. The import compares the fname that most changes have. If the path
-means a portlet with another fname, the import takes the portlet with the right fname from the same
-column. If the column has none, it drops the user's change with a warning such as "fname 'salon' on
-layout node not match specified fname 'xkcd' for pathref".
+The exception is a fragment with a deleted portlet right after another one. In the files that uPortal 5
+exported for the fragment's users, the second one still counts, and the paths of the portlets after it
+are one too high. The import compares the fname that most changes have. If the path means a portlet with
+another fname, the import takes the portlet with the right fname from the same column. If the column has
+none, it drops the user's change with a warning such as "fname 'salon' on layout node not match
+specified fname 'xkcd' for pathref".
 
 The import also drops a user's change if the file can mean another portlet, with the warning below. That
 is so if the column has the portlet more than once, and for a user's change to a portlet parameter,
@@ -3405,8 +3342,8 @@ the import process ends. Import the files of the fragments and of the users in o
 the whole directory does. If you import them one by one, compare these two kinds of changes with the
 fragment yourself.
 
-An export also leaves out a user's change to a fragment's node that no longer exists. It used to write
-the change with an internal id such as `u10l1n12`. A warning in the log has the owners of these
+An export also leaves out a user's change to a fragment's node that no longer exists. Files from 5.17 can
+have the change with an internal id such as `u10l1n12`. A warning in the log has the owners of these
 fragments. An import drops a position or a deletion with such an id and logs a warning, because the id can be
 another node in the portal that imports the file.
 
@@ -3418,37 +3355,33 @@ The import still refuses a layout with any other portlet that the portal doesn't
 drops the portlet's preferences and position. The preferences of the portlets after it go to the right
 portlet.
 
-## A data export no longer adds default profiles
+## A data export doesn't add default profiles
 
-An export of the layouts used to store a `default` profile for every user without one, as a copy of
+In 5.17, an export of the layouts stored a `default` profile for every user without one, as a copy of
 the system user's. It added a row to `UP_USER_PROFILE` for each, and a later export of the profiles
-wrote a file for each. An export no longer does that, with one exception. If an exported layout
+wrote a file for each. In 6.0 an export doesn't do that, with one exception. If an exported layout
 refers to a fragment that was removed, the export can still store a `default` profile for the owner of
 another fragment.
 
 Those stored profiles have the layout id 0. If a user with such a profile first saved a layout under
-another profile, such as `respondr`, an export wrote the system's layout in place of the user's. It
-now writes the user's own. Files that 5.17 exported can still have the wrong layout for such users.
-Export them again with 6.0 before you import them. The profiles that earlier exports stored can stay
-in the database.
+another profile, such as `respondr`, an export writes the user's own layout. Files that 5.17 exported
+for such users can have the system's layout in its place. Export them again with 6.0 before you import
+them. The profiles that earlier exports stored can stay in the database.
 
 If your site has its own `IUserLayoutStore`, an export stores these profiles until the store
 overrides `readUserProfileByFname`.
 
-## A portlet parameter without a value no longer causes error 500
+## A portlet parameter without a value counts as empty
 
-A portlet definition may have a `<parameter>` without a `<value>`. In 5.17, the save of a layout with
-such a portlet failed, sometimes already at the user's sign-in. If the parameter was `iconUrl`,
-`/api/portletList` and `/api/v4-3/dlm/portletRegistry.json` failed for everyone who could browse that
-portlet. Such a parameter now works like one with an empty value. You don't need to change your
-definitions.
+A portlet definition may have a `<parameter>` without a `<value>`. Such a parameter works like one with
+an empty value, when a layout with the portlet is saved and in `/api/portletList` and
+`/api/v4-3/dlm/portletRegistry.json`. You don't need to change your definitions.
 
-## An imported profile no longer stops users without a layout from signing in
+## Users with an imported profile and no layout get the default layout
 
-In 5.17, a user who had no saved layout, but whose `*.profile.xml` file was imported, got error 500 at
-sign-in. Exports of 5.17 write such a file for every user whose `default` profile they stored, so an
-import of a complete export could shut out many users. Those users now sign in with the default layout,
-and their first change is saved. This includes users whose profiles were imported before the upgrade.
+A user who has no saved layout, but whose `*.profile.xml` file was imported, signs in with the default
+layout, and their first change is saved. This includes users whose profiles were imported before the
+upgrade. A complete export of 5.17 has such a file for every user whose `default` profile it stored.
 
 Import the owners of fragments completely: their `*.fragment-layout.xml` as well as their profile. The
 next section says what users see while an owner's layout is missing.
@@ -3459,12 +3392,9 @@ fails, and the error now gives the owner's name. A full export then skips the ty
 
 ## Users can sign in while a fragment's layout is missing
 
-In 5.17, an owner whose layout couldn't be read kept everyone in the fragment's audience from signing in.
-After a reset of the owner's layout, the next sign-in of a user deleted the user's changes to that
-fragment.
-
-Now the portal leaves out a fragment that it can't read, and keeps the users' changes to it. After a
-reset, the fragment shows the system's layout, as before, until the owner saves a new one.
+The portal leaves out a fragment that it can't read, and keeps the users' changes to it. Everyone in the
+fragment's audience can sign in. After a reset of the owner's layout, the fragment shows the system's
+layout, as before, until the owner saves a new one.
 
 Until the fragment is back, users with changes to it can't change their own layout. The layout API
 (`/api/layout`) and the favorites API answer 409 to them. The page then shows the saved layout again and
@@ -3492,10 +3422,8 @@ no layout".
 
 ## Users keep their changes while a source of groups or attributes is down
 
-In 5.17, one sign-in while LDAP or Grouper didn't answer could delete a user's changes to a fragment. The
-user wasn't in the group for the fragment then, and the portal saved the layout without the changes.
-
-Now the user signs in without the fragment, and the stored layout keeps the changes. Users can change the
+While LDAP or Grouper doesn't answer, a user may not be in the group for a fragment. The user then signs
+in without the fragment, and the stored layout keeps the user's changes to it. Users can change the
 rest of their layout meanwhile. When the source is back, a new sign-in shows everything again. If the
 source couldn't be contacted, that can take 10 seconds more. An open page shows it after about a minute, in
 rare cases after a few.
@@ -3517,14 +3445,11 @@ Check your own configuration:
   `org.apereo.portal.cache.region.org.apereo.services.persondir.USER_INFO.merged.incomplete=size=1000,
   ttl=300` and the same for the other three caches whose names end in `.incomplete`.
 
-## Users can sign in after a group of a fragment's audience was deleted
+## A fragment whose audience has a deleted group
 
-In 5.17, a fragment whose audience names a deleted group kept people from signing in. The others could
-sign in only if a part of the audience before that group had already let them in or ruled them out.
-
-Now a person gets such a fragment only if the answer doesn't depend on the deleted group. The members of the
-other groups still get it. An audience with NOT shows it to nobody who could have been in the deleted
-group.
+The audience of a fragment can still have a group that was deleted. A person gets such a fragment only if the
+answer doesn't depend on the deleted group. The members of the other groups still get it. An audience
+with NOT shows it to nobody who could have been in the deleted group.
 
 While the group isn't found, the portal keeps the changes that users made to the fragment. They are back
 when the group is.
@@ -3536,34 +3461,29 @@ definition again after you create one.
 
 ## Users have their changes back when they get a fragment again
 
-In 5.17, users lost their changes to a fragment at the first sign-in without it. One day without a group,
-or without an entry in the directory, was enough. Then the fragment came back as its owner made it: tabs
-had their old names and places, and removed portlets were there again.
-
-Now the portal keeps the changes. When users get the fragment again, they see it as they left it.
-Portlets of their own that they put into it are back too. That is so after a gap in the directory, for
-someone who leaves a group and joins it again a year later, and for a portlet that a user may not see for a
-while. Meanwhile, users can change the rest of their layout.
+The portal keeps a user's changes to a fragment while the user doesn't get it. When users get the
+fragment again, they see it as they left it. Portlets of their own that they put into it are back too.
+That is so after a gap in the directory, for someone who leaves a group and joins it again a year later,
+and for a portlet that a user may not see for a while. Meanwhile, users can change the rest of their
+layout.
 
 There is no time limit. The changes to a tab, column or portlet go when the fragment's owner removes it.
 Users can clear all of their changes with Reset My Layout, also those to fragments that they don't see
 now.
 
-Changes that 5.17 has already dropped don't come back.
+Changes that were already gone before the upgrade don't come back.
 
-## Users can sign in when only a DENY limits their session
+## A DENY without a GRANT limits the session too
 
-A `MAX_INACTIVE` permission sets how many seconds a session may be idle. If a group had only a `DENY` of
-it, its members got error 500 at the sign-in. The value of the `DENY` is now their limit, also when it's
-higher than the portal's default timeout. A `DENY` next to a `GRANT` works as before: the lower value
-counts.
+A `MAX_INACTIVE` permission sets how many seconds a session may be idle. If a group has only a `DENY` of
+it, the value of the `DENY` is the limit of its members, also when it's higher than the portal's default
+timeout. A `DENY` next to a `GRANT` works as before: the lower value counts.
 
-The portal now ignores a `GRANT` or `DENY` of `0`, with a warning in its log. Such a value also stopped
-users from signing in. If no other `MAX_INACTIVE` permission applies to them, they get the default timeout.
+The portal now ignores a `GRANT` or `DENY` of `0`, with a warning in its log. If no other `MAX_INACTIVE`
+permission applies to the users, they get the default timeout.
 
-A negative `GRANT` means that the session never times out. If a user has several grants, it now wins over the
-others in any order. Before, it counted only if the portal read it last. A `DENY` with a limit still
-counts.
+A negative `GRANT` means that the session never times out. If a user has several grants, it now wins
+over the others in any order. A `DENY` with a limit still counts.
 
 ## Layout actions on a node the layout no longer has answer 400
 
@@ -3571,52 +3491,48 @@ A user who is signed in twice can change the layout from both sessions. Each ses
 own copy of the user's layout. The later save replaces a change made in the earlier session, as
 in 5.17. The earlier session's page can still show the lost node, such as a tab it added.
 
-When the layout API (`/api/layout`) is asked to change such a node, it now answers 400 with the
-JSON body `{"error": "Unable to locate node with id: <id>"}` and leaves the layout as it is. It
-used to answer 500 with the portal's error page, and the log had the stack trace of a
-`NullPointerException` or of a `PortalException` "Element with ID=... doesn't exist". The log now
-has the warning "A layout action asked for a node the user's layout doesn't have", without the id.
-The actions are `renameTab`, `removeElement`, `moveElement`, `movePortlet`, `movePortletAjax`,
-`moveTab`, `changeColumns`, `addPortlet`, `addFolder` and `updateAttributes`. `updatePermissions`
-already answered 400 with `{"error": "Invalid node id <id>"}`.
+When the layout API (`/api/layout`) is asked to change such a node, it now answers 400 with the JSON
+body `{"error": "Unable to locate node with id: <id>"}` and leaves the layout as it is. A client that
+looks for the status 500 of 5.x needs a change. The log has the warning "A layout action asked for a
+node the user's layout doesn't have", without the id. The actions are `renameTab`, `removeElement`,
+`moveElement`, `movePortlet`, `movePortletAjax`, `moveTab`, `changeColumns`, `addPortlet`, `addFolder`
+and `updateAttributes`. `updatePermissions` already answered 400 with
+`{"error": "Invalid node id <id>"}`.
 
 The page still shows the change until it is loaded again, and now says that the change wasn't
 saved (see the next section).
 
 ## A layout change that fails is reported and taken back
 
-When the page can't save a change to the layout, it now shows "Your change to the page wasn't
-saved. Reload the page to see your saved layout." until the user closes the message. In 5.x the
-user didn't see a message. The text is the key `error.persisting.layout.change`, in English, Spanish and
-French. A site that has its own text for that key should check that it still fits.
+When the page can't save a change to the layout, it now shows "Your change to the page wasn't saved.
+Reload the page to see your saved layout." until the user closes the message. The text is the key
+`error.persisting.layout.change`, in English, Spanish and French. A site that has its own text for that
+key should check that it still fits.
 
-The portal also reads the user's saved layout again after a failed action. Before, the part of the
-change that had worked stayed in the session, and the user's next change saved it. `changeColumns`
-now answers 500 when its save fails, where it answered 200. `addTab` and `changeColumns` answer 400
-for a column width that isn't a number of up to four digits, with or without a fraction. With fewer
-widths than columns and no `deleted[]`, `changeColumns` deletes the last columns and moves their
-portlets to the last one that stays. It answers 403 if the user may not delete or move enough of
-them. A request with `deleted[]` can get a 403 now too, when the user may not delete one of those
-columns or move a portlet out of it. In 5.x the request went on, and the portlet could be lost.
-`addTab` saves the tab together with its columns.
+After a failed action, the portal also reads the user's saved layout again, which takes the failed change
+out of the session. `changeColumns` now answers 500 when its save fails, and not 200. `addTab` and
+`changeColumns` answer 400 for a column width that isn't a number of up to four digits, with or without
+a fraction. With fewer widths than columns and no `deleted[]`, `changeColumns` deletes the last columns
+and moves their portlets to the last one that stays. It answers 403 if the user may not delete or move
+enough of them. A request with `deleted[]` can get a 403 now too, when the user may not delete one of
+those columns or move a portlet out of it. `addTab` saves the tab together with its columns.
 
 When columns go, a fragment's portlets are now moved like the user's own. In 5.x the user got copies
 of them. A moved portlet keeps the user's preferences and window state, and later changes in the
 fragment still reach it. When the fragment's owner removes the portlet, or locks it in its original
-column, it goes for the user too, where a copy stayed.
+column, it goes for the user too.
 
 ## Two APIs answer with JSON where they had single quotes
 
-The errors of `/api/v4-3/pags/` were `{ 'error': 'Not found' }`, which isn't JSON. They are
-`{"error":"Not found"}` now. `/api/ajax-success` answers `{"success":"true"}` as `application/json`, in
-place of `{ 'success': 'true' }` as plain text. A client that looks for the old text needs a change.
-So does a client of `/api/ajax-success` that accepts only `text/plain`: it gets a 406 now.
+The errors of `/api/v4-3/pags/` are `{"error":"Not found"}` now, in place of `{ 'error': 'Not found' }`.
+`/api/ajax-success` answers `{"success":"true"}` as `application/json`, in place of
+`{ 'success': 'true' }` as plain text. A client that looks for the old text needs a change. So does a client of
+`/api/ajax-success` that accepts only `text/plain`: it gets a 406 now.
 
-## The first version of layout.json works again
+## The first version of layout.json has the fields of uPortal 4
 
-`/uPortal/api/v1/dlm/layout.json` and `/uPortal/layout.json`, which redirects to it, answer with JSON
-again. uPortal 5 answered 500, because it no longer had the stylesheet descriptor `DLMMobileColumns` that
-they asked for. They use `DLMTabsColumnsJS` now, as `/api/v4-3/dlm/layout.json` does. The fields of the
+`/uPortal/api/v1/dlm/layout.json` and `/uPortal/layout.json`, which redirects to it, answer with JSON.
+They use the stylesheet descriptor `DLMTabsColumnsJS`, as `/api/v4-3/dlm/layout.json` does. The fields of the
 JSON are the same as in uPortal 4.
 
 * If your database still has your own descriptor `DLMMobileColumns`, these addresses no longer use it.
@@ -3624,10 +3540,9 @@ JSON are the same as in uPortal 4.
 * `header` and `footer` have the portlets of the folders with exactly that type. The default layouts of
   uPortal use other regions, such as `header-left`, and both lists are empty for them.
 * While an administrator impersonates the user, portlets with `blockImpersonation=true` are left out.
-  uPortal 4 listed them.
 
-In the current version, `layout.globals.userImpersonation` is `"true"` during impersonation. It was always
-`"false"`. That version still lists the blocked portlets.
+In the current version, `layout.globals.userImpersonation` is `"true"` during impersonation, and the
+portlets with `blockImpersonation=true` are in the list.
 
 The first version is deprecated. Write new clients for `/uPortal/api/v4-3/dlm/layout.json`, which has the
 regions, the columns and the parameters of each portlet.
@@ -3636,13 +3551,12 @@ regions, the columns and the parameters of each portlet.
 
 A portlet resource response with an expiration time now has a `Cache-Control` header, with the scope
 (`private` or `public`) and `max-age` that the portlet or its `expiration-cache` in `portlet.xml`
-asks for. uPortal 5 wrote these under the header name `CacheControl`, which browsers and proxies
-don't read, so those responses had a future `Expires` and no `Cache-Control`.
+asks for.
 
-Browsers and proxies now follow the portlet's settings. Under uPortal 5 a shared proxy could
-already store these responses until their `Expires`. Now it keeps a `private` one out of its
-shared cache, and stores a `public` one for its `max-age`. Make sure that no portlet of yours with
-per-user data in its resources sets `cache-scope` to `public`. A portlet with an `expiration-cache` of 0 doesn't send caching headers, as before.
+Browsers and proxies now follow the portlet's settings. A shared proxy keeps a `private` response out of
+its shared cache, and stores a `public` one for its `max-age`. Before you upgrade, make sure that no portlet
+of yours with per-user data in its resources sets `cache-scope` to `public`. A portlet with an `expiration-cache` of 0
+doesn't send caching headers, as before.
 
 ## Toggle Resources Aggregation is an admin page
 
@@ -3678,8 +3592,8 @@ Check these points:
 The calls `/api/assignments/principal/{principal}.json`, `/api/assignments/{entityType}/{id}.json` and
 `/api/assignments/target/{target}.json` return more than before:
 
-* The permissions that a group has. The list of a group was always empty.
-* The permissions that were given directly on a person or group. Only the inherited ones were listed.
+* The permissions that a group has.
+* The permissions that were given directly on a person or group, next to the inherited ones.
 
 They need the same permission as before. A permission that belongs to a deleted person or group is left
 out.
@@ -3698,8 +3612,7 @@ definition, its permissions and its links stay as they are. The page works witho
 
 These things work differently:
 
-* "View Permissions" is shown only to users with the `VIEW_PERMISSIONS` permission. The portlet showed
-  it to everybody, with empty tables for users without the permission.
+* "View Permissions" is shown only to users with the `VIEW_PERMISSIONS` permission.
 * The permission editor has a Save button. The portlet stored each choice at once.
 * A custom group is created in steps of its own, in place of the dialog. The user gives its name, and
   then chooses the groups to include and the groups to exclude. It needs at least one group. The
@@ -3737,8 +3650,7 @@ Portal Administration is now a server-rendered page at `/uPortal/admin/portal-ad
 links to the same tools. The points of [Toggle Resources Aggregation](#toggle-resources-aggregation-is-an-admin-page)
 apply to it as well.
 
-* The page has only the links that its user may open. The portlet showed all of them to everybody, and
-  a tool without permission led to the home page.
+* The page has only the links that its user may open.
 * "Manage This Skin" works as before. The link follows the skin's portlet on the page, also a tenant's own.
   A site that has its own copy of `WEB-INF/jsp/DynamicRespondrSkin/skinBody.jsp` takes over the new
   lines, which show the link.
@@ -3813,9 +3725,8 @@ The page has these rules for local accounts:
 
 These things work differently:
 
-* The form doesn't have the section "Custom Attributes" any more. Changes in it were never stored.
-  To let administrators edit another attribute, add it to `accountEditAttributes` in
-  `userContext.xml`.
+* The form doesn't have the section "Custom Attributes" any more. To let administrators edit another
+  attribute, add it to `accountEditAttributes` in `userContext.xml`.
 * An attribute with several values keeps them when the field of its first value isn't changed.
 * The permissions that a user has are above the ones that others have on the user, and both tables
   show every entry. The permission editor has a Save button.
@@ -3864,13 +3775,13 @@ The portlets Fragment Administration and Exit Fragment Administration are now se
 Resources Aggregation is an admin page" apply to them as well. Keep `fragment-admin-exit` in the
 layouts of your fragment owners. It still puts the bar with the Exit button on each of their pages.
 
-What changed for users:
+For users:
 
-* After "Go" without a choice, the page says to choose a fragment. The portlet signed an administrator in as a new portal
-  user called `NONE`. If you find that user in your portal, you can delete it.
+* After "Go" without a choice, the page says to choose a fragment. If your portal has
+  a user called `NONE` that you didn't create, you can delete it.
 * The page accepts only the owners of the fragments in its list.
 * Somebody who acts as another user already has to return to their own account before they choose a
-  fragment. The portlet returned them to it without a word.
+  fragment.
 * Exit works only for somebody who came from Fragment Administration or acts as another user. A
   fragment owner who signed in with the owner's own account sees the bar without the button. They
   sign out as usual.
@@ -3906,22 +3817,20 @@ definition, its permissions and its links stay as they are. The page works witho
 These things work differently:
 
 * "Save and Configure" leads to the portlet's own configuration mode at `/p/<fname>`. The old portlet
-  showed it inside itself and came back to the list afterwards. There, the permission to configure
-  the portlet (`PORTLET_MODE_CONFIG`) was enough. The user now needs the permission to use it
-  (`SUBSCRIBE`) as well. Without both, the form of a portlet has no "Save and Configure" and says why.
+  showed it inside itself and came back to the list afterwards. The user needs the permission to
+  configure the portlet (`PORTLET_MODE_CONFIG`) and now also the permission to use it (`SUBSCRIBE`).
+  Without both, the form of a portlet has no "Save and Configure" and says why.
 * A portlet that is planned to be published or to expire needs the permission for that later state,
-  such as `MANAGE_EXPIRED`, before someone can save or remove it. The list always had this rule.
+  such as `MANAGE_EXPIRED`, before someone can save or remove it.
 * The dates and times of the form are in the time zone of the portal's server, which the form shows.
-  The old form took the browser's time zone for maintenance. It couldn't store one for a zone east
-  of UTC.
-* Every type of portlet shows all of its preferences. The old form left some out, and their values
-  were lost at the next save.
+  The old form took the browser's time zone for maintenance.
+* Every type of portlet shows all of its preferences, and a save keeps their values.
 * An empty field removes the parameter. The old form kept the last value.
 * A list without a stored value shows "Not set (default)", and a save doesn't add one. The old form
   stored the first choice, such as `disableDynamicTitle=true`, at the next save.
 * An approved portlet can have a date for its expiration beside the one for its publication.
 * A portlet that has no lifecycle state yet is listed as "Unknown". `/api/portlets.json` lists it with
-  `null` as its `lifecycleState`. Both answered 500 before.
+  `null` as its `lifecycleState`.
 * The functional name and the name have to be unique when a portlet is changed too.
 * The user types the name and the functional name of a new portlet. A script filled them in before.
 
@@ -3951,11 +3860,11 @@ tenants and the settings in `servicesContext.xml` stay as they are.
 * The report of an aborted import says which file failed. Correct the cause, and then add the tenant again.
   The account of the contact is now imported after the other files, or right before the first file that
   belongs to that user, such as a layout in your own template.
-* The tenant files that uPortal brings now need only the `data/base` files of uPortal-start. They named the
-  group "Respondr Theme Users" and the portlets `weather` and `calendar`, and without one of these no tenant
-  could be added. The second fragment is now for all members of the tenant, and the first tab has the portlet
-  `favorites`. Your own files, in the place that
-  `org.apereo.portal.tenants.TemplateDataTenantOperationsListener.templateLocation` names, stay as they are.
+* The tenant files that uPortal brings now need only the `data/base` files of uPortal-start, and no
+  longer the group "Respondr Theme Users" and the portlets `weather` and `calendar`. The second fragment
+  is now for all members of the tenant, and the first tab has the portlet `favorites`. Your own files,
+  in the place that `org.apereo.portal.tenants.TemplateDataTenantOperationsListener.templateLocation`
+  names, stay as they are.
 * When a step aborts an update, the tenant keeps its attributes. `TenantService.updateTenant` gives
   the `ITenantOperationsListener` classes a copy of the tenant and returns that copy.
 * The report shows the messages of your own `ITenantOperationsListener` classes as text. It keeps the
@@ -3989,8 +3898,8 @@ Check these points:
 
 ## The REST API answers 4xx to a request it can't use
 
-In 5.x the REST API answered some of these requests with 500 and the portal's error page. The log had a
-stack trace for each. A client that took 500 as a sign for "not found" or "not allowed" needs a change.
+In 5.x some of these requests got the status 500 and the portal's error page. A client that took 500 as
+a sign for "not found" or "not allowed" needs a change.
 
 | Request | Answer in 6.0 |
 | --- | --- |
@@ -4009,34 +3918,34 @@ stack trace for each. A client that took 500 as a sign for "not found" or "not a
 | `/api/import` without a file | 400 |
 | `addFavorite` in `/api/layout` for an unknown portlet | 400 |
 | `addFavorite` and `addTab` in `/api/layout` for a guest | 401 |
-| `DELETE /api/entity/{type}/{id}` for a user, portlet, portlet type or stylesheet that doesn't exist | 404, where 5.x answered 204. See [The REST API deletes users](#the-rest-api-deletes-users) |
+| `DELETE /api/entity/{type}/{id}` for a user, portlet, portlet type or stylesheet that doesn't exist | 404, and not 204. See [The REST API deletes users](#the-rest-api-deletes-users) |
 | `DELETE /api/entity/permission-owner/{name}` | 400. The portal can't delete a permission owner |
-| `POST` and the other writing methods to `/api/ajax-success`, `/api/marketplace/entry/{fname}.json`, `/api/assignments/...`, `/api/v5-5/permissions/assignments/users/{username}` and `/s/{service}` | 405. 5.x answered them like `GET`. `OPTIONS` answers 200 with `Allow`. A request with a session and without a CSRF token gets 403 first |
+| `POST` and the other writing methods to `/api/ajax-success`, `/api/marketplace/entry/{fname}.json`, `/api/assignments/...`, `/api/v5-5/permissions/assignments/users/{username}` and `/s/{service}` | 405. A client that sends them uses `GET` instead. `OPTIONS` answers 200 with `Allow`. A request with a session and without a CSRF token gets 403 first |
 | `/s/{service}` for a portlet that doesn't exist or that the user may not see | 404 |
 | Any address that Spring Security's firewall refuses, such as one with `%3B` | 400 |
 | An address with an encoded letter in its first part, such as `/%61pi/groups` | 400 |
 
-`/api/assignments/target/{target}.json` answered 200 with an empty list for a well-formed target that
-doesn't exist. It now answers 404.
+`/api/assignments/target/{target}.json` now answers 404 for a well-formed target that
+doesn't exist, and not 200 with an empty list.
 
-An `fname` or a permission owner with a character that no `fname` can have, such as an apostrophe, is now
+An `fname` or a permission owner with a character that no `fname` can have, such as an apostrophe, counts as
 an unknown one. Each address answers as it does for any other unknown `fname`. The code of a site that calls
 `getPortletDefinitionByFname` or `getPermissionOwner` with such a name gets `null` and not an exception.
 
 ## The REST API deletes users
 
-In 4.x and 5.x, `DELETE /api/entity/user/{name}` answered 204, but the user stayed. `dataDelete` with
-the type `user` had the same fault. In 6.0 both remove the user from the portal:
+`DELETE /api/entity/user/{name}`, and `dataDelete` with the type `user`, remove the user from the portal.
+In 4.x and 5.x these calls kept the user. In 6.0 these go:
 
 * the local account
 * the layout, the profiles, the language, and the preferences in portlets and themes
 * the permissions of the user and on the user, and the memberships in the portal's own groups
 * the ratings, lists of portlets and choice of profile
 
-Check scripts that call it. A call that did nothing before removes the user now.
+Check scripts that call it, because the call now removes the user.
 
 The caller needs the permission `DELETE_ENTITY` of the owner `UP_SYSTEM` on the target `user`, as before. One
-such permission is for all users, administrators included. It had no effect before 6.0, so review who has it.
+such permission is for all users, administrators included. Review who has it, because it takes effect in 6.0.
 
 | Request | Answer |
 | --- | --- |
@@ -4070,15 +3979,14 @@ entry for `adminContactUsername` from `entitiesToRemoveOnDelete`.
 
 ## Rating a portlet needs a sign-in
 
-In 5.17 a guest could rate a portlet, in the Marketplace portlet and through the REST API. The rating was
-stored under the name of the guest user, so all guests together had one rating for each portlet.
 The Marketplace portlet now asks a guest to sign in, in place of the form. If you have your own copy of
 `jsp/Marketplace/portlet/entry.jsp`, take over the test of `canRate`. In the REST API,
 `POST /api/marketplace/{fname}/rating/{rating}` answers 401 for a guest, and
 `GET /api/marketplace/{fname}/getRating` answers `{"rating":null}`. A guest still sees the average.
 
-The ratings that guests already stored stay in the database and count in the average. To remove them,
-stop the portal, because it caches the portlets, and run these statements. Put the names from
+5.17 stored the ratings of all guests under the name of the guest user, as one rating for each portlet.
+These ratings stay in the database and count in the average. To remove them, stop the portal, because it
+caches the portlets, and run these statements. Put the names from
 `org.apereo.portal.security.PersonFactory.guest_user_names` in place of `guest`.
 
 ```sql
@@ -4102,21 +4010,20 @@ The portal works out the other averages again on its own. It does that every 6 h
 
 ## The /api/preferences endpoints are gone
 
-`/api/preferences/{fname}`, `/api/preferences/entity/{fname}` and
-`/api/preferences/definition/{fname}` (GET and PUT) are removed, with
-`PortletPreferencesRESTController`. They answered 500 from the day they were added. The controller was never injected, and no part
-of uPortal called them. A site that called them has no replacement.
+`/api/preferences/{fname}`, `/api/preferences/entity/{fname}` and `/api/preferences/definition/{fname}`
+(GET and PUT) are removed, with `PortletPreferencesRESTController`. No part of uPortal called them. A
+site that called them has no replacement.
 
 ## Event statistics of hours and minutes are closed
 
-The event aggregation closes a row when its hour, five minutes or minute is over. Up to 5.17 it missed
-many of them, on every site. The numbers in such a row are right, and the statistics reports show them
-as before. But the row keeps its working data, which for logins and concurrent users is the list of
-the user names or session keys it counted. Now these rows are closed within about a minute, and the
-lists are deleted.
+The event aggregation closes a row within about a minute after its hour, five minutes or minute is over.
+It then deletes the row's working data, which for logins and concurrent users is the list of
+the user names or session keys it counted. The numbers in the row stay, and the statistics reports show
+them as before.
 
-Rows from before the upgrade stay as they are. To have them closed too, stop every portal server, set
-the date from which the cleanup starts, and start the portal again:
+On every site, the database can have rows from before the upgrade that aren't closed and still have their
+working data. Their numbers are right, and the rows stay as they are. To have them closed too, stop every
+portal server, set the date from which the cleanup starts, and start the portal again:
 
 ```sql
 UPDATE UP_EVENT_AGGR_STATUS SET LAST_EVENT_DATE = TIMESTAMP '2020-01-01 00:00:00'
@@ -4136,11 +4043,10 @@ a comment.
 
 ### Check the size limit of your directory first
 
-A directory can limit how many entries it gives to a user. uPortal 5.17 used the groups it got and didn't
-say that others were missing. In 6.0, SmartLDAP asks for the groups in pages, as is usual with Active
-Directory. If the directory still stops at a limit, SmartLDAP has no groups at all until you raise it,
-because a missing group can also mean a missing denial. The log then has an error with "The directory
-stopped at its size limit after".
+A directory can limit how many entries it gives to a user. In 6.0, SmartLDAP asks for the groups in
+pages, as is usual with Active Directory. If the directory still stops at a limit, SmartLDAP has no
+groups at all until you raise it, because a missing group can also mean a missing denial. The log then
+has an error with "The directory stopped at its size limit after".
 
 Before you upgrade, run this with the settings of your portal:
 
@@ -4152,8 +4058,8 @@ If it ends with `Size limit exceeded`, raise the limit for the portal's user. In
 does it: `limits dn.exact="cn=portal,dc=example,dc=edu" size=unlimited size.prtotal=unlimited`.
 Without `size.prtotal`, OpenLDAP counts all pages together, and the limit stays.
 
-Your portal can have more groups and members than before. In Active Directory, SmartLDAP now also reads
-the groups after the first 1000, and the members of a group with more than 1500.
+Your portal can have more groups and members than before. In Active Directory, this is so if there are
+more than 1000 groups, or a group with more than 1500 members. SmartLDAP now reads all of them.
 
 Check these after the first load. A person who is in a group for the first time can also lose access:
 
@@ -4257,13 +4163,14 @@ person attribute sources.
 
 ## Desktop Device Access has the desktop browsers
 
-The PAGS group "Desktop Device Access" of uPortal-start was the wrong way round: phones were in it, and
-desktop browsers weren't. Now desktop browsers are in it, and phones aren't. A request without a `User-Agent`
-header still counts as a desktop. "Mobile Device Access" stays as it was. Of the tablets, iPads count as desktops, and
-Android tablets as mobile devices.
+In 6.0, the PAGS group "Desktop Device Access" of uPortal-start has the desktop browsers in it, and not
+the phones. In 5.17 it was the other way around. A request without a `User-Agent` header still counts as
+a desktop. "Mobile Device Access" stays as it was. Of the tablets, iPads count as desktops, and Android
+tablets as mobile devices.
 
-The fault was in `PropertyInvertedRegexTester`. A PAGS group of your own with this tester turns around too. A person
-with a value that matches the pattern is now out, and a person whose values don't match is in.
+The change is in `PropertyInvertedRegexTester`. A PAGS group of your own with this tester turns around
+too. A person with a value that matches the pattern is now out, and a person whose values don't match is
+in.
 
 uPortal-start uses the group for nothing, but your data may. Export it before you upgrade, and search the files:
 
@@ -4288,9 +4195,7 @@ A browser can send any `User-Agent`. Use these groups to choose what people see,
 ## Grouper
 
 When the Grouper server doesn't answer, the portal now leaves it out for 30 seconds after the first call that
-fails. Pages then load without the groups from Grouper, and people keep their saved layouts. Before, every
-page called Grouper once for each group of the person and waited for each call, so a sign-in during an outage
-took minutes.
+fails. Pages then load without the groups from Grouper, and people keep their saved layouts.
 
 To change the pause, set `uportal.grouper.failurePauseSeconds` in `grouper.client.properties`. With `0` there
 is no pause.
@@ -4311,26 +4216,26 @@ These places now read the groups of the person from Grouper:
 - the groups in the Google Analytics settings
 - the role of the background preference for mobile devices
 
-Before, they also looked through the members of the group, where Grouper gives the name of each subject
+They don't look through the members of the group, where Grouper gives the name of each subject
 instead of the login name. The portal still looks through the members of a group to tell who is a portal
 administrator, and in the group functions of the XSLT files. In the places of the list, some answers change:
 
-- A person now belongs to a local group that contains one of their Grouper groups. Before, that worked only where
-  the subject's name was the login name. These people may now see tabs meant for the local group. Before you
+- A person now belongs to a local group that contains one of their Grouper groups, also if
+  the subject's name isn't the login name. These people may now see tabs meant for the local group. Before you
   upgrade, look at your local groups that contain a Grouper group, and at the fragments with such a group as
   their audience.
-- A person no longer belongs to a group only because their login name is the name of a subject in it. If your
-  login names are subject names but not subject identifiers, add them as identifiers in the subject source.
-- With `uportal.stem`, groups outside that folder no longer count, even if a local group contains them.
+- To belong to a Grouper group, a person now needs a login name that is an identifier of a subject in it. If
+  your login names are subject names but not subject identifiers, add them as identifiers in the subject source
+  before the upgrade, or these people are no longer in their groups.
+- With `uportal.stem`, groups outside that folder don't count, even if a local group contains them.
 - After you rename a group in Grouper, replace the old name in the local groups that contain it.
-- A person is missing from a Grouper group for as long as Grouper is away. uPortal 5 could still find them for
-  a while in a stored list of the group's members. The portal keeps the saved layouts of these people during
-  the outage. The portal chooses a skin for groups once for each session. After a sign-in during the outage,
-  the default skin stays until the next sign-in.
+- A person is missing from a Grouper group for as long as Grouper is away. The portal keeps the saved
+  layouts of these people during the outage. The portal chooses a skin for groups once for each session.
+  After a sign-in during the outage, the default skin stays until the next sign-in.
 
 The same places change for groups in files. There, a person listed only in a file that the portal skips, such as
-`staff.txt` or `staff~`, no longer belongs to the group of its folder.
+`staff.txt` or `staff~`, doesn't belong to the group of its folder.
 
 They change for groups in the database too, if the database ignores case. MariaDB, MySQL and SQL Server usually
-do. A person who is listed in a local group with another spelling, such as `JDoe` for `jdoe`, was already
-in that group. Now they also belong to the groups above it.
+do. A person who is listed in a local group with another spelling, such as `JDoe` for `jdoe`, belongs to
+that group and now also to the groups above it.
