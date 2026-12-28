@@ -66,6 +66,25 @@ next reads must not find that element. It does this for each query of the reader
 * The purge of expired portlet cookies deletes rows with a query, which only clears the region. A
   reader from before it can put old cookies back for up to 15 minutes.
 
+## The version of a portlet preference (MOD-I917)
+
+The spec for Cache Manager changes a preference of a published portlet and then opens the portlet. At the end
+it deletes it. Once, the delete answered 500: `StaleStateException` on `delete from UP_PORTLET_PREF
+where PORTLET_PREF_ID=? and ENTITY_VERSION=?`.
+
+`PortletPreferenceImpl` used `NONSTRICT_READ_WRITE`. A request that loads the portlet while it is
+published again can put the old row back into the cache, with the old version. The values of a preference
+have a region of their own, so pages show the new value. When the definition comes from the cache too,
+as after a page has shown it, a delete compares the old version and fails. If the definition is read
+from the database, its query brings the preferences along, and the delete works.
+
+`PortletDefinitionCacheRaceTest` runs this order for a definition that is imported again, and
+`PortletPreferencesCacheTest` for the preferences of a user. Both fail with `NONSTRICT_READ_WRITE` and pass with `READ_WRITE`.
+
+| ID | Area | Finding | Resolution |
+| --- | --- | --- | --- |
+| MOD-I917 | Persistence | After a portlet was published again while another request loaded it, its deletion could answer 500. The cache kept the old version of a preference row. | **Fixed**: `PortletPreferenceImpl` uses `READ_WRITE`. (`notes/cache-races.md`) |
+
 ## How long a stale entry lasts (MOD-I310, for UPGRADING)
 
 `ehcache.xml` gives the `LocalAccountPersonImpl` region, its attributes, the attribute values and

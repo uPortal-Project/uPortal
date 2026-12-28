@@ -31,9 +31,10 @@ test:
 | `PortletPreferencesImpl.portletPreferences` | which preferences a definition has | `added` missing |
 | `PortletPreferenceImpl.values` | preference values (the content) | `content[old content]` |
 
-`PortletPreferenceImpl` (the entity) stays `NONSTRICT_READ_WRITE`: with it seeded back the test
-passes, so the test doesn't show it stale. Why it doesn't go stale here isn't established. It is
-in the audit below.
+`PortletPreferenceImpl` (the entity) kept `NONSTRICT_READ_WRITE` at first, because this test passed
+with it. The test pauses the reader at the first entity it loads, which is before it has read the
+preference. `cache-races.md` describes a test that shows it stale (MOD-I917), and it uses
+`READ_WRITE` now.
 
 ## MOD-D54 (clearing replicated caches after a split)
 
@@ -63,7 +64,7 @@ This branch leaves every region below as it was.
 | --- | --- | --- |
 | `PortletDefinitionImpl.parameters` (collection) | Yes | A re-import that adds or removes a parameter changes the map's membership. The test changes a value only, which is the parameter entity (now `READ_WRITE`). |
 | `PortletDefinitionImpl.lifecycleEntries` (collection) | Yes | Every import rewrites the lifecycle. It loads by a separate `SELECT`, so the test's pause doesn't cover it. A stale list shows the old publish and expiry dates. |
-| `PortletPreferenceImpl` (entity) | Yes, not shown | A re-import updates the content preference in place and bumps its version. The test's next save passed with this region nonstrict. |
+| `PortletPreferenceImpl` (entity) | Yes | A re-import updates the content preference in place and raises its version. It uses `READ_WRITE` since MOD-I917. |
 | `PortletEntityImpl` (entity, `windowStates`) | Yes | A user's preference or window-state save races that user's other requests (parallel portlet renders). A stale entity fails the next save with an optimistic-lock error. |
 | `PortletLocalizationData` | No | An embeddable, which Hibernate doesn't cache on its own. Its collection, `PortletDefinitionImpl.localizations`, is `READ_WRITE` now. |
 | `PortletTypeImpl` | Yes, rare | Portlet types change only by import. Definitions read them on every load. |
