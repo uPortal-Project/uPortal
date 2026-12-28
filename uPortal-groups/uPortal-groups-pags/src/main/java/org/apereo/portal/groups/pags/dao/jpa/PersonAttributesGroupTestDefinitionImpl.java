@@ -43,7 +43,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 @Table(name = "UP_PAGS_TEST")
 @SequenceGenerator(name = "UP_PAGS_TEST_GEN", sequenceName = "UP_PAGS_TEST_SEQ", allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public class PersonAttributesGroupTestDefinitionImpl
         implements IPersonAttributesGroupTestDefinition {
     public PersonAttributesGroupTestDefinitionImpl() {

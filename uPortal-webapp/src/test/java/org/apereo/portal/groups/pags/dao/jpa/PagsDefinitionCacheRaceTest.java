@@ -15,6 +15,7 @@
 package org.apereo.portal.groups.pags.dao.jpa;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.util.Arrays;
@@ -218,6 +219,81 @@ public class PagsDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
                     members.add(
                             dao.getPersonAttributesGroupDefinitionByName(name).iterator().next());
                     group.setMembers(members);
+                    return dao.updatePersonAttributesGroupDefinition(group);
+                });
+    }
+
+    /** Imports and admin pages replace the tests. Code of a site can also change one in place. */
+    @Test
+    public void aTestChangedInPlaceDuringALoadTakesEffect() throws Exception {
+        CacheRace.race(
+                emf,
+                PersonAttributesGroupTestDefinitionImpl.class,
+                this::view,
+                () ->
+                        executeInTransaction(
+                                () -> {
+                                    final IPersonAttributesGroupDefinition group = definition();
+                                    group.getTestGroups()
+                                            .iterator()
+                                            .next()
+                                            .getTests()
+                                            .iterator()
+                                            .next()
+                                            .setTestValue("faculty");
+                                    return dao.updatePersonAttributesGroupDefinition(group);
+                                }));
+        for (int read = 1; read <= 2; read++) {
+            assertEquals("Read " + read, "tests=[affiliation=faculty]", view().get(0));
+        }
+    }
+
+    /** A group has a version, which the next change compares. */
+    @Test
+    public void aGroupCanChangeAgainAfterALoadDuringAChange() throws Exception {
+        CacheRace.race(
+                emf,
+                PersonAttributesGroupDefinitionImpl.class,
+                this::view,
+                () -> setDescription("staff and faculty"));
+        view();
+        view();
+
+        assertEquals("staff and faculty", execute(() -> definition().getDescription()));
+        setDescription("everybody");
+        assertEquals("everybody", execute(() -> definition().getDescription()));
+    }
+
+    /** An import or an admin page replaces the test groups. */
+    @Test
+    public void aTestGroupRemovedDuringALoadStaysRemoved() throws Exception {
+        final long id = execute(() -> definition().getTestGroups().iterator().next().getId());
+        CacheRace.evictAll(emf);
+        CacheRace.race(
+                emf,
+                PersonAttributesGroupTestGroupDefinitionImpl.class,
+                this::view,
+                () ->
+                        executeInTransaction(
+                                () -> {
+                                    final IPersonAttributesGroupDefinition group = definition();
+                                    group.setTestGroups(Collections.emptySet());
+                                    return dao.updatePersonAttributesGroupDefinition(group);
+                                }));
+        assertNull(
+                execute(
+                        () ->
+                                getEntityManager()
+                                        .find(
+                                                PersonAttributesGroupTestGroupDefinitionImpl.class,
+                                                id)));
+    }
+
+    private void setDescription(String description) {
+        executeInTransaction(
+                () -> {
+                    final IPersonAttributesGroupDefinition group = definition();
+                    group.setDescription(description);
                     return dao.updatePersonAttributesGroupDefinition(group);
                 });
     }

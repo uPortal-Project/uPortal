@@ -54,7 +54,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
         sequenceName = "UP_PAGS_TEST_GROUP_SEQ",
         allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public class PersonAttributesGroupTestGroupDefinitionImpl
         implements IPersonAttributesGroupTestGroupDefinition {
     public PersonAttributesGroupTestGroupDefinitionImpl() {

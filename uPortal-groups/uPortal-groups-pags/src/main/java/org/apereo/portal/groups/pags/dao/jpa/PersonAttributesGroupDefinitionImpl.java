@@ -60,7 +60,7 @@ import org.hibernate.annotations.FetchMode;
         sequenceName = "UP_PAGS_GROUP_SEQ",
         allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public class PersonAttributesGroupDefinitionImpl implements IPersonAttributesGroupDefinition {
     public PersonAttributesGroupDefinitionImpl() {
         super();
