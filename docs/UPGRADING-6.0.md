@@ -1,8 +1,7 @@
 # Upgrading to uPortal 6.0
 
-uPortal 6.0 moves the persistence, Spring and servlet stacks forward in steps. This page lists
-what adopters have to check or change when they upgrade an existing portal. Sections are added
-as the steps land.
+uPortal 6.0 moves to current versions of Hibernate, Spring and the servlet API. This page lists what
+adopters have to check or change when they upgrade an existing portal.
 
 ## Database servers
 
@@ -426,8 +425,8 @@ description of its REST APIs. springfox is no longer maintained and has no relea
 
 The flag is `org.apereo.portal.rest.swagger.SwaggerConfiguration.enabled`. It no longer does
 anything, so remove it from `uPortal.properties`. Nothing in uPortal or uPortal-start reads the
-generated description. A replacement, such as springdoc, needs Spring 6 or later, so it can come
-only after the Jakarta step. `docs/developer/other/API.md` describes the APIs meanwhile.
+generated description. 6.0 has no replacement for it. [API.md](developer/other/API.md) describes the
+APIs.
 
 ## The Soffit connector uses HttpClient 5
 
@@ -658,7 +657,7 @@ it.
 
 A fixed-delay task counts its delay from when the task finishes, so a task does not start again while
 its previous run is still going. Before, the scheduler handed the task to another pool and counted
-the delay from the hand-off. The clustered tasks take a cluster lock, so this changes only how often
+the delay from that moment. The clustered tasks take a cluster lock, so this changes only how often
 they try the lock, not whether they run.
 
 The event queue flush still uses a separate scheduler, `uPortalEventFlushScheduler` in
@@ -693,9 +692,9 @@ application has to move.
 
 These names stay: `javax.portlet`, `javax.ccpp`, `javax.sql`, `javax.naming`, `javax.cache` and the
 other packages of the JDK. Look for the old names in Java, in JSPs and tag files, in
-Spring XML and `persistence.xml`, and in properties that hold a class name. uPortal used the script `uPortal-tools/jakarta-rename/rename.sh` for
-its own code. It works on any Git checkout, such as your overlay's. Commit first, run it, and read
-the diff.
+Spring XML and `persistence.xml`, and in properties that hold a class name. The script
+`uPortal-tools/jakarta-rename/rename.sh` in the uPortal repository makes these changes in any Git
+checkout, such as your overlay's. Commit first, run it with the path of the checkout, and read the diff.
 
 Some old names fail without a message. Spring ignores `@PostConstruct` and `@Resource` from
 `javax.annotation` when that API isn't on the class path, and Hibernate ignores a class with
@@ -707,7 +706,7 @@ the same without a deployment. Neither looks for the other old names in the tabl
 
 ### Your own `web.xml`, `securityContext.xml` and `persistence.xml`
 
-* Take over the new root elements of `web.xml`, `persistence.xml` and `orm.xml`, or run the script.
+* Take over the new root elements of `web.xml`, `persistence.xml` and `orm.xml`, or run `rename.sh`.
 * A `web.xml` of your own needs the filter `apiTrailingSlashFilter`. Its mapping comes after the one
   of `springSecurityFilterChain`. Without the filter, API addresses that end in a slash, such as
   `/api/groups/`, answer 404.
@@ -883,9 +882,7 @@ If you have your own `server.xml`, `web.xml` or code in the portal, look for the
 
 Tomcat's [migration guide](https://tomcat.apache.org/migration-11.0.html) has the full list.
 
-If you already run a build of uPortal 6 on Tomcat 10.1 with sessions in Redis, you can update the servers
-one by one. Users stay signed in, and both versions can use the same Redis and database meanwhile. From
-uPortal 5, stop all servers before you update them.
+Stop all servers of uPortal 5 before you update them, also with sessions in Redis.
 
 ### Which Tomcat for which uPortal
 
@@ -923,7 +920,7 @@ replace Apache's `pluto-container-api`, `pluto-container-driver-api` and `pluto-
 The portlet API comes from uPortal too (`uPortal-pluto-portlet-api`), because Apache's jar uses
 `javax.servlet`.
 
-The first fix is in the driver API's `PortletServlet` (MOD-I350). Each portlet registers with the
+One fix is in the driver API's `PortletServlet`. Each portlet registers with the
 portal from a timer once the portal has started. A request for a portlet that hadn't registered
 yet took that portlet out of service until Tomcat restarted, so a page rendered just after a
 restart could break Simple Content or another portlet until the next restart. Now such a request
@@ -1196,8 +1193,6 @@ same account details. Users allowed to edit their own local account (`UP_USERS` 
 * The form offers one text field per attribute. A custom `accountEditAttributes` list in
   `userContext.xml` that uses choice or multi-value inputs is shown as text fields that edit the
   first value only.
-
-The project owner approved the first two (MOD-D45).
 
 The API acts on the signed-in user only and never takes a user name from the request. Guests get
 401, and a change needs the CSRF token of the user's own session (or a bearer token). No answer
@@ -1666,7 +1661,7 @@ in the JVM's default zone, as 5.17 did. What changed about that zone:
   as the day before. Compared with 5.17's Joda-Time 2.14.3, a JDK with tzdata 2026f has new rules
   from November 2026 for Cuba, Manitoba and Canada's Northwest Territories. Check the terms in
   the event aggregation configuration after such a change, and import the file again if a date
-  moved. Importing it again wasn't tried against a running portal.
+  moved. No test covers an import of it into a running portal.
 
 ## Jadira Usertype and uPortal's Hibernate type names are gone
 
@@ -2391,9 +2386,6 @@ columns as UTC clock time (`hibernate.jdbc.time_zone=UTC` in `hibernate.properti
 | `UP_PERSON_DIR` | `LST_PSWD_CGH_DT` (last password change of local accounts) |
 | `UP_PORTLET_LIST` | `CREATED_ON`, `UPDATED_ON` |
 
-`UP_MUTEX.LOCK_END` was not on the first list of affected columns. The persistence tests found
-that it is stored the same way, so it is converted too.
-
 The other timestamps (raw events, aggregation, event sessions, cookies) were already stored in
 UTC, and the analytics date and time dimensions keep their local dates and times.
 
@@ -2584,8 +2576,6 @@ On a 6.0 database you can run it. uPortal's own tables have no large objects the
 Notification and Simple Content portlets have some, but in columns of type `oid`, which `vacuumlo` counts.
 If a portlet of your own has its tables in this database, check with `vacuumlo -n -v` first. It lists the
 columns that it counts.
-
-A 6.0 database from a test before this change holds numbers in these columns. Create it again.
 
 ## A directory that doesn't answer is given up
 
@@ -3036,8 +3026,8 @@ token, or stop using those calls.
 ## The account forms check what they are given
 
 In 5.x the Self Edit Account and User Administration forms saved a password whose confirmation
-differed, and "Create a User" with a user name that was already taken saved over that account
-(MOD-I195), because the validator of both forms never ran. Both now refuse a differing confirmation
+differed, and "Create a User" with a user name that was already taken saved over that account,
+because the validator of both forms never ran. Both now refuse a differing confirmation
 ("Passwords must match") and a new account with a taken user name ("Username is already in use").
 "Create a User" also refuses a blank user name ("Please enter a username"). In 5.x it stored an
 account with a blank name.
@@ -3193,7 +3183,7 @@ character's code point in hexadecimal, and `_`. 5.x wrote each of them as `__`:
 In 5.x different ids could get the same key: `pags.Café` and `pags.Cafè` both became
 `group_pags__Caf__`, and `a.b` and `a_b` collided too. The Portlet Manager puts this key in the
 `name` of each principal's permission checkboxes, so choosing BROWSE for one of those groups also
-chose it for the other (MOD-I274).
+chose it for the other.
 
 The key isn't stored. A script or skin that builds a key itself from a group or person id, or
 that compares keys it saved from 5.x, must use the new form. Code that only passes on the key the
@@ -3259,7 +3249,7 @@ settings are long enough. If you set your own key, check its length before the u
 When the user's locale is written right to left, Respondr now mirrors the page: the header, the
 tab bar, the columns, the portlet title bars and the phone menu start on the right, and text is
 aligned to the right. 5.x laid these pages out left to right. Web components on the page already
-follow the locale (MOD-D51).
+follow the locale.
 
 * The `<html>` element has `dir="rtl"` next to `lang`. Themes get the direction as the
   `USER_DIR` stylesheet parameter (`rtl` or `ltr`), from the same locale as `USER_LANG`. A
@@ -3615,10 +3605,6 @@ of them. A moved portlet keeps the user's preferences and window state, and late
 fragment still reach it. When the fragment's owner removes the portlet, or locks it in its original
 column, it goes for the user too, where a copy stayed.
 
-There is one more difference from a copy. If the user signs in while they don't have the permission
-to see a moved portlet, and its original column is gone, the portlet is lost. It doesn't come back
-with the permission, even after a short outage. The user has to add it again.
-
 ## Two APIs answer with JSON where they had single quotes
 
 The errors of `/api/v4-3/pags/` were `{ 'error': 'Not found' }`, which isn't JSON. They are
@@ -3843,7 +3829,8 @@ flow of your own can use `ParamaterizableFlowHandler`, which redirects to one ad
 flow. Gone are also the messages `add.attribute`, `custom.attributes` and `remove.user.confirmation`.
 A site that changed one of the JSPs moves its change to a copy of the template in
 `admin-pages/user-manager/`.
-The flow `reset-user-layout` stays for the Reset My Layout portlet.
+The flow `reset-user-layout` is still in the web application for a flow of your own. uPortal's own pages
+don't use it any more.
 
 `UserAccountHelper.updateAccount` changes only an account that exists. Code of your own that creates
 one calls `UserAccountHelper.createAccount`, which has the same rules for the name. If you

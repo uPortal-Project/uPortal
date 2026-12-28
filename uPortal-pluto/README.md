@@ -2,14 +2,15 @@
 
 uPortal runs portlets in [Apache Pluto](https://portals.apache.org/pluto/)
 2.1.0-M3, a JSR-286 (Portlet 2.0) container, and compiles against the Java
-Portlet API 2.1.0. Apache Portals moved to the Attic in 2025, so there will be
-no further Pluto release, and none for Jakarta EE. uPortal therefore keeps the
-source of the Pluto artifacts it uses here, so that it can move them to
-`jakarta.servlet` itself (steps P5-5 and P6-1 of the 6.0 modernization).
+Portlet API 2.1.0. Apache Portals moved to the Attic in 2025. There will be no
+Pluto release for Jakarta EE, so uPortal keeps the source of the Pluto artifacts
+it uses here, moved to `jakarta.servlet`.
+[ADR 0011](../docs/developer/adr/0011-keep-portlet-mvc-and-pluto-in-uportal-and-transform-portlet-wars.md)
+has the reasons.
 
 ## What is here
 
-| Module | Imported from (Maven Central) | Ships in |
+| Module | Imported from (Maven Central) | Goes into |
 | --- | --- | --- |
 | `uPortal-pluto-portlet-api` | `org.apache.portals:portlet-api_2.1.0_spec:1.0` | Tomcat `shared/lib` |
 | `uPortal-pluto-container-api` | `org.apache.portals.pluto:pluto-container-api:2.1.0-M3` | Tomcat `shared/lib` |
@@ -24,13 +25,13 @@ and the `pluto-testsuite` WAR.
 
 ## Provenance
 
-Each module holds the contents of the artifact's official `-sources` jar,
-unchanged: `.java` files and `package.html` in `src/main/java`, everything
-else (including the upstream `META-INF/LICENSE` and `META-INF/NOTICE`) in
-`src/main/resources`. Left out: `META-INF/MANIFEST.MF` and
-`META-INF/DEPENDENCIES`, which Maven generated, and the portlet API's
-`META-INF/NOTICE.vm`, a Maven template. `.gitattributes` stores the files byte
-for byte (the portlet API sources have CRLF line endings).
+Each module started as the contents of the artifact's official `-sources` jar:
+`.java` files and `package.html` in `src/main/java`, everything else (including
+the upstream `META-INF/LICENSE` and `META-INF/NOTICE`) in `src/main/resources`.
+Left out: `META-INF/MANIFEST.MF` and `META-INF/DEPENDENCIES`, which Maven
+generated, and the portlet API's `META-INF/NOTICE.vm`, a Maven template.
+`.gitattributes` stores the files byte for byte (the portlet API sources have
+CRLF line endings).
 
 | `-sources` jar | SHA-1 | SHA-256 |
 | --- | --- | --- |
@@ -49,8 +50,7 @@ PGP signatures verify against the
 (its binary jar's signature verifies).
 
 `./verify-import.sh` downloads the six jars again, checks their SHA-256, and
-diffs them against this tree. It prints nothing while the code is unchanged,
-and lists uPortal's changes once there are some.
+diffs them against this tree. It lists uPortal's changes.
 
 ## How it is built
 
@@ -67,7 +67,7 @@ and lists uPortal's changes once there are some.
   Servlet 6 removed are gone from the request and response wrappers.
 * **Servlet 6.1:** the code compiles against the Servlet API that the rest of
   uPortal uses (`servletApiDependency`). Upstream used 2.4. The three
-  `ServletOutputStream` subclasses implement `isReady` (always true) and
+  `ServletOutputStream` subclasses have `isReady` (always true) and
   `setWriteListener` (throws `IllegalStateException`), which Servlet 3.1 added:
   a portlet's output stream has no non-blocking mode.
   `HttpServletPortletResponseWrapper` guards `setContentLengthLong`, also from
@@ -79,29 +79,29 @@ and lists uPortal's changes once there are some.
   `getMajorVersion()` and `getMinorVersion()` report. The `-sources` jar keeps
   the placeholders, so `processResources` fills in Pluto's values
   (`PlutoContainerInfoTest` checks them). Maven also gave two XML resources a
-  final newline; nothing reads that difference.
+  final newline, which doesn't matter.
 * **Java 8:** it compiles with `--release 8`. The code predates JDK 9, which
   changed `NamespaceContext.getPrefixes` to return `Iterator<String>`, so it
-  doesn't compile against the Java 11 API. Upstream shipped Java 5 bytecode.
+  doesn't compile against the Java 11 API. Upstream's jars have Java 5 bytecode.
 * **Static analysis:** Spotless and Error Prone (with NullAway) skip these
-  modules, so the code keeps its upstream formatting and stays diffable. SpotBugs
+  modules. The code keeps its upstream formatting and stays diffable. SpotBugs
   runs with one baseline per module in `config/spotbugs/baseline/`, as for the
   rest of uPortal, so changes can't add findings.
 * **Published as** `org.jasig.portal:uPortal-pluto-*` with uPortal's version.
-  uPortal's own POMs now name these instead of the Apache artifacts.
+  uPortal's own POMs depend on these instead of the Apache artifacts.
 
 ## Changing this code
 
-The import commit holds only upstream files, so a reviewer can check it with
-`verify-import.sh`. Later changes follow these rules:
+`verify-import.sh` shows every difference from the upstream files. Changes follow
+these rules:
 
-1. Change the code only for what uPortal needs: the move to `jakarta.servlet`
-   (P5-5, P6-1), and bug or security fixes. Make each change its own commit,
-   and say in it that it changes imported Pluto code.
+1. Change the code only for what uPortal needs: `jakarta.servlet`, and bug or
+   security fixes. Make each change its own commit, and say in it that it
+   changes imported Pluto code.
 2. Keep the `org.apache.pluto` and `javax.portlet` package names. Portlet
    WARs and uPortal-start's `shared/lib` rely on them.
 3. Keep the Apache license headers. The Apache License 2.0 (section 4(b))
-   requires each modified file to carry a prominent notice that it was
+   requires a prominent notice in each modified file that it was
    changed, so add a comment below the header saying uPortal changed it.
 4. Keep the upstream formatting, so `verify-import.sh` shows only the real
    changes.
