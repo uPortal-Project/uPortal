@@ -693,7 +693,7 @@ application has to move.
 
 These names stay: `javax.portlet`, `javax.ccpp`, `javax.sql`, `javax.naming`, `javax.cache` and the
 other packages of the JDK. Look for the old names in Java, in JSPs and tag files, in
-Spring XML and `persistence.xml`, and in properties that hold a class name. uPortal used the script `.claude/modernization/jakarta/rename.sh` for
+Spring XML and `persistence.xml`, and in properties that hold a class name. uPortal used the script `uPortal-tools/jakarta-rename/rename.sh` for
 its own code. It works on any Git checkout, such as your overlay's. Commit first, run it, and read
 the diff.
 

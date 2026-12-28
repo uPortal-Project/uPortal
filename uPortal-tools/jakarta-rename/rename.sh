@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turns a uPortal checkout from the javax to the jakarta namespace, in place.
 #
-# Usage: .claude/modernization/jakarta/rename.sh [checkout]   (default: the current directory)
+# Usage: uPortal-tools/jakarta-rename/rename.sh [checkout]   (default: the current directory)
 #
 # It edits the files that git tracks. rules.tsv lists what it renames and in which files, and
 # exclude.txt the paths and lines it leaves alone. A second run changes nothing. It renames names

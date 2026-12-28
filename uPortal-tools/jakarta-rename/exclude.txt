@@ -2,9 +2,9 @@
 # path <Perl regex on the path>
 # line <Perl regex on the path> <Perl regex on the line>   (keeps the whole line)
 
-# Records and prose. They describe the code as it was
+# Prose, which describes the code as it was, and this tool
 path ^docs/
-path ^\.claude/
+path ^uPortal-tools/jakarta-rename/
 path \.md$
 # web-app_2_3.dtd and the portlet-app schemas are copies of published files
 path /org/apache/pluto/container/impl/[^/]*\.(dtd|xsd)$
