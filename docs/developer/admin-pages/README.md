@@ -2,8 +2,10 @@
 
 uPortal 6 turns its built-in admin portlets into Spring MVC pages with Thymeleaf under
 `/uPortal/admin/` ([ADR 0012](../adr/0012-replace-built-in-portlets-before-the-jakarta-switch.md)).
-The first is Toggle Resources Aggregation. This page explains how the pages work, then gives the
-steps to convert the next portlet.
+This page is for developers who change one of them or convert another portlet. It explains how the
+pages work and how to convert a portlet. Notes on single pages are at the end. What each page
+changed for users is in
+[UPGRADING-6.0](../../UPGRADING-6.0.md#toggle-resources-aggregation-is-an-admin-page).
 
 ## Request handling
 
@@ -27,6 +29,16 @@ The code is in the module `uPortal-admin-pages`. A request goes through these st
 A controller can also answer without a template, such as with a `ResponseEntity` for a download.
 That response has no portal page around it.
 
+The content goes through the pipeline because each user then gets their own skin, layout, title bar
+and Options menu, and no XSL changes. These other ways to put the portal page around it were
+rejected:
+
+* An empty portal page that is cut in two needs a marker in the output of the XSL and special care
+  with the pipeline's cache.
+* A header and footer in Thymeleaf would be a second copy of Respondr, without a site's own skin and
+  footer portlets. For the same reason the pages don't use the Thymeleaf Layout dialect.
+* A script that loads the header and footer would leave users without JavaScript with a bare page.
+
 ### The portlet stays in portlet.xml
 
 A page keeps the entry of its portlet in `WEB-INF/portlet.xml`, with the same `portlet-name`:
@@ -43,12 +55,14 @@ A page keeps the entry of its portlet in `WEB-INF/portlet.xml`, with the same `p
     ...
 ```
 
-`adminPage` is the page's name, which its controllers have in `@AdminPage`. The portlet definitions of a site refer to the
-`portlet-name`. They work without a change, with their permissions and their places in layouts. A
-site doesn't import anything for the conversion, and the copy tool doesn't need a rule.
+`adminPage` is the page's name, which its controllers have in `@AdminPage`. The portlet definitions
+of a site refer to the `portlet-name`. They work without a change, with their permissions and their
+places in layouts. A site doesn't import anything for the conversion, and the copy tool doesn't need
+a rule.
 
-`AdminPagePortlet` doesn't render anything. It is there because the portlet registries need a class
-for each entry.
+One shared entry for all pages was rejected, because each stored definition would then need a change
+in the database. `AdminPagePortlet` doesn't render anything. It is there because the portlet
+registries need a class for each entry.
 
 ### One page, several definitions
 
@@ -102,6 +116,21 @@ on the portlet definition, with the lifecycle rules of the portlet (`IAuthorizat
 This check covers the page as a whole. Some portlets make finer checks, such as whether the user may
 edit a group. The controller has to make these as well, for each GET and each POST.
 
+### Limits to know
+
+* A POST to a path that has only a GET gets 404. Spring usually answers 405.
+* A form post after the session has ended gets 403 from the CSRF check, as for every form of the
+  portal.
+* A page whose channel is in the header of the user's layout, such as the exit page of a fragment's
+  owner, is on the portal page twice when it is maximized. Both places show the same window.
+* A `multipart/form-data` request to `/admin/*` or `/api/*` may be at most 100,000 bytes long
+  (`multipart-config` in `web.xml`). Other requests don't have this limit. For a larger upload to
+  `/admin/*` the user gets Tomcat's own 403 page. The CSRF token is in a form field, and Tomcat
+  doesn't read the fields of a request that is too large. No page has a form with a file yet. One
+  that gets it has to state the limit next to the field.
+* The accessibility check opens a view by its address. A view that needs an earlier step, such as
+  the bar of a fragment's owner, needs a spec of its own.
+
 ### The shadow root and Bootstrap
 
 The pages use Bootstrap 6 ([ADR 0014](../adr/0014-keep-bootstrap-and-target-bootstrap-6.md)), and
@@ -124,7 +153,11 @@ shadow root:
   `document.querySelector('.up-admin-page').shadowRoot`, and not through `document`.
 
 A site changes the look of the pages by setting Bootstrap's custom properties on their element, such
-as `.up-admin-page { --primary-bg: #8c1d40; }` in its skin.
+as `.up-admin-page { --primary-bg: #8c1d40; }` in its skin. The lengths in rem follow the skin's
+`--up-rem-scale`, as in the
+[web components](../web-components/README.md#sizes-on-a-skins-root-font-size).
+
+When the skin is on Bootstrap 6 too, the shadow root can go. That is one line in `layout.html`.
 
 ### Rules that a test checks
 
@@ -153,7 +186,7 @@ other way round.
 
 The example is a portlet `Demo` with the fname `demo-page`.
 
-1. **Have a spec.** The portlet needs a characterisation spec under `tests/ux/admin` in
+1. **Have a spec.** The portlet needs a characterization spec under `tests/ux/admin` in
    uPortal-start that passes on the portlet. The same spec has to pass on the page.
 2. **Read the flow.** List each view, each transition, each permission check, and what the flow
    keeps between requests. The checks in an `action-state` or a JSP are easy to miss.
@@ -228,11 +261,11 @@ The example is a portlet `Demo` with the fname `demo-page`.
      too wide. A table then squeezes its short columns until "Flush" takes two lines. The class
      `table-long-names` prevents that in a table of four columns with long names in the first. Another
      table needs a rule of its own in `up-admin-pages.scss`.
-   * Don't link to another portlet in its `CONFIG` mode at `/p/<fname>/max/render.uP?pCm=config` when
-     that portlet is also in a region of the page. It then shows the form in the region as well. The
-     skin's portlet is in a region of every page and writes the skin's CSS, and the form took the place of
-     the CSS. Open such a form in the portal's window instead. A link with `data-lightbox-url` does
-     that, also inside a page, with the `EXCLUSIVE` state in the address.
+   * Don't link to another portlet in its `CONFIG` mode at `/p/<fname>/max/render.uP?pCm=config`
+     when that portlet is also in a region of the page. It then shows the form in the region as
+     well. The skin's portlet is in a region of every page and writes the skin's CSS, and the form
+     took the place of the CSS. Open such a form in the portal's window instead. A link with
+     `data-lightbox-url` does that, also inside a page, with the `EXCLUSIVE` state in the address.
 5. **Add the messages** to `Messages.properties`, `Messages_es.properties` and
    `Messages_fr.properties` as `admin.demo-page.<name>`. Reuse a key that the JSPs already use when
    its text fits. Write each apostrophe twice. When you replace the key of a
@@ -241,11 +274,11 @@ The example is a portlet `Demo` with the fname `demo-page`.
 6. **Change the entry in `portlet.xml`**: the class becomes `AdminPagePortlet`, and the init parameter
    `adminPage` replaces `contextConfigLocation`.
 7. **Write the controller's test** with `AdminPagesMvc`, which has the real servlet configuration
-   and three users. Copy `ToggleResourcesAggregationControllerTest`. A page with preferences gets them
-   from `AdminPagesMvc.publish`. Cover an administrator, a user
-   without permission and a guest for every GET and POST, a POST without the CSRF token, and each
-   finer permission check, which `AdminPagesMvc.permit` and `permitConfigure` give to a user. A text field also gets a value with accents, a non-Latin script and an
-   emoji (MOD-D49).
+   and three users. Copy `ToggleResourcesAggregationControllerTest`. A page with preferences gets
+   them from `AdminPagesMvc.publish`. Cover an administrator, a user without permission and a guest
+   for every GET and POST, a POST without the CSRF token, and each finer permission check, which
+   `AdminPagesMvc.permit` and `permitConfigure` give to a user. A text field also gets a value with
+   accents, a non-Latin script and an emoji.
 8. **Remove the portlet**: its flow and JSPs under `WEB-INF/flows/`, its context under
    `properties/contexts/portlet/`, and the classes and messages that nothing else uses. Another flow
    can use a JSP or a subflow of yours, so search for its name first.
@@ -258,9 +291,11 @@ The example is a portlet `Demo` with the fname `demo-page`.
 
 ## Parts that pages share
 
-Several portlets used the flows `entity-selector`, `person-lookup` and `edit-permission`. These are now
-parts that a page puts into its own templates and controllers. Each of them checks on the server
-what the user may see and change. The page's own checks come on top of that.
+Several portlets used the flows `entity-selector`, `person-lookup` and `edit-permission`. Their
+files are still in `WEB-INF/flows`, but no portlet of uPortal starts them any more, nor
+`update-password`. In their place are parts that a page puts into its own templates and controllers.
+Each part checks on the server what the user may see and change. The page's own checks come on top
+of that.
 
 `PickersTest`, `CustomGroupControllerTest` and `PermissionEditorControllerTest` have a small page with
 each of them, which is a short example to copy.
@@ -334,8 +369,9 @@ public class DemoCustomGroupController extends CustomGroupController {
 }
 ```
 
-The selector shows the link in a local group or a PAGS group when the user has `CREATE_GROUP` on it and
-`EDIT_GROUP` on all groups. The last step goes back to the selector. A page with the permission editor has these steps already and doesn't have this class.
+The selector shows the link in a local group or a PAGS group when the user has `CREATE_GROUP` on it
+and `EDIT_GROUP` on all groups. The last step goes back to the selector. A page with the permission
+editor has these steps already and doesn't have this class.
 
 ### Finding a person
 
@@ -371,11 +407,11 @@ public class DemoPermissionController extends PermissionEditorController {
 }
 ```
 
-The editor is at `/permission` and `/custom-group` below the page's path, so the page can't use these
-paths for something else. The page links to `new PermissionReference(owner, activity, target, back).getUrl(page)`. The Back
-link of the editor leads to `back`, which starts after the page's own path. It is left out when it
-would lead out of the page (`AdminPageFrame.isPathOfPage`). The user needs
-`VIEW_PERMISSIONS` to open the editor and `EDIT_PERMISSIONS` to save, as in Permissions
+The editor is at `/permission` and `/custom-group` below the page's path, so the page can't use
+these paths for something else. The page links to `new PermissionReference(owner, activity, target,
+back).getUrl(page)`. The Back link of the editor leads to `back`, which starts after the page's own
+path. It is left out when it would lead out of the page (`AdminPageFrame.isPathOfPage`). The user
+needs `VIEW_PERMISSIONS` to open the editor and `EDIT_PERMISSIONS` to save, as in Permissions
 Administration. `PermissionAssignments` lists the permissions on a target or of a principal.
 
 ### The files that a conversion touches
@@ -400,3 +436,133 @@ controllers are found by their package.
 A site puts a template of its own at the same path in its overlay, such as
 `overlays/uPortal/src/main/resources/admin-pages/demo-page/show.html` in uPortal-start. The web
 application's own classes come before its jars, so this copy is used.
+
+## Notes on single pages
+
+### Permissions Administration
+
+The classes are `PermissionsController`, `PermissionLookupController` and `AllPermissions`. The
+shared permission editor follows the same rules.
+
+* Somebody with the activity `ALL_PERMISSIONS` has every other permission without an assignment for
+  it. The answer to "who has a permission" says so, and gives the people or groups that it was
+  granted to. `AllPermissions` follows the groups upward as the permission policy does, and stops at
+  a deny.
+* Removing `ALL_PERMISSIONS` shows a warning, and a second one when the administrator would lose it
+  too. It isn't forbidden. The editor asks before a change takes it away from somebody, also when a
+  deny ends what they inherit. It asks again when the loss is another one than the user confirmed.
+  There is no question when somebody leaves the group that has it, or when the group is deleted.
+* Delete removes only the assignment that the user confirmed. If it has changed or is gone, the page
+  shows the current list with a message.
+* An assignment whose person, group or target was deleted shows the stored key and can be deleted.
+* When two people change one assignment, the last save counts.
+
+The list looks up the name of each principal and target before it shows 50 rows, so a permission
+with thousands of assignments is slow. The answer for one person or group is on one page. With 2,000
+assignments its first request after a start took 15 seconds on a local portal with HSQLDB, and later
+ones about 1 second. `PermissionsAdministrationTest` has the tests.
+
+### Portlet Administration
+
+`PortletAccess` and `PortletAdministrationHelper` check these activities of `UP_PORTLET_PUBLISH` on
+each request, also for each step of a draft:
+
+| Action | What it needs |
+| --- | --- |
+| See a portlet in the list | `canManage` on the portlet, as in `/api/portlets.json` |
+| Open its form | `MANAGE_CREATED` or a stronger activity in one of its categories |
+| Save or remove it | The activity for its state, and the one for the last state it is planned to have |
+| Give it a state | The activity for that state in one of the chosen categories |
+| Plan its publication or expiration | The activity for that state or a stronger one |
+| Publish a new one | `SELECT_PORTLET_TYPE` for its type |
+| Choose groups, people and categories | The right to view them. The page counts the others and keeps them |
+
+An activity on all portlets counts as well as one on a category. On all portlets it has to be the
+exact one, and on a category a stronger one is enough. The list needs the exact one for the last state
+that the portlet is planned to have, so somebody can open a portlet by its address that the list
+leaves out.
+
+The form sends the names of the settings that it showed (`shown`), and only those change. The type
+and the portlet of a definition come from the draft. A save without a change stores a new entry in
+the lifecycle and nothing else. uPortal-start's `tests/ux/admin/portlet-administration.spec.ts`
+checks this with the definitions of the quickstart.
+
+`PortletDetails` stores the times of a maintenance in UTC with the offset 0, because the format has
+no place for a minus. `PortletMaintenanceScheduler` reads the same format.
+
+A save loses the planned dates that the form has no field for. These are the publication of a
+portlet that is only created or has expired, and the expiration of one in maintenance. Only an
+import can plan them. A save also cuts the seconds. In the hour that a clock change repeats, two
+different times look the same. When two administrators change one portlet, the last save counts.
+
+### User Administration
+
+`UserAccountHelper` (uPortal-api-internal) has the rules for accounts, which
+[UPGRADING-6.0](../../UPGRADING-6.0.md#user-administration-is-an-admin-page) lists. The details:
+
+* `getNewUsernameProblem` asks the person directory for the new name. When it is there, the method
+  asks for a random UUID too. If that one is found as well, an attribute source answers for every
+  name, and the method goes by the portal's own users. A source that answers for every short name
+  passes this check, and the page then refuses all of them.
+* `createAccount` takes one name at a time on each server. In a cluster the key in the database
+  refuses the second of two equal names. The key tells upper from lower case, unlike the check in
+  Java.
+* `existsIgnoringCase` compares lowercase forms, in Java and in the database. It doesn't match `İ`
+  with `i` or `ß` with `SS`. For other letters outside ASCII the result depends on the database's
+  collation.
+* Group memberships count for a taken name only in the groups that the portal stores.
+* `createAccount` needs `EDIT_USER` on the new name. A page where people register themselves needs a
+  rule of its own.
+
+The portal keeps what it looked up about a person for 15 minutes
+(`org.apereo.services.persondir.USER_INFO.merged` in `cache-regions.properties`). For that long, a
+new account may not open yet and a changed attribute may show its old value. The page's messages say
+so. The tests are `UserAccountHelperTest` and `AccountControllerTest`.
+
+### Fragment Administration
+
+`FragmentAdministrationHelper` is also what gives Portlet Administration a user's fragments.
+`FragmentOverview` makes the list for the Fragment Audit page and for `/api/fragmentList`, which
+stays because sites can call it.
+
+The exit page has an `AdminPageChannel`, so that the Exit button is on every page of a fragment's
+owner. With only a link there, an administrator would need one more click to leave and wouldn't see
+whose layout they edit.
+
+### Attribute Swapper and the search for a person
+
+`PersonLookup.find` answers 404 for a user name with a `*`, because the person directory takes that
+for any text. Such an account can't be opened from the search.
+
+### Translator
+
+`TranslatorAccess` has both checks of rights: `canManage` for the texts of a portlet, and
+`ALL_PERMISSIONS` for the messages. The controller calls it on each GET and POST.
+
+The form has the values that it showed in hidden fields, and only changed fields are saved.
+`IPortletDefinitionDao.changeTranslations` locks the portlet definition and reads its texts again,
+so saves of the same moment wait for each other. It also deletes rows of `UP_PORTLET_DEF_MDATA`
+without any text, which Hibernate doesn't load and would insert again.
+
+A text that is empty or equal to the original isn't stored. A later change of the original then
+shows in that language too.
+
+The Translator has these gaps:
+
+* The export of a portlet definition leaves out its translations.
+  `PortletDefinitionImporterExporter` doesn't read them, and `portlet-definition-5.0.xsd` has one
+  title, name and description without a language. A fix needs an optional element in the schema, the
+  exporter and the importer.
+* The page can't delete a message. `IMessageDao.deleteMessage` exists.
+
+### Tools that are still portlets
+
+* **SQL Query** shows data to end users in tabs, and its query can contain expressions such as
+  `${userInfo['user.login.id']}`. As an admin page, only a link would be left in the tab. A web
+  component with a REST API for the rows of one definition fits better, with an admin page for the
+  `CONFIG` form. The preference `view` is the open point. It is the name of a JSP, which can be a
+  site's own.
+* **Snooper** shows the request as the portal got it, with what a proxy changed (scheme, server name
+  and remote address). Tomcat's `RequestDumperFilter` logs the same.
+* **Import/Export**, **Statistics**, **Portal Activity** and the settings of the **Dynamic Respondr
+  Skin** aren't converted. [Theme and skins](../internals/theme-and-skins.md) covers the last one.

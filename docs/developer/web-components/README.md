@@ -1,8 +1,8 @@
 # Web Components in uPortal
 
 uPortal 6 replaces its own portlets with REST APIs and web components (decisions MOD-D18 to
-MOD-D22 in the [modernization log](../modernization/LOG.md)). This page describes the parts
-every conversion builds on:
+MOD-D22 in the [change register](../change-register.md)). This page is for developers who write
+or change such a component. It describes the parts that every conversion builds on:
 
 * the **Web Component channel type**, which places a custom element on a portal page without the
   portlet container;
@@ -14,17 +14,17 @@ every conversion builds on:
 A web-component channel is an ordinary portlet definition, so it is published, permissioned,
 placed in layouts and fragments, favorited and searched like any other channel. Its portlet type
 is **Web Component** (`/org/apereo/portal/portlets/webcomponent/WebComponent.cpd.xml`), whose
-descriptor is the framework portlet `WebComponent`. The portal recognises the channel by that
+descriptor is the framework portlet `WebComponent`. The portal recognizes the channel by that
 descriptor and renders it itself.
 
 ### Publishing parameters
 
 | Parameter | Required | Meaning |
 | --- | --- | --- |
-| `webComponent.tagName` | yes | The custom element, for example `up-favorites`. It must contain a hyphen. |
-| `webComponent.moduleUrl` | yes | The ES module that defines the element: the name of a module bundled with uPortal (`up-favorites`), an absolute `http(s)` URL, or a path that starts with `/`. |
+| `webComponent.tagName` | yes | The custom element, such as `up-favorites`. It must contain a hyphen. |
+| `webComponent.moduleUrl` | yes | The ES module that defines the element. This is the name of a module bundled with uPortal (`up-favorites`), an absolute `http(s)` URL or a path from `/`. |
 | `webComponent.attributes` | no | Static attributes, one `attribute-name=value` per line. |
-| `webComponent.preferenceAttributes` | no | Portlet preferences passed as attributes, one `attribute-name=preferenceName` per line. The value the user saved wins over the value set on the definition; several values are passed as a JSON array. |
+| `webComponent.preferenceAttributes` | no | Portlet preferences passed as attributes, one `attribute-name=preferenceName` per line. The value that the user saved replaces the one on the definition. Several values are passed as a JSON array. |
 
 Invalid parameters (a tag without a hyphen, a `javascript:` URL, an `on*` event-handler
 attribute, an attribute the portal sets itself) make the channel fail with the usual channel
@@ -70,19 +70,20 @@ instead of a worker that calls the portlet container. That worker:
 * does nothing when submitted, and renders on the request thread the first time the execution
   manager asks for its title or output, so channels render in page order;
 * gets its markup from `WebComponentChannelRenderer`;
-* reports no title of its own, so the theme shows the definition's title, and no new-item count
-  or external link.
+* doesn't report a title, a new-item count or an external link. The theme shows the definition's
+  title.
 
-Everything else stays as it is for portlets: the theme's chrome (title bar and options menu),
-maximize and minimize, focus with `/p/<fname>`, lifecycle states (a channel in maintenance shows
-the maintenance message), the error portlet when a channel fails, and the JSON and REST views of
-a channel's output.
+Everything else stays as it is for portlets: the theme's chrome (title bar and options menu), the
+maximized and minimized states, focus with `/p/<fname>`, lifecycle states (a channel in maintenance
+shows the maintenance message), the error portlet when a channel fails, and the JSON and REST views
+of a channel's output.
 
 `WEB-INF/portlet.xml` declares the `WebComponent` portlet only because the portal's window and
 entity registries key every channel on a portlet descriptor, and the container needs a class for
-each descriptor. Its class, `WebComponentPortlet`, renders nothing and is never asked to render.
+each descriptor. Its class, `WebComponentPortlet`, has an empty render method that the portal never
+calls.
 
-### What the element receives
+### Attributes of the element
 
 `WebComponentChannelRenderer` emits the module script and the element:
 
@@ -105,18 +106,18 @@ attributes: components ask the REST APIs, which know the user from the session.
 
 ### Calling uPortal's REST APIs as the user
 
-A component on a portal page calls the REST APIs on the same origin, so the browser sends the
-user's session cookie and the request runs as that user. For unsafe methods (POST, PUT, PATCH,
+A component on a portal page calls the REST APIs on the same origin. The browser sends the
+user's session cookie, and the request runs as that user. For unsafe methods (POST, PUT, PATCH,
 DELETE) it also sends the CSRF token from its `csrf-header`/`csrf-token` attributes; the base
 library's API client does both.
 
 The OIDC userinfo endpoint, `/uPortal/api/v5-1/userinfo`, serves the other case. It returns a
 signed ID token (a JWT) for the current user. A component that calls a service on another origin
 (a microservice, a Soffit) fetches that token from the portal and sends it to the service as
-`Authorization: Bearer <token>`; the service checks the signature with the portal's key. The
+`Authorization: Bearer <token>`. The service checks the signature with the portal's key. The
 portal's own APIs accept the same bearer token, which lets clients that are not portal pages
-(uPortal-home, a mobile app) call them; such requests carry no cookie, so they need no CSRF
-token. MOD-D22 plans to move this to Spring Security's OAuth2 resource server.
+(uPortal-home, a mobile app) call them. Such requests have the token in
+place of a cookie, and don't need a CSRF token.
 
 ### Module scripts
 
@@ -125,11 +126,11 @@ A module bundled with uPortal is named in `webComponent.moduleUrl` by its entry 
 writes `/webcomponents/manifest.json` (Vite's build manifest); `WebComponentModuleResolver` reads
 the manifest once and maps the name to the current file. A new build changes the URL, so the
 files can be cached for a year (see `cacheContext.xml`). Absolute URLs and paths are used as
-they are; whoever hosts such a module handles its caching.
+they are. Whoever hosts such a module handles its caching.
 
 The renderer emits a module's script only for the first channel in a request that uses it, so a
 module loads once per page however many times its channel is placed. The browser would run a
-module only once anyway; this keeps the page free of duplicate script tags.
+module only once anyway. This keeps duplicate script tags out of the page.
 
 ### Window states, portlet modes and other portlet concepts
 
@@ -138,17 +139,17 @@ module only once anyway; this keeps the page free of duplicate script tags.
 | Normal and maximized window states | Rendered; the element's `window-state` attribute says which, so it can show more when maximized. |
 | Detached | Rendered like maximized, with `window-state="detached"`. |
 | Exclusive | The element and its module script are the whole response. |
-| Minimized | Renders nothing, like a portlet that honours the minimized state; the theme still shows the title bar. |
-| Edit, help, about and config modes | Not supported. The channel renders the same element in every mode, and the type's publishing definition offers no `editable`, `hasHelp` or `hasAbout` parameters, so the theme shows no such menu items. Editing happens inside the component (the Favorites component reorders and removes in place); help and about become links or text in the component; configuration is the publishing parameters and preferences. |
+| Minimized | The channel's output is empty, as for a portlet that honors the minimized state. The theme still shows the title bar. |
+| Edit, help, about and config modes | These modes aren't supported. The channel renders the same element in every mode. The type's publishing definition doesn't have the parameters `editable`, `hasHelp` and `hasAbout`, and the theme leaves out their menu items. Editing happens inside the component (the Favorites component reorders and removes in place). Help and about become links or text in the component. Configuration is the publishing parameters and preferences. |
 | Portlet preferences | Read-only, passed as attributes through `webComponent.preferenceAttributes`. A component that lets users change settings needs a REST API that stores them. |
-| Actions, events, resource URLs, render parameters | Not used. Components call REST APIs instead. A portlet URL that targets the channel reaches `WebComponentPortlet`, which does nothing. |
-| Portlet title, new-item count, external link | The definition's title; no count; no link. |
-| Portlet caching | Not used. The markup is a few hundred bytes and differs per user (CSRF token). |
+| Actions, events, resource URLs, render parameters | Components call REST APIs instead. A portlet URL that targets the channel reaches `WebComponentPortlet`, which does nothing. |
+| Portlet title, new-item count, external link | Only the definition's title is shown. |
+| Portlet caching | The portal doesn't cache the markup, which is a few hundred bytes and differs per user (CSRF token). |
 | `RENDER_HEADERS` | Not used: the module script is emitted with the element. |
 
-### What the XSL-free design cannot do
+### Limits of rendering without XSL
 
-* The module script lives in the body, next to the first element that needs it, not in the
+* The module script is in the body, next to the first element that needs it, not in the
   page's `<head>`. Module scripts are deferred, so this only delays the start of the download a
   little.
 * Each element has the CSRF token in its own attributes. Respondr pages also put it in `_csrf`
@@ -198,7 +199,7 @@ globally with `curl | bash`. Node comes from the node-gradle plugin (`nodejsVers
 
 | Gradle task | npm script | Part of |
 | --- | --- | --- |
-| `vpCheck` | `vp check`: formatting (Oxfmt), lint (Oxlint, warnings fail) and type checks | `check` |
+| `vpCheck` | `vp check`, which checks the types, the formatting (Oxfmt) and lint (Oxlint, where a warning fails) | `check` |
 | `vpTest` | `vp test run --coverage`: unit and browser tests with coverage thresholds | `test`, so `check` and `build` |
 | `vpBuild` | `vp build`: ES modules with content-hashed names, and `manifest.json` | `jar`, so `build` and `install` |
 | `installChromium` | `playwright install chromium` (with system libraries on Linux CI) | CI only |
@@ -237,7 +238,7 @@ the property.
   out, the CSRF header on unsafe methods, and one error type, `ApiError`, whose `kind` is
   `unauthorized` (401), `forbidden` (403), `not-found` (404), `conflict` (409), `server` (5xx),
   `http` (other statuses), `network` (no response) or `malformed` (not JSON, or a body the
-  component's validator refuses). Components validate every response body.
+  component's validator refuses). Each component has validators for the bodies it reads.
 * **Messages** (`i18n.ts`): a component renders its English defaults at once, then loads the
   same keys in the user's locale from `GET /api/v6-0/messages`, which reads the portal's message
   source: `Messages.properties`, its translations, and messages edited in the portal. One request
@@ -251,11 +252,11 @@ the property.
 * **Keys and input methods** (`keyboard.ts`): wrap a keydown handler in `ignoreComposing`, so the
   keys a Chinese, Japanese or Korean input method uses (Enter, the arrows) do not act on the
   page while it composes.
-* **Translations** (MOD-D50): each key in a component's `messages.ts` has English, Spanish and
+* **Translations**: each key in a component's `messages.ts` has English, Spanish and
   French text in `Messages.properties`, `Messages_es.properties` and `Messages_fr.properties`
   (uPortal-webapp, `properties/i18n`), added in the same commit as the key. The portal formats
   every message with `MessageFormat`, so an apostrophe is written twice (`l''élément`) and the
-  placeholders stay as in English. The bundles are read as UTF-8 (MOD-I232), so accented
+  placeholders stay as in English. The bundles are read as UTF-8, and accented
   letters can be written as they are. `src/lib/translations.unit.test.ts` fails when a key is
   missing from one of the three, when the Spanish or French text is the English text, or when
   its placeholders differ or it has an apostrophe that is not doubled. A word that is the same
@@ -268,17 +269,17 @@ the property.
 
 Components render into a shadow root, so neither the portal's skin (still Bootstrap 5) nor
 legacy CSS leaks into them, and Bootstrap's CSS does not reach in either. Each component
-therefore adopts **one shared constructable stylesheet**: `src/lib/styles/bootstrap.scss`
+adopts **one shared constructable stylesheet**: `src/lib/styles/bootstrap.scss`
 compiles the parts of Bootstrap 6 that the components use (root and color tokens, reboot,
 buttons, close button, form controls, input groups, navs, list group, alert, spinner,
 placeholder, theme colors, focus ring and visually-hidden helpers) from Bootstrap's Sass sources,
 and Lit adopts the resulting sheet, one `CSSStyleSheet` object, into every shadow root. It is
 about 76 kB minified (12 kB gzipped), loaded once per page with the first component.
 
-Light DOM was the alternative. It would let the page's own CSS style the markup, but the page's
-CSS is Bootstrap 5, so Bootstrap 6 markup would render wrongly until the skin moves (MOD-D21),
-and legacy portal styles would leak in. Light DOM can still suit a later, very simple component
-once the skin is Bootstrap 6.
+Light DOM was rejected because the page's CSS would then style the markup. That CSS is Bootstrap 5
+and renders Bootstrap 6 markup wrongly, and legacy portal styles would leak in. Light DOM can
+suit a very simple component once the skin is on Bootstrap 6. Inputs for passwords are the
+exception (see "Password fields").
 
 Consequences:
 
@@ -288,12 +289,13 @@ Consequences:
 * Bootstrap 6 puts its design tokens on `:root, :host`. Compiled from source without Bootstrap's
   PostCSS step, they are unprefixed (`--primary-bg`, `--spacer`), which is also how a skin
   compiled with plain Sass names them. Because the tokens are set on each component's host, a
-  skin themes components by setting tokens on the elements themselves, for example
-  `up-favorites { --primary-bg: #8c1d40; }`; tokens set only on the page's `:root` do not reach
+  skin themes components by setting tokens on the elements themselves, as in
+  `up-favorites { --primary-bg: #8c1d40; }`. Tokens set only on the page's `:root` do not reach
   them.
 * Components follow the page's `color-scheme` rather than Bootstrap's `light dark` default, so a
   component does not turn dark inside a light portal page. This needs the browser's own
-  `light-dark()`: Chrome or Edge 123, Firefox 120, or Safari 17.5.
+  `light-dark()`, which came with Chrome and Edge 123, Firefox 120 and Safari 17.5.
+* Text sizes and lengths follow the skin's `--up-rem-scale` (see the next section).
 * Components draw their own small SVG icons; icon fonts (Font Awesome) do not reach into shadow
   roots.
 * Add a partial to `bootstrap.scss` only when a component needs it: the sheet is shared, but
@@ -302,7 +304,77 @@ Consequences:
 The browser tests check that the sheet is shared, that tokens and components apply inside the
 shadow root, that the page can theme a component, and that the color scheme follows the page.
 
-### Charts (MOD-D34)
+### Sizes on a skin's root font size
+
+A rem in a shadow root resolves against the page's `html` element. Respondr sets that to 10px, and
+Bootstrap 6 gives its sizes in rem. Without a correction a button would have 10px text and be
+24.5px tall, where the portlets of 5.17 had 14px and 34px.
+
+`src/lib/styles/rem-scale.ts` corrects this. `scaleRem()` rewrites each rem length of the shared
+sheet as a multiple of `--up-rem`, and `remScaleHost` sets `--up-rem` on the host to
+`calc(1rem * var(--up-rem-scale, 1))`. Respondr's `common.scss` sets `--up-rem-scale: 1.4` on
+`:root`, beside its 10px root. A button then has 14px text and is 33.5px tall. The stylesheet of
+the [admin pages](../admin-pages/README.md) goes through the same functions in `vite.config.ts`.
+[UPGRADING-6.0](../../UPGRADING-6.0.md#web-components-scale-their-sizes-by---up-rem-scale) says how
+a skin sets the factor.
+
+For a component's author:
+
+* Write `calc(1.25 * var(--up-rem))` in the component's own styles, and not `1.25rem`. Only the
+  shared sheet is rewritten.
+* `var()` isn't allowed in the condition of `@media` and `@container`. A rem there is the browser's
+  initial font size.
+* The browser tests run on a root of 16px and don't show a missing factor.
+  `up-reset-my-layout.root-font.browser.test.ts` sets Respondr's root and factor. Copy its set-up
+  for a component whose size matters. There is no check that a skin's factor fits its root.
+* Respondr's root is in px. The components on it ignore the font size that a user has chosen in
+  the browser.
+
+These alternatives were rejected:
+
+* Redefining Bootstrap's tokens on `:host` misses 39 of the sheet's 143 rem lengths (Bootstrap
+  6.0.0-alpha.1), because class rules such as `.table` and `.dialog` set them again.
+* Removing the 10px root from Respondr would enlarge about 1,000 rem lengths of Bootstrap 5 in the
+  theme and the portlets.
+* Sizes in px for each component would ignore a skin's own scale.
+
+### Matching the look of the page
+
+The rules of the skin don't reach into a shadow root. A component that has to look like the page
+around it sets tokens on its own host, where a skin can change them. `<up-search-launcher>`, the
+search in the page header, is the example. It sets Bootstrap's `--btn-input-*` tokens and its own
+`--search-button-bg`, `--search-button-border-color` and `--search-button-color` on `:host`, and
+passes the Bootstrap ones to the `<up-search-box>` inside it with `inherit`. The values are in px,
+because the header search has a fixed height of 34px. A skin changes them on the element:
+
+```css
+up-search-launcher {
+    --btn-input-min-height: 40px;
+}
+```
+
+The box's attribute `icon-button` hides the word "Search" visually and keeps it as the button's
+name. The place in the header comes from `header.scss`, because the element itself is in the page.
+The tests are in `up-search.browser.test.ts`, "up-search-launcher in the page header".
+
+### Password fields
+
+Password managers search the document and don't see into a shadow root. A component with a field for
+a user name or a password puts those inputs in its light DOM. `<up-self-edit-account>` is the
+example:
+
+* It adds a `<form slot="credentials">` as its own child, and the shadow root has the slot. The form
+  is there only while the user edits.
+* The user name is a read-only input with `autocomplete="username"`. The others have
+  `current-password` and `new-password`.
+* The other inputs stay in the shadow root.
+* The page's CSS applies to this form, and its ids have to be unique on the page.
+
+The browser test "puts the user name and passwords where password managers look for them" and
+uPortal-start's `tests/ux/smoke/self-edit-account-component.spec.ts` look for the inputs from the
+document.
+
+### Charts
 
 Components that draw charts use Apache ECharts. Import it from `echarts/core` and register only
 the chart types, components and renderer the component needs (`echarts.use([...])`), so a page
@@ -312,11 +384,11 @@ chart yet. The first one adds `echarts` to `package.json` at an exact version.
 The statistics reports already build their data as a `ReportTable` (uPortal-web,
 `org.apereo.portal.web.report`): typed columns and one value per column in each row. Jackson
 writes it as the DataTable JSON that today's Google Charts pages read, and `ReportTableRenderer`
-writes CSV and HTML. When a report becomes a component (MOD-D34 step 2), its REST endpoint returns
+writes CSV and HTML. When a report becomes a component, its REST endpoint returns
 that table's columns and rows as plain JSON, and the component passes the rows to ECharts as a
 `dataset`. Turn on ECharts' `aria` option so screen readers get a description of each chart.
 
-### State machines (MOD-D31)
+### State machines
 
 **Rule:** a component with more than trivial state models it as an
 [XState v5](https://stately.ai/docs/xstate) state machine and runs it through
@@ -326,13 +398,13 @@ or closed; anything with loading, failures, requests in flight or modes is not t
 * **The machine** is a pure module next to the component, `<tag>.machine.ts`, built with
   `setup({ types, actors, guards, actions }).createMachine(...)`. It has no DOM access. Side
   effects such as REST calls are `fromPromise` actors declared in `setup` (pass their `signal`
-  to `ApiClient`), so tests replace them with `machine.provide({ actors })`. Outcomes the
-  element shows but the machine should not format, such as notices, focus targets and live
-  region text, are plain data in the context; the element turns them into messages and DOM.
+  to `ApiClient`), so tests replace them with `machine.provide({ actors })`. The machine does not
+  format what the element shows. Notices, focus targets and live region text are plain data in
+  the context, and the element turns them into messages and DOM.
 * **The template** renders from the snapshot: `snapshot.matches(...)` for states,
   `snapshot.hasTag(...)` for cross-cutting facts such as `busy` (rendered as `aria-busy`), and
-  context data. No ad hoc boolean properties duplicate the machine's state. User actions send
-  events; a key handler calls `preventDefault()` only when `snapshot.can(event)`.
+  context data. Boolean properties don't repeat the machine's state. User actions send
+  events, and a key handler calls `preventDefault()` only when `snapshot.can(event)`.
 * **The adapter**, `src/state/actor-controller.ts`, is a Lit `ReactiveController` used by
   composition, `new ActorController(this, machine, options)`, on any `LitElement`. It depends on
   `lit` and `xstate` only, so it could be published on its own. Snapshot, selected value and
@@ -355,14 +427,14 @@ protected override willUpdate(changed: PropertyValues<this>): void {
 }
 ```
 
-What the adapter guarantees:
+The adapter behaves as follows:
 
-| Concern | Behaviour |
+| Concern | Behavior |
 | --- | --- |
-| First connect | Creates the actor with `input()` and starts it. Its first snapshot joins the element's first update, so the element renders once. |
-| Disconnect | Unsubscribes, keeps `getPersistedSnapshot()` and stops the actor. The host gets no update afterwards. |
-| Reconnect (the element moved) | Restores the actor from that snapshot, so the state survives the move. |
-| A promise in flight across a move | Stopping aborts it (its `signal` fires) and ignores its result; the restored actor starts it again with the same input. Invoked requests must therefore be safe to repeat; the favorites API's DELETE (404 counts as removed) and move (no-op when in place) are. |
+| First connect | Creates the actor with `input()` and starts it. Its first snapshot joins the element's first update, and the element renders once. |
+| Disconnect | Unsubscribes, keeps `getPersistedSnapshot()` and stops the actor. It doesn't update the host afterwards. |
+| Reconnect (the element moved) | Restores the actor from that snapshot, with the state it had before the move. |
+| A promise in flight across a move | Stopping aborts it (its `signal` fires) and ignores its result. The restored actor starts it again with the same input. Invoked requests must be safe to repeat, as the favorites API's DELETE (404 counts as removed) and move (no-op when in place) are. |
 | Events sent while disconnected | Queued and delivered in order once the actor runs. |
 | Rendering | `requestUpdate()` only when the selected value changes (`Object.is`, or `compare`). |
 | Machine `emit` | Mapped emitted events become bubbling, composed `CustomEvent`s on the host whose `detail` is the emitted event without its `type` (`toCustomEvent`). |
@@ -373,12 +445,12 @@ Alternatives considered:
   the model-based tests and the Stately tooling understand.
 * **@xstate/store:** event-driven stores, not statecharts: no hierarchy, parallel regions,
   guards, invoked actors or the graph tooling.
-* **Plain reactive properties:** the states stay implicit, spread over flags such as `busy` and
-  `editing`, and nothing enumerates them for tests.
+* **Plain reactive properties:** flags such as `busy` and `editing` hold the states, and a test has
+  no list of them to walk through.
 * **`xstate-lit` 2.0.5:** rejected. It was last published in January 2024 and lists no
-  repository or licence.
+  repository or license.
 * There is no official `@xstate/lit`. Lit's template compiler (`@lit-labs/compiler` 1.1.2) also
-  stays out, because it is still a Labs prototype.
+  stays out, because it is still a Lit Labs package.
 
 Development-time inspection (`@statelyai/inspect`) is not wired in. Adding it would need a
 dev-only import that production bundles leave out.
@@ -401,7 +473,7 @@ rather than with MSW: there is no service worker to install in the browser runne
 records each request for assertions. Snapshots are only for small, stable markup.
 
 A component that waits or counts down takes its timers from a `clock` property (`now`, `after`,
-`every`), and its tests pass a `ManualClock` (`src/test-support/manual-clock.ts`), which fires
+`every`), and its tests pass a `ManualClock` (`src/test-support/manual-clock.ts`), which runs
 timers only when the test moves it. Vitest's fake timers are not used in the browser project,
 because they also stop the timers of the test runner itself.
 
@@ -415,21 +487,21 @@ A component with a machine adds two kinds of tests:
   machine. The test mounts the real element for each path, plays each step as a user action or
   as the REST response the step stands for (`xstate.done.actor.*`, `xstate.error.actor.*`), and
   checks that the rendered output and its accessibility attributes match the state after every
-  step, with axe in the state the path reaches. The state key passed as `serializeState` must
+  step, with axe in the last state of the path. The state key passed as `serializeState` must
   include all the context the element renders, not only the state value.
 
 Coverage (V8) must stay at 90% or more of lines, branches, functions and statements in every
-source file, not only in total; `vp test` fails below that. The report is in `build/coverage`.
+source file, not only in total. `vp test` fails below that. The report is in `build/coverage`.
 
 ## Adding a language
 
-The release has English, Spanish and French text for every component message (MOD-D50). The
+The release has English, Spanish and French text for every component message. The
 other bundles in uPortal (de, ja, lv, mk, sv) show English for component keys until someone
-translates them. A site adds a language without changing code (MOD-D51):
+translates them. A site adds a language without changing code:
 
 1. **Add the bundle.** Put `Messages_<language>.properties` (`Messages_pl.properties`,
    `Messages_ar.properties`) in `properties/i18n`, in a site overlay of the uPortal webapp.
-   Write it in UTF-8 (MOD-I232). The portal formats each message with `MessageFormat`, so write
+   Write it in UTF-8. The portal formats each message with `MessageFormat`, so write
    each apostrophe twice and keep the placeholders. A bundle for a language alone serves all its
    forms: `Messages_zh.properties` answers `zh-TW`, `zh-Hant-TW` and `zh_TW`. Keys it lacks
    come from `Messages.properties`.
@@ -445,9 +517,9 @@ translates them. A site adds a language without changing code (MOD-D51):
 language the browser's `Intl.Locale` says is written right to left), and their styles use
 logical properties only: the `uportal/logical-css` lint rule (`src/lint/logical-css.ts`) refuses
 `margin-left`, `text-align: right` and the like in `css` templates and SCSS. An icon that points
-left or right takes the `mirror-rtl` class. The page around the components is another matter, since
-Respondr has no right-to-left layout (MOD-I234, the owner's decision is pending), so in Arabic
-the components read right to left inside a left-to-right theme.
+left or right takes the `mirror-rtl` class. The page around the components mirrors as well. Respondr
+sets `<html dir>` from the same locale and links a mirrored stylesheet (see
+[Right-to-left pages](../internals/theme-and-skins.md#right-to-left-pages)).
 
 **Pseudo-locales.** uPortal-start's `tests/i18n/pseudo-locales.ts` turns English text into two
 test-only locales, built at test time and never released:
@@ -467,29 +539,28 @@ needs the bundle on its classpath and the locale in `portal_locales`.
 ## REST APIs for web components
 
 Components get their data from Spring MVC `@RestController`s in `uPortal-api-rest`, with
-Jackson for JSON (MOD-D22). Conventions:
+Jackson for JSON. Conventions:
 
-* Paths start with `/api/v6-0/`, for example `/api/v6-0/favorites`.
+* Paths start with `/api/v6-0/`, as in `/api/v6-0/favorites`.
 * The user is the one of the portal session, established by Spring Security's
   pre-authentication filter (or an OIDC bearer token, see above). Controllers use the portal's
   services (`IPersonManager`, the user's layout manager, `IAuthorizationService`) and answer 401
   to guests when the resource is personal.
-* Unsafe requests to `/api/v6-0/` need Spring Security's CSRF token. The older APIs under `/api`
-  are exempt from CSRF protection; `PortalCsrfSecurityRequestMatcher` protects the new ones,
-  except requests that carry a bearer token.
+* Unsafe requests to `/api` need Spring Security's CSRF token, except requests with a bearer
+  token. `PortalCsrfSecurityRequestMatcher` decides this, and lists the few addresses with other rules.
 * Refusals answer a JSON body with a `message`, and a status the component can map to text: 400,
   401, 403, 404 or 409.
-* Code against annotations and types that Spring 5, 6 and 7 keep (`@GetMapping`,
-  `ResponseEntity`, constructor injection), and test controllers with MockMvc.
+* Use `@GetMapping` and its siblings, `ResponseEntity` and constructor injection, and test the
+  controllers with MockMvc.
 
 ### Favorites
 
 | Request | Answer |
 | --- | --- |
 | `GET /api/v6-0/favorites` | `{"collections": [...], "portlets": [...], "marketplaceUrl": ...}` in layout order; one entry per portlet, only portlets the user may render. A guest gets the guest layout's favorites, all locked. The other requests answer a guest 401. |
-| `POST /api/v6-0/favorites` with `{"fname": "calendar"}` | 201 and the new favorite (or 200 and the existing one); 403 without the `FAVORITE` permission; 404 for an unknown portlet; 409 when the layout has no favorites folder. |
-| `DELETE /api/v6-0/favorites/{nodeId}` | 204; removes every copy of a portlet; 403 for a locked favorite. |
-| `POST /api/v6-0/favorites/{nodeId}/move` with `{"before": "<nodeId>"}` or `{"after": "<nodeId>"}` | 200 and the favorites; moves among favorites of the same kind; 403 for a locked one. |
+| `POST /api/v6-0/favorites` with `{"fname": "calendar"}` | 201 and the new favorite (or 200 and the existing one). It answers 403 without the `FAVORITE` permission, 404 for an unknown portlet, and 409 when the layout has no favorites folder. |
+| `DELETE /api/v6-0/favorites/{nodeId}` | 204, after removing every copy of the portlet. 403 for a locked favorite. |
+| `POST /api/v6-0/favorites/{nodeId}/move` with `{"before": "<nodeId>"}` or `{"after": "<nodeId>"}` | 200 and the favorites. It moves a favorite among those of the same kind, and answers 403 for a locked one. |
 
 A favorite collection or portlet carries its layout `nodeId`, `name`, `url`, `moveAllowed` and
 `deleteAllowed`; a portlet also its `fname`, `description`, `target` and `iconUrl`. The service
@@ -523,25 +594,26 @@ answer to results. Their tests run against a loopback HTTP server.
 
 | Request | Answer |
 | --- | --- |
-| `GET /api/v6-0/popular-portlets?days=30&locale=en-US` | `{"days": 30, "portlets": [...]}`: the portlets users added to their layouts in the last `days` days (1 to 365, default 30), most added first and ties by fname; 400 for other days. Guests may ask. |
+| `GET /api/v6-0/popular-portlets?days=30&locale=en-US` | `{"days": 30, "portlets": [...]}`, with the portlets that users added to their layouts in the last `days` days (1 to 365, default 30). The most added comes first, and ties are sorted by fname. Other values of `days` get 400. Guests may ask. |
 
-A portlet carries its `fname`, `title` and `description` in the `locale` (default the request's),
+A portlet has its `fname`, `title` and `description` in the `locale` (default the request's),
 its `url` (`<context path>/p/<fname>`) and its `count`. `PopularPortletsService` sums the daily
-portlet-layout aggregations of the group of all users, as the portlet did, and leaves out portlets
-the user may not subscribe to and portlets that no longer exist.
+portlet-layout aggregations of the group of all users, as the portlet did. It leaves out deleted
+portlets and those that the user may not subscribe to.
 
 ### Self edit account
 
 | Request | Answer |
 | --- | --- |
 | `GET /api/v6-0/account` | `{"username": ..., "details": [...], "canEdit": ..., "editable": [...]}`; each attribute has its `name`, its `label` in the user's language and its first `value` (or `null`). `editable` is empty unless `canEdit`. |
-| `PUT /api/v6-0/account` with `{"attributes": {"department": "..."}, "password": "...", "confirmPassword": "...", "currentPassword": "..."}` | 204. An attribute left out keeps its value, an empty one is removed. 403 when the user may not edit their account or names an attribute they may not edit; 400 with a `code` (`passwords.must.match`, `please.enter.current.password`, `current.password.doesnt.match`) for a refused password. |
+| `PUT /api/v6-0/account` with `{"attributes": {"department": "..."}, "password": "...", "confirmPassword": "...", "currentPassword": "..."}` | 204. An attribute left out keeps its value, an empty one is removed. 403 when the user may not edit their account or one of the attributes. 400 with a `code` (`passwords.must.match`, `please.enter.current.password`, `current.password.doesnt.match`) for a refused password. |
 
 `SelfEditAccountService` works on the user of the portal session and never takes a user name from
 the request; the permission rules stay in `UserAccountHelper` (a local account, `UP_USERS`
 `EDIT_USER` on `SELF`, `EDIT_USER_ATTRIBUTE` per attribute). The API never logs, returns or
 reports a password, and answers an unreadable body without the parser's message, which can quote
 the body.
+
 `<up-self-edit-account>` replaces the Password Management portlet: the machine's states are
 `loading`, `failed`, `viewing`, `editing` (`idle` or `saving`) and `saved`, and the passwords stay
 in its context only while the form is open.
@@ -551,17 +623,20 @@ in its context only while the form is open.
 | Request | Answer |
 | --- | --- |
 | `GET /api/v6-0/layout/reset` | `{"userName": "student"}`, the signed-in user whose layout a reset acts on. |
-| `POST /api/v6-0/layout/reset` | Resets that layout (`IUserLayoutHelper.resetUserLayout`, as the old flow did) and answers the same body. The request names no user. |
+| `POST /api/v6-0/layout/reset` | 200 and the same body, after the reset. The user comes from the session. |
 
-Guests get 401, and answers are not cached. The default layout shows from the user's next
-sign-in, because the session keeps the layout it loaded.
+Guests get 401, and answers are not cached. `ResetMyLayoutRESTController` calls
+`IUserLayoutHelper.resetUserLayoutAllProfiles`: the layout goes back to the default one, and the
+structure and theme preferences of each of the user's profiles are deleted. All profiles share one
+layout. The helper also purges the user's cached layout after the commit, so every session of the
+user shows the default layout at its next page load.
 
 ### Background Preference
 
 | Request | Answer |
 | --- | --- |
 | `GET /api/v6-0/background-preference/{fname}` | `{"containerSelector": ..., "images": [{"url", "thumbnailUrl", "caption"}, ...], "selected": url or null}` |
-| `PUT /api/v6-0/background-preference/{fname}` with `{"selected": url or null}` | Saves the choice and answers the same body; 400 for a URL that is not one of the offered images. |
+| `PUT /api/v6-0/background-preference/{fname}` with `{"selected": url or null}` | 200 and the same body, with the choice saved. 400 for a URL that is not one of the offered images. |
 
 `fname` must be a Background Preference channel that the user may use, else 404 (401 for a guest).
 `selected` can be an image that isn't offered, such as the definition's own default. The choice is the `*SelectedBackgroundImage` preference of the user's own
@@ -571,7 +646,7 @@ portlet entity for the channel, the one the portlet used.
 
 | Request | Answer |
 | --- | --- |
-| `GET /api/v6-0/locale` | `{"selected": "fr_FR", "current": "fr_FR", "locales": [{"code": "en_US", "tag": "en-US", "name": "anglais", "nativeName": "English"}, ...]}`: the portal's locales in `portal_locales` order, each named in the user's current language (`name`) and in its own language (`nativeName`, with a capital first letter). The component names each language with `Intl.DisplayNames` and uses `nativeName` only when the browser can't name it. `selected` is null when the user has not chosen one, or chose one the portal no longer offers. `current` is the locale the page is rendered in, which the component checks when `selected` is null. |
+| `GET /api/v6-0/locale` | `{"selected": "fr_FR", "current": "fr_FR", "locales": [{"code": "en_US", "tag": "en-US", "name": "anglais", "nativeName": "English"}, ...]}`: the portal's locales in `portal_locales` order. `name` is the locale's name in the user's current language, and `nativeName` the one in its own language, with a capital first letter. The component shows the name from `Intl.DisplayNames`, and `nativeName` when the browser doesn't have one. `selected` is null when the user has not chosen one, or chose one the portal no longer offers. `current` is the locale the page is rendered in, which the component checks when `selected` is null. |
 | `PUT /api/v6-0/locale` with `{"code": "fr_FR"}` | 200 and the same body, now in the new language. 400 for a code that is not one of the portal's locales. |
 
 Guests may call it: their choice goes into the session. A signed-in user's choice also goes into
@@ -581,10 +656,10 @@ their stored locales. The service reuses `UserLocaleHelper`, which the portlet's
 
 | Request | Answer |
 | --- | --- |
-| `GET /api/v6-0/session` | `{"maxInactiveIntervalSeconds": 1800}`, the session's timeout; zero or less means it never expires. |
+| `GET /api/v6-0/session` | `{"maxInactiveIntervalSeconds": 1800}`, the session's timeout. Zero or less means it never expires. |
 | `POST /api/v6-0/session/keep-alive` | 200 and the same body. The request itself extends the session, as any request does. |
 
-Guests and requests without a session get 401. Answers carry `Cache-Control: no-store`.
+Guests and requests without a session get 401. Answers have `Cache-Control: no-store`.
 `SessionTimeoutRESTController` reads the session with `getSession(false)`.
 
 ## Reference conversion: Favorites
@@ -615,17 +690,16 @@ a live region; reordering with the buttons and the keyboard, focus kept on the m
 
 Its states are the machine in `up-favorites.machine.ts`: `loading`, `failed.retryable`,
 `failed.sessionExpired`, `empty`, and `list`, which runs two regions in parallel, `mode`
-(`viewing` or `editing`) and `request` (`idle`, `removing` or `moving`; one change at a time).
-Changes are pessimistic: the list changes when the portal confirms, so a failure leaves it as it
-was and adds a notice. The model-based tests reach all ten state values through 41 shortest
-paths. Those paths cover every combination of state, notice and order the test events can
-produce, each checked with axe.
+(`viewing` or `editing`) and `request` (`idle`, `removing` or `moving`, one change at a time).
+Changes are pessimistic: the list changes when the portal confirms. After a failure it is as it
+was, with a notice. The model-based tests walk the ten state values on the shortest paths, with
+each combination of state, notice and order that the test events can produce. axe checks each.
 
 ### Converting existing channels
 
 A portal upgraded from 5.x has definitions whose descriptor is the framework portlet `Favorites`, or
 another portlet that a web component replaced. A channel is a Favorites channel by that descriptor,
-whatever its fname. Such definitions are converted in these places (MOD-I133), which all take the
+whatever its fname. Such definitions are converted in these places, which all take the
 rules from one class, `WebComponentConversion` (uPortal-io-types):
 
 * **The import.** `ExternalPortletDefinitionUnmarshaller` converts each definition before it stores
@@ -653,7 +727,7 @@ The Favorites, Popular Portlets, Self-Edit Account, Reset My Layout, Background 
 Locale, Session Timeout and Search portlets are gone. These parts of them stay:
 
 * `FavoritesUtils` and the options menu's script, for the APIs and the theme;
-* the `reset-user-layout` and `edit-account` flows, for User Administration;
+* the `reset-user-layout` flow, which no portlet or page of uPortal uses any more;
 * `UserAccountHelper` and `UserLocaleHelper`, for the APIs and other portlets.
 
 ### Reset My Layout
@@ -661,10 +735,10 @@ Locale, Session Timeout and Search portlets are gone. These parts of them stay:
 The Reset My Layout portlet (Spring Web Flow `reset-my-layout`, one JSP of its own and two of the
 shared `reset-user-layout` subflow) is `<up-reset-my-layout>`
 (`uPortal-webcomponents/src/components/up-reset-my-layout`). The flow's views are the machine's
-`ready` states: `start` (Reset Now), `confirming` (Reset Layout and Cancel), `resetting` and
-`done` (Continue). Its actions are the two requests above. The component keeps the portlet's
-message keys. A 403 from the reset is Spring Security refusing the CSRF token of a session that
-ended, so the component treats it like a 401 and asks the user to sign in again.
+`ready` states: `start` (Reset Now), `confirming` (Reset Layout and Cancel), `resetting` and `done`
+(Continue). Its actions are the two requests above. The component keeps the portlet's message keys.
+Spring Security answers 403 to the CSRF token of a session that ended. The component treats that
+like a 401 and asks the user to sign in again.
 
 ### Background Preference
 
@@ -688,18 +762,18 @@ cannot add rules.
 | Preferences `enabled`, `dialogDisplaySeconds`, `logoutURLFragment` | Attributes `enabled`, `dialog-display-seconds`, `logout-url`, through `webComponent.preferenceAttributes` |
 | Preference `resetSessionURLFragment` | Dropped: the keep-alive is the API |
 
-The timing is the portlet's: the warning opens 30 seconds plus `dialog-display-seconds` before
+As in the portlet, the warning opens 30 seconds plus `dialog-display-seconds` before
 the session expires, and the user is logged out when the countdown reaches zero. Tabs share the
 logout time under the portlet's `localStorage` key, `UportalSessionTimeoutLogoutTime`, so a tab
 that still runs the portlet and one that runs the component postpone each other's warning.
-`logout-url` must be a path in the portal; anything else falls back to `/Logout`. When
+`logout-url` must be a path in the portal, or the component uses `/Logout`. When
 `GET /api/v6-0/session` fails with a 5xx, a network error or a malformed body, the element
-assumes the portlet script's default of 30 minutes and still warns; only a 401 turns the warning
+assumes the portlet script's default of 30 minutes and still warns. Only a 401 turns the warning
 off.
 
 Its machine, `up-session-timeout.machine.ts`, has the states `disabled`, `loading`, `inactive`
 (a guest, or a session that never expires), `waiting`, `warning` (`idle`,
-`extending` or `failed`) and `ended`. The two timers are invoked callback actors that send
+`extending` or `failed`) and `ended`. The timers are invoked callback actors that send
 `warning.due`, `tick`, `postponed` and `expired` with the times in the event, so the machine
 never reads the clock. The model-based tests walk every state but `disabled` through 38
 shortest paths and 23 simple paths, moving the element's clock to the time each timer event
@@ -771,15 +845,14 @@ against a started portal sees the redirect that turns `query` into `pP_query`.
 | DataTables sorting, column filters and paging | `table.ts`: the same order (the Title column sorts by fname), filters, page sizes and texts |
 | Texts in the JSP's script | New `popular.portlets.*` keys in `Messages.properties` |
 
-The table needs no chart, so ECharts (MOD-D34) does not apply. The machine,
+The component shows a table and doesn't use ECharts. The machine,
 `up-popular-portlets.machine.ts`, has the states `loading`, `failed.retryable`,
 `failed.sessionExpired`, `empty` and `list`. Sorting, filters and paging are context, and
 `table.ts` derives the rows shown from it. Choosing other days loads again from any state; the
 earlier request is abandoned.
 
-uPortal-start's `tests/ux/portlets/popular-portlets.spec.ts` was written against the portlet
-first and passes unchanged against the component. It finds the controls by role, label and text.
-Its last three tests are about the component.
+uPortal-start's `tests/ux/portlets/popular-portlets.spec.ts` tests it in a portal. It finds the
+controls by role, label and text.
 
 ## Conversion: User Locale
 
@@ -800,4 +873,4 @@ disabled until the new page arrives. The model-based tests play 23 shortest path
 all five states, and 27 simple paths.
 
 uPortal-start publishes `user-locales-selector` as a Web Component channel. `UserLocaleHelper` stays
-for the API, the Translator portlet and the snooper flow.
+for the API, the Translator page and the snooper flow.
