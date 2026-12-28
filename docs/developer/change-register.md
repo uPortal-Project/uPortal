@@ -100,7 +100,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I5 | Dates | Dates used Joda-Time, stored through Jadira types that do not work with Hibernate 6. uPortal now uses `java.time`, and both libraries are gone. |
 | MOD-I6 | Portlets | Apache Pluto and the portlet API exist only for `javax.servlet`. uPortal builds its own copy of both in `uPortal-pluto`, which keeps `javax.portlet` and runs on `jakarta.servlet`. |
 | MOD-I7 | Build | Gradle 6.9.4 and the old versions of google-java-format and Error Prone did not run on current JDKs. The build now uses Gradle 9.8 with current versions of both and needs JDK 21 or later. |
-| MOD-I8 | uPortal-start | uPortal-start accepted only Java 8 and 11, and its Docker images used Java 8. It now accepts Java 21 and 25 for the portal, and the images use Java 21. |
+| MOD-I8 | uPortal-start | uPortal-start accepted only Java 8 and 11, and its Docker images used Java 8. It now accepts Java 21 and 25 for the portal. The portal image has a JRE 25, and the CLI and demo images have a JDK 21. |
 | MOD-I9 | uPortal-start | uPortal-start bundled Tomcat 8.5 and a CAS 3.6 server. It now installs Tomcat 11 and signs users in with the portal's own login form, and CAS 8 is an option. |
 | MOD-I10 | Housekeeping | Housekeeping with no effect on the product. |
 | MOD-I11 | Docs | `AGENTS.md` gave another Hibernate version than the one the build used. It now gives the version in the build. |

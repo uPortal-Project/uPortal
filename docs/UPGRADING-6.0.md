@@ -763,7 +763,8 @@ uPortal 6.0 is compiled for Java 21. On an older Java, Tomcat can't start the po
 `UnsupportedClassVersionError`.
 
 * Point `JAVA_HOME` at a JDK 21 for Tomcat, HSQLDB and the data import and export tools.
-  uPortal-start stops with a message when `JAVA_HOME` is older. Its Docker images use Java 21.
+  uPortal-start stops with a message when `JAVA_HOME` is older. Its portal image has a JRE 25, and its
+  CLI and demo images have a JDK 21.
 * If `JRE_HOME` is set, Tomcat uses it and ignores `JAVA_HOME`. Unset it, or point it at the same
   JDK 21. uPortal-start's `tomcatStart` checks the Java that Tomcat's own script picks.
 * Your own overlay code is now compiled for Java 21 as well. A project that compiles against
@@ -813,6 +814,11 @@ uPortal-start installs Tomcat 11 for uPortal 6 instead of 8.5. For your site:
   at least 30 s before the process is killed, with `docker stop -t 30`, `terminationGracePeriodSeconds`
   or `stopTimeout`. If you have your own `server.xml`, take `gracefulStopAwaitMillis` and
   `bindOnInit="false"` over. uPortal-start's `docs/faster-setup.md` has the details.
+* `setenv` no longer sets `-Xmx512m`. Without `-Xmx` in `CATALINA_OPTS`, the JVM takes up to a quarter of
+  the machine's memory for the heap. Set `-Xmx` yourself if other programs run on the machine.
+* The portal image runs as user 1000 and no longer as root, so files that you mount into it must be
+  readable for that user. Its heap gets half of the container's memory. uPortal-start's
+  `docs/docker-images.md` has the details.
 * If you have your own `conf/server.xml` or a `META-INF/context.xml`, take out `disableURLRewriting`,
   which Tomcat 11 doesn't know. To keep session ids out of URLs, set
   `<tracking-mode>COOKIE</tracking-mode>` in the web application's `web.xml`.
@@ -3138,8 +3144,8 @@ API returned keeps working.
 
 uPortal's three pools (`PortalDb`, `RawEventsDb`, `AggrEventsDb`) can each open 100 connections,
 and the bundled portlets open their own pools on top. Together they can need more than PostgreSQL's
-default `max_connections` of 100. With 16 people using a portal at once they opened 48. The web
-application that asks last then fails with "too many clients".
+default `max_connections` of 100. The web application that asks last then fails with "too many
+clients". With 16 people using a portal at once they opened 48.
 
 A page no longer keeps a connection of `PortalDb` open while its portlets render. Hibernate gives it back
 after each transaction, and after each read outside of one. That lowers the peak (see the measurements).
