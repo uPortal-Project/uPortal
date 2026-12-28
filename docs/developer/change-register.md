@@ -266,7 +266,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I189 | Schema | The MariaDB schema of 5.17 has 43 foreign key indexes that repeat or are covered by other indexes. The 6.0 build doesn't create them. |
 | MOD-I190 | Database | The portal and its portlets together can need more than PostgreSQL's default of 100 connections. `docs/connection-budget.md` in uPortal-start explains how to set the limit. |
 | MOD-I191 | Persistence | Sorted queries end with a unique key, so rows with the same sort key come back in the same order each time and on every database. |
-| MOD-I192 | Portlets | On PostgreSQL every bundled portlet starts, also when a request reaches it early (MOD-I350) or when it shares its id sequence with other portlets (MOD-I351). |
+| MOD-I192 | Portlets | On PostgreSQL every bundled portlet starts, also when the first request comes early (MOD-I350) or when it shares its id sequence with other portlets (MOD-I351). |
 | MOD-I193 | Popular portlets | In the web component that replaces the Popular Portlets portlet, the column filters show the right rows also after the table is sorted. |
 | MOD-I194 | Popular portlets | `/api/v6-0/popular-portlets` uses 30 days when the `days` parameter is missing, and answers 400 unless the value is from 1 to 365. |
 | MOD-I195 | User Administration | "Create a User", the form for a user and Self-Edit Account check the user name and the confirmation of the password. |
