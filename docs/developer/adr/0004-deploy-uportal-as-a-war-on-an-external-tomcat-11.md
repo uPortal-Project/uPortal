@@ -61,7 +61,7 @@ only option that runs the portlet WARs with cross-context dispatch in a document
 ### Confirmation
 
 uPortal-start's CI deploys uPortal and the portlet WARs into Tomcat and runs every Playwright spec
-against it. Before the release, those specs have to pass on Tomcat 11 with JDK 25 (ADR 0002).
+against it, on Tomcat 11 with JDK 21.
 
 ## Pros and Cons of the Options
 
@@ -103,9 +103,7 @@ against it. Before the release, those specs have to pass on Tomcat 11 with JDK 2
   web applications.
 * Spring Boot for the whole portal becomes realistic once uPortal no longer hosts portlet WARs.
 * Tomcat 9.0 support ends on 31 March 2027. A 9.1 branch without APR gets releases until the end
-  of 2030. uPortal-start moved from Tomcat 8.5.100 to 9.0.122 in its build upgrade, with
-  `maxParameterCount=10000` and `maxPartCount=50` set explicitly.
+  of 2030. uPortal-start installs Tomcat 11 for uPortal 6, and Tomcat 9 for a released uPortal 5. Its
+  `server.xml` sets `maxParameterCount=10000` and `maxPartCount=50` explicitly.
 * [Tomcat 11 context configuration](https://tomcat.apache.org/tomcat-11.0-doc/config/context.html),
   [Spring Boot traditional deployment](https://docs.spring.io/spring-boot/how-to/deployment/traditional-deployment.html)
-* Prototype references: MOD-Q1, MOD-D6, MOD-D22 (packaging row), MOD-D28, MOD-I35, MOD-I46,
-  MOD-I77.

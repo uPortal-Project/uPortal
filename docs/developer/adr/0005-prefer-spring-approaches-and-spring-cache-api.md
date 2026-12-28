@@ -23,8 +23,8 @@ that now do the same jobs. Several of them stop working on the 6.0 platform (ADR
   2008.
 * Passwords are hashed with jasypt (MD5 and SHA-256), which has been unmaintained since 2019.
 
-When something has to be replaced, which replacement should uPortal pick? And which API should
-caching use?
+These counts are from the start of the 6.0 work. When something has to be replaced, which
+replacement should uPortal pick? And which API should caching use?
 
 ## Decision Drivers
 
@@ -50,7 +50,7 @@ API", because it gives one consistent rule and the smallest set of outside libra
 | Sessions | Spring Session 1.3 with Redis (Jedis) | Spring Session 4.x with Lettuce, which also works with Valkey |
 | Built-in portlets | Spring Portlet MVC and Web Flow's portlet integration | Spring MVC controllers with Thymeleaf, and `@RestController` with Jackson (ADR 0012) |
 | REST authentication for web components | jjwt | Spring Security OAuth2 Resource Server (JWT). uPortal keeps issuing the tokens. |
-| CAS client | cas-client filters wired by hand (8 files) | `spring-security-cas`, to be evaluated with Spring 7 |
+| CAS client | cas-client filters wired by hand (8 files) | `spring-security-cas`, evaluated and not taken (see below) |
 | HTTP clients | `RestTemplate` (9 files) on HttpClient 4 | `RestClient` on the JDK or HttpClient 5 request factory |
 | Password hashing | jasypt MD5 and SHA-256 | Spring Security's `DelegatingPasswordEncoder`, rehashing on login |
 | Dates | Joda-Time (86 files) | `java.time` with Spring's JSR-310 formatting (ADR 0007) |
@@ -65,43 +65,56 @@ Where no Spring option exists, or where the Spring option would break adopters w
 uPortal keeps its existing choice. The portlet container for third-party portlets, Pluto, and
 the XSLT rendering pipeline are such cases (ADR 0011).
 
-For caching, uPortal code calls Spring's Cache API: `@Cacheable`, `@CacheEvict` and `@CachePut`,
-`@Cacheable(sync = true)` where `SelfPopulatingCache` is used today, and `CacheManager` and `Cache`
-for the rest. The cache provider is configuration:
+`spring-security-cas` was evaluated and not taken. It uses the same cas-client library and would
+replace three filter declarations. The copying of attributes, the proxy tickets and ClearPass would
+stay uPortal's own code. The gain is small, and sites that configure the filters would have to change.
 
-* One node uses Caffeine or Ehcache 3.
-* An embedded cluster uses Infinispan with JGroups invalidation, the closest match to Ehcache 2
-  with JGroups.
-* An external Valkey or Redis server uses Spring Data Redis's `RedisCacheManager` or Redisson, as
-  proposed and still to be tested.
+For caching, uPortal code calls Spring's Cache API: `CacheManager` and `Cache`, or `@Cacheable`. The
+first version of this decision made the provider a matter of configuration, with Infinispan for a
+cluster. That changed: every portal uses Caffeine, and uPortal has an invalidation channel of its own
+for a cluster.
 
-Hibernate's second-level cache keeps Hibernate's own interface (`hibernate-jcache`, or
-Infinispan's region factory) and shares the provider, so a clustered portal also invalidates
-entities across nodes.
+* `InvalidatingCacheManager` in `uPortal-utils-cache` has one Caffeine cache for each line of
+  `properties/cache-regions.properties`.
+* `InvalidationChannel` sends removals and clears to the other nodes over JGroups. Values stay on
+  their node, except in the few regions with `cluster=copy`, such as Hibernate's timestamps.
+* `InvalidatingRegionFactory` gives Hibernate's second-level cache the same regions, so a clustered
+  portal also invalidates entities across nodes.
+
+Infinispan was rejected for two reasons. Its JCache `removeAll()` removes only the keys of the local
+node in invalidation mode, and Spring's `JCacheCache.clear()` calls it. Its asynchronous
+invalidations have no order. A permission change could then leave old answers on other nodes. A
+Valkey or Redis cache provider isn't part of 6.0.
 
 ### Consequences
 
-* Good, because Spring 4.3 already includes `CaffeineCacheManager` and `JCacheCacheManager`, so
-  the caching change can go in before any Spring upgrade.
-* Good, because the `javax.cache` package never moves to `jakarta`, so caching can be finished
-  before the namespace switch.
+* Good, because Spring 4.3 already has the Cache API, so the callers could move before any Spring
+  upgrade and before the namespace switch.
 * Good, because one rule settles many small choices without a separate debate for each.
 * Bad, because Spring's Cache API doesn't cover Ehcache 2's search API, its 29 cache event
-  listeners or per-cache size and expiry settings. Searches become database queries, listeners
-  become explicit evictions or application events, and limits move to provider configuration
-  generated from one list of regions.
-* Bad, because Ehcache 3 has no JGroups replication and clusters only through a Terracotta
-  server, so clustered adopters move to Infinispan and rewrite their cache configuration.
-* Bad, because Ehcache 3.12 needs Java 17, so a single-node portal on Java 11 uses Caffeine until
-  the runtime JDK rises.
+  listeners or per-cache size and expiry settings. Entries are removed by tag in place of a search,
+  and `cache-regions.properties` has the limits.
+* Bad, because uPortal maintains the invalidation channel itself.
+* Bad, because adopters who changed `ehcache.xml` move their changes to properties.
 
 ### Confirmation
 
-Code review checks that new code uses the Spring approach from the table. When the caching change
-is done, a search of uPortal's sources for `net.sf.ehcache` imports finds none. Tests set Hibernate's
-`missing_cache_strategy=fail` so an unconfigured cache region fails the build, and a two-node
-test checks that an edit on one node is visible on the other. The caching change, the two-node
-test and the other rows of the table are planned and not yet done.
+`MigrationFreezeRulesTest` in uPortal-webapp fails on any use of Ehcache 2. Hibernate stops the portal
+at startup when a cache region is missing. `tests/cluster/cluster.sh` in uPortal-start checks on two
+nodes that an edit on one is visible on the other.
+
+The state of the table's other rows:
+
+| Area | uPortal 6.0 |
+| --- | --- |
+| Sessions, dates, JSON views, database copy | Done as the table says |
+| Built-in portlets | Partly done (ADR 0012) |
+| Password hashing | Done with Spring Security's `PasswordEncoder` and PBKDF2. A sign-in replaces an older hash |
+| REST authentication | jjwt still makes and checks the tokens |
+| HTTP clients | One class still uses `RestTemplate`. The Soffit connector uses HttpClient 5 |
+| Scheduling | `@Scheduled` and `task:scheduled` on `ThreadPoolTaskScheduler`. The cluster lock is still uPortal's own |
+| Retry, observability | Not started |
+| Configuration | Mostly XML, with `@Configuration` for new code |
 
 ## Pros and Cons of the Options
 
@@ -109,12 +122,12 @@ test and the other rows of the table are planned and not yet done.
 
 * Good, because Spring keeps these features working across its versions, and uPortal moves
   with Spring anyway.
-* Good, because Spring's Cache API works with every provider listed above.
-* Bad, because a few Spring options, such as `spring-security-cas`, still need evaluation.
+* Good, because Spring's Cache API works with every provider, so the provider could change without
+  a change to its callers.
+* Bad, because a Spring option isn't always better, as `spring-security-cas` shows. Each one needs an
+  evaluation.
 
 ### Choose a replacement library case by case, and cache through the JCache API (JSR-107)
-
-The first caching proposal used JCache directly.
 
 * Good, because each choice can pick the best library for its job.
 * Good, because JCache is a standard with several providers.
@@ -130,9 +143,9 @@ The first caching proposal used JCache directly.
 
 ## More Information
 
-* Infinispan publishes `infinispan-hibernate-cache-v66` for Hibernate 6.6 and 7.1 and later.
-* A Valkey or Redis provider needs a test of Redisson with Hibernate 7.4, of Spring Session 4 with
-  Lettuce against Valkey, and of latency for the 184 cache regions before it is offered.
+* Ehcache 3 was no candidate for a cluster. It has no JGroups replication and clusters only through
+  a Terracotta server.
+* A Valkey or Redis cache provider would need a test with Hibernate 7.4, and of the latency for the
+  portal's cache regions, before it is offered.
 * [Spring Framework cache abstraction](https://docs.spring.io/spring-framework/reference/integration/cache.html),
   [Ehcache 3 clustered caches](https://github.com/ehcache/ehcache3/blob/master/docs/src/docs/asciidoc/user/clustered-cache.adoc)
-* Prototype references: MOD-D22, MOD-Q10, MOD-Q11, MOD-I4, MOD-I39.

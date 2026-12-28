@@ -20,7 +20,7 @@ still works on the paths they click. They miss silent changes: values that read 
 JSON formats, routes, security defaults and analytics buckets. Playwright ran with `retries: 2`,
 which hides flaky tests.
 
-How can each 6.0 step prove that it didn't change what 5.17 does, on every database adopters use?
+How can each step to 6.0 prove that it didn't change what 5.17 does, on every database adopters use?
 
 ## Decision Drivers
 
@@ -41,44 +41,43 @@ Chosen option: "Record 5.17's output once, keep it as test fixtures, and compare
 on every supported database in CI", because only a stored reference can show a silent change, and
 only real databases show vendor differences.
 
-What runs today:
+The checks:
 
-* **G-db, the database upgrade harness in uPortal-start** (`tests/db/harness.sh`). It records the
-  schema of a 5.17 portal on each vendor and compares a later build with it, reporting structure,
-  data, constraint names and ID generators separately. 5.17 snapshots were recorded on HSQLDB,
-  PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, and each reproduced with zero drift on a fresh
-  database.
+* **The database upgrade harness in uPortal-start** (`tests/db/harness.sh`). It records the schema of a
+  portal on each vendor and compares a later build with it, reporting structure, data, constraint
+  names and ID generators separately. 5.17 snapshots were recorded on HSQLDB, PostgreSQL, MySQL,
+  MariaDB, SQL Server and Oracle, and each reproduced with zero drift on a fresh database. Since the
+  6.0 schema, builds are compared with a 6.0 baseline.
 * **uPortal's `DB integration` workflow.** The JPA and DAO tests read their database from system
   properties, with HSQLDB as the default, and run on each 6.0 runtime database (ADR 0009). No test
   is skipped on any vendor.
 * **uPortal-start's Integration workflow.** It builds uPortal from source, runs the full Playwright
   suite on HSQLDB, PostgreSQL 18 and MariaDB 12.3 (MySQL 9.7 nightly), runs the harness on each
-  runtime database, and runs G-migrate (ADR 0008).
+  runtime database, and runs the copy check (ADR 0008).
+* **Data equivalence** (`tests/db/equivalence.sh` in uPortal-start). 5.17 exports every entity type with
+  `dataExport`, the copy tool fills a 6.0 database, the new code exports again, and the XML must be
+  the same apart from a recorded difference.
+* **HTTP replay** (`tests/replay` in uPortal-start). It replays the requests that Playwright and an API
+  crawl made against 5.17, and compares status codes, redirects, headers, cookie attributes and
+  normalized JSON and HTML. It also checks a security matrix (role and route to status code), sign-in
+  with each local account, CSRF and a snapshot of response headers. `intended-differences.json` lists
+  each wanted change with its reason.
+* **Analytics equivalence** (`AggregationGoldenTest` in uPortal-webapp). One generated event stream that
+  crosses daylight saving, month and year boundaries must give the aggregations recorded on 5.17.
+* **Portlet conformance** (`pluto-testsuite.spec.ts` in uPortal-start). Apache Pluto's JSR-286 test
+  suite must pass on the transformed WAR (ADR 0011).
+* **Portlet smoke tests** (`portlet-modes.spec.ts`). Each bundled portlet renders in each mode,
+  maximized and in normal state.
+* **Persistence** (`EntityRoundTripGoldenTest` and `DaoQueryGoldenTest` in uPortal-webapp). Entities
+  with edge values make a round trip on each vendor, and the results of the queries are compared
+  with recorded ones.
+* **A two-node cluster test** (`tests/cluster/cluster.sh` in uPortal-start). Each scheduled job runs
+  on one node only, a cache removal on one node is applied on the other, and the cluster lock
+  recovers when a node stops.
+* **No hidden flaky tests.** Playwright still retries a failed test to record a trace, but in CI a test
+  that passes only on a retry fails the run.
 
-Planned, and approved for the 6.0 work:
-
-1. Data equivalence. Export every entity type with `dataExport` on 5.17, upgrade in place and
-   through the copy tool, export again with the new code, and compare the normalized XML.
-2. HTTP replay. Record the requests that Playwright and an API crawl make against 5.17, replay them
-   against each step, and compare status codes, redirects, headers, cookie attributes and
-   normalized JSON and HTML.
-3. Analytics equivalence. Run one generated event stream that crosses daylight saving, month and
-   year boundaries in several time zones through 5.17 and the new build, and compare the
-   aggregation tables.
-4. Portlet conformance. Run Apache Pluto's JSR-286 test suite and require it to pass, now and on
-   the transformed portlet WARs on Tomcat 11 (ADR 0011).
-5. Smoke tests of each bundled portlet in each mode and window state, and characterization specs
-   for each built-in portlet and admin flow before it is replaced (ADR 0012).
-6. Entity round trips with edge values on each vendor, and the results of the HQL and Criteria
-   queries recorded on 5.17 and compared through Hibernate 5.2 to 7.4.
-7. A security matrix (role and route to status code), legacy password hashes, CSRF and a snapshot
-   of response headers.
-8. A two-node cluster test that checks that each scheduled job runs on one node only and that a
-   cache eviction on one node also evicts on the other. It also stops one node to check that the
-   cluster lock recovers.
-9. Playwright with `retries: 0`, or with retried tests counted as failures.
-
-A step merges only after it passes these checks unchanged, or with each difference explained.
+A step is done only when it passes these checks unchanged, or with each difference explained.
 
 ### Consequences
 
@@ -95,10 +94,10 @@ A step merges only after it passes these checks unchanged, or with each differen
 ### Confirmation
 
 uPortal's `DB integration` workflow runs on pushes to `master` and on pull requests, with its
-canaries nightly. uPortal-start's Integration workflow runs nightly and on demand. Its push trigger
-is still limited to the prototype branches. A failed test or a drift report fails the job, and each finding is reported as a GitHub
-annotation. No database job may be marked allowed-to-fail except the declared canaries for
-unreleased server versions (ADR 0009).
+canaries nightly. uPortal-start's Integration workflow runs nightly and on demand. A failed test or
+a drift report fails the job, and each finding is reported as a GitHub annotation. No database job
+may be marked allowed-to-fail except the declared canaries for unreleased server versions (ADR
+0009).
 
 ## Pros and Cons of the Options
 
@@ -122,10 +121,8 @@ unreleased server versions (ADR 0009).
 
 ## More Information
 
-* The harness snapshots in uPortal-start are recorded from 5.17 and are not re-recorded, with one
+* The 5.17 snapshots of the harness are not re-recorded, with one
   documented exception: HSQLDB 2.7.4 names constraint-backing indexes differently from 2.5.1, and
   those 111 names were re-recorded.
 * [Testcontainers](https://java.testcontainers.org/),
   [Apache Pluto portlet test suite](https://github.com/apache/portals-pluto)
-* Prototype references: MOD-D10, MOD-D16, MOD-D23, MOD-D29, MOD-I82, MOD-I83, MOD-I86, MOD-I97,
-  MOD-I120, MOD-I126.

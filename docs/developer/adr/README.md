@@ -5,9 +5,8 @@ the options that were compared, the option chosen, and what follows from it. uPo
 in the [MADR](https://adr.github.io/madr/) 4.0.0 format, one Markdown file per decision, so the
 reasons for a change are kept in the repository next to the code that makes it.
 
-An ADR goes upstream in the pull request with the code for its decision, or in a pull request of
-its own when the decision comes first. Reviewers can then accept or reject each decision
-separately.
+An ADR goes in the pull request with the code for its decision, or in a pull request of its own when
+the decision comes first. The maintainers can then accept or reject each decision separately.
 
 ## Adding an ADR
 
@@ -40,12 +39,11 @@ metadata line as a heading.
 Change an accepted ADR only to fix mistakes or update its status. A new decision gets a new ADR
 that supersedes the old one.
 
-## ADRs from the 6.0 prototype
+## ADRs for uPortal 6.0
 
-ADRs 0002 onwards record the decisions of the uPortal 6.0 modernization prototype. They start as
-`proposed` because the uPortal community hasn't reviewed them. Their "More Information" sections
-cite the prototype's log entries as `MOD-D` (decision), `MOD-I` (issue) and `MOD-Q` (question)
-numbers. That log stays with the prototype branch and isn't part of uPortal.
+ADRs 0002 to 0018 record the decisions for uPortal 6.0. They start as `proposed` because the uPortal
+community hasn't reviewed them. The code follows them already. Where a decision changed while it was
+carried out, or a part of it is still open, the ADR says so.
 
 ## Index
 

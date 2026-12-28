@@ -54,16 +54,16 @@ comparable with 5.17 and still ends with a cleaner schema.
 
 * Until the Hibernate 7 step, every intermediate version produces exactly the 5.17 schema, which
   the database checks measure as zero drift (ADR 0010). A block of settings in
-  `hibernate.properties` keeps 4.3's choices. The plan for each later Hibernate version is to add
-  the legacy setting for every default it changes.
+  `hibernate.properties` keeps 4.3's choices, and each later version adds the legacy setting for
+  every default it changes.
 * uPortal never runs `hbm2ddl update` against an upgraded database.
-* The improved 6.0 schema comes in its own step after Spring 7 and Hibernate 7.4, and the freeze
-  settings are removed there. The copy tool moves existing databases to it (ADR 0008).
+* The improved 6.0 schema comes in its own step after Spring 7 and Hibernate 7.4, which removes the
+  freeze settings. The copy tool moves existing databases to it (ADR 0008).
 * The first step targets Hibernate 5.2.18 or later, never 5.2.9 or 5.2.10.
 
-The Hibernate 7.4 step kept the schema as well. uPortal's dialects and `FrozenKeys` take back what 7.4
-declares differently, and MariaDB has a dialect of its own, because Hibernate 7 writes some statements
-for MySQL in a form that MariaDB can't run.
+The Hibernate 7.4 step kept the schema as well, with dialects that took back what 7.4 declares
+differently. MariaDB has a dialect of its own, because Hibernate 7 writes some statements for MySQL in
+a form that MariaDB can't run.
 
 The 6.0 schema followed in a step of its own and ended the freeze (ADR 0008). uPortal's dialects now
 extend Hibernate's current ones for the minimum versions. They keep a few differences: no check
@@ -71,42 +71,33 @@ constraints, no `enum` columns on MySQL and MariaDB, and six digits in timestamp
 `PortalImplicitNamingStrategy` keeps the names of join columns, and names keys after their table and
 columns.
 
-The Hibernate 5.2 step (P2) is built on a branch in four commits:
+The Hibernate 5.2 step had four parts:
 
-1. `refactor(rdbm)`: schema generation goes behind a uPortal schema tool interface, still on 4.3.
-2. `build!`: upgrade to Hibernate 5.2.18 with the freeze block. A `PortalDialectResolver` keeps 4.3's
-   dialects (PostgreSQL 10 and later get `PostgreSQL81TextClobDialect`, MySQL and MariaDB get
-   `MySQL55Dialect`, SQL Server gets `SQLServer2005Dialect`). A `PortalImplicitNamingStrategy`
-   reproduces 4.3's `FK_` and `UK_` hashes, with the standard physical naming and the pooled ID
-   optimizer. Jadira 6.0.1.GA stores Joda-Time values as before.
-3. `refactor(persistence)`: JPA `@Table(indexes)` with the same index names, `@OrderColumn`, and
-   JPA fetch settings replace the Hibernate annotations that 7.0 removes.
-4. `fix(persistence)`: `PREF_VALUE` (portlet preferences) and the PostgreSQL LOB columns get
-   explicit column types.
-
-The step merges only after it also passes the data checks that compare its output with 5.17's
-(ADR 0010).
+1. Schema generation went behind a uPortal schema tool interface, still on 4.3.
+2. The upgrade to Hibernate 5.2.18 came with the freeze block. `PortalDialectResolver` kept 4.3's
+   dialects, and `PortalImplicitNamingStrategy` reproduced 4.3's `FK_` and `UK_` hashes.
+3. JPA `@Table(indexes)` with the same index names, `@OrderColumn` and JPA fetch settings replaced the
+   Hibernate annotations that 7.0 removes.
+4. `PREF_VALUE` (portlet preferences) and the PostgreSQL LOB columns got explicit column types.
 
 ### Consequences
 
-* Good, because any schema difference during P2 to P6 is a bug, which the database checks catch.
+* Good, because any schema difference before the 6.0 schema is a bug, which the database checks catch.
 * Good, because the dangerous defaults (sequence support, naming, LOB types, time zones) are
   pinned and tested before they could change data.
 * Bad, because the freeze block grows with every Hibernate version and has to be removed with care
-  in the Hibernate 7 step.
+  with the 6.0 schema.
 * Bad, because databases keep the 5.17 cruft (one-row ID tables, OIDs in `text` columns) until the
   6.0 schema.
 
 ### Confirmation
 
-The database upgrade harness (G-db) records the schema of each vendor and compares structure,
-data, constraint names and ID generators with 5.17's (ADR 0010). On the Hibernate 5.2 branch:
+The database upgrade harness in uPortal-start records the schema of each vendor and compares
+structure, data, constraint names and ID generators with a recorded baseline (ADR 0010). The baseline
+was 5.17's until the 6.0 schema replaced it. For the Hibernate 5.2 step:
 
-* G-unit went from 1137 to 1152 tests, with no failures.
-* G-portal passed 119 of 124 Playwright tests twice. The 5 failures were tests that the prototype's
-  network sandbox blocks.
-* G-db didn't report drift in structure, data or names on HSQLDB, PostgreSQL 16, MySQL 8.4, MariaDB 10.6
-  and 11.4, SQL Server 2022 and Oracle 23. The only generator change was the dead
+* The harness didn't report drift in structure, data or names on HSQLDB, PostgreSQL 16, MySQL 8.4,
+  MariaDB 10.6 and 11.4, SQL Server 2022 and Oracle 23. The only generator change was the dead
   `hibernate_sequences` declarations, which were never created on any database.
 * Table dumps after `dataInit` on 4.3 and on 5.2 were identical on PostgreSQL, MySQL and SQL
   Server.
@@ -146,7 +137,7 @@ data, constraint names and ID generators with 5.17's (ADR 0010). On the Hibernat
   applied `@Type(nullSafeString)` to map keys as well as values, and 5.2 applies it to values only.
   Upgraded portals lost their tab external IDs until `@MapKeyType` was added to the four affected
   collections, with tests on the stored format. The row-count check of the harness didn't see
-  it, so the step now also has to pass the value comparison in ADR 0010.
+  it, so each step also has to pass the value comparison in ADR 0010.
 * Hibernate 7.4 needs at least PostgreSQL 14, MariaDB 10.6, SQL Server 2014, Oracle 19, MySQL 8 and
   HSQLDB 2.6.1. uPortal 6.0 requires newer servers anyway (ADR 0009).
 * Which tool handles schema changes after 6.0 (Flyway or Liquibase) is still open. Liquibase 5.0
@@ -154,5 +145,3 @@ data, constraint names and ID generators with 5.17's (ADR 0010). On the Hibernat
 * [Hibernate 5.2 migration guide](https://github.com/hibernate/hibernate-orm/blob/5.2/migration-guide.adoc),
   [Hibernate 6.0 migration guide](https://github.com/hibernate/hibernate-orm/blob/6.0/migration-guide.adoc),
   [Hibernate 7.0 migration guide](https://github.com/hibernate/hibernate-orm/blob/7.0/migration-guide.adoc)
-* Prototype references: MOD-D5, MOD-D11, MOD-D33, MOD-Q4, MOD-I1, MOD-I14, MOD-I23 to MOD-I26,
-  MOD-I43, MOD-I120 to MOD-I127.

@@ -39,8 +39,8 @@ Chosen option: "`java.time` with JPA `AttributeConverter`s that reproduce Jadira
 because it removes both blockers and uses the date API that Java, Spring and Hibernate support
 natively.
 
-* The change happens while uPortal is on Hibernate 5.2 and Spring 4.3 (phase P3), where
-  `java.time` support is native, and is split by module, with the event code first.
+* The change happens while uPortal is on Hibernate 5.2 and Spring 4.3, where `java.time` support is
+  native, and is split by module, with the event code first.
 * `AttributeConverter`s reproduce Jadira's column values exactly, including its `databaseZone=jvm`
   handling of `LocalDate`. Converters are the persistence API least likely to change across
   Hibernate 6, 7 and 8.
@@ -48,7 +48,8 @@ natively.
 * The improved 6.0 schema (ADR 0008) then uses columns made for `java.time`, with explicit time
   zone semantics.
 
-The change is planned and not yet done.
+The change is done. No class of uPortal uses Joda-Time, and Jadira is gone. The converters are in
+`org.apereo.portal.dao.usertype` in uPortal-core.
 
 ### Consequences
 
@@ -64,10 +65,10 @@ The change is planned and not yet done.
 
 Round-trip tests write and read every date and time column under a JVM time zone with daylight
 saving time (such as `America/Chicago`), across the daylight saving boundaries, and compare the
-stored values with Jadira's. The analytics comparison in ADR 0010 runs one event stream that
-crosses daylight saving, month and year boundaries in several time zones through 5.17 and the new
-build, and compares the aggregation tables. When the change is done, a search of uPortal's sources
-for `org.joda.time` imports finds none.
+stored values with Jadira's (`JavaTimeColumnStorageTest`). `AggregationGoldenTest` in uPortal-webapp
+aggregates one event stream that crosses daylight saving, month and year boundaries, and compares
+the result with the one recorded on 5.17. `MigrationFreezeRulesTest` fails on any use of
+`org.joda.time`.
 
 ## Pros and Cons of the Options
 
@@ -96,4 +97,3 @@ for `org.joda.time` imports finds none.
 * [Hibernate 5.2 migration guide](https://github.com/hibernate/hibernate-orm/blob/5.2/migration-guide.adoc)
   on `java.time` support, and
   [OpenRewrite NoJodaTime](https://docs.openrewrite.org/recipes/java/joda/time/nojodatime).
-* Prototype references: MOD-D11 (6.0 timestamp columns), MOD-D22 (dates row), MOD-I5.

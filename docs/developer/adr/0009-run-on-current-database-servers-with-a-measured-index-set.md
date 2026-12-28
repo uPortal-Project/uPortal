@@ -72,7 +72,7 @@ may fail. The copy tool reads 5.17 databases from these older servers:
 | Oracle | XE 21, the closest free stand-in for 19c |
 | HSQLDB | 2.5.1, 2.7.4 |
 
-The 6.0 schema is planned to use these server features:
+The current servers have these features, which the schema can use:
 
 * Native JSON columns for the JSON stored as text today, mapped with Hibernate 7's
   `@JdbcTypeCode(SqlTypes.JSON)`.
@@ -84,27 +84,29 @@ The 6.0 schema is planned to use these server features:
   Server, where the workload shows a gain.
 * Hibernate dialects configured with the actual server version.
 
-The first 6.0 schema has the `boolean` type of Oracle and dialects for the minimum versions. The other
-items wait. On SQL Server, `nvarchar` made the primary keys of six tables too long for a clustered index.
-Four of them have a clustered index on the owner's id, chosen by a measurement at the size of a large
-campus (`notes/schema-6-0-plan.md`).
+The first 6.0 schema has the `boolean` type of Oracle and dialects for the minimum versions. The
+other items aren't done. On SQL Server, `nvarchar` made the primary keys of six tables too long for
+a clustered index. Four of them have a clustered index on the owner's id, chosen by a measurement at
+the size of a large campus ([The database schema](../internals/database-schema.md)).
 
-The index set comes from a required check, G-index, that is planned:
+The index set comes from a required check, `tests/db/gindex/gindex.sh` in uPortal-start, which its
+`docs/g-index.md` describes. It does this:
 
 1. Load a synthetic dataset from a seeded generator, sized for a large campus: about 100,000 users,
    5,000 concurrent sessions, 5 million raw events a day kept for 30 days, and 2 years of
    aggregations.
-2. Run the Playwright suite, the JMeter scenarios and the analytics jobs (aggregation, purges,
-   session cleanup), and collect every distinct SQL statement with `pg_stat_statements` and
-   Hibernate's statement inspector.
+2. Run the Playwright suite, a driver for concurrent browsing and logins, and the analytics jobs
+   (aggregation, purges, session cleanup), and collect every distinct SQL statement with the
+   database's own statistics.
 3. Fail the build, unless a case is allowlisted, on a sequential scan of a large table in `EXPLAIN`,
    a foreign key column without an index, or a duplicate or left-prefix redundant index. Report
    indexes never used in the workload as removal candidates, and the statements with the most
    total time.
-4. Declare the resulting indexes with explicit `@Index` annotations, so Hibernate 7 generates them,
-   the copy tool creates them and the harness records them.
 
-G-index runs on PostgreSQL first, then MySQL and MariaDB.
+The resulting indexes are declared with explicit `@Index` annotations, or in `tables.xml` for the
+tables that have no entity, so that `dataInit` creates them and the harness records them.
+
+The check runs on PostgreSQL and MariaDB.
 
 ### Consequences
 
@@ -114,7 +116,8 @@ G-index runs on PostgreSQL first, then MySQL and MariaDB.
 * Bad, because adopters on older servers need a new server for 6.0, and the copy tool to fill it.
 * Bad, because MariaDB 12.3 and SQL Server 2025 are newer than many campuses run today.
 * Bad, because the full large-campus dataset, about 150 million raw events, is too big for standard
-  CI runners. Pushes run a 1/100 scale dataset and the full one runs on demand.
+  CI runners. CI runs a 1/100 scale dataset, and nightly a 1/20 one. The full one needs a larger
+  machine.
 
 ### Confirmation
 
@@ -122,7 +125,7 @@ uPortal's `DB integration` workflow runs the JPA and DAO tests on PostgreSQL 18 
 and on MySQL 9.7, SQL Server 2025 and Oracle Free 23.26, for pushes to `master` and pull requests.
 The canaries run nightly and are the only jobs allowed to fail. Database images are pinned by
 digest, and Renovate updates the digests. uPortal-start runs its upgrade harness on the same
-runtime versions and copies from the source versions in G-migrate (ADR 0008).
+runtime versions and tests the copies from the source versions (ADR 0008).
 
 ## Pros and Cons of the Options
 
@@ -158,5 +161,3 @@ Server 2022 and 2025, and Oracle Free 23.26, each on every push.
 * MySQL still has no sequences (MariaDB has had them since 10.3), which affects the 6.0 ID
   generators (ADR 0008).
 * [PostgreSQL versioning policy](https://www.postgresql.org/support/versioning/)
-* Prototype references: MOD-D12, MOD-D16 (G-index scale), MOD-D24, MOD-D25, MOD-Q7, MOD-Q8,
-  MOD-I43.

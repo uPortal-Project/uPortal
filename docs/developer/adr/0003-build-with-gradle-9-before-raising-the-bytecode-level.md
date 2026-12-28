@@ -30,11 +30,10 @@ adopters before the runtime changes?
 ## Decision Drivers
 
 * Build and test on current JDKs.
-* Make the build upgrade without runtime changes, so it can go upstream before the Java baseline
+* Make the build upgrade without runtime changes, so it can be merged before the Java baseline
   rises.
 * Reuse the decisions already made in #2921 and #2988.
-* Ask for little review time. Since October 2025 one maintainer has done 43 of 45 merges to
-  `master`.
+* Ask for little review time, which is short.
 
 ## Considered Options
 
@@ -48,7 +47,7 @@ adopters before the runtime changes?
 Chosen option: "Gradle 9 on JDK 21 and 25, still compiling for Java 11 with `--release 11`",
 because it moves the build to current JDKs without changing the bytecode that adopters run.
 
-The build changed in phase P1, which is done:
+The build changed first, before any framework:
 
 * Gradle 9.8.1, with the daemon on JDK 21 (JDK 25 works too). The code compiles with
   `--release 11` and `-parameters`, which Spring 6.1 and later need for parameter names.
@@ -66,7 +65,8 @@ The build changed in phase P1, which is done:
 uPortal-start moved from Gradle 6.9.4 through 7.6.6 and 8.14.6 to 9.8.1, with its daemon on JDK 21
 and `JAVA_HOME` still on Java 11 for Tomcat and the data tools.
 
-The bytecode level rises later, with the runtime JDK (ADR 0002). After 6.0, the proposed order
+The bytecode level rose later, with the runtime JDK (ADR 0002), and uPortal now compiles with
+`--release 21`. After 6.0, the proposed order
 is a `build-logic` included build with convention plugins and a `gradle/libs.versions.toml`
 version catalog, then the configuration cache, then Kotlin DSL one script at a time.
 
@@ -78,8 +78,7 @@ version catalog, then the configuration cache, then Kotlin DSL one script at a t
 * Good, because Spotless and current Error Prone and SpotBugs run in every build.
 * Good, because SLF4J now resolves to 2.0.18, which Logback 1.6.3 needs.
 * Bad, because building uPortal needs JDK 21, and uPortal-start needs it for its Gradle daemon.
-* Bad, because source code stays at the Java 11 language level until the runtime moves, so records,
-  switch expressions and text blocks wait.
+* Bad, because source code stays at the Java 11 language level until the runtime moves.
 * Bad, because the published POMs no longer list test-scope dependencies, and `runtimeOnly`
   dependencies now appear with runtime scope.
 * Bad, because the work supersedes #2921 and conflicts with it on the WAR publication, since
@@ -87,16 +86,16 @@ version catalog, then the configuration cache, then Kotlin DSL one script at a t
 
 ### Confirmation
 
-CI runs `./gradlew build jacocoAggregateReport` on Ubuntu with Temurin, Zulu and Corretto on JDK
-21 and 25, and on Windows and macOS with Temurin 25. `javac --release 11` rejects Java 12 and later
-APIs at compile time, on any JDK. Error Prone runs on every compile, and `./gradlew spotlessCheck`
-checks formatting.
+CI runs `./gradlew build jacocoAggregateReport` on Ubuntu with Temurin on JDK 21 and 25, and on
+Windows with Temurin 25. The nightly set adds Zulu and Corretto on Ubuntu, and macOS. `javac
+--release` rejects newer Java APIs at compile time, on any JDK. Error Prone runs on every compile,
+and `./gradlew spotlessCheck` checks formatting.
 
 ## Pros and Cons of the Options
 
 ### Gradle 9 on JDK 21 and 25, still compiling for Java 11 with `--release 11`
 
-* Good, because the build can go upstream before any breaking runtime change.
+* Good, because the build can be merged before any breaking runtime change.
 * Good, because it reuses #2921's Gradle decisions and #2988's switch to Spotless.
 * Bad, because three Gradle major versions in one series need careful review.
 
@@ -120,8 +119,7 @@ checks formatting.
 
 ## More Information
 
-* uPortal CI runs 38058739659 and 38058850716 were green after the P1 change, on Ubuntu with
-  Temurin, Zulu and Corretto on JDK 21, and on Windows and macOS with JDK 25.
+* CI passed after the change on Ubuntu with Temurin, Zulu and Corretto on JDK 21, and on Windows
+  and macOS with JDK 25.
 * [Gradle compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html),
   [Spotless for Gradle](https://github.com/diffplug/spotless/tree/main/plugin-gradle)
-* Prototype references: MOD-D3, MOD-D17, MOD-Q2, MOD-I7, MOD-I20, MOD-I21, MOD-I30, MOD-I34.

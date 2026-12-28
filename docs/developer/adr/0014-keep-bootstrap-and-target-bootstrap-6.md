@@ -63,8 +63,12 @@ The plan:
 4. A small compatibility stylesheet in its own cascade layer keeps the bundled portlets' Bootstrap
    3 and 5 markup rendering until each portlet is ported.
 5. Web components are styled through Bootstrap 6's CSS custom properties, which do cross shadow
-   roots, plus one shared constructable stylesheet, or simple components render in light DOM. The
-   web-components foundation work picks one of the two and covers it with Vitest browser-mode tests.
+   roots, plus one shared constructable stylesheet. Light DOM was rejected, because the page's own
+   Bootstrap 5 rules would then apply to Bootstrap 6 markup.
+
+The state in 6.0: the web components and the admin pages use Bootstrap 6.0.0-alpha.1, each in a shadow
+root. The Respondr skin is still on Bootstrap 5.3.8 and `@import`. Steps 2, 3 and 4 are open, and there
+is no compatibility stylesheet yet.
 
 If Bootstrap 6 GA comes after uPortal 6.0, 6.0 is released on Bootstrap 5.3 with the same layer
 structure and moves to 6 in 6.x. That choice is made at the 6.0 release candidate.
@@ -81,9 +85,9 @@ structure and moves to 6 in 6.x. That choice is made at the 6.0 release candidat
 
 ### Confirmation
 
-Vitest browser-mode tests check component styling inside shadow roots (ADR 0013). Playwright visual
-smoke specs in uPortal-start check that bundled portlets still render with the compatibility
-stylesheet. These steps are planned and not yet done.
+Vitest browser-mode tests check component styling inside shadow roots (ADR 0013). The visual specs
+in uPortal-start (`tests/visual`) compare pictures of the key pages. When the skin moves, record new
+pictures only for intended changes.
 
 ## Pros and Cons of the Options
 
@@ -101,7 +105,6 @@ stylesheet. These steps are planned and not yet done.
 
 ## More Information
 
-* The prototype didn't compare other CSS frameworks. The decision was to keep Bootstrap.
+* Other CSS frameworks weren't compared. The decision was to keep Bootstrap.
 * [Bootstrap on npm](https://www.npmjs.com/package/bootstrap),
   [Bootstrap source](https://github.com/twbs/bootstrap)
-* Prototype references: MOD-D21, MOD-I81.

@@ -45,7 +45,7 @@ channel type places directly, Vite+ bundles the build, lint, format and test too
 package, and XState makes every state
 explicit and testable as a model.
 
-Versions (from npm, 10 October 2026), pinned exactly and updated by Renovate in one group:
+Versions as of October 2026, pinned exactly and updated by Renovate in one group:
 
 | Package | Version |
 | --- | --- |
@@ -58,8 +58,8 @@ Versions (from npm, 10 October 2026), pinned exactly and updated by Renovate in 
 
 How it fits into uPortal:
 
-* One web-components workspace inside uPortal. The components then share a version with the REST
-  APIs they call.
+* One workspace inside uPortal, `uPortal-webcomponents`. The components then share a version with
+  the REST APIs they call.
 * `vite-plus` is a devDependency. It isn't installed globally with `curl | bash`.
 * Node stays managed by the existing Gradle Node plugin, not by `vp env`.
 * Gradle tasks call `vp check` (format, lint and types), `vp test` and `vp build`. The built ES
@@ -110,8 +110,9 @@ Coverage thresholds start at 90% of lines and branches per package and are enfor
 tests are only allowed for small, stable markup. Machines get pure tests in Vitest, and model-based
 tests with `@xstate/graph`, whose shortest and simple paths drive the real component through every
 reachable state. Each adapter rule above has its own test. Playwright specs in uPortal-start remain
-the required check for behaviour inside the portal. The first component, `<up-favorites>`, is being
-converted with the adapter and model-based tests.
+the required check for behaviour inside the portal. The components are in
+`uPortal-webcomponents/src/components`. [Web components](../web-components/README.md) describes the
+workspace.
 
 ## Pros and Cons of the Options
 
@@ -153,7 +154,6 @@ converted with the adapter and model-based tests.
 
 * Also rejected: the community `xstate-lit` 2.0.5, last published in January 2024, with no listed
   repository or licence. Lit's template compiler (`@lit-labs/compiler` 1.1.2) stays out while it is
-  a Labs prototype.
+  experimental.
 * [Lit](https://lit.dev/), [Vitest browser mode](https://vitest.dev/guide/browser/),
   [XState](https://stately.ai/docs/xstate)
-* Prototype references: MOD-D18 (Lit), MOD-D20, MOD-D31, MOD-Q5 (Vue 2 end of life).

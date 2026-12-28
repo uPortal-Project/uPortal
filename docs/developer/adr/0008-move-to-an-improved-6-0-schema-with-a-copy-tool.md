@@ -47,17 +47,15 @@ database get to a better 6.0 schema without manual SQL on each vendor?
 
 Chosen option: "A new 6.0 schema, filled by a tool that copies a 5.17 database into it on any
 supported vendor", because it is the only option that leaves the old database untouched, works
-across vendors, and yields a schema identical to a fresh install, with one exception. The copy tool
-adds a small table of its own to the target, `UP_DB_MIGRATE`, and never drops it. So a migrated schema
-equals a fresh install plus this one table. The table says that a copy has finished, so that a repeated
-command can't delete what people changed in 6.0 since, and where the raw events were split. No table
-of the portal could hold that.
+across vendors, and yields the schema of a fresh install. There is one exception. The copy tool adds a
+small table of its own to the target, `UP_DB_MIGRATE`, and never drops it. The table says that a copy
+has finished, so that a repeated command can't delete what people changed in 6.0 since, and where the
+raw events were split. No table of the portal could hold that.
 
 The 6.0 schema has:
 
 * Native sequences on HSQLDB, PostgreSQL, MariaDB, SQL Server and Oracle. MySQL has no sequences, so it keeps one-row
-  generator tables that the copy tool positions, unless the index workload (ADR 0009) shows that
-  `AUTO_INCREMENT` works better there.
+  generator tables that the copy tool positions.
 * LOB and text column types that match each vendor. The data of events is `text` on PostgreSQL, and all
   text is `nvarchar` on SQL Server.
 * `java.time` timestamp columns with explicit time zone semantics, and fractional seconds on MySQL
@@ -67,38 +65,39 @@ The 6.0 schema has:
 * The keys that the mappings declare and 5.17's databases lacked (two primary and five unique keys). Version
   columns are never NULL.
 
-`notes/schema-6-0-plan.md` in `docs/developer/modernization` lists each change per database. The owner
-left these out on 2026-12-27: check constraints, `enum` columns, and shorter types for the names and
-values of portlet preferences. MySQL and MariaDB still need `lower_case_table_names=1`. JSON and UUID
-types aren't part of the step.
+[The database schema](../internals/database-schema.md) lists each change per database. The 6.0 schema
+leaves out check constraints, `enum` columns, and shorter types for the names and values of portlet
+preferences. MySQL and MariaDB still need `lower_case_table_names=1`. JSON and UUID types aren't part
+of it.
 
 The copy tool reads a 5.17 database on any supported vendor and writes the 6.0 schema on any
 supported vendor. The old database is never written to, so rolling back means pointing the portal
 at it again. Event and analytics history is copied by default and streamed, with an option to
 leave out raw events.
 
-The tool came first as a 5.17 to 5.17 copy across vendors, which is already useful to 5.x
-adopters and tests the hard parts before the 6.0 changes go in. That version is in the code:
+The tool can also copy a 5.17 database to 5.17 on another vendor (`--target-profile 5.17`), which is
+useful to 5.x adopters. How it works:
 
 * `uPortal-db-migrate` is a standalone Spring Boot 4.1 command-line application with Spring Batch
-  6, Spring JDBC and HikariCP, compiled for Java 21. No other uPortal module is on its class path,
-  and the JDBC drivers are supplied from outside the jar.
+  6, Spring JDBC and HikariCP, compiled for Java 21. Of uPortal's other modules, it has only
+  `uPortal-io-types` on its class path, for the conversion of portlet definitions. The JDBC drivers
+  are supplied from outside the jar.
 * uPortal-start runs it as `./gradlew dbMigrate -PsourceDbVendor=… -PtargetDbVendor=…`. Exit code 0
   means copied and verified, 1 means failure, and 2 means a plan error with nothing written.
 * Tables load in foreign key order, and the databases check every constraint while they load. The one
-  exception is PostgreSQL, which checks a foreign key with a query for each row. A user with the right
-  to can leave these checks out for a transaction, without a change to the schema. The tool then checks
+  exception is PostgreSQL, which checks a foreign key with a query for each row. A user who has the
+  right to do so can leave these checks out for a transaction, without a change to the schema. The tool then checks
   each key with one query after the copy. There is one parallel Batch step per table at
   each level. A table with more than 250,000 rows is split by its numeric primary key, and its
   parts are copied and verified in parallel. Cycles are broken at nullable foreign keys with a second pass.
 * PostgreSQL large objects are read with `lo_get` and written with `lo_from_bytea`, and missing
   large objects fail the plan before anything is written.
-* Timestamps are copied without a zone, so they don't shift.
+* Timestamps that 5.17 stored in the time zone of its JVM are converted to UTC, with the zone that
+  `--source-zone` gives. The others are copied without a zone, so they don't shift.
 * The 49 generators come from a build-time scan of the entity annotations. Each is set to at least
   `max(id)` plus its allocation size, and never below its source value.
 * Verification compares row counts and an order-independent hash of the normalized rows per table,
   then checks the generator positions.
-
 * `--resume` goes on with a copy that stopped. It reads from the two databases which tables and parts
   are complete, and the verification of every row follows.
 * `--raw-events recent` copies only the raw events that the portal still has to count, and
@@ -124,21 +123,19 @@ converts the types that differ. In-place upgrades of a 5.17 database aren't supp
 
 ### Confirmation
 
-A required check, G-migrate, runs in uPortal-start's Integration workflow. It fills 5.17
-databases on old servers. `dbMigrate` copies each into a current server and verifies the copy. For
-some pairs the whole Playwright suite then runs on the copied portal. Each push runs a small set of
-pairs, and the nightly set includes each source version, each target and each pair of vendors.
-When the 6.0 schema exists, G-migrate also requires the copied schema to equal a fresh 6.0 install
-plus `UP_DB_MIGRATE`,
-row counts and hashes to match after the documented transforms, and one insert per entity to
-succeed.
+The copy check, `tests/db/migrate.sh`, runs in uPortal-start's Integration workflow. It fills 5.17
+databases on old servers. `dbMigrate` copies each into a current server and verifies the copy. The
+copied schema must equal a fresh 6.0 install plus `UP_DB_MIGRATE`, with every generator above the ids
+in use. For some pairs the whole Playwright suite then runs on the copied portal. The nightly set
+includes each source version, each target and each pair of vendors.
 
 In uPortal, the `DB copy tool` workflow tests the tool on real servers started by Testcontainers. It
 runs property tests that copy each kind of value between pairs of servers, fault injection (target
 sessions killed, the target server stopped, the JVM killed mid-copy, corrupted target rows) and a
 chain from PostgreSQL 16 to MariaDB 12.3 to PostgreSQL 18 that includes a partitioned events table.
 Pushes and pull requests use PostgreSQL 18, MariaDB 12.3 and MySQL 9.7, and the pairs with SQL
-Server 2025 and Oracle Free 23.26 run nightly. The tool also has 61 unit tests. Measured runs:
+Server 2025 and Oracle Free 23.26 run nightly. The tool also has unit tests. Runs of its first
+version, from 5.17 to 5.17:
 
 | Copy | Rows | Result |
 | --- | --- | --- |
@@ -147,8 +144,8 @@ Server 2025 and Oracle Free 23.26 run nightly. The tool also has 61 unit tests. 
 | HSQLDB 2.7.4 to PostgreSQL 18 | 9,765 | verified |
 | PostgreSQL 16 to MariaDB 12.3, 1M raw events with LOBs | 1,000,000 events | 148.5 s to copy (6.7k rows/s), 108.6 s to verify, 94 MiB peak heap |
 
-Playwright passed on the copied portals, apart from two web-proxy tests that the prototype's network
-sandbox blocks, and inserts after the copy didn't hit duplicate keys.
+Playwright passed on the copied portals, apart from two web-proxy tests that need internet access,
+which the test machine didn't have. Inserts after the copy didn't hit duplicate keys.
 
 ## Pros and Cons of the Options
 
@@ -186,5 +183,3 @@ sandbox blocks, and inserts after the copy didn't hit duplicate keys.
   should back up before upgrading.
 * [PostgreSQL vacuumlo](https://www.postgresql.org/docs/current/vacuumlo.html),
   [Spring Batch](https://docs.spring.io/spring-batch/reference/)
-* Prototype references: MOD-D11, MOD-D25 (MySQL sequences), MOD-D28, MOD-I23, MOD-I24,
-  MOD-I73, MOD-I92 to MOD-I96.

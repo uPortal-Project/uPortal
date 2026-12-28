@@ -57,29 +57,28 @@ Chosen option: "Copy Spring Portlet MVC and Pluto into uPortal, rebuild the Port
 against `jakarta.servlet`, and transform the portlet WARs at build time", because it keeps
 existing portlets running without milestone dependencies, and Sakai already runs the same design.
 
-1. **Spring Portlet MVC in uPortal (done).** The module `uPortal-spring-portlet` holds the classes
+1. **Spring Portlet MVC in uPortal.** The module `uPortal-spring-portlet` holds the classes
    uPortal uses from `spring-webmvc-portlet` 4.3.30 and from Spring Web Flow 2.4.8's portlet
-   packages, renamed from `org.springframework` to `org.apereo.portal.spring`. At the Spring 5.3
-   step they are adapted, with PortletMVC4Spring 5.3.4 as the reference for the changes. uPortal's
-   own portlets need them only until ADR 0012 replaces those portlets, and the copied classes are
-   deleted before the `jakarta` switch.
-2. **Pluto in uPortal (planned).** Pluto 2.1's container, driver and tag library source is imported
-   unchanged while uPortal is still on `javax`, and moves to `jakarta.servlet` with the rest of
-   uPortal at the switch. It stays for the bundled portlet WARs and adopters' portlets.
-3. **A rebuilt Portlet 2.0 API (planned).** `javax.portlet` 2.0 compiled against
+   packages, renamed from `org.springframework` to `org.apereo.portal.spring`. PortletMVC4Spring
+   5.3.4 was the reference for the changes that Spring 5.3 needed. The first version of this decision
+   deleted the copied classes before the `jakarta` switch. They moved to `jakarta` and Spring 7
+   instead, because some built-in portlets and the Soffit connector still need them (ADR 0012).
+2. **Pluto in uPortal.** Pluto 2.1's container, driver and tag library source was imported unchanged
+   into [`uPortal-pluto`](../../../uPortal-pluto/README.md), and moved to `jakarta.servlet` with the
+   rest of uPortal. It stays for the bundled portlet WARs and adopters' portlets.
+3. **A rebuilt Portlet 2.0 API.** `uPortal-pluto-portlet-api` is `javax.portlet` 2.0 compiled against
    `jakarta.servlet`, so `getCookies()` returns `jakarta.servlet.http.Cookie[]`. The jar goes in
    Tomcat's `shared/lib`.
-4. **Portlet WARs transformed at build time (planned).** uPortal-start's overlay build runs
-   Tomcat's Jakarta migration tool on each bundled WAR, with a narrow profile that renames only what
-   Tomcat provides (servlet, JSP, EL and WebSocket) and leaves each WAR's own `javax.persistence` and
-   `javax.mail` alone. A per-WAR exclude list handles broken jars, and a non-zero exit fails the
-   build. A linkage scanner fails the build when a WAR references a class or method that Servlet 6
-   removed.
-5. **Tomcat 11 fixes in uPortal-start's overlays first (planned).** Thirteen WARs bundle JSTL 1.1.2,
-   whose `<c:set>` fails on Tomcat 11, and get a current JSTL. The Spring 3.x WARs (Feedback, CAS
-   3.6, ResourceServingWebapp, esup-filemanager) are upgraded or retired. NotificationPortlet's
-   Spring Boot auto-configuration for an embedded server is switched off with one property. Proper
-   fixes and releases in the portlet repositories follow during 6.x.
+4. **Portlet WARs transformed at build time.** uPortal-start's overlay build runs Tomcat's Jakarta
+   migration tool on each bundled WAR, with a narrow profile that renames only what Tomcat provides
+   (servlet, JSP, EL and WebSocket) and leaves each WAR's own `javax.persistence` and `javax.mail`
+   alone. A per-WAR exclude list handles broken jars, and a failure stops the build. A scanner fails
+   the build when a WAR references a class or method that Servlet 6 removed.
+   `docs/jakarta-war-transform.md` in uPortal-start describes the step.
+5. **Tomcat 11 fixes in uPortal-start's overlays first.** The WARs that bundle JSTL 1.1.2, whose
+   `<c:set>` fails on Tomcat 11, get Apache Taglibs 1.2.5. NotificationPortlet's Spring Boot
+   auto-configuration for an embedded server is switched off with one property. The CAS 3.6 overlay is
+   gone (ADR 0016). Proper fixes and releases in the portlet repositories follow during 6.x.
 
 ### Consequences
 
@@ -99,14 +98,12 @@ existing portlets running without milestone dependencies, and Sakai already runs
 
 ### Confirmation
 
-* uPortal-start already deploys Apache Pluto's JSR-286 test suite (the `pluto-testsuite` overlay).
-  A spec that requires it to pass, now on `javax` and later on the transformed WARs on Tomcat 11,
-  is in progress (ADR 0010).
-* The admin Playwright specs go through the Web Flow admin flows in a browser. Smoke tests for
-  each bundled portlet in each mode and window state are planned (ADR 0010).
+* uPortal-start deploys Apache Pluto's JSR-286 test suite (the `pluto-testsuite` overlay), and
+  `pluto-testsuite.spec.ts` requires it to pass on the transformed WAR on Tomcat 11.
+* `portlet-modes.spec.ts` renders each bundled portlet in each mode, maximized and in normal state.
 * When Spring Portlet MVC moved into uPortal, 1069 unit tests passed (10 of them new), all 37
   portlets rendered as before with unchanged logs, and every admin and portlet-options spec passed.
-  The copied files are byte-identical to Spring's apart from the package rename.
+  The copied files were then identical to Spring's apart from the package rename.
 
 ## Pros and Cons of the Options
 
@@ -116,10 +113,10 @@ existing portlets running without milestone dependencies, and Sakai already runs
 * Good, because only the classes uPortal uses were copied: 69 classes and 12,462 lines, found with
   `jdeps` from every reference in uPortal's code and configuration. 15 unused Portlet MVC classes
   were left out.
-* Good, because a prototype ran the whole converted 5.17 portal on Tomcat 11. It passed the same
-  116 of 119 Playwright tests as the `javax` portal, all 94 registered portlets rendered, and the
-  Pluto test suite results matched Tomcat 8.5 exactly. The 3 failures were caused by the
-  prototype's network sandbox.
+* Good, because the whole converted 5.17 portal ran on Tomcat 11 in a test. It passed the same 116 of
+  119 Playwright tests as the `javax` portal, all 94 registered portlets rendered, and the Pluto test
+  suite results matched Tomcat 8.5 exactly. The other 3 tests need internet access, which the test
+  machine didn't have.
 * Bad, because uPortal takes on maintenance of the copied code.
 
 ### Liferay Plutonium 4 with Jakarta Portlet 4.0 and PortletMVC4Spring
@@ -150,14 +147,11 @@ existing portlets running without milestone dependencies, and Sakai already runs
 
 ## More Information
 
-* In the prototype, every failure traced back to the Jakarta Pages 4.0 removals in Tomcat 11, or to
-  JDK 25 turning off XSLT extension functions. The namespace rename itself caused none. CAS 3.6, once transformed, runs on Tomcat 10.1 as is
-  and on Tomcat 11 with a jar in `shared/lib` that supplies the removed `jsp.el` classes.
+* In that test, every failure traced back to the Jakarta Pages 4.0 removals in Tomcat 11, or to JDK 25
+  turning off XSLT extension functions. The namespace rename itself caused none.
 * `ScopingPortletSessionImpl` matched Spring's `DispatcherPortlet` class name for a workaround, and
   now matches both the copied class and Spring's class inside external portlet WARs.
 * [Sakai PR #15141](https://github.com/sakaiproject/sakai/pull/15141),
   [Spring Framework 5.0 release notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-5.0-Release-Notes),
   [Apache Portals in the Attic](https://attic.apache.org/projects/portals.html),
   [Tomcat Jakarta EE migration tool](https://github.com/apache/tomcat-jakartaee-migration)
-* Prototype references: MOD-D9, MOD-D13, MOD-D18 (what stays), MOD-D26, MOD-Q5, MOD-Q9, MOD-I2,
-  MOD-I3, MOD-I6, MOD-I16 to MOD-I19, MOD-I48, MOD-I49, MOD-I60 to MOD-I67, MOD-I87.

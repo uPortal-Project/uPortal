@@ -12,26 +12,21 @@ informed: none yet
 ## Context and Problem Statement
 
 uPortal uses Conventional Commits, and squash-merges pull requests with Conventional titles, but
-nothing checks the messages. The 6.0 work is about fifty pull requests (ADR 0002), and each commit
-body becomes its pull request description. An audit of the prototype's integration branch found:
+nothing checked the messages. The 6.0 work is made of many small steps (ADR 0002), and each commit
+body describes one of them. A check of the first 202 commits for 6.0 found:
 
 * All 181 non-merge commits had valid types and scopes.
 * 13 subjects were longer than the 72 characters `AGENTS.md` allows, mostly because issue
   references were in the subject.
-* The branch had 21 merge commits, which don't read as a series of upstream pull requests.
-
-Much of the prototype, prose included, was written with AI coding agents under the author's
-direction and review. When Vale with the ai-tells rules first ran on the docs written for 6.0, it
-reported about 2,000 findings, among them 785 em dashes, 537 semicolons and 146 capitals after a
-colon.
+* 21 were merge commits, which break up a series of steps.
 
 How should uPortal keep commit messages and its 6.0 documentation plain and consistent?
 
 ## Decision Drivers
 
-* Each commit should read as the description of one upstream pull request.
+* Each commit should read as the description of one change.
 * Checks should run in CI and locally with the same script.
-* Prose should state what changed and the evidence, without the patterns of generated text.
+* Prose should state what changed and the evidence, without filler and stock phrases.
 * The tools should be pinned and verified, with no scripts run from downloaded rule sets.
 
 ## Considered Options
@@ -47,7 +42,7 @@ How should uPortal keep commit messages and its 6.0 documentation plain and cons
 
 Chosen option: "A Conventional Commits subject check and Vale with the ai-tells rules, both in CI,
 with history kept linear", because it checks every commit and the 6.0 docs with pinned tools, and
-keeps one commit per future pull request.
+keeps one commit per change.
 
 * `.github/scripts/check-commit-messages.sh <range>` checks each non-merge commit in the range. The
   subject has the form `type(scope)!: description`, with a type from feat, fix, docs, style,
@@ -61,8 +56,8 @@ keeps one commit per future pull request.
 * uPortal's own Vale style, in `.github/vale/styles/uPortal`, adds two rules. One flags abstract
   architecture and planning words in place of the concrete class, check or step. The other flags
   sentences that describe a thing by what it isn't before saying what it is.
-* The docs in scope are `docs/UPGRADING-6.0.md`, the ADRs in `docs/developer/adr` and
-  `docs/developer/other/STATIC_ANALYSIS.md`. Other docs join when they are rewritten.
+* The docs in scope are listed in `DOC_PATHS` in the script, such as `docs/UPGRADING-6.0.md`,
+  `docs/audit` and the ADRs in `docs/developer/adr`. Other docs join when they are rewritten.
 * History is linear. Work is merged as rebased commits pushed as a fast-forward, or squash-merged
   as upstream does today, and never through merge commits.
 * The Vale commit check skips a pushed commit that can't be rewritten if
@@ -70,9 +65,9 @@ keeps one commit per future pull request.
 
 ### Consequences
 
-* Good, because reviewers get messages in one format, with issue references in the footer.
+* Good, because messages have one format, with issue references in the footer.
 * Good, because prose in commits and docs is checked before review, not during it.
-* Good, because in a linear history each commit matches one upstream pull request.
+* Good, because in a linear history each commit matches one change.
 * Bad, because the ai-tells rules flag some ordinary phrasing, and authors have to rewrite it or
   add a suppression with a reason.
 * Bad, because rebasing work onto a moving branch takes more care than merging it.
@@ -104,17 +99,17 @@ annotations.
 ### Squash each piece of work into one commit
 
 * Good, because history is short.
-* Bad, because it loses the split into one commit per future upstream pull request.
+* Bad, because it loses the split into one commit per change.
 
 ### Keep merge commits
 
 * Good, because merging is simpler than rebasing.
-* Bad, because the history doesn't read as a series of upstream pull requests.
+* Bad, because the history doesn't read as a series of changes.
 
 ### No automated checks
 
 * Good, because it doesn't cost CI time.
-* Bad, because the audit above found long subjects and merge commits that review didn't catch.
+* Bad, because the check above found long subjects and merge commits that nobody had noticed.
 
 ## More Information
 
@@ -122,4 +117,3 @@ annotations.
   titles would complement it, since squash merges use the title as the subject.
 * [Conventional Commits](https://www.conventionalcommits.org/),
   [Vale](https://vale.sh/), [vale-ai-tells](https://github.com/tbhb/vale-ai-tells)
-* Prototype references: MOD-D32, MOD-D35, MOD-I171.

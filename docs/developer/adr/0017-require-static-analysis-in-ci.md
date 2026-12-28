@@ -11,10 +11,10 @@ informed: none yet
 
 ## Context and Problem Statement
 
-Before this decision, uPortal's build applied SpotBugs 4.10.4 with FindSecBugs, but it ran only
-when a SpotBugs task was named on the command line, with `ignoreFailures = true`, so CI never ran
-it. Error Prone 2.50.0 ran on every compile with four ERROR-level checks turned off, among them
-the security check `BanJNDI`. The code had no nullness annotations at all.
+Before this decision, uPortal's build applied SpotBugs 4.10.4 with FindSecBugs, but it ran only when
+a SpotBugs task was named on the command line, with `ignoreFailures = true`, so CI never ran it.
+Error Prone 2.50.0 ran on every compile with four ERROR-level checks turned off. The code had no
+nullness annotations at all.
 
 Null handling had already caused a real failure. Once, a re-login that replaced the session during
 a render made `PortletPreferencesFactoryImpl.isGuestUser` throw a `NullPointerException`.
@@ -27,7 +27,7 @@ How can the build catch these bugs in new code, when the existing code already h
 * Existing findings get fixed over time, without blocking unrelated work.
 * Spring Framework 7 annotates its APIs with JSpecify and builds with NullAway, so uPortal's
   nullness annotations should match.
-* Security findings (FindSecBugs, `BanJNDI`) count as much as correctness ones.
+* Security findings count as much as correctness ones.
 
 ## Considered Options
 
@@ -39,15 +39,15 @@ How can the build catch these bugs in new code, when the existing code already h
 
 Chosen option: "SpotBugs with FindSecBugs in CI against a committed per-module baseline, NullAway
 in JSpecify mode for `@NullMarked` packages, and the disabled Error Prone checks turned back on one
-at a time", because it fails the build on new findings from today, and the 1051 old findings can
-be fixed later.
+at a time", because it fails the build on new findings, and the 1051 findings that the code already
+had can be fixed later.
 
-1. **SpotBugs.** A separate CI job runs `./gradlew spotbugsMain` on JDK 21 at effort `max` and
-   medium confidence, in the categories CORRECTNESS (including the `NP_*` null dereference
-   detectors), MT_CORRECTNESS, SECURITY, BAD_PRACTICE, PERFORMANCE and STYLE. Each module's
-   existing findings are in `config/spotbugs/baseline/<module>.xml`, and a finding that the
-   baseline doesn't list fails the job. `./gradlew spotbugsBaseline` rewrites the baselines after
-   fixes, and a reviewer checks that the diff only removes entries.
+1. **SpotBugs.** CI runs `./gradlew spotbugsMain` on JDK 21 at effort `max` and medium confidence,
+   in the categories CORRECTNESS (including the `NP_*` null dereference detectors), MT_CORRECTNESS,
+   SECURITY, BAD_PRACTICE, PERFORMANCE and STYLE. Each module's existing findings are in
+   `config/spotbugs/baseline/<module>.xml`, and a finding that the baseline doesn't list fails the
+   job. `./gradlew spotbugsBaseline` rewrites the baselines after fixes. Check that its diff only
+   removes entries.
 2. **NullAway.** NullAway runs as an Error Prone plugin in JSpecify mode with `OnlyNullMarked`, at
    error level, so it checks only packages and classes marked `@NullMarked`. New packages are
    marked, starting with new code (web component controllers and services, the copy tool) and the
@@ -67,8 +67,8 @@ be fixed later.
   was missing, unsafe publication of lazily loaded properties, and a comparator that threw on a
   null value. Each was fixed with a regression test, and their 7 baseline entries were removed.
 * Good, because after the Spring 7 step NullAway also reads Spring's own nullness annotations.
-* Bad, because the baseline starts large: 1051 findings in 43 modules (STYLE 421, SECURITY 306,
-  BAD_PRACTICE 211, MT_CORRECTNESS 52, PERFORMANCE 43, CORRECTNESS 18).
+* Bad, because the baseline starts large: 1051 findings in 43 modules, 421 of them in the category
+  STYLE.
 * Bad, because NullAway only checks null-marked code and assumes unmarked code returns non-null,
   unless its return type is annotated `@Nullable`.
 * Bad, because static analysis doesn't find every race. A session replaced in the middle of a
@@ -76,16 +76,13 @@ be fixed later.
 
 ### Confirmation
 
-The CI workflow's `Run SpotBugs` step (it was the `Static analysis (SpotBugs and FindSecBugs)` job
-when this ADR was written, and now runs in the Linux, Temurin 21 build cell) fails on a finding
-outside the baseline. A deliberately added null dereference failed it. NullAway fails `compileJava` on a
-violation in a null-marked package. CI run 38081288582 passed on all 8 build legs and the static
-analysis job.
+The CI workflow's `Build, Test and SpotBugs` step, in the build cell for Linux and Temurin 21, fails on
+a finding outside the baseline. A deliberately added null dereference failed it. NullAway fails
+`compileJava` on a violation in a null-marked package.
 
-When this ADR was written, NullAway covered `org.apereo.portal.security.oauth`,
-`org.apereo.portal.security.firewall` and `org.apereo.portal.portlet.session`.
-`DoubleBraceInitialization` was back on, while `BanJNDI` (5 findings), `SelfAssertion` (3, in tests)
-and `BoxedPrimitiveEquality` (2) were still off.
+NullAway checks the packages whose `package-info.java` has `@NullMarked`, such as the admin pages, the
+newer REST APIs, the caches and `org.apereo.portal.security.oauth`. `DoubleBraceInitialization` is back
+on. The root `build.gradle` lists the checks that are still off.
 
 ## Pros and Cons of the Options
 
@@ -107,4 +104,3 @@ and `BoxedPrimitiveEquality` (2) were still off.
 * [SpotBugs](https://spotbugs.github.io/), [FindSecBugs](https://find-sec-bugs.github.io/),
   [NullAway](https://github.com/uber/NullAway), [JSpecify](https://jspecify.dev/),
   [Error Prone](https://errorprone.info/)
-* Prototype references: MOD-D27, MOD-I90, MOD-I100 to MOD-I106.

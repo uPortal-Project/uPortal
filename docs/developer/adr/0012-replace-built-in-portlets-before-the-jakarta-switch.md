@@ -11,7 +11,7 @@ informed: none yet
 
 ## Context and Problem Statement
 
-uPortal's own `portlet.xml` declares 37 portlets, and 26 admin flows run in Spring Web Flow's
+The `portlet.xml` of uPortal 5.17 declares 37 portlets, and 26 admin flows run in Spring Web Flow's
 portlet integration. They run on Spring Portlet MVC, which uPortal now keeps in its own source
 (ADR 0011). Keeping that copy working through Spring 6, Spring 7 and the `jakarta` namespace would
 mean porting code that Spring removed years ago. The views are 111 JSPs.
@@ -30,8 +30,8 @@ Should uPortal port its own portlets through the platform upgrade, or replace th
 
 ## Considered Options
 
-* Keep the copied Portlet MVC through Spring 5.3 only, and replace each portlet during P4 and P5
-  with REST and web components or with Spring MVC and Thymeleaf, chosen per portlet
+* Keep the copied Portlet MVC through Spring 5.3 only, and replace each portlet before the `jakarta`
+  switch with REST and web components or with Spring MVC and Thymeleaf, chosen per portlet
 * Replace everything first, with no copied Portlet MVC
 * Keep the copied Portlet MVC through 6.0 and replace the portlets in 6.x
 * Web components for everything
@@ -41,10 +41,20 @@ Should uPortal port its own portlets through the platform upgrade, or replace th
 
 ## Decision Outcome
 
-Chosen option: "Keep the copied Portlet MVC through Spring 5.3 only, and replace each portlet
-during P4 and P5 with REST and web components or with Spring MVC and Thymeleaf, chosen per
+Chosen option: "Keep the copied Portlet MVC through Spring 5.3 only, and replace each portlet before
+the `jakarta` switch with REST and web components or with Spring MVC and Thymeleaf, chosen per
 portlet", because framework upgrades can continue while the portlets are replaced, and the copied
 code never has to move to Spring 6, Spring 7 or `jakarta`.
+
+The choice per portlet stands, but the order changed. Some portlets weren't replaced yet when uPortal
+moved to `jakarta`, so the copied Portlet MVC moved to `jakarta` and Spring 7 too. It can go when the
+last of these portlets is replaced.
+
+| State in 6.0 | Portlets |
+| --- | --- |
+| Admin pages with Thymeleaf | Portlet, Groups, Permissions, User, Portal and Fragment Administration, Exit Fragment Administration, Cache Manager, Attribute Swapper, Fragment Audit, Tenant Manager, Toggle Resources Aggregation, Translator |
+| Web components | Favorites, Popular Portlets, Search, User Locale, background preference, Session Timeout, Self-Edit Account, Reset My Layout |
+| Still on Portlet MVC | Import/Export, Statistics, Portal Activity, SQL Query, Dynamic Respondr Skin, Login, Forgot Password, Portlet Marketplace, Directory, IFrame, Image, Error, Snooper, JspInvoker, Google Analytics, Soffit Connector |
 
 The rule for each portlet:
 
@@ -57,7 +67,8 @@ The rule for each portlet:
   pages work without JavaScript. Wizards use plain controllers with session-scoped state.
   Servlet-mode Spring Web Flow 4 is allowed where a flow is complex enough to need it.
 
-The default mapping, to be confirmed per portlet:
+The default mapping, which each conversion could change. Self-Edit Account and Reset My Layout became
+web components, because users place them in their layouts:
 
 | Kind | Portlets |
 | --- | --- |
@@ -69,39 +80,39 @@ The default mapping, to be confirmed per portlet:
 The Soffit connector, itself a Spring Portlet MVC portlet today, is proposed to become a
 rendering pipeline component.
 
-Groups Manager as a Thymeleaf admin page and Favorites as a web component come first, to measure
-the effort of each kind. The foundation work adds the web-component channel
-type, which renders the custom element and its module script and passes it the user, locale,
-window state and preferences. REST calls authenticate with the portal's existing JWT and OIDC
-userinfo token. A data upgrade turns portlet definitions that reference the built-in portlets into
-web-component channel definitions, both in the XML import and in the copy tool.
+The web-component channel type renders the custom element and its module script, and passes it the
+locale, window state and preferences. REST calls from a portal page use the user's session, and other
+clients can send the portal's JWT. The XML import and the copy tool turn portlet definitions that
+reference the replaced portlets into web-component channel definitions.
+[Web components](../web-components/README.md) describes both.
 
-Thymeleaf is 3.1.5 with `thymeleaf-spring5` on Spring 5.3, then `thymeleaf-spring6` 3.1.5 after the
-switch. Templates don't change at the switch. Layout dialect 4.0.1 shares the Respondr header and
-footer, so admin pages keep the portal around them.
+The admin pages use Thymeleaf 3.1 with `thymeleaf-spring6`. The rendering pipeline puts the page into
+the maximized channel, so admin pages keep the portal's header, navigation and footer around them. The
+portlet's entry in `portlet.xml` stays, so the definitions of a site work without a change.
+[Admin pages](../admin-pages/README.md) describes this.
 
 ### Consequences
 
-* Good, because the copied Portlet MVC and Web Flow portlet code is deleted before the `jakarta`
-  switch, and is never ported.
+* Good, because a replaced portlet doesn't use Portlet MVC or Web Flow portlet code any more.
 * Good, because admin and account pages get Spring Security's CSRF and authentication without
   portlet-specific code.
 * Good, because widgets can be reused outside the portal through their REST APIs.
 * Bad, because uPortal has two UI stacks, Thymeleaf and web components.
-* Bad, because 37 portlets and 26 flows have to be rewritten before P6, which puts the rewrite on
-  the path to 6.0.
+* Bad, because 37 portlets and 26 flows have to be rewritten.
+* Bad, because the copied code stays, and was ported to Spring 7 and `jakarta`, until the last portlet
+  is replaced.
 * Bad, because adopters who customized the JSPs of these portlets have to move their changes.
 
 ### Confirmation
 
 The specs under `tests/ux/admin` in uPortal-start and the related portlet specs have to keep
 passing against the new pages, asserting the same behaviour. Each converted portlet removes its
-dependency on Spring Portlet MVC and Web Flow, and the `jakarta` switch (P6) requires that the
-copied code is gone. The Favorites conversion is in progress, and the Groups Manager conversion is planned.
+dependency on Spring Portlet MVC and Web Flow. `WEB-INF/portlet.xml` shows what is left: the entries
+whose class is `DispatcherPortlet` or extends it.
 
 ## Pros and Cons of the Options
 
-### Keep the copied Portlet MVC through Spring 5.3 only, and replace each portlet during P4 and P5 with REST and web components or with Spring MVC and Thymeleaf, chosen per portlet
+### Keep the copied Portlet MVC through Spring 5.3 only, and replace each portlet before the `jakarta` switch with REST and web components or with Spring MVC and Thymeleaf, chosen per portlet
 
 * Good, because each portlet gets the kind of UI that fits its use.
 * Good, because the Spring 5.3 step needs only small, known changes to the copied code (37 compile
@@ -148,5 +159,3 @@ copied code is gone. The Favorites conversion is in progress, and the Groups Man
 * The bundled portlet WARs from other repositories aren't affected. They keep running in Pluto
   (ADR 0011).
 * [Thymeleaf with Spring](https://www.thymeleaf.org/doc/tutorials/3.1/thymeleafspring.html)
-* Prototype references: MOD-D18, MOD-D19, MOD-D26 (Spring 5.3 needs), MOD-Q9, MOD-I2, MOD-I3,
-  MOD-I19, MOD-I40.

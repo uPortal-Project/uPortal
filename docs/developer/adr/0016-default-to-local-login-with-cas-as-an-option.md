@@ -11,17 +11,17 @@ informed: none yet
 
 ## Context and Problem Statement
 
-uPortal-start deploys a CAS 3.6.0 server overlay, built on Spring 3.2 and Servlet 2.4, into the
-same Tomcat as uPortal, and logs users in through it by default. CAS 3.6 is end of life. Current
-CAS releases (7.3 and 8.0) are Jakarta-only, and the CAS 8.0 overlay targets Spring Boot 4.1 on
-Java 25, so no current CAS release can run in the same Tomcat as a `javax` uPortal. Transformed with the
-Jakarta migration tool, CAS 3.6 runs on Tomcat 10.1 as is, and on Tomcat 11 with a jar in
-`shared/lib` that supplies the removed `jsp.el` classes. CAS 3.6 can serve until the Jakarta checkpoint,
-but it remains end of life.
+For uPortal 5, uPortal-start deployed a CAS 3.6.0 server overlay, built on Spring 3.2 and Servlet
+2.4, into the same Tomcat as uPortal, and logged users in through it by default. CAS 3.6 is end of
+life. Current CAS releases (7.3 and 8.0) are Jakarta-only, and the CAS 8.0 overlay targets Spring
+Boot 4.1 on Java 25, so no current CAS release can run in the same Tomcat as a `javax` uPortal.
+Transformed with the Jakarta migration tool, CAS 3.6 runs on Tomcat 10.1 as is, and on Tomcat 11
+with a jar in `shared/lib` that supplies the removed `jsp.el` classes. CAS 3.6 can serve until the
+Jakarta checkpoint, but it remains end of life.
 
-The CAS overlay also hard-codes HSQLDB in `deployerConfigContext.xml`, so adopters who switch
-databases have to edit it by hand. uPortal-start already enables uPortal's local login
-(`SimpleSecurityContextFactory`), and the Playwright `auth` spec exercises CAS.
+The CAS overlay also hard-coded HSQLDB in `deployerConfigContext.xml`, so adopters who switched
+databases had to edit it by hand. uPortal-start already enabled uPortal's local login
+(`SimpleSecurityContextFactory`), and the Playwright `auth` spec exercised CAS.
 
 How should a fresh uPortal-start portal log users in during and after the move to Jakarta?
 
@@ -46,15 +46,14 @@ runs", because local login already exists and works on every step, and a separat
 keeps CAS tested without coupling its Java and Jakarta level to uPortal's.
 
 * A fresh uPortal-start portal logs users in with uPortal's local login.
-* CAS 8 runs as a separate service, from the `apereo/cas` image if a CAS 8.0 tag is published, or
-  from a CAS Initializr overlay otherwise. Adopters opt in to it.
+* CAS 8 runs as a separate service from the `apereo/cas` image (`docker/cas` in uPortal-start).
+  Adopters opt in to it with `authMode=cas`.
 * CI starts the CAS service and runs the `auth` spec against it.
-* uPortal talks to CAS through java-cas-client 4.x once it is on Jakarta: 4.0 at the Spring 6.2
-  checkpoint, and 4.1, which needs Java 21 and Servlet 6.1, with Spring 7.
-* The change goes in before uPortal-start's runtime JDK moves past 11, because CAS 3.6 doesn't
-  run after that move.
+* uPortal talks to CAS through java-cas-client 4.1, which needs Java 21 and Servlet 6.1.
+* The change went in before uPortal-start's runtime JDK moved past 11, because CAS 3.6 doesn't
+  run on a later one.
 
-A workstream for this change has started and isn't merged yet.
+This is done. `docs/authentication.md` in uPortal-start describes both modes.
 
 ### Consequences
 
@@ -63,8 +62,7 @@ A workstream for this change has started and isn't merged yet.
 * Good, because the CAS overlay's hard-coded HSQLDB setting goes away.
 * Bad, because adopters who use the bundled CAS overlay have to switch to the CAS container or to
   their own CAS server.
-* Bad, because whether Apereo publishes a CAS 8.0 image tag hasn't been confirmed. The overlay is
-  the fallback.
+* Bad, because CAS mode needs Docker, or a CAS server that already runs.
 
 ### Confirmation
 
@@ -102,4 +100,3 @@ against the CAS container.
 * [CAS overlay template 8.0](https://github.com/apereo/cas-overlay-template/tree/8.0),
   [cas-webapp-docker](https://github.com/apereo/cas-webapp-docker),
   [java-cas-client](https://github.com/apereo/java-cas-client)
-* Prototype references: MOD-Q3, MOD-D30 (workstream), MOD-I9, MOD-I36, MOD-I44, MOD-I67, MOD-I85.

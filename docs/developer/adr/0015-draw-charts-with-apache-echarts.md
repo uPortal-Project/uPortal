@@ -57,7 +57,10 @@ The change comes in two steps:
    components draw them with ECharts imported from `echarts/core`. Google Charts then leaves the
    pages.
 
-Both steps are planned, and the first one is being built on a separate branch.
+Step 1 is done: the table model is `org.apereo.portal.web.report.ReportTable` in uPortal-web. Step 2 is
+open. The Statistics portlet and the chart views of the SQL Query portlet still draw with Google
+Charts. Portal Activity shows numbers and tables. Popular Portlets is a web component now and shows a
+table, so no component draws a chart yet.
 
 ### Consequences
 
@@ -69,9 +72,10 @@ Both steps are planned, and the first one is being built on a separate branch.
 
 ### Confirmation
 
-Step 1 needs unit tests that compare the new JSON and CSV output with the old output, including
-null cells. After step 2, the chart components get Vitest browser-mode tests (ADR 0013), and a search of
-the pages for `google.visualization` and of the build for `jitpack` finds nothing.
+`ReportTableGoldenTest` compares the JSON, CSV and HTML output with the output recorded from
+`google-visualization-java`. After step 2, the chart components get Vitest browser-mode tests (ADR
+0013), and a search of the pages for `google.visualization` and of the build for `jitpack` finds
+nothing.
 
 ## Pros and Cons of the Options
 
@@ -101,7 +105,7 @@ MIT. Active, with 4.1.2 in October 2026.
 
 ### Chart.js
 
-* Bad, because it had one release in the past year. The project owner ruled it out.
+* Bad, because it had one release in the past year.
 
 ### Observable Plot, uPlot, D3, Highcharts, ApexCharts or IBM Carbon Charts
 
@@ -116,4 +120,3 @@ MIT. Active, with 4.1.2 in October 2026.
 
 * Release dates come from the npm registry on 10 October 2026.
 * [Apache ECharts](https://echarts.apache.org/)
-* Prototype references: MOD-D34, MOD-I51.
