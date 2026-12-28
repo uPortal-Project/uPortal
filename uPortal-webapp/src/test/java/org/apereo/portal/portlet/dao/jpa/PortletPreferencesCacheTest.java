@@ -41,6 +41,7 @@ import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
+import org.apereo.portal.test.CacheRace;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventType;
@@ -203,6 +204,33 @@ public class PortletPreferencesCacheTest extends BasePortalJpaDaoTest {
             }
         }
         return false;
+    }
+
+    /**
+     * A page loads the preferences while the user saves another value. A delete afterwards compares
+     * the version of the row, so the cache must not have the one from before the save.
+     */
+    @Test
+    public void deleteAfterALoadDuringASave() throws Exception {
+        final IPortletEntityId entityId = createEntityWithBackground("galaxy");
+        CacheRace.evictAll(this.entityManagerFactory);
+
+        assertEquals(
+                "What the page saw, before the save",
+                Arrays.asList("galaxy"),
+                CacheRace.race(
+                        this.entityManagerFactory,
+                        PortletPreferenceImpl.class,
+                        () -> backgroundValues(entityId),
+                        () -> saveBackground(entityId, "mountain")));
+
+        assertEquals(Arrays.asList("mountain"), backgroundValues(entityId));
+        executeInTransaction(
+                () -> {
+                    jpaPortletEntityDao.deletePortletEntity(
+                            jpaPortletEntityDao.getPortletEntity(entityId));
+                    return null;
+                });
     }
 
     /** The second of two saves that do not overlap is not refused. */

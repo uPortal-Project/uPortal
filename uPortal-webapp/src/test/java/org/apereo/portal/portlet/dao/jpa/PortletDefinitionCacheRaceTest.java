@@ -15,6 +15,7 @@
 package org.apereo.portal.portlet.dao.jpa;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import jakarta.persistence.EntityManager;
@@ -31,6 +32,7 @@ import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
+import org.apereo.portal.test.CacheRace;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventType;
@@ -237,6 +239,45 @@ public class PortletDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
                 next.getTransaction().rollback();
             }
             next.close();
+        }
+    }
+
+    private List<String> viewInASession(long id) {
+        final EntityManager em = emf.createEntityManager();
+        try {
+            return view(em.find(PortletDefinitionImpl.class, id));
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Another request loads the definition while it is imported again, and a page shows it, and
+     * then it is deleted. The delete compares the versions of the preference rows.
+     */
+    @Test
+    public void aDefinitionCanBeDeletedAfterALoadDuringAReImport() throws Exception {
+        final long id = createDefinition();
+        CacheRace.evictAll(emf);
+        CacheRace.race(
+                emf, PortletPreferenceImpl.class, () -> viewInASession(id), () -> reImport(id));
+        // A page puts the definition into the cache, and the delete takes it from there
+        viewInASession(id);
+
+        execute(
+                () -> {
+                    for (final IPortletDefinition definition :
+                            portletDefinitionDao.getPortletDefinitions()) {
+                        portletDefinitionDao.deletePortletDefinition(definition);
+                    }
+                    return null;
+                });
+
+        final EntityManager em = emf.createEntityManager();
+        try {
+            assertNull(em.find(PortletDefinitionImpl.class, id));
+        } finally {
+            em.close();
         }
     }
 }

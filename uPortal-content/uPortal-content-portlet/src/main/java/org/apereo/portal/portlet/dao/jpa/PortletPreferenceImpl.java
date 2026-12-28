@@ -52,7 +52,7 @@ import org.hibernate.annotations.FetchMode;
         sequenceName = "UP_PORTLET_PREF_SEQ",
         allocationSize = 10)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
     private static final String NULL_MARKER = "NULL";
 
