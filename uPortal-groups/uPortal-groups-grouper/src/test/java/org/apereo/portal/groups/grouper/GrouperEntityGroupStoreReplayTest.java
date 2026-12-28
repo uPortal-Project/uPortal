@@ -61,8 +61,8 @@ import org.springframework.context.support.GenericApplicationContext;
  * Drives GrouperEntityGroupStore against a local HTTP server that replays Grouper web services
  * answers, so the test does not need a running Grouper. It checks that the store maps the web
  * service answers to uPortal groups and people, and that when the Grouper server is away or slow
- * the store notes the failure through {@link SourceFailures} (the channel added for MOD-I685 in
- * landing 40) so a user's layout is not treated as if the user had lost those groups.
+ * the store notes the failure through {@link SourceFailures} (MOD-I685), so a user's layout is not
+ * treated as if the user had lost those groups.
  *
  * <p>grouperClient reads its server address from grouper.client.properties on the class path; the
  * test resource points it at this fixed local port. The replay bodies follow the Grouper web

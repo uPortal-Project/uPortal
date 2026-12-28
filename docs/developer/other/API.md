@@ -6,6 +6,40 @@ uPortal includes an extensive suite of REST APIs that it uses to access and mani
 from within the UI. uPortal 6.0 no longer serves the Swagger UI or a generated API description.
 The sections below describe the APIs.
 
+### How errors are answered
+
+An error that the request causes answers 4xx. A 500 is a fault of the portal, and the log has its
+stack trace. [The upgrade
+guide](../../UPGRADING-6.0.md#the-rest-api-answers-4xx-to-a-request-it-cant-use) lists the answers
+of each address.
+
+`RestExceptionAdvice` (`uPortal-api-rest`) turns these exceptions of any controller into an answer
+without a body:
+
+| Exception | Answer |
+| --- | --- |
+| `RuntimeAuthorizationException` | 403 |
+| `InvalidInputException`, `MultipartException` | 400 |
+
+The newer controllers under `/api/v6-0` answer with JSON that has at least `status` and `message`,
+mostly from an `@ExceptionHandler` of their own.
+
+When you add or change an address:
+
+* Throw `InvalidInputException` where the input of the caller can't be used. The advice doesn't
+  handle `IllegalArgumentException` in general, because that would hide the portal's own faults. For
+  the same reason a plain `AuthorizationException` stays a 500: the permission store throws it when
+  the database fails.
+* A lookup for a value that can't exist returns null and doesn't throw, as
+  `getPortletDefinitionByFname` does for an `fname` with an apostrophe. The controller then answers
+  404.
+* Give the same answer for something that doesn't exist and for something that the user may not see.
+  A portlet is then 404, also for a guest. `PortalPermissionEvaluator` refuses `VIEW` in both cases.
+* Ask `IPerson.isGuest()` whether the user is a guest. A site can have more than one guest user
+  name. An administrator who acts as the user `guest` isn't a guest for this method.
+
+`RestExceptionAdviceTest` covers the advice.
+
 ### Single portlet JSON by fname
 
 `/api/portlet/{fname}.json`
