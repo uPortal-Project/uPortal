@@ -100,8 +100,8 @@ may take any, all, or none of the following objects as parameters, in any order:
 * `Preferences`
 * `Definition`
 
-[Bearer]: ../../../uPortal-soffit/src/main/java/org/apereo/portal/soffit/model/v1_0/Bearer.java
-[PortalRequest]: ../../../uPortal-soffit/src/main/java/org/apereo/portal/soffit/model/v1_0/PortalRequest.java
-[Preferences]: ../../../uPortal-soffit/src/main/java/org/apereo/portal/soffit/model/v1_0/Preferences.java
-[Definition]: ../../../uPortal-soffit/src/main/java/org/apereo/portal/soffit/model/v1_0/Definition.java
-[@SoffitModelAttribute]: ../../../uPortal-soffit-renderer/src/main/java/org/apereo/portal/soffit/renderer/SoffitModelAttribute.java
+[Bearer]: ../../../uPortal-soffit/uPortal-soffit-core/src/main/java/org/apereo/portal/soffit/model/v1_0/Bearer.java
+[PortalRequest]: ../../../uPortal-soffit/uPortal-soffit-core/src/main/java/org/apereo/portal/soffit/model/v1_0/PortalRequest.java
+[Preferences]: ../../../uPortal-soffit/uPortal-soffit-core/src/main/java/org/apereo/portal/soffit/model/v1_0/Preferences.java
+[Definition]: ../../../uPortal-soffit/uPortal-soffit-core/src/main/java/org/apereo/portal/soffit/model/v1_0/Definition.java
+[@SoffitModelAttribute]: ../../../uPortal-soffit/uPortal-soffit-renderer/src/main/java/org/apereo/portal/soffit/renderer/SoffitModelAttribute.java
