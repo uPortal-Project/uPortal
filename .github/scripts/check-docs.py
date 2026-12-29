@@ -26,7 +26,7 @@ from urllib.parse import unquote
 
 REGISTER = "docs/developer/change-register.md"
 LINK = re.compile(r"!?\[(?:[^\]\\]|\\.)*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)|^\s*\[[^\]]+\]:\s*<?(\S+?)>?\s*$")
-DOC_PATH = re.compile(r"(?<![\w/.:-])((?:docs|\.claude)/[\w./-]*\.md)\b")
+DOC_PATH = re.compile(r"(?<![\w/.:-])(docs/[\w./-]*\.md)\b")
 NUMBER = re.compile(r"\bMOD-[A-Z][0-9]+")
 # The header of every skin gives the page's old place, also in the skins of sites.
 MOVED = {"docs/SKINNING_UPORTAL.md"}

@@ -164,7 +164,7 @@ jobs:
         env:
           RANGE: ${{ steps.range.outputs.range }}
         run: .github/scripts/check-commit-messages.sh "$RANGE"
-      - name: Check commit messages for AI writing tells (Vale, MOD-D35)
+      - name: Check the prose of commit messages (Vale, MOD-D35)
         if: ${{ !cancelled() && steps.range.outcome == 'success' }}
         env:
           RANGE: ${{ steps.range.outputs.range }}
@@ -184,7 +184,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the 6.0 docs for AI writing tells (Vale, MOD-D35)
+      - name: Check the prose of the 6.0 docs (Vale, MOD-D35)
         # Lints every doc in scope, so a docs-only [skip ci] push is checked by the next run.
         run: .github/scripts/vale.sh docs
       - name: Check links, paths of pages and MOD numbers
