@@ -927,6 +927,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I915 | uPortal-start | The portal image runs on a Java 25 JRE as any user, also with a read-only root file system. The heap gets half of the container's memory. |
 | MOD-I916 | uPortal-start | The workflow `Publish demo image` publishes the demo image for amd64 and arm64 when a release is tagged. Sites build their own portal and CLI images. |
 | MOD-I917 | Caching | The cache of portlet preferences uses `READ_WRITE`, which rejects outdated entries. A portlet can be deleted after it was published again while another request on the same server loaded it. |
+| MOD-I918 | Caching | The caches of portlet entities, layout attributes of nodes, portlet cookies, attributes of local accounts and PAGS groups use `READ_WRITE`. A page that loads one of them during a change on the same server no longer makes the next change fail. |
 
 ## Questions and their answers
 

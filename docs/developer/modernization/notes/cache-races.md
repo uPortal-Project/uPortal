@@ -61,8 +61,10 @@ next reads must not find that element. It does this for each query of the reader
 
 * This covers one server. With two servers, a reader on one can still cache an old collection after a
   change on the other. `StaleCollectionReloadIntegrator` repairs that for `lifecycleEntries` only.
-* An old row of a portlet preference can also get into the cache of another server, which has no lock
-  or entry to compare with. It stays there until it expires, after up to 30 minutes.
+* An old row of a portlet preference or of an entity of MOD-I918 can also get into the cache of
+  another server, which has no lock or entry to compare with. It expires after 5 minutes for PAGS
+  groups, 15 minutes for cookies, and 30 minutes for preferences, portlets and account attributes.
+  Node attributes expire after an hour in which nobody reads them.
 * After two changes in quick succession, a reader that loaded the collection between them can still
   cache it.
 * The purge of expired portlet cookies deletes rows with a query, which only clears the region. A
@@ -90,6 +92,44 @@ server (see "Still open" above).
 | ID | Area | Finding | Resolution |
 | --- | --- | --- | --- |
 | MOD-I917 | Persistence | After a portlet was published again while another request loaded it, its deletion could answer 500. The cache kept the old version of a preference row. | **Fixed** within one server: `PortletPreferenceImpl` uses `READ_WRITE`. (`notes/cache-races.md`) |
+
+## Entities that users change (MOD-I918)
+
+Eight more entities use `READ_WRITE` now. The tests pause a reader at the entity itself, change it,
+and then read or change it again. Each test fails when its own class has `NONSTRICT_READ_WRITE`.
+
+| Entity | What went wrong | Test |
+| --- | --- | --- |
+| `PortletEntityImpl` | the next change of the window state failed | `PortletEntityCacheRaceTest` |
+| `LayoutNodeAttributesImpl` | the next change of the node failed | `StylesheetUserPreferencesCacheRaceTest` |
+| `PortalCookieImpl` | the old expiration | `PortalCookieCacheTest` |
+| `PortletCookieImpl` | the old value | `PortalCookieCacheTest` |
+| `LocalAccountPersonAttributeImpl` | the next change of the attribute failed | `LocalAccountCacheRaceTest` |
+| `PersonAttributesGroupDefinitionImpl` | the old description | `PagsDefinitionCacheRaceTest` |
+| `PersonAttributesGroupTestDefinitionImpl` | the old test value, if code changed it in place | `PagsDefinitionCacheRaceTest` |
+| `PersonAttributesGroupTestGroupDefinitionImpl` | a removed test group was still found by its id | `PagsDefinitionCacheRaceTest` |
+
+The last two can't go wrong with the code of uPortal alone. Imports, the REST service and the admin
+pages replace the test groups and their tests, and the list of them was `READ_WRITE` already.
+
+The tests of MOD-I310 and MOD-I312 passed for the account attribute and the node attributes. They
+never change the same attribute or node a second time, which is where an old version shows.
+
+The locks of `READ_WRITE` cost nothing that shows on a page. These are the medians of the portal on
+HSQLDB after a warm-up, with a restart between the runs. The runs of the modes were mixed.
+
+| Request | Runs per mode | `NONSTRICT_READ_WRITE` | `READ_WRITE` |
+| --- | --- | --- | --- |
+| Guest page, one at a time | 6 and 5, each measured twice | 7.5 to 9.9 ms | 7.8 to 9.9 ms |
+| Sign-in, one at a time | 3 and 3 | 675 to 715 ms | 690 to 701 ms |
+| Sign-in, 8 at once | 3 and 3 | 975 to 1,059 ms | 995 to 1,070 ms |
+
+Each guest page adds about half a megabyte to the file of HSQLDB. A comparison needs a fresh copy of
+the database for each run, or the later runs are slower. The runs with sign-ins didn't have one.
+
+| ID | Area | Finding | Resolution |
+| --- | --- | --- | --- |
+| MOD-I918 | Persistence | A page that loaded a portlet, a layout node, an account attribute or a PAGS group during a change could cache its old version, and the next change failed. A portlet cookie could keep its old value. | **Fixed** within one server: these eight entities use `READ_WRITE`. (`notes/cache-races.md`) |
 
 ## How long a stale entry lasts (MOD-I310, for UPGRADING)
 

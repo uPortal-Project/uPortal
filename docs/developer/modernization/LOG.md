@@ -3467,6 +3467,7 @@ portlet that calls one when it starts can need more. Its site gives it a longer 
 | MOD-I915 | uPortal-start | The portal image ran as root on a whole JDK, and its heap was limited to 512 MB. | **Fixed** in landing 58. It has a JRE 25 and runs as any user, also with a read-only root file system. The heap gets half of the container's memory. (uPortal-start `notes/container-images.md`) |
 | MOD-I916 | uPortal-start | The demo image had no workflow that publishes it. | **Done** in landing 58: a workflow publishes it at the tag of a release, for amd64 and arm64. No release has used it yet. (uPortal-start `docs/developer/publish-demo-image.md`) |
 | MOD-I917 | Persistence | After a portlet was published again while another request loaded it, its deletion could answer 500. The cache kept the old version of a preference row. | **Fixed** within one server: `PortletPreferenceImpl` uses `READ_WRITE`. (`notes/cache-races.md`) |
+| MOD-I918 | Persistence | A page that loaded a portlet, a layout node, an account attribute or a PAGS group during a change could cache its old version, and the next change failed. A portlet cookie could keep its old value. | **Fixed** within one server: these eight entities use `READ_WRITE`. (`notes/cache-races.md`) |
 
 ## Open questions
 

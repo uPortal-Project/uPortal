@@ -60,6 +60,9 @@ The 36 classes below use the same nonstrict `putFromLoad`. A region goes stale w
 commits while another request loads its rows. "Yes" means a write exists that can do that, from
 an import or admin screen or from a user's own save. "Why" names the write and what a stale entry does.
 This branch leaves every region below as it was.
+Later branches changed some of them: the collections (MOD-I818), `PortletPreferenceImpl` (MOD-I917),
+and the entities of portlets, node attributes, cookies, account attributes and PAGS groups (MOD-I918).
+See `cache-races.md`.
 
 | Class (regions) | Race? | Why |
 | --- | --- | --- |
