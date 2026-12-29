@@ -22,6 +22,11 @@ A push to any other branch starts nothing. Open a pull request, or start a workf
 branch. A manual run has all jobs of a push to `master`, except the dependency graph. In
 `DB integration` and `DB copy tool` it also has the nightly jobs.
 
+**Merge uPortal 6.0 here before uPortal-start.** The workflows on uPortal-start's `master` build and test the
+`master` of this repository. No workflow here starts a portal. A pull request here says nothing about the
+portal in a browser, and one in uPortal-start shows only its `CI`, without the Playwright job, and `Workflow
+lint`. Its page `docs/developer/ci-jobs.md` has the details.
+
 ### CI
 
 Every cell of the build job compiles all Java modules and runs their tests with `./gradlew build
