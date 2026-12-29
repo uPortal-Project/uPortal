@@ -171,6 +171,7 @@ public final class PropValues {
                         .map(Double::longBitsToDouble)
                         .filter(this::storable);
             case FLAG:
+            case FLAG517:
                 return Arbitraries.of(true, false);
             case CODE:
             case S1:
@@ -287,6 +288,7 @@ public final class PropValues {
                     return d;
                 }
             case FLAG:
+            case FLAG517:
                 return list(true, false);
             case CODE:
             case S1:

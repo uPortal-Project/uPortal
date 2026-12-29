@@ -332,7 +332,7 @@ public final class DbServer {
         return new TestDatabase(this, db.name(), db.url(), user, password);
     }
 
-    /** As uPortal-start connects: MariaDB reported as MySQL (Hibernate 4.3 needs that). */
+    /** As uPortal-start connects: MariaDB reported as MySQL (Hibernate 4 needs that). */
     private static String mariadbParams() {
         return "?useMysqlMetadata=true";
     }

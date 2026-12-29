@@ -58,7 +58,7 @@ public final class Fixture {
      * MariaDB and SQL Server, and Oracle's own booleans.
      */
     public static void createSchema(Connection c, Vendor v, boolean newSchema) throws SQLException {
-        // 5.17's spelling per vendor (Hibernate 4.3 dialects)
+        // 5.17.9's spelling per vendor (Hibernate 4.2 dialects)
         boolean sqlServer = v == Vendor.SQLSERVER;
         boolean oracle = v == Vendor.ORACLE;
         String bool =
@@ -66,7 +66,9 @@ public final class Fixture {
                         ? "BOOLEAN"
                         : sqlServer
                                 ? "BIT"
-                                : oracle ? (newSchema ? "BOOLEAN" : "NUMBER(1)") : "BIT(1)";
+                                : oracle
+                                        ? (newSchema ? "BOOLEAN" : "NUMBER(1)")
+                                        : (newSchema ? "BIT(1)" : "TINYINT(1)");
         String ts = v.isMySqlFamily() || sqlServer ? "DATETIME" : "TIMESTAMP";
         String clob =
                 v == Vendor.POSTGRESQL

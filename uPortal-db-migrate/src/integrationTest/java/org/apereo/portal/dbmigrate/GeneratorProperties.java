@@ -48,8 +48,8 @@ import org.apereo.portal.dbmigrate.it.TestDatabase;
  * After a copy, the target's ID generators hand out only new ids, whatever ids the source holds and
  * wherever the source's generators stood (behind the data after imports with explicit ids, or far
  * ahead): Hibernate's next allocations, under the POOLED optimizer (5.17's entity sequences) as
- * under POOLED_LO (the UP_SEQUENCE counters since 5.17.10, MOD-I72), insert without a duplicate key
- * on every target server of the run, through a sequence or a one-row table.
+ * under POOLED_LO (the UP_SEQUENCE counters of builds after 5.17.9, MOD-I72), insert without a
+ * duplicate key on every target server of the run, through a sequence or a one-row table.
  */
 @AddLifecycleHook(PropertySettings.class)
 class GeneratorProperties {

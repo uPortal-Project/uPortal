@@ -28,7 +28,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * SQL for PostgreSQL large objects (MOD-I24): Hibernate 4.3 writes a {@code @Lob String} as a large
+ * SQL for PostgreSQL large objects (MOD-I24): Hibernate 4 writes a {@code @Lob String} as a large
  * object and stores its OID, as digits, in a {@code text} column; {@code oid} columns hold the OID
  * directly.
  */

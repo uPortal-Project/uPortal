@@ -23,13 +23,14 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * The positioning rule against simulations of the Hibernate optimizers uPortal 5.17 uses: POOLED
- * for entity sequences (and their emulation tables), POOLED_LO for the {@code UP_SEQUENCE} counters
- * since 5.17.10 (MOD-I72), none when allocationSize is 1.
+ * The positioning rule against simulations of Hibernate's optimizers: POOLED for entity sequences
+ * (and their emulation tables), whose values stand for other ids in 5.17.9 than in 6.0, POOLED_LO
+ * for the {@code UP_SEQUENCE} counters of builds after 5.17.9 (MOD-I72), none when allocationSize
+ * is 1.
  */
 public class GeneratorPositionerTest {
 
-    /** Hibernate 4.3 PooledOptimizer, initialValue 1, against a sequence that next returns n. */
+    /** PooledOptimizer since Hibernate 4.3, initialValue 1: a sequence that next returns n. */
     static List<Long> pooled(long n, int increment, int count) {
         List<Long> ids = new ArrayList<>();
         long db = n;
@@ -119,6 +120,40 @@ public class GeneratorPositionerTest {
                 }
             }
         }
+    }
+
+    /** PooledOptimizer of Hibernate 4.2 (5.17.9): a value v covers v - increment .. v - 1. */
+    static List<Long> pooledOf5179(long n, int increment, int count) {
+        List<Long> ids = new ArrayList<>();
+        long db = n == 1 ? n + increment : n;
+        while (ids.size() < count) {
+            for (long v = db - increment; v < db && ids.size() < count; v++) {
+                ids.add(v);
+            }
+            db += increment;
+        }
+        return ids;
+    }
+
+    /** Also for ids that 5.17.9 handed out and whose rows are gone, so that max(id) misses them. */
+    @Test
+    public void theNextIdIsAboveEachThat5179HandedOut() {
+        for (int a : new int[] {5, 10, 1000}) {
+            for (int count : new int[] {1, a - 1, a, a + 1, 3 * a}) {
+                List<Long> issued = pooledOf5179(1, a, count);
+                long last = issued.get(count - 1);
+                long blocks = (count + a - 1) / a;
+                long sourceNext = 1 + (blocks + 1) * a;
+                for (Long max : new Long[] {null, 1L, last}) {
+                    long n = GeneratorPositioner.position(max, a, sourceNext, 1L);
+                    long next = pooled(n, a, 1).get(0);
+                    assertTrue("alloc " + a + ": " + next + " after " + last, next > last);
+                }
+            }
+        }
+        // postgres-16 with 121 and with 113 preferences: last_value 131 and 121
+        assertEquals(121L, (long) pooledOf5179(131, 10, 1).get(0));
+        assertEquals(120L, (long) pooledOf5179(121, 10, 10).get(9));
     }
 
     @Test

@@ -72,7 +72,7 @@ public final class ValueCodec {
     /**
      * The VALUES placeholder for a column. For a PostgreSQL large object the server creates the
      * object from the bound bytes ({@code lo_from_bytea}) inside the batched INSERT; an OID-in-text
-     * column then stores the OID as text, exactly as Hibernate 4.3 does for 5.17.
+     * column then stores the OID as text, exactly as Hibernate 4 does for 5.17.
      */
     public static String placeholder(ColumnType c) {
         if (c.postgresOidText()) {

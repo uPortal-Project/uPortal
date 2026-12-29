@@ -245,7 +245,7 @@ public final class ColumnType {
         return postgresLargeObject;
     }
 
-    /** The column is {@code text} holding an OID, as Hibernate 4.3 writes {@code @Lob String}. */
+    /** The column is {@code text} holding an OID, as Hibernate 4 writes {@code @Lob String}. */
     public boolean postgresOidText() {
         return postgresLargeObject && family == Family.STRING;
     }

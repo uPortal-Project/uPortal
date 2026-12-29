@@ -15,7 +15,7 @@
 # uPortal 5.17 schema facts the database metadata cannot tell (rule syntax: RuleSet).
 # The generator catalog next to it (generators.tsv) is generated from the entity annotations.
 #
-# On PostgreSQL, Hibernate 4.3 writes these @Lob String fields as large objects and stores the
+# On PostgreSQL, Hibernate 4 writes these @Lob String fields as large objects and stores the
 # OID, as digits, in a text column (MOD-I24). The copy reads the large object's bytes from a
 # PostgreSQL source. A target of 5.17 on PostgreSQL gets a new large object, and 6.0 gets the text.
 lob-oid UP_RAW_EVENTS.EVENT_DATA

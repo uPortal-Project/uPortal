@@ -17,13 +17,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Moves every target ID generator above the ids the copy wrote.
  *
  * <p>Hibernate's pooled optimizers take one value from the database per {@code allocationSize} ids.
- * With POOLED (entity sequences in 5.17) a database value {@code v} hands out {@code v -
- * allocationSize + 1 .. v}; with POOLED_LO (the {@code UP_SEQUENCE} counters since 5.17.10,
- * MOD-I72) it hands out {@code v .. v + allocationSize - 1}; without an optimizer (allocationSize
- * 1) just {@code v}. A next value of at least {@code max(id) + allocationSize} is above {@code
- * max(id)} under all three, so that is the floor. The generator never moves below the source
- * generator's own position (it may already have handed out ids whose rows were deleted) nor below
- * where the target already is.
+ * With POOLED a database value {@code v} hands out {@code v - allocationSize + 1 .. v} in 6.0, and
+ * {@code v - allocationSize .. v - 1} in 5.17.9 (Hibernate 4.2). With POOLED_LO (the {@code
+ * UP_SEQUENCE} counters of builds after 5.17.9, MOD-I72) it hands out {@code v .. v +
+ * allocationSize - 1}; without an optimizer (allocationSize 1) just {@code v}. A next value of at
+ * least {@code max(id) + allocationSize} is above {@code max(id)} under all that 6.0 can use, so
+ * that is the floor. The generator never moves below the source generator's own position (it may
+ * already have handed out ids whose rows were deleted) nor below where the target already is.
  */
 public final class GeneratorPositioner {
 

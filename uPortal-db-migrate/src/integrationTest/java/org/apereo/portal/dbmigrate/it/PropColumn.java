@@ -37,9 +37,9 @@ import org.apereo.portal.dbmigrate.it.DbServer.Kind;
 
 /**
  * The columns of the property tests' table {@code UP_PROP}: one per kind of value the copy tool
- * handles, spelled per vendor the way uPortal 5.17 (Hibernate 4.3) creates them where 5.17 has such
- * a column, so the tests copy what adopters have. Each column knows how to write a value into a
- * source database, read it back, and how precise the vendor keeps it.
+ * handles, spelled per vendor the way uPortal 5.17 creates them where 5.17 has such a column, so
+ * the tests copy what adopters have. Each column knows how to write a value into a source database,
+ * read it back, and how precise the vendor keeps it.
  */
 public enum PropColumn {
     ID,
@@ -49,6 +49,8 @@ public enum PropColumn {
     AMOUNT,
     RATIO,
     FLAG,
+    /** The boolean column 5.17.9 creates: TINYINT(1) on MySQL/MariaDB. */
+    FLAG517,
     CODE,
     S1,
     S255,
@@ -103,6 +105,8 @@ public enum PropColumn {
                 return k == ORACLE
                         ? "NUMBER(1)"
                         : my ? "BIT(1)" : k == SQLSERVER ? "BIT" : "BOOLEAN";
+            case FLAG517:
+                return my ? "TINYINT(1)" : FLAG.ddlType(k);
             case CODE:
                 return string(k, "CHAR", 10);
             case S1:
@@ -263,6 +267,7 @@ public enum PropColumn {
                 ps.setDouble(i, (Double) v);
                 break;
             case FLAG:
+            case FLAG517:
                 if (k == ORACLE) {
                     ps.setInt(i, ((Boolean) v) ? 1 : 0);
                 } else {
@@ -351,6 +356,7 @@ public enum PropColumn {
                 v = rs.getDouble(i);
                 break;
             case FLAG:
+            case FLAG517:
                 v = rs.getBoolean(i);
                 break;
             case PAYLOAD:
