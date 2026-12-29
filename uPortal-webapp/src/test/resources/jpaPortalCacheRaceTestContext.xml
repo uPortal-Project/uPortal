@@ -24,7 +24,7 @@
 
     <!--
      | jpaPortalTestApplicationContext.xml with the second-level and query caches on, as
-     | properties/db/hibernate.cfg.xml sets them for the portal (minimal puts too). This factoryBean
+     | properties/db/hibernate.cfg.xml sets them for the portal. This factoryBean
      | replaces the one in sharedJpaTestContext.xml, which turns both caches off. The entities' own
      | @Cache annotations choose each region's concurrency strategy. Used with
      | org.apereo.portal.test.CacheRace.
@@ -38,7 +38,6 @@
             <props>
                 <prop key="hibernate.cache.use_second_level_cache">true</prop>
                 <prop key="hibernate.cache.use_query_cache">true</prop>
-                <prop key="hibernate.cache.use_minimal_puts">true</prop>
                 <!-- Empty (the default in dataSource.properties): resolved from the JDBC metadata -->
                 <prop key="hibernate.dialect">${hibernate.dialect}</prop>
                 <prop key="persistenceUnitName">${persistenceUnitName}</prop>

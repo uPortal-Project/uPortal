@@ -39,7 +39,6 @@
             <props>
                 <prop key="hibernate.cache.use_second_level_cache">true</prop>
                 <prop key="hibernate.cache.use_query_cache">true</prop>
-                <prop key="hibernate.cache.use_minimal_puts">true</prop>
                 <prop key="hibernate.dialect">${hibernate.dialect}</prop>
                 <prop key="persistenceUnitName">${persistenceUnitName}</prop>
             </props>

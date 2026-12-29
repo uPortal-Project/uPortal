@@ -37,7 +37,9 @@
              6.6 can store rows with columns missing, and the next session gets collections without some elements -->
         <property name="hibernate.cache.query_cache_layout">auto</property>
         <property name="hibernate.cache.use_second_level_cache">true</property>
-        <property name="hibernate.cache.use_minimal_puts">true</property>
+        <!-- Keep this off. Since Hibernate 7, true keeps a READ_WRITE entry without a version out of the cache after
+             its first change: the lock of the change stays there, and a later load doesn't replace it -->
+        <property name="hibernate.cache.use_minimal_puts">false</property>
         
         <property name="hibernate.current_session_context_class">thread</property>
         

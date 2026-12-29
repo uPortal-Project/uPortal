@@ -115,14 +115,18 @@ Use `READ_WRITE` for every cached collection, and for a new cached entity that c
 
 `NONSTRICT_READ_WRITE` only evicts the entry after the commit. A request that read the rows before
 the commit can put the old state back after that. The entry then stays until it expires, up to six
-hours later for portlet types. `hibernate.cache.use_minimal_puts` then keeps later, correct
-loads from replacing it. Such an entry shows old values and makes the next save fail with an
+hours later for portlet types. Such an entry shows old values and makes the next save fail with an
 optimistic lock error. A collection is worse: the cache has only the ids of its elements, and the id
 of a deleted row makes every load of the owner fail.
 
 `READ_WRITE` puts a lock into the cache before a change, and refuses a load that is older than the
 change. In `CachedCollectionRaceTest`, every collection with `NONSTRICT_READ_WRITE` kept removed
 elements, and none did with `READ_WRITE`.
+
+Keep `hibernate.cache.use_minimal_puts` off. Since Hibernate 7, a load with this setting doesn't
+replace the lock of an earlier change when the entry has no version. The entry then stays out of the
+cache, and every request reads it from the database. `LoginAggregationCacheTest` checks this with
+the names of the people who signed in during an interval.
 
 It has a cost and some limits:
 
