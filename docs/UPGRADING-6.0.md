@@ -3964,7 +3964,7 @@ doesn't exist, and not 200 with an empty list.
 
 An `fname` or a permission owner with a character that no `fname` can have, such as an apostrophe, counts as
 an unknown one. Each address answers as it does for any other unknown `fname`. The code of a site that calls
-`getPortletDefinitionByFname` or `getPermissionOwner` with such a name gets `null` and not an exception.
+`getPortletDefinitionByFname` or `getPermissionOwner` with such a name gets `null`.
 
 ## The REST API deletes users
 
