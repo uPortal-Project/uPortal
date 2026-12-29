@@ -19,8 +19,8 @@ import org.hibernate.LockOptions;
 import org.hibernate.dialect.SQLServer2005Dialect;
 
 /**
- * {@link SQLServer2005Dialect} with the write lock hint of Hibernate 4.3 (uPortal 5.17): {@code
- * with (updlock, rowlock)}, without {@code holdlock}.
+ * {@link SQLServer2005Dialect} with the write lock hint of Hibernate 4 (uPortal 5.17): {@code with
+ * (updlock, rowlock)}, without {@code holdlock}.
  *
  * <p>The dialect has no sequences, so Hibernate keeps each id generator in a one-row table without
  * an index. It reads the row with the write lock hint and then updates it, in a transaction of its
@@ -44,7 +44,7 @@ public class SQLServer2005NoHoldLockDialect extends SQLServer2005Dialect {
                         || lockMode == LockMode.PESSIMISTIC_WRITE
                         || lockMode == LockMode.WRITE;
         if (!writeLock || lockOptions.getTimeOut() == LockOptions.SKIP_LOCKED) {
-            // Read locks keep holdlock, as in Hibernate 4.3, and skip locked never had it
+            // Read locks keep holdlock, as in Hibernate 4, and skip locked never had it
             return super.appendLockHint(lockOptions, tableName);
         }
 

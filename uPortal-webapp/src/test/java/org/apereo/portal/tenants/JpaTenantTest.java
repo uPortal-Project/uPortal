@@ -30,7 +30,7 @@ public class JpaTenantTest extends BasePortalJpaDaoTest {
 
     /**
      * Attribute names are stored with the "_" prefix of NullSafeStringColumnConverter, like the
-     * values, as Hibernate 4.3 stored them in existing uPortal databases.
+     * values, as Hibernate 4 stored them in existing uPortal databases.
      */
     @Test
     public void attributeKeysKeepNullSafePrefix() {

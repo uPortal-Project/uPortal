@@ -68,7 +68,7 @@ class LayoutNodeAttributesImpl {
     @MapKeyColumn(name = "ATTR_NAME", nullable = false, length = 500)
     @Column(name = "ATTR_VALUE", nullable = false, length = 2000)
     // Existing rows store the keys with the converter's "_" prefix too (e.g. "_externalId"),
-    // because Hibernate 4.3 applied the type of the values to them as well
+    // because Hibernate 4 applied the type of the values to them as well
     @Convert(attributeName = "key", converter = NullSafeStringColumnConverter.class)
     @Convert(attributeName = "value", converter = NullSafeStringColumnConverter.class)
     @CollectionTable(

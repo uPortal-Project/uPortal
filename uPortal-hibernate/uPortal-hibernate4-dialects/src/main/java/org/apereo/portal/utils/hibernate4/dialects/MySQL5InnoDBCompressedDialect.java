@@ -39,7 +39,7 @@ public class MySQL5InnoDBCompressedDialect extends MySQL5InnoDBDialect {
     private final StandardTableExporter tableExporter =
             new StandardTableExporter(this) {
                 /**
-                 * Hibernate 4.3 created the one-row tables that stand in for sequences without the
+                 * Hibernate 4 created the one-row tables that stand in for sequences without the
                  * table type, so they use the server's default row format. Hibernate 5 exports them
                  * like any other table; strip the table type again so new databases match.
                  */

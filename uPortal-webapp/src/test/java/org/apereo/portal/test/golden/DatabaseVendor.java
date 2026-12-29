@@ -52,7 +52,7 @@ public enum DatabaseVendor {
         if (product.contains("postgres")) {
             return POSTGRESQL;
         }
-        // db-integration.yml connects to MariaDB with useMysqlMetadata=true (Hibernate 4.3 has no
+        // db-integration.yml connects to MariaDB with useMysqlMetadata=true (Hibernate 4 has no
         // dialect for the product name "MariaDB"), so look at the version and driver as well
         if (product.contains("mariadb")
                 || version.contains("mariadb")

@@ -34,10 +34,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Golden files of the migration-confidence tests (MOD-D29): what uPortal 5.17 (Hibernate 4.3,
- * Spring 4.3, Joda-Time) stores and returns, recorded once on HSQLDB and checked in under {@code
- * uPortal-webapp/src/test/resources/golden}. Every later step must reproduce them on every
- * database, or document why a difference is intended.
+ * Golden files of the migration-confidence tests (MOD-D29): what uPortal's master after 5.17.9
+ * (Hibernate 4.3, Spring 4.3, Joda-Time) stored and returned, recorded once on HSQLDB and checked
+ * in under {@code uPortal-webapp/src/test/resources/golden}. Every later step must reproduce them
+ * on every database, or document why a difference is intended.
  *
  * <p>To re-record after an intended change, run on HSQLDB (the default database):
  *

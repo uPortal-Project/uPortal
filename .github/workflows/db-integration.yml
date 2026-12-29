@@ -132,7 +132,7 @@ jobs:
             port: 3306
             health: mariadb-admin ping -h 127.0.0.1 -u uportal -puportal
             driver: org.mariadb.jdbc.Driver
-            # As in uPortal-start: Hibernate 4.3 has no dialect for the product name "MariaDB"
+            # As in uPortal-start: Hibernate 4 has no dialect for the product name "MariaDB"
             url: jdbc:mariadb://localhost:3306/uportal?useMysqlMetadata=true
             username: uportal
             password: uportal

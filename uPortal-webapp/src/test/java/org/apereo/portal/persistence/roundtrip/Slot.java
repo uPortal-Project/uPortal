@@ -126,7 +126,7 @@ final class Slot {
 
     /**
      * The keys of a map. The keys of a map with {@code NullSafeStringColumnConverter} are stored
-     * with its '_' prefix, like the values: Hibernate 4.3 did that with one annotation for both.
+     * with its '_' prefix, like the values: Hibernate 4 did that with one annotation for both.
      */
     static Slot ofKeys(String path, Field field, Class<?> keyType) {
         final MapKeyColumn column = field.getAnnotation(MapKeyColumn.class);
