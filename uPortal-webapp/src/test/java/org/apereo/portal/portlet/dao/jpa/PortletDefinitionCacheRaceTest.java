@@ -15,6 +15,7 @@
 package org.apereo.portal.portlet.dao.jpa;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -83,9 +84,12 @@ public class PortletDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
             if (holdThread.compareAndSet(Thread.currentThread(), null)) {
                 read.countDown();
                 try {
-                    release.await(WAIT_SECONDS, TimeUnit.SECONDS);
+                    if (!release.await(WAIT_SECONDS, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("the re-import took too long");
+                    }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
                 }
             }
         }
@@ -205,6 +209,7 @@ public class PortletDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
         reImport(id);
         HOLD.release.countDown();
         reader.join(TimeUnit.SECONDS.toMillis(WAIT_SECONDS));
+        assertFalse("the reader ended", reader.isAlive());
         assertEquals(
                 "what the reader read, before the re-import",
                 Arrays.asList(
