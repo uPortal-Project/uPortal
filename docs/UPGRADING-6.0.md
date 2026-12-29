@@ -2988,11 +2988,11 @@ own:
 
 ## Unsafe requests to `/api` need the CSRF token
 
-Every POST, PUT, PATCH and DELETE under `/api` now needs Spring Security's CSRF token. Besides
-`/api/v6-0/`, the endpoints concerned are `/api/layout`,
-`/api/marketplace/{fname}/rating/{rating}`, `/api/portlet-list`, `/api/v4-3/pags/{group}.json`,
-`/api/import`, `/api/entity/{type}/{id}`, `/api/deletePermission`, `/api/updatePermission`,
-`/api/v5-4/caches` and `/api/analytics`. Without a valid token they answer HTTP 403.
+In 6.0 every POST, PUT, PATCH and DELETE needs Spring Security's CSRF token, including these
+addresses of the API: `/api/v6-0/`, `/api/layout`, `/api/marketplace/{fname}/rating/{rating}`,
+`/api/portlet-list`, `/api/v4-3/pags/{group}.json`, `/api/import`, `/api/entity/{type}/{id}`,
+`/api/deletePermission`, `/api/updatePermission`, `/api/v5-4/caches` and `/api/analytics`. Without a
+valid token they answer HTTP 403.
 
 A client sends the token in the `X-CSRF-TOKEN` header, or as a `_csrf` request parameter. Every
 Respondr page has the session's token in `<meta name="_csrf">` and the header name in
@@ -3008,7 +3008,7 @@ These requests don't need the CSRF token:
 * `/api/v5-5/oauth/token` and `/api/v5-1/userinfo`;
 * `/Login` and `/Logout`.
 
-`/api/updatePermission` accepts POST only, and answers 404 to a GET. A client that sends a GET has to change.
+`/api/updatePermission` takes POST. A GET of it gets HTTP 404.
 
 Customizations that call these endpoints with the session cookie must send the header. The
 archived projects uPortal-home and uportal-app-framework don't send a CSRF token, so their layout
@@ -3050,9 +3050,8 @@ duration in `portal.properties` and defaults to `PT1H` (one hour). A value that 
 or not a duration stops the portal at startup.
 
 An older link shows "Invalid password reset URL" with "This password reset URL has expired. Send a
-new email to get a new one." and the link to send one. A link sent by 5.x
-doesn't work in 6.0, because the account has no `loginTokenIssued`. Users who still need one ask for a
-new email.
+new email to get a new one." and the link to send one. For a link that was sent before the upgrade, ask
+for a new one.
 
 `UserAccountHelper.issueLoginToken(account)` sets both attributes; the `forgot-password` flow
 calls it through `requestPasswordReset`. A site with its own flow that sets `loginToken` directly should call it instead, or its
@@ -4013,7 +4012,7 @@ entry for `adminContactUsername` from `entitiesToRemoveOnDelete`.
 
 ## Rating a portlet needs a sign-in
 
-The Marketplace portlet now asks a guest to sign in, in place of the form. If you have your own copy of
+In the Marketplace portlet, a guest sees a request to sign in, in place of the form. If you have your own copy of
 `jsp/Marketplace/portlet/entry.jsp`, take over the test of `canRate`. In the REST API,
 `POST /api/marketplace/{fname}/rating/{rating}` answers 401 for a guest, and
 `GET /api/marketplace/{fname}/getRating` answers `{"rating":null}`. A guest still sees the average.
