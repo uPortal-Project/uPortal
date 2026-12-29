@@ -73,7 +73,7 @@
   `@NullMarked` are checked by NullAway (JSpecify mode) when production
   code compiles, and a violation fails the build. Their methods that
   return or accept null are annotated `@Nullable`.
-- **Hibernate ORM 4.3.11 → 7.4.** `hibernate-entitymanager` is now part of
+- **Hibernate ORM 4.2.21 → 7.4.** `hibernate-entitymanager` is now part of
   `hibernate-core`, whose group is `org.hibernate.orm`. Adopters with code
   or settings that touch Hibernate directly should read
   [UPGRADING-6.0.md](UPGRADING-6.0.md).

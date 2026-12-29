@@ -2002,8 +2002,10 @@ with your 5.17 data. Check your own reports and scripts on uPortal's tables agai
 | Text is `nvarchar` ([details](#sql-server-text-is-nvarchar)) | SQL Server |
 | `DD_DATE` is a `date` and `TD_TIME` is a `time(6)` | SQL Server |
 | Booleans are `boolean` in place of `number(1,0)`. A comparison with 1 or 0 has to become one with `true` or `false` | Oracle |
+| Booleans are `bit(1)` in place of `tinyint(1)` in 11 columns ([details](#mysql-and-mariadb-booleans-are-bit1)) | MySQL, MariaDB |
 | Doubles are `binary_double` in place of `double precision`. The driver still refuses values above 1E126 | Oracle |
 | Foreign and unique keys have names such as `FK_UP_PORTLET_DEF__PORTLET_TYPE_ID`. Names over 63 characters end with a short hash | all |
+| 34 duplicate indexes are gone. 5.17.9 had one for each foreign key, also where another index started with the column. A script or an index hint with the name of one fails now | MySQL, MariaDB |
 | `ENTITY_VERSION` is never NULL | all |
 | `UP_EVENT_AGGR_CONF_INTRVL_INC` and `_EXC` have a primary key on both columns | all |
 | A group can be in the settings of more than one aggregator. The unique keys on `GROUP_ID` of `UP_EVENT_AGGR_CONF_GROUPS_INC` and `_EXC` are gone | all |
@@ -2039,8 +2041,8 @@ UPDATE <table> SET ENTITY_VERSION = 0 WHERE ENTITY_VERSION IS NULL;
 
 ## Hibernate 7.4
 
-uPortal now runs on Hibernate ORM 7.4 instead of 4.3.11, and on version 3.2 of the JPA API. For the
-second-level cache, see [Ehcache 2 is gone](#ehcache-2-is-gone).
+uPortal now runs on Hibernate ORM 7.4 instead of 4.2.21, the version in 5.17.9, and on version 3.2 of
+the JPA API. For the second-level cache, see [Ehcache 2 is gone](#ehcache-2-is-gone).
 
 The schema of uPortal depends on these settings in `hibernate.properties`. Do not override them in your
 own `hibernate.properties` or `hibernate*.cfg.xml`:
@@ -2274,6 +2276,24 @@ Timestamp columns have six digits after the second on every database. In 5.17, M
 whole seconds, and SQL Server rounded to about 3 milliseconds. The columns are now `datetime(6)` on MySQL
 and MariaDB, and `datetime2(6)` in place of `datetime` on SQL Server. The copy tool can't bring back the
 fractions that a 5.17 database didn't store.
+
+### MySQL and MariaDB: booleans are `bit(1)`
+
+These columns are `tinyint(1)` in a database that 5.17.9 created, and `bit(1)` in 6.0. The copy tool
+converts them:
+
+| Table | Columns |
+| --- | --- |
+| `UP_MUTEX` | `LOCKED` |
+| `UP_PORTLET_COOKIES` | `SECURE` |
+| `UP_PORTLET_DEF` | `PORTLET_FRAMEWORK` |
+| `UP_PORTLET_PREF` | `NULL_VALUES`, `READ_ONLY` |
+| `UP_RAW_EVENTS` | `AGGREGATED`, `ERROR_AGGR` |
+| `UP_PORTLET_EXEC_AGGR`, `UP_PORTLET_LAYOUT_AGGR`, `UP_SEARCH_REQ_AGGR`, `UP_TAB_RENDER_AGGR` | `STATS_COMPLETE` |
+
+`WHERE READ_ONLY = 1` and `SUM(READ_ONLY)` work as before. But `SELECT READ_ONLY` and `CONCAT` return
+a byte with the value 0 or 1 in place of the digit, which a report or a CSV file shows as an empty or odd
+character. Write `READ_ONLY + 0` there.
 
 ### SQL Server: average ratings keep their decimals
 

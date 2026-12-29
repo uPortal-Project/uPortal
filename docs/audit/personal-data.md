@@ -2,8 +2,8 @@
 
 This page lists where uPortal 6 stores personal data, how long it stays, and how to export or delete it.
 It comes from the entity classes and from a running portal with the demo users. The list of all
-tables of 5.17 is in uPortal-start, `tests/db/snapshots/5.17/<database>/schema.txt`. CI compares each
-build with it, and `intended-changes.txt` in the parent folder has the differences. Look there for a
+tables of 5.17 is in uPortal-start, `tests/db/snapshots/5.17/<database>/schema.txt`. CI compares
+each build with the schema of 6.0 in `tests/db/snapshots/6.0`. Look there for a
 new table with a user name or a user id when you read this page for a later release.
 
 The configuration of a university sets the user attributes that the portal gets. Names, email addresses and roles are
