@@ -10,8 +10,8 @@ describe them in detail. Paths without a repository name are in uPortal, except 
 uPortal-start. Numbers that are missing were never used.
 
 A fork keeps notes from the 6.0 work, for
-[uPortal](https://github.com/ChristianMurphy/uPortal/tree/archive/uportal-6-notes) and
-[uPortal-start](https://github.com/ChristianMurphy/uPortal-start/tree/archive/uportal-6-notes).
+[uPortal](https://github.com/ChristianMurphy/uPortal/tree/archive/uportal-6-notes-3) and
+[uPortal-start](https://github.com/ChristianMurphy/uPortal-start/tree/archive/uportal-6-notes-2).
 Nobody updates them.
 
 ## Decisions
