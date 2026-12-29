@@ -11,7 +11,7 @@ informed: none yet
 
 ## Context and Problem Statement
 
-uPortal 5.17 runs on Java 11, Spring Framework 4.3, Spring Security 4.2, Hibernate ORM 4.3 and
+uPortal 5.17 runs on Java 11, Spring Framework 4.3, Spring Security 4.2, Hibernate ORM 4.2 and
 Tomcat 8.5. Open-source support has ended for Spring 4.3, for Spring 5.3 (August 2024) and for
 Spring 6.2 (June 2026), which leaves Spring 7 as the only Spring line with open-source support.
 Tomcat 8.5 reached end of life in March 2024, and Tomcat 9.0 support ends on 31 March 2027.
@@ -60,7 +60,7 @@ release, and adopters take one breaking upgrade. The 6.0 versions are:
 | Gradle | 6.9.4 | 9 (ADR 0003) |
 | Spring Framework | 4.3.30 | 7.1 |
 | Spring Security | 4.2 | 7 |
-| Hibernate ORM | 4.3.11 | 7.4 (Jakarta Persistence 3.2) |
+| Hibernate ORM | 4.2.21, and 4.3.11 on `master` after 5.17.9 | 7.4 (Jakarta Persistence 3.2) |
 | Servlet container | Tomcat 8.5.100 | Tomcat 11 (Jakarta EE 11, ADR 0004) |
 
 The first version of this decision made Java 25 the minimum. 6.0 needs only Java 21: the classes are

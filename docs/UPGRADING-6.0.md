@@ -2050,7 +2050,7 @@ own `hibernate.properties` or `hibernate*.cfg.xml`:
 | Setting | Why it is there |
 | --- | --- |
 | `hibernate.dialect_resolvers=org.apereo.portal.utils.PortalDialectResolver` | Gives each database a dialect of uPortal's own, which declares the column types and keys of the 6.0 schema. See [Dialects](#dialects). |
-| `hibernate.implicit_naming_strategy=org.apereo.portal.hibernate.PortalImplicitNamingStrategy` | Join columns keep the names of Hibernate 4.3. Foreign and unique keys get readable names such as `UK_UP_MESSAGE__CODE_LOCALE` in place of `UK_` and a hash |
+| `hibernate.implicit_naming_strategy=org.apereo.portal.hibernate.PortalImplicitNamingStrategy` | Join columns keep the names they have in 5.17. Foreign and unique keys get readable names such as `UK_UP_MESSAGE__CODE_LOCALE` in place of `UK_` and a hash |
 | `hibernate.physical_naming_strategy=…PhysicalNamingStrategyStandardImpl` | Names are used as they are mapped |
 | `hibernate.id.optimizer.pooled.preferred=pooled` | Identifiers are allocated as before from the `UP_*_SEQ` sequences or one-row tables |
 | `hibernate.id.sequence.increment_size_mismatch_strategy=EXCEPTION` | Startup stops if a sequence's increment no longer matches its mapping. See [Sequence increments are checked at startup](#sequence-increments-are-checked-at-startup) |
@@ -2085,13 +2085,13 @@ If you customized any of the following, adapt it before you upgrade:
   [Joda-Time removed from the database mappings and the event aggregation
   API](#joda-time-removed-from-the-database-mappings-and-the-event-aggregation-api).
 * **`@Type`.** It takes a `UserType` class, no longer a name. On a `Map` it applies to the values
-  only, where Hibernate 4.3 applied it to the keys as well. For the keys, add `@MapKeyType` or a
+  only, where Hibernate 4.2 applied it to the keys as well. For the keys, add `@MapKeyType` or a
   converter with `attributeName = "key"`.
 * **An entity of your own with a `@GeneratedValue` without a generator.** Hibernate 6 looks for a
   sequence or table named after the entity. Name the existing one with `@SequenceGenerator` or
   `@TableGenerator`.
 * **A DAO of your own that calls `merge`.** If another request deleted the row of a detached entity,
-  `merge` throws an `OptimisticLockException`. Hibernate 4.3 inserted the row again.
+  `merge` throws an `OptimisticLockException`. Hibernate 4.2 inserted the row again.
 * **dom4j.** The portal contains `org.dom4j:dom4j` 2.2.0 in place of `dom4j:dom4j` 1.6.1. The
   packages are the same. If a library in your overlay brings the old artifact, exclude
   `dom4j:dom4j`, or `WEB-INF/lib` gets two copies of the same classes. dom4j 2 throws an
@@ -2185,14 +2185,14 @@ that has access to its own sequences only.
 ### Other changes in behaviour
 
 * A commit of a transaction that was marked rollback-only now ends in Spring's
-  `UnexpectedRollbackException`. In uPortal 5.17 (Hibernate 4.3) it was a
+  `UnexpectedRollbackException`. In uPortal 5.17 it was a
   `TransactionSystemException`. The transaction is rolled back in both cases.
 * An entity class below a cached root entity is cached only if it has neither `@Cache` nor
   `@Cacheable`, and then it inherits the root's setting. With `@Cache` on a subclass the portal
   doesn't start, and the log has an `AnnotationException` with the name of the class. Remove the
   annotation from the subclasses in your overlay. uPortal's own subclasses (the DLM evaluators) no
   longer have it.
-* A query that also fetches a collection returns each entity once. Hibernate 4.3 returned it again
+* A query that also fetches a collection returns each entity once. Hibernate 4.2 returned it again
   for each row of the collection.
 * A second-level cache region that isn't configured fails, at startup for most of them. See
   [A cache that isn't configured](#a-cache-that-isnt-configured).

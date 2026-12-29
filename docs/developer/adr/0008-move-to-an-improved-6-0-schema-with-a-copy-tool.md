@@ -11,7 +11,7 @@ informed: none yet
 
 ## Context and Problem Statement
 
-The uPortal 5.17 schema carries choices from Hibernate 4.3 that 6.0 should replace:
+The uPortal 5.17 schema carries choices from Hibernate 4 that 6.0 should replace:
 
 * On SQL Server, MySQL and MariaDB, all 49 ID generators are one-row tables. 49 `@TableGenerator`
   declarations are dead, because no vendor creates the table they name.

@@ -11,8 +11,10 @@ informed: none yet
 
 ## Context and Problem Statement
 
-uPortal 5.17 uses Hibernate ORM 4.3.11 and creates its schema with Hibernate's DDL generation. The
-6.0 target is Hibernate 7.4 (ADR 0002). Spring 4.3 supports Hibernate up to 5.2, Spring 5.3 runs
+uPortal 5.17.9 uses Hibernate ORM 4.2.21. The work started from `master`, which had moved to 4.3.11
+after that release, so "4.3" below is that code. uPortal creates its schema with Hibernate's DDL
+generation, and the two versions differ in the schema on MySQL and MariaDB only (MOD-I919). The 6.0
+target is Hibernate 7.4 (ADR 0002). Spring 4.3 supports Hibernate up to 5.2, Spring 5.3 runs
 5.6, and Spring 6 needs 6.1 or later, so Hibernate moves in the same steps as Spring.
 
 Every Hibernate major version changes defaults that affect existing databases:
@@ -66,8 +68,8 @@ differently. MariaDB has a dialect of its own, because Hibernate 7 writes some s
 a form that MariaDB can't run.
 
 The 6.0 schema followed in a step of its own and ended the freeze (ADR 0008). uPortal's dialects now
-extend Hibernate's current ones for the minimum versions. They keep a few differences: no check
-constraints, no `enum` columns on MySQL and MariaDB, and six digits in timestamps.
+extend Hibernate's current ones for the minimum versions. They leave out
+check constraints and, on MySQL and MariaDB, `enum` columns. Timestamps have six digits.
 `PortalImplicitNamingStrategy` keeps the names of join columns, and names keys after their table and
 columns.
 
