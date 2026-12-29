@@ -25,7 +25,7 @@ versions).
 | The primary keys of six tables aren't clustered. Four of the tables have a clustered index on the owner's id | SQL Server | Follows from `nvarchar`. See [SQL Server](#sql-server) |
 | 11 booleans are `boolean` in place of `number(1,0)` | Oracle | Oracle 23 has the type |
 | 11 booleans are `bit(1)` in place of `tinyint(1)` | MySQL, MariaDB | Hibernate 4.2 of 5.17.9 made them `tinyint(1)`. 4.3 and 7.4 make them `bit(1)` |
-| 34 indexes on foreign keys are gone | MySQL, MariaDB | Hibernate 4.2 made an index with each foreign key, also where another index starts with the same column |
+| 32 indexes on foreign keys are gone | MySQL, MariaDB | Hibernate 4.2 made an index with each foreign key, also where another index starts with the same column |
 | 42 numbers are `binary_double` in place of `double precision` | Oracle | Java computes them as doubles. `double precision` is decimal there and changed the last digits of 986 of 3,000 random values, `binary_double` of none |
 | The 27 `ENTITY_VERSION` columns are `not null` | all | Hibernate always writes a version, and declares the column so |
 | `UP_EVENT_AGGR_CONF_INTRVL_INC` and `_EXC` have a primary key on both columns, and `AGGR_INTERVAL` is `not null` | all | The mapping is a set, and the tables had no key |

@@ -2005,7 +2005,7 @@ with your 5.17 data. Check your own reports and scripts on uPortal's tables agai
 | Booleans are `bit(1)` in place of `tinyint(1)` in 11 columns ([details](#mysql-and-mariadb-booleans-are-bit1)) | MySQL, MariaDB |
 | Doubles are `binary_double` in place of `double precision`. The driver still refuses values above 1E126 | Oracle |
 | Foreign and unique keys have names such as `FK_UP_PORTLET_DEF__PORTLET_TYPE_ID`. Names over 63 characters end with a short hash | all |
-| 34 duplicate indexes are gone. 5.17.9 had one for each foreign key, also where another index started with the column. A script or an index hint with the name of one fails now | MySQL, MariaDB |
+| 32 duplicate indexes are gone. 5.17.9 had an index for each foreign key, also where another index started with the column. On `GROUP_ID` of `UP_EVENT_AGGR_CONF_GROUPS_INC` and `_EXC`, the index of the foreign key stays and the unique key is gone. A script or an index hint with the name of a missing index fails | MySQL, MariaDB |
 | `ENTITY_VERSION` is never NULL | all |
 | `UP_EVENT_AGGR_CONF_INTRVL_INC` and `_EXC` have a primary key on both columns | all |
 | A group can be in the settings of more than one aggregator. The unique keys on `GROUP_ID` of `UP_EVENT_AGGR_CONF_GROUPS_INC` and `_EXC` are gone | all |
@@ -2291,9 +2291,17 @@ converts them:
 | `UP_RAW_EVENTS` | `AGGREGATED`, `ERROR_AGGR` |
 | `UP_PORTLET_EXEC_AGGR`, `UP_PORTLET_LAYOUT_AGGR`, `UP_SEARCH_REQ_AGGR`, `UP_TAB_RENDER_AGGR` | `STATS_COMPLETE` |
 
-`WHERE READ_ONLY = 1` and `SUM(READ_ONLY)` work as before. But `SELECT READ_ONLY` and `CONCAT` return
-a byte with the value 0 or 1 in place of the digit, which a report or a CSV file shows as an empty or odd
-character. Write `READ_ONLY + 0` there.
+Check your own SQL for two things. This is what MySQL 9.7 and MariaDB 12.3 do:
+
+* **A string is not a value for the column.** `INSERT` with `'0'` or `'1'` fails with error 1406, "Data
+  too long". Without strict mode it stores true for both, also for `'0'`, and gives only a warning. Write
+  `0`, `1`, `b'0'` or `b'1'`.
+* **A `SELECT` returns a byte** with the value 0 or 1 in place of the digit, and so does `CONCAT`. What a
+  report shows depends on its client. The command line and a CSV file have an unprintable character. MySQL
+  Connector/J reports both types as `BIT`, so a program that reads a boolean through it gets the same
+  value as before. `READ_ONLY + 0` gives the digit.
+
+`WHERE READ_ONLY = 1` and `SUM(READ_ONLY)` work as before.
 
 ### SQL Server: average ratings keep their decimals
 

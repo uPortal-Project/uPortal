@@ -45,7 +45,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-D30 | CI | A slow workflow that somebody starts by hand on a topic branch runs a smaller set of jobs than on the integration branch, with PostgreSQL 18 as the only database server. This leaves runners free for other branches. MOD-D64 says what a push runs. |
 | MOD-D31 | Web components | Web components keep their state in XState machines, connected to Lit by a small controller of uPortal's own. Tests can then drive a component through each of its possible states. |
 | MOD-D32 | CI | CI checks that the subject of each new commit follows Conventional Commits and has at most 72 characters. It skips merge commits and what a merge of another project's history brings in. A change of our own that comes in through a merge commit fails the check. |
-| MOD-D33 | Persistence | The move from Hibernate 4.3 to 5.2 kept the 5.17 schema and stored values unchanged, so any difference counted as a bug. uPortal now runs on Hibernate 7.4 with the schema of 6.0. |
+| MOD-D33 | Persistence | The move of `master` from Hibernate 4.3 to 5.2 kept its schema and stored values unchanged, so any difference counted as a bug. uPortal now runs on Hibernate 7.4 with the schema of 6.0. |
 | MOD-D34 | Statistics | Apache ECharts is chosen to replace Google Charts, which a site can't host itself. uPortal already builds the chart data with its own `ReportTable` in place of `google-visualization-java`, and the report pages still draw with Google Charts. |
 | MOD-D35 | CI | CI checks commit messages and the 6.0 docs with Vale, the `ai-tells` rules and uPortal's own style, through `.github/scripts/vale.sh`. Any finding fails the check. |
 | MOD-D36 | Docs | Architecture decisions are recorded one per file in `docs/developer/adr`, in the MADR format, in place of one large RFC. Each decision can then be reviewed and accepted on its own. |
@@ -928,7 +928,7 @@ uPortal-start. Numbers that are missing were never used.
 | MOD-I916 | uPortal-start | The workflow `Publish demo image` publishes the demo image for amd64 and arm64 when a release is tagged. Sites build their own portal and CLI images. |
 | MOD-I917 | Caching | The cache of portlet preferences uses `READ_WRITE`, which rejects outdated entries. A portlet can be deleted after it was published again while another request on the same server loaded it. |
 | MOD-I918 | Caching | The caches of portlet entities, layout attributes of nodes, portlet cookies, attributes of local accounts and PAGS groups use `READ_WRITE`. A page that loads one of them during a change on the same server no longer makes the next change fail. |
-| MOD-I919 | uPortal-start | The recorded 5.17 schemas are those of the release 5.17.9. The upgrade guide names 11 booleans that become `bit(1)` and 34 duplicate indexes that are gone on MySQL and MariaDB. |
+| MOD-I919 | uPortal-start | The recorded 5.17 schemas are those of the release 5.17.9. The upgrade guide names 11 booleans that become `bit(1)` and 32 duplicate indexes that are gone on MySQL and MariaDB. |
 
 ## Questions and their answers
 
