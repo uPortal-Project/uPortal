@@ -35,9 +35,10 @@ own old Hibernate. The portal doesn't use them.
 ## Database connections
 
 A session of `PortalDb` gives its connection back after each transaction, and after each read outside
-of one (`DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION`). So a request
-normally needs one connection at a time, also while its portlets render or when its code uses JDBC.
-These classes make this work:
+of one (`DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION`). So the session of a request doesn't keep a
+connection while the portlets render, and other code of its thread can use JDBC without a second one. Each
+portlet runs on a thread with a session of its own, so portlets that read at the same moment use one
+connection each. These classes make this work:
 
 * `ReleasingHibernateJpaDialect` prepares the connection at the start of a transaction. Spring's own
   dialect refuses an isolation level when the session doesn't hold a connection.
@@ -52,11 +53,12 @@ Rules for code that uses `PortalDb`:
 * Don't call code that needs another connection while you hold one, as in a `ConnectionCallback`.
   When as many requests as the pool has connections do that, all of them wait for each other.
 * A transaction inside another one (`REQUIRES_NEW`) needs a second connection. The counter for ids
-  does that when it takes its next block.
+  does that when it takes its next block, and so does the next structure id of a layout.
 * A `find` by natural id through Hibernate's `Session` keeps the connection. `loadAndRelease` of
   `BaseJpaDao` gives it back.
 * Read the results of a query to the end before a transaction ends on the same session, or start the
-  transaction first. The end of a transaction closes them.
+  transaction first. The end of a transaction closes them. MariaDB hides this mistake,
+  because its driver has all rows in memory.
 * Close a `getResultStream`. An open one keeps the connection.
 
 ## Rules for entities
@@ -81,6 +83,9 @@ Rules for code that uses `PortalDb`:
 
 ## Rules for DAOs
 
+* **No cache of portlet entities for a request.** Portlets save on threads of their own. The thread of
+  the request would keep the entity from before the save, and storing an entity without preferences
+  deletes the saved ones.
 * **Natural ids.** Use `createNaturalIdQuery` of `BaseJpaDao`. Hibernate's own `find` with
   `KeyType.NATURAL` ignores the read-only default of the session, so a cached entity could be
   changed in a read-only transaction (`NaturalIdReadOnlyTest`).
@@ -151,7 +156,9 @@ databases are in `VendorDifferences` and `QueryVendorDifferences`. The tests nee
 1. Change the version and run the tests above. A difference in the DDL needs a fix in a dialect or
    an intended [schema change](database-schema.md#change-the-schema).
 2. Run `ConnectionHandlingTest` and `EntitiesWhileReadTest`, because the classes for connections use
-   Hibernate's SPI.
+   Hibernate's SPI. `ReadingTransactionCoordinatorBuilder` is needed as long as Hibernate gives the
+   connection back when it loads a proxy between two rows. Hibernate 6.6.59, 7.3.13, 7.4.18 and
+   8.0.0.CR3 all do that. When a test without the class passes, check whether it can go.
 3. Run `JavaTimeColumnStorageTest`, because a version can bind dates with another calendar. See
    [Dates and times](java-time.md#storage).
 4. Look for renamed loggers. `logback.xml` turns off `org.hibernate.orm.jdbc.error` and

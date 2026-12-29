@@ -287,7 +287,7 @@ Nobody updates them.
 | MOD-I210 | Cluster | `jgroups.xml` allows eight attempts to join the JGroups cluster, so a starting server joins and receives the other servers' cache changes. |
 | MOD-I211 | Statistics | The event queue has its own scheduler and is written from the start, so the statistics of a cluster have the events from a server's first two minutes. |
 | MOD-I212 | Permissions | A change of permissions clears the cached permission decisions on every server, so it applies at once. |
-| MOD-I213 | Tests | When two browsers opened their first page on a freshly started portal at the same moment, one page sometimes never finished loading. The cause isn't known, and the visual tests run with one worker. |
+| MOD-I213 | Tests | When two browsers opened their first page on a freshly started portal at the same moment, one page sometimes never finished loading. The cause isn't known. A font from Google that didn't answer may have been it, and pages don't load that font anymore (MOD-I903). The visual tests run with one worker. |
 | MOD-I214 | Cluster | The servers of a cluster use the ports 7800 and 7900. The settings `uPortal.cacheManager.jgroups.tcp.bind_port` and `uPortal.cacheManager.jgroups.fd_sock.start_port` change them, and `uPortal.cacheManager.jgroups.bind_addr` chooses the address of a server that has several. |
 | MOD-I215 | Statistics | Aggregated statistics are cached on each server without a version. If the aggregation moves to another server and back within minutes, counts might be lost, which has not been tested. |
 | MOD-I216 | Housekeeping | Housekeeping with no effect on the product. |
@@ -926,7 +926,7 @@ Nobody updates them.
 | MOD-I909 | Operations | `/health-check/ready` says whether a server can serve a signed-in user, and `/health-check/live` whether the portal answers at all. `/health-check` answers 200 also without a database. |
 | MOD-I910 | Operations | A server loads its own pages before it says that it is ready, so its first users don't wait for a cold portal. |
 | MOD-I911 | Operations | While the file `uportal-is-stopping` exists, a server says that it isn't ready. Load balancers then send users elsewhere before the server stops. |
-| MOD-I912 | uPortal-start | The portal image has no AOT cache of Java 25. It made a start about 8% shorter and the image about 200 MB larger. |
+| MOD-I912 | uPortal-start | The portal image has no AOT cache of Java 25. It made a start about 8% shorter and the image about 200 MB larger, 58 MB of it to download. |
 | MOD-I913 | uPortal-start | `etc/db/dump.sh` loads a dump of the database in place of `dataInit`, if the dump fits the data, the settings and the versions. |
 | MOD-I914 | uPortal-start | The same `esbuild-java-bundle-original` jar of 28 MB is in seven webapps, which makes the images larger. |
 | MOD-I915 | uPortal-start | The portal image runs on a Java 25 JRE as any user, also with a read-only root file system. The heap gets half of the container's memory. |

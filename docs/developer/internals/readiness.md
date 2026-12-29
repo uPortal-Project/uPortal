@@ -28,7 +28,7 @@ ready](../../UPGRADING-6.0.md#load-balancers-can-ask-whether-a-server-is-ready).
 * **The stop signal is a file.** With an HTTP address, anybody could take a server out.
 * **`cluster` can't tell that another server exists.** It says only that this one has joined a cluster.
 
-To add a check, write a component of the type `IReadinessCheck`. The answer has to come quickly,
+To add a check, write a class that is an `IReadinessCheck` and a Spring component. The answer has to come quickly,
 because each load balancer asks every few seconds. Anybody can read its name.
 
 `ReadinessController`, `DatabaseReadinessCheck`, `WarmUp` and `StopFileReadinessCheck` have unit tests.
