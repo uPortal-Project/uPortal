@@ -49,7 +49,7 @@ Nobody updates them.
 | MOD-D29 | Tests | The tests for 6.0 use what 5.17 does as the reference for stored data, queries, event statistics, exports and HTTP answers, and a difference fails unless it is recorded as intended. The decision also added the property and mutation tests of the copy tool, the rules against retired APIs, the tests with a pair of servers, and those for browsers, accessibility, SQL counts and load. A test that passes only on a retry fails the run. |
 | MOD-D30 | CI | The slow workflows run on pushes to `master`, on their schedule and by hand. The sets that run only at night can be started by hand too. |
 | MOD-D31 | Web components | Web components keep their state in XState machines, connected to Lit by a small controller of uPortal's own. Tests can then drive a component through each of its possible states. |
-| MOD-D32 | CI | CI checks that the subject of each new commit follows Conventional Commits and has at most 72 characters. It skips merge commits and what a merge of another project's history brings in. A change of our own that comes in through a merge commit fails the check. |
+| MOD-D32 | CI | CI checks that the subject of each new commit follows Conventional Commits and has at most 72 characters. It skips merge commits and what a merge brings in. |
 | MOD-D33 | Persistence | The move of `master` from Hibernate 4.3 to 5.2 kept its schema and stored values unchanged, so any difference counted as a bug. uPortal now runs on Hibernate 7.4 with the schema of 6.0. |
 | MOD-D34 | Statistics | Apache ECharts is chosen to replace Google Charts, which a site can't host itself. uPortal already builds the chart data with its own `ReportTable` in place of `google-visualization-java`, and the report pages still draw with Google Charts. |
 | MOD-D35 | CI | CI checks commit messages and the 6.0 docs with Vale, the `ai-tells` rules and uPortal's own style, through `.github/scripts/vale.sh`. Any finding fails the check. |
@@ -70,7 +70,7 @@ Nobody updates them.
 | MOD-D50 | Web components | Each message of a web component has English, Spanish and French text, and a test fails when one is missing. The other bundles show English for new messages until someone translates them. |
 | MOD-D51 | Web components | A site can run the web components in another language by adding a message bundle and its locale, without code changes. The components follow the locale for plurals, numbers, dates and reading direction. |
 | MOD-D52 | Theme | Pages and web components have to fit screen widths from 320 to 1920 pixels without sideways scrolling, cut-off text or overlaps. Browser tests in uPortal-start (`tests/layout`) measure this. |
-| MOD-D53 | CI | A CI run should take less time and have a readable log. Only the default branch saves a Gradle cache, from one job for each operating system. The logs of compiling and of the data import are short. |
+| MOD-D53 | CI | A CI run should take less time and have a readable log. Only the default branch saves a Gradle cache, from one job for each operating system and architecture. The logs of compiling and of the data import are short. |
 | MOD-D54 | Cluster | When a network split heals, each server empties its caches, except those with `keep-on-clear-all`. An entry that missed a removal during the split doesn't stay. A server that joins or leaves normally clears nothing, and `org.apereo.portal.cache.clearCachesOnMerge=false` turns this off. |
 | MOD-D55 | CI | CI runs the Zulu and Corretto builds only in the nightly set, and the lint and web component checks run once per build. Jobs then wait less for a free runner. |
 | MOD-D56 | Caching | The portal caches in Caffeine and sends removals to other servers over its own JGroups channel, because Hibernate 6 and Spring 6 no longer support Ehcache 2. |
@@ -221,7 +221,7 @@ Nobody updates them.
 | MOD-I132 | Web components | Bootstrap 6 alpha's default colors for links, buttons and alerts have too little contrast for WCAG AA. The shared stylesheet of the web components overrides them, and a test checks the contrast. |
 | MOD-I133 | Import and export | The importer and the copy tool convert definitions of portlets that 6.0 replaces with web components. Both use the same rules, and the data version stays the same. |
 | MOD-I134 | Database tests | Intended changes to the quickstart data are listed in `intended-changes.txt` in uPortal-start. The database harness accepts exactly those differences from 5.17 and fails on any other. |
-| MOD-I135 | CI | uPortal-start's data and tests for 6.0 can't pass on released uPortal 5.17. CI skips the browser tests against the released version on the 6.0 branches, and the Integration workflow runs them against uPortal built from source. |
+| MOD-I135 | CI | uPortal-start's data and tests for 6.0 can't pass on released uPortal 5.17. CI skips the browser tests while `uPortalVersion` is older than 6.0, and the Integration workflow runs them against uPortal built from source. |
 | MOD-I136 | Tests | The lint of uPortal-start failed on `matrix.mjs` because Node's globals weren't declared. The file declares them now. |
 | MOD-I137 | Database tests | The portal's scheduled aggregation jobs also run during `dataInit`. On a slow machine they can add rows before the database harness takes its snapshot, and the harness then reports a difference. |
 | MOD-I140 | Statistics | If the portal runs in a time zone with daylight saving time, statistics for intervals below a day miss events of the hour that repeats in autumn. Statistics for the whole day are complete. |
@@ -402,7 +402,7 @@ Nobody updates them.
 | MOD-I385 | Browser tests | CI fails when a test passes only on a retry, and the set of such tests changed from run to run under load. Much of it came from tests that shared one user, and those now have accounts of their own. |
 | MOD-I386 | Browser tests | The layout check reported an overlap when a link wrapped over two lines beside another link. It now compares each line of a control in place of one box around all lines. |
 | MOD-I387 | Browser tests | After a copy from PostgreSQL to MariaDB, some portlet and layout tests passed only on a retry. Tests that shared one user are the likely cause for part of it, and those have accounts of their own now. |
-| MOD-I388 | CI | The script that reports the state of CI counts a uPortal-start run without checking which uPortal commit it built. After a change to uPortal alone, a passing run can be about the older commit. |
+| MOD-I388 | CI | A script of the 6.0 work, now gone: it reported the state of CI for both repositories. A run of uPortal-start names the uPortal commit that it built in the notice "uPortal under test". |
 | MOD-I389 | Permissions | The activities of a permission owner have no fixed order (`PermissionOwnerImpl` keeps them in a `HashSet`), so a list of them can differ between databases and after a copy. The names and permissions are the same. |
 | MOD-I390 | Browser tests | The search tests saved Spanish and French for the shared student, so other tests got pages in the wrong language. The language tests now use other accounts. |
 | MOD-I391 | Translations | `PUT /api/v6-0/locale` answered 500 when two sessions of one user saved the language at the same moment. A save now locks the user's row first and lets the next one wait. |
@@ -459,7 +459,7 @@ Nobody updates them.
 | MOD-I442 | CI | The check of commit messages reads the commits that a pull request or a push adds. |
 | MOD-I443 | CI | GitHub starts scheduled workflows only on the default branch. On another branch, somebody has to start the nightly set by hand. |
 | MOD-I444 | CI | The installation of the test browsers sometimes hung until the job's time limit, for an unknown reason. `install-browsers.sh` in uPortal-start now stops a hung try and starts again. |
-| MOD-I445 | CI | The workflow lint runs only for pushes that change `.github`, so a new branch without new commits doesn't start it. The same commit was already checked on its first branch. |
+| MOD-I445 | CI | The workflow lint runs only for pushes to `master` and pull requests that change `.github`, or by hand. |
 | MOD-I446 | CI | A script of the 6.0 work, now gone: it decided which rules a branch had by its name. |
 | MOD-I447 | CI | A script of the 6.0 work, now gone: it found the commit from which the messages of a new branch were checked. |
 | MOD-I448 | Search | Type-ahead in the header search shows its suggestions once the portlet list is there, also when the user has stopped typing by then. |
@@ -574,7 +574,7 @@ Nobody updates them.
 | MOD-I557 | Sign-in | When the first page of a new browser opens in two tabs at once, both run the first-visit cookie check, and one tab can end up without the Sign In button. No test covers it. |
 | MOD-I558 | CI | Pushes to `master`, pull requests, schedules and manual starts run the database tests and the tests of the copy tool. |
 | MOD-I559 | CI | The workflows group their runs by workflow, branch and event, so a push doesn't cancel a run that someone started by hand. A newer push to a pull request cancels its older run. |
-| MOD-I560 | CI | `check-workflows.sh` runs actionlint and the tests of the scripts on your own machine. Run it before you push or merge a change to `.github/`. The `Workflow lint` workflow also runs on each push that changes `.github/`. |
+| MOD-I560 | CI | `check-workflows.sh` runs actionlint and the tests of the scripts on your own machine. Run it before you push a change to `.github/`. The `Workflow lint` workflow runs the same checks for pull requests and pushes to `master` that change `.github/`. |
 | MOD-I561 | CI | In uPortal-start, pull requests start the `CI` workflow, and `Workflow lint` if they change `.github/`. The other workflows run on `master`, at night or by hand. |
 | MOD-I562 | CI | A running run on `master` isn't canceled by a newer push. |
 | MOD-I563 | CI | A manual run of the Integration workflow has the jobs of a push to `master`. The input `nightly` adds the nightly ones. |
@@ -675,7 +675,7 @@ Nobody updates them.
 | MOD-I658 | Persistence | Some entity fields gave their Hibernate type as a string in `@Type`, which Hibernate 6 no longer supports. The mappings no longer do that. |
 | MOD-I659 | Caching | A cached query with a converter in its key broke the messages between servers for other caches. Such queries no longer do that. |
 | MOD-I660 | Build | `uPortal-rdbm` passes `commons-math3` on to every module that depends on it. Only the modules that use the library should declare it. |
-| MOD-I661 | CI | uPortal-start's workflows recorded a pass for a commit when a job had been canceled. Both repositories now record a pass only when every job passed. |
+| MOD-I661 | CI | A rule of the 6.0 work, now gone: a workflow recorded a pass for a commit only when every job had passed. |
 | MOD-I662 | Layout | The Customize panel can reduce the number of columns of a tab. |
 | MOD-I663 | Layout | A fragment's portlet that a user has moved to another column stays after the user removes the column it came from. |
 | MOD-I664 | Layout | When a user moves a fragment's portlet to a column of their own and then removes that column, the portlet returns to its original column. |
@@ -817,7 +817,7 @@ Nobody updates them.
 | MOD-I800 | Tests | Tests in uPortal-start follow a link to a tab through CAS and sign in while CAS hangs or answers with an error. If CAS hangs, people get an error page after 10 seconds and guests still get the front page. |
 | MOD-I801 | Sign-in | The time limit for an answer from CAS counts from one byte to the next, and not for the answer as a whole. |
 | MOD-I802 | Tests | Nightly tests change an OpenLDAP directory while the portal runs and take it away from SmartLDAP. The portal handles both. |
-| MOD-I803 | CI | The Integration workflow could record a pass although its job for SmartLDAP groups had failed. The record now waits for that job. |
+| MOD-I803 | CI | A part of the record of MOD-I661, now gone: it waited for the job for SmartLDAP groups. |
 | MOD-I804 | Tomcat | On Tomcat 11, a request parameter that can't be decoded gave a 500 from `layout.json` and a stack trace in the log. `RequestParametersFilter` now reads the parameters first, and Tomcat answers 400, or 413 for an upload over the limit. |
 | MOD-I805 | Tomcat | Code in the portal calls only `sendRedirect(String)`, because the response wrappers of Spring Session and Spring Security override only that form. The newer forms of Servlet 6.1 go past them. |
 | MOD-I806 | Layout | All profiles of a user have the user's layout, whichever profile saves it first. Existing users are repaired at their next sign-in. |
