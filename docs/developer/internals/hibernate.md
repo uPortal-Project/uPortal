@@ -157,8 +157,10 @@ databases are in `VendorDifferences` and `QueryVendorDifferences`. The tests nee
    an intended [schema change](database-schema.md#change-the-schema).
 2. Run `ConnectionHandlingTest` and `EntitiesWhileReadTest`, because the classes for connections use
    Hibernate's SPI. `ReadingTransactionCoordinatorBuilder` is needed as long as Hibernate gives the
-   connection back when it loads a proxy between two rows. Hibernate 6.6.59, 7.3.13, 7.4.18 and
-   8.0.0.CR3 all do that. When a test without the class passes, check whether it can go.
+   connection back when it loads something between two rows of a query. For a proxy, Hibernate 6.6.59,
+   7.3.13, 7.4.18 and 8.0.0.CR3 all do that. If `aProxyLoadedForARowFailsTheQueryWithoutTheGuard`
+   fails after an update, check whether the class can go. A collection, a `find` and another query
+   between two rows must work without it too.
 3. Run `JavaTimeColumnStorageTest`, because a version can bind dates with another calendar. See
    [Dates and times](java-time.md#storage).
 4. Look for renamed loggers. `logback.xml` turns off `org.hibernate.orm.jdbc.error` and
