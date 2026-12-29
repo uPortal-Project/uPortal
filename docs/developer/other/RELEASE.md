@@ -184,6 +184,7 @@ curl -X GET \
 ## Update uPortal-start
 
 Open a Pull Request on `uPortal-start` to update `uPortalVersion` to the new release.
+With the first 6.0 release, the CI of `uPortal-start` starts to run its Playwright tests on that version.
 
 ## Update Community
 For any non-snapshot release, email an announcement to `uportal-dev`, `uportal-user`, and `jasig-announce`.
