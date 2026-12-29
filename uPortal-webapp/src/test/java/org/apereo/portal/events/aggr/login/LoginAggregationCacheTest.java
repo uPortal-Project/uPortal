@@ -85,13 +85,13 @@ public class LoginAggregationCacheTest extends BaseAggrEventsJpaDaoTest {
                                             aggregatedGroupLookupDao.getGroupMapping("local.0")))
                             .countUser("amy");
                 });
-        assertCachedAfterOneRead("after the insert");
+        assertCachedAfterOneRead("after the insert", 1);
 
         inTransaction(() -> aggregations().forEach(a -> a.countUser("ben")));
-        assertCachedAfterOneRead("after the change");
+        assertCachedAfterOneRead("after the change", 2);
     }
 
-    private void assertCachedAfterOneRead(String when) {
+    private void assertCachedAfterOneRead(String when, int people) {
         execute((Callable<Object>) this::aggregations);
         final Statistics statistics =
                 getEntityManager()
@@ -99,7 +99,10 @@ public class LoginAggregationCacheTest extends BaseAggrEventsJpaDaoTest {
                         .unwrap(SessionFactory.class)
                         .getStatistics();
         statistics.clear();
-        execute((Callable<Object>) this::aggregations);
+        final Collection<LoginAggregationImpl> read =
+                execute((Callable<Collection<LoginAggregationImpl>>) this::aggregations);
+        assertEquals("Aggregations " + when, 1, read.size());
+        assertEquals("People " + when, people, read.iterator().next().getUniqueLoginCount());
         assertEquals(
                 "Reads of the segments " + when,
                 0,

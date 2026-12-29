@@ -38,8 +38,8 @@ cache:
 The refused save is not what leaves the stale entry; the load before it
 is. The refusal only shows that the order happened. The next session that
 loads the preference set from the database gets the right list, but
-`hibernate.cache.use_minimal_puts` keeps it from replacing the entry that
-is already there. A later session that reads the set from the cache also
+`hibernate.cache.use_minimal_puts`, which was on until MOD-I920, kept it
+from replacing the entry that is already there. A later session that reads the set from the cache also
 reads the list `[156]` with it, and fails to find preference 156. Through
 `EntityManager.find` the whole portlet entity then comes back as null;
 through a query it is the `EntityNotFoundException`.

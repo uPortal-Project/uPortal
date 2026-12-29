@@ -21,8 +21,8 @@ entry, if the strategy allows it. Hibernate reads an entity's row, calls the pre
 then puts the loaded state into the cache. `CacheRace` pauses the reader at its pre-load of an
 entity class (optionally one id, for a collection element), runs the writer to its commit in the
 calling thread, then lets the reader go on. `jpaPortalCacheRaceTestContext.xml` is the JPA test
-context with the second-level and query caches and minimal puts on, as
-`properties/db/hibernate.cfg.xml` sets them for the portal. The shared test context turns them off.
+context with the second-level and query caches on, as `properties/db/hibernate.cfg.xml` sets them
+for the portal. The shared test context turns them off. Minimal puts were on too until MOD-I920.
 
 Each test caches the whole entity and evicts only the part the change touches. The reader then
 reads that part's rows and pauses there. Each region a test shows stale moves to `READ_WRITE`. A region

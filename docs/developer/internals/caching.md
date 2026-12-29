@@ -114,21 +114,16 @@ Use `READ_WRITE` for every cached collection, and for a new cached entity that c
 `READ_ONLY` is right for one that never changes.
 
 `NONSTRICT_READ_WRITE` only evicts the entry after the commit. A request that read the rows before
-the commit can put the old state back after that. The entry then stays until it expires, up to six
-hours later for portlet types. Such an entry shows old values and makes the next save fail with an
-optimistic lock error. A collection is worse: the cache has only the ids of its elements, and the id
-of a deleted row makes every load of the owner fail.
+the commit can put the old state back after that. The entry then stays until a query reads the row
+again or it expires, up to six hours later for portlet types. Such an entry shows old values and
+makes the next save fail with an optimistic lock error. A collection is worse: the cache has only
+the ids of its elements, and the id of a deleted row makes every load of the owner fail.
 
 `READ_WRITE` puts a lock into the cache before a change, and refuses a load that is older than the
 change. In `CachedCollectionRaceTest`, every collection with `NONSTRICT_READ_WRITE` kept removed
 elements, and none did with `READ_WRITE`.
 
-Keep `hibernate.cache.use_minimal_puts` off. Since Hibernate 7, a load with this setting doesn't
-replace the lock of an earlier change when the entry has no version. The entry then stays out of the
-cache, and every request reads it from the database. `LoginAggregationCacheTest` checks this with
-the names of the people who signed in during an interval.
-
-It has a cost and some limits:
+`READ_WRITE` has a cost and some limits:
 
 * A change that is rolled back leaves its lock. The row is read from the database until the lock
   times out after 60 seconds.
@@ -142,6 +137,22 @@ It has a cost and some limits:
 15 entity classes still have `NONSTRICT_READ_WRITE` and can keep an old value this way. The
 subclasses of `Evaluator` inherit it. Imports and admins change most of these entities.
 Change one together with a race test (see [Tests](#tests)).
+
+### Keep minimal puts off
+
+Keep `hibernate.cache.use_minimal_puts` off. Since Hibernate 7, a load with this setting doesn't
+replace the lock of an earlier change in a `READ_WRITE` region when the entry has no version. The
+entry then stays out of the cache until the lock is evicted or expires, and every request reads it
+from the database. `LoginAggregationCacheTest` checks this with the names of the people who signed
+in during an interval.
+
+Without the setting, a load also replaces an entry of a `NONSTRICT_READ_WRITE` or `READ_ONLY`
+region, as it did in Hibernate 6.6. This has two effects:
+
+* A late load can put an old state in place of a newer one, and a later load can repair an old one.
+* In a cluster, each entry that a query reads again sends a removal, and the other servers then read
+  it from the database once. In a test with two servers, each repeated query for 20 messages sent 20
+  removals, and none with the setting on.
 
 ## Add a cache
 
