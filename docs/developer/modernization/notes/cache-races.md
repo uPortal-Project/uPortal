@@ -32,9 +32,9 @@ put back to `NONSTRICT_READ_WRITE` on its own then fails the test, which the com
 
 | ID | Area | Finding | Resolution |
 | --- | --- | --- | --- |
-| MOD-I310 | Persistence | **Cache bug.** A password, attribute or account change can be hidden by a stale cache entry for up to 30 minutes on one server, and only for local-login accounts. `LocalAccountPersonImpl`, its attributes and the attribute values used `NONSTRICT_READ_WRITE` (the MOD-I204 race). A login (by user name, then the password check) that read the account before a password change, an attribute change or a delete committed put the old account back into the cache. Until the entry expired, the old password logged in whenever the login's name query came from the query cache, the new password failed, the account screens and password self-service (which load by id) saw the old hash and attributes, and a deleted account still loaded by id. `LocalAccountCacheRaceTest` fails on the integration branch with `[login with old password=true, login with new password=false, ...]`, the old-password login after a removal, and the deleted account still loading by id. | **Fixed** (`cache-races` e71d3e7f4): `READ_WRITE` for `LocalAccountPersonImpl`, its `attributes` collection and `LocalAccountPersonAttributeImpl.values`. The attribute entity keeps `NONSTRICT_READ_WRITE` (the test passes with it seeded back). |
-| MOD-I311 | Persistence | A PAGS group definition's `members` and its test group's `tests` used `NONSTRICT_READ_WRITE`. PAGS group membership, and so the permissions a group grants, is evaluated from these on each login. A load of a definition racing an import or a PAGS admin change could keep the old membership or tests cached. `PagsDefinitionCacheRaceTest` fails on the integration branch for a changed test value, an added test and an added member group. | **Fixed** (`cache-races-2` 7e4d2e5f0): `READ_WRITE` for `PersonAttributesGroupDefinitionImpl.members` and `PersonAttributesGroupTestGroupDefinitionImpl.tests`. The entities keep `NONSTRICT_READ_WRITE`. `testGroups` had it until landing 47. |
-| MOD-I312 | Persistence | A user's `StylesheetUserPreferencesImpl`, its `parameters` and its per-node `layoutAttributes` used `NONSTRICT_READ_WRITE`. One request of a user loading the preferences while another saved a layout change could undo the change until the entry expired and fail the next save with an optimistic-lock error. `StylesheetUserPreferencesCacheRaceTest` fails on the integration branch with every value stale. | **Fixed** (`cache-races-2` 1e632deb1): `READ_WRITE` for `StylesheetUserPreferencesImpl`, its `parameters` and `layoutAttributes` collections, and `LayoutNodeAttributesImpl.attributes`. The `LayoutNodeAttributesImpl` entity keeps `NONSTRICT_READ_WRITE` (seeded back, it passes). `outputProperties` had it until landing 47. |
+| MOD-I310 | Persistence | **Cache bug.** A password, attribute or account change can be hidden by a stale cache entry for up to 30 minutes on one server, and only for local-login accounts. `LocalAccountPersonImpl`, its attributes and the attribute values used `NONSTRICT_READ_WRITE` (the MOD-I204 race). A login (by user name, then the password check) that read the account before a password change, an attribute change or a delete committed put the old account back into the cache. Until the entry expired, the old password logged in whenever the login's name query came from the query cache, the new password failed, the account screens and password self-service (which load by id) saw the old hash and attributes, and a deleted account still loaded by id. `LocalAccountCacheRaceTest` fails on the integration branch with `[login with old password=true, login with new password=false, ...]`, the old-password login after a removal, and the deleted account still loading by id. | **Fixed** (`cache-races` e71d3e7f4): `READ_WRITE` for `LocalAccountPersonImpl`, its `attributes` collection and `LocalAccountPersonAttributeImpl.values`. The attribute entity keeps `NONSTRICT_READ_WRITE` until MOD-I918 (the test passes with it seeded back). |
+| MOD-I311 | Persistence | A PAGS group definition's `members` and its test group's `tests` used `NONSTRICT_READ_WRITE`. PAGS group membership, and so the permissions a group grants, is evaluated from these on each login. A load of a definition racing an import or a PAGS admin change could keep the old membership or tests cached. `PagsDefinitionCacheRaceTest` fails on the integration branch for a changed test value, an added test and an added member group. | **Fixed** (`cache-races-2` 7e4d2e5f0): `READ_WRITE` for `PersonAttributesGroupDefinitionImpl.members` and `PersonAttributesGroupTestGroupDefinitionImpl.tests`. The entities keep `NONSTRICT_READ_WRITE` until MOD-I918. `testGroups` had it until landing 47. |
+| MOD-I312 | Persistence | A user's `StylesheetUserPreferencesImpl`, its `parameters` and its per-node `layoutAttributes` used `NONSTRICT_READ_WRITE`. One request of a user loading the preferences while another saved a layout change could undo the change until the entry expired and fail the next save with an optimistic-lock error. `StylesheetUserPreferencesCacheRaceTest` fails on the integration branch with every value stale. | **Fixed** (`cache-races-2` 1e632deb1): `READ_WRITE` for `StylesheetUserPreferencesImpl`, its `parameters` and `layoutAttributes` collections, and `LayoutNodeAttributesImpl.attributes`. The `LayoutNodeAttributesImpl` entity keeps `NONSTRICT_READ_WRITE` until MOD-I918 (seeded back, it passes). `outputProperties` had it until landing 47. |
 
 ## The DLM evaluators
 
@@ -62,9 +62,12 @@ next reads must not find that element. It does this for each query of the reader
 * This covers one server. With two servers, a reader on one can still cache an old collection after a
   change on the other. `StaleCollectionReloadIntegrator` repairs that for `lifecycleEntries` only.
 * An old row of a portlet preference or of an entity of MOD-I918 can also get into the cache of
-  another server, which has no lock or entry to compare with. It expires after 5 minutes for PAGS
-  groups, 15 minutes for cookies, and 30 minutes for preferences, portlets and account attributes.
-  Node attributes expire after an hour in which nobody reads them.
+  another server, which has no lock or entry to compare with. It expires after 15 minutes for
+  cookies, and after 30 minutes for preferences, portlets and account attributes. Node attributes
+  expire after an hour in which nobody reads them.
+* The caches of PAGS groups, test groups and tests are `cluster=local`, so a change on one server
+  removes nothing on the others. After any change of a PAGS group, also without a race, another
+  server can use its cached copy for up to 5 minutes. This was so before MOD-I918.
 * After two changes in quick succession, a reader that loaded the collection between them can still
   cache it.
 * The purge of expired portlet cookies deletes rows with a query, which only clears the region. A
@@ -111,6 +114,10 @@ and then read or change it again. Each test fails when its own class has `NONSTR
 
 The last two can't go wrong with the code of uPortal alone. Imports, the REST service and the admin
 pages replace the test groups and their tests, and the list of them was `READ_WRITE` already.
+
+The cache that finds a portal cookie by its value takes its mode from the entity, so it uses
+`READ_WRITE` too. With this mode, Hibernate also caches a portal cookie when it inserts it. Before,
+the first read after the insert put it there.
 
 The tests of MOD-I310 and MOD-I312 passed for the account attribute and the node attributes. They
 never change the same attribute or node a second time, which is where an old version shows.

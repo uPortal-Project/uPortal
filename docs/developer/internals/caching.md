@@ -135,8 +135,8 @@ It has a cost and some limits:
 * A reader that loaded between two quick changes can still store the state between them.
 * A bulk delete, such as the one of expired portlet cookies, only clears the region.
 
-15 entities still have `NONSTRICT_READ_WRITE` and can keep an old value this way. Imports and admins
-change most of them.
+15 entity classes still have `NONSTRICT_READ_WRITE` and can keep an old value this way. The
+subclasses of `Evaluator` inherit it. Imports and admins change most of these entities.
 Change one together with a race test (see [Tests](#tests)).
 
 ## Add a cache
