@@ -126,8 +126,10 @@ public class ReplacedSessionFilterTest {
         assertEquals(200, response.getStatus());
         assertEquals("text/html;charset=UTF-8", response.getContentType());
         assertEquals("no-store", response.getHeader("Cache-Control"));
+        assertEquals("DENY", response.getHeader("X-Frame-Options"));
+        assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
         final String page = response.getContentAsString();
-        assertTrue(page, page.contains("<meta http-equiv=\"refresh\" content=\"1\">"));
+        assertTrue(page, page.contains("<meta http-equiv=\"refresh\" content=\"1;url=&#1;\">"));
         assertFalse("nothing of the request is in the page", page.contains("script"));
         assertFalse("nothing of the request is in the page", page.contains("render.uP"));
         final Cookie marker = response.getCookie(ReplacedSessionFilter.RETRY_COOKIE);

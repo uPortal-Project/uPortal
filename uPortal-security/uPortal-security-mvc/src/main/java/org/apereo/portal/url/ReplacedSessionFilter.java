@@ -67,13 +67,17 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
     /**
      * Loads its own address again after a second. It doesn't name the address, so nothing of the
      * request is in the page. The link is for browsers that don't reload a page by themselves.
+     *
+     * <p>The address of the refresh is a control character, which the URL parser of a browser
+     * removes. What is left is the address of the page without its fragment. Without an address, or
+     * with an empty one, Chromium would only go to the fragment, and not load the page.
      */
     private static final String LOAD_AGAIN =
             "<!DOCTYPE html>\n"
                     + "<html lang=\"en\">\n"
                     + "<head>\n"
                     + "<meta charset=\"utf-8\">\n"
-                    + "<meta http-equiv=\"refresh\" content=\"1\">\n"
+                    + "<meta http-equiv=\"refresh\" content=\"1;url=&#1;\">\n"
                     + "<title>Loading the page again</title>\n"
                     + "</head>\n"
                     + "<body>\n"
@@ -142,6 +146,9 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
                 log.debug("Let a page load with the session id that a sign-in replaced try again");
                 response.addCookie(retryCookie(request, tries + 1));
                 response.setHeader("Cache-Control", "no-store");
+                // As Spring Security sends them with the portal's pages
+                response.setHeader("X-Frame-Options", "DENY");
+                response.setHeader("X-Content-Type-Options", "nosniff");
                 response.setContentType("text/html;charset=UTF-8");
                 response.getWriter().write(LOAD_AGAIN);
                 return;

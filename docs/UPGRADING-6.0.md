@@ -2919,8 +2919,10 @@ these answers, without a new session:
 * A page load (a `GET` that accepts HTML), such as one from a second tab, is sent once to the
   same URL. The browser loads the page again with the cookie from the sign-in. If it comes back before
   that cookie has arrived, it gets a small page with status 200 that loads the same address again after a
-  second, up to two times. After that the page load gets 409, so it can't repeat for ever. The
-  cookie `org.apereo.portal.SESSION_REPLACED_RETRY` counts these tries for the same 10 seconds.
+  second, up to two times, without the part after a `#`. After that the page load gets 409, so it can't
+  repeat for ever. The cookie `org.apereo.portal.SESSION_REPLACED_RETRY` counts these tries for the same
+  10 seconds.
+* A script's `GET` that accepts HTML is sent once to the same URL too, and gets 409 the second time.
 * Any other request, such as a script's background request, gets `409 Conflict` with a short
   text body and no cookie. uPortal's own scripts and web components treat it as a failed
   request. A script of your own that treats every error status as "signed out" should leave 409
