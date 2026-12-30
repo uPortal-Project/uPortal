@@ -41,8 +41,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * <ul>
  *   <li>A page load (a GET that accepts HTML) is sent once to the same URL, with a marker cookie
  *       that lasts as long as the window. The browser loads the page again with the cookie it has
- *       by then, the one from the sign-in. If the marker is already there, the browser had no newer
- *       cookie the first time either, and the load gets 409, so it can't loop.
+ *       by then, the one from the sign-in.
+ *   <li>If the load comes back before that cookie has arrived, a navigation gets a small page that
+ *       loads the same address again after a second. The marker counts these tries. After two of
+ *       them the load gets 409, so it can't loop.
  *   <li>Any other request, such as a script's background request, gets 409.
  * </ul>
  *
@@ -56,8 +58,28 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Slf4j
 public class ReplacedSessionFilter extends OncePerRequestFilter {
 
-    /** Marks a page load that this filter has already sent back once. */
+    /** Counts how often this filter has answered a page load with another try. */
     static final String RETRY_COOKIE = "org.apereo.portal.SESSION_REPLACED_RETRY";
+
+    /** The first try is a redirect, the others are {@link #LOAD_AGAIN}. */
+    private static final int MAX_TRIES = 3;
+
+    /**
+     * Loads its own address again after a second. It doesn't name the address, so nothing of the
+     * request is in the page. The link is for browsers that don't reload a page by themselves.
+     */
+    private static final String LOAD_AGAIN =
+            "<!DOCTYPE html>\n"
+                    + "<html lang=\"en\">\n"
+                    + "<head>\n"
+                    + "<meta charset=\"utf-8\">\n"
+                    + "<meta http-equiv=\"refresh\" content=\"1\">\n"
+                    + "<title>Loading the page again</title>\n"
+                    + "</head>\n"
+                    + "<body>\n"
+                    + "<p>This page loads again in a moment. <a href=\"\">Load it now</a></p>\n"
+                    + "</body>\n"
+                    + "</html>\n";
 
     private final ReplacedSessionIds replacedSessionIds;
 
@@ -107,12 +129,23 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
     private void answer(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
         final String samePage = samePage(request);
-        if (samePage != null && isPageLoad(request) && !hasRetryCookie(request)) {
-            log.debug("Sent a page load with the session id that a sign-in replaced back once");
-            response.addCookie(retryCookie(request));
-            response.setHeader("Cache-Control", "no-store");
-            sendBack(response, samePage);
-            return;
+        final int tries = getTries(request);
+        if (samePage != null && isPageLoad(request)) {
+            if (tries == 0) {
+                log.debug("Sent a page load with the session id that a sign-in replaced back once");
+                response.addCookie(retryCookie(request, 1));
+                response.setHeader("Cache-Control", "no-store");
+                sendBack(response, samePage);
+                return;
+            }
+            if (tries < MAX_TRIES && isNavigation(request)) {
+                log.debug("Let a page load with the session id that a sign-in replaced try again");
+                response.addCookie(retryCookie(request, tries + 1));
+                response.setHeader("Cache-Control", "no-store");
+                response.setContentType("text/html;charset=UTF-8");
+                response.getWriter().write(LOAD_AGAIN);
+                return;
+            }
         }
         log.debug("Refused a request with the session id that a sign-in replaced");
         response.setStatus(HttpServletResponse.SC_CONFLICT);
@@ -144,12 +177,12 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
     @SuppressFBWarnings(
             value = "INSECURE_COOKIE",
             justification =
-                    "The marker holds no secret: it only stops a second redirect. It must also"
+                    "The marker holds no secret: it only counts the tries. It must also"
                             + " reach a portal behind a proxy that ends TLS, where the request"
                             + " isn't secure")
-    private Cookie retryCookie(HttpServletRequest request) {
+    private Cookie retryCookie(HttpServletRequest request, int tries) {
         final String contextPath = request.getContextPath();
-        final Cookie retry = new Cookie(RETRY_COOKIE, "1");
+        final Cookie retry = new Cookie(RETRY_COOKIE, Integer.toString(tries));
         retry.setPath(contextPath.isEmpty() ? "/" : contextPath);
         retry.setMaxAge((int) Math.max(1, replacedSessionIds.getWindow().toSeconds()));
         retry.setHttpOnly(true);
@@ -162,17 +195,43 @@ public class ReplacedSessionFilter extends OncePerRequestFilter {
         return "GET".equals(request.getMethod()) && accept != null && accept.contains("text/html");
     }
 
-    private static boolean hasRetryCookie(HttpServletRequest request) {
+    /**
+     * Whether the answer will be shown as a page. A script that loads a part of a page can accept
+     * HTML too, and must not take the page that loads itself again for that part. Browsers send
+     * {@code Sec-Fetch-Mode} over HTTPS only (and to localhost).
+     */
+    private static boolean isNavigation(HttpServletRequest request) {
+        final String mode = request.getHeader("Sec-Fetch-Mode");
+        return mode == null
+                ? request.getHeader("X-Requested-With") == null
+                : "navigate".equals(mode);
+    }
+
+    /**
+     * How often this filter has let the page load try again. A value that it didn't write counts as
+     * the last try.
+     */
+    private static int getTries(HttpServletRequest request) {
         final Cookie[] cookies = request.getCookies();
         if (cookies == null) {
-            return false;
+            return 0;
         }
+        int tries = 0;
         for (Cookie cookie : cookies) {
             if (RETRY_COOKIE.equals(cookie.getName())) {
-                return true;
+                tries = Math.max(tries, triesOf(cookie.getValue()));
             }
         }
-        return false;
+        return tries;
+    }
+
+    private static int triesOf(String value) {
+        for (int tries = 1; tries < MAX_TRIES; tries++) {
+            if (Integer.toString(tries).equals(value)) {
+                return tries;
+            }
+        }
+        return MAX_TRIES;
     }
 
     private static boolean causedBySessionReplaced(Throwable e) {

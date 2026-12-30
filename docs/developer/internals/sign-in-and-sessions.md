@@ -72,7 +72,13 @@ sign-in](../../UPGRADING-6.0.md#requests-sent-just-before-a-sign-in).
   `getSession()` after it.
 * **A page load is sent once to the same address**, with a marker cookie, so that the browser repeats
   it with its new session cookie.
-* **The status is 409** for a page load that already has the marker and for every other request,
+* **A navigation that comes back too early gets a page that loads itself again** after a second, twice at
+  most. The redirect can be back before the answer of the sign-in: after a sign-out, two tabs that
+  both went through `/Login` got there within 4 ms. The marker counts the tries. The filter doesn't
+  wait itself, because anybody who knows a replaced id could then hold request threads. The page doesn't
+  contain its address, so nothing of the request is in it. A script that loads a part of a page
+  (`Sec-Fetch-Mode`, `X-Requested-With`) doesn't get this page.
+* **The status is 409** for a page load after its last try and for every other request,
   because no script of the portal takes that for "signed out". Most of the
   portal's components ignore such a failure, and the new page replaces them anyway.
 * **`/Logout` doesn't record its id.** The sessions before and after a late request are both a

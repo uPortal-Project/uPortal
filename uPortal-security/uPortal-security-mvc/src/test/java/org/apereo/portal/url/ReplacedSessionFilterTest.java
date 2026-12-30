@@ -15,6 +15,7 @@
 package org.apereo.portal.url;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -109,17 +110,135 @@ public class ReplacedSessionFilterTest {
         assertNull(request.getSession(false));
     }
 
-    @Test
-    public void refusesAPageLoadThatWasSentBackAlready() throws Exception {
+    /** A page load that has been sent back, as the marker says, and still has the old id. */
+    private void withPageLoadThatCameBack(String marker) {
         withReplacedSession();
         request.setRequestURI("/uPortal/f/welcome/normal/render.uP");
         request.setServletPath("/f");
+        request.setQueryString("a=\"><script>1</script>");
         request.addHeader("Accept", "text/html");
-        request.setCookies(new Cookie(ReplacedSessionFilter.RETRY_COOKIE, "1"));
+        request.setCookies(new Cookie(ReplacedSessionFilter.RETRY_COOKIE, marker));
+    }
 
+    private void assertLoadsItselfAgain(String nextMarker) throws Exception {
+        filter.doFilter(request, response, (req, res) -> fail("the request went on"));
+
+        assertEquals(200, response.getStatus());
+        assertEquals("text/html;charset=UTF-8", response.getContentType());
+        assertEquals("no-store", response.getHeader("Cache-Control"));
+        final String page = response.getContentAsString();
+        assertTrue(page, page.contains("<meta http-equiv=\"refresh\" content=\"1\">"));
+        assertFalse("nothing of the request is in the page", page.contains("script"));
+        assertFalse("nothing of the request is in the page", page.contains("render.uP"));
+        final Cookie marker = response.getCookie(ReplacedSessionFilter.RETRY_COOKIE);
+        assertNotNull(marker);
+        assertEquals(nextMarker, marker.getValue());
+        assertEquals(10, marker.getMaxAge());
+        assertEquals("no other cookie", 1, response.getCookies().length);
+        assertNull(request.getSession(false));
+    }
+
+    private void assertRefused() throws Exception {
         filter.doFilter(request, response, (req, res) -> fail("the request went on"));
 
         assertEquals(409, response.getStatus());
+        assertEquals(0, response.getCookies().length);
+        assertNull(request.getSession(false));
+    }
+
+    @Test
+    public void letsAPageLoadThatCameBackLoadItselfAgain() throws Exception {
+        withPageLoadThatCameBack("1");
+        assertLoadsItselfAgain("2");
+    }
+
+    @Test
+    public void letsAPageLoadLoadItselfAgainTwice() throws Exception {
+        withPageLoadThatCameBack("2");
+        assertLoadsItselfAgain("3");
+    }
+
+    @Test
+    public void refusesAPageLoadAfterItsLastTry() throws Exception {
+        withPageLoadThatCameBack("3");
+        assertRefused();
+    }
+
+    @Test
+    public void refusesAPageLoadWithAMarkerItDidNotWrite() throws Exception {
+        for (String marker : new String[] {"", "0", "-1", "4", "01", "x"}) {
+            setUp();
+            withPageLoadThatCameBack(marker);
+            assertRefused();
+        }
+    }
+
+    @Test
+    public void countsTheHighestOfSeveralMarkers() throws Exception {
+        withPageLoadThatCameBack("1");
+        request.setCookies(
+                new Cookie(ReplacedSessionFilter.RETRY_COOKIE, "3"),
+                new Cookie(ReplacedSessionFilter.RETRY_COOKIE, "1"));
+        assertRefused();
+    }
+
+    @Test
+    public void refusesAPartOfAPageThatCameBack() throws Exception {
+        // jQuery's load() accepts HTML, and would put the page that loads itself again into the
+        // portal's page
+        withPageLoadThatCameBack("1");
+        request.addHeader("X-Requested-With", "XMLHttpRequest");
+        assertRefused();
+    }
+
+    @Test
+    public void refusesAFetchOfAPageThatCameBack() throws Exception {
+        withPageLoadThatCameBack("1");
+        request.addHeader("Sec-Fetch-Mode", "cors");
+        assertRefused();
+    }
+
+    @Test
+    public void letsANavigationThatCameBackLoadItselfAgain() throws Exception {
+        withPageLoadThatCameBack("1");
+        request.addHeader("Sec-Fetch-Mode", "navigate");
+        assertLoadsItselfAgain("2");
+    }
+
+    @Test
+    public void ignoresTheMarkerOfAnUnknownId() throws Exception {
+        // The page has loaded with its new session, and the marker is still there
+        withPageLoadThatCameBack("2");
+        request.setRequestedSessionId("UNKNOWN");
+
+        filter.doFilter(
+                request, response, (req, res) -> ((HttpServletRequest) req).getSession(true));
+
+        assertEquals(200, response.getStatus());
+        assertEquals("", response.getContentAsString());
+        assertNotNull(request.getSession(false));
+    }
+
+    @Test
+    public void letsARunningPageLoadThatCameBackLoadItselfAgain() throws Exception {
+        withPageLoadThatCameBack("1");
+        replacedSessionIds = new ReplacedSessionIds();
+        filter = new ReplacedSessionFilter(replacedSessionIds);
+        request.setRequestedSessionIdValid(true);
+
+        filter.doFilter(
+                request,
+                response,
+                (req, res) -> {
+                    res.getWriter().write("half a page");
+                    replacedSessionIds.add(OLD);
+                    request.setRequestedSessionIdValid(false);
+                    ((HttpServletRequest) req).getSession(true);
+                });
+
+        assertEquals(200, response.getStatus());
+        assertFalse(response.getContentAsString().contains("half a page"));
+        assertTrue(response.getContentAsString().contains("http-equiv=\"refresh\""));
         assertNull(request.getSession(false));
     }
 

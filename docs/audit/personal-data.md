@@ -73,7 +73,7 @@ hold personal data. Their projects document them.
 | Caches in the memory of each server | Attributes, groups, permissions, layouts and preferences | The lifetime of each cache in [`cache-regions.properties`](../../uPortal-webapp/src/main/resources/properties/cache-regions.properties). User attributes stay 15 minutes |
 | Cookie `JSESSIONID` | Session id | Until the browser closes |
 | Cookie `org.apereo.portal.PORTLET_COOKIE` | Random browser id. Guests get it too | One year |
-| Cookie `org.apereo.portal.SESSION_REPLACED_RETRY` | `1` | 10 seconds |
+| Cookie `org.apereo.portal.SESSION_REPLACED_RETRY` | A number from 1 to 3 | 10 seconds |
 | Cookie `UrlCanonicalizingFilter.REDIRECT_COUNT` | A number | 30 seconds |
 | `UportalSessionTimeoutLogoutTime` in the browser's local storage | Time of the automatic sign-out | Until the browser data is deleted |
 | `up-layout-message` in the browser's session storage | A message after a layout change | Until it is shown |

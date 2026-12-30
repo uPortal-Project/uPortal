@@ -936,6 +936,7 @@ Nobody updates them.
 | MOD-I919 | uPortal-start | The recorded 5.17 schemas are those of the release 5.17.9. The upgrade guide names 11 booleans that become `bit(1)` and 32 duplicate indexes that are gone on MySQL and MariaDB. |
 | MOD-I920 | Caching | `hibernate.cache.use_minimal_puts` is off. With Hibernate 7 it kept cached data without a version, such as the rows of the statistics, out of the cache after its first change. |
 | MOD-I921 | Portlet administration | Administrators can open the list of portlets for a new portlet together. The page sorts copies of the container's lists, which all requests share. |
+| MOD-I922 | Sessions | A page load that comes back with the old session id before the cookie of the sign-in has arrived gets a page that loads itself again after a second, up to two times. Before, it got 409. This could happen in a second tab during a sign-out. |
 
 ## Questions and their answers
 
