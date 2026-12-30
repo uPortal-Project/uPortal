@@ -20,6 +20,10 @@ These are hard minimums. uPortal 6.0 is not tested on older servers and has no w
 them. It does not check the server version, so it may start on an older server, but it fails
 wherever it uses a feature that server lacks.
 
+A container of SQL Server 2025 can stop within seconds of its start. This is a fault of SQL Server, not of
+uPortal, and SQL Server 2022 didn't show it in our tests. Remove the container and start a new one, because
+the same container mostly stops again.
+
 uPortal 6.0 always starts with a new database. The copy tool (`uPortal-db-migrate`, run with
 `./gradlew dbMigrate` in uPortal-start) fills it with the data of your 5.17 database, which can be on
 an older server and of another vendor, and checks every table after the copy. It only reads the
