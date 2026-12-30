@@ -203,8 +203,12 @@ final class PortletAdministrationTestSupport {
         final PortletDefinition calendar = mock(PortletDefinition.class);
         when(calendar.getApplication()).thenReturn(application);
         when(calendar.getPortletName()).thenReturn("calendar");
-        doReturn(List.of(calendar)).when(application).getPortlets();
-        doReturn(List.of(application)).when(helper).getPortletApplications();
+        doReturn(
+                        List.of(
+                                new PortletAdministrationHelper.PortletApplication(
+                                        "/Calendar", List.of(calendar))))
+                .when(helper)
+                .getPortletApplications();
     }
 
     /** The form of News, as PortletAdministrationHelper makes it from the definition. */

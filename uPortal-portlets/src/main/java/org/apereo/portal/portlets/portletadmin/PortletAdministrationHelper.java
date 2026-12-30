@@ -688,13 +688,30 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         return false;
     }
 
+    /** A portlet application of the container, with its portlets by display name. */
+    public static final class PortletApplication {
+        private final String name;
+        private final List<PortletDefinition> portlets;
+
+        public PortletApplication(String name, List<PortletDefinition> portlets) {
+            this.name = name;
+            this.portlets = List.copyOf(portlets);
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public List<PortletDefinition> getPortlets() {
+            return portlets;
+        }
+    }
+
     /**
-     * Retreive the list of portlet application contexts currently available in this portlet
-     * container.
-     *
-     * @return list of portlet context
+     * The portlet applications that are in the portlet container now, by name. The container's own
+     * lists of portlets are shared by all requests, so this sorts copies of them.
      */
-    public List<PortletApplicationDefinition> getPortletApplications() {
+    public List<PortletApplication> getPortletApplications() {
         final PortletRegistryService portletRegistryService =
                 portalDriverContainerServices.getPortletRegistryService();
         final List<PortletApplicationDefinition> contexts = new ArrayList<>();
@@ -713,21 +730,6 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                                 + applicationName
                                 + "'");
             }
-
-            final List<? extends PortletDefinition> portlets = applicationDefinition.getPortlets();
-            portlets.sort(
-                    new ComparableExtractingComparator<PortletDefinition, String>(
-                            String.CASE_INSENSITIVE_ORDER) {
-                        @Override
-                        protected String getComparable(PortletDefinition o) {
-                            final List<? extends DisplayName> displayNames = o.getDisplayNames();
-                            if (displayNames != null && displayNames.size() > 0) {
-                                return displayNames.get(0).getDisplayName();
-                            }
-
-                            return o.getPortletName();
-                        }
-                    });
 
             contexts.add(applicationDefinition);
         }
@@ -754,7 +756,26 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                         return applicationName;
                     }
                 });
-        return contexts;
+
+        final List<PortletApplication> applications = new ArrayList<>();
+        for (final PortletApplicationDefinition context : contexts) {
+            final List<PortletDefinition> portlets = new ArrayList<>(context.getPortlets());
+            portlets.sort(
+                    new ComparableExtractingComparator<PortletDefinition, String>(
+                            String.CASE_INSENSITIVE_ORDER) {
+                        @Override
+                        protected String getComparable(PortletDefinition o) {
+                            final List<? extends DisplayName> displayNames = o.getDisplayNames();
+                            if (displayNames != null && displayNames.size() > 0) {
+                                return displayNames.get(0).getDisplayName();
+                            }
+
+                            return o.getPortletName();
+                        }
+                    });
+            applications.add(new PortletApplication(context.getName(), portlets));
+        }
+        return applications;
     }
 
     /**
