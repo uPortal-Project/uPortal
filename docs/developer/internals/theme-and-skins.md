@@ -91,12 +91,14 @@ root of an admin page.
 * The script loads the form with `innerHTML`, and a browser doesn't run scripts that arrive that
   way. The window then runs those of `type="module"`, such as the one that puts the HTML editor
   in. One that is written in the form runs each time the form is opened. One with `src` runs only
-  the first time, because a browser runs a module file once per page. Listeners that a script adds
-  to `document` or `window` add up with each opening. A settings form has to work without its
-  other scripts, with real submit buttons and links. The window closes itself for a
-  `button[type="button"].cancelButton`. The settings of Google Analytics are built by a script and
-  don't work in this window. They do on the portlet's own page. The window loads only pages of the
-  portal's own site. For any other address the browser follows the link.
+  the first time, because a browser runs a module file once per page. Scripts without `async` run
+  in their order, with one exception: in Firefox, a script without `src` that imports a file can
+  run after the scripts that follow it. Listeners that a script adds to `document` or `window` add
+  up with each opening. A settings form has to work without its other scripts, with real submit
+  buttons and links. The window closes itself for a `button[type="button"].cancelButton`. The
+  settings of Google Analytics are built by a script and don't work in this window. They do on the
+  portlet's own page. The window loads only pages of the portal's own site. For any other address
+  the browser follows the link.
 * While the window is open, everything outside it is `inert`. An empty element on each side catches
   Tab, which would leave the page otherwise. Bootstrap then sends the focus back into the window.
 * After closing, the focus returns to the link. If the link is hidden or gone, it goes to the

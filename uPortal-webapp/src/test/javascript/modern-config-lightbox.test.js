@@ -52,9 +52,16 @@ test('creates the module scripts of a form again, and only those', async () => {
         expect(document.querySelector('#classic')).not.toBeNull()
     );
 
-    const scripts = created.mock.results
-        .map(({value}) => value)
-        .filter((element) => element.localName === 'script');
+    const made = () =>
+        created.mock.results
+            .map(({value}) => value)
+            .filter((element) => element.localName === 'script');
+    // The second waits for the file of the first
+    await settled();
+    expect(made()).toHaveLength(1);
+    made()[0].dispatchEvent(new Event('load'));
+    await settled();
+    const scripts = made();
     created.mockRestore();
     expect(scripts.map((script) => script.isConnected)).toEqual([true, true]);
     expect(scripts.map((script) => script.type)).toEqual(['module', 'module']);
@@ -64,6 +71,84 @@ test('creates the module scripts of a form again, and only those', async () => {
     expect(window.classic).toBeUndefined();
     expect(content().querySelectorAll('script')).toHaveLength(3);
     // The stray quotation mark is no reason to leave the page
+    expect(follow).not.toHaveBeenCalled();
+});
+
+test.each([
+    ['goes on after a file that does not load', false, 2],
+    ['runs nothing more once the window is closed', true, 1],
+])('%s', async (_name, closed, count) => {
+    link('a').click();
+    answers[0].resolve(
+        page(`<script type="module" src="/m.js"></script>
+            <script type="module" data-second></script>`)
+    );
+    await vi.waitFor(() =>
+        expect(content().querySelector('script')).not.toBeNull()
+    );
+    const second = content().querySelector('[data-second]');
+    if (closed) {
+        document
+            .querySelector('#config-lightbox')
+            .dispatchEvent(new Event('hidden.bs.modal'));
+    }
+    content().querySelector('script').dispatchEvent(new Event('error'));
+    await settled();
+    // A script that ran was replaced by the one that was created
+    expect(second.isConnected).toBe(count === 1);
+});
+
+test('waits only for files that are not async', async () => {
+    link('a').click();
+    answers[0].resolve(
+        page(`<script type="module"></script>
+            <script type="module" src="/a.js" async></script>
+            <script type="module" src="/b.js"></script>
+            <script type="module" data-last></script>`)
+    );
+    await vi.waitFor(() =>
+        expect(content().querySelector('script')).not.toBeNull()
+    );
+    const last = content().querySelector('[data-last]');
+    await settled();
+    expect(last.isConnected).toBe(true);
+    content().querySelector('[src="/b.js"]').dispatchEvent(new Event('load'));
+    await settled();
+    expect(last.isConnected).toBe(false);
+});
+
+test('goes on when a script takes the next one out of the form', async () => {
+    link('a').click();
+    answers[0].resolve(
+        page(`<script type="module" src="/a.js"></script>
+            <script type="module" src="/b.js"></script>
+            <script type="module" data-last></script>`)
+    );
+    await vi.waitFor(() =>
+        expect(content().querySelector('script')).not.toBeNull()
+    );
+    const last = content().querySelector('[data-last]');
+    content().querySelector('[src="/b.js"]').remove();
+    content().querySelector('[src="/a.js"]').dispatchEvent(new Event('load'));
+    await settled();
+    expect(last.isConnected).toBe(false);
+});
+
+test('keeps the form when its scripts cannot be run', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('no script');
+    const replaceWith = vi
+        .spyOn(HTMLScriptElement.prototype, 'replaceWith')
+        .mockImplementation(() => {
+            throw failure;
+        });
+    link('a').click();
+    answers[0].resolve(page('form<script type="module"></script>'));
+    await settled();
+    replaceWith.mockRestore();
+    expect(content().textContent).toBe('form');
+    expect(error).toHaveBeenCalledExactlyOnceWith(expect.any(String), failure);
+    error.mockRestore();
     expect(follow).not.toHaveBeenCalled();
 });
 
