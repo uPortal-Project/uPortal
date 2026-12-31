@@ -15,11 +15,7 @@
 package org.apereo.portal.security.provider.cas;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -43,12 +39,11 @@ import org.apereo.portal.persondir.support.AdditionalDescriptors;
 import org.apereo.portal.persondir.support.IAdditionalDescriptors;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.support.GenericApplicationContext;
 
 /**
@@ -56,7 +51,7 @@ import org.springframework.context.support.GenericApplicationContext;
  * client's own classes hold the validated ticket, as in the portal.
  */
 public class CasAssertionSecurityContextTest {
-    @ClassRule public static final TemporaryFolder FOLDER = new TemporaryFolder();
+    @TempDir public static File FOLDER;
 
     /** One for all tests, because the context keeps the first key it reads */
     private static KeyPair keys;
@@ -67,21 +62,21 @@ public class CasAssertionSecurityContextTest {
     private GenericApplicationContext beans;
     private ApplicationContextLocator locator;
 
-    @BeforeClass
+    @BeforeAll
     public static void createKey() throws Exception {
         final KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         keys = generator.generateKeyPair();
-        keyFile = FOLDER.newFile("private.p8");
+        keyFile = Files.createFile(FOLDER.toPath().resolve("private.p8")).toFile();
         Files.write(keyFile.toPath(), keys.getPrivate().getEncoded());
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         portal(true, false);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         AssertionHolder.clear();
         locator.destroy();

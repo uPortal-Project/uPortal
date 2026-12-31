@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.groups.pags.testers;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -33,9 +31,9 @@ import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -53,7 +51,7 @@ public class AdHocGroupTesterCacheTest {
     private IPerson person;
     private IEntity personMember;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         cacheManager = new ConcurrentMapCacheManager(CACHE_NAME);
         final ApplicationContext context = mock(ApplicationContext.class);
@@ -85,7 +83,7 @@ public class AdHocGroupTesterCacheTest {
                 .thenReturn(personMember);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         groupService.close();
         contextLocator.close();
@@ -105,18 +103,18 @@ public class AdHocGroupTesterCacheTest {
 
         assertTrue(tester.test(person));
         assertEquals(1, innerResults.size());
-        assertFalse("the recursive call stops at the guard", innerResults.get(0));
-        assertTrue("the guard entry is removed", nativeCache().isEmpty());
+        assertFalse(innerResults.get(0), "the recursive call stops at the guard");
+        assertTrue(nativeCache().isEmpty(), "the guard entry is removed");
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingCacheFailsFast() {
         // A cache manager with a fixed list of names returns null for any other name
         cacheManager = new ConcurrentMapCacheManager("another.cache");
         final ApplicationContext context = mock(ApplicationContext.class);
         when(context.getBean(CacheManager.class)).thenReturn(cacheManager);
         contextLocator.when(ApplicationContextLocator::getApplicationContext).thenReturn(context);
-        new AdHocGroupTester(definition());
+        assertThrows(IllegalStateException.class, () -> new AdHocGroupTester(definition()));
     }
 
     private ConcurrentMap<?, ?> nativeCache() {

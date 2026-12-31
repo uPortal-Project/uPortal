@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.groups.grouper;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -50,9 +45,9 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SourceFailures;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.support.GenericApplicationContext;
@@ -149,7 +144,7 @@ public class GrouperEntityGroupStoreReplayTest {
     private CountDownLatch release;
     private GrouperEntityGroupStore store;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final EntityTypes types = mock(EntityTypes.class);
         when(types.getEntityIDFromType(any())).thenReturn(1);
@@ -164,7 +159,7 @@ public class GrouperEntityGroupStoreReplayTest {
         store = new GrouperEntityGroupStore();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         if (release != null) {
             release.countDown();
@@ -354,7 +349,7 @@ public class GrouperEntityGroupStoreReplayTest {
 
         final Set<String> noted =
                 failedSourcesOf(() -> assertFalse(store.findParentGroups(person).hasNext()));
-        assertTrue("an unknown subject must not be noted as a failure", noted.isEmpty());
+        assertTrue(noted.isEmpty(), "an unknown subject must not be noted as a failure");
     }
 
     // Grouper accepting the connection but never answering within the read timeout: the store
@@ -379,16 +374,16 @@ public class GrouperEntityGroupStoreReplayTest {
         final long findStart = System.currentTimeMillis();
         assertEquals(grouper, failedSourcesOf(() -> assertNull(store.find("test:staff"))));
         assertTrue(
-                "find should give up near the 2s read timeout, not the 90s default",
-                System.currentTimeMillis() - findStart < 10000);
+                System.currentTimeMillis() - findStart < 10000,
+                "find should give up near the 2s read timeout, not the 90s default");
 
         final long parentStart = System.currentTimeMillis();
         assertEquals(
                 grouper,
                 failedSourcesOf(() -> assertFalse(store.findParentGroups(person).hasNext())));
         assertTrue(
-                "findParentGroups should give up near the 2s read timeout, not the 90s default",
-                System.currentTimeMillis() - parentStart < 10000);
+                System.currentTimeMillis() - parentStart < 10000,
+                "findParentGroups should give up near the 2s read timeout, not the 90s default");
     }
 
     // contains() has no catch, unlike the other read methods, so when Grouper is away the exception

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.groups.pags.testers;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mockStatic;
 
 import java.util.Arrays;
@@ -22,7 +22,7 @@ import org.apereo.portal.groups.pags.TestPersonAttributesGroupTestDefinition;
 import org.apereo.portal.properties.PropertiesManager;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 public class PropertyInvertedRegexTesterTest {

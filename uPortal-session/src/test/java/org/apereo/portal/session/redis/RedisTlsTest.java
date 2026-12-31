@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.session.redis;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -42,12 +40,11 @@ import javax.net.ssl.SSLPeerUnverifiedException;
 import javax.net.ssl.SSLServerSocket;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManagerFactory;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor;
 import org.springframework.beans.factory.annotation.QualifierAnnotationAutowireCandidateResolver;
@@ -66,14 +63,14 @@ public class RedisTlsTest {
 
     private static final char[] PASSWORD = "changeit".toCharArray();
 
-    @ClassRule public static final TemporaryFolder FOLDER = new TemporaryFolder();
+    @TempDir public static File FOLDER;
 
     private final RedisSessionConfig config = new RedisSessionConfig();
     private final Logger logger = (Logger) LoggerFactory.getLogger(RedisSessionConfig.class);
     private final ListAppender<ILoggingEvent> log = new ListAppender<>();
     private TlsServer server;
 
-    @BeforeClass
+    @BeforeAll
     public static void makeCertificates() throws Exception {
         certificate("server", "dns:localhost,ip:127.0.0.1");
         certificate("elsewhere", "dns:redis.example.edu");
@@ -124,10 +121,10 @@ public class RedisTlsTest {
     }
 
     private static Path path(String file) {
-        return new File(FOLDER.getRoot(), file).toPath();
+        return new File(FOLDER, file).toPath();
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         log.start();
         logger.addAppender(log);
@@ -136,7 +133,7 @@ public class RedisTlsTest {
         set("redisTimeout", 5000);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         logger.detachAppender(log);
         if (server != null) {
@@ -182,7 +179,7 @@ public class RedisTlsTest {
 
         assertEquals("PONG", ping());
         assertTrue(
-                server.commands.toString(), server.commands.contains("HELLO 3 AUTH portal secret"));
+                server.commands.contains("HELLO 3 AUTH portal secret"), server.commands.toString());
         assertEquals(List.of(), warnings());
     }
 

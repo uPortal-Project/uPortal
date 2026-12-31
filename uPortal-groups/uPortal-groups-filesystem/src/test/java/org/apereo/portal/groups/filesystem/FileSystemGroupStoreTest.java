@@ -15,10 +15,7 @@
 package org.apereo.portal.groups.filesystem;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -34,10 +31,9 @@ import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupConstants.SearchMethod;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Tests the file-reading behavior a site relies on when it points the file system group service at
@@ -60,19 +56,19 @@ public class FileSystemGroupStoreTest {
     // The entity-type sub-directory a groups root holds for person groups.
     private static final String IPERSON_TYPE = IPerson.class.getName();
 
-    @Rule public TemporaryFolder tempFolder = new TemporaryFolder();
+    @TempDir public File tempFolder;
 
     private FileSystemGroupStore store;
     private File root;
     private File typeDir;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         // A configuration with no node separator attribute uses the shipped default, a period.
         GroupServiceConfiguration config = new GroupServiceConfiguration();
         store = new FileSystemGroupStore(config);
 
-        root = tempFolder.getRoot();
+        root = tempFolder;
         store.setGroupsRootPath(root.getAbsolutePath());
 
         typeDir = new File(root, IPERSON_TYPE);
@@ -298,7 +294,7 @@ public class FileSystemGroupStoreTest {
     public void handlesAMissingRoot() {
         GroupServiceConfiguration config = new GroupServiceConfiguration();
         FileSystemGroupStore empty = new FileSystemGroupStore(config);
-        empty.setGroupsRootPath(new File(tempFolder.getRoot(), "not-there").getAbsolutePath());
+        empty.setGroupsRootPath(new File(tempFolder, "not-there").getAbsolutePath());
 
         assertNull(empty.getFileRoot(IPerson.class));
         assertEquals(0, empty.searchForGroups("s", SearchMethod.STARTS_WITH, IPerson.class).length);

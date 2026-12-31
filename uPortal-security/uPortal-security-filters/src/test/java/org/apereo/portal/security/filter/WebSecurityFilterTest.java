@@ -14,15 +14,11 @@
  */
 package org.apereo.portal.security.filter;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.servlet.ServletException;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockFilterConfig;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -33,7 +29,7 @@ public class WebSecurityFilterTest {
 
     private WebSecurityFilter filter;
 
-    @Before
+    @BeforeEach
     public void turnEverythingOff() throws ServletException {
         filter = new WebSecurityFilter();
         filter.setHstsEnabled(false);
@@ -47,7 +43,7 @@ public class WebSecurityFilterTest {
         final MockHttpServletResponse response = new MockHttpServletResponse();
         final MockFilterChain chain = new MockFilterChain();
         filter.doFilter(new MockHttpServletRequest("GET", "/uPortal/"), response, chain);
-        assertNotNull("every request goes on", chain.getRequest());
+        assertNotNull(chain.getRequest(), "every request goes on");
         return response;
     }
 

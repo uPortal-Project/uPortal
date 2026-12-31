@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.groups.pags.dao;
 
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * PAGS group names and descriptions are text people read, in any script (MOD-D49). A name is also

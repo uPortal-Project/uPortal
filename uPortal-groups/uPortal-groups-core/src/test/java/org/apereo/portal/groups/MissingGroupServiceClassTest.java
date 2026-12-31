@@ -14,11 +14,9 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** A service in compositeGroupServices.xml whose classes are gone stops the groups. */
 public class MissingGroupServiceClassTest {
@@ -40,9 +38,9 @@ public class MissingGroupServiceClassTest {
         final String className = "org.apereo.portal.groups.ldap.LDAPGroupStoreFactory";
         final String message = messageFor("group_store_factory", className);
 
-        assertTrue(message, message.contains(className));
-        assertTrue(message, message.contains("the service 'campus' in compositeGroupServices.xml"));
-        assertTrue(message, message.contains("docs/MOVE-LDAP-GROUPS.md"));
+        assertTrue(message.contains(className), message);
+        assertTrue(message.contains("the service 'campus' in compositeGroupServices.xml"), message);
+        assertTrue(message.contains("docs/MOVE-LDAP-GROUPS.md"), message);
     }
 
     @Test
@@ -53,11 +51,11 @@ public class MissingGroupServiceClassTest {
                 }) {
             final String message = messageFor(attribute, "org.example.GoneFactory");
 
-            assertTrue(message, message.contains("org.example.GoneFactory"));
+            assertTrue(message.contains("org.example.GoneFactory"), message);
             assertTrue(
-                    message,
-                    message.contains("the service 'campus' in compositeGroupServices.xml"));
-            assertFalse(message, message.contains("MOVE-LDAP-GROUPS"));
+                    message.contains("the service 'campus' in compositeGroupServices.xml"),
+                    message);
+            assertFalse(message.contains("MOVE-LDAP-GROUPS"), message);
         }
     }
 
@@ -65,6 +63,6 @@ public class MissingGroupServiceClassTest {
     public void anotherFailureGetsNoAdvice() {
         final String message = messageFor("group_store_factory", "java.lang.Object");
 
-        assertFalse(message, message.contains("compositeGroupServices.xml"));
+        assertFalse(message.contains("compositeGroupServices.xml"), message);
     }
 }

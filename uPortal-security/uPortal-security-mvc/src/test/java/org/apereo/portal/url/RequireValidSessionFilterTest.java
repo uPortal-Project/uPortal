@@ -14,14 +14,12 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -37,7 +35,7 @@ public class RequireValidSessionFilterTest {
     private final MockFilterChain chain = new MockFilterChain();
     private MockHttpServletRequest request;
 
-    @Before
+    @BeforeEach
     public void askForAPage() {
         request = request("/f", "/home/normal/render.uP");
     }
@@ -54,12 +52,12 @@ public class RequireValidSessionFilterTest {
     }
 
     private void assertSentToSignIn(String page) throws Exception {
-        assertNull("the page isn't rendered", chain.getRequest());
+        assertNull(chain.getRequest(), "the page isn't rendered");
         final String target = response.getRedirectedUrl();
-        assertNotNull("redirected", target);
+        assertNotNull(target, "redirected");
         assertEquals(LOGIN, target.substring(0, LOGIN.length()));
         final String refUrl = target.substring(LOGIN.length());
-        assertEquals("one parameter", -1, refUrl.indexOf('&'));
+        assertEquals(-1, refUrl.indexOf('&'), "one parameter");
         assertEquals(page, URLDecoder.decode(refUrl, StandardCharsets.UTF_8));
     }
 
@@ -67,7 +65,7 @@ public class RequireValidSessionFilterTest {
     public void aPageWithoutASessionLeadsToTheSignIn() throws Exception {
         filter.doFilter(request, response, chain);
         assertSentToSignIn("/uPortal/f/home/normal/render.uP");
-        assertNull("no session is started", request.getSession(false));
+        assertNull(request.getSession(false), "no session is started");
     }
 
     @Test

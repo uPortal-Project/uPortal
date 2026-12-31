@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.security.provider;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -30,8 +28,8 @@ import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPermission;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Which permission a portlet needs in its lifecycle state, also when it has none. */
 public class AuthorizationImplLifecycleTest {
@@ -52,7 +50,7 @@ public class AuthorizationImplLifecycleTest {
     private final IAuthorizationPrincipal principal = mock(IAuthorizationPrincipal.class);
     private final IPortletDefinition portlet = mock(IPortletDefinition.class);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortletDefinitionId id = mock(IPortletDefinitionId.class);
         when(id.getStringId()).thenReturn("12");

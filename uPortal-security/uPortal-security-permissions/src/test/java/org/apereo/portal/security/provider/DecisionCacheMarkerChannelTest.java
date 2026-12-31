@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.security.provider;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,9 +36,9 @@ import org.jgroups.protocols.UNICAST3;
 import org.jgroups.protocols.pbcast.GMS;
 import org.jgroups.protocols.pbcast.NAKACK2;
 import org.jgroups.protocols.pbcast.STABLE;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 
 /**
@@ -61,7 +58,7 @@ public class DecisionCacheMarkerChannelTest {
     private Node a;
     private Node b;
 
-    @Before
+    @BeforeEach
     public void startNodes() throws Exception {
         a = new Node("A");
         b = new Node("B");
@@ -70,7 +67,7 @@ public class DecisionCacheMarkerChannelTest {
                 () -> a.jchannel.getView().size() == 2 && b.jchannel.getView().size() == 2);
     }
 
-    @After
+    @AfterEach
     public void stopNodes() {
         for (InvalidatingCacheManager manager : managers) {
             manager.close();
@@ -97,12 +94,12 @@ public class DecisionCacheMarkerChannelTest {
     public void bUsesItsAnswerUntilAChanges() {
         DecisionCacheMarker.put(b.decisions, DECISION, b.marker.current(), false);
         assertEquals(Optional.of(false), cachedOnB());
-        assertNull("A holds no marker", a.markers.get(DecisionCacheMarker.KEY));
+        assertNull(a.markers.get(DecisionCacheMarker.KEY), "A holds no marker");
 
         changeOnAAndAwaitItOnB();
 
-        assertEquals("B uses no old decision", Optional.empty(), cachedOnB());
-        assertNotNull("nothing but the marker was removed", b.decisions.get(DECISION));
+        assertEquals(Optional.empty(), cachedOnB(), "B uses no old decision");
+        assertNotNull(b.decisions.get(DECISION), "nothing but the marker was removed");
     }
 
     @Test
@@ -112,7 +109,7 @@ public class DecisionCacheMarkerChannelTest {
         changeOnAAndAwaitItOnB();
         DecisionCacheMarker.put(b.decisions, DECISION, marker, false);
 
-        assertEquals("B uses no old decision", Optional.empty(), cachedOnB());
+        assertEquals(Optional.empty(), cachedOnB(), "B uses no old decision");
     }
 
     @Test

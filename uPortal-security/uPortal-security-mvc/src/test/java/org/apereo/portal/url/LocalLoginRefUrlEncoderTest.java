@@ -14,16 +14,16 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 /** MOD-I180: a guest's deep link reaches the local login form with an ordinary refUrl. */
@@ -31,7 +31,7 @@ public class LocalLoginRefUrlEncoderTest {
 
     private LocalLoginRefUrlEncoder encoder;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         encoder = new LocalLoginRefUrlEncoder();
         encoder.setLoginUrl("/uPortal/p/login");

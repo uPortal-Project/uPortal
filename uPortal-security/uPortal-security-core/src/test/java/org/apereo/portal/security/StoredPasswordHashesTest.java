@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.security;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,7 +25,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
@@ -69,7 +65,7 @@ public class StoredPasswordHashesTest {
         for (final String key : made.stringPropertyNames()) {
             names.add(key.substring(0, key.indexOf('.')));
         }
-        assertEquals("passwords in the file", 6, names.size());
+        assertEquals(6, names.size(), "passwords in the file");
         // Never matches, see anEmptyPasswordMatchesNothing
         assertTrue(names.remove("empty"));
         return names;
@@ -81,8 +77,8 @@ public class StoredPasswordHashesTest {
             final String password = made.getProperty(name + ".password");
             for (final String format : new String[] {".md5", ".sha256"}) {
                 final String hash = made.getProperty(name + format);
-                assertTrue(name + format, service.validatePassword(password, hash));
-                assertFalse(name + format, service.validatePassword(password + "x", hash));
+                assertTrue(service.validatePassword(password, hash), name + format);
+                assertFalse(service.validatePassword(password + "x", hash), name + format);
             }
         }
     }
@@ -115,7 +111,7 @@ public class StoredPasswordHashesTest {
         for (String format : new String[] {"pbkdf2", "sha256"}) {
             final PortalPasswordServiceImpl passwords =
                     new PortalPasswordServiceImpl(format, 600_000);
-            assertFalse(format, passwords.validatePassword("", passwords.encryptPassword("")));
+            assertFalse(passwords.validatePassword("", passwords.encryptPassword("")), format);
         }
     }
 
@@ -133,11 +129,11 @@ public class StoredPasswordHashesTest {
     @Test
     public void anUnknownFormatIsRefused() {
         for (final String unknown : UNKNOWN) {
-            assertFalse(unknown, service.validatePassword("secret", unknown));
+            assertFalse(service.validatePassword("secret", unknown), unknown);
             assertFalse(
-                    unknown,
                     new PortalPasswordServiceImpl("sha256", 600_000)
-                            .validatePassword("secret", unknown));
+                            .validatePassword("secret", unknown),
+                    unknown);
         }
     }
 
@@ -154,12 +150,12 @@ public class StoredPasswordHashesTest {
         for (final String name : names()) {
             final String password = made.getProperty(name + ".password");
             final String hash = service.encryptPassword(password);
-            assertTrue(name, hash.startsWith("{pbkdf2-sha256-600000}"));
+            assertTrue(hash.startsWith("{pbkdf2-sha256-600000}"), name);
             // UP_PERSON_DIR.ENCRPTD_PSWD is a VARCHAR(256) in 5.17 and 6
-            assertEquals(name, 118, hash.length());
-            assertTrue(name, service.validatePassword(password, hash));
-            assertFalse(name, service.validatePassword(password + "x", hash));
-            assertNotEquals(name, hash, service.encryptPassword(password));
+            assertEquals(118, hash.length(), name);
+            assertTrue(service.validatePassword(password, hash), name);
+            assertFalse(service.validatePassword(password + "x", hash), name);
+            assertNotEquals(hash, service.encryptPassword(password), name);
         }
         assertTrue(
                 service.validatePassword(
@@ -184,14 +180,14 @@ public class StoredPasswordHashesTest {
         final String hash = likeUPortal5.encryptPassword("Zoe\u0308");
         assertTrue(hash.startsWith("(SHA256)"));
         assertEquals(made.getProperty("ascii.sha256").length(), hash.length());
-        assertTrue("both read it", service.validatePassword("Zo\u00eb", hash));
+        assertTrue(service.validatePassword("Zo\u00eb", hash), "both read it");
         assertTrue(likeUPortal5.validatePassword("Zo\u00eb", hash));
         assertFalse(likeUPortal5.isUpgradeNeeded(hash));
         assertFalse(likeUPortal5.isUpgradeNeeded(made.getProperty("ascii.md5")));
 
         assertTrue(
-                "a hash stored before the setting changed",
-                likeUPortal5.validatePassword("secret", service.encryptPassword("secret")));
+                likeUPortal5.validatePassword("secret", service.encryptPassword("secret")),
+                "a hash stored before the setting changed");
     }
 
     /** Starts a context with the settings and returns a new hash. */
@@ -261,7 +257,7 @@ public class StoredPasswordHashesTest {
         assertTrue(raised.validatePassword("secret", fewer));
         assertTrue(raised.isUpgradeNeeded(fewer));
         assertTrue(service.validatePassword("secret", more));
-        assertFalse("a lower setting keeps the hash", service.isUpgradeNeeded(more));
+        assertFalse(service.isUpgradeNeeded(more), "a lower setting keeps the hash");
     }
 
     @Test
@@ -277,7 +273,7 @@ public class StoredPasswordHashesTest {
                     hash.substring(0, hash.length() - 2),
                     hash.substring(0, hash.length() - 2) + "zz"
                 }) {
-            assertFalse(other, service.validatePassword("secret", other));
+            assertFalse(service.validatePassword("secret", other), other);
         }
     }
 
@@ -312,7 +308,7 @@ public class StoredPasswordHashesTest {
         final IPortalPasswordService likeUPortal5 = recording("sha256", spent);
 
         assertFalse(likeUPortal5.validatePassword("wrong", made.getProperty("ascii.sha256")));
-        assertEquals("checking it is the hash", List.of(), spent);
+        assertEquals(List.of(), spent, "checking it is the hash");
         assertFalse(likeUPortal5.validatePassword("wrong", null));
         for (final String unknown : UNKNOWN) {
             assertFalse(likeUPortal5.validatePassword("wrong", unknown));

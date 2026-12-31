@@ -19,16 +19,16 @@ import java.util.List;
 import org.apereo.portal.groups.pags.TestPersonAttributesGroupTestDefinition;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class InvertedRegexTesterTest {
 
     IPerson person;
     String strAttributeName = "mail";
 
-    @Before
+    @BeforeEach
     public void setUp() {
         person = new PersonImpl();
         person.setUserName("testuser");
@@ -45,13 +45,13 @@ public class InvertedRegexTesterTest {
                 new InvertedRegexTester(
                         new TestPersonAttributesGroupTestDefinition(
                                 strAttributeName, "testuser1@elsewhere.com"));
-        Assert.assertFalse(tester.test(person));
+        Assertions.assertFalse(tester.test(person));
 
         tester =
                 new InvertedRegexTester(
                         new TestPersonAttributesGroupTestDefinition(
                                 strAttributeName, "testnone@notmatch.com"));
-        Assert.assertTrue(tester.test(person));
+        Assertions.assertTrue(tester.test(person));
     }
 
     @Test
@@ -61,16 +61,16 @@ public class InvertedRegexTesterTest {
                 new InvertedRegexTester(
                         new TestPersonAttributesGroupTestDefinition(fakeAttribute, "^02([A-D])*"));
         person.setAttribute(fakeAttribute, "02A");
-        Assert.assertFalse(tester.test(person));
+        Assertions.assertFalse(tester.test(person));
         person.setAttribute(fakeAttribute, "02ABCD");
-        Assert.assertFalse(tester.test(person));
+        Assertions.assertFalse(tester.test(person));
         person.setAttribute(fakeAttribute, "A02D");
-        Assert.assertTrue(tester.test(person));
+        Assertions.assertTrue(tester.test(person));
         person.setAttribute(fakeAttribute, "02");
-        Assert.assertFalse(tester.test(person));
+        Assertions.assertFalse(tester.test(person));
         person.setAttribute(fakeAttribute, "02MisMatch");
-        Assert.assertTrue(tester.test(person));
+        Assertions.assertTrue(tester.test(person));
         person.setAttribute(fakeAttribute, "PatternWillNeverMatch");
-        Assert.assertTrue(tester.test(person));
+        Assertions.assertTrue(tester.test(person));
     }
 }

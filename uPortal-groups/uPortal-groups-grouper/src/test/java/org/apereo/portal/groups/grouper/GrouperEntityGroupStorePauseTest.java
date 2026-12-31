@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.groups.grouper;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -50,11 +48,10 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SourceFailures;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.Timeout;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.MockedStatic;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.support.GenericApplicationContext;
@@ -72,9 +69,9 @@ import org.springframework.context.support.GenericApplicationContext;
  * server replays the web services answers. No server listening on the port is a Grouper the store
  * cannot reach.
  */
+// In the thread of the test, because the static mocks belong to that thread
+@Timeout(60)
 public class GrouperEntityGroupStorePauseTest {
-
-    @Rule public final Timeout perTest = Timeout.seconds(60);
 
     /** Matches the port in src/test/resources/grouper.client.properties. */
     private static final int PORT = 53619;
@@ -113,7 +110,7 @@ public class GrouperEntityGroupStorePauseTest {
     private GrouperEntityGroupStore store;
     private final AtomicLong clock = new AtomicLong(0);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final EntityTypes types = mock(EntityTypes.class);
         when(types.getEntityIDFromType(any())).thenReturn(1);
@@ -130,7 +127,7 @@ public class GrouperEntityGroupStorePauseTest {
         store.setFailurePauseSeconds(30);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         if (release != null) {
             release.countDown();
@@ -229,7 +226,7 @@ public class GrouperEntityGroupStorePauseTest {
         assertEquals(
                 GROUPER,
                 failedSourcesOf(() -> assertFalse(store.findParentGroups(jstudent).hasNext())));
-        assertEquals("no call should reach Grouper during the pause", 0, calls.get());
+        assertEquals(0, calls.get(), "no call should reach Grouper during the pause");
 
         clock.addAndGet(31L * NANOS_PER_SECOND);
         assertEquals(STAFF_AND_FACULTY, keysOfGroups(store.findParentGroups(jstudent)));
@@ -252,11 +249,11 @@ public class GrouperEntityGroupStorePauseTest {
         final IEntity ghost = person("ghost");
 
         assertTrue(
-                "an unknown subject must not be noted as a failure",
                 failedSourcesOf(() -> assertFalse(store.findParentGroups(ghost).hasNext()))
-                        .isEmpty());
+                        .isEmpty(),
+                "an unknown subject must not be noted as a failure");
         store.findParentGroups(ghost);
-        assertEquals("a proper answer must not hold Grouper out", 2, calls.get());
+        assertEquals(2, calls.get(), "a proper answer must not hold Grouper out");
     }
 
     // A 502, 503 or 504, or an HTML page, from a proxy in front of a down Grouper is not an answer
@@ -280,7 +277,7 @@ public class GrouperEntityGroupStorePauseTest {
         assertEquals(
                 GROUPER,
                 failedSourcesOf(() -> assertFalse(store.findParentGroups(jstudent).hasNext())));
-        assertEquals("a proxy error must hold Grouper out", 1, calls.get());
+        assertEquals(1, calls.get(), "a proxy error must hold Grouper out");
     }
 
     // The one call that tries Grouper after the pause fails again, so Grouper is held out afresh.
@@ -298,7 +295,7 @@ public class GrouperEntityGroupStorePauseTest {
         assertEquals(
                 GROUPER,
                 failedSourcesOf(() -> assertFalse(store.findParentGroups(jstudent).hasNext())));
-        assertEquals("the retry failure should hold Grouper out again", 0, calls.get());
+        assertEquals(0, calls.get(), "the retry failure should hold Grouper out again");
     }
 
     // After the pause only one call tries Grouper; others that arrive while it is in flight skip.
@@ -328,10 +325,10 @@ public class GrouperEntityGroupStorePauseTest {
         clock.addAndGet(31L * NANOS_PER_SECOND);
 
         final Thread probe = inFlight(jstudent);
-        assertTrue("the probe should reach Grouper", inHandler.await(10, TimeUnit.SECONDS));
+        assertTrue(inHandler.await(10, TimeUnit.SECONDS), "the probe should reach Grouper");
 
         assertFalse(store.findParentGroups(jstudent).hasNext());
-        assertEquals("only the probe should reach Grouper", 1, calls.get());
+        assertEquals(1, calls.get(), "only the probe should reach Grouper");
 
         release.countDown();
         probe.join(10_000);

@@ -14,19 +14,22 @@
  */
 package org.apereo.portal.security.provider.cas;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 /**
  * A JUnit test that exercises the CasSecurityContextMock mock object. The mock object is useless if
  * it cannot be relied upon to correctly emulate an ICasSecurityContext instance as configured. This
  * test is intended to increase confidence that the mock object behaves as advertised.
  */
-public class CasSecurityContextMockTest extends TestCase {
+public class CasSecurityContextMockTest {
 
     /** Test that the mock object properly logs targets. */
+    @Test
     public void testTargetsLog() throws CasProxyTicketAcquisitionException {
 
         CasSecurityContextMock mock = new CasSecurityContextMock();
@@ -42,6 +45,7 @@ public class CasSecurityContextMockTest extends TestCase {
     }
 
     /** Test that the mock object returns and throws as designed. */
+    @Test
     public void testProgrammedReturns() {
         CasSecurityContextMock mock = new CasSecurityContextMock();
 

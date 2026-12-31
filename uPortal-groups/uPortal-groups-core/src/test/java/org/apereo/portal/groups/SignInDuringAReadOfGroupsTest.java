@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -36,9 +33,9 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.ReadAhead;
 import org.apereo.portal.utils.cache.SourceAwareCache;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
@@ -57,7 +54,7 @@ public class SignInDuringAReadOfGroupsTest {
     private MockedStatic<GroupService> groupService;
     private Runnable duringTheRead;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final EntityTypes types = mock(EntityTypes.class);
         when(types.getEntityIDFromType(any())).thenReturn(2);
@@ -79,7 +76,7 @@ public class SignInDuringAReadOfGroupsTest {
         listener.setCacheManager(cacheManager);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         groupService.close();
         appContext.close();

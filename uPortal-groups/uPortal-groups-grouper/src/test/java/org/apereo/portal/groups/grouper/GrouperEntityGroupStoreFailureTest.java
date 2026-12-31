@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.groups.grouper;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import edu.internet2.middleware.grouperClient.ws.GcWebServiceError;
 import edu.internet2.middleware.grouperClient.ws.beans.WsGetGroupsResult;
@@ -23,7 +23,7 @@ import edu.internet2.middleware.grouperClient.ws.beans.WsResultMeta;
 import java.util.Collections;
 import java.util.Set;
 import org.apereo.portal.utils.SourceFailures;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class GrouperEntityGroupStoreFailureTest {
 

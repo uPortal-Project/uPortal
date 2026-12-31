@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.groups.pags.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -31,8 +29,8 @@ import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestGroupDefinition;
 import org.dom4j.DocumentHelper;
 import org.dom4j.Element;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class PersonAttributesGroupDefinitionImplTest {
 
@@ -42,7 +40,7 @@ public class PersonAttributesGroupDefinitionImplTest {
     PersonAttributesGroupDefinitionImpl d;
     Set<IPersonAttributesGroupDefinition> setOfA;
 
-    @Before
+    @BeforeEach
     public void initTestVars() {
         a = new PersonAttributesGroupDefinitionImpl("a", "An a");
         b = new PersonAttributesGroupDefinitionImpl("b", "An b");
@@ -55,9 +53,9 @@ public class PersonAttributesGroupDefinitionImplTest {
     @Test
     public void testSetMember() {
         b.setMembers(setOfA);
-        assertNotNull("member set null", b.getMembers());
-        assertEquals("member is not one", 1, b.getMembers().size());
-        assertTrue("member is 'a'", b.getMembers().contains(a));
+        assertNotNull(b.getMembers(), "member set null");
+        assertEquals(1, b.getMembers().size(), "member is not one");
+        assertTrue(b.getMembers().contains(a), "member is 'a'");
     }
 
     @Test
@@ -66,31 +64,31 @@ public class PersonAttributesGroupDefinitionImplTest {
         setOfB.add(b);
         b.setMembers(setOfA);
         c.setMembers(setOfB);
-        assertNotNull("member set null", b.getDeepMembers());
-        assertEquals("member is not 1", 1, b.getDeepMembers().size());
-        assertTrue("member is 'a'", b.getDeepMembers().contains(a));
-        assertNotNull("member set null", c.getDeepMembers());
-        assertEquals("member is not 2", 2, c.getDeepMembers().size());
-        assertTrue("member is 'a'", c.getDeepMembers().contains(a));
-        assertTrue("member is 'b'", c.getDeepMembers().contains(b));
+        assertNotNull(b.getDeepMembers(), "member set null");
+        assertEquals(1, b.getDeepMembers().size(), "member is not 1");
+        assertTrue(b.getDeepMembers().contains(a), "member is 'a'");
+        assertNotNull(c.getDeepMembers(), "member set null");
+        assertEquals(2, c.getDeepMembers().size(), "member is not 2");
+        assertTrue(c.getDeepMembers().contains(a), "member is 'a'");
+        assertTrue(c.getDeepMembers().contains(b), "member is 'b'");
         Set<IPersonAttributesGroupDefinition> setOfBC = new HashSet<>(1);
         setOfBC.add(b);
         setOfBC.add(c);
         c.setMembers(setOfB);
         d.setMembers(setOfBC);
-        assertNotNull("member set null", d.getDeepMembers());
-        assertEquals("member is not 3", 3, d.getDeepMembers().size());
-        assertTrue("member is 'a'", d.getDeepMembers().contains(a));
-        assertTrue("member is 'b'", d.getDeepMembers().contains(b));
-        assertTrue("member is 'b'", d.getDeepMembers().contains(c));
+        assertNotNull(d.getDeepMembers(), "member set null");
+        assertEquals(3, d.getDeepMembers().size(), "member is not 3");
+        assertTrue(d.getDeepMembers().contains(a), "member is 'a'");
+        assertTrue(d.getDeepMembers().contains(b), "member is 'b'");
+        assertTrue(d.getDeepMembers().contains(c), "member is 'b'");
     }
 
-    @Test(expected = AssertionError.class)
+    @Test
     public void testExceptionSelfMemberRef() {
-        a.setMembers(setOfA);
+        assertThrows(AssertionError.class, () -> a.setMembers(setOfA));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testMembersRecursion() {
         Set<IPersonAttributesGroupDefinition> setOfB = new HashSet<>(1);
         setOfB.add(b);
@@ -101,7 +99,7 @@ public class PersonAttributesGroupDefinitionImplTest {
         c.setMembers(setOfB);
         System.out.println("Count: " + c.getDeepMembers().size());
         System.out.println("Count: " + c.getDeepMembers().size());
-        a.setMembers(setOfC);
+        assertThrows(IllegalArgumentException.class, () -> a.setMembers(setOfC));
     }
 
     /**

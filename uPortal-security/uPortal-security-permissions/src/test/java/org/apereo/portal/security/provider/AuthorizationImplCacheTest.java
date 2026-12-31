@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.security.provider;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -50,9 +45,9 @@ import org.apereo.portal.utils.SourceFailures;
 import org.apereo.portal.utils.cache.CacheFactory;
 import org.apereo.portal.utils.cache.RegionTaggedCacheEntryPurger;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
@@ -73,7 +68,7 @@ public class AuthorizationImplCacheTest {
     private IPermissionPolicy policy;
     private IAuthorizationPrincipal student;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final List<CacheRegion> regions = new ArrayList<>();
         for (String name :
@@ -130,7 +125,7 @@ public class AuthorizationImplCacheTest {
         student = principal("student");
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         cacheManager.close();
     }
@@ -266,7 +261,7 @@ public class AuthorizationImplCacheTest {
         markerCache.evict(DecisionCacheMarker.KEY);
 
         assertEquals(
-                "the old entry is still there", 1, permissionCache.getNativeCache().asMap().size());
+                1, permissionCache.getNativeCache().asMap().size(), "the old entry is still there");
         assertFalse(check(student, "target1"));
     }
 

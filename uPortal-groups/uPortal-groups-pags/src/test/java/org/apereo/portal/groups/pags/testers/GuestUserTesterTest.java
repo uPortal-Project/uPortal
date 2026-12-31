@@ -18,13 +18,13 @@ import org.apereo.portal.groups.pags.TestPersonAttributesGroupTestDefinition;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class GuestUserTesterTest {
 
-    @Before
+    @BeforeEach
     public void setUp() {
         PersonFactory fac = new PersonFactory();
         fac.init();
@@ -34,16 +34,16 @@ public class GuestUserTesterTest {
     public void testGuestTrue() throws Exception {
         GuestUserTester tester =
                 new GuestUserTester(new TestPersonAttributesGroupTestDefinition("", "true"));
-        Assert.assertTrue(tester.test(createGuestPerson()));
-        Assert.assertFalse(tester.test(createPerson()));
+        Assertions.assertTrue(tester.test(createGuestPerson()));
+        Assertions.assertFalse(tester.test(createPerson()));
     }
 
     @Test
     public void testGuestFalse() throws Exception {
         GuestUserTester tester =
                 new GuestUserTester(new TestPersonAttributesGroupTestDefinition("", "false"));
-        Assert.assertTrue(tester.test(createPerson()));
-        Assert.assertFalse(tester.test(createGuestPerson()));
+        Assertions.assertTrue(tester.test(createPerson()));
+        Assertions.assertFalse(tester.test(createGuestPerson()));
     }
 
     protected static IPerson createGuestPerson() throws Exception {

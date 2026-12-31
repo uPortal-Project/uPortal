@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.persondir;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
@@ -32,7 +32,7 @@ import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** What was read ahead answers only the question for a name, and nothing that asks for more. */
 public class ReadAheadSourcesTest {

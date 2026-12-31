@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.security.csrf;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -26,8 +26,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import org.junit.After;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -40,7 +40,7 @@ public class SharedCsrfTokenRequestHandlerTest {
 
     private final ExecutorService portlets = Executors.newFixedThreadPool(THREADS);
 
-    @After
+    @AfterEach
     public void stopThreads() {
         portlets.shutdownNow();
     }
@@ -64,7 +64,7 @@ public class SharedCsrfTokenRequestHandlerTest {
         for (Future<String> read : reads) {
             tokens.add(read.get(10, TimeUnit.SECONDS));
         }
-        assertEquals("tokens created", 1, tokens.size());
+        assertEquals(1, tokens.size(), "tokens created");
     }
 
     @Test

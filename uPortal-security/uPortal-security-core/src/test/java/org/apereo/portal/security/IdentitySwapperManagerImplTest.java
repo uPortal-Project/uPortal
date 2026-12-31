@@ -14,16 +14,14 @@
  */
 package org.apereo.portal.security;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpSession;
 import java.util.Collections;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 
 public class IdentitySwapperManagerImplTest {
@@ -31,7 +29,7 @@ public class IdentitySwapperManagerImplTest {
     private final HttpSession session = new MockHttpSession();
     private final IdentitySwapperManagerImpl manager = new IdentitySwapperManagerImpl();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IAuthorizationPrincipal principal = mock(IAuthorizationPrincipal.class);
         when(principal.hasPermission(

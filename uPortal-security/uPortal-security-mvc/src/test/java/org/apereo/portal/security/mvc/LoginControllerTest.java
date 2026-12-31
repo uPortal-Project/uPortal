@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.security.mvc;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -26,8 +26,8 @@ import org.apereo.portal.url.CasLoginRefUrlEncoder;
 import org.apereo.portal.url.IPortalUrlBuilder;
 import org.apereo.portal.url.IPortalUrlProvider;
 import org.apereo.portal.url.LocalLoginRefUrlEncoder;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
@@ -42,7 +42,7 @@ public class LoginControllerTest {
     private ISecurityContext securityContext;
     private LocalLoginRefUrlEncoder localEncoder;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortalUrlBuilder defaultUrl = mock(IPortalUrlBuilder.class);
         when(defaultUrl.getUrlString()).thenReturn(DEFAULT_PAGE);

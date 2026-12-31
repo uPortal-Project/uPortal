@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.permission.target;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -35,9 +35,9 @@ import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.permission.target.IPermissionTarget.TargetType;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.services.GroupService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 public class EntityTargetProviderImplTest {
@@ -45,7 +45,7 @@ public class EntityTargetProviderImplTest {
     private final IGroupListHelper groupListHelper = mock(IGroupListHelper.class);
     private MockedStatic<GroupService> groupService;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         groupService = mockStatic(GroupService.class);
         // The lookups of a person and of a portlet answer for any key
@@ -57,7 +57,7 @@ public class EntityTargetProviderImplTest {
         group("local.25", "Demonstration", EntityEnum.CATEGORY);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         groupService.close();
     }

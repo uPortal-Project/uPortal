@@ -14,16 +14,13 @@
  */
 package org.apereo.portal.security.csrf;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -74,7 +71,7 @@ public class PortalCsrfSecurityRequestMatcherTest {
     private HttpSessionCsrfTokenRepository tokens;
     private CsrfFilter csrfFilter;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         matcher = new PortalCsrfSecurityRequestMatcher();
         matcher.init();
@@ -188,7 +185,7 @@ public class PortalCsrfSecurityRequestMatcherTest {
                 accepted.add(describe(spec));
             }
         }
-        assertEquals("accepted without a CSRF token", new ArrayList<>(), accepted);
+        assertEquals(new ArrayList<>(), accepted, "accepted without a CSRF token");
     }
 
     @Test
@@ -199,7 +196,7 @@ public class PortalCsrfSecurityRequestMatcherTest {
                 refused.add(describe(spec));
             }
         }
-        assertEquals("refused with the CSRF token", new ArrayList<>(), refused);
+        assertEquals(new ArrayList<>(), refused, "refused with the CSRF token");
     }
 
     @Test
@@ -216,14 +213,14 @@ public class PortalCsrfSecurityRequestMatcherTest {
         for (final String[] spec : PROTECTED_API_REQUESTS) {
             final MockHttpServletRequest request = request(spec);
             request.addHeader("Authorization", "Bearer eyJhbGciOiJIUzUxMiJ9.e30.sig");
-            assertTrue(describe(spec), passes(request));
+            assertTrue(passes(request), describe(spec));
         }
     }
 
     @Test
     public void exemptRequestsPassWithoutTheToken() throws Exception {
         for (final String[] spec : EXEMPT_REQUESTS) {
-            assertTrue(describe(spec), passes(request(spec)));
+            assertTrue(passes(request(spec)), describe(spec));
         }
     }
 

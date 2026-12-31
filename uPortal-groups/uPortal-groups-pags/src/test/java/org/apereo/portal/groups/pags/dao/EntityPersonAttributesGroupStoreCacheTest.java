@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.groups.pags.dao;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -43,9 +39,9 @@ import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.spring.locator.PersonAttributeDaoLocator;
 import org.apereo.portal.utils.SourceFailures;
 import org.apereo.services.persondir.IPersonAttributeDao;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -62,7 +58,7 @@ public class EntityPersonAttributesGroupStoreCacheTest {
     private IPersonAttributesGroupDefinitionDao dao;
     private EntityPersonAttributesGroupStore store;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         cacheManager =
                 new ConcurrentMapCacheManager(
@@ -85,7 +81,7 @@ public class EntityPersonAttributesGroupStoreCacheTest {
         store = new EntityPersonAttributesGroupStore();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         contextLocator.close();
     }
@@ -188,13 +184,13 @@ public class EntityPersonAttributesGroupStoreCacheTest {
         verify(dao, never()).getPersonAttributesGroupDefinitionByName(any());
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingCacheFailsFast() {
         cacheManager = new ConcurrentMapCacheManager(PREFIX + "entityGroup", PREFIX + "pagsGroup");
         final ApplicationContext context = mock(ApplicationContext.class);
         when(context.getBean(CacheManager.class)).thenReturn(cacheManager);
         contextLocator.when(ApplicationContextLocator::getApplicationContext).thenReturn(context);
-        new EntityPersonAttributesGroupStore();
+        assertThrows(IllegalStateException.class, () -> new EntityPersonAttributesGroupStore());
     }
 
     private static IPersonAttributesGroupDefinition definition(String name) {

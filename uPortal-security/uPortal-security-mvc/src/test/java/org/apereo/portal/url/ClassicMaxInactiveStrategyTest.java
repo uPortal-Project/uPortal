@@ -16,8 +16,8 @@ package org.apereo.portal.url;
 
 import static org.apereo.portal.url.ClassicMaxInactiveStrategy.MAX_INACTIVE_ATTR;
 import static org.apereo.portal.url.MaxInactiveFilter.SESSION_MAX_INACTIVE_SET_ATTR;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -33,9 +33,9 @@ import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPerson;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 public class ClassicMaxInactiveStrategyTest {
@@ -47,7 +47,7 @@ public class ClassicMaxInactiveStrategyTest {
     private final IAuthorizationService authorizationService = mock(IAuthorizationService.class);
     private final ClassicMaxInactiveStrategy strategy = new ClassicMaxInactiveStrategy();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         when(person.getAttribute(IPerson.USERNAME)).thenReturn("jsmith");
         when(authorizationService.newPrincipal("jsmith", IPerson.class)).thenReturn(principal);
@@ -55,7 +55,7 @@ public class ClassicMaxInactiveStrategyTest {
         ReflectionTestUtils.setField(strategy, "authorizationService", authorizationService);
     }
 
-    @After
+    @AfterEach
     public void postChecks() {
         verify(person, never())
                 .setAttribute(eq(SESSION_MAX_INACTIVE_SET_ATTR), any(LocalDateTime.class));
@@ -71,7 +71,7 @@ public class ClassicMaxInactiveStrategyTest {
                         principal, IPermission.PORTAL_SYSTEM, MAX_INACTIVE_ATTR, null))
                 .thenReturn(permissions);
 
-        assertNull("", strategy.calcMaxInactive(person));
+        assertNull(strategy.calcMaxInactive(person), "");
     }
 
     @Test
@@ -86,7 +86,7 @@ public class ClassicMaxInactiveStrategyTest {
                         principal, IPermission.PORTAL_SYSTEM, MAX_INACTIVE_ATTR, null))
                 .thenReturn(permissions);
 
-        assertNull("", strategy.calcMaxInactive(person));
+        assertNull(strategy.calcMaxInactive(person), "");
     }
 
     private IPermission createMockPermission(
@@ -111,7 +111,7 @@ public class ClassicMaxInactiveStrategyTest {
                         principal, IPermission.PORTAL_SYSTEM, MAX_INACTIVE_ATTR, null))
                 .thenReturn(permissions);
 
-        assertNull("", strategy.calcMaxInactive(person));
+        assertNull(strategy.calcMaxInactive(person), "");
     }
 
     @Test
@@ -126,7 +126,7 @@ public class ClassicMaxInactiveStrategyTest {
                         principal, IPermission.PORTAL_SYSTEM, MAX_INACTIVE_ATTR, null))
                 .thenReturn(permissions);
 
-        assertNull("", strategy.calcMaxInactive(person));
+        assertNull(strategy.calcMaxInactive(person), "");
     }
 
     @Test
@@ -143,7 +143,7 @@ public class ClassicMaxInactiveStrategyTest {
                         principal, IPermission.PORTAL_SYSTEM, MAX_INACTIVE_ATTR, null))
                 .thenReturn(permissions);
 
-        assertEquals("", Integer.valueOf(5), strategy.calcMaxInactive(person));
+        assertEquals(Integer.valueOf(5), strategy.calcMaxInactive(person), "");
     }
 
     private void testSinglePermission(String type, String returnValue, Integer calcValue) {
@@ -154,7 +154,7 @@ public class ClassicMaxInactiveStrategyTest {
                         principal, IPermission.PORTAL_SYSTEM, MAX_INACTIVE_ATTR, null))
                 .thenReturn(permissions);
 
-        assertEquals("", calcValue, strategy.calcMaxInactive(person));
+        assertEquals(calcValue, strategy.calcMaxInactive(person), "");
     }
 
     @Test
@@ -214,7 +214,7 @@ public class ClassicMaxInactiveStrategyTest {
                         principal, IPermission.PORTAL_SYSTEM, MAX_INACTIVE_ATTR, null))
                 .thenReturn(permissions);
 
-        assertEquals("", calcValue, strategy.calcMaxInactive(person));
+        assertEquals(calcValue, strategy.calcMaxInactive(person), "");
     }
 
     @Test

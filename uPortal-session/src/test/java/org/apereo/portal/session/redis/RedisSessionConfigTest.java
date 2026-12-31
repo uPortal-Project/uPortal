@@ -16,12 +16,7 @@ package org.apereo.portal.session.redis;
 
 import static org.apereo.portal.session.PortalSessionConstants.REDIS_STORE_TYPE;
 import static org.apereo.portal.session.PortalSessionConstants.SESSION_STORE_TYPE_SYSTEM_PROPERTY_NAME;
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import io.lettuce.core.ClientOptions;
 import io.lettuce.core.cluster.ClusterClientOptions;
@@ -31,8 +26,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
@@ -63,7 +58,7 @@ public class RedisSessionConfigTest {
 
     private RedisSessionConfig config;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         this.config = new RedisSessionConfig();
     }
@@ -261,9 +256,9 @@ public class RedisSessionConfigTest {
                 beans.getBeanProvider(RedisMessageListenerContainer.class));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void unknownModeIsRejected() {
         set("redisMode", "shards");
-        this.config.redisConnectionFactory();
+        assertThrows(IllegalArgumentException.class, () -> this.config.redisConnectionFactory());
     }
 }

@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.services;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -35,7 +35,7 @@ import org.apereo.portal.security.IPrincipal;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.ThreadNamingRequestFilter;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -77,8 +77,8 @@ public class AuthenticationTest {
                             invocation -> {
                                 events.add("purge");
                                 assertTrue(
-                                        "in one step with the count",
-                                        ParentGroupsCacheGuard.inStep());
+                                        ParentGroupsCacheGuard.inStep(),
+                                        "in one step with the count");
                                 return null;
                             })
                     .when(purger)

@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.persondir;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,8 +30,8 @@ import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.utils.SourceFailures;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.IUsernameAttributeProvider;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -64,7 +59,7 @@ public class ImpersonationStatusPersonAttributeDaoTest {
 
     private String queryUid = "UserId";
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         MockitoAnnotations.initMocks(this);
         when(portalRequestUtils.getCurrentPortalRequest()).thenReturn(httpServletRequest);

@@ -19,9 +19,7 @@
 package org.apereo.portal.security.provider;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -32,20 +30,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.InitialSecurityContextFactory;
 import org.apereo.portal.security.PersonFactory;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -59,7 +54,7 @@ public class BasePersonManagerTest {
     private final Map<String, AtomicInteger> lookups = new ConcurrentHashMap<>();
     private final IUserIdentityStore userIdentityStore = mock(IUserIdentityStore.class);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         for (int i = 0; i < GUESTS; i++) {
             guestNames.add("guest" + i);
@@ -75,7 +70,7 @@ public class BasePersonManagerTest {
                         });
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         initGuestUsernames("guest");
     }
@@ -84,7 +79,8 @@ public class BasePersonManagerTest {
      * Many requests for many guest users arrive at once on a fresh manager. Every request gets its
      * guest's ID, and each guest's ID is looked up once.
      */
-    @Test(timeout = 120000)
+    @Test
+    @Timeout(value = 120, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void concurrentFirstRequestsGetTheirGuestIds() throws Exception {
         final int threads = 8;
         for (int round = 0; round < 25; round++) {
@@ -119,7 +115,7 @@ public class BasePersonManagerTest {
                 executor.shutdownNow();
             }
             for (String guest : guestNames) {
-                assertEquals(guest + " lookups", 1, lookups.get(guest).get());
+                assertEquals(1, lookups.get(guest).get(), guest + " lookups");
             }
         }
     }
@@ -134,7 +130,7 @@ public class BasePersonManagerTest {
                 personManager.createPersonForRequest(requestFor("missingGuest"));
                 fail("Expected an IllegalStateException for a guest with no account");
             } catch (IllegalStateException e) {
-                assertTrue(e.getMessage(), e.getMessage().contains("missingGuest"));
+                assertTrue(e.getMessage().contains("missingGuest"), e.getMessage());
             }
         }
         assertEquals(2, lookups.get("missingGuest").get());

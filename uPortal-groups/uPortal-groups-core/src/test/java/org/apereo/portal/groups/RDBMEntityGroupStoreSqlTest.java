@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.lang.reflect.Method;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Pins the SQL text that the store's private getters return. The expected strings are the text the

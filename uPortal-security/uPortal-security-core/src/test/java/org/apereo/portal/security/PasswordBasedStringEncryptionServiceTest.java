@@ -14,14 +14,11 @@
  */
 package org.apereo.portal.security;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.apereo.portal.soffit.service.AesTextEncryptor;
 import org.apereo.portal.soffit.service.PasswordBasedTextEncryptor;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -50,7 +47,7 @@ public class PasswordBasedStringEncryptionServiceTest {
                 new PasswordBasedStringEncryptionService();
         service.setPassword("CHANGEME");
         final String encrypted = service.encrypt("Zo\u00eb");
-        assertTrue(encrypted, AesTextEncryptor.isEncryptedText(encrypted));
+        assertTrue(AesTextEncryptor.isEncryptedText(encrypted), encrypted);
         assertEquals("Zo\u00eb", service.decrypt(encrypted));
         // Somebody may type no password, and another context may accept that
         assertEquals("", service.decrypt(service.encrypt("")));
@@ -95,6 +92,6 @@ public class PasswordBasedStringEncryptionServiceTest {
         for (Throwable cause = e; cause != null; cause = cause.getCause()) {
             log.append(cause).append('\n');
         }
-        assertTrue(log.toString(), log.indexOf(property) >= 0);
+        assertTrue(log.indexOf(property) >= 0, log.toString());
     }
 }

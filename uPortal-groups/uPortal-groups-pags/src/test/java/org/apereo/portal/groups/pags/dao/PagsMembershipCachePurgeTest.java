@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.groups.pags.dao;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -28,9 +26,9 @@ import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.cache.RegionTaggedCacheEntryPurger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * After a person signs in, their cached PAGS membership decisions are gone and other people's stay.
@@ -47,7 +45,7 @@ public class PagsMembershipCachePurgeTest {
     private final PagsMembershipCacheAuthenticationListener listener =
             new PagsMembershipCacheAuthenticationListener();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         cacheManager =
                 new InvalidatingCacheManager(
@@ -64,7 +62,7 @@ public class PagsMembershipCachePurgeTest {
         listener.setMembershipCachePurger(purger);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         cacheManager.close();
     }
@@ -92,15 +90,20 @@ public class PagsMembershipCachePurgeTest {
         assertEquals(0, membershipCache.getNativeCache().asMap().size());
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void cacheWithoutTagsFailsAtStartup() {
-        // Without "tagged" the portal stops at startup, not at each sign-in
-        new TaggedMembershipCachePurger()
-                .setCacheManager(
-                        new InvalidatingCacheManager(
-                                Collections.singletonList(
-                                        CacheRegion.named(CACHE_NAME).maximumSize(100).build()),
-                                null));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        // Without "tagged" the portal stops at startup, not at each sign-in
+                        new TaggedMembershipCachePurger()
+                                .setCacheManager(
+                                        new InvalidatingCacheManager(
+                                                Collections.singletonList(
+                                                        CacheRegion.named(CACHE_NAME)
+                                                                .maximumSize(100)
+                                                                .build()),
+                                                null)));
     }
 
     private static MembershipCacheKey key(String groupKey, String personKey) {

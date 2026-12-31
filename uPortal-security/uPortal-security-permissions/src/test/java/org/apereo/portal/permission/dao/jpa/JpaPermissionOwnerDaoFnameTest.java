@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.permission.dao.jpa;
 
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class JpaPermissionOwnerDaoFnameTest {
 
@@ -26,7 +26,7 @@ public class JpaPermissionOwnerDaoFnameTest {
         final JpaPermissionOwnerDao dao = new JpaPermissionOwnerDao();
 
         for (final String fname : new String[] {null, "", " ", "it's", "a/b"}) {
-            assertNull(fname, dao.getPermissionOwner(fname));
+            assertNull(dao.getPermissionOwner(fname), fname);
         }
     }
 }

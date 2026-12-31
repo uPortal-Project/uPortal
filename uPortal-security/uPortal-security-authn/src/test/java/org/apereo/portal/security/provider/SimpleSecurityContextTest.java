@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.security.provider;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.same;
@@ -33,9 +31,9 @@ import org.apereo.portal.security.IPortalPasswordService;
 import org.apereo.portal.security.PortalPasswordServiceImpl;
 import org.apereo.portal.spring.locator.LocalAccountDaoLocator;
 import org.apereo.portal.spring.locator.PortalPasswordServiceLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
@@ -54,7 +52,7 @@ public class SimpleSecurityContextTest {
     private LocalAccountDaoLocator accounts;
     private PortalPasswordServiceLocator passwords;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         account("zoe", new PortalPasswordServiceImpl().encryptPassword(PASSWORD));
         accounts = new LocalAccountDaoLocator(dao);
@@ -63,7 +61,7 @@ public class SimpleSecurityContextTest {
         passwords.afterPropertiesSet();
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         accounts.destroy();
         passwords.destroy();
@@ -174,7 +172,7 @@ public class SimpleSecurityContextTest {
         account("admin", OLD_HASH);
 
         for (String name : new String[] {"empty", "admin", "zoe", "nobody"}) {
-            assertFalse(name, signIn(name, ""));
+            assertFalse(signIn(name, ""), name);
         }
 
         verify(passwordService, never()).encryptPassword(anyString());

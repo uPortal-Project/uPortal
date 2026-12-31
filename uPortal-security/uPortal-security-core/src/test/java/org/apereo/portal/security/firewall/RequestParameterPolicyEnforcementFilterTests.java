@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.security.firewall;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -22,8 +23,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.*;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests the {@link org.apereo.portal.security.firewall.RequestParameterPolicyEnforcementFilter}.
@@ -52,8 +53,8 @@ public final class RequestParameterPolicyEnforcementFilterTests {
      *
      * @throws ServletException on test success.
      */
-    @Test(expected = ServletException.class)
-    public void testUnrecognizedInitParamFailsFilterInit() throws ServletException {
+    @Test
+    public void testUnrecognizedInitParamFailsFilterInit() {
 
         final Set<String> initParameterNames = new HashSet<String>();
         initParameterNames.add("unrecognizedInitParameterName");
@@ -64,15 +65,15 @@ public final class RequestParameterPolicyEnforcementFilterTests {
 
         final RequestParameterPolicyEnforcementFilter filter =
                 new RequestParameterPolicyEnforcementFilter();
-        filter.init(filterConfig);
+        assertThrows(ServletException.class, () -> filter.init(filterConfig));
     }
 
     /**
      * Test that if you configure the filter to forbid no characters and also to allow multi-valued
      * parameters, filter init fails because the filter would be a no-op.
      */
-    @Test(expected = ServletException.class)
-    public void testNoOpConfigurationFailsFilterInit() throws ServletException {
+    @Test
+    public void testNoOpConfigurationFailsFilterInit() {
         final RequestParameterPolicyEnforcementFilter filter =
                 new RequestParameterPolicyEnforcementFilter();
 
@@ -94,16 +95,15 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         when(filterConfig.getInitParameter(
                         RequestParameterPolicyEnforcementFilter.PARAMETERS_TO_CHECK))
                 .thenReturn(null);
-
-        filter.init(filterConfig);
+        assertThrows(ServletException.class, () -> filter.init(filterConfig));
     }
 
     /**
      * Test that, in the default configuration, when presented with a multi-valued parameter that
      * configured to check and configured to require not multi valued, rejects request.
      */
-    @Test(expected = ServletException.class)
-    public void testRejectsMultiValuedRequestParameter() throws IOException, ServletException {
+    @Test
+    public void testRejectsMultiValuedRequestParameter() throws IOException {
 
         final RequestParameterPolicyEnforcementFilter filter =
                 new RequestParameterPolicyEnforcementFilter();
@@ -128,7 +128,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         try {
             filter.init(filterConfig);
         } catch (Exception e) {
-            Assert.fail("Should not have failed filter init.");
+            Assertions.fail("Should not have failed filter init.");
         }
 
         // mock up a request to filter
@@ -142,8 +142,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         final HttpServletResponse response = mock(HttpServletResponse.class);
 
         final FilterChain chain = mock(FilterChain.class);
-
-        filter.doFilter(request, response, chain);
+        assertThrows(ServletException.class, () -> filter.doFilter(request, response, chain));
     }
 
     /**
@@ -178,7 +177,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         try {
             filter.init(filterConfig);
         } catch (Exception e) {
-            Assert.fail("Should not have failed filter init.");
+            Assertions.fail("Should not have failed filter init.");
         }
 
         // mock up a request to filter, with a multi-valued checked parameter
@@ -203,9 +202,8 @@ public final class RequestParameterPolicyEnforcementFilterTests {
      * @throws IOException
      * @throws ServletException
      */
-    @Test(expected = ServletException.class)
-    public void testRejectsRequestWithIllicitCharacterInCheckedParameter()
-            throws IOException, ServletException {
+    @Test
+    public void testRejectsRequestWithIllicitCharacterInCheckedParameter() throws IOException {
 
         final RequestParameterPolicyEnforcementFilter filter =
                 new RequestParameterPolicyEnforcementFilter();
@@ -230,7 +228,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         try {
             filter.init(filterConfig);
         } catch (Exception e) {
-            Assert.fail("Should not have failed filter init.");
+            Assertions.fail("Should not have failed filter init.");
         }
 
         // mock up a request to filter
@@ -245,8 +243,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         final HttpServletResponse response = mock(HttpServletResponse.class);
 
         final FilterChain chain = mock(FilterChain.class);
-
-        filter.doFilter(request, response, chain);
+        assertThrows(ServletException.class, () -> filter.doFilter(request, response, chain));
     }
 
     /**
@@ -281,7 +278,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         try {
             filter.init(filterConfig);
         } catch (Exception e) {
-            Assert.fail("Should not have failed filter init.");
+            Assertions.fail("Should not have failed filter init.");
         }
 
         // mock up a request to filter
@@ -331,8 +328,8 @@ public final class RequestParameterPolicyEnforcementFilterTests {
      *
      * @throws ServletException on test success
      */
-    @Test(expected = ServletException.class)
-    public void testRejectsUnExpectedParameterName() throws ServletException {
+    @Test
+    public void testRejectsUnExpectedParameterName() {
 
         final Set<String> parameterNames = new HashSet<String>();
         parameterNames.add(RequestParameterPolicyEnforcementFilter.CHARACTERS_TO_FORBID);
@@ -340,9 +337,11 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         parameterNames.add(RequestParameterPolicyEnforcementFilter.ALLOW_MULTI_VALUED_PARAMETERS);
         parameterNames.add("unexpectedParameterName");
         final Enumeration parameterNamesEnumeration = Collections.enumeration(parameterNames);
-
-        RequestParameterPolicyEnforcementFilter.throwIfUnrecognizedParamName(
-                parameterNamesEnumeration);
+        assertThrows(
+                ServletException.class,
+                () ->
+                        RequestParameterPolicyEnforcementFilter.throwIfUnrecognizedParamName(
+                                parameterNamesEnumeration));
     }
 
     /* ========================================================================================================== */
@@ -355,7 +354,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
     @Test
     public void testParsesTrueToTrue() {
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 RequestParameterPolicyEnforcementFilter.parseStringToBooleanDefaultingToFalse(
                         "true"));
     }
@@ -364,7 +363,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
     @Test
     public void testParsesFalseToFalse() {
 
-        Assert.assertFalse(
+        Assertions.assertFalse(
                 RequestParameterPolicyEnforcementFilter.parseStringToBooleanDefaultingToFalse(
                         "false"));
     }
@@ -373,16 +372,19 @@ public final class RequestParameterPolicyEnforcementFilterTests {
     @Test
     public void testParsesNullToFalse() {
 
-        Assert.assertFalse(
+        Assertions.assertFalse(
                 RequestParameterPolicyEnforcementFilter.parseStringToBooleanDefaultingToFalse(
                         null));
     }
 
     /** Test that maybe parses to illegal argument exception. */
-    @Test(expected = Exception.class)
+    @Test
     public void testParsingMaybeYieldsException() {
-
-        RequestParameterPolicyEnforcementFilter.parseStringToBooleanDefaultingToFalse("maybe");
+        assertThrows(
+                Exception.class,
+                () ->
+                        RequestParameterPolicyEnforcementFilter
+                                .parseStringToBooleanDefaultingToFalse("maybe"));
     }
 
     /* ========================================================================================================== */
@@ -397,7 +399,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         final Set<String> returnedSet =
                 RequestParameterPolicyEnforcementFilter.parseParametersToCheck(null);
 
-        Assert.assertTrue(returnedSet.isEmpty());
+        Assertions.assertTrue(returnedSet.isEmpty());
     }
 
     /** Test that a whitespace delimited list of parameter names parses as expected. */
@@ -414,14 +416,15 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         final Set<String> returnedSet =
                 RequestParameterPolicyEnforcementFilter.parseParametersToCheck(parameterValue);
 
-        Assert.assertEquals(expectedSet, returnedSet);
+        Assertions.assertEquals(expectedSet, returnedSet);
     }
 
     /** Test that blank parses to exception. */
-    @Test(expected = Exception.class)
+    @Test
     public void testParsingBlankParametersToCheckThrowsException() {
-
-        RequestParameterPolicyEnforcementFilter.parseParametersToCheck("   ");
+        assertThrows(
+                Exception.class,
+                () -> RequestParameterPolicyEnforcementFilter.parseParametersToCheck("   "));
     }
 
     /** Test the special parsing behavior of star parses to empty Set. */
@@ -433,14 +436,17 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         final Set<String> returnedSet =
                 RequestParameterPolicyEnforcementFilter.parseParametersToCheck("*");
 
-        Assert.assertEquals(expectedSet, returnedSet);
+        Assertions.assertEquals(expectedSet, returnedSet);
     }
 
     /** Test that encountering the star token among other tokens yields exception. */
-    @Test(expected = Exception.class)
+    @Test
     public void testParsingAsteriskWithOtherTokensThrowsException() {
-
-        RequestParameterPolicyEnforcementFilter.parseParametersToCheck("renew * gateway");
+        assertThrows(
+                Exception.class,
+                () ->
+                        RequestParameterPolicyEnforcementFilter.parseParametersToCheck(
+                                "renew * gateway"));
     }
 
     /* ========================================================================================================== */
@@ -461,13 +467,15 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         final Set<Character> actual =
                 RequestParameterPolicyEnforcementFilter.parseCharactersToForbid(null);
 
-        Assert.assertEquals(expected, actual);
+        Assertions.assertEquals(expected, actual);
     }
 
     /** Test that when the parameter is set but blank throws an exception. */
-    @Test(expected = Exception.class)
+    @Test
     public void testParsingBlankThrowsException() {
-        RequestParameterPolicyEnforcementFilter.parseCharactersToForbid("   ");
+        assertThrows(
+                Exception.class,
+                () -> RequestParameterPolicyEnforcementFilter.parseCharactersToForbid("   "));
     }
 
     /** Test that when the parameter is set to the special value "none" returns empty Set. */
@@ -479,7 +487,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         final Set<Character> actual =
                 RequestParameterPolicyEnforcementFilter.parseCharactersToForbid("none");
 
-        Assert.assertEquals(expected, actual);
+        Assertions.assertEquals(expected, actual);
     }
 
     /** Test that parsing some characters works as expected. */
@@ -495,16 +503,18 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         final Set<Character> actual =
                 RequestParameterPolicyEnforcementFilter.parseCharactersToForbid("& % * # @");
 
-        Assert.assertEquals(expected, actual);
+        Assertions.assertEquals(expected, actual);
     }
 
     /**
      * The tokens are supposed to be single characters. If they are longer than that, the deployer
      * may be confused as to how to configure this filter.
      */
-    @Test(expected = Exception.class)
+    @Test
     public void testParsingMulticharacterTokensThrows() {
-        RequestParameterPolicyEnforcementFilter.parseCharactersToForbid("& %*# @");
+        assertThrows(
+                Exception.class,
+                () -> RequestParameterPolicyEnforcementFilter.parseCharactersToForbid("& %*# @"));
     }
 
     /* ========================================================================================================== */
@@ -514,7 +524,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
      */
 
     /** Test that enforcing no-multi-value detects multi-valued parameter and throws. */
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testRequireNotMultiValueBlocksMultiValue() {
 
         final Set<String> parametersToCheck = new HashSet<String>();
@@ -523,9 +533,11 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         // set up a parameter map with a multi-valued parameter
         final Map<String, String[]> parameterMap = new HashMap<String, String[]>();
         parameterMap.put("dogName", new String[] {"Johan", "Cubby"});
-
-        RequestParameterPolicyEnforcementFilter.requireNotMultiValued(
-                parametersToCheck, parameterMap);
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        RequestParameterPolicyEnforcementFilter.requireNotMultiValued(
+                                parametersToCheck, parameterMap));
     }
 
     /** Test that enforcing no-multi-value allows single-valued parameter. */
@@ -603,7 +615,7 @@ public final class RequestParameterPolicyEnforcementFilterTests {
     }
 
     /** Test that when a checked parameter contains a forbidden character, throws. */
-    @Test(expected = Exception.class)
+    @Test
     public void testThrowsOnParameterContainingForbiddenCharacter() {
 
         final Set<String> parametersToCheck = new HashSet<String>();
@@ -619,16 +631,19 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         parameterMap.put("dogName", new String[] {"Brutus", "Johan", "Cubby", "Abbie"});
         // plantName is checked, and contains a forbidden character
         parameterMap.put("plantName", new String[] {"Rex&p0wned=true"});
-
-        RequestParameterPolicyEnforcementFilter.enforceParameterContentCharacterRestrictions(
-                parametersToCheck, charactersToForbid, parameterMap);
+        assertThrows(
+                Exception.class,
+                () ->
+                        RequestParameterPolicyEnforcementFilter
+                                .enforceParameterContentCharacterRestrictions(
+                                        parametersToCheck, charactersToForbid, parameterMap));
     }
 
     /**
      * Test that when a checked parameter contains a forbidden character in a non-first value, still
      * throws.
      */
-    @Test(expected = Exception.class)
+    @Test
     public void testThrowsOnMultipleParameterContainingForbiddenCharacter() {
 
         final Set<String> parametersToCheck = new HashSet<String>();
@@ -644,9 +659,12 @@ public final class RequestParameterPolicyEnforcementFilterTests {
         // dogName is checked, and contains a forbidden character
         parameterMap.put("dogName", new String[] {"Brutus", "Johan", "Cub!by", "Abbie"});
         parameterMap.put("plantName", new String[] {"Rex"});
-
-        RequestParameterPolicyEnforcementFilter.enforceParameterContentCharacterRestrictions(
-                parametersToCheck, charactersToForbid, parameterMap);
+        assertThrows(
+                Exception.class,
+                () ->
+                        RequestParameterPolicyEnforcementFilter
+                                .enforceParameterContentCharacterRestrictions(
+                                        parametersToCheck, charactersToForbid, parameterMap));
     }
 
     /**

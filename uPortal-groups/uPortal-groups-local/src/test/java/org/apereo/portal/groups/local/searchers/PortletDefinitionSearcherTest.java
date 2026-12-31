@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.groups.local.searchers;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -25,8 +25,8 @@ import java.util.Collections;
 import org.apereo.portal.groups.IGroupConstants.SearchMethod;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao.SearchMatch;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Each search method maps to a portlet search (MOD-I203). The _CI methods used to throw "Unknown
@@ -36,7 +36,7 @@ public class PortletDefinitionSearcherTest {
     private IPortletDefinitionRegistry registry;
     private PortletDefinitionSearcher searcher;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         registry = mock(IPortletDefinitionRegistry.class);
         when(registry.searchForPortlets(anyString(), any(SearchMatch.class)))

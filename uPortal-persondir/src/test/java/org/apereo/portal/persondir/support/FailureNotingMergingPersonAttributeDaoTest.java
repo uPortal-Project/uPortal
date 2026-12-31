@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.persondir.support;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -35,8 +32,8 @@ import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 
@@ -47,7 +44,7 @@ public class FailureNotingMergingPersonAttributeDaoTest {
     private final FailureNotingMergingPersonAttributeDao dao =
             new FailureNotingMergingPersonAttributeDao();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         dao.setUsernameAttributeProvider(new SimpleUsernameAttributeProvider("username"));
         dao.setPersonAttributeDaos(Arrays.asList(ldap, local));
@@ -125,7 +122,7 @@ public class FailureNotingMergingPersonAttributeDaoTest {
 
         final IPersonAttributes zoe = dao.getPerson("zoe", null);
 
-        assertEquals("As the first source has it", "Zoe", zoe.getName());
+        assertEquals("Zoe", zoe.getName(), "As the first source has it");
         assertEquals("Smith", zoe.getAttributeValue("sn"));
         assertEquals("zoe@example.org", zoe.getAttributeValue("mail"));
     }

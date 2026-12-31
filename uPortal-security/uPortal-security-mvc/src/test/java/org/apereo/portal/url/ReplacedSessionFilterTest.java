@@ -14,13 +14,7 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -29,8 +23,8 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -47,7 +41,7 @@ public class ReplacedSessionFilterTest {
     private MockHttpServletRequest request;
     private MockHttpServletResponse response;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         replacedSessionIds = new ReplacedSessionIds();
         filter = new ReplacedSessionFilter(replacedSessionIds);
@@ -129,14 +123,14 @@ public class ReplacedSessionFilterTest {
         assertEquals("DENY", response.getHeader("X-Frame-Options"));
         assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
         final String page = response.getContentAsString();
-        assertTrue(page, page.contains("<meta http-equiv=\"refresh\" content=\"1;url=&#1;\">"));
-        assertFalse("nothing of the request is in the page", page.contains("script"));
-        assertFalse("nothing of the request is in the page", page.contains("render.uP"));
+        assertTrue(page.contains("<meta http-equiv=\"refresh\" content=\"1;url=&#1;\">"), page);
+        assertFalse(page.contains("script"), "nothing of the request is in the page");
+        assertFalse(page.contains("render.uP"), "nothing of the request is in the page");
         final Cookie marker = response.getCookie(ReplacedSessionFilter.RETRY_COOKIE);
         assertNotNull(marker);
         assertEquals(nextMarker, marker.getValue());
         assertEquals(10, marker.getMaxAge());
-        assertEquals("no other cookie", 1, response.getCookies().length);
+        assertEquals(1, response.getCookies().length, "no other cookie");
         assertNull(request.getSession(false));
     }
 

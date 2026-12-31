@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.security.provider;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -36,8 +36,8 @@ import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPermissionPolicy;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -56,7 +56,7 @@ public class SignInDuringPermissionCheckTest {
     private final IAuthorizationPrincipal amy = mock(IAuthorizationPrincipal.class);
     private final ConcurrentMapCacheManager caches = new ConcurrentMapCacheManager();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         when(owner.getFname()).thenReturn("UP_SYSTEM");
         when(activity.getFname()).thenReturn("ALL_PERMISSIONS");

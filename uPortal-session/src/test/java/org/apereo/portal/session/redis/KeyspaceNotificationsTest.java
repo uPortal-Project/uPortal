@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.session.redis;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -37,9 +33,9 @@ import io.lettuce.core.RedisCommandExecutionException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Properties;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -62,7 +58,7 @@ public class KeyspaceNotificationsTest {
     private final ListAppender<ILoggingEvent> log = new ListAppender<>();
     private final Logger logger = (Logger) LoggerFactory.getLogger(KeyspaceNotifications.class);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final RedisConnection connection = mock(RedisConnection.class);
         when(redis.getConnection()).thenReturn(connection);
@@ -71,7 +67,7 @@ public class KeyspaceNotificationsTest {
         logger.addAppender(log);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         logger.detachAppender(log);
     }
@@ -143,8 +139,8 @@ public class KeyspaceNotificationsTest {
         assertEquals(1, log.list.size());
         assertSame(Level.WARN, log.list.get(0).getLevel());
         final String warning = log.list.get(0).getFormattedMessage();
-        assertTrue(warning, warning.contains(SKIP));
-        assertTrue(warning, warning.contains("notify-keyspace-events to Egx"));
+        assertTrue(warning.contains(SKIP), warning);
+        assertTrue(warning.contains("notify-keyspace-events to Egx"), warning);
     }
 
     @Test
@@ -159,8 +155,8 @@ public class KeyspaceNotificationsTest {
 
             final String message = startFails();
 
-            assertTrue(message, message.contains(SKIP + "=true"));
-            assertTrue(message, message.contains("notify-keyspace-events to Egx"));
+            assertTrue(message.contains(SKIP + "=true"), message);
+            assertTrue(message.contains("notify-keyspace-events to Egx"), message);
         }
     }
 
@@ -189,7 +185,7 @@ public class KeyspaceNotificationsTest {
             assertSame(
                     NestedExceptionUtils.getMostSpecificCause(error),
                     NestedExceptionUtils.getMostSpecificCause(e));
-            assertFalse(e.getMessage(), e.getMessage().contains(SKIP));
+            assertFalse(e.getMessage().contains(SKIP), e.getMessage());
         }
     }
 

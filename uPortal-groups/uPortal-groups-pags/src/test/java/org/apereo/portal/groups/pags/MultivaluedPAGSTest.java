@@ -14,16 +14,16 @@
  */
 package org.apereo.portal.groups.pags;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 import org.apereo.portal.groups.pags.testers.*;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Test PAGS IPersonTester implementations against multi-valued attributes. */
 public class MultivaluedPAGSTest {
@@ -33,7 +33,7 @@ public class MultivaluedPAGSTest {
     int strNbValues = 0;
     String intAttributeName = "num";
 
-    @Before
+    @BeforeEach
     public void setUp() {
         person = new PersonImpl();
         person.setUserName("testuser");

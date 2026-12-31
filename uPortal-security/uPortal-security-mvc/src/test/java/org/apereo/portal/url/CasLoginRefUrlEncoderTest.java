@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.common.collect.Sets;
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 /** Some Testing on CasLoginRefUrlEncoder class. */
@@ -31,7 +31,7 @@ public class CasLoginRefUrlEncoderTest {
     CasLoginRefUrlEncoder encoder;
     MockHttpServletRequest request;
 
-    @Before
+    @BeforeEach
     public void setUp() throws UnsupportedEncodingException {
         encoder = new CasLoginRefUrlEncoder();
         encoder.setCasLoginUrl(

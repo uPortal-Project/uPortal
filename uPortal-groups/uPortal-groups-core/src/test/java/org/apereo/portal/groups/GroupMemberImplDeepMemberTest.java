@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -39,9 +37,9 @@ import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SourceFailures;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.support.GenericApplicationContext;
@@ -67,7 +65,7 @@ public class GroupMemberImplDeepMemberTest {
     /** The source gives no parents of these, and notes that it didn't answer. */
     private final Set<String> away = new HashSet<>();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final EntityTypes types = mock(EntityTypes.class);
         when(types.getEntityIDFromType(any())).thenReturn(1);
@@ -100,7 +98,7 @@ public class GroupMemberImplDeepMemberTest {
         groupService.when(GroupService::getCompositeGroupService).thenReturn(composite);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         groupService.close();
         appContext.close();

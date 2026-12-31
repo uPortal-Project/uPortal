@@ -14,18 +14,14 @@
  */
 package org.apereo.portal.security.filter;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.servlet.ServletException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockFilterConfig;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -45,7 +41,7 @@ public class CorsFilterTest {
     private final MockFilterChain chain = new MockFilterChain();
     private CorsFilter filter;
 
-    @Before
+    @BeforeEach
     public void allowOneSite() throws ServletException {
         filter = new CorsFilter();
         filter.setAllowedOrigins(ALLOWED + ", https://Catalog.example.edu:8443");
@@ -78,22 +74,22 @@ public class CorsFilterTest {
     }
 
     private void assertPassedWithoutCorsHeaders() {
-        assertNotNull("the request goes on", chain.getRequest());
+        assertNotNull(chain.getRequest(), "the request goes on");
         assertEquals(200, response.getStatus());
         assertNoCorsHeaders();
     }
 
     private void assertRefused() {
-        assertNull("the request stops", chain.getRequest());
+        assertNull(chain.getRequest(), "the request stops");
         assertEquals(403, response.getStatus());
         assertNoCorsHeaders();
     }
 
     private void assertNoCorsHeaders() {
         assertTrue(
-                response.getHeaderNames().toString(),
                 response.getHeaderNames().stream()
-                        .noneMatch(name -> name.startsWith("Access-Control-")));
+                        .noneMatch(name -> name.startsWith("Access-Control-")),
+                response.getHeaderNames().toString());
     }
 
     @Test
@@ -134,8 +130,8 @@ public class CorsFilterTest {
                         "https://portal.example.edu.")) {
             final MockHttpServletResponse refused = new MockHttpServletResponse();
             filter.doFilter(request("GET", origin), refused, chain);
-            assertEquals(origin, 403, refused.getStatus());
-            assertNull(origin, chain.getRequest());
+            assertEquals(403, refused.getStatus(), origin);
+            assertNull(chain.getRequest(), origin);
         }
     }
 
@@ -179,9 +175,9 @@ public class CorsFilterTest {
                         "https://example.edu")) {
             final MockHttpServletResponse refused = new MockHttpServletResponse();
             filter.doFilter(request("GET", origin), refused, chain);
-            assertEquals(origin, 403, refused.getStatus());
-            assertNull(origin, refused.getHeader("Access-Control-Allow-Origin"));
-            assertNull(origin, chain.getRequest());
+            assertEquals(403, refused.getStatus(), origin);
+            assertNull(refused.getHeader("Access-Control-Allow-Origin"), origin);
+            assertNull(chain.getRequest(), origin);
         }
     }
 
@@ -199,8 +195,8 @@ public class CorsFilterTest {
                         "https://library.example.edu\r\nSet-Cookie: x")) {
             final MockHttpServletResponse refused = new MockHttpServletResponse();
             filter.doFilter(request("GET", origin), refused, chain);
-            assertEquals("'" + origin + "'", 403, refused.getStatus());
-            assertNull("'" + origin + "'", chain.getRequest());
+            assertEquals(403, refused.getStatus(), "'" + origin + "'");
+            assertNull(chain.getRequest(), "'" + origin + "'");
         }
     }
 
@@ -216,8 +212,8 @@ public class CorsFilterTest {
         for (String method : Arrays.asList("POST", "PUT", "DELETE", "PATCH", "OPTIONS")) {
             final MockHttpServletResponse refused = new MockHttpServletResponse();
             filter.doFilter(request(method, ALLOWED), refused, chain);
-            assertEquals(method, 403, refused.getStatus());
-            assertNull(method, chain.getRequest());
+            assertEquals(403, refused.getStatus(), method);
+            assertNull(chain.getRequest(), method);
         }
     }
 
@@ -269,7 +265,7 @@ public class CorsFilterTest {
     public void aPreflightIsAnsweredWithoutThePortal() throws Exception {
         send(preflight(ALLOWED, "GET", "authorization, ACCEPT"));
 
-        assertNull("a preflight doesn't run the request", chain.getRequest());
+        assertNull(chain.getRequest(), "a preflight doesn't run the request");
         assertEquals(200, response.getStatus());
         assertEquals(ALLOWED, response.getHeader("Access-Control-Allow-Origin"));
         assertEquals("true", response.getHeader("Access-Control-Allow-Credentials"));
@@ -319,8 +315,8 @@ public class CorsFilterTest {
             final MockHttpServletResponse answer = new MockHttpServletResponse();
             filter.setPreflightMaxAge(age);
             filter.doFilter(preflight(ALLOWED, "GET", null), answer, chain);
-            assertEquals(age, 200, answer.getStatus());
-            assertNull(age, answer.getHeader("Access-Control-Max-Age"));
+            assertEquals(200, answer.getStatus(), age);
+            assertNull(answer.getHeader("Access-Control-Max-Age"), age);
         }
     }
 

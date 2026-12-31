@@ -21,9 +21,9 @@ import org.apereo.portal.groups.pags.IPersonTester;
 import org.apereo.portal.groups.pags.TestPersonAttributesGroupTestDefinition;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Tests the PAGS testers. */
 public class InjectAttributeRegexTesterTest {
@@ -46,7 +46,7 @@ public class InjectAttributeRegexTesterTest {
         return ip;
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws ClassNotFoundException {
         if (IPERSON_CLASS == null) {
             IPERSON_CLASS = Class.forName("org.apereo.portal.security.IPerson");
@@ -71,7 +71,7 @@ public class InjectAttributeRegexTesterTest {
     @Test
     public void testInjectAttributeRegexTester() throws Exception {
         IPerson newPerson = getIPerson("de3");
-        Assert.assertNotNull(newPerson);
+        Assertions.assertNotNull(newPerson);
 
         // add matching value of Person attribute in key 2
         stringList.add(new String(randomStrings[0] + randomStrings[1] + randomStrings[0]));
@@ -120,11 +120,11 @@ public class InjectAttributeRegexTesterTest {
                 new InjectAttributeRegexTester(
                         new TestPersonAttributesGroupTestDefinition(key4, testValue6));
 
-        Assert.assertTrue(tester1.test(newPerson));
-        Assert.assertTrue(tester2.test(newPerson));
-        Assert.assertFalse(tester3.test(newPerson));
-        Assert.assertTrue(tester4.test(newPerson));
-        Assert.assertFalse(tester5.test(newPerson));
-        Assert.assertFalse(tester6.test(newPerson));
+        Assertions.assertTrue(tester1.test(newPerson));
+        Assertions.assertTrue(tester2.test(newPerson));
+        Assertions.assertFalse(tester3.test(newPerson));
+        Assertions.assertTrue(tester4.test(newPerson));
+        Assertions.assertFalse(tester5.test(newPerson));
+        Assertions.assertFalse(tester6.test(newPerson));
     }
 }

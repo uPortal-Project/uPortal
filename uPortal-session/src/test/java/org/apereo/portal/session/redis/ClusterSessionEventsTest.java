@@ -15,9 +15,7 @@
 package org.apereo.portal.session.redis;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
@@ -44,9 +42,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.RedisConnectionFailureException;
@@ -91,7 +89,7 @@ public class ClusterSessionEventsTest {
     private final RedisOperations<String, Object> redis = mock(RedisOperations.class);
     private ClusterSessionEvents events;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final RedisConnectionFactory connections = mock(RedisConnectionFactory.class);
         final RedisClusterConnection connection = mock(RedisClusterConnection.class);
@@ -111,7 +109,7 @@ public class ClusterSessionEventsTest {
                         Duration.ofMillis(10));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         this.events.stop();
     }

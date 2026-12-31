@@ -12,8 +12,8 @@ import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.IUsernameAttributeProvider;
 import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -47,10 +47,10 @@ public class PortalRootPersonAttributeDaoTest extends PortalRootPersonAttributeD
     @Test
     public void theDelegateIsRequired() {
         final Exception e =
-                Assert.assertThrows(
+                Assertions.assertThrows(
                         IllegalArgumentException.class,
                         () -> new PortalRootPersonAttributeDao(null));
-        Assert.assertEquals("delegatePersonAttributeDao can not be null", e.getMessage());
+        Assertions.assertEquals("delegatePersonAttributeDao can not be null", e.getMessage());
     }
 
     @Test
@@ -68,7 +68,7 @@ public class PortalRootPersonAttributeDaoTest extends PortalRootPersonAttributeD
                 Collections.singletonMap(CUSTOMARY_FIRST_NAME_ATTRIBUTE, "something"));
         final IPersonAttributes resultWithout =
                 portalRootPersonAttributeDao.applyOverridesIfPresent(person);
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 FIRST_NAME, resultWithout.getAttributeValue(CUSTOMARY_FIRST_NAME_ATTRIBUTE));
 
         // Then with overrides
@@ -78,7 +78,7 @@ public class PortalRootPersonAttributeDaoTest extends PortalRootPersonAttributeD
                 Collections.singletonMap(CUSTOMARY_FIRST_NAME_ATTRIBUTE, overriddenFirstName));
         final IPersonAttributes resultWith =
                 portalRootPersonAttributeDao.applyOverridesIfPresent(person);
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 overriddenFirstName, resultWith.getAttributeValue(CUSTOMARY_FIRST_NAME_ATTRIBUTE));
     }
 
@@ -94,7 +94,7 @@ public class PortalRootPersonAttributeDaoTest extends PortalRootPersonAttributeD
         // Test
         final IPersonAttributes result =
                 portalRootPersonAttributeDao.selectUsernameIfAbsent(person);
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 USERNAME,
                 result.getAttributeValue(usernameAttributeProvider.getUsernameAttribute()));
     }
@@ -111,7 +111,7 @@ public class PortalRootPersonAttributeDaoTest extends PortalRootPersonAttributeD
         // Test
         final IPersonAttributes result =
                 portalRootPersonAttributeDao.selectDisplayNameIfAbsent(person);
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 FIRST_NAME + " " + LAST_NAME,
                 result.getAttributeValue(ILocalAccountPerson.ATTR_DISPLAY_NAME));
     }
@@ -142,10 +142,10 @@ public class PortalRootPersonAttributeDaoTest extends PortalRootPersonAttributeD
             portalRootPersonAttributeDao.setUserAttributeOverride(USERNAME, Map.of("sn", "I"));
             saved.clear();
             portalRootPersonAttributeDao.setUserAttributeOverride(USERNAME, Map.of("sn", "II"));
-            Assert.assertEquals(overrides, saved);
+            Assertions.assertEquals(overrides, saved);
             saved.clear();
             portalRootPersonAttributeDao.removeUserAttributeOverride(USERNAME);
-            Assert.assertEquals(overrides, saved);
+            Assertions.assertEquals(overrides, saved);
         } finally {
             RequestContextHolder.resetRequestAttributes();
         }

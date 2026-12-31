@@ -14,16 +14,14 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class ReplacedSessionIdsTest {
 
@@ -91,9 +89,11 @@ public class ReplacedSessionIdsTest {
         assertEquals(Duration.ofSeconds(10), new ReplacedSessionIds().getWindow());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void refusesANegativeWindow() {
-        new ReplacedSessionIds(Duration.ofSeconds(-1));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ReplacedSessionIds(Duration.ofSeconds(-1)));
     }
 
     @Test

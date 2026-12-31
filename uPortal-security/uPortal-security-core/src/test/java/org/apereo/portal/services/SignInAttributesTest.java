@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.services;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -33,8 +31,8 @@ import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.utils.SourceFailures;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class SignInAttributesTest {
 
@@ -43,7 +41,7 @@ public class SignInAttributesTest {
     private final IPerson zoe = new PersonImpl();
     private boolean ldapAnswers;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         zoe.setUserName("zoe");
         when(dao.getPerson("zoe", null))

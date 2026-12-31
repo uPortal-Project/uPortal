@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.security.provider.cas;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -29,30 +29,29 @@ import org.apereo.cas.client.util.AssertionHolder;
 import org.apereo.cas.client.validation.AssertionImpl;
 import org.apereo.portal.persondir.support.AdditionalDescriptors;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** The first sign-in after a start, when the portal hasn't read the key for the password yet. */
 public class FirstPasswordFromCasTest {
-    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir public File folder;
 
     private final AdditionalDescriptors attributes = new AdditionalDescriptors();
     private ApplicationContextLocator locator;
 
-    @Before
-    @After
+    @BeforeEach
+    @AfterEach
     public void forgetTheKey() {
         for (final String field : new String[] {"key", "cipher", "algorithm"}) {
             ReflectionTestUtils.setField(CasAssertionSecurityContext.class, field, null);
         }
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         AssertionHolder.clear();
         locator.destroy();
@@ -63,7 +62,7 @@ public class FirstPasswordFromCasTest {
         final KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         final KeyPair keys = generator.generateKeyPair();
-        final File keyFile = folder.newFile("private.p8");
+        final File keyFile = Files.createFile(folder.toPath().resolve("private.p8")).toFile();
         Files.write(keyFile.toPath(), keys.getPrivate().getEncoded());
         portal(keyFile);
         final Cipher cipher = Cipher.getInstance("RSA");
