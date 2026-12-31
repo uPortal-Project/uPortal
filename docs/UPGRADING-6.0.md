@@ -2668,6 +2668,12 @@ of your own needs both timeouts in its `baseEnvironmentProperties`.
 `ldapContext.xml`, it keeps the old pool and no limits until you copy these beans. Copy the pool as well
 as the limits. With the limits alone, the last of the 20 users in the test would wait 147 seconds.
 
+## Your own attribute sources have a fixed order
+
+If two of your attribute sources have the same attribute, the first one decides its value. They are asked in
+the order in which your configuration defines them, or by their property `order`, lowest first. In 5.17 the
+order could change at each start of the portal. Check that the source whose value should count comes first.
+
 ## The cookie check of `/Login` keeps the address
 
 A browser without a session cookie goes from `/Login` to `/api/cookiecheck` and back. The query string of

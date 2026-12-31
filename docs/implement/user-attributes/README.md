@@ -32,6 +32,12 @@ Add your user attribute sources to uPortal by configuring beans that implement `
 and adding them to the Spring Application Context.  uPortal will find the beans you declare and add
 them to the User Attributes subsystem appropriately.
 
+If two sources have the same attribute of a person, the first source decides its value. The local
+accounts and the portal's table of users come first, then your sources in the order of their
+definition. To change the order of yours, set the property `order` of the beans. The lowest number
+comes first, and the default is 0. Any of these values replaces one that came with the request, such
+as an attribute from CAS.
+
 There are several ways to add beans to the uPortal Application Context using [uPortal-start][].  One
 of the more common ways is to declare them in a Spring XML configuration file within the
 `overlays/uPortal/src/main/resources/properties/contextOverrides/' directory.

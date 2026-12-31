@@ -17,8 +17,9 @@ package org.apereo.portal.context.persondir;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,8 +53,9 @@ public class AdopterDataSourcesIncorporator {
     /**
      * These are the children of <code>mergingPersonAttributeDao</code> defined by uPortal itself.
      * We need to find beans that implement <code>IPersonAttributeDao</code> defined by adopters and
-     * add them to this list (at the end). Finally, we need to provide the complete list to the
-     * <code>mergingPersonAttributeDao</code>.
+     * add them to this list (at the end, by their <code>order</code> and then in the order of their
+     * definition, because the first source that has an attribute decides its value). Finally, we
+     * need to provide the complete list to the <code>mergingPersonAttributeDao</code>.
      */
     @Resource(name = "innerMergedPersonAttributeDaoList")
     private List<IPersonAttributeDao> innerMergedPersonAttributeDaoList;
@@ -78,7 +80,7 @@ public class AdopterDataSourcesIncorporator {
         /*
          * Identify IPersonAttributeDao beans defined by adopters.
          */
-        final Set<IPersonAttributeDao> adopterDaos = new HashSet<>();
+        final Set<IPersonAttributeDao> adopterDaos = new LinkedHashSet<>();
         final Map<String, IPersonAttributeDao> allDaos =
                 applicationContext.getBeansOfType(IPersonAttributeDao.class);
         final Map<IPersonAttributeDao, String> names = new IdentityHashMap<>();
@@ -103,7 +105,9 @@ public class AdopterDataSourcesIncorporator {
          */
         final List<IPersonAttributeDao> finalList =
                 new ArrayList<>(innerMergedPersonAttributeDaoList);
-        finalList.addAll(adopterDaos);
+        adopterDaos.stream()
+                .sorted(Comparator.comparingInt(IPersonAttributeDao::getOrder))
+                .forEach(finalList::add);
         mergingPersonAttributeDao.setPersonAttributeDaos(finalList);
         mergingPersonAttributeDao.setSourceNames(names);
     }
