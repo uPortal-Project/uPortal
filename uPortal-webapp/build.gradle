@@ -454,7 +454,12 @@ war {
 tasks.named('test') {
     FileCollection warJars = war.classpath
     inputs.files(warJars).withPropertyName('warJars').withNormalizer(ClasspathNormalizer)
-    jvmArgumentProviders.add({ ["-Dorg.apereo.portal.warJars=${warJars.asPath}".toString()] } as CommandLineArgumentProvider)
+    // In a file, because Windows doesn't start a program with so many paths on its command line
+    File warJarList = new File(temporaryDir, 'war-jars.txt')
+    jvmArgumentProviders.add({ ["-Dorg.apereo.portal.warJars=${warJarList}".toString()] } as CommandLineArgumentProvider)
+    doFirst {
+        warJarList.setText(warJars.files.join('\n'), 'UTF-8')
+    }
 }
 
 /*

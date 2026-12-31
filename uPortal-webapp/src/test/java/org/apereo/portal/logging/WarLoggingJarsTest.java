@@ -16,12 +16,14 @@ package org.apereo.portal.logging;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -109,11 +111,13 @@ public class WarLoggingJarsTest {
 
     @Test
     public void theJarsOfTheWarFitTogether() throws Exception {
-        // From build.gradle: what the war task puts in WEB-INF/lib
+        // From build.gradle: a file with the path of each jar that the war task puts in WEB-INF/lib
+        final String property = "org.apereo.portal.warJars";
+        final String list = System.getProperty(property);
+        assertNotNull(
+                "The system property " + property + " is missing. Run the test with Gradle.", list);
         final List<File> jars =
-                Arrays.stream(
-                                System.getProperty("org.apereo.portal.warJars")
-                                        .split(File.pathSeparator))
+                Files.readAllLines(Paths.get(list)).stream()
                         .map(File::new)
                         .filter(file -> file.getName().endsWith(".jar"))
                         .collect(Collectors.toList());
