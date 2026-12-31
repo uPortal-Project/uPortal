@@ -35,11 +35,21 @@ public class DatabaseReadinessCheckTest {
 
     private final AtomicLong now = new AtomicLong(1_000_000);
     private final AtomicInteger queries = new AtomicInteger();
-    private volatile Callable<Connection> pool = this::connection;
+    private Connection connection;
+    private volatile Callable<Connection> pool = () -> connection;
     private DatabaseReadinessCheck check;
 
     @BeforeEach
     public void setUp() throws Exception {
+        // Not on the thread of the check: the first mock of a type can take longer than the second
+        // that isReady() waits
+        connection = mock(Connection.class);
+        when(connection.isValid(anyInt()))
+                .thenAnswer(
+                        invocation -> {
+                            queries.incrementAndGet();
+                            return true;
+                        });
         final DataSource dataSource = mock(DataSource.class);
         when(dataSource.getConnection()).thenAnswer(invocation -> pool.call());
         check = new DatabaseReadinessCheck(dataSource, now::get);
@@ -68,7 +78,7 @@ public class DatabaseReadinessCheckTest {
                     throw new SQLException("refused");
                 };
         assertFalse(check.isReady());
-        pool = this::connection;
+        pool = () -> connection;
         now.addAndGet(DatabaseReadinessCheck.MAX_AGE_MILLIS);
         assertTrue(check.isReady());
         pool =
@@ -99,7 +109,7 @@ public class DatabaseReadinessCheckTest {
                 () -> {
                     waiting.incrementAndGet();
                     answers.await();
-                    return connection();
+                    return connection;
                 };
         now.addAndGet(DatabaseReadinessCheck.MAX_AGE_MILLIS);
         assertTrue(check.isReady());
@@ -107,16 +117,5 @@ public class DatabaseReadinessCheckTest {
         assertTrue(check.isReady());
         assertEquals(1, waiting.get());
         answers.countDown();
-    }
-
-    private Connection connection() throws SQLException {
-        final Connection connection = mock(Connection.class);
-        when(connection.isValid(anyInt()))
-                .thenAnswer(
-                        invocation -> {
-                            queries.incrementAndGet();
-                            return true;
-                        });
-        return connection;
     }
 }
