@@ -34,3 +34,6 @@
 *.xsd        text eol=lf
 *.xsl        text eol=lf
 *.yml        text eol=lf
+
+# An archive of text files can look like text, but its bytes must stay the same
+*.ar         binary

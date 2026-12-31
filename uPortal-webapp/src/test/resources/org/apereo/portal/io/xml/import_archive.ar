@@ -1,0 +1,203 @@
+!<arch>
+//                                              642       `
+java.lang.Object.entity-type.xml/
+org.jasig.portal.groups.IEntity.entity-type.xml/
+org.jasig.portal.groups.IEntityGroup.entity-type.xml/
+org.jasig.portal.portlet.om.IPortletDefinition.entity-type.xml/
+org.jasig.portal.security.IPermissionSet.entity-type.xml/
+org.jasig.portal.security.IPerson.entity-type.xml/
+org.jasig.portal.services.entityproperties.EntityProperties.entity-type.xml/
+defaultTemplateUser.layout.xml/
+system.layout.xml/
+Portlet.portlet-type.xml/
+defaultTemplateUser_default.profile.xml/
+system_default.profile.xml/
+DLMTabsColumns.stylesheet-descriptor.xml/
+DLMXHTML.stylesheet-descriptor.xml/
+defaultTemplateUser.user.xml/
+
+/0              0           0     0     644     202       `
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-type script="classpath://org/jasig/portal/io/import-entity-type_v3-2.crn">
+  <name>java.lang.Object</name>
+  <desc-name>Generic</desc-name>
+</entity-type>
+/34             0           0     0     644     224       `
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-type script="classpath://org/jasig/portal/io/import-entity-type_v3-2.crn">
+  <name>org.jasig.portal.groups.IEntity</name>
+  <desc-name>Grouped Entity</desc-name>
+</entity-type>
+/83             0           0     0     644     220       `
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-type script="classpath://org/jasig/portal/io/import-entity-type_v3-2.crn">
+  <name>org.jasig.portal.groups.IEntityGroup</name>
+  <desc-name>Group</desc-name>
+</entity-type>
+/137            0           0     0     644     232       `
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-type script="classpath://org/jasig/portal/io/import-entity-type_v3-2.crn">
+  <name>org.jasig.portal.portlet.om.IPortletDefinition</name>
+  <desc-name>Portlet</desc-name>
+</entity-type>
+/201            0           0     0     644     262       `
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-type script="classpath://org/jasig/portal/io/import-entity-type_v3-2.crn">
+  <name>org.jasig.portal.security.IPermissionSet</name>
+  <desc-name>IPermissions for an IAuthorizationPrincipal</desc-name>
+</entity-type>
+/259            0           0     0     644     218       `
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-type script="classpath://org/jasig/portal/io/import-entity-type_v3-2.crn">
+  <name>org.jasig.portal.security.IPerson</name>
+  <desc-name>Person</desc-name>
+</entity-type>
+/310            0           0     0     644     261       `
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-type script="classpath://org/jasig/portal/io/import-entity-type_v3-2.crn">
+  <name>org.jasig.portal.services.entityproperties.EntityProperties</name>
+  <desc-name>Property Lookup Results</desc-name>
+</entity-type>
+
+/387            0           0     0     644     507       `
+<?xml version="1.0" encoding="UTF-8"?>
+<layout xmlns:dlm="http://www.uportal.org/layout/dlm" script="classpath://org/jasig/portal/io/import-layout_v3-2.crn" username="defaultTemplateUser">
+  <folder hidden="false" immutable="false" name="Root folder" type="root" unremovable="true">
+    <folder hidden="false" immutable="true" name="Header folder" type="header" unremovable="true"/>
+    <folder hidden="false" immutable="false" name="Footer folder" type="footer" unremovable="false"/>
+  </folder>
+</layout>
+
+/419            0           0     0     644     970       `
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Licensed to Jasig under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Jasig licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License. You may obtain a
+    copy of the License at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on
+    an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied. See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+-->
+<layout xmlns:dlm="http://www.uportal.org/layout/dlm" script="classpath://org/jasig/portal/io/import-layout_v3-2.crn" username="system">
+</layout>
+/438            0           0     0     644     952       `
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<portlet-type xmlns="https://source.jasig.org/schemas/uportal/io/portlet-type" xmlns:ns2="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor" xmlns:ns3="https://source.jasig.org/schemas/uportal/io/event-aggregation" xmlns:ns4="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:ns5="https://source.jasig.org/schemas/uportal" xmlns:ns6="https://source.jasig.org/schemas/uportal/io/user" xmlns:ns7="https://source.jasig.org/schemas/uportal/io/permission-owner" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4.0" xsi:schemaLocation="https://source.jasig.org/schemas/uportal/io/portlet-type https://source.jasig.org/schemas/uportal/io/portlet-type/portlet-type-4.0.xsd">
+    <name>Portlet</name>
+    <description>Adapter for JSR-168 and JSR-286 Portlets</description>
+    <uri>/org/jasig/portal/portlets/GenericPortlet.cpd.xml</uri>
+</portlet-type>
+/464            0           0     0     644     351       `
+<?xml version="1.0" encoding="UTF-8"?>
+<profile script="classpath://org/jasig/portal/io/import-profile_v3-2.crn" username="defaultTemplateUser">
+  <name>HTML browser profile</name>
+  <fname>default</fname>
+  <description>A sample profile for common web browsers</description>
+  <structure name="DLMTabsColumns"/>
+  <theme name="DLMXHTML"/>
+</profile>
+
+/505            0           0     0     644     338       `
+<?xml version="1.0" encoding="UTF-8"?>
+<profile script="classpath://org/jasig/portal/io/import-profile_v3-2.crn" username="system">
+  <name>HTML browser profile</name>
+  <fname>default</fname>
+  <description>A sample profile for common web browsers</description>
+  <structure name="DLMTabsColumns"/>
+  <theme name="DLMXHTML"/>
+</profile>
+/533            0           0     0     644     3082      `
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<stylesheet-descriptor xmlns="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor" xmlns:ns2="https://source.jasig.org/schemas/uportal/io/portlet-type" xmlns:ns3="https://source.jasig.org/schemas/uportal/io/event-aggregation" xmlns:ns4="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:ns5="https://source.jasig.org/schemas/uportal" xmlns:ns6="https://source.jasig.org/schemas/uportal/io/user" xmlns:ns7="https://source.jasig.org/schemas/uportal/io/permission-owner" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4.0" xsi:schemaLocation="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor/stylesheet-descriptor-4.0.xsd">
+    <name>DLMTabsColumns</name>
+    <description>Presents the DLM layout in terms of tabs and columns</description>
+    <uri>classpath:/layout/structure/columns/columns.xsl</uri>
+    <url-syntax-helper>SingleTabUrlNodeSyntaxHelper</url-syntax-helper>
+    <stylesheet-parameter>
+        <name>defaultTab</name>
+        <default-value>1</default-value>
+        <scope>PERSISTENT</scope>
+        <description>The number of the DLM tab that is initially active</description>
+    </stylesheet-parameter>
+    <stylesheet-parameter>
+        <name>userLayoutRoot</name>
+        <scope>REQUEST</scope>
+        <description>The id of the focused layout element</description>
+    </stylesheet-parameter>
+    <stylesheet-parameter>
+        <name>focusedTabID</name>
+        <scope>REQUEST</scope>
+        <description>The number of the DLM tab that is currently active</description>
+    </stylesheet-parameter>
+    <stylesheet-parameter>
+        <name>detached</name>
+        <default-value>false</default-value>
+        <scope>REQUEST</scope>
+        <description>If the request is for a detached portlet</description>
+    </stylesheet-parameter>
+    <layout-attribute>
+        <name>width</name>
+        <default-value>100%</default-value>
+        <scope>PERSISTENT</scope>
+        <description>Width of a DLM column</description>
+        <targetElement>folder</targetElement>
+    </layout-attribute>
+    <layout-attribute>
+        <name>name</name>
+        <scope>SESSION</scope>
+        <description>Allow renaming a folder without having to reload the underlying layout DOM (this seems like a hack)</description>
+        <targetElement>folder</targetElement>
+    </layout-attribute>
+    <layout-attribute>
+        <name>externalId</name>
+        <scope>PERSISTENT</scope>
+        <description>Identifier used to reference a tab externally, such as within a URL</description>
+        <targetElement>folder</targetElement>
+    </layout-attribute>
+    <layout-attribute>
+        <name>tabGroup</name>
+        <default-value>DEFAULT_TABGROUP</default-value>
+        <scope>PERSISTENT</scope>
+        <description>Allows the theme to sort tabs into groups (optional feature)</description>
+        <targetElement>folder</targetElement>
+    </layout-attribute>
+</stylesheet-descriptor>
+/575            0           0     0     644     1201      `
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<stylesheet-descriptor xmlns="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor" xmlns:ns2="https://source.jasig.org/schemas/uportal/io/portlet-type" xmlns:ns3="https://source.jasig.org/schemas/uportal/io/event-aggregation" xmlns:ns4="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:ns5="https://source.jasig.org/schemas/uportal" xmlns:ns6="https://source.jasig.org/schemas/uportal/io/user" xmlns:ns7="https://source.jasig.org/schemas/uportal/io/permission-owner" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4.0" xsi:schemaLocation="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor/stylesheet-descriptor-4.0.xsd">
+    <name>DLMXHTML</name>
+    <description>Renders DLMTabsColumns as xhtml</description>
+    <uri>classpath:/layout/theme/universality/universality.xsl</uri>
+    <stylesheet-parameter>
+        <name>skin</name>
+        <default-value>wisc.edu</default-value>
+        <scope>PERSISTENT</scope>
+        <description>Skin name</description>
+    </stylesheet-parameter>
+</stylesheet-descriptor>
+
+/611            0           0     0     644     783       `
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<template-user xmlns="https://source.jasig.org/schemas/uportal/io/user" xmlns:ns2="https://source.jasig.org/schemas/uportal/io/portlet-type" xmlns:ns3="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor" xmlns:ns4="https://source.jasig.org/schemas/uportal/io/event-aggregation" xmlns:ns5="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:ns6="https://source.jasig.org/schemas/uportal" xmlns:ns7="https://source.jasig.org/schemas/uportal/io/permission-owner" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" username="defaultTemplateUser" version="4.0" xsi:schemaLocation="https://source.jasig.org/schemas/uportal/io/user https://source.jasig.org/schemas/uportal/io/user/user-4.0.xsd"/>
+
+guest.user.xml/ 0           0     0     644     820       `
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<user xmlns="https://source.jasig.org/schemas/uportal/io/user" xmlns:ns2="https://source.jasig.org/schemas/uportal/io/portlet-type" xmlns:ns3="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor" xmlns:ns4="https://source.jasig.org/schemas/uportal/io/event-aggregation" xmlns:ns5="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:ns6="https://source.jasig.org/schemas/uportal" xmlns:ns7="https://source.jasig.org/schemas/uportal/io/permission-owner" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" username="guest" version="4.0" xsi:schemaLocation="https://source.jasig.org/schemas/uportal/io/user https://source.jasig.org/schemas/uportal/io/user/user-4.0.xsd">
+    <default-user>defaultTemplateUser</default-user>
+</user>
+system.user.xml/0           0     0     644     761       `
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<user xmlns="https://source.jasig.org/schemas/uportal/io/user" xmlns:ns2="https://source.jasig.org/schemas/uportal/io/portlet-type" xmlns:ns3="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor" xmlns:ns4="https://source.jasig.org/schemas/uportal/io/event-aggregation" xmlns:ns5="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:ns6="https://source.jasig.org/schemas/uportal" xmlns:ns7="https://source.jasig.org/schemas/uportal/io/permission-owner" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" username="system" version="4.0" xsi:schemaLocation="https://source.jasig.org/schemas/uportal/io/user https://source.jasig.org/schemas/uportal/io/user/user-4.0.xsd"/>
+

@@ -123,6 +123,8 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
     private static final MediaType MT_CPIO = MediaType.application("x-cpio");
     private static final MediaType MT_AR = MediaType.application("x-archive");
     private static final MediaType MT_TAR = MediaType.application("x-tar");
+    // What GNU tar, the tar of Linux, writes
+    private static final MediaType MT_GNU_TAR = MediaType.application("x-gtar");
     private static final MediaType MT_BZIP2 = MediaType.application("x-bzip2");
     private static final MediaType MT_GZIP = MediaType.application("gzip");
     private static final MediaType MT_PACK200 = MediaType.application("x-java-pack200");
@@ -460,7 +462,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
                 final ArchiveInputStream archiveStream =
                         new ArArchiveInputStream(bufferedResourceStream);
                 importDataArchive(archive, archiveStream, options);
-            } else if (MT_TAR.equals(type)) {
+            } else if (MT_TAR.equals(type) || MT_GNU_TAR.equals(type)) {
                 final ArchiveInputStream archiveStream =
                         new TarArchiveInputStream(bufferedResourceStream);
                 importDataArchive(archive, archiveStream, options);

@@ -98,6 +98,21 @@ public class JaxbPortalDataHandlerServiceTest {
     }
 
     @Test
+    public void testGetMediaTypeXz() throws Exception {
+        final byte[] xz = {(byte) 0xFD, '7', 'z', 'X', 'Z', 0, 0, 4};
+        for (String name : new String[] {null, "test", "test.xml", "test.zip", "test.tar.xz"}) {
+            assertEquals(MediaType.application("x-xz"), invokeGetMediaType(xz, name), name);
+        }
+    }
+
+    @Test
+    public void testGetMediaTypePack200() throws Exception {
+        final byte[] pack200 = {(byte) 0xCA, (byte) 0xFE, (byte) 0xD0, 0x0D, 7, 0, (byte) 0x96, 1};
+        assertEquals(
+                MediaType.application("x-java-pack200"), invokeGetMediaType(pack200, "test.pack"));
+    }
+
+    @Test
     public void testGetMediaTypeIoExceptionRethrows() {
         final InputStream throwing =
                 new InputStream() {

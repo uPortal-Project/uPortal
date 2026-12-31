@@ -409,6 +409,52 @@ public class JaxbPortalDataHandlerServiceTest {
         verify(unmarshaller, times(16)).unmarshal(any(Source.class));
     }
 
+    /** GNU tar, the tar of Linux, has a format of its own */
+    @Test
+    public void testImportGnuTarGzipArchive() throws Exception {
+        assertImportsArchive("import_archive_gnu.tar.gz");
+    }
+
+    @Test
+    public void testImportGnuTarArchive() throws Exception {
+        assertImportsArchive("import_archive_gnu.tar");
+    }
+
+    @Test
+    public void testImportTarBzip2Archive() throws Exception {
+        assertImportsArchive("import_archive.tar.bz2");
+    }
+
+    @Test
+    public void testImportCpioArchive() throws Exception {
+        assertImportsArchive("import_archive.cpio");
+    }
+
+    @Test
+    public void testImportArArchive() throws Exception {
+        assertImportsArchive("import_archive.ar");
+    }
+
+    private void assertImportsArchive(String fileName) throws Exception {
+        final Unmarshaller unmarshaller = mock(Unmarshaller.class);
+        this.dataImportExportService.setDataImporters(
+                setupAllImporters(
+                        (dataType, dataImporter) ->
+                                lenient()
+                                        .when(dataImporter.getUnmarshaller())
+                                        .thenReturn(unmarshaller)));
+        dataImportExportService.init();
+        final IPortalDataHandlerService.BatchImportOptions options =
+                new IPortalDataHandlerService.BatchImportOptions();
+        options.setLogDirectoryParent(tempFolder);
+
+        this.dataImportExportService.importDataArchive(
+                new ClassPathResource("/org/apereo/portal/io/xml/" + fileName), options);
+
+        // The archive has 17 files. getPortalDataTypes has no type for defaultTemplateUser.user.xml
+        verify(unmarshaller, times(16)).unmarshal(any(Source.class));
+    }
+
     protected IDataUpgrader createXsltDataUpgrader(
             final ClassPathResource xslResource, final PortalDataKey dataKey) throws Exception {
         final XsltDataUpgrader xsltDataUpgrader = new XsltDataUpgrader();
