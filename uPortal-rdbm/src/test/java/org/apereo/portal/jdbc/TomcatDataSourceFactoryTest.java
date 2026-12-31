@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.ServerSocket;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -30,6 +31,7 @@ import javax.management.MBeanServerFactory;
 import javax.management.ObjectName;
 import org.apache.tomcat.jdbc.pool.DataSource;
 import org.apache.tomcat.jdbc.pool.PoolExhaustedException;
+import org.hsqldb.server.Server;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -88,13 +90,51 @@ public class TomcatDataSourceFactoryTest {
     }
 
     @Test
-    public void aDatabaseThatIsAwayDoesNotStopTheContext() {
+    public void aPoolOpensOnceItsDatabaseIsThere() throws Exception {
+        final int port;
+        try (ServerSocket free = new ServerSocket(0)) {
+            port = free.getLocalPort();
+        }
         final DataSource pool =
                 start(
                         TomcatDataSourceFactory.class,
-                        Map.of("url", "jdbc:hsqldb:hsql://localhost:1/away"));
-
+                        Map.of("url", "jdbc:hsqldb:hsql://localhost:" + port + "/late"));
         assertThrows(SQLException.class, pool::getConnection);
+
+        final Server database = new Server();
+        database.setSilent(true);
+        database.setLogWriter(null);
+        database.setErrWriter(null);
+        database.setPort(port);
+        database.setDatabaseName(0, "late");
+        database.setDatabasePath(0, "mem:late" + port);
+        database.start();
+        try (Connection connection = pool.getConnection()) {
+            assertTrue(connection.isValid(1));
+        } finally {
+            database.stop();
+        }
+    }
+
+    @Test
+    public void aSecondPoolWithTheSameNameLeavesTheFirstOneInJmx() throws Exception {
+        start(TomcatDataSourceFactory.class, Map.of("maxActive", "7"));
+        final ObjectName name = new ObjectName("uPortal:section=DataSource,name=TestDb");
+        final GenericApplicationContext first = context;
+        try {
+            context = new GenericApplicationContext();
+            final DataSource second =
+                    start(TomcatDataSourceFactory.class, Map.of("maxActive", "8"));
+            try (Connection connection = second.getConnection()) {
+                assertTrue(connection.isValid(1));
+            }
+
+            context.close();
+
+            assertEquals(7, mBeans.getAttribute(name, "MaxActive"));
+        } finally {
+            first.close();
+        }
     }
 
     @Test

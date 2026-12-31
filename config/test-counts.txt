@@ -27,7 +27,7 @@ uPortal-pluto/uPortal-pluto-container 12
 uPortal-pluto/uPortal-pluto-container-driver-api 4
 uPortal-pluto/uPortal-pluto-portal-driver 2
 uPortal-portlets 82
-uPortal-rdbm 28
+uPortal-rdbm 29
 uPortal-rendering 150
 uPortal-security/uPortal-security-authn 34
 uPortal-security/uPortal-security-core 83
@@ -47,4 +47,4 @@ uPortal-url 36
 uPortal-utils/uPortal-utils-cache 72
 uPortal-utils/uPortal-utils-core 100
 uPortal-web 131
-uPortal-webapp 1268
+uPortal-webapp 1269

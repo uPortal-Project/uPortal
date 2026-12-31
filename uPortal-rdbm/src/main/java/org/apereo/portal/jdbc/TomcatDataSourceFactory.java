@@ -14,9 +14,11 @@
  */
 package org.apereo.portal.jdbc;
 
+import java.sql.SQLException;
 import javax.management.JMException;
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
+import org.apache.tomcat.jdbc.pool.ConnectionPool;
 import org.apache.tomcat.jdbc.pool.DataSource;
 import org.apache.tomcat.jdbc.pool.PoolProperties;
 import org.slf4j.Logger;
@@ -80,25 +82,38 @@ public class TomcatDataSourceFactory extends PoolProperties
 
     @Override
     public void destroy() {
-        if (this.registeredName != null) {
-            try {
+        try {
+            if (this.registeredName != null) {
                 this.mBeanServer.unregisterMBean(this.registeredName);
-            } catch (JMException e) {
-                logger.warn("Failed to remove the MBean {}", this.registeredName, e);
             }
+        } catch (JMException e) {
+            logger.warn("Failed to remove the MBean {}", this.registeredName, e);
+        } finally {
+            this.registeredName = null;
+            this.pool.close();
         }
-        this.pool.close();
     }
 
     /** Opens the pool. Without a database, the portal goes on and the pool opens at first use. */
     private void register() {
+        final ConnectionPool opened;
+        try {
+            opened = this.pool.createPool();
+        } catch (SQLException e) {
+            logger.warn(
+                    "Could not open the connection pool {}. It opens at first use, and has no"
+                            + " figures in JMX until the next start",
+                    getName(),
+                    e);
+            return;
+        }
         try {
             final ObjectName name = ObjectName.getInstance(this.baseObjectName + getName());
             this.registeredName =
-                    this.mBeanServer
-                            .registerMBean(this.pool.createPool().getJmxPool(), name)
-                            .getObjectName();
-        } catch (Exception e) {
+                    this.mBeanServer.registerMBean(opened.getJmxPool(), name).getObjectName();
+            // The connections that the pool opened before it had this name
+            opened.registerConnectionMBeans();
+        } catch (JMException e) {
             logger.warn("The connection pool {} has no figures in JMX", getName(), e);
         }
     }
