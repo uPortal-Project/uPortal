@@ -84,6 +84,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.mockito.MockedStatic;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.ldap.core.AttributesMapper;
@@ -1020,6 +1022,25 @@ public class SmartLdapGroupStoreTest {
         fresh.close();
         context.close();
         pool.destroy();
+    }
+
+    /** The pool in the ldapContext.xml of uPortal 5, whose connections can't ask for pages. */
+    @Test
+    public void theOldPoolReadsAllGroupsAtOnce() throws Exception {
+        final SmartLdapGroupStore store = store(group("a"), group("b"), group("c"));
+        final Object pool =
+                BeanUtils.instantiateClass(
+                        Class.forName(
+                                "org.springframework.ldap.pool.factory.PoolingContextSource"));
+        ReflectionTestUtils.invokeSetterMethod(pool, "contextSource", source, ContextSource.class);
+        store.setLdapContext((ContextSource) pool);
+        store.setPageSize(1);
+
+        build(store);
+
+        assertNotNull(store.find(key("a")));
+        assertNotNull(store.find(key("c")));
+        ((DisposableBean) pool).destroy();
     }
 
     @Test

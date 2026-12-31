@@ -951,6 +951,7 @@ Nobody updates them.
 | MOD-I944 | User attributes | An LDAP source with a `queryTemplate` finds values with parentheses and backslashes. |
 | MOD-I945 | User attributes | A search in an LDAP directory reads pages, up to 1000 people. If more people match than a page shows, the Directory portlet and the user lookup say so. |
 | MOD-I946 | User attributes | A lookup by user name takes a `*` as an ordinary character. Only a search takes it for any text. |
+| MOD-I947 | Groups | SmartLDAP works with a connection pool from `org.springframework.ldap.pool`, which 5.17 has. It then asks for all groups at once, without pages. |
 | MOD-I980 | Build | The tests of all modules run on the JUnit Platform. CI fails when a module executes fewer tests than `config/test-counts.txt` says. |
 | MOD-I981 | Build | The tests are JUnit Jupiter 6. JUnit 4 is left in `uPortal-pluto` and `uPortal-spring-portlet` only, and a JUnit 4 import in another module doesn't compile. |
 | MOD-I982 | Import and export | `PortletDefinitionImporterExporterTest`, which checks the lifecycle dates and permissions of an imported portlet definition with mocks, is ignored. Gradle never found it before the move to the JUnit Platform. `RootContextImportExportTest` imports, updates and exports a definition with a database. |

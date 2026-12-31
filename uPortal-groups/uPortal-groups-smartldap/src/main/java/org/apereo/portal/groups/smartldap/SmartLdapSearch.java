@@ -94,11 +94,7 @@ final class SmartLdapSearch {
         try {
             // All pages first: another request in between takes the place of the answer that says
             // where the next page starts, and the groups after it would be missing
-            final List<SearchResult> entries =
-                    pageSize <= 0 || !(context instanceof LdapContext)
-                            ? readPage(context, baseDn, filter)
-                            : readPages((LdapContext) context, baseDn, filter);
-            return map(context, entries, mapper);
+            return map(context, readAll(context, baseDn, filter), mapper);
         } catch (SizeLimitExceededException e) {
             throw new IllegalStateException(
                     "The directory stopped at its size limit after "
@@ -179,6 +175,18 @@ final class SmartLdapSearch {
         return context instanceof DelegatingLdapContext
                 ? ((DelegatingLdapContext) context).getInnermostDelegateLdapContext()
                 : context;
+    }
+
+    private List<SearchResult> readAll(DirContext context, String baseDn, String filter)
+            throws NamingException, IOException {
+        if (pageSize > 0 && context instanceof LdapContext) {
+            try {
+                return readPages((LdapContext) context, baseDn, filter);
+            } catch (UnsupportedOperationException e) {
+                // A context of the older pool, org.springframework.ldap.pool, refuses controls
+            }
+        }
+        return readPage(context, baseDn, filter);
     }
 
     private List<SearchResult> readPages(LdapContext context, String baseDn, String filter)

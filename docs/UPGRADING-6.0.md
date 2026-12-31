@@ -4245,6 +4245,10 @@ If it ends with `Size limit exceeded`, raise the limit for the portal's user. In
 does it: `limits dn.exact="cn=portal,dc=example,dc=edu" size=unlimited size.prtotal=unlimited`.
 Without `size.prtotal`, OpenLDAP counts all pages together, and the limit stays.
 
+If your overlay has its own `ldapContext.xml` with a pool from `org.springframework.ldap.pool`, SmartLDAP asks for
+all groups at once. With Active Directory and more than 1000 groups, it then has no groups. [Copy the pool of
+6.0](#a-directory-that-doesnt-answer-is-given-up).
+
 Your portal can have more groups and members than before. In Active Directory, this is so if there are
 more than 1000 groups, or a group with more than 1500 members. SmartLDAP now reads all of them.
 
