@@ -96,6 +96,30 @@ existing portlets running without milestone dependencies, and Sakai already runs
 * Bad, because the `javax` to `jakarta` switch has to happen in uPortal, uPortal-start's
   `shared/lib` and every portlet WAR at once.
 
+### Recurring cost of the copies
+
+State of December 2026:
+
+* **Security reports.** Apache Portals is in the Attic and releases nothing any more, and Spring's 4.3
+  line ended in December 2020. So a fix has to be made here. Nobody is named to watch for reports yet.
+  Renovate and scanners that go by Maven coordinates don't see the copies either, because they are
+  published as uPortal's own artifacts. SpotBugs with FindSecBugs checks both modules in CI.
+* **Size.** The copy of Pluto was imported with about 42,500 lines in 336 files, and that of Spring
+  with about 13,900 lines in 87 files.
+* **Servlet steps, Pluto.** Servlet 3.1 needed new methods in three classes of the container. The rename
+  to `jakarta` changed 126 files, with the names only. Servlet 6 took methods out of two wrappers, and
+  Servlet 6.1 added five methods to them that have to follow the portlet rules.
+* **Spring steps, Spring Portlet MVC.** Spring 5.3 was the largest step, with 37 compile errors in 6
+  files (ADR 0012). The rename to `jakarta` changed 8 files. Spring 6 and 7 needed small changes in two
+  files.
+* **Drift.** `expected-import.diff` in each module has every difference from the official
+  `-sources` jars. CI compares it with the source (`verify-import.sh`), so a change to a copy can't go
+  in without a change to that file. 126 files of Pluto differ, 3 of them because uPortal removed them,
+  and 18 of Spring.
+* **The end.** The copy of Spring Portlet MVC can go when the last built-in portlet on it is replaced.
+  ADR 0012 lists 16 that are left, among them the Soffit connector. The copy of Pluto stays as long as
+  uPortal runs portlet WARs, whether bundled or an adopter's. No decision ends that.
+
 ### Confirmation
 
 * uPortal-start deploys Apache Pluto's JSR-286 test suite (the `pluto-testsuite` overlay), and

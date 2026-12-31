@@ -81,6 +81,11 @@
   same. Exclude `dom4j:dom4j` if a library in your overlay brings it.
   dom4j doesn't load external DTDs, and leaves out their entities
   without an error: see [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **CC/PP support removed.** The API (`javax.ccpp`) has no Jakarta release.
+  The request attribute `PortletRequest.CCPP_PROFILE` is always null, as it
+  was in 5.17 without a CC/PP library. If you added such a library, remove
+  it. `CCPPProfileService` is gone from Pluto's container API. See
+  "The portal uses Jakarta EE" in [UPGRADING-6.0.md](UPGRADING-6.0.md).
 - **Unused libraries removed.** `spring-ldap-core-tiger`,
   `webjars-locator-core`, `classgraph` and `xml-apis` are no longer in
   the web application. An overlay that uses one must declare it.
