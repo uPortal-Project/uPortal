@@ -20,10 +20,10 @@ ldap.defaultLdapContext.password=
 
 ## Étape 2: Ajouter une source d'attribut LDAP
 
-Vous pouvez définir un nouveau bean qui implémente `IPersonAttributeDao` dans un fichier de configuration Spring XML dans le dossier `overlays/uPortal/src/main/resources/properties/contextOverrides/'.
+Vous pouvez définir un nouveau bean qui implémente `PersonAttributeSource` dans un fichier de configuration Spring XML dans le dossier `overlays/uPortal/src/main/resources/properties/contextOverrides/'.
 
 ```xml
-<bean id="uPortalLdapAttributeSource" class="org.apereo.services.persondir.support.ldap.LdapPersonAttributeDao">
+<bean id="uPortalLdapAttributeSource" class="org.apereo.portal.persondir.source.LdapAttributeSource">
     <property name="contextSource" ref="defaultLdapContext" />
 
     <!--

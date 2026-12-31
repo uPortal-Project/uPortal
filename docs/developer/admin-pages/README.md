@@ -380,7 +380,7 @@ editor has these steps already and doesn't have this class.
 ```java
 model.addAttribute("lookup", personLookup.view(preferences, attribute, q, page.getPerson()));  // the search
 
-final IPersonAttributes found = personLookup.find(username, page.getPerson());  // the page it links to
+final PersonAttributes found = personLookup.find(username, page.getPerson());  // the page it links to
 ```
 
 ```html

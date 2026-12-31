@@ -78,7 +78,7 @@ Nobody updates them.
 | MOD-D58 | CI | During the 6.0 work, a script defined the branch names that the workflows treated differently. It is gone, and the workflows know only `master`. |
 | MOD-D59 | Jakarta | The switch from `javax` to `jakarta` was made on Hibernate 5.6 for Jakarta with Spring 6.2, before the move to newer Hibernate versions. That kept two large changes apart, and 6.0 now runs on Hibernate 7.4. |
 | MOD-D60 | CI | The job that counts SQL statements runs in every run of the Integration workflow of uPortal-start, because a new version of a library alone can raise the counts. |
-| MOD-D61 | Several areas | uPortal has no Swagger UI, and person-directory stays at 1.8.16. A request with the session id from before sign-in is refused, and a layout action on a node that no longer exists answers 400. |
+| MOD-D61 | Several areas | uPortal has no Swagger UI. A request with the session id from before sign-in is refused, and a layout action on a node that no longer exists answers 400. |
 | MOD-D62 | Portlets | It is undecided whether 6.0 stops bundling esup-filemanager, cas-proxy-test-portlet and ResourceServingWebapp. uPortal-start still bundles all three, and the WAR transform works for each. |
 | MOD-D63 | Layout | Web components multiply their sizes by the CSS property `--up-rem-scale`. Respondr sets it to 1.4 for its 10 px root font, and a skin with another root font size sets its own. Deleting a portlet removes only that portlet from a layout, and layout exports have the preferences of a user's own portlets. |
 | MOD-D64 | CI | A push starts workflows only on `master`. A change on another branch is tested by its pull request or by a run that somebody starts by hand. |
@@ -135,7 +135,7 @@ Nobody updates them.
 | MOD-I35 | Tomcat | Support for Tomcat 9.0 ends in 2027. uPortal 6 runs on Tomcat 11, and uPortal-start keeps Tomcat 9 for uPortal 5 only. |
 | MOD-I36 | Sign-in | Current CAS servers cannot share a Tomcat with a `javax` portal, and CAS 3.6 is past its end of life. uPortal-start signs users in with the portal's own form and offers CAS as an option on a server of its own. |
 | MOD-I37 | Search | Lucene 10 needs the search index to be built again, so uPortal first stayed on Lucene 8.11. MOD-I1030 is the update. |
-| MOD-I38 | Libraries | Some libraries have few or no releases. jasypt and commons-fileupload are gone from uPortal. person-directory stays as a library at 1.8.16, and uPortal has its own copies of five of its classes in `org.apereo.portal.persondir.support`. |
+| MOD-I38 | Libraries | Some libraries have few or no releases. jasypt and commons-fileupload are gone from uPortal. So is person-directory (MOD-I941). |
 | MOD-I39 | Caching | Ehcache 3 has no JGroups replication, and Infinispan was the first candidate for clusters. uPortal uses Caffeine with its own channel for removals over JGroups. |
 | MOD-I40 | Portlets | Spring Web Flow has had no portlet support since version 2.5. uPortal has a copy of that code for Web Flow 4.0, and most admin flows were replaced by admin pages. |
 | MOD-I41 | Tests | Several browser tests in uPortal-start failed against 5.17 too. They were corrected first, so that a failure on 6.0 points to a change. |
@@ -471,8 +471,8 @@ Nobody updates them.
 | MOD-I454 | CI | The checks of commit messages failed on commits that came in with a merge of upstream. They now read only the first-parent commits of a range. |
 | MOD-I455 | Tokens | An update of the JWT library wrote the audience of the ID token as a list with one element. `IdTokenFactory` writes it as a string again, as 5.17 did. |
 | MOD-I456 | Housekeeping | The 6.0 code includes the upstream commits made to `master`. Where both had the same fix, upstream's code was kept with the extra tests of 6.0. |
-| MOD-I457 | Libraries | uPortal stays on person-directory 1.8.16, which works with Spring 7. Version 3 changes `IPersonAttributeDao` and drops the LDAP source that the documentation recommends. |
-| MOD-I458 | Libraries | `uPortal-persondir` has copies of five classes that person-directory 3 no longer has. One of them is `RequestAttributeSourceFilter`, which reads request attributes and uses the Jakarta names in uPortal's copy. |
+| MOD-I457 | Libraries | person-directory is gone (MOD-I941). Its last release is of 2022, and its repository is archived. |
+| MOD-I458 | Libraries | `uPortal-persondir` has the five classes for the attributes of a request. One of them is `RequestAttributeSourceFilter`, which reads request attributes and uses the Jakarta names in uPortal's copy. |
 | MOD-I459 | Libraries | Cernunnos 1.4.0 ran the import and export scripts, also after the move to Jakarta. It is gone (MOD-I999). |
 | MOD-I460 | Resource server | The page cache for aggregated scripts and styles mainly compressed them and told browsers to check them on each use. Files compressed by the build are as fast, so the page cache was removed (MOD-I543). |
 | MOD-I461 | Resource server | The resource-server libraries need the old JAXB, and uPortal used only some of their classes and never their tag library. uPortal now has its own copy of the classes it uses (MOD-I541). |
@@ -553,7 +553,7 @@ Nobody updates them.
 | MOD-I536 | Spring | Four of uPortal's classes extended Spring's `HandlerInterceptorAdapter`, which newer Spring versions don't have. They now use the interface `HandlerInterceptor` directly, and a test blocks new uses. |
 | MOD-I537 | File uploads | Spring 6 removed the upload handling that uPortal used, so Tomcat now reads uploads. The limit of 100000 bytes is now in `web.xml`, and commons-fileupload is gone. |
 | MOD-I538 | REST API | The library that wrote the JSON of the layout API was abandoned. `JsonLibCompatibleJsonView` replaces it and still writes empty values the way the old library did, so clients see the same answers. |
-| MOD-I539 | Libraries | uPortal's own code and the Soffit API `IHeaderProvider` use HttpClient 5 in place of version 4. Version 4 stays in the web application for person-directory. |
+| MOD-I539 | Libraries | uPortal's own code and the Soffit API `IHeaderProvider` use HttpClient 5 in place of version 4. Version 4 is gone from the web application. |
 | MOD-I540 | Build | `servicesContext.xml` defined seven beans from `portlet-ws-util` that nothing used. The beans, that library, Spring-WS and the CAS ticket storage for Ehcache are gone. |
 | MOD-I541 | Resource server | The 14 classes of resource-server 1.5.3 that uPortal used are now part of uPortal, and the library isn't in the web application any more. They behave as before, except that `PathBasedCacheExpirationFilter` leaves its cache headers off an error (MOD-I564). |
 | MOD-I542 | Build | A resource-server library had brought the JAXB runtime into the web application. `uPortal-utils-core` now declares it, so no older version takes its place. |
@@ -945,6 +945,12 @@ Nobody updates them.
 | MOD-I928 | Portlets | The build tests Pluto's tags in JSPs and its request dispatcher on a real Tomcat 11. The same tests give the same results on Apache's jars with Tomcat 9, apart from MOD-I927. |
 | MOD-I929 | Sessions | All web applications in Tomcat share one session cookie. A request to a portlet's own servlet that the browser sends just before a sign-in can bring a cookie for a new session, and the user is a guest again. Signing in again resolves it. It is rare, and uPortal 5.17 has the same cookie. |
 | MOD-I940 | User attributes | If two of a site's own attribute sources have the same attribute, the first one in the order of their definition decides its value, or the one with the lower `order`. Before, their order could change at each start. |
+| MOD-I941 | User attributes | uPortal reads the attributes of people with its own interface, `PersonAttributeSource`, and its own LDAP and JDBC sources (ADR 0019). `docs/MOVE-ATTRIBUTE-SOURCES.md` is the guide for sites. |
+| MOD-I942 | User attributes | XML files with the LDAP, JDBC and merging classes of uPortal 5 still work, and so do most Java sources of sites. For each old class, the log says which one to use now. |
+| MOD-I943 | User attributes | These sources are gone: REST, scripts, Grouper attributes, XML files, regular expressions, message formats, rules, cascading, the same values for everybody, Microsoft Graph and ldaptive. |
+| MOD-I944 | User attributes | An LDAP source with a `queryTemplate` finds values with parentheses and backslashes. |
+| MOD-I945 | User attributes | A search in an LDAP directory reads pages, up to 1000 people. If more people match than a page shows, the Directory portlet and the user lookup say so. |
+| MOD-I946 | User attributes | A lookup by user name takes a `*` as an ordinary character. Only a search takes it for any text. |
 | MOD-I980 | Build | The tests of all modules run on the JUnit Platform. CI fails when a module executes fewer tests than `config/test-counts.txt` says. |
 | MOD-I981 | Build | The tests are JUnit Jupiter 6. JUnit 4 is left in `uPortal-pluto` and `uPortal-spring-portlet` only, and a JUnit 4 import in another module doesn't compile. |
 | MOD-I982 | Import and export | `PortletDefinitionImporterExporterTest`, which checks the lifecycle dates and permissions of an imported portlet definition with mocks, is ignored. Gradle never found it before the move to the JUnit Platform. `RootContextImportExportTest` imports, updates and exports a definition with a database. |

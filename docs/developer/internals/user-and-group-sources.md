@@ -28,7 +28,7 @@ doesn't cache such a decision. `SourceAwareCache` puts such an answer into a sec
 
 | Source | Guarded by | Setting | Default |
 | --- | --- | --- | --- |
-| Person attributes | a `SourceGate` for each source, in `FailureNotingMergingPersonAttributeDao` | `org.apereo.portal.persondir.pauseAfterFailureSeconds` | 10 s |
+| Person attributes | a `SourceGate` for each source, in `MergingAttributeSource` | `org.apereo.portal.persondir.pauseAfterFailureSeconds` | 10 s |
 | Grouper | one `SourceGate` in `GrouperEntityGroupStore` | `uportal.grouper.failurePauseSeconds`, in `grouper.client.properties` | 30 s |
 | SmartLDAP, the tree of groups | a pause of its own in `SmartLdapGroupStore` | `ldap.smartLdap.groupsTreeFailurePauseSeconds` | 10 s |
 | SmartLDAP, the search for a person's DN | a `SourceGate` in `SmartLdapGroupStore` | `ldap.smartLdap.personFailurePauseSeconds` | 10 s |
@@ -126,10 +126,9 @@ still waits for the search.
 
 ## Add a source
 
-A source of attributes needs nothing special if it is an `IPersonAttributeDao` bean: the merging DAO
-gives it a `SourceGate`. It must have a timeout, and it must throw when it fails. If it returns an
-empty result in place of the error, nobody can tell. Don't wrap several sources in Person
-Directory's own `MergingPersonAttributeDaoImpl`, which hides their failures.
+A source of attributes needs nothing special if it is a `PersonAttributeSource` bean:
+`MergingAttributeSource` gives it a `SourceGate`. It must have a timeout, and it must throw when it fails. If it returns an
+empty result in place of the error, nobody can tell. 
 
 A group store or another source uses `SourceGate` itself:
 

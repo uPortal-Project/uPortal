@@ -134,7 +134,7 @@ try (SourceFailures.Recorder failures = SourceFailures.record()) {
 
 * **A new store or attribute source** calls `SourceFailures.add` when its server doesn't answer. An
   answer that the person or group doesn't exist is no failure.
-  `FailureNotingMergingPersonAttributeDao` does this for the attribute sources that it merges, and
+  `MergingAttributeSource` does this for the attribute sources that it merges, and
   the Grouper and SmartLDAP stores do it themselves.
 * **A cache** has to keep the note with the answer. Otherwise the wrong answer looks certain after
   the outage. The regions that end in `.incomplete` in `cache-regions.properties` hold such answers

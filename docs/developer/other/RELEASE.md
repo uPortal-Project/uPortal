@@ -81,7 +81,6 @@ Ideally, dependencies in all of the above areas should be at the latest versions
 - `slf4jVersion` - Should stay in sync across the dependency areas
 - `resourceServerVersion` - Should use the latest version in uPortal, and should generally stay at `1.0.48` in uPortal-start. These two resource server versions are due to uPortal-start needing some older dependencies to run a portal with the included UX.
 - `resourceServer13Version` - Only in uPortal-start. Should always be at the latest version
-- `personDirectoryVersion` - Should stay in sync across the dependency areas
 
 ## Review NOTICE and License Headers
 

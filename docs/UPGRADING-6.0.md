@@ -907,7 +907,6 @@ A site that fills Tomcat's `shared/lib` itself (in its own container image, say)
 
 * `uPortal-pluto-portlet-api`, `uPortal-pluto-container-api`, `uPortal-pluto-container-driver-api` and
   `uPortal-pluto-taglib`, with uPortal's version
-* `person-directory-api`
 * `javax.annotation:javax.annotation-api` 1.3.2
 
 Take out Apache's `portlet-api_2.1.0_spec` and `pluto-*` jars, which use `javax.servlet`, and `ccpp`.
@@ -1687,28 +1686,21 @@ its type and its stored values. Change your overlay in these cases:
   | In a call to Hibernate, such as a query | `java.lang.IllegalArgumentException` | `jakarta.persistence.PersistenceException` |
   | Where Spring translates the exception, such as at the commit of a transaction | `org.springframework.dao.InvalidDataAccessApiUsageException` | `org.springframework.orm.jpa.JpaSystemException` |
 
-## spring-modules-cache is gone; the user attribute cache uses Spring's cache API
+## User attributes come from uPortal's own classes
 
-The uPortal web application no longer includes spring-modules-cache 0.8. Person Directory's
-`CachingPersonAttributeDaoImpl` needs that library, so uPortal's `cachingPersonAttributeDao`
-bean is now an `org.apereo.portal.utils.cache.CachingPersonAttributeDao`. It caches the same
-results under the same keys in the same cache, `org.apereo.services.persondir.USER_INFO.merged`,
-and still caches "not found" results. Logging out still purges the user's entries.
+The library Person Directory isn't part of uPortal any more. [Move your user attribute sources to
+6.0](MOVE-ATTRIBUTE-SOURCES.md) says what to do for each kind of source:
 
-If your overlay defines its own caching person attribute DAO:
-
-* Replace `org.apereo.services.persondir.support.CachingPersonAttributeDaoImpl` with
-  `org.apereo.portal.utils.cache.CachingPersonAttributeDao`.
-* Its `userInfoCache` property now takes a Spring `org.springframework.cache.Cache`, not a `Map`.
-  Look it up from the `cacheManager` bean, as in
-  `<property name="userInfoCache" value="#{cacheManager.getCache('your.cache.name')}" />`,
-  and add the cache with a [property](#ehcache-2-is-gone). Give it `tagged`, or logging out doesn't
-  purge the user's entries.
-* The `userAttributeCacheKeyGenerator` bean is now a Spring
-  `org.springframework.cache.interceptor.KeyGenerator`. It is no longer a spring-modules
-  `CacheKeyGenerator`.
-* The `cacheKeyAttributes`, `nullResultsObject`, `getQueries()` and `getMisses()` members are not
-  carried over. Cache hit and miss counts are on the Cache Manager page.
+* LDAP and database sources in your XML files work unchanged. For each old class, the log says which one to use now.
+* Your own Java sources work with the interface `IPersonAttributeDao` or the base class
+  `AbstractDefaultAttributePersonAttributeDao`. Code that asks for attributes uses `PersonAttributeSource`.
+* The other sources are gone, such as REST, scripts, Grouper attributes, cascading and Microsoft Graph.
+* A search for people in an LDAP directory reads at most 1000 of them. If more match, the Directory portlet and
+  the user lookup of the administrators say so.
+* `CachingPersonAttributeDaoImpl` is gone, and so are spring-modules-cache, HttpClient 4, ldaptive, Retrofit, Moshi
+  and OkHttp. If your overlay's code needs one of these libraries, add it to your overlay.
+* The beans `currentUserProvider` and `userAttributeCacheKeyGenerator` are no extension points any more. The cache
+  still has the name `org.apereo.services.persondir.USER_INFO.merged`.
 
 **The attribute `impersonating` is read for each session.** It says whether an administrator is
 signed in as the user, and isn't part of the cached attributes. The bean
@@ -1719,9 +1711,7 @@ test the attribute still keep their answer for each user until the next sign-in 
 
 ## The request attribute classes moved into uPortal
 
-uPortal's request attribute filter and the beans behind it now use uPortal's own copies of five
-Person Directory classes. Person Directory 3 dropped them, and the 1.8.16 filter uses
-`javax.servlet`. The bean ids and what the beans do are unchanged.
+uPortal's request attribute filter and the beans behind it now use classes of uPortal. The bean ids and what the beans do are unchanged.
 
 | Old name | New name |
 | --- | --- |
@@ -1738,7 +1728,7 @@ Person Directory classes. Person Directory 3 dropped them, and the 1.8.16 filter
 * The classes log under the new names. If your `logback.xml` sets a level for
   `org.apereo.services.persondir.support` or `org.apereo.services.persondir.support.web`, set it
   for `org.apereo.portal.persondir.support` too. uPortal's own logging files name neither.
-* The DAO's `setDescriptors` no longer has `@Required`. A Spring XML bean of the new DAO class
+* `setDescriptors` no longer has `@Required`. A Spring XML bean of the new class
   without a `descriptors` property starts, and fails when it is first asked for a person.
   uPortal's Java configuration always sets it.
 * The filter reads request attributes as UTF-8, which Shibboleth sends, such as the name "Zoë" from
@@ -2336,9 +2326,6 @@ library in your own build.
 | `commons-lang` 2.6 | `org.apache.commons.lang`. Use `commons-lang3`, which stays, or declare `commons-lang:commons-lang:2.6` |
 | `cernunnos` 1.4.0 | Ran the `.crn` scripts. See [Your own `.crn` scripts](#your-own-crn-scripts) |
 | `commons-dbcp` 1.2.2, `commons-jexl` 1.1, `commons-pool` 1.3, `ezmorph` 1.0.6, `jdom` 1.0, `json-lib` 2.2.3, `junit` 3.8.1 and `nekohtml` 1.9.6.2 | Came with `cernunnos` |
-
-If you use person-directory's `MicrosoftGraphPersonAttributeDao`, declare
-`commons-lang:commons-lang:2.6` too, because it calls that library.
 
 Guava goes from 32.0.0-android to 33.8.0-jre.
 
@@ -3638,9 +3625,8 @@ person's entry is faulty. Then repair the entry. A person who isn't in the sourc
 
 Check your own configuration:
 
-* The portal sees a failure of each bean of yours that is an `IPersonAttributeDao`. If one of them is a
-  `MergingPersonAttributeDaoImpl` with sources of its own, it hides their failures. Use
-  `org.apereo.portal.persondir.support.FailureNotingMergingPersonAttributeDao` in its place.
+* The portal sees a failure of each source of yours, also inside a `MergingPersonAttributeDaoImpl` or
+  `MergingAttributeSource`.
 * An incomplete answer is kept for 60 seconds, and then the source is asked again. If your source needs a
   long time to fail, set a timeout on it. To ask less often, set
   `org.apereo.portal.cache.region.org.apereo.services.persondir.USER_INFO.merged.incomplete=size=1000,

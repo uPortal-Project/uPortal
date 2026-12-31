@@ -28,11 +28,11 @@ runs Tomcat must trust the certificate of the directory. A new Active Directory 
 
 ## Step 2:  Add an LDAP Attribute source
 
-You can define a new bean that implements `IPersonAttributeDao` in a Spring XML configuration file
-within the `overlays/uPortal/src/main/resources/properties/contextOverrides/' directory.
+Define a bean of the class `LdapAttributeSource` in a Spring XML configuration file
+within the `overlays/uPortal/src/main/resources/properties/contextOverrides/` directory.
 
 ```xml
-<bean id="uPortalLdapAttributeSource" class="org.apereo.services.persondir.support.ldap.LdapPersonAttributeDao">
+<bean id="uPortalLdapAttributeSource" class="org.apereo.portal.persondir.source.LdapAttributeSource">
     <property name="contextSource" ref="defaultLdapContext" />
 
     <!--
@@ -148,3 +148,17 @@ within the `overlays/uPortal/src/main/resources/properties/contextOverrides/' di
     </property>
 </bean>
 ```
+
+Further properties:
+
+| Property | Meaning |
+| --- | --- |
+| `baseDN` | Where the people are, below the `baseDn` of the connection |
+| `queryTemplate` | A filter around the one of the portal, which goes in for `{0}`, such as `(&amp;(objectClass=user){0})` |
+| `unmappedUsernameAttribute` | The attribute of the directory with the user name of somebody whom a search has found |
+| `order` | If two sources have the same attribute, the one with the lower number decides its value. The default is 0 |
+| `pageSize` | How many people a search asks for at a time. The default is 500 |
+| `maxSearchResults` | How many people a search reads. The default is 1000, and 0 reads all |
+
+If your configuration is from uPortal 5, see [Move your user attribute sources to
+6.0](../../MOVE-ATTRIBUTE-SOURCES.md).
