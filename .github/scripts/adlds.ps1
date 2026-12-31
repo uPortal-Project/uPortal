@@ -2,7 +2,8 @@
 # runner and creates an empty instance for the AdLdsTest classes. The account of the tests gets a
 # random password. Its address and its account go to the next steps in the ADLDS_* variables.
 $ErrorActionPreference = 'Stop'
-$port = 50389
+# Windows can reserve blocks of ports from 49152 up, and the setup then says that its port is in use
+$port = 1389
 $base = 'DC=example,DC=edu'
 
 Install-WindowsFeature ADLDS | Format-Table Success, RestartNeeded
@@ -13,7 +14,7 @@ New-Item -ItemType Directory -Force C:\adlds | Out-Null
 InstallType=Unique
 InstanceName=uportal
 LocalLDAPPortToListenOn=$port
-LocalSSLPortToListenOn=50636
+LocalSSLPortToListenOn=1636
 NewApplicationPartitionToCreate="$base"
 DataFilesPath=C:\adlds\data
 LogFilesPath=C:\adlds\data
