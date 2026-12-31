@@ -94,6 +94,8 @@ dependencies {
     testImplementation "org.apache.tomcat.embed:tomcat-embed-core:${tomcatEmbedVersion}"
     testImplementation "${servletApiDependency}"
     testImplementation "ch.qos.logback:logback-classic:${logbackVersion}"
+    // The database server that ClusterStalenessTest starts for several JVMs
+    testImplementation "org.hsqldb:hsqldb:${hsqldbVersion}"
 
     runtimeOnly "ch.qos.logback:logback-classic:${logbackVersion}"
     runtimeOnly "org.aspectj:aspectjweaver:${aspectjVersion}"
