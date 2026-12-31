@@ -2354,6 +2354,15 @@ uses it declares it in its own build.
 Spring Boot's Maven parent or dependency management plugin, keeps that version. A Gradle build
 without them takes the higher version, so set yours with `strictly` if you need an older one.
 
+## Tika 4
+
+`dataImport -Darchive` uses Tika 4.3 in place of 3.3 to see what kind of archive a file is. It takes
+the same archives as before, and also those of GNU tar, the `tar` of Linux. The web application has
+four more jars, `commons-secure-xml` and three of `commonmark`.
+
+If code in your overlay uses Tika, read its [migration guides](https://tika.apache.org/docs).
+`Detector.detect`, which uPortal calls, has a third argument now.
+
 ## Underscore 1.13.8
 
 The Respondr skin loads Underscore 1.13.8 from uPortal (`/webjars/underscore/underscore-umd-min.js`)

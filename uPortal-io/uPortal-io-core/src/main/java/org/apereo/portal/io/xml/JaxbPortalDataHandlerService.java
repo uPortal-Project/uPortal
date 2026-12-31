@@ -84,6 +84,7 @@ import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.metadata.TikaCoreProperties;
 import org.apache.tika.mime.MediaType;
+import org.apache.tika.parser.ParseContext;
 import org.apache.tools.ant.DirectoryScanner;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.utils.AntPatternFileFilter;
@@ -539,7 +540,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
             final Metadata metadata = new Metadata();
             metadata.set(TikaCoreProperties.RESOURCE_NAME_KEY, fileName);
 
-            final MediaType type = detector.detect(tikaInputStream, metadata);
+            final MediaType type = detector.detect(tikaInputStream, metadata, new ParseContext());
             logger.debug("Determined '{}' for '{}'", type, fileName);
             return type;
         } catch (IOException e) {

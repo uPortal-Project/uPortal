@@ -73,6 +73,7 @@ This project includes:
   Apache Commons Compress under The Apache Software License, Version 2.0
   Apache Commons FileUpload under The Apache Software License, Version 2.0
   Apache Commons Lang under The Apache Software License, Version 2.0
+  Apache Commons Secure XML under Apache License, Version 2.0
   Apache HttpCore under Apache License, Version 2.0
   Apache Pluto Container API under The Apache Software License, Version 2.0
   Apache Pluto Container Driver API under The Apache Software License, Version 2.0
@@ -93,6 +94,9 @@ This project includes:
   CC/PP API under Sun Microsystems, Inc. Binary Code License Agreement
   Cernunnos - Core under Apache 2
   cglib under Apache License, Version 2.0
+  commonmark-java core under BSD-2-Clause
+  commonmark-java extension for strikethrough under BSD-2-Clause
+  commonmark-java extension for tables under BSD-2-Clause
   Commons CLI under The Apache Software License, Version 2.0
   Commons DBCP under The Apache Software License, Version 2.0
   Commons IO under The Apache Software License, Version 2.0
