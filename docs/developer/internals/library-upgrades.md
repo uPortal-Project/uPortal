@@ -105,6 +105,9 @@ Only the package `org.danann.cernunnos.runtime.web` and `mail.SendEmailTask` nam
 it, and uPortal's scripts use none of these. A new script with a web or mail element, such as
 `request-dispatcher`, fails with `NoClassDefFoundError`.
 
+The module `uPortal-io-cernunnos` has its classes with Commons Lang 3 in place of Commons Lang 2. It
+leaves out json-lib, so a script can't use the JSON tasks and phrases.
+
 After a change, run `dataInit` and `dataExport` in uPortal-start with `-Xlog:class+load`. No class
 of `runtime.web` may appear.
 
@@ -115,4 +118,7 @@ of `runtime.web` may appear.
   and [`.gz` files](theme-and-skins.md#why-there-are-gz-files) took the place of its page cache. The
   build still uses `resource-server-core` to aggregate the skin files, and that is why it needs JAXB
   2.
+* **Commons Lang 2.** uPortal uses Commons Lang 3, and `checkWarCommonsLang` fails when a library
+  brings version 2 back. For a check of an argument, use Spring's `Assert`, which throws an
+  `IllegalArgumentException` for null. `Validate` of Commons Lang 3 throws a `NullPointerException`.
 * **jasypt.** See [Passwords and encryption](passwords-and-encryption.md).

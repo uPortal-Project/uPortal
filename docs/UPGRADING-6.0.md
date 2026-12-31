@@ -385,7 +385,7 @@ same JSON as before. The `getData` resource URL of the Google Analytics configur
 answers with the stored configuration. The portlet's page doesn't call that URL.
 
 If your overlay has a view or a controller that uses `net.sf.json.spring.web.servlet.view.JsonView`,
-use `MappingJackson2JsonView` instead. Cernunnos still brings the `json-lib` jar itself.
+use `MappingJackson2JsonView` instead.
 
 If your overlay puts its own objects in a `jsonView` model, check types that none of uPortal's
 models use. Jackson writes a `Date` as milliseconds, where json-lib wrote an object of its fields.
@@ -2117,8 +2117,8 @@ If you customized any of the following, adapt it before you upgrade:
 * **A data source of your own with a pool older than JDBC 4**, such as commons-dbcp 1.2 or 1.3.
   Hibernate calls `Statement.isClosed()` on batched statements, and those pools fail with
   `IllegalAccessError`. uPortal's own data sources use the Tomcat JDBC pool and are not
-  affected. The commons-dbcp 1.2.2 jar is still in the web application, because cernunnos
-  declares it.
+  affected. The commons-dbcp 1.2.2 jar is still in the web application, because
+  `uPortal-io-cernunnos` declares it.
 * **Javassist.** Hibernate builds its proxies with Byte Buddy now, and the portal no longer adds
   `org.javassist:javassist`. An overlay that uses Javassist itself needs to declare it.
 * **The JPA API.** The web application contains `jakarta.persistence:jakarta.persistence-api` 3.2
@@ -2328,6 +2328,12 @@ library in your own build.
 | `xstream` 1.4.21, `mxparser` 1.2.2 and `xmlpull` 1.1.3.1 | Wrote the XML answers of `/api`. See [Views of your own controllers under `/api`](#views-of-your-own-controllers-under-api) |
 | `jsr305` 3.0.2 | `@Nullable` and other annotations in `javax.annotation`. Came with Guava |
 | `checker-qual` 3.33.0 | The annotations of the Checker Framework. Came with Guava |
+| `commons-lang` 2.6 | `org.apache.commons.lang`. Use `commons-lang3`, which stays, or declare `commons-lang:commons-lang:2.6` |
+| `json-lib` 2.2.3 and `ezmorph` 1.0.6 | The JSON tasks and phrases of Cernunnos. Came with it, and need `commons-lang` 2.6 |
+| `cernunnos` 1.4.0 | The same classes are in `uPortal-io-cernunnos`. If your overlay declares `com.googlecode.cernunnos:cernunnos`, remove it |
+
+If you use person-directory's `MicrosoftGraphPersonAttributeDao`, declare
+`commons-lang:commons-lang:2.6` too, because it calls that library.
 
 Guava goes from 32.0.0-android to 33.8.0-jre.
 
