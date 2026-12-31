@@ -121,7 +121,9 @@ public class PermissionSetExporter extends AbstractDom4jExporter {
             return true;
         }
         if (IPerson.class.getName().equals(type) && !userIncluded.apply(key)) {
-            logger.warn("user, {}: Not on included user list, skipping permission export", key);
+            logger.warn(
+                    "user, {}: Not on included user list, skipping permission export",
+                    key.replace('\r', '_').replace('\n', '_'));
             return false;
         }
         set.addElement("principal").addElement("literal").setText(key);
