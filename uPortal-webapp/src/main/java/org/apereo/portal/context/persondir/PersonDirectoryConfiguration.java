@@ -238,11 +238,10 @@ public class PersonDirectoryConfiguration {
          * attribute sources will be ignored. Suitable if uP-local attributes should always take
          * precedence.
          *
-         * Other options (all in the same package):
-         *   - MultivaluedAttributeMerger - Collects values from all DAOs into lists (does not
-         *     filter out duplicate values, though)
-         *   - ReplacingAttributeAdder - "Last one wins" strategy. I.e. the opposite of
-         *     NoncollidingAttributeAdder.
+         * Other options:
+         *   - ALL_COUNT - Collects values from all sources into lists (does not filter out
+         *     duplicate values, though)
+         *   - LAST_COUNTS - "Last one wins" strategy
          */
         result.setSameAttribute(SameAttribute.FIRST_COUNTS);
 

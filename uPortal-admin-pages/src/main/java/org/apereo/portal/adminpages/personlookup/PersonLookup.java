@@ -78,7 +78,7 @@ public class PersonLookup {
      *     them
      */
     public PersonAttributes find(String username, IPerson person) {
-        // The person directory would take a * for any text and find other people
+        // A site's own source can take a * for any text and find other people
         final PersonAttributes found =
                 username.contains("*") ? null : personLookupHelper.findPerson(person, username);
         if (found == null) {

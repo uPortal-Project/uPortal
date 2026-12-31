@@ -531,7 +531,7 @@ whose layout they edit.
 
 ### Attribute Swapper and the search for a person
 
-`PersonLookup.find` answers 404 for a user name with a `*`, because the person directory takes that
+`PersonLookup.find` answers 404 for a user name with a `*`, because a site's own source can take that
 for any text. Such an account can't be opened from the search.
 
 ### Translator

@@ -36,6 +36,9 @@ Only the class changes. The properties are the same, and `usernameAttributeProvi
 | `jdbc.MultiRowJdbcPersonAttributeDao` | `NameValueJdbcAttributeSource` |
 | `MergingPersonAttributeDaoImpl` | `MergingAttributeSource`, with other properties ([see below](#merged-sources)) |
 
+Two enums have new names in the same package: `QueryType`, and `CaseMode` in place of `CaseCanonicalizationMode`.
+Texts in XML such as `value="OR"` stay as they are. Change a `util:constant` and Java code.
+
 ### LDAP: people with a `uid`
 
 <table>
@@ -183,7 +186,8 @@ With one of these, the portal doesn't start, and the log has `Invalid property '
 | `dataAttributeCaseCanonicalizationFunctions` | `caseInsensitiveDataAttributes`, which uses `lower` or `upper` |
 | `recoverExceptions`, `stopOnSuccess`, and `distinctValues` of a merger | Nothing |
 
-A `*` stands for any text only in a search. In a lookup of one person it is part of the name.
+A `*` stands for any text only in a search. In a lookup of one person, the LDAP and database sources take it as part
+of the name.
 
 `usernameAttributeProvider` has no effect. The attribute with the user name is always `username`.
 
@@ -192,8 +196,9 @@ If your overlay adds a `person-directory` jar, remove it. Its classes have the s
 ## Large directories
 
 A search for people asks the directory for pages of 500, so the limit of 1000 entries in Active Directory
-doesn't cut it. It stops after 1000 people. The Directory portlet then says that more people match. Change both
-numbers with the properties `pageSize` and `maxSearchResults` of `LdapAttributeSource`.
+doesn't cut it. It stops after 1000 people. If the Directory portlet shows somebody, it then says that more people match. Change both
+numbers with the properties `pageSize` and `maxSearchResults` of `LdapAttributeSource`. A search in a database
+or in the portal's own accounts has no such limit and reads everybody who matches.
 
 If everybody found has a `displayName`, the portal checks at most 260 of them, in the order of these names, for
 whom the user may see. That is ten times `org.apereo.portal.portlets.lookup.PersonLookup.maxResults` + 1. The page

@@ -46,7 +46,7 @@ import org.springframework.cache.concurrent.ConcurrentMapCache;
  *
  * <pre>
  * try (ReadAhead ahead = ReadAhead.of(usernames)) {
- *     for (String username : usernames) { ... personAttributeDao.getPerson(username, null) ... }
+ *     for (String username : usernames) { ... personAttributeDao.getPerson(username) ... }
  * }
  * </pre>
  *
