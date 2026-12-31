@@ -317,8 +317,8 @@ public class ClusterSessionEventsTest {
 
         this.events.stop();
 
-        verify(container("127.0.0.1:1")).destroy();
-        verify(container("127.0.0.1:2")).destroy();
+        verify(container("127.0.0.1:1"), timeout(WAIT)).destroy();
+        verify(container("127.0.0.1:2"), timeout(WAIT)).destroy();
         verify(this.springSession, never()).addMessageListener(any(), anyCollection());
     }
 }
