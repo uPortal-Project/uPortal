@@ -937,6 +937,7 @@ Nobody updates them.
 | MOD-I920 | Caching | `hibernate.cache.use_minimal_puts` is off. With Hibernate 7 it kept cached data without a version, such as the rows of the statistics, out of the cache after its first change. |
 | MOD-I921 | Portlet administration | Administrators can open the list of portlets for a new portlet together. The page sorts copies of the container's lists, which all requests share. |
 | MOD-I922 | Sessions | A page load that comes back with the old session id before the cookie of the sign-in has arrived gets a page that loads itself again after a second, up to two times. Before, it got 409. This could happen in a second tab during a sign-out. |
+| MOD-I923 | Portlets | CI checks the copies of Pluto and Spring Portlet MVC against the official source jars. Each module records its differences in `expected-import.diff`, and a change to a copy has to change that file. The idea is from issue #3075. |
 
 ## Questions and their answers
 

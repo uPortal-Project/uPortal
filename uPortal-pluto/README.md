@@ -49,8 +49,14 @@ PGP signatures verify against the
 `pluto-portal-driver-2.1.0-M3-sources.jar`, which Central has no signature for
 (its binary jar's signature verifies).
 
+[`expected-import.diff`](expected-import.diff) has every difference
+between those jars and this tree, so it lists uPortal's changes.
 `./verify-import.sh` downloads the six jars again, checks their SHA-256, and
-diffs them against this tree. It lists uPortal's changes.
+compares the differences with that file. The workflow `Vendored sources` runs it
+when this module changes. It fails with status 1 when the differences aren't the
+recorded ones. A failed download gives 2, a wrong checksum 3 and a `diff` that
+isn't GNU diff 4, and then nothing was compared. `--print` shows the differences, and `--update` records
+them.
 
 ## How it is built
 
@@ -92,8 +98,7 @@ diffs them against this tree. It lists uPortal's changes.
 
 ## Changing this code
 
-`verify-import.sh` shows every difference from the upstream files. Changes follow
-these rules:
+Changes follow these rules:
 
 1. Change the code only for what uPortal needs: `jakarta.servlet`, and bug or
    security fixes. Make each change its own commit, and say in it that it
@@ -103,5 +108,7 @@ these rules:
 3. Keep the Apache license headers. The Apache License 2.0 (section 4(b))
    requires a prominent notice in each modified file that it was
    changed, so add a comment below the header saying uPortal changed it.
-4. Keep the upstream formatting, so `verify-import.sh` shows only the real
-   changes.
+4. Keep the upstream formatting, so `expected-import.diff` has only the
+   real changes.
+5. Run `./verify-import.sh --update`, and commit `expected-import.diff` with
+   the change.

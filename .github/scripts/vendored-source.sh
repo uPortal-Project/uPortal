@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+#
+# Licensed to Apereo under one or more contributor license
+# agreements. See the NOTICE file distributed with this work
+# for additional information regarding copyright ownership.
+# Apereo licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file
+# except in compliance with the License.  You may obtain a
+# copy of the License at the following location:
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+#
+# Shared by the verify-import.sh of each module with source copied from another project. A module
+# has a list of the official -sources jars with their SHA-256, and a file with every difference
+# between those jars and its copy, expected-import.diff. The check compares that file with the
+# differences there are now. So a change to the copied code has to change the file in the same
+# commit, where a reviewer sees it.
+#
+# The module's script calls parse_arguments "$@", fetch_sources for each jar, writes the differences
+# to $work/differences, and calls finish.
+#
+# usage of the module's script: verify-import.sh [--print | --update] [maven repository URL]
+#   (no option)  compares the differences with expected-import.diff
+#   --print      prints the differences
+#   --update     writes them to expected-import.diff
+#
+# exit status: 0 the differences are the recorded ones
+#              1 they are not: update the file, or take the change back
+#              2 a jar could not be downloaded, so nothing was compared
+#              3 a jar has another SHA-256 than the recorded one, so nothing was compared
+#              4 diff isn't GNU diff, so nothing was compared
+#              64 wrong usage
+
+# The order of files and of the letters in a name must not depend on the machine
+export LC_ALL=C
+
+here=$(cd "$(dirname "$0")" && pwd)
+recorded="$here/expected-import.diff"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+problem() {  # problem <exit status> <text>: say what is wrong, also as an annotation on GitHub
+    echo "ERROR: $2" >&2
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then echo "::error title=Vendored sources of $(basename "$here")::$2"; fi
+    exit "$1"
+}
+
+parse_arguments() {
+    mode=check
+    case "${1:-}" in
+        --print) mode=print; shift ;;
+        --update) mode=update; shift ;;
+        -*) echo "usage: $(basename "$0") [--print | --update] [maven repository URL]" >&2; exit 64 ;;
+    esac
+    repository=${1:-https://repo1.maven.org/maven2}
+    # Other programs named diff put the same changes into other groups of lines, for example the one
+    # of macOS, and the comparison with the recorded file would fail
+    [[ "$(diff --version 2>/dev/null)" == *GNU* ]] ||
+        problem 4 "This needs GNU diff, from GNU diffutils. Nothing was compared."
+}
+
+fetch_sources() {  # fetch_sources <path in the repository> <SHA-256> <directory>: download, check and unpack a jar
+    local jar="$work/sources.jar" actual
+    curl -sSfL --retry 5 --retry-connrefused --max-time 120 -o "$jar" "$repository/$1" ||
+        problem 2 "The download of $repository/$1 failed. Nothing was compared."
+    actual=$(sha256sum < "$jar" | cut -d ' ' -f 1)
+    [ "$actual" = "$2" ] ||
+        problem 3 "$1 has the SHA-256 $actual, and not the recorded $2. Nothing was compared."
+    mkdir -p "$3"
+    unzip -qo "$jar" -d "$3"
+}
+
+finish() {
+    case "$mode" in
+        print) cat "$work/differences" ;;
+        update)
+            cp "$work/differences" "$recorded"
+            echo "Wrote $recorded"
+            ;;
+        check)
+            [ -f "$recorded" ] || problem 1 "$recorded is missing. Write it with $(basename "$0") --update."
+            if diff -u --label recorded --label now "$recorded" "$work/differences"; then
+                echo "$(basename "$here"): the differences from the upstream source are the recorded ones."
+            else
+                problem 1 "The copied source differs from upstream in another way than expected-import.diff says. If the change is meant, run $(basename "$here")/verify-import.sh --update and commit the file with it."
+            fi
+            ;;
+    esac
+}

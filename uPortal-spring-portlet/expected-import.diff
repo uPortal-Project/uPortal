@@ -1,0 +1,223 @@
+1 files from portletmvc4spring
+4 files from spring-web
+13 files from spring-webflow
+1 files from spring-webmvc
+68 files from spring-webmvc-portlet
+diff upstream/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodInvoker.java uPortal/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodInvoker.java
+33a34
+> import java.util.Objects;
+92c93
+<  * and {@link org.apereo.portal.spring.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter}.
+---
+>  * and {@link org.springframework.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter}.
+162c163,166
+< 				String attrName = AnnotationUtils.findAnnotation(attributeMethod, ModelAttribute.class).value();
+---
+> 				// getModelAttributeMethods holds only methods with @ModelAttribute (MOD-I225)
+> 				String attrName = Objects.requireNonNull(
+> 						AnnotationUtils.findAnnotation(attributeMethod, ModelAttribute.class),
+> 						"No @ModelAttribute on " + attributeMethod).value();
+393c397
+< 			this.bindingInitializer.initBinder(binder, webRequest);
+---
+> 			this.bindingInitializer.initBinder(binder);
+401c405,408
+< 					String[] targetNames = AnnotationUtils.findAnnotation(initBinderMethod, InitBinder.class).value();
+---
+> 					// getInitBinderMethods holds only methods with @InitBinder (MOD-I225)
+> 					String[] targetNames = Objects.requireNonNull(
+> 							AnnotationUtils.findAnnotation(initBinderMethod, InitBinder.class),
+> 							"No @InitBinder on " + initBinderMethod).value();
+553a561,564
+> 		// Before the check for a Map, which HttpHeaders is no more in Spring 7
+> 		if (HttpHeaders.class.isAssignableFrom(paramType)) {
+> 			return resolveHttpHeaders(webRequest);
+> 		}
+578a590,602
+> 	private HttpHeaders resolveHttpHeaders(NativeWebRequest webRequest) {
+> 		HttpHeaders result = new HttpHeaders();
+> 		for (Iterator<String> iterator = webRequest.getHeaderNames(); iterator.hasNext();) {
+> 			String headerName = iterator.next();
+> 			// The name comes from getHeaderNames, so it has values (MOD-I225)
+> 			for (String headerValue : Objects.requireNonNull(webRequest.getHeaderValues(headerName),
+> 					"No values for header " + headerName)) {
+> 				result.add(headerName, headerValue);
+> 			}
+> 		}
+> 		return result;
+> 	}
+> 
+581,587c605
+< 			MultiValueMap<String, String> result;
+< 			if (HttpHeaders.class.isAssignableFrom(mapType)) {
+< 				result = new HttpHeaders();
+< 			}
+< 			else {
+< 				result = new LinkedMultiValueMap<String, String>();
+< 			}
+---
+> 			MultiValueMap<String, String> result = new LinkedMultiValueMap<String, String>();
+590c608,610
+< 				for (String headerValue : webRequest.getHeaderValues(headerName)) {
+---
+> 				// The name comes from getHeaderNames, so it has values (MOD-I225)
+> 				for (String headerValue : Objects.requireNonNull(webRequest.getHeaderValues(headerName),
+> 						"No values for header " + headerName)) {
+diff upstream/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodResolver.java uPortal/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodResolver.java
+43c43
+<  * and {@link org.apereo.portal.spring.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter}.
+---
+>  * and {@link org.springframework.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter}.
+diff upstream/org/apereo/portal/spring/web/portlet/DispatcherPortlet.java uPortal/org/apereo/portal/spring/web/portlet/DispatcherPortlet.java
+61c61
+< import org.springframework.web.servlet.ViewRendererServlet;
+---
+> import org.apereo.portal.spring.web.servlet.ViewRendererServlet;
+130c130
+<  * @see org.springframework.web.servlet.ViewRendererServlet
+---
+>  * @see org.apereo.portal.spring.web.servlet.ViewRendererServlet
+1155c1155
+< 	 * {@link org.springframework.web.servlet.ViewRendererServlet}.
+---
+> 	 * {@link org.apereo.portal.spring.web.servlet.ViewRendererServlet}.
+diff upstream/org/apereo/portal/spring/web/portlet/HandlerInterceptor.java uPortal/org/apereo/portal/spring/web/portlet/HandlerInterceptor.java
+52c52
+<  * {@link javax.servlet.Filter}, but in contrast to the latter it allows
+---
+>  * {@link jakarta.servlet.Filter}, but in contrast to the latter it allows
+diff upstream/org/apereo/portal/spring/web/portlet/context/AbstractRefreshablePortletApplicationContext.java uPortal/org/apereo/portal/spring/web/portlet/context/AbstractRefreshablePortletApplicationContext.java
+18a19
+> import jakarta.servlet.ServletContext;
+21d21
+< import javax.servlet.ServletContext;
+diff upstream/org/apereo/portal/spring/web/portlet/context/ConfigurablePortletApplicationContext.java uPortal/org/apereo/portal/spring/web/portlet/context/ConfigurablePortletApplicationContext.java
+51a52,59
+> 	 * Scope identifier for global session scope: "globalSession".
+> 	 * Supported in addition to the standard scopes "singleton" and "prototype".
+> 	 * <p>uPortal: from PortletMVC4Spring 5.3.4, because Spring Framework 5
+> 	 * removed {@code WebApplicationContext.SCOPE_GLOBAL_SESSION}.
+> 	 */
+> 	String SCOPE_GLOBAL_SESSION = "globalSession";
+> 
+> 	/**
+diff upstream/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextUtils.java uPortal/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextUtils.java
+18a19
+> import jakarta.servlet.ServletContext;
+29d29
+< import javax.servlet.ServletContext;
+40d39
+< import org.springframework.web.context.request.SessionScope;
+117,118c116,117
+< 		bf.registerScope(WebApplicationContext.SCOPE_SESSION, new SessionScope(false));
+< 		bf.registerScope(WebApplicationContext.SCOPE_GLOBAL_SESSION, new SessionScope(true));
+---
+> 		bf.registerScope(WebApplicationContext.SCOPE_SESSION, new PortletSessionScope(false));
+> 		bf.registerScope(ConfigurablePortletApplicationContext.SCOPE_GLOBAL_SESSION, new PortletSessionScope(true));
+diff upstream/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributes.java uPortal/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributes.java
+47c47
+<  * @see RequestAttributes#SCOPE_GLOBAL_SESSION
+---
+>  * @see #SCOPE_GLOBAL_SESSION
+56a57,66
+> 
+> 	/**
+> 	 * Constant that indicates global session scope.
+> 	 * <p>This explicitly refers to a globally shared session,
+> 	 * (a.k.a. PortletSession.APPLICATION_SCOPE). Else, it simply
+> 	 * refers to the common session.
+> 	 * <p>uPortal: from PortletMVC4Spring 5.3.4, because Spring Framework 5
+> 	 * removed {@code RequestAttributes.SCOPE_GLOBAL_SESSION}.
+> 	 */
+> 	public static final int SCOPE_GLOBAL_SESSION = 2;
+diff upstream/org/apereo/portal/spring/web/portlet/context/PortletSessionScope.java uPortal/org/apereo/portal/spring/web/portlet/context/PortletSessionScope.java
+22a23,30
+>  * Session scope for portlets, with a distinction between the portlet session's
+>  * "portlet scope" and its "application scope" (the global session).
+>  *
+>  * <p>uPortal: copied from PortletMVC4Spring 5.3.4
+>  * ({@code com.liferay.portletmvc4spring.context.PortletSessionScope}) with only the package
+>  * changed. Spring Framework 5 removed the {@code SessionScope(boolean)} constructor that the
+>  * portlet contexts used for this.
+>  *
+diff upstream/org/apereo/portal/spring/web/portlet/context/StandardPortletEnvironment.java uPortal/org/apereo/portal/spring/web/portlet/context/StandardPortletEnvironment.java
+18a19
+> import jakarta.servlet.ServletContext;
+21d21
+< import javax.servlet.ServletContext;
+diff upstream/org/apereo/portal/spring/web/portlet/handler/AbstractHandlerMapping.java uPortal/org/apereo/portal/spring/web/portlet/handler/AbstractHandlerMapping.java
+21a22
+> import java.util.Objects;
+217c218,220
+< 			handler = getApplicationContext().getBean(handlerName);
+---
+> 			// Spring sets the context before the mapping handles a request (MOD-I225)
+> 			handler = Objects.requireNonNull(getApplicationContext(), "Handler mapping has no ApplicationContext")
+> 					.getBean(handlerName);
+diff upstream/org/apereo/portal/spring/web/portlet/handler/AbstractMapBasedHandlerMapping.java uPortal/org/apereo/portal/spring/web/portlet/handler/AbstractMapBasedHandlerMapping.java
+24a25
+> import java.util.Objects;
+28a30
+> import org.springframework.context.ApplicationContext;
+150,151c152,156
+< 			if (getApplicationContext().isSingleton(handlerName)) {
+< 				resolvedHandler = getApplicationContext().getBean(handlerName);
+---
+> 			// Spring sets the context before handlers are registered (MOD-I225)
+> 			ApplicationContext context = Objects.requireNonNull(getApplicationContext(),
+> 					"Handler mapping has no ApplicationContext");
+> 			if (context.isSingleton(handlerName)) {
+> 				resolvedHandler = context.getBean(handlerName);
+diff upstream/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerAdapter.java uPortal/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerAdapter.java
+18a19
+> import jakarta.servlet.http.Cookie;
+53d53
+< import javax.servlet.http.Cookie;
+diff upstream/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerExceptionResolver.java uPortal/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerExceptionResolver.java
+18a19,21
+> import jakarta.servlet.ServletRequest;
+> import jakarta.servlet.ServletResponse;
+> import jakarta.servlet.http.HttpSession;
+44,46d46
+< import javax.servlet.ServletRequest;
+< import javax.servlet.ServletResponse;
+< import javax.servlet.http.HttpSession;
+diff upstream/org/apereo/portal/spring/web/portlet/mvc/annotation/DefaultAnnotationHandlerMapping.java uPortal/org/apereo/portal/spring/web/portlet/mvc/annotation/DefaultAnnotationHandlerMapping.java
+23a24
+> import java.util.Objects;
+109c110,112
+< 		ApplicationContext context = getApplicationContext();
+---
+> 		// Spring sets the context before handlers are detected (MOD-I225)
+> 		ApplicationContext context = Objects.requireNonNull(getApplicationContext(),
+> 				"Handler mapping has no ApplicationContext");
+diff upstream/org/apereo/portal/spring/web/portlet/util/PortletUtils.java uPortal/org/apereo/portal/spring/web/portlet/util/PortletUtils.java
+18a19
+> import jakarta.servlet.http.Cookie;
+38d38
+< import javax.servlet.http.Cookie;
+diff upstream/org/apereo/portal/spring/web/servlet/ViewRendererServlet.java uPortal/org/apereo/portal/spring/web/servlet/ViewRendererServlet.java
+18a19,22
+> import jakarta.servlet.ServletException;
+> import jakarta.servlet.http.HttpServlet;
+> import jakarta.servlet.http.HttpServletRequest;
+> import jakarta.servlet.http.HttpServletResponse;
+21,24d24
+< import javax.servlet.ServletException;
+< import javax.servlet.http.HttpServlet;
+< import javax.servlet.http.HttpServletRequest;
+< import javax.servlet.http.HttpServletResponse;
+26c26,27
+< import org.springframework.web.util.NestedServletException;
+---
+> import org.springframework.web.servlet.DispatcherServlet;
+> import org.springframework.web.servlet.View;
+95c96
+< 			throw new NestedServletException("View rendering failed", ex);
+---
+> 			throw new ServletException("View rendering failed", ex);
+diff upstream/org/apereo/portal/spring/webflow/mvc/portlet/PortletMvcView.java uPortal/org/apereo/portal/spring/webflow/mvc/portlet/PortletMvcView.java
+26c26
+< import org.springframework.web.servlet.ViewRendererServlet;
+---
+> import org.apereo.portal.spring.web.servlet.ViewRendererServlet;

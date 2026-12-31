@@ -12,6 +12,7 @@ are in `.github/workflows`, and their scripts are in `.github/scripts`.
 | `DB integration` (`db-integration.yml`) | Pushes to `master`, pull requests, nightly, by hand | The tests of `uPortal-webapp` on PostgreSQL 18, MariaDB 12.3, SQL Server 2025, MySQL 9.7 and Oracle 23 |
 | `DB copy tool` (`db-migrate.yml`) | Pushes to `master`, pull requests, nightly, by hand | `uPortal-db-migrate` on real servers, see [Testing the database copy tool](DB_COPY_TOOL_TESTING.md) |
 | `AD LDS` (`adlds.yml`) | Nightly, by hand | SmartLDAP against Microsoft's AD LDS, which has the search limits of Active Directory |
+| `Vendored sources` (`vendored-sources.yml`) | Changes of the copies or of the check in pushes to `master` and pull requests, by hand | That the copies of Pluto and Spring Portlet MVC differ from upstream only as recorded |
 | `Workflow lint` (`workflow-lint.yml`) | Changes in `.github` in pushes to `master` and pull requests, by hand | zizmor, actionlint and the tests of the scripts in `.github/scripts` |
 
 A newer push to a pull request cancels the older run. A push to `master` waits for the run before
@@ -68,6 +69,28 @@ The jobs run `:uPortal-webapp:test` with the database given in `uportal.test.db.
 by digest, and Renovate updates the digests. The canaries are the next releases (PostgreSQL 19,
 MySQL 26 and MariaDB 13). They run nightly and by hand, and they are the only jobs that may fail.
 
+### Vendored sources
+
+`uPortal-pluto` and `uPortal-spring-portlet` have source copied from other projects. The file
+`expected-import.diff` in each module has every difference from the official `-sources` jars. The
+job runs the module's `verify-import.sh`, which downloads the jars from Maven Central, checks their
+SHA-256 and compares the differences with that file. A change to a copy has to update the file in the
+same commit, so that a reviewer sees it:
+
+```bash
+uPortal-pluto/verify-import.sh --update
+```
+
+| Exit status | Meaning | What to do |
+| --- | --- | --- |
+| 1 | The differences aren't the recorded ones. The log has what changed | Run it with `--update` and commit the file, or take the change back |
+| 2 | A download failed, so the job compared nothing | Run the job again |
+| 3 | A jar has another SHA-256 than the recorded one, so the job compared nothing | Find out why before anything else. A released jar never changes on Maven Central |
+| 4 | `diff` isn't GNU diff, so nothing was compared. Other programs group the changed lines in another way | Install GNU diffutils. The runners of the job have it |
+
+It is a workflow of its own because it needs Maven Central, and its result can change only with these
+files.
+
 ## Why SpotBugs shares a cell
 
 SpotBugs runs in the same Gradle call as the tests, on a runner with 4 CPUs. Beside it the tests of
@@ -112,6 +135,8 @@ npm run lint-js && npm run test-js
 .github/scripts/check-docs.py                           # links, paths of pages and MOD numbers
 .github/scripts/check-freeze-store.py "$(git merge-base origin/master HEAD)"
 .github/scripts/check-workflows.sh                      # after a change in .github, needs actionlint
+uPortal-pluto/verify-import.sh                          # after a change there, needs Maven Central
+uPortal-spring-portlet/verify-import.sh                 # the same
 ```
 
 Some tests fail on one Java version only. Set `JAVA_HOME` for the Gradle call to test on both Java

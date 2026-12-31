@@ -79,6 +79,9 @@ still be diffed against the original:
   2.1.0-M3 and the portlet API, see its `README.md`). SpotBugs runs, with one
   baseline per module like everywhere else.
 
+`expected-import.diff` in both modules has all differences from the
+original, and CI checks it (see [Vendored sources](CI_JOBS.md#vendored-sources)).
+
 ## Null safety
 
 uPortal adopts [JSpecify](https://jspecify.dev/) nullness annotations one

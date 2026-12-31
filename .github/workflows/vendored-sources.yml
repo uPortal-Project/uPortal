@@ -1,14 +1,28 @@
 name: Vendored sources
+#
+# uPortal has copies of Apache Pluto (uPortal-pluto) and of Spring's Portlet MVC
+# (uPortal-spring-portlet) in its source. Each module's verify-import.sh downloads the official
+# -sources jars, checks their SHA-256, and compares the differences with the recorded ones in
+# expected-import.diff. So a change to a copy has to change that file too.
+#
+# It runs only when a copy or the check changes, because it needs Maven Central, and the result
+# can't change otherwise.
 on:
   push:
     branches:
       - master
     paths:
       - 'uPortal-pluto/**'
+      - 'uPortal-spring-portlet/**'
+      - '.github/scripts/vendored-source.sh'
       - '.github/workflows/vendored-sources.yml'
   pull_request:
+    branches:
+      - master
     paths:
       - 'uPortal-pluto/**'
+      - 'uPortal-spring-portlet/**'
+      - '.github/scripts/vendored-source.sh'
       - '.github/workflows/vendored-sources.yml'
   workflow_dispatch:
 permissions:
@@ -19,34 +33,20 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  pluto-import:
-    name: Pluto import diff
+  verify:
+    name: ${{ matrix.module }}
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [uPortal-pluto, uPortal-spring-portlet]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compare uPortal-pluto with its upstream -sources jars
-        # verify-import.sh exits 1 whenever the tree differs from upstream, which it always does:
-        # uPortal compiles javax.portlet against jakarta.servlet. Its exit code is therefore not a
-        # pass/fail signal. Anything on stderr is, because that means a checksum mismatch or a
-        # failed download, which the script reports before exiting.
-        run: |
-          set +e
-          uPortal-pluto/verify-import.sh > "${RUNNER_TEMP}/actual-import.diff" 2> "${RUNNER_TEMP}/verify.err"
-          set -e
-          if [ -s "${RUNNER_TEMP}/verify.err" ]; then
-            echo "::error::verify-import.sh could not verify the imported sources"
-            cat "${RUNNER_TEMP}/verify.err"
-            exit 1
-          fi
-      - name: Check uPortal's changes against the recorded set
-        # The recorded diff is the review surface for the fork. It should only ever shrink, and any
-        # change to it is a deliberate edit of vendored code that belongs in uPortal-pluto/README.md.
-        run: |
-          if ! diff -u uPortal-pluto/expected-import.diff "${RUNNER_TEMP}/actual-import.diff"; then
-            echo "::error::uPortal's changes to the imported Pluto sources no longer match uPortal-pluto/expected-import.diff."
-            echo "::error::If the change is intended, update that file and describe it in uPortal-pluto/README.md."
-            exit 1
-          fi
+      - name: Compare the copy with its upstream source
+        env:
+          MODULE: ${{ matrix.module }}
+        run: '"$MODULE/verify-import.sh"'

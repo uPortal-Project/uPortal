@@ -17,20 +17,18 @@
 # specific language governing permissions and limitations
 # under the License.
 #
-# Checks uPortal-pluto against the -sources jars it was imported from (see README.md): downloads
-# each jar from Maven Central, checks its SHA-256, and lists every difference between the jar and
-# the module's src/main/java + src/main/resources, apart from the Maven build files the import
-# leaves out (META-INF/MANIFEST.MF, META-INF/DEPENDENCIES and portlet-api's META-INF/NOTICE.vm).
-# It prints nothing and exits 0 while the code is unchanged; afterwards it lists exactly what
-# uPortal changed.
+# Checks uPortal-pluto against the -sources jars it was imported from (see README.md). The
+# differences are those between each jar and the module's src/main/java and src/main/resources,
+# apart from the Maven build files that the import leaves out (META-INF/MANIFEST.MF,
+# META-INF/DEPENDENCIES and portlet-api's META-INF/NOTICE.vm).
 #
-# usage: uPortal-pluto/verify-import.sh [maven repository URL]
+# usage: uPortal-pluto/verify-import.sh [--print | --update] [maven repository URL]
+# .github/scripts/vendored-source.sh describes the options and the exit status.
 set -euo pipefail
 
-repo=${1:-https://repo1.maven.org/maven2}
-here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+# shellcheck source=../.github/scripts/vendored-source.sh
+. "$(dirname "$0")/../.github/scripts/vendored-source.sh"
+parse_arguments "$@"
 
 # module | path of the -sources jar in the repository | SHA-256 of that jar
 artifacts='
@@ -42,17 +40,15 @@ uPortal-pluto-portal-driver|org/apache/portals/pluto/pluto-portal-driver/2.1.0-M
 uPortal-pluto-taglib|org/apache/portals/pluto/pluto-taglib/2.1.0-M3/pluto-taglib-2.1.0-M3-sources.jar|7ec3161dc7f1b5699ef97b9ac00e46c1f13e5d4d6229bca96717c20783ad09a7
 '
 
-status=0
 while IFS='|' read -r module path sha256; do
     [ -n "$module" ] || continue
-    jar="$work/$module.jar"
-    curl -sSf --retry 3 -o "$jar" "$repo/$path"
-    echo "$sha256  $jar" | sha256sum -c --quiet - || { echo "$module: checksum mismatch for $path" >&2; exit 1; }
-    mkdir "$work/$module" "$work/$module-tree"
-    unzip -q "$jar" -d "$work/$module"
-    cp -R "$here/$module/src/main/java/." "$here/$module/src/main/resources/." "$work/$module-tree/"
-    if ! diff -r -x MANIFEST.MF -x DEPENDENCIES -x NOTICE.vm "$work/$module" "$work/$module-tree" | sed "s|$work/||g"; then
-        status=1
-    fi
+    fetch_sources "$path" "$sha256" "$work/upstream/$module"
+    mkdir -p "$work/uPortal/$module"
+    cp -R "$here/$module/src/main/java/." "$here/$module/src/main/resources/." "$work/uPortal/$module/"
 done <<< "$artifacts"
-exit $status
+
+# diff gives 1 for differences, and more for an error. The first sed takes the options out of the
+# line above each file.
+(cd "$work" && diff -r -x MANIFEST.MF -x DEPENDENCIES -x NOTICE.vm upstream uPortal > raw) || [ $? -eq 1 ]
+sed 's/^diff -r .* upstream/diff upstream/' "$work/raw" > "$work/differences"
+finish

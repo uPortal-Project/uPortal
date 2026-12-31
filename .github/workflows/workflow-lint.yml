@@ -46,3 +46,7 @@ jobs:
         run: .github/scripts/check-commit-messages.test.sh
       - name: Test the check of links and MOD numbers
         run: .github/scripts/check-docs.test.sh
+      - name: Test the exceptions of the check of commit messages
+        run: .github/scripts/vale.test.sh
+      - name: Test the check of copied source
+        run: .github/scripts/vendored-source.test.sh

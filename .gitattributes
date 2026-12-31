@@ -2,6 +2,8 @@
 *.bat        text eol=crlf
 *.crn        text eol=lf
 *.css        text eol=lf
+# The differences of copied source, byte for byte
+*.diff       -text
 *.dtd        text eol=lf
 *.ent        text eol=lf
 *.gradle     text eol=lf
