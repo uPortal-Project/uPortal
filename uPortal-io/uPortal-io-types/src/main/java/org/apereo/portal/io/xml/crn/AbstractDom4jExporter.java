@@ -45,6 +45,7 @@ public abstract class AbstractDom4jExporter
     private XmlUtilities xmlUtilities;
     private IPortalDataType portalDataType;
     private Function<IPortalDataType, Iterable<? extends IPortalData>> portalDataRetriever;
+    private Function<Tuple<String, Element>, String> fileNameFunction;
 
     @Autowired
     public void setXmlUtilities(XmlUtilities xmlUtilities) {
@@ -58,6 +59,14 @@ public abstract class AbstractDom4jExporter
     public void setPortalDataRetriever(
             Function<IPortalDataType, Iterable<? extends IPortalData>> portalDataRetriever) {
         this.portalDataRetriever = portalDataRetriever;
+    }
+
+    /**
+     * An optional function that resolves the filename for each exported node. If not specified the
+     * default data id used.
+     */
+    public void setFileNameFunction(Function<Tuple<String, Element>, String> fileNameFunction) {
+        this.fileNameFunction = fileNameFunction;
     }
 
     @Override
@@ -103,7 +112,8 @@ public abstract class AbstractDom4jExporter
      */
     @Override
     public String getFileName(Tuple<String, Element> data) {
-        return SafeFilenameUtils.makeSafeFilename(data.first);
+        return SafeFilenameUtils.makeSafeFilename(
+                fileNameFunction == null ? data.first : fileNameFunction.apply(data));
     }
 
     /* (non-Javadoc)

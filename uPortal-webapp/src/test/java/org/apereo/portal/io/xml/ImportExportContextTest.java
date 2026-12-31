@@ -40,8 +40,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.xml.namespace.QName;
@@ -58,7 +56,6 @@ import org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupTestDefinition
 import org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupTestGroupDefinitionImpl;
 import org.apereo.portal.io.xml.IPortalDataHandlerService.BatchExportOptions;
 import org.apereo.portal.io.xml.IPortalDataHandlerService.BatchImportOptions;
-import org.apereo.portal.io.xml.crn.CernunnosDataExporter;
 import org.apereo.portal.io.xml.dlm.FragmentDefinitionExporter;
 import org.apereo.portal.io.xml.dlm.FragmentDefinitionPortalDataType;
 import org.apereo.portal.io.xml.entitytype.EntityTypePortalDataType;
@@ -71,11 +68,14 @@ import org.apereo.portal.io.xml.pags.PersonAttributesGroupStoreDataFunction;
 import org.apereo.portal.io.xml.pags.PersonAttributesGroupStoreExporter;
 import org.apereo.portal.io.xml.pags.PersonAttributesGroupStorePortalDataType;
 import org.apereo.portal.io.xml.permission.PermissionOwnerPortalDataType;
+import org.apereo.portal.io.xml.permission.PermissionSetExporter;
 import org.apereo.portal.io.xml.permission.PermissionSetPortalDataType;
 import org.apereo.portal.io.xml.portlet.PortletPortalDataType;
 import org.apereo.portal.io.xml.portlettype.PortletTypePortalDataType;
 import org.apereo.portal.io.xml.ssd.StylesheetDescriptorPortalDataType;
 import org.apereo.portal.io.xml.user.UserPortalDataType;
+import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
+import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
 import org.apereo.portal.layout.dlm.FragmentDefinition;
 import org.apereo.portal.layout.dlm.IFragmentDefinitionDao;
 import org.apereo.portal.security.IAuthorizationService;
@@ -89,8 +89,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
-import org.springframework.beans.factory.config.RuntimeBeanReference;
-import org.springframework.beans.factory.config.TypedStringValue;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.beans.support.ResourceEditorRegistrar;
@@ -107,7 +105,6 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StreamUtils;
 
 /**
  * Checks that the portal can import what it exports, with the importers, upgraders and exporters
@@ -159,13 +156,7 @@ public class ImportExportContextTest {
 
     /** Beans that importExportContext.xml passes to Cernunnos scripts this test doesn't run. */
     private static final List<String> UNUSED_SCRIPT_ATTRIBUTES =
-            Arrays.asList(
-                    "entityTypes",
-                    "fragmentDefinitionDao",
-                    "stylesheetDescriptorDao",
-                    "stylesheetUserPreferencesDao");
-
-    private static final Pattern SCRIPT_ATTRIBUTE = Pattern.compile("script=([^)\\s]+)\\)");
+            Arrays.asList("entityTypes", "fragmentDefinitionDao");
 
     private static final String GROUP_ENTITY_TYPE = "org.apereo.portal.groups.IEntityGroup";
 
@@ -212,6 +203,10 @@ public class ImportExportContextTest {
         for (final String name : UNUSED_SCRIPT_ATTRIBUTES) {
             beanFactory.registerSingleton(name, new Object());
         }
+        beanFactory.registerSingleton(
+                "stylesheetDescriptorDao", mock(IStylesheetDescriptorDao.class));
+        beanFactory.registerSingleton(
+                "stylesheetUserPreferencesDao", mock(IStylesheetUserPreferencesDao.class));
         // The PAGS import script's DAOs
         pagsGroupDao = mock(IPersonAttributesGroupDefinitionDao.class);
         pagsTestGroupDao = mock(IPersonAttributesGroupTestGroupDefinitionDao.class);
@@ -412,7 +407,8 @@ public class ImportExportContextTest {
                             exporter
                                     + " writes "
                                     + key
-                                    + ", and importExportContext.xml has no importer or upgrader for "
+                                    + ", and importExportContext.xml has no importer or upgrader"
+                                    + " for "
                                     + step);
                 }
             }
@@ -421,39 +417,11 @@ public class ImportExportContextTest {
     }
 
     /**
-     * The data key an exporter writes, read from its export script or from the element it builds.
-     * Null for the exporters whose key this test can't read without a portal database.
+     * The data key an exporter writes, read from the element it builds. Null for the exporters
+     * whose key this test can't read without a portal database.
      */
     private PortalDataKey writtenDataKey(String exporterName) throws IOException {
         final Object exporter = beanFactory.getBean(exporterName);
-        if (exporter instanceof CernunnosDataExporter) {
-            final RuntimeBeanReference task =
-                    (RuntimeBeanReference)
-                            beanFactory
-                                    .getBeanDefinition(exporterName)
-                                    .getPropertyValues()
-                                    .get("task");
-            final TypedStringValue location =
-                    (TypedStringValue)
-                            beanFactory
-                                    .getBeanDefinition(task.getBeanName())
-                                    .getPropertyValues()
-                                    .get("location");
-            final String script =
-                    StreamUtils.copyToString(
-                            new DefaultResourceLoader()
-                                    .getResource(location.getValue())
-                                    .getInputStream(),
-                            StandardCharsets.UTF_8);
-            final Matcher matcher = SCRIPT_ATTRIBUTE.matcher(script);
-            assertTrue(matcher.find(), location.getValue() + " sets a script attribute");
-            final IPortalDataType portalDataType =
-                    ((CernunnosDataExporter) exporter).getPortalDataType();
-            return new PortalDataKey(
-                    portalDataType.getDataKeyImportOrder().get(0).getName(),
-                    matcher.group(1),
-                    null);
-        }
         if (exporter instanceof PersonAttributesGroupStoreExporter) {
             final IPersonAttributesGroupDefinitionDao dao =
                     mock(IPersonAttributesGroupDefinitionDao.class);
@@ -483,8 +451,8 @@ public class ImportExportContextTest {
 
     private JaxbPortalDataHandlerService newDataHandlerService() {
         final XmlUtilitiesImpl xmlUtilities = new XmlUtilitiesImpl();
-        final CernunnosDataExporter permissionSetExporter =
-                beanFactory.getBean("permissionSetExporter", CernunnosDataExporter.class);
+        final PermissionSetExporter permissionSetExporter =
+                beanFactory.getBean("permissionSetExporter", PermissionSetExporter.class);
         permissionSetExporter.setXmlUtilities(xmlUtilities);
         final PersonAttributesGroupStoreExporter pagsExporter =
                 beanFactory.getBean(

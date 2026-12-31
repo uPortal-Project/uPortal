@@ -302,10 +302,9 @@
     <!--
      | Legacy Export classes for portal entities
      +-->
-    <bean id="entityTypeExporter" class="org.apereo.portal.io.xml.crn.CernunnosDataExporter">
-        <property name="idAttributeName" value="NAME"/>
+    <bean id="entityTypeExporter" class="org.apereo.portal.io.xml.entitytype.EntityTypeExporter">
+        <property name="dataSource" ref="PortalDb" />
         <property name="portalDataType" ref="entityTypePortalDataType"/>
-        <property name="task" ref="export-entity-type" />
         <property name="portalDataRetriever">
             <bean class="org.apereo.portal.io.xml.crn.SqlPortalDataFunction">
                 <property name="dataSource" ref="PortalDb" />
@@ -316,10 +315,10 @@
             </bean>
         </property>
     </bean>
-    <bean id="groupMembershipExporter" class="org.apereo.portal.io.xml.crn.CernunnosDataExporter">
-        <property name="idAttributeName" value="GROUP_NAME"/>
+    <bean id="groupMembershipExporter" class="org.apereo.portal.io.xml.group.GroupMembershipExporter">
+        <property name="dataSource" ref="PortalDb" />
+        <property name="userIncluded" ref="isUserIncluded" />
         <property name="portalDataType" ref="groupMembershipPortalDataType"/>
-        <property name="task" ref="export-group_membership" />
         <property name="portalDataRetriever">
             <bean class="org.apereo.portal.io.xml.crn.SqlPortalDataFunction">
                 <property name="dataSource" ref="PortalDb" />
@@ -335,10 +334,10 @@
         <property name="portalDataType" ref="personAttributesGroupStorePortalDataType"/>
         <property name="portalDataRetriever" ref="personAttributesGroupStoreDataFunction" />
     </bean>
-    <bean id="permissionSetExporter" class="org.apereo.portal.io.xml.crn.CernunnosDataExporter">
-        <property name="idAttributeName" value="SET_KEY"/>
+    <bean id="permissionSetExporter" class="org.apereo.portal.io.xml.permission.PermissionSetExporter">
+        <property name="dataSource" ref="PortalDb" />
+        <property name="userIncluded" ref="isUserIncluded" />
         <property name="portalDataType" ref="permissionSetPortalDataType"/>
-        <property name="task" ref="export-permission_sets" />
         <property name="portalDataRetriever">
             <bean class="org.apereo.portal.io.xml.permission.PermissionSetsDataFunction">
                 <property name="dataSource" ref="PortalDb" />
@@ -348,10 +347,11 @@
             <bean class="org.apereo.portal.io.xml.permission.PermissionSetsFilenameFunction" />
         </property>
     </bean>
-    <bean id="profileExporter" class="org.apereo.portal.io.xml.crn.CernunnosDataExporter">
-        <property name="idAttributeName" value="PROFILE_KEY"/>
+    <bean id="profileExporter" class="org.apereo.portal.io.xml.layout.ProfileExporter">
+        <property name="dataSource" ref="PortalDb" />
+        <property name="stylesheetDescriptorDao" ref="stylesheetDescriptorDao" />
+        <property name="stylesheetUserPreferencesDao" ref="stylesheetUserPreferencesDao" />
         <property name="portalDataType" ref="profilePortalDataType"/>
-        <property name="task" ref="export-profile" />
         <property name="portalDataRetriever">
             <bean class="org.apereo.portal.io.xml.layout.ProfilesDataFunction">
                 <property name="dataSource" ref="PortalDb" />
@@ -550,67 +550,7 @@
     </bean>
 
     <!--
-     | Cernunnos Export Tasks
-     +-->
-    <bean id="export-permission_sets" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-permission_sets.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="isUserIncluded" value-ref="isUserIncluded" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="export-group_membership" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-group_membership.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="isUserIncluded" value-ref="isUserIncluded" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="export-entity-type" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-entity-type.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="export-profile" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-profile.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="stylesheetDescriptorDao" value-ref="stylesheetDescriptorDao" />
-                <entry key="stylesheetUserPreferencesDao" value-ref="stylesheetUserPreferencesDao" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="export-fragment-definition" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-fragment-definition.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="fragmentDefinitionDao">
-                    <ref bean="fragmentDefinitionDao"/>
-                </entry>
-            </util:map>
-        </property>
-    </bean>
-
-    <!--
-     | Nested Tasks
+     | The users whose permissions and memberships are exported
      +-->
     <bean id="isUserIncluded" class="org.apereo.portal.io.PropertiesFilesIsIncludedUser">
         <property name="userNamesMap">

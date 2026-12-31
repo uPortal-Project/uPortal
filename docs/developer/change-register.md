@@ -782,7 +782,7 @@ Nobody updates them.
 | MOD-I765 | Portlets | The emergency alert of NotificationPortlet sends a blocking request while a page loads, and Firefox drops keys that are pressed meanwhile. The fix belongs in NotificationPortlet. |
 | MOD-I766 | Person attributes | When the cached attributes of a person expire, one request reads the directory, and the others wait up to 10 seconds for its answer. |
 | MOD-I767 | Import and export | `dataExport` logs a warning and leaves out the permission set of a deleted group or of a user outside the exported list. If a group from an outside source such as Grouper can't be found, its set fails with the group's key in the message, and the export goes on and reports the failure at the end. |
-| MOD-I768 | Import and export | `export-group_membership.crn` marks a user that it skips with a `cancel` attribute, which nothing reads. It has no effect on the export. |
+| MOD-I768 | Import and export | The export of a group leaves out a user who isn't on the list of included users. |
 | MOD-I769 | Sessions | With sessions in Redis, the settings of a portlet that a user saves show at once and stay. |
 | MOD-I770 | Sessions | With sessions in Redis, a change to the layout keeps the layout that it starts with, also while another page of the same user loads. |
 | MOD-I771 | Sessions | With sessions in Redis, the language that a guest chooses stays for the session. |
@@ -945,6 +945,7 @@ Nobody updates them.
 | MOD-I990 | Libraries | uPortal's code uses Commons Lang 3 only. The argument checks that used Commons Lang 2 still throw `IllegalArgumentException` for null, now through Spring's `Assert`. Those that already used `Validate` of Commons Lang 3 are unchanged and throw `NullPointerException`. The error portlet finds the root cause through `getCause()` and the next exception of an `SQLException`. It no longer tries getters such as `getLinkedException()`. |
 | MOD-I991 | Import and export | The module `uPortal-io-cernunnos` has the classes of Cernunnos 1.4.0 with Commons Lang 3 in place of Commons Lang 2. json-lib and ezmorph are gone, and the build fails when one of them or the original Cernunnos jar is in the WAR. |
 | MOD-I995 | Groups | SmartLDAP reads the groups of the directory in Java. The Cernunnos script `init.crn` is gone, and the groups, folders and searches are the same. |
+| MOD-I996 | Import and export | Permission sets, group memberships, entity types and profiles are exported by Java classes. The files are the same, except that permission sets and profiles with parameters have no blank lines in them any more, and that a file without some of its members has no attribute `cancel`. |
 | MOD-I1010 | Web components | The web components are built and tested with Vite+ 1.12.0, Vitest 5.1.2 and Playwright 1.66.1. The unit tests of the theme use the same Vitest. |
 | MOD-I1011 | Web components | `<up-html-editor>` edits the HTML of a form's text box, with a formatted view and an HTML view. It is built on Tiptap and CodeMirror. It writes a fixed list of elements and shows what stored content has besides. |
 | MOD-I1012 | Web components | The HTML editor has no upload and no file browser. An image is added by its address. |

@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.io.xml.crn;
 
-import com.google.common.base.Function;
 import java.util.Collections;
-import org.apereo.portal.utils.SafeFilenameUtils;
-import org.apereo.portal.utils.Tuple;
 import org.danann.cernunnos.ReturnValueImpl;
 import org.danann.cernunnos.Task;
 import org.danann.cernunnos.TaskResponse;
@@ -29,7 +26,6 @@ import org.springframework.util.Assert;
 public class CernunnosDataExporter extends AbstractDom4jExporter {
     private Task task;
     private String idAttributeName;
-    private Function<Tuple<String, Element>, String> fileNameFunction;
 
     public void setIdAttributeName(String idAttributeName) {
         this.idAttributeName = idAttributeName;
@@ -47,14 +43,6 @@ public class CernunnosDataExporter extends AbstractDom4jExporter {
         Assert.state(this.task != null, "The property 'task' is required");
     }
 
-    /**
-     * An optional function that resolves the filename for each exported node. If not specified the
-     * default data id used.
-     */
-    public void setFileNameFunction(Function<Tuple<String, Element>, String> fileNameFunction) {
-        this.fileNameFunction = fileNameFunction;
-    }
-
     @Override
     protected Element exportDataElement(String id) {
         final RuntimeRequestResponse request = new RuntimeRequestResponse();
@@ -69,17 +57,5 @@ public class CernunnosDataExporter extends AbstractDom4jExporter {
         task.perform(request, response);
 
         return (Element) result.getValue();
-    }
-
-    @Override
-    public String getFileName(Tuple<String, Element> data) {
-        final String fileName;
-        if (this.fileNameFunction == null) {
-            fileName = data.first;
-        } else {
-            fileName = this.fileNameFunction.apply(data);
-        }
-
-        return SafeFilenameUtils.makeSafeFilename(fileName);
     }
 }

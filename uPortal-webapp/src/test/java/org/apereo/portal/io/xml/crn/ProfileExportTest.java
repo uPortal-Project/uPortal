@@ -18,16 +18,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
 import javax.sql.DataSource;
+import org.apereo.portal.io.xml.layout.ProfileExporter;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.utils.Tuple;
-import org.danann.cernunnos.runtime.PojoTask;
 import org.dom4j.Element;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,16 +36,15 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * dataExport of a layout profile through export-profile.crn (MOD-I200). The script reads the
- * profile's ids from UP_USER and UP_USER_PROFILE and passes them to the stylesheet DAOs, which take
- * {@code long} and {@code int}. Oracle returns its NUMBER columns as BigDecimal, which Groovy does
- * not pass as either, so every profile failed to export on Oracle. The two legacy tables are made
- * here with DECIMAL ids, which every database returns as BigDecimal, so each database of the DB
- * integration run shows what Oracle does. Their names are in lower case, as the script writes them:
- * MySQL and MariaDB on Linux compare table names case-sensitively.
+ * dataExport of a layout profile (MOD-I200). The exporter reads the profile's ids from UP_USER and
+ * UP_USER_PROFILE and passes them to the stylesheet DAOs, which take {@code long} and {@code int}.
+ * Oracle returns its NUMBER columns as BigDecimal, which Groovy does not pass as either, so every
+ * profile failed to export on Oracle. The two legacy tables are made here with DECIMAL ids, which
+ * every database returns as BigDecimal, so each database of the DB integration run shows what
+ * Oracle does. Their names are in lower case, as the script writes them: MySQL and MariaDB on Linux
+ * compare table names case-sensitively.
  */
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
@@ -59,8 +56,6 @@ public class ProfileExportTest extends BasePortalJpaDaoTest {
     @Autowired
     @Qualifier("PortalDb")
     private DataSource dataSource;
-
-    @Autowired private PlatformTransactionManager transactionManager;
 
     private JdbcTemplate jdbc;
 
@@ -118,19 +113,11 @@ public class ProfileExportTest extends BasePortalJpaDaoTest {
         }
     }
 
-    private CernunnosDataExporter exporter() {
-        Map<String, Object> attributes = new HashMap<>();
-        attributes.put("SqlAttributes.DATA_SOURCE", dataSource);
-        attributes.put("SqlAttributes.TRANSACTION_MANAGER", transactionManager);
-        attributes.put("stylesheetDescriptorDao", stylesheetDescriptorDao);
-        attributes.put("stylesheetUserPreferencesDao", stylesheetUserPreferencesDao);
-        PojoTask task = new PojoTask();
-        task.setLocation("classpath:/org/apereo/portal/io/export-profile.crn");
-        task.setRequestAttributes(attributes);
-        task.afterPropertiesSet();
-        CernunnosDataExporter exporter = new CernunnosDataExporter();
-        exporter.setIdAttributeName("PROFILE_KEY");
-        exporter.setTask(task);
+    private ProfileExporter exporter() {
+        ProfileExporter exporter = new ProfileExporter();
+        exporter.setDataSource(dataSource);
+        exporter.setStylesheetDescriptorDao(stylesheetDescriptorDao);
+        exporter.setStylesheetUserPreferencesDao(stylesheetUserPreferencesDao);
         return exporter;
     }
 
