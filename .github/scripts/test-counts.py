@@ -15,14 +15,17 @@
 #
 """Sums the executed tests of each module from Gradle's test result XML.
 
-  test-counts.py                 prints a table, one row for each module
-  test-counts.py --check FILE    fails when a module executed fewer tests than FILE says
-  test-counts.py --write FILE    writes the counts to FILE
+  test-counts.py                      prints a table, one row for each module
+  test-counts.py --check FILE         fails when a module executed fewer tests than FILE says, or
+                                      isn't in FILE
+  test-counts.py --write FILE [--drop]  writes the counts to FILE. With --drop, modules without
+                                      results leave it
 
 Run it in the root of the checkout after `./gradlew test`. A skipped test isn't executed. A module
 may execute more tests than FILE says, so a new test needs no change there.
 """
 import collections
+import os
 import pathlib
 import sys
 import xml.etree.ElementTree as ET
@@ -49,8 +52,40 @@ def read(name):
     return {parts[0]: int(parts[1]) for parts in lines if parts}
 
 
+def check(counts, name):
+    record = read(name)
+    problems = []
+    if not record:
+        problems.append((name, 'It lists no module.'))
+    for module in sorted(counts.keys() - record.keys()):
+        problems.append((module, f'{name} doesn\'t list this module. Add it with --write.'))
+    for module, least in sorted(record.items()):
+        executed = counts[module][0] if module in counts else 0
+        if executed < least:
+            problems.append((module, f'{executed} tests executed, {name} says at least {least}. '
+                             'Were tests removed, or are they no longer found?'))
+        elif executed > least:
+            print(f'{module}: {executed - least} more than {name} says')
+    for title, text in problems:
+        print(f'::error title=Count of tests, {title}::{text}')
+    return 1 if problems else 0
+
+
+def write(counts, name, drop):
+    if any(row[2] for row in counts.values()):
+        sys.exit(f'{name} not written: tests failed, so Gradle may have left modules out.')
+    gone = sorted(read(name).keys() - counts.keys()) if os.path.exists(name) else []
+    if gone and not drop:
+        sys.exit(f'{name} not written: no results for {", ".join(gone)}. '
+                 'Run all tests, or add --drop if these modules are gone.')
+    with open(name, 'w', encoding='utf-8') as out:
+        out.write('# The fewest tests that each module executes, see .github/scripts/test-counts.py\n')
+        out.writelines(f'{module} {row[0]}\n' for module, row in sorted(counts.items()))
+
+
 def main(args):
-    if args and (len(args) != 2 or args[0] not in ('--check', '--write')):
+    drop = args[2:] == ['--drop'] and args[0] == '--write'
+    if args and not (args[0] in ('--check', '--write') and (len(args) == 2 or drop)):
         sys.exit(__doc__)
     counts = count()
     if not counts:
@@ -59,23 +94,10 @@ def main(args):
     for module, row in sorted(counts.items()):
         print(f'{module:<50}{row[0]:>9}{row[1]:>9}{row[2]:>9}')
     print(f'{"total":<50}' + ''.join(f'{sum(c):>9}' for c in zip(*counts.values())))
-    if not args:
-        return
-    if args[0] == '--write':
-        if any(row[2] for row in counts.values()):
-            sys.exit(f'{args[1]} not written: tests failed, so Gradle may have left modules out.')
-        with open(args[1], 'w', encoding='utf-8') as out:
-            out.write('# The fewest tests that each module executes, see .github/scripts/test-counts.py\n')
-            out.writelines(f'{module} {row[0]}\n' for module, row in sorted(counts.items()))
-        return
-    failed = False
-    for module, least in read(args[1]).items():
-        executed = counts[module][0] if module in counts else 0
-        if executed < least:
-            failed = True
-            print(f'::error title=Fewer tests in {module}::{executed} tests executed, '
-                  f'{args[1]} says at least {least}. Were tests removed, or are they no longer found?')
-    sys.exit(1 if failed else 0)
+    if args and args[0] == '--write':
+        write(counts, args[1], drop)
+    elif args:
+        sys.exit(check(counts, args[1]))
 
 
 main(sys.argv[1:])

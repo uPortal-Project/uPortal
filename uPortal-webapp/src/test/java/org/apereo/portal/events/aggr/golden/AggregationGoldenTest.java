@@ -99,12 +99,11 @@ import org.springframework.context.support.GenericXmlApplicationContext;
  */
 @ParameterizedClass(name = "{0}")
 @MethodSource("zones")
+// Fails a stuck or very slow case with the stack of the test thread, before the time limit of the
+// CI
+// job cancels the whole run without a report
 @Timeout(value = 10, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class AggregationGoldenTest {
-    /**
-     * Fails a stuck or very slow case with the stack of the test thread, before the time limit of
-     * the CI job cancels the whole run without a report.
-     */
     private static GenericXmlApplicationContext context;
 
     private static String contextZone;

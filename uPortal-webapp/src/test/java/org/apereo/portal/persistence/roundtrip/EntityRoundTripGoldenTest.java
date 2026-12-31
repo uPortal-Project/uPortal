@@ -78,12 +78,11 @@ import org.springframework.context.support.GenericXmlApplicationContext;
  */
 @ParameterizedClass(name = "{1} in {0}")
 @MethodSource("parameters")
+// Fails a stuck or very slow case with the stack of the test thread, before the time limit of the
+// CI
+// job cancels the whole run without a report
 @Timeout(value = 5, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class EntityRoundTripGoldenTest {
-    /**
-     * Fails a stuck or very slow case with the stack of the test thread, before the time limit of
-     * the CI job cancels the whole run without a report.
-     */
     private static final Logger LOGGER = LoggerFactory.getLogger(EntityRoundTripGoldenTest.class);
 
     /**

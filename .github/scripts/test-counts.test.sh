@@ -34,12 +34,21 @@ expect "writes the counts" 0 "total" --write counts.txt
 expect "the same counts" 0 "uPortal-a" --check counts.txt
 grep -qx "uPortal-a 6" counts.txt || { echo "FAILED: a skipped test isn't counted"; failed=1; }
 results uPortal-a Four 1 0
-expect "more tests" 0 "uPortal-a" --check counts.txt
+expect "more tests" 0 "uPortal-a: 1 more than counts.txt says" --check counts.txt
 results uPortal-a One 5 3
 expect "a test that is skipped now" 1 "5 tests executed, counts.txt says at least 6" --check counts.txt
 results uPortal-a One 5 1
 rm -r uPortal-b
-expect "a module without results" 1 "Fewer tests in uPortal-b/uPortal-b-c" --check counts.txt
+expect "a module without results" 1 "uPortal-b/uPortal-b-c::0 tests executed" --check counts.txt
+expect "a listed module isn't dropped" 1 "no results for uPortal-b/uPortal-b-c" --write counts.txt
+grep -q "^uPortal-b/" counts.txt || { echo "FAILED: the refused write changed the file"; failed=1; }
+expect "it is dropped when asked" 0 "total" --write counts.txt --drop
+grep -q "^uPortal-b/" counts.txt && { echo "FAILED: the module is still listed"; failed=1; }
+results uPortal-d Five 2 0
+expect "a module that isn't listed" 1 "uPortal-d::counts.txt doesn't list this module" --check counts.txt
+rm -r uPortal-d
+echo "# nothing" > empty.txt
+expect "an empty record" 1 "It lists no module" --check empty.txt
 results uPortal-a One 5 1 1
 expect "a failed test" 1 "counts.txt not written" --write counts.txt
 

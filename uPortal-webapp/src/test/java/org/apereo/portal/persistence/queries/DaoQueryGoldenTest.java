@@ -86,12 +86,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>The raw-event and aggregation DAOs are characterised by {@code AggregationGoldenTest}, on the
  * rows the aggregation writes. {@code JpaClusterLockDao} has its own database tests (MOD-I82).
  */
+// Fails a stuck or very slow case with the stack of the test thread, before the time limit of the
+// CI
+// job cancels the whole run without a report
 @Timeout(value = 5, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class DaoQueryGoldenTest {
-    /**
-     * Fails a stuck or very slow case with the stack of the test thread, before the time limit of
-     * the CI job cancels the whole run without a report.
-     */
     /** Values set to "now" or to random tokens by the code under test */
     private static final Set<String> MASKED =
             new HashSet<>(
