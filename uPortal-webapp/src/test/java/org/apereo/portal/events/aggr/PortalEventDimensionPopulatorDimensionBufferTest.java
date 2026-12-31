@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import org.apereo.portal.spring.properties.TemporalAmountEditor;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The dimension buffer must still be at least one day. */
 public class PortalEventDimensionPopulatorDimensionBufferTest {

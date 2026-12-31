@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +24,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Each group service in <code>compositeGroupServices.xml</code>, also one that a site has to
@@ -56,7 +56,7 @@ public class CompositeGroupServicesFileTest {
             }
         }
 
-        assertTrue("The commented services count too: " + names, names.size() > 9);
+        assertTrue(names.size() > 9, "The commented services count too: " + names);
         assertEquals(Collections.emptyList(), missing);
     }
 }

@@ -14,34 +14,32 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 import org.apereo.portal.IPortalInfoProvider;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * Uses mutexes for the first time on a database whose transactions read from a snapshot, as MySQL
  * and MariaDB do by default (see jpaClusterLockDaoSnapshotIsolationTestContext.xml). A mutex that
  * is created while a transaction is open must still be found.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaClusterLockDaoSnapshotIsolationTestContext.xml")
 public class JpaClusterLockDaoSnapshotIsolationTest extends BasePortalJpaDaoTest {
     @Autowired private IClusterLockDao clusterLockDao;
     @Autowired private IPortalInfoProvider portalInfoProvider;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         reset(portalInfoProvider);
         when(portalInfoProvider.getUniqueServerName()).thenReturn("ServerA");
@@ -83,25 +81,31 @@ public class JpaClusterLockDaoSnapshotIsolationTest extends BasePortalJpaDaoTest
                 });
     }
 
-    @Test(expected = IllegalMonitorStateException.class)
+    @Test
     public void testUpdateNewMutex() {
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        clusterLockDao.updateLock("testUpdateNewMutex");
-                    }
-                });
+        assertThrows(
+                IllegalMonitorStateException.class,
+                () ->
+                        execute(
+                                new CallableWithoutResult() {
+                                    @Override
+                                    protected void callWithoutResult() {
+                                        clusterLockDao.updateLock("testUpdateNewMutex");
+                                    }
+                                }));
     }
 
-    @Test(expected = IllegalMonitorStateException.class)
+    @Test
     public void testReleaseNewMutex() {
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        clusterLockDao.releaseLock("testReleaseNewMutex");
-                    }
-                });
+        assertThrows(
+                IllegalMonitorStateException.class,
+                () ->
+                        execute(
+                                new CallableWithoutResult() {
+                                    @Override
+                                    protected void callWithoutResult() {
+                                        clusterLockDao.releaseLock("testReleaseNewMutex");
+                                    }
+                                }));
     }
 }

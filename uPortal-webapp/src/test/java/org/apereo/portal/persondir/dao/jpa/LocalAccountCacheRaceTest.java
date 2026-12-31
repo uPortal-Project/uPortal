@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.persondir.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.util.Arrays;
@@ -28,13 +28,13 @@ import org.apereo.portal.security.IPortalPasswordService;
 import org.apereo.portal.security.PortalPasswordServiceImpl;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A login that loaded a local account before a password change, an attribute change or a delete
@@ -42,7 +42,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * the account the way SimpleSecurityContext does (by user name, then the password check), paused
  * between its read and its cache put while the change commits, and then logs in again.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class LocalAccountCacheRaceTest extends BasePortalJpaDaoTest {
 
@@ -54,7 +54,7 @@ public class LocalAccountCacheRaceTest extends BasePortalJpaDaoTest {
 
     private EntityManagerFactory emf;
 
-    @Before
+    @BeforeEach
     public void createAccount() {
         emf = getEntityManager().getEntityManagerFactory();
         executeInTransaction(
@@ -72,7 +72,7 @@ public class LocalAccountCacheRaceTest extends BasePortalJpaDaoTest {
      * Runs before the base class deletes every entity: a stale cached account would fail that
      * delete with an optimistic-lock error and leave rows for the next test class.
      */
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(emf);
     }
@@ -150,14 +150,14 @@ public class LocalAccountCacheRaceTest extends BasePortalJpaDaoTest {
                                     account.setAttribute("department", "added");
                                 }));
         assertEquals(
-                "the account after the change",
                 Arrays.asList(
                         "login with old password=false",
                         "login with new password=true",
                         "attributes={affiliation=[former staff], department=[added]}",
                         "password by id=new",
                         "attributes by id={affiliation=[former staff], department=[added]}"),
-                view(id));
+                view(id),
+                "the account after the change");
     }
 
     @Test
@@ -170,11 +170,11 @@ public class LocalAccountCacheRaceTest extends BasePortalJpaDaoTest {
                 () -> login("old password"),
                 () -> change(account -> account.setPassword(null)));
         execute(() -> localAccountDao.getPerson(USER));
-        assertEquals("a login with the old password", false, login("old password"));
+        assertEquals(false, login("old password"), "a login with the old password");
         assertEquals(
-                "the password by id",
                 "none",
-                execute(() -> password(localAccountDao.getPerson(id))));
+                execute(() -> password(localAccountDao.getPerson(id))),
+                "the password by id");
     }
 
     @Test
@@ -192,9 +192,9 @@ public class LocalAccountCacheRaceTest extends BasePortalJpaDaoTest {
                                     return null;
                                 }));
         execute(() -> localAccountDao.getPerson(USER));
-        assertEquals("a login after the delete", false, login("old password"));
-        assertNull("the account by name", execute(() -> localAccountDao.getPerson(USER)));
-        assertNull("the account by id", execute(() -> localAccountDao.getPerson(id)));
+        assertEquals(false, login("old password"), "a login after the delete");
+        assertNull(execute(() -> localAccountDao.getPerson(USER)), "the account by name");
+        assertNull(execute(() -> localAccountDao.getPerson(id)), "the account by id");
     }
 
     /** An attribute has a version of its own, which the next change compares (MOD-I918). */

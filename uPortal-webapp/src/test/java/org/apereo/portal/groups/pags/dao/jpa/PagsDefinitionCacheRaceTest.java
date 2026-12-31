@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.groups.pags.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.util.Arrays;
@@ -32,14 +32,14 @@ import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
 import org.hibernate.Cache;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A request that loads a PAGS group definition while a change to it commits must not leave the old
@@ -50,7 +50,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * reader takes the rest from the cache and reads that part's rows. It pauses there, between the
  * read and the cache put, while the change commits.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class PagsDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
 
@@ -64,7 +64,7 @@ public class PagsDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
     private EntityManagerFactory emf;
     private Cache cache;
 
-    @Before
+    @BeforeEach
     public void createDefinition() {
         dao =
                 (IPersonAttributesGroupDefinitionDao)
@@ -96,7 +96,7 @@ public class PagsDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
      * Runs before the base class deletes every entity: a stale cached definition would fail that
      * delete with an optimistic-lock error and leave rows for the next test class.
      */
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(emf);
     }
@@ -135,27 +135,27 @@ public class PagsDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
     public void theTestsAreThereWhenTheGroupIsReadFromTheCache() {
         final List<String> expected =
                 Arrays.asList("tests=[affiliation=staff]", "members=[race-member-1]");
-        assertEquals("read from the database", expected, view());
-        assertEquals("read from the cache", expected, view());
+        assertEquals(expected, view(), "read from the database");
+        assertEquals(expected, view(), "read from the cache");
     }
 
     @Test
     public void aTestValueChangedDuringALoadTakesEffect() throws Exception {
         raceTestChange(false);
         assertEquals(
-                "the definition after the change",
                 Arrays.asList("tests=[affiliation=faculty]", "members=[race-member-1]"),
-                view());
+                view(),
+                "the definition after the change");
     }
 
     @Test
     public void aTestAddedDuringALoadTakesEffect() throws Exception {
         raceTestChange(true);
         assertEquals(
-                "the definition after the change",
                 Arrays.asList(
                         "tests=[affiliation=staff, department=added]", "members=[race-member-1]"),
-                view());
+                view(),
+                "the definition after the change");
     }
 
     /** Changes the test value, or adds a test, while a load reads the test group's tests. */
@@ -204,10 +204,10 @@ public class PagsDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
                 this::view,
                 () -> addMember(added.getName()));
         assertEquals(
-                "the definition after the change",
                 Arrays.asList(
                         "tests=[affiliation=staff]", "members=[race-member-1, race-member-2]"),
-                view());
+                view(),
+                "the definition after the change");
     }
 
     private void addMember(String name) {
@@ -244,7 +244,7 @@ public class PagsDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
                                     return dao.updatePersonAttributesGroupDefinition(group);
                                 }));
         for (int read = 1; read <= 2; read++) {
-            assertEquals("Read " + read, "tests=[affiliation=faculty]", view().get(0));
+            assertEquals("tests=[affiliation=faculty]", view().get(0), "Read " + read);
         }
     }
 

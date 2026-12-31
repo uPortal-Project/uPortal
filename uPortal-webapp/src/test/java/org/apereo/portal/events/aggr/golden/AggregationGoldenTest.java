@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr.golden;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -75,13 +75,11 @@ import org.apereo.portal.test.golden.GoldenRenderer;
 import org.apereo.portal.test.golden.JvmTimeZone;
 import org.apereo.portal.test.golden.PersistenceUnits;
 import org.apereo.portal.version.dao.VersionDao;
-import org.junit.AfterClass;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.Timeout;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.context.support.GenericXmlApplicationContext;
 
 /**
@@ -99,20 +97,16 @@ import org.springframework.context.support.GenericXmlApplicationContext;
  * closing of intervals (which walks every five minutes between the first and last event) stays
  * short.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("zones")
+@Timeout(value = 10, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class AggregationGoldenTest {
     /**
      * Fails a stuck or very slow case with the stack of the test thread, before the time limit of
      * the CI job cancels the whole run without a report.
      */
-    @Rule
-    public final Timeout timeout =
-            Timeout.builder()
-                    .withTimeout(10, TimeUnit.MINUTES)
-                    .withLookingForStuckThread(true)
-                    .build();
-
     private static GenericXmlApplicationContext context;
+
     private static String contextZone;
 
     private final String zone;
@@ -121,7 +115,6 @@ public class AggregationGoldenTest {
         this.zone = zone;
     }
 
-    @Parameters(name = "{0}")
     public static Collection<Object[]> zones() {
         final List<Object[]> parameters = new ArrayList<>();
         for (final String zone : JvmTimeZone.GOLDEN_ZONES) {
@@ -130,7 +123,7 @@ public class AggregationGoldenTest {
         return parameters;
     }
 
-    @AfterClass
+    @AfterAll
     public static void closeContext() {
         if (context != null) {
             context.close();
@@ -298,12 +291,12 @@ public class AggregationGoldenTest {
 
         final IPortalEventProcessingManager manager =
                 ctx.getBean(IPortalEventProcessingManager.class);
-        assertTrue(burst + ": populateDimensions did not run", manager.populateDimensions());
+        assertTrue(manager.populateDimensions(), burst + ": populateDimensions did not run");
         boolean complete = false;
         for (int run = 0; run < 20 && !complete; run++) {
             complete = manager.aggregateRawEvents();
         }
-        assertTrue(burst + ": aggregateRawEvents did not complete", complete);
+        assertTrue(complete, burst + ": aggregateRawEvents did not complete");
 
         final List<String> lines = new ArrayList<>();
         final String prefix = burst.name().toLowerCase(java.util.Locale.ROOT) + " ";

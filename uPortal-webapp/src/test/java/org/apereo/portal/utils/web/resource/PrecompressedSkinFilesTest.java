@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.utils.web.resource;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -48,11 +44,10 @@ import org.apache.tomcat.util.descriptor.web.FilterDef;
 import org.apache.tomcat.util.descriptor.web.FilterMap;
 import org.apache.tomcat.util.scan.StandardJarScanner;
 import org.apereo.portal.utils.web.resource.om.Included;
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -68,7 +63,7 @@ public class PrecompressedSkinFilesTest {
     private static final File SKIN_WEBAPP = new File("build/generated-sources/skin/main/webapp");
     private static final String SKINS = "media/skins/respondr/";
 
-    @ClassRule public static final TemporaryFolder TEMP = new TemporaryFolder();
+    @TempDir public static File TEMP;
 
     private static Tomcat tomcat;
     private static String root;
@@ -107,20 +102,20 @@ public class PrecompressedSkinFilesTest {
     @Test
     public void buildWritesAGzipCopyOfEachSkinFile() throws IOException {
         final List<String> files = compressedFiles();
-        assertTrue(files.toString(), files.contains(SKINS + "defaultSkin.css"));
-        assertTrue(files.toString(), files.contains(SKINS + "defaultSkin-rtl.css"));
-        assertTrue(files.toString(), files.contains("webjars/jstree/dist/jstree.min.js"));
-        assertTrue(files.toString(), files.contains("webjars/underscore/underscore-umd-min.js"));
-        assertTrue(files.toString(), files.stream().anyMatch(p -> p.endsWith(".aggr.min.js")));
-        assertTrue(files.toString(), files.stream().anyMatch(p -> p.endsWith(".aggr.min.css")));
+        assertTrue(files.contains(SKINS + "defaultSkin.css"), files.toString());
+        assertTrue(files.contains(SKINS + "defaultSkin-rtl.css"), files.toString());
+        assertTrue(files.contains("webjars/jstree/dist/jstree.min.js"), files.toString());
+        assertTrue(files.contains("webjars/underscore/underscore-umd-min.js"), files.toString());
+        assertTrue(files.stream().anyMatch(p -> p.endsWith(".aggr.min.js")), files.toString());
+        assertTrue(files.stream().anyMatch(p -> p.endsWith(".aggr.min.css")), files.toString());
         for (String path : files) {
             final File file = new File(SKIN_WEBAPP, path);
             final File gz = new File(SKIN_WEBAPP, path + ".gz");
-            assertTrue(gz.toString(), gz.isFile());
+            assertTrue(gz.isFile(), gz.toString());
             assertArrayEquals(
-                    path,
                     Files.readAllBytes(file.toPath()),
-                    gunzip(Files.readAllBytes(gz.toPath())));
+                    gunzip(Files.readAllBytes(gz.toPath())),
+                    path);
         }
     }
 
@@ -172,13 +167,13 @@ public class PrecompressedSkinFilesTest {
                                 "<servlet>\\s*<servlet-name>default</servlet-name>.*?</servlet>",
                                 Pattern.DOTALL)
                         .matcher(web);
-        assertTrue("web.xml declares the default servlet", m.find());
+        assertTrue(m.find(), "web.xml declares the default servlet");
         return m.group();
     }
 
-    @BeforeClass
+    @BeforeAll
     public static void startTomcat() throws Exception {
-        final File base = TEMP.newFolder("tomcat");
+        final File base = Files.createDirectory(TEMP.toPath().resolve("tomcat")).toFile();
         // Tomcat's conf/web.xml, cut down to the default servlet and the MIME types used here
         final Path globalWebXml = base.toPath().resolve("global-web.xml");
         Files.write(
@@ -258,7 +253,7 @@ public class PrecompressedSkinFilesTest {
         root = "http://localhost:" + connector.getLocalPort() + "/uPortal/";
     }
 
-    @AfterClass
+    @AfterAll
     public static void stopTomcat() throws Exception {
         if (tomcat != null) {
             tomcat.stop();
@@ -300,13 +295,13 @@ public class PrecompressedSkinFilesTest {
         final List<String> paths = new ArrayList<>(compressedFiles());
         for (String path : paths) {
             final Reply reply = get(path, "gzip, deflate");
-            assertEquals(path, 200, reply.status);
-            assertEquals(path, "gzip", reply.headers.get("content-encoding"));
-            assertEquals(path, "accept-encoding", reply.headers.get("vary"));
+            assertEquals(200, reply.status, path);
+            assertEquals("gzip", reply.headers.get("content-encoding"), path);
+            assertEquals("accept-encoding", reply.headers.get("vary"), path);
             assertArrayEquals(
-                    path,
                     Files.readAllBytes(new File(SKIN_WEBAPP, path + ".gz").toPath()),
-                    reply.body);
+                    reply.body,
+                    path);
         }
     }
 
@@ -314,10 +309,10 @@ public class PrecompressedSkinFilesTest {
     public void sendsThePlainFileToClientsWithoutGzip() throws Exception {
         for (String path : compressedFiles()) {
             final Reply reply = get(path, "identity");
-            assertEquals(path, 200, reply.status);
-            assertNull(path, reply.headers.get("content-encoding"));
+            assertEquals(200, reply.status, path);
+            assertNull(reply.headers.get("content-encoding"), path);
             assertArrayEquals(
-                    path, Files.readAllBytes(new File(SKIN_WEBAPP, path).toPath()), reply.body);
+                    Files.readAllBytes(new File(SKIN_WEBAPP, path).toPath()), reply.body, path);
         }
     }
 
@@ -340,10 +335,10 @@ public class PrecompressedSkinFilesTest {
                     "webjars/bootstrap/dist/css/bootstrap.min.css",
                     "rs/jquery/3.2.1/jquery-3.2.1.js"
                 }) {
-            assertTrue(path, new File(SKIN_WEBAPP, path).isFile());
+            assertTrue(new File(SKIN_WEBAPP, path).isFile(), path);
             final Reply reply = get(path, "gzip");
-            assertEquals(path, 200, reply.status);
-            assertEquals(path, "public, max-age=0", reply.headers.get("cache-control"));
+            assertEquals(200, reply.status, path);
+            assertEquals("public, max-age=0", reply.headers.get("cache-control"), path);
         }
     }
 

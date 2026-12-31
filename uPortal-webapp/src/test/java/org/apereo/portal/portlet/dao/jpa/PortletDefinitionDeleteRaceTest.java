@@ -17,9 +17,7 @@ package org.apereo.portal.portlet.dao.jpa;
 import static org.hamcrest.CoreMatchers.anyOf;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -41,20 +39,20 @@ import org.hibernate.event.spi.EventType;
 import org.hibernate.event.spi.PreLoadEvent;
 import org.hibernate.event.spi.PreLoadEventListener;
 import org.hibernate.stat.Statistics;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * Reading all portlet definitions while one of them is deleted gives the others. The delete can
  * commit after the reader has the list of definitions and before it has read each of them, or on
  * another server, which leaves this server's cached list as it was.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalQueryCacheTestContext.xml")
 public class PortletDefinitionDeleteRaceTest extends BasePortalJpaDaoTest {
 
@@ -96,7 +94,7 @@ public class PortletDefinitionDeleteRaceTest extends BasePortalJpaDaoTest {
     private EntityManagerFactory emf;
     private SessionFactoryImplementor sessionFactory;
 
-    @Before
+    @BeforeEach
     public void registerHold() {
         emf = getEntityManager().getEntityManagerFactory();
         sessionFactory = emf.unwrap(SessionFactoryImplementor.class);
@@ -116,7 +114,7 @@ public class PortletDefinitionDeleteRaceTest extends BasePortalJpaDaoTest {
      * Runs before the base class deletes every entity: a stale cached definition would fail that
      * delete with an optimistic-lock error and leave rows for the next test class.
      */
-    @After
+    @AfterEach
     public void evictCache() {
         sessionFactory.getCache().evictAllRegions();
     }
@@ -178,7 +176,7 @@ public class PortletDefinitionDeleteRaceTest extends BasePortalJpaDaoTest {
                         "delete-race-reader");
         HOLD.holdNextLoadOf(reader);
         reader.start();
-        assertTrue("the reader has begun", HOLD.read.await(WAIT_SECONDS, TimeUnit.SECONDS));
+        assertTrue(HOLD.read.await(WAIT_SECONDS, TimeUnit.SECONDS), "the reader has begun");
         delete(last);
         HOLD.release.countDown();
         reader.join(TimeUnit.SECONDS.toMillis(WAIT_SECONDS));
@@ -238,7 +236,7 @@ public class PortletDefinitionDeleteRaceTest extends BasePortalJpaDaoTest {
 
         assertEquals(count, portletDefinitionDao.getPortletDefinitions().size());
         final long cold = statistics.getPrepareStatementCount();
-        assertTrue(cold + " statements", cold < count / 2);
+        assertTrue(cold < count / 2, cold + " statements");
 
         statistics.clear();
         assertEquals(count, portletDefinitionDao.getPortletDefinitions().size());

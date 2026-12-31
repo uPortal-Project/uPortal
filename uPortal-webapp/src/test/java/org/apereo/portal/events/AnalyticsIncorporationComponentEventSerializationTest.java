@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fasterxml.jackson.annotation.JsonFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -32,20 +32,20 @@ import javax.portlet.WindowState;
 import org.apereo.portal.mock.portlet.om.MockPortletWindowId;
 import org.apereo.portal.rendering.AnalyticsIncorporationComponent;
 import org.apereo.portal.security.SystemPerson;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class AnalyticsIncorporationComponentEventSerializationTest {
     @InjectMocks private TestableAnalyticsIncorporationComponent analyticsIncorporationComponent;
 
     //    private ObjectMapper objectMapper;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         analyticsIncorporationComponent.afterPropertiesSet();
 
@@ -152,7 +152,7 @@ public class AnalyticsIncorporationComponentEventSerializationTest {
      * Fails as actual output is:
      * {"@c":".PortletRenderExecutionEvent","timestamp":1371671516798,"serverId":"example.com","eventSessionId":"1234567890123_system_AAAAAAAAAAA","userName":"system","fname":"fname1","executionTimeNano":123450000,"parameters":{},"targeted":false,"usedPortalCache":false}
      */
-    @Ignore
+    @Disabled
     @Test
     public void testMixinWithCopy() throws Exception {
         ObjectMapper mapper = new ObjectMapper();

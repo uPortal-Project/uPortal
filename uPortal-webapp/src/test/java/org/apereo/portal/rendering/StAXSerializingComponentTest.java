@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.rendering;
 
-import static junit.framework.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -50,17 +48,17 @@ import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.utils.Tuple;
 import org.apereo.portal.utils.cache.CacheKey;
 import org.apereo.portal.xml.XmlUtilities;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /** */
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class StAXSerializingComponentTest {
     @InjectMocks
     private StAXSerializingComponent staxSerializingComponent = new StAXSerializingComponent();
@@ -130,29 +128,29 @@ public class StAXSerializingComponentTest {
         while (expectedEventsItr.hasNext()) {
             eventCount++;
             assertTrue(
+                    eventItr.hasNext(),
                     "The number of events returned by the eventReader less than the expected event count of: "
                             + expectedEvents.size()
                             + " was: "
-                            + eventCount,
-                    eventItr.hasNext());
+                            + eventCount);
 
             final CharacterEvent expectedEvent = expectedEventsItr.next();
             final CharacterEvent event = eventItr.next();
             assertEquals(
+                    expectedEvent,
+                    event,
                     "Events at index "
                             + eventCount
                             + " do not match\n"
                             + expectedEvent
                             + "\n"
-                            + event,
-                    expectedEvent,
-                    event);
+                            + event);
         }
 
         assertFalse(
+                eventItr.hasNext(),
                 "The number of events returned by the eventReader is more than the expected event count of: "
-                        + expectedEvents.size(),
-                eventItr.hasNext());
+                        + expectedEvents.size());
     }
 
     private List<? extends CharacterEvent> getExpectedEvents() {

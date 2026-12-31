@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.web.view;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
@@ -26,8 +26,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -46,7 +46,7 @@ public class JsonViewTest {
 
     private static View jsonView;
 
-    @BeforeClass
+    @BeforeAll
     public static void loadView() {
         final DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
         new XmlBeanDefinitionReader(beans)
@@ -68,8 +68,8 @@ public class JsonViewTest {
         assertEquals("application/json;charset=UTF-8", response.getContentType());
         // Spring Security's headers set Cache-Control. The view must not add a second one.
         assertTrue(
-                response.getHeaders("Cache-Control").toString(),
-                response.getHeaders("Cache-Control").isEmpty());
+                response.getHeaders("Cache-Control").isEmpty(),
+                response.getHeaders("Cache-Control").toString());
         JSONAssert.assertEquals(jsonLibBody, response.getContentAsString(), JSONCompareMode.STRICT);
     }
 

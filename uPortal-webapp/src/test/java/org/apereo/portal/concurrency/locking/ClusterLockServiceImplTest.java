@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static junit.framework.Assert.assertEquals;
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertNotNull;
-import static junit.framework.Assert.assertNull;
-import static junit.framework.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -34,18 +30,18 @@ import java.util.concurrent.Future;
 import org.apereo.portal.IPortalInfoProvider;
 import org.apereo.portal.concurrency.locking.IClusterLockService.LockStatus;
 import org.apereo.portal.concurrency.locking.IClusterLockService.TryLockFunctionResult;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.stubbing.Answer;
 
 // @Ignore
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class ClusterLockServiceImplTest {
     @InjectMocks
     private final ClusterLockServiceImpl clusterLockService = new ClusterLockServiceImpl();
@@ -54,13 +50,13 @@ public class ClusterLockServiceImplTest {
     @Mock private IPortalInfoProvider portalInfoProvider;
     private ExecutorService lockMonitorExecutorService;
 
-    @Before
+    @BeforeEach
     public void setup() {
         lockMonitorExecutorService = Executors.newSingleThreadExecutor();
         clusterLockService.setLockMonitorExecutorService(this.lockMonitorExecutorService);
     }
 
-    @After
+    @AfterEach
     public void teardown() {
         this.lockMonitorExecutorService.shutdownNow();
     }

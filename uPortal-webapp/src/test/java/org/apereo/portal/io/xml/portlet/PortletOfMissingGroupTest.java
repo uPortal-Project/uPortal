@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.io.xml.portlet;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -45,9 +41,9 @@ import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.services.GroupService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -63,7 +59,7 @@ public class PortletOfMissingGroupTest {
             new PortletDefinitionImporterExporter();
     private IAuthorizationPrincipal everyone;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final MockedStatic<GroupService> groups = statically(GroupService.class);
         groups.when(
@@ -100,7 +96,7 @@ public class PortletOfMissingGroupTest {
         when(authorization.getGroupMember(everyone)).thenReturn(group);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         statics.forEach(MockedStatic::close);
     }
@@ -155,9 +151,9 @@ public class PortletOfMissingGroupTest {
             final IllegalStateException failure =
                     assertThrows(IllegalStateException.class, () -> handler.exportData("news"));
 
-            assertTrue(failure.getMessage(), failure.getMessage().contains("portlet news"));
-            assertTrue(failure.getMessage(), failure.getMessage().contains(activity));
-            assertTrue(failure.getMessage(), failure.getMessage().contains("group grouper.staff"));
+            assertTrue(failure.getMessage().contains("portlet news"), failure.getMessage());
+            assertTrue(failure.getMessage().contains(activity), failure.getMessage());
+            assertTrue(failure.getMessage().contains("group grouper.staff"), failure.getMessage());
         }
     }
 

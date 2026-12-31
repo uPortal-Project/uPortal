@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.spring.context;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.io.IOException;
@@ -31,8 +29,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.spring.context.SpringXmlContextValidator.DefinitionsOnlyContext;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -69,7 +67,7 @@ public class SpringXmlContextsTest {
     private static DefinitionsOnlyContext root;
     private static final List<String> loaded = new ArrayList<>();
 
-    @BeforeClass
+    @BeforeAll
     public static void loadRootContext() throws IOException {
         final Resource[] resources =
                 new PathMatchingResourcePatternResolver()
@@ -102,14 +100,14 @@ public class SpringXmlContextsTest {
         final Map<String, List<String>> groups = configLocations(WEBAPP + "web.xml", "servlet");
         // XmlFileViewResolver in mvcContext.xml loads these as a child of the root context
         groups.put("mvcViews", List.of("classpath:properties/contexts/views/mvcViews.xml"));
-        assertTrue("web.xml declares DispatcherServlet contexts", groups.size() > 5);
+        assertTrue(groups.size() > 5, "web.xml declares DispatcherServlet contexts");
         assertNoProblems(loadChildren(groups));
     }
 
     @Test
     public void portletContexts() throws Exception {
         final Map<String, List<String>> groups = configLocations(WEBAPP + "portlet.xml", "portlet");
-        assertTrue("portlet.xml declares portlet contexts", !groups.isEmpty());
+        assertTrue(!groups.isEmpty(), "portlet.xml declares portlet contexts");
         assertNoProblems(loadChildren(groups));
     }
 
@@ -170,13 +168,13 @@ public class SpringXmlContextsTest {
                 missing.add(file.toString());
             }
         }
-        assertEquals("Spring contexts not loaded by any group", new TreeSet<>(), missing);
+        assertEquals(new TreeSet<>(), missing, "Spring contexts not loaded by any group");
         assertEquals(
-                "root contexts",
                 springXmlFiles(Path.of(CONTEXTS)).stream()
                         .filter(p -> p.getParent().equals(Path.of(CONTEXTS)))
                         .count(),
-                loaded.size());
+                loaded.size(),
+                "root contexts");
     }
 
     /** Every servlet, filter and listener class that web.xml names can be loaded. */
@@ -208,7 +206,7 @@ public class SpringXmlContextsTest {
                             .sorted()
                             .collect(Collectors.toList());
         }
-        assertTrue("flow definitions found", !flows.isEmpty());
+        assertTrue(!flows.isEmpty(), "flow definitions found");
         for (final Path flow : flows) {
             problems.addAll(validateFlow(flow));
         }

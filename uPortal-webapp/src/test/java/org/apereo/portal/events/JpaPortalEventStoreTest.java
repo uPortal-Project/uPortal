@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.events;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.common.base.Function;
 import com.google.common.collect.ImmutableList;
@@ -46,15 +42,15 @@ import org.apereo.portal.events.handlers.db.IPortalEventDao;
 import org.apereo.portal.mock.portlet.om.MockPortletWindowId;
 import org.apereo.portal.security.SystemPerson;
 import org.apereo.portal.test.BaseRawEventsJpaDaoTest;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaRawEventsTestApplicationContext.xml")
 public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
     @Autowired private IPortalEventDao portalEventDao;
@@ -181,14 +177,14 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
                                 });
                         return null;
                     });
-            assertTrue("The even text changed", read.contains(even));
-            assertTrue("The odd text changed", read.contains("x" + even));
+            assertTrue(read.contains(even), "The even text changed");
+            assertTrue(read.contains("x" + even), "The odd text changed");
         } finally {
             execute(() -> portalEventDao.deletePortalEventsBefore(end));
         }
     }
 
-    @Ignore // Breaks on move to Gradle
+    @Disabled // Breaks on move to Gradle
     @Test
     public void testStoreSingleEvents() throws Exception {
         final Instant startDate = Instant.now().minus(1, ChronoUnit.DAYS);
@@ -214,7 +210,7 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
         verifyAggregateEvents(Collections.<PortalEvent>emptyList(), startDate, endDate);
     }
 
-    @Ignore // Breaks on move to Gradle
+    @Disabled // Breaks on move to Gradle
     @Test
     public void testStoreBatchEvents() throws Exception {
         final Instant startDate = Instant.now().minus(1, ChronoUnit.DAYS);

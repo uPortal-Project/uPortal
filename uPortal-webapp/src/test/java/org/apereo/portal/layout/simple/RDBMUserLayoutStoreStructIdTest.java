@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.layout.simple;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -33,9 +30,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.apereo.portal.security.IPerson;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
@@ -54,7 +51,7 @@ public class RDBMUserLayoutStoreStructIdTest {
     private PausingLayoutStore store;
     private IPerson person;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         dataSource =
                 new EmbeddedDatabaseBuilder()
@@ -77,7 +74,7 @@ public class RDBMUserLayoutStoreStructIdTest {
         when(person.getID()).thenReturn(USER_ID);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         dataSource.shutdown();
     }
@@ -103,7 +100,7 @@ public class RDBMUserLayoutStoreStructIdTest {
         store.pausedThread = threadA;
 
         threadA.start();
-        assertTrue("A reached its write", store.paused.await(30, TimeUnit.SECONDS));
+        assertTrue(store.paused.await(30, TimeUnit.SECONDS), "A reached its write");
         final String idOfB = store.getNextStructId(person, "s");
         store.resume.countDown();
         threadA.join(TimeUnit.SECONDS.toMillis(60));
@@ -112,7 +109,7 @@ public class RDBMUserLayoutStoreStructIdTest {
             throw new AssertionError("A failed", errorOfA.get());
         }
 
-        assertNotEquals("A and B got the same id", idOfB, idOfA.get());
+        assertNotEquals(idOfB, idOfA.get(), "A and B got the same id");
         assertEquals(
                 Integer.valueOf(2),
                 jdbcTemplate.queryForObject(

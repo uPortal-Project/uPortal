@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.web;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Looks in the JSPs and tag files for features that a library upgrade removed. Nothing else in the
@@ -46,7 +46,7 @@ public class RemovedLibraryFeaturesTest {
                             .sorted()
                             .collect(Collectors.toList());
         }
-        assertFalse("No JSPs under " + WEB_INF.toAbsolutePath(), pages.isEmpty());
+        assertFalse(pages.isEmpty(), "No JSPs under " + WEB_INF.toAbsolutePath());
 
         final List<String> found = new ArrayList<>();
         for (final Path page : pages) {

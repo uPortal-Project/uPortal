@@ -14,12 +14,12 @@
  */
 package org.apereo.portal.i18n;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Locale;
 import org.apereo.portal.spring.context.SpringXmlContextValidator.DefinitionsOnlyContext;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.MessageSource;
 import org.springframework.core.io.ClassPathResource;
 
@@ -31,7 +31,7 @@ public class MessageSourceEncodingTest {
 
     private static MessageSource messageSource;
 
-    @BeforeClass
+    @BeforeAll
     public static void loadMessageSource() {
         final DefinitionsOnlyContext context =
                 new DefinitionsOnlyContext(

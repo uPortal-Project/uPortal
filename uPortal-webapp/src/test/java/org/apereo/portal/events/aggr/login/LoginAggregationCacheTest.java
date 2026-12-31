@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr.login;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -35,19 +35,19 @@ import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-import org.junit.After;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * The names of the people who signed in during an interval come from the second-level cache, also
  * after one was added. The aggregation asks for the names of every open interval each time it runs,
  * and a campus has thousands of them.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaAggrEventsCacheTestContext.xml")
 public class LoginAggregationCacheTest extends BaseAggrEventsJpaDaoTest {
 
@@ -63,7 +63,7 @@ public class LoginAggregationCacheTest extends BaseAggrEventsJpaDaoTest {
     /**
      * Deletes the names as the portal does, or the cache would have the ids of rows that are gone.
      */
-    @After
+    @AfterEach
     public void closeTheInterval() {
         inTransaction(() -> aggregations().forEach(a -> a.intervalComplete(60)));
     }
@@ -101,22 +101,22 @@ public class LoginAggregationCacheTest extends BaseAggrEventsJpaDaoTest {
         statistics.clear();
         final Collection<LoginAggregationImpl> read =
                 execute((Callable<Collection<LoginAggregationImpl>>) this::aggregations);
-        assertEquals("Aggregations " + when, 1, read.size());
-        assertEquals("People " + when, people, read.iterator().next().getUniqueLoginCount());
+        assertEquals(1, read.size(), "Aggregations " + when);
+        assertEquals(people, read.iterator().next().getUniqueLoginCount(), "People " + when);
         assertEquals(
-                "Reads of the segments " + when,
                 0,
                 statistics
                         .getCollectionStatistics(
                                 UniqueStrings.class.getName() + ".uniqueStringSegments")
-                        .getLoadCount());
+                        .getLoadCount(),
+                "Reads of the segments " + when);
         assertEquals(
-                "Reads of the names " + when,
                 0,
                 statistics
                         .getCollectionStatistics(
                                 UniqueStringsSegment.class.getName() + ".uniqueStrings")
-                        .getLoadCount());
+                        .getLoadCount(),
+                "Reads of the names " + when);
     }
 
     private Collection<LoginAggregationImpl> aggregations() {

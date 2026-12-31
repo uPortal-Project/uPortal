@@ -20,28 +20,28 @@ import org.apereo.portal.io.xml.eventaggr.ExternalEventAggregationConfiguration;
 import org.apereo.portal.spring.MockitoFactoryBean;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
 import org.apereo.portal.test.TimeZoneTestUtils;
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(
         locations = "classpath:/org/apereo/portal/io/xml/importExportAggrEventTestContext.xml")
 public class IdentityImportExportAggrEventsTest extends BaseAggrEventsJpaDaoTest {
     private static final TimeZoneTestUtils TIME_ZONE_TEST_UTILS = new TimeZoneTestUtils();
 
-    @BeforeClass
+    @BeforeAll
     public static void setupTZ() {
         TIME_ZONE_TEST_UTILS.beforeTest();
     }
 
-    @AfterClass
+    @AfterAll
     public static void cleanupTZ() {
         TIME_ZONE_TEST_UTILS.afterTest();
     }
@@ -56,7 +56,7 @@ public class IdentityImportExportAggrEventsTest extends BaseAggrEventsJpaDaoTest
 
     @Autowired private AggregatedGroupLookupDao aggregatedGroupLookupDao;
 
-    @Before
+    @BeforeEach
     public void setup() {
         MockitoFactoryBean.resetAllMocks();
     }

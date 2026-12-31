@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.persondir.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -55,20 +53,20 @@ import org.apereo.services.persondir.support.jdbc.SingleRowJdbcPersonAttributeDa
 import org.apereo.services.persondir.support.merger.NoncollidingAttributeAdder;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** People read together have the same attributes as the same people read one by one. */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalSecondLevelCacheTestContext.xml")
 public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
 
@@ -86,7 +84,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
     private IPersonAttributeDao people;
     private int otherSourceAsked;
 
-    @Before
+    @BeforeEach
     public void createPeople() throws Exception {
         jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("CREATE TABLE UP_USER (USER_ID INTEGER, USER_NAME VARCHAR(100))");
@@ -114,7 +112,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
         people = people();
     }
 
-    @After
+    @AfterEach
     public void dropTable() {
         statistics.setStatisticsEnabled(false);
         jdbc.execute("DROP TABLE UP_USER");
@@ -154,7 +152,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
         assertEquals("null", String.valueOf(together.get("nobody")));
         assertEquals("Case", attribute(together, "Upper", "sn"));
         if (findsNamesInAnyCase()) {
-            assertEquals("The account", together.get("Upper"), together.get("upper"));
+            assertEquals(together.get("Upper"), together.get("upper"), "The account");
         } else {
             assertNull(together.get("upper"));
         }
@@ -184,9 +182,9 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
 
         assertEquals(alone, readAll(names, true));
 
-        assertTrue("alone: " + statementsAlone, statementsAlone > 300);
-        assertEquals("Attributes, then accounts", 2, statistics.getPrepareStatementCount());
-        assertEquals("As often as alone", names.size(), otherSourceAsked);
+        assertTrue(statementsAlone > 300, "alone: " + statementsAlone);
+        assertEquals(2, statistics.getPrepareStatementCount(), "Attributes, then accounts");
+        assertEquals(names.size(), otherSourceAsked, "As often as alone");
     }
 
     /** The page of a group reads its members through this form. */
@@ -231,7 +229,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
 
         assertEquals(300, form.getMembers().size());
         assertEquals("Name 299", form.getMembers().get(299).getName());
-        assertEquals("Attributes, then accounts", 2, statistics.getPrepareStatementCount());
+        assertEquals(2, statistics.getPrepareStatementCount(), "Attributes, then accounts");
     }
 
     /** Later requests get the accounts that the batch put into the second-level cache. */
@@ -261,7 +259,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
                                                                 localAccountDao.getPerson(lists),
                                                                 "attributes"))
                                                 .size()));
-        assertEquals("From the cache", 0, statistics.getPrepareStatementCount());
+        assertEquals(0, statistics.getPrepareStatementCount(), "From the cache");
     }
 
     private void account(String name, String... attributes) {

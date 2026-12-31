@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.events.handlers.db;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 
 import java.lang.reflect.Field;
 import java.time.Instant;
 import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.security.IPerson;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** A raw event row stores the event's timestamp to the millisecond, as Jadira did */
 public class PersistentPortalEventTimestampTest {

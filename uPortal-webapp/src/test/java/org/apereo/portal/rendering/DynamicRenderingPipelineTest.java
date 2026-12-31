@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.rendering;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.MockitoAnnotations.initMocks;
 
@@ -28,8 +28,8 @@ import org.apereo.portal.character.stream.CharacterEventBufferReader;
 import org.apereo.portal.character.stream.events.CharacterEvent;
 import org.apereo.portal.events.IPortletExecutionEventFactory;
 import org.apereo.portal.url.IUrlSyntaxProvider;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 /** Unit tests for DynamicRenderingPipeline. */
@@ -47,7 +47,7 @@ public class DynamicRenderingPipelineTest {
 
     @Mock HttpSession session;
 
-    @Before
+    @BeforeEach
     public void beforeTests() {
         initMocks(this);
     }

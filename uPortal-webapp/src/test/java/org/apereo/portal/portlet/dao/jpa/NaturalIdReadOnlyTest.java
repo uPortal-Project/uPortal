@@ -14,24 +14,24 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.apereo.portal.portlet.dao.IPortletTypeDao;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.hibernate.Session;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * What a cached natural id finds is read-only if that is the session's default, as in the read-only
  * transactions of Spring. If the id isn't cached, Hibernate always reads an entity that can be
  * changed.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalSecondLevelCacheTestContext.xml")
 public class NaturalIdReadOnlyTest extends BasePortalJpaDaoTest {
 

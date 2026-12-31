@@ -18,16 +18,16 @@
  */
 package org.apereo.portal.spring.web;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.util.List;
 import java.util.Map;
 import org.apereo.portal.api.portlet.PortletDelegationLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.core.io.ClassPathResource;
@@ -50,7 +50,7 @@ public class ApiViewsTest {
     private GenericWebApplicationContext context;
     private MockMvc mvc;
 
-    @Before
+    @BeforeEach
     public void createViewResolvers() {
         // The other beans of the file need the root context
         final DefaultListableBeanFactory definitions = new DefaultListableBeanFactory();
@@ -68,7 +68,7 @@ public class ApiViewsTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
-    @After
+    @AfterEach
     public void closeContext() {
         context.close();
     }
@@ -81,9 +81,9 @@ public class ApiViewsTest {
                             .andReturn()
                             .getResponse();
 
-            assertEquals(path, "application/json;charset=UTF-8", response.getContentType());
-            assertEquals(path, List.of("no-store"), response.getHeaders("Cache-Control"));
-            assertEquals(path, "{\"names\":[\"one\",\"two\"]}", response.getContentAsString());
+            assertEquals("application/json;charset=UTF-8", response.getContentType(), path);
+            assertEquals(List.of("no-store"), response.getHeaders("Cache-Control"), path);
+            assertEquals("{\"names\":[\"one\",\"two\"]}", response.getContentAsString(), path);
         }
     }
 

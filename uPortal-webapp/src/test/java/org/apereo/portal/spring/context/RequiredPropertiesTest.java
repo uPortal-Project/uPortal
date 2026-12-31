@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.spring.context;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.common.base.Function;
 import java.util.ArrayList;
@@ -54,7 +52,7 @@ import org.apereo.portal.tools.dbloader.DataSourceSchemaExport;
 import org.apereo.portal.url.CasLoginRefUrlEncoder;
 import org.apereo.portal.url.UrlMultiServerNameCustomizer;
 import org.danann.cernunnos.Task;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.beans.factory.config.BeanDefinition;
@@ -216,9 +214,9 @@ public class RequiredPropertiesTest {
                     }
                 }
             }
-            assertTrue("No XML file declares " + type, declared);
+            assertTrue(declared, "No XML file declares " + type);
         }
-        assertEquals("Properties left out", new TreeSet<>(), missing);
+        assertEquals(new TreeSet<>(), missing, "Properties left out");
     }
 
     /** Adds the definition and the inner beans in its properties. */
@@ -246,12 +244,12 @@ public class RequiredPropertiesTest {
             Class<?> type, String expected, Map<String, Object> properties) {
         final BeanCreationException e =
                 assertThrows(
-                        type.getName(),
                         BeanCreationException.class,
-                        () -> factoryWith(type, properties).getBean("bean"));
+                        () -> factoryWith(type, properties).getBean("bean"),
+                        type.getName());
         final String cause = e.getMostSpecificCause().getMessage();
-        assertTrue(type.getName() + ": " + cause, cause.contains(expected));
-        assertTrue(e.getMessage(), e.getMessage().contains("'bean'"));
+        assertTrue(cause.contains(expected), type.getName() + ": " + cause);
+        assertTrue(e.getMessage().contains("'bean'"), e.getMessage());
     }
 
     /** Runs {@code @Resource} and {@code @PostConstruct}, as the portal's contexts do. */

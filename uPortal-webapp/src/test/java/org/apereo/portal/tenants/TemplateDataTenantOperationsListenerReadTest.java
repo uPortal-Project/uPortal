@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.tenants;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -40,8 +40,8 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.spring.spel.IPortalSpELService;
 import org.apereo.portal.tenants.TenantOperationResponse.Result;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -67,7 +67,7 @@ public class TemplateDataTenantOperationsListenerReadTest {
     private final TemplateDataTenantOperationsListener listener =
             new TemplateDataTenantOperationsListener();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         final LocaleManager localeManager = mock(LocaleManager.class);

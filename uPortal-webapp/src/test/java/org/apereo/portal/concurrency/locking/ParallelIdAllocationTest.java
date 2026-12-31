@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,11 +27,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * Several threads insert new rows of one entity at the same moment, each on its own connections.
@@ -40,7 +40,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * allocation size of 1, so every new {@link ClusterMutex} goes to the database for its id. No
  * insert may fail, and no id may be handed out twice.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaParallelIdAllocationTestContext.xml")
 public class ParallelIdAllocationTest extends BasePortalJpaDaoTest {
     private static final int THREADS = 6;
@@ -68,14 +68,14 @@ public class ParallelIdAllocationTest extends BasePortalJpaDaoTest {
         }
 
         assertEquals(
+                0,
+                failures.size(),
                 failures.size()
                         + " of "
                         + THREADS * ROUNDS
                         + " parallel inserts failed: "
-                        + failures,
-                0,
-                failures.size());
-        assertEquals("Each insert must get an id of its own", THREADS * ROUNDS, ids.size());
+                        + failures);
+        assertEquals(THREADS * ROUNDS, ids.size(), "Each insert must get an id of its own");
     }
 
     /** One new mutex per round. Every thread starts its round at the same moment. */

@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlets.account;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -32,13 +30,8 @@ import java.util.Properties;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManagerFactory;
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -58,7 +51,7 @@ public class MailServerTlsTest {
     /** Where GreenMail looks for its certificate, once in each JVM */
     private static final String KEY_STORE = "greenmail.tls.keystore.file";
 
-    @ClassRule public static final TemporaryFolder FOLDER = new TemporaryFolder();
+    @TempDir public static File FOLDER;
 
     private static SSLSocketFactory trusting;
 
@@ -67,9 +60,9 @@ public class MailServerTlsTest {
     private final ListAppender<ILoggingEvent> log = new ListAppender<>();
     private GreenMail server;
 
-    @BeforeClass
+    @BeforeAll
     public static void makeCertificate() throws Exception {
-        final File store = new File(FOLDER.getRoot(), "mail.p12");
+        final File store = new File(FOLDER, "mail.p12");
         final Process keytool =
                 new ProcessBuilder(
                                 Path.of(System.getProperty("java.home"), "bin", "keytool")
@@ -108,12 +101,12 @@ public class MailServerTlsTest {
         trusting = context.getSocketFactory();
     }
 
-    @AfterClass
+    @AfterAll
     public static void clearProperty() {
         System.clearProperty(KEY_STORE);
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         log.start();
         logger.addAppender(log);
@@ -121,7 +114,7 @@ public class MailServerTlsTest {
         settings.setProperty("org.apereo.portal.email.fromAddress", "portal@example.org");
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         logger.detachAppender(log);
         if (server != null) {
@@ -189,7 +182,7 @@ public class MailServerTlsTest {
                         : new Exception[0]) {
             messages.append('\n').append(failed);
         }
-        assertTrue(messages.toString(), messages.toString().contains(reason));
+        assertTrue(messages.toString().contains(reason), messages.toString());
         assertEquals(0, server.getReceivedMessages().length);
     }
 
@@ -255,7 +248,7 @@ public class MailServerTlsTest {
         set("username", "portal");
         set("password", "secret");
         sender();
-        assertEquals("on this computer", List.of(), warnings());
+        assertEquals(List.of(), warnings(), "on this computer");
 
         set("host", "192.0.2.1");
         sender();

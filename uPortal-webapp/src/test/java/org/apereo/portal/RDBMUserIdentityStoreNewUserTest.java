@@ -14,8 +14,8 @@
  */
 package org.apereo.portal;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -37,9 +37,9 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.spring.locator.CounterStoreLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -58,7 +58,7 @@ public class RDBMUserIdentityStoreNewUserTest {
     private CounterStoreLocator counterStore;
     private PortalDbMetadataLocator metadata;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         new PersonFactory().init();
         final DriverManagerDataSource database =
@@ -92,7 +92,7 @@ public class RDBMUserIdentityStoreNewUserTest {
         store.setUserLockCache(new ConcurrentMapCache("locks"));
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         metadata.destroy();
         counterStore.destroy();
@@ -141,7 +141,7 @@ public class RDBMUserIdentityStoreNewUserTest {
                                 + " ORDER BY PROFILE_FNAME",
                         String.class,
                         account));
-        assertEquals("the next sign-in", account, store.getPortalUID(person("zoë"), true));
+        assertEquals(account, store.getPortalUID(person("zoë"), true), "the next sign-in");
     }
 
     @Test

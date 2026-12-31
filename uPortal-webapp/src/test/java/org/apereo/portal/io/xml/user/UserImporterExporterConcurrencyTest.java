@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.io.xml.user;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
@@ -31,17 +29,17 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.apereo.portal.ICounterStore;
 import org.apereo.portal.io.xml.IDataImporter;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * Two imports of new users at once, such as two tests that each import an account of their own. The
@@ -52,7 +50,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * users either way. So the test also checks that the import asks for READ COMMITTED: the test's
  * connections default to SERIALIZABLE, which shows the difference on every database.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:userImporterExporterTestContext.xml")
 public class UserImporterExporterConcurrencyTest {
     private static final int ID_OF_A = 101;
@@ -64,7 +62,7 @@ public class UserImporterExporterConcurrencyTest {
 
     private JdbcTemplate jdbcTemplate;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(dataSource);
         runSql(
@@ -86,7 +84,7 @@ public class UserImporterExporterConcurrencyTest {
         reset(counterStore);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         runSql("DROP TABLE UP_LAYOUT_STRUCT");
         runSql("DROP TABLE UP_USER");
@@ -126,7 +124,7 @@ public class UserImporterExporterConcurrencyTest {
         threadOfA.set(threadA);
 
         threadA.start();
-        assertTrue("A reached its insert", aBeforeInsert.await(30, TimeUnit.SECONDS));
+        assertTrue(aBeforeInsert.await(30, TimeUnit.SECONDS), "A reached its insert");
         threadB.start();
         // B gets to its insert at once unless the database makes its update wait for A
         bBeforeInsert.await(10, TimeUnit.SECONDS);
@@ -137,11 +135,11 @@ public class UserImporterExporterConcurrencyTest {
         assertFalse(threadB.isAlive());
 
         assertEquals(
-                "Isolation of each import's transaction",
                 Arrays.asList(
                         Connection.TRANSACTION_READ_COMMITTED,
                         Connection.TRANSACTION_READ_COMMITTED),
-                isolations);
+                isolations,
+                "Isolation of each import's transaction");
         if (errorOfA.get() != null) {
             throw new AssertionError("The import of A failed", errorOfA.get());
         }

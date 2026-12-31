@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.persondir.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;
 import java.util.Arrays;
@@ -31,15 +28,15 @@ import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.persondir.LocalAccountQuery;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.golden.JvmTimeZone;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class JpaLocalAccountDaoImplTest extends BasePortalJpaDaoTest {
     @Autowired private ILocalAccountDao localAccountDao;
@@ -77,7 +74,7 @@ public class JpaLocalAccountDaoImplTest extends BasePortalJpaDaoTest {
         this.execute(() -> localAccountDao.createPerson("Zo\u00eb.Lee"));
 
         for (String name : new String[] {"Zo\u00eb.Lee", "zo\u00eb.lee", "ZO\u00cb.LEE"}) {
-            assertTrue(name, this.execute(() -> localAccountDao.existsIgnoringCase(name)));
+            assertTrue(this.execute(() -> localAccountDao.existsIgnoringCase(name)), name);
         }
         // Not "zoe.lee", which is the same name to MariaDB and MySQL, in their unique keys too
         assertFalse(this.execute(() -> localAccountDao.existsIgnoringCase("zo.lee")));

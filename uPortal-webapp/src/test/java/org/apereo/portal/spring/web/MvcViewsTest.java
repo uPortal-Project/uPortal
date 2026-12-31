@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.spring.web;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import java.util.Locale;
@@ -27,9 +25,9 @@ import org.apereo.portal.portlet.delegation.PortletDelegationView;
 import org.apereo.portal.web.view.JsonLibCompatibleJsonView;
 import org.apereo.portal.web.view.ReportTableCsvView;
 import org.apereo.portal.web.view.ReportTableHtmlView;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.core.Ordered;
@@ -47,7 +45,7 @@ public class MvcViewsTest {
     private GenericWebApplicationContext context;
     private ViewResolver resolver;
 
-    @Before
+    @BeforeEach
     public void createViewResolver() {
         // The other beans of the file need the root context
         final DefaultListableBeanFactory definitions = new DefaultListableBeanFactory();
@@ -64,7 +62,7 @@ public class MvcViewsTest {
         resolver = context.getBean("xmlViewResolver", ViewResolver.class);
     }
 
-    @After
+    @AfterEach
     public void closeContext() {
         context.close();
     }
@@ -82,7 +80,7 @@ public class MvcViewsTest {
 
         for (final Map.Entry<String, Class<?>> view : expected.entrySet()) {
             final View found = resolver.resolveViewName(view.getKey(), Locale.US);
-            assertEquals(view.getKey(), view.getValue(), found.getClass());
+            assertEquals(view.getValue(), found.getClass(), view.getKey());
             assertSame(found, resolver.resolveViewName(view.getKey(), Locale.GERMANY));
         }
     }
@@ -90,7 +88,7 @@ public class MvcViewsTest {
     @Test
     public void leavesAPathToTheJspResolver() throws Exception {
         assertNull(resolver.resolveViewName("/jsp/PortletError/cookies", Locale.US));
-        assertEquals("before the JSP resolver", 1, ((Ordered) resolver).getOrder());
+        assertEquals(1, ((Ordered) resolver).getOrder(), "before the JSP resolver");
     }
 
     @Test

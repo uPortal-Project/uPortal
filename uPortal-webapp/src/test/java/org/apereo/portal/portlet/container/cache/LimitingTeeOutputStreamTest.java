@@ -14,15 +14,13 @@
  */
 package org.apereo.portal.portlet.container.cache;
 
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertTrue;
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import org.apache.commons.io.output.NullOutputStream;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Tests for {@link LimitingTeeOutputStream}. */
 public class LimitingTeeOutputStreamTest {

@@ -29,7 +29,7 @@ import java.util.concurrent.Callable;
 import org.aopalliance.intercept.MethodInvocation;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.spring.MockitoFactoryBean;
-import org.junit.After;
+import org.junit.jupiter.api.AfterEach;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,7 +67,7 @@ public abstract class BaseJpaDaoTest {
      * later pass can, so the test fails with the types left, their row counts and the last
      * constraint error, instead of retrying forever and hanging every later test class.
      */
-    @After
+    @AfterEach
     public final void deleteAllEntities() {
         final EntityManager entityManager = getEntityManager();
         final EntityManagerFactory entityManagerFactory = entityManager.getEntityManagerFactory();

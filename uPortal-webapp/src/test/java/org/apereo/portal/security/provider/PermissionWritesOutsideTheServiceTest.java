@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.security.provider;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -52,9 +50,9 @@ import org.apereo.portal.utils.Tuple;
 import org.dom4j.DocumentException;
 import org.dom4j.DocumentHelper;
 import org.dom4j.Element;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -113,7 +111,7 @@ public class PermissionWritesOutsideTheServiceTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         dataSource =
                 new EmbeddedDatabaseBuilder()
@@ -176,7 +174,7 @@ public class PermissionWritesOutsideTheServiceTest {
         identityStore.setAuthorizationService(authorization);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         beanFactory.destroySingletons();
         dataSource.shutdown();
@@ -273,13 +271,13 @@ public class PermissionWritesOutsideTheServiceTest {
         final int readBefore = reads.get();
         assertEquals(expected, check());
         assertEquals(expected ? 1 : 0, permissionsFrom(authorization).length);
-        assertEquals("the permission set is cached", readBefore, reads.get());
+        assertEquals(readBefore, reads.get(), "the permission set is cached");
     }
 
     private void assertAnswers(boolean expected) {
-        assertEquals("the write was one transaction", 1, transactionManager.commits);
-        assertEquals("the permission set", expected ? 1 : 0, permissionsFrom(authorization).length);
-        assertEquals("the decision", expected, check());
+        assertEquals(1, transactionManager.commits, "the write was one transaction");
+        assertEquals(expected ? 1 : 0, permissionsFrom(authorization).length, "the permission set");
+        assertEquals(expected, check(), "the decision");
     }
 
     private void grant() {
@@ -379,7 +377,7 @@ public class PermissionWritesOutsideTheServiceTest {
                 .executeWithoutResult(
                         status -> {
                             importSet("permissionSet50Importer");
-                            assertTrue("the transaction sees its own write", check());
+                            assertTrue(check(), "the transaction sees its own write");
                             status.setRollbackOnly();
                         });
 

@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.utils;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
@@ -33,7 +33,7 @@ public class ScheduledTasksOfToolsTest {
     public void aToolDoesNotRunTheTasksOfThePortal() {
         final GenericApplicationContext portal = new GenericApplicationContext();
         new XmlBeanDefinitionReader(portal).loadBeanDefinitions("/properties/contexts/*.xml");
-        assertEquals("The tasks of schedulerContext.xml", 1, scheduledTasks(portal));
+        assertEquals(1, scheduledTasks(portal), "The tasks of schedulerContext.xml");
 
         final GenericApplicationContext tool =
                 PortalApplicationContextLocator.createContextOfTool("/properties/contexts/*.xml");

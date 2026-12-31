@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.persistence;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.util.ArrayList;
@@ -25,9 +25,9 @@ import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.BasePortalJpaDao.PortalTransactional;
 import org.apereo.portal.jpa.BaseRawEventsJpaDao;
 import org.apereo.portal.jpa.BaseRawEventsJpaDao.RawEventsTransactional;
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -77,7 +77,7 @@ public class PersistenceUnitTransactionManagerTest {
         return units;
     }
 
-    @BeforeClass
+    @BeforeAll
     public static void createContext() {
         context = new GenericXmlApplicationContext("classpath:goldenPersistenceTestContext.xml");
         probe =
@@ -86,7 +86,7 @@ public class PersistenceUnitTransactionManagerTest {
                                 .initializeBean(new Probe(), "transactionProbe");
     }
 
-    @AfterClass
+    @AfterAll
     public static void closeContext() {
         context.close();
     }

@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.persistence.roundtrip;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -49,12 +46,11 @@ import org.apereo.portal.portlet.dao.jpa.PortletTypeImpl;
 import org.apereo.portal.test.golden.DatabaseVendor;
 import org.apereo.portal.test.golden.PersistenceUnits;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -66,7 +62,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The entities come from the mappings, so a new one is tested without a change here.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "guarded {0}")
+@MethodSource("parameters")
 public class EntitiesWhileReadTest {
     private static final Logger HIBERNATE_LOG = (Logger) LoggerFactory.getLogger("org.hibernate");
 
@@ -79,12 +76,11 @@ public class EntitiesWhileReadTest {
         this.guarded = guarded;
     }
 
-    @Parameters(name = "guarded {0}")
     public static Collection<Object[]> parameters() {
         return Arrays.asList(new Object[] {false}, new Object[] {true});
     }
 
-    @Before
+    @BeforeEach
     public void storeTwoOfEach() {
         // At TRACE Hibernate itself loads the proxies in a natural id, to log them
         HIBERNATE_LOG.setLevel(Level.INFO);
@@ -143,7 +139,7 @@ public class EntitiesWhileReadTest {
         }
     }
 
-    @After
+    @AfterEach
     public void close() {
         emf.close();
         HIBERNATE_LOG.setLevel(null);
@@ -186,10 +182,10 @@ public class EntitiesWhileReadTest {
                 }
             }
         }
-        assertEquals("Entities that load while they are read", Collections.emptyMap(), failed);
+        assertEquals(Collections.emptyMap(), failed, "Entities that load while they are read");
         // These two use an association in equals and hashCode
-        assertTrue(read.toString(), read.contains("PortletEntityImpl"));
-        assertTrue(read.toString(), read.contains("StylesheetUserPreferencesImpl"));
+        assertTrue(read.contains("PortletEntityImpl"), read.toString());
+        assertTrue(read.contains("StylesheetUserPreferencesImpl"), read.toString());
         assertEquals(types().size(), read.size());
     }
 
@@ -265,7 +261,7 @@ public class EntitiesWhileReadTest {
                 }
             }
             final long expected = count(type);
-            assertTrue(type + " has " + expected, expected >= 2);
+            assertTrue(expected >= 2, type + " has " + expected);
             if (!stream) {
                 // The query cache is empty the first time, and has the ids the second time
                 for (int i = 0; i < 2; i++) {

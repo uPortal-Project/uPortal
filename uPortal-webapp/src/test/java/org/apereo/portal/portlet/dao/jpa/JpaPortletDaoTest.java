@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
@@ -45,21 +41,21 @@ import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class JpaPortletDaoTest extends BasePortalJpaDaoTest {
     @Autowired private IPortletTypeDao jpaChannelTypeDao;
     @Autowired private IPortletDefinitionDao jpaPortletDefinitionDao;
     @Autowired private IPortletEntityDao jpaPortletEntityDao;
 
-    @Before
+    @BeforeEach
     public void onSetUp() throws Exception {
         this.execute(
                 new Callable<Object>() {
@@ -335,8 +331,8 @@ public class JpaPortletDaoTest extends BasePortalJpaDaoTest {
                         names.add(preference.getName());
                         values.add(preference.getValues()[0]);
                     }
-                    assertTrue("A name changed", texts.equals(names));
-                    assertTrue("A value changed", texts.equals(values));
+                    assertTrue(texts.equals(names), "A name changed");
+                    assertTrue(texts.equals(values), "A value changed");
                     return null;
                 });
     }
@@ -424,7 +420,7 @@ public class JpaPortletDaoTest extends BasePortalJpaDaoTest {
                                 Collections.sort(fnames);
                                 return fnames;
                             });
-            assertEquals(c[0] + " \"" + c[1] + "\"", c[2], String.join(" ", found));
+            assertEquals(c[2], String.join(" ", found), c[0] + " \"" + c[1] + "\"");
         }
     }
 

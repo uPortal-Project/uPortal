@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Random;
@@ -31,15 +29,15 @@ import org.apereo.portal.portlet.marketplace.IMarketplaceRating;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 @ComponentScan("org.apereo.portal.portlet.marketplace")
 public class JpaMarketplaceRatingDaoTest extends BasePortalJpaDaoTest {
@@ -54,7 +52,7 @@ public class JpaMarketplaceRatingDaoTest extends BasePortalJpaDaoTest {
 
     private final Random random = new Random();
 
-    @Before
+    @BeforeEach
     public void setup() {
         List<ILocalAccountPerson> personList = localAccountDao.getAllAccounts();
         // Just a quick assertion that this is utilizing the correct db
@@ -357,8 +355,8 @@ public class JpaMarketplaceRatingDaoTest extends BasePortalJpaDaoTest {
                 () -> {
                     final IPortletDefinition portlet =
                             portletDefinitionDao.getPortletDefinitionByFname(fname);
-                    assertEquals(fname, rating, portlet.getRating());
-                    assertEquals(fname, usersRated, (long) portlet.getUsersRated());
+                    assertEquals(rating, portlet.getRating(), fname);
+                    assertEquals(usersRated, (long) portlet.getUsersRated(), fname);
                     return null;
                 });
     }

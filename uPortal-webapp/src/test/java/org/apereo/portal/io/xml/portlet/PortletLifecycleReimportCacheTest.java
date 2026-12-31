@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.io.xml.portlet;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -63,15 +60,15 @@ import org.hibernate.event.spi.EventType;
 import org.hibernate.event.spi.LoadEventListener;
 import org.hibernate.event.spi.PreLoadEventListener;
 import org.hibernate.persister.collection.CollectionPersister;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
@@ -85,7 +82,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * <p>This test puts one node's caches in node B's state: it keeps the collection entry from before
  * the re-import, and evicts the entries. The next load must still see the portlet as published.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalSecondLevelCacheTestContext.xml")
 public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
 
@@ -102,7 +99,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
     private ExternalPortletDefinitionUnmarshaller unmarshaller;
     private Date published;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         emf = getEntityManager().getEntityManagerFactory();
         sessionFactory = emf.unwrap(SessionFactoryImplementor.class);
@@ -116,7 +113,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         published = new Date((System.currentTimeMillis() / 1000 - 86_400) * 1000);
     }
 
-    @After
+    @AfterEach
     public void evictCache() {
         cleanups.forEach(Runnable::run);
         sessionFactory.getCache().evictAllRegions();
@@ -177,7 +174,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         try {
             final PortletDefinitionImpl definition = em.find(PortletDefinitionImpl.class, id);
             // Loading the definition also loads its lifecycle, by the ids in the cache
-            assertNotNull("this node finds the portlet definition", definition);
+            assertNotNull(definition, "this node finds the portlet definition");
             return definition.getLifecycleState();
         } finally {
             em.close();
@@ -205,7 +202,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         } finally {
             em.close();
         }
-        assertEquals("the lifecycle rows were kept", rowsBefore, lifecycleRowIds(id));
+        assertEquals(rowsBefore, lifecycleRowIds(id), "the lifecycle rows were kept");
 
         restoreOnThisNode(id, staleCollection);
 
@@ -228,7 +225,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         final Object key = access.generateCacheKey(ownerId, collection, sessionFactory, null);
         try (Session session = sessionFactory.openSession()) {
             final Object cached = access.get((SharedSessionContractImplementor) session, key);
-            assertNotNull("the collection region holds the ids", cached);
+            assertNotNull(cached, "the collection region holds the ids");
             return cached;
         }
     }
@@ -246,9 +243,9 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         sessionFactory.getCache().evictCollectionData(collection.getRole(), ownerId);
         try (Session session = sessionFactory.openSession()) {
             assertTrue(
-                    "the old entry is in the cache",
                     access.putFromLoad(
-                            (SharedSessionContractImplementor) session, key, entry, null));
+                            (SharedSessionContractImplementor) session, key, entry, null),
+                    "the old entry is in the cache");
         }
     }
 
@@ -270,7 +267,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         } finally {
             em.close();
         }
-        assertTrue("the cached row is gone", Collections.disjoint(rowsBefore, lifecycleRowIds(id)));
+        assertTrue(Collections.disjoint(rowsBefore, lifecycleRowIds(id)), "the cached row is gone");
         restoreOnThisNode(id, staleCollection);
         return id;
     }
@@ -285,8 +282,8 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         final List<String> log = startLog();
         assertEquals(PortletLifecycleState.APPROVED, stateOnThisNode(id));
         assertEquals(PortletLifecycleState.APPROVED, stateOnThisNode(id));
-        assertEquals(log.toString(), 1, log.size());
-        assertTrue(log.get(0), log.get(0).contains(".lifecycleEntries of " + id + " "));
+        assertEquals(1, log.size(), log.toString());
+        assertTrue(log.get(0).contains(".lifecycleEntries of " + id + " "), log.get(0));
     }
 
     /** Another request, or a replicated removal, evicts the entry after this one has read it. */
@@ -309,7 +306,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         prependListener(EventType.LOAD, evictOnLoad);
 
         assertEquals(PortletLifecycleState.APPROVED, stateOnThisNode(id));
-        assertTrue("evicted during the read", loads.get() > 0);
+        assertTrue(loads.get() > 0, "evicted during the read");
     }
 
     /** A row that can't be read from the database either. */
@@ -335,9 +332,9 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
             } finally {
                 em.close();
             }
-            assertEquals("log lines after request " + request, request, log.size());
+            assertEquals(request, log.size(), "log lines after request " + request);
         }
-        assertEquals("reads from the database", 2, reads.get());
+        assertEquals(2, reads.get(), "reads from the database");
     }
 
     /** Another node deleted the portlet, and this one still has it in its cache. */
@@ -373,7 +370,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         for (int request = 1; request <= 2; request++) {
             final EntityManager em = emf.createEntityManager();
             try {
-                assertNull("request " + request, em.find(PortletDefinitionImpl.class, id));
+                assertNull(em.find(PortletDefinitionImpl.class, id), "request " + request);
             } finally {
                 em.close();
             }
@@ -423,7 +420,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         assertNull(findDescriptor(id));
         assertNull(findDescriptor(id));
         assertEquals(Collections.emptyList(), log);
-        assertNotNull("the entry is still cached", cachedCollection(properties, id));
+        assertNotNull(cachedCollection(properties, id), "the entry is still cached");
     }
 
     private StylesheetDescriptorImpl findDescriptor(long id) {
@@ -479,7 +476,7 @@ public class PortletLifecycleReimportCacheTest extends BasePortalJpaDaoTest {
         try {
             final IPortletDefinition definition =
                     portletDefinitionDao.getPortletDefinitionByFname("lifecycle-reimport");
-            assertNotNull("this node finds the portlet definition", definition);
+            assertNotNull(definition, "this node finds the portlet definition");
             assertEquals(PortletLifecycleState.APPROVED, definition.getLifecycleState());
         } finally {
             TransactionSynchronizationManager.unbindResource(emf);

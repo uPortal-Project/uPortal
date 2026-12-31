@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.groups;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -21,19 +23,20 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Random;
-import junit.framework.TestCase;
-import junit.textui.TestRunner;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IBasicEntity;
 import org.apereo.portal.jdbc.RDBMServices;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
-import org.junit.Ignore;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 /** Tests the groups framework (a start). */
-@Ignore // These tests wreak havoc
-public class GroupsTester extends TestCase {
+@Disabled // These tests wreak havoc
+public class GroupsTester {
     private static Class GROUP_CLASS;
     private static Class IPERSON_CLASS;
     private static Class TEST_ENTITY_CLASS;
@@ -115,11 +118,6 @@ public class GroupsTester extends TestCase {
             //          print (printID + " members: " + numMembers + " entities: " + numEntities + "
             // containing groups: " + numContainingGroups);
         }
-    }
-
-    /** EntityLockTester constructor comment. */
-    public GroupsTester(String name) {
-        super(name);
     }
 
     protected void addTestEntityType() {
@@ -260,20 +258,6 @@ public class GroupsTester extends TestCase {
         return new String(chars);
     }
 
-    /**
-     * Starts the application.
-     *
-     * @param args an array of command-line arguments
-     */
-    public static void main(java.lang.String[] args) throws Exception {
-        String[] mainArgs = {"org.apereo.portal.concurrency.caching.EntityCacheTester"};
-        print("START TESTING CACHE");
-        printBlankLine();
-        TestRunner.main(mainArgs);
-        printBlankLine();
-        print("END TESTING CACHE");
-    }
-
     private static void print(IEntity[] entities) {
         for (int i = 0; i < entities.length; i++) {
             print("(" + (i + 1) + ") " + entities[i]);
@@ -293,8 +277,8 @@ public class GroupsTester extends TestCase {
         System.out.println("");
     }
 
-    @Override
-    protected void setUp() {
+    @BeforeEach
+    public void setUp() {
         try {
             if (GROUP_CLASS == null) {
                 GROUP_CLASS = Class.forName("org.apereo.portal.groups.IEntityGroup");
@@ -322,8 +306,8 @@ public class GroupsTester extends TestCase {
         }
     }
 
-    @Override
-    protected void tearDown() {
+    @AfterEach
+    public void tearDown() {
         try {
             testEntityKeys = null;
             testEntities = null;
@@ -334,6 +318,7 @@ public class GroupsTester extends TestCase {
         }
     }
 
+    @Test
     public void testAddAndDeleteGroups() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testAddAndDeleteGroups() *****" + CR);
         String msg = null;
@@ -341,7 +326,7 @@ public class GroupsTester extends TestCase {
         msg = "Creating a new IEntityGroup.";
         print(msg);
         IEntityGroup newGroup = getNewGroup();
-        assertNotNull(msg, newGroup);
+        assertNotNull(newGroup, msg);
 
         print("Now updating " + newGroup);
         newGroup.setName("Test");
@@ -354,18 +339,19 @@ public class GroupsTester extends TestCase {
 
         msg = "Testing retrieved group.";
         print(msg);
-        assertEquals(msg, newGroup, retrievedGroup);
+        assertEquals(newGroup, retrievedGroup, msg);
 
         print("Now deleting group just created from the store.");
         retrievedGroup.delete();
 
         print("Attempting to retrieve deleted group from the store.");
         retrievedGroup = GroupService.findGroup(key);
-        assertNull(msg, retrievedGroup);
+        assertNull(retrievedGroup, msg);
 
         print(CR + "***** LEAVING GroupsTester.testAddAndDeleteGroups() *****" + CR);
     }
 
+    @Test
     public void testAddToALargeGroup() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testAddToALargeGroup() *****" + CR);
 
@@ -404,7 +390,7 @@ public class GroupsTester extends TestCase {
         print(msg);
         String groupKey = bigGroup.getKey();
         IEntityGroup dupBigGroup = GroupService.findGroup(groupKey);
-        assertNotNull(msg, dupBigGroup);
+        assertNotNull(dupBigGroup, msg);
 
         int numAdditionalEntities = 10;
         String[] additionalEntityKeys = new String[numAdditionalEntities];
@@ -431,17 +417,18 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving duplicate group a 2nd time.";
         print(msg);
         dupBigGroup = GroupService.findGroup(groupKey);
-        assertNotNull(msg, dupBigGroup);
+        assertNotNull(dupBigGroup, msg);
         msg = "Getting members from duplicate group.";
         print(msg);
         msg = "Done retrieving members.  Will now count members.";
         print(msg);
         int numMembers = dupBigGroup.getChildren().size();
-        assertEquals(msg, numMembers, (numEntities + numAdditionalEntities));
+        assertEquals(numMembers, (numEntities + numAdditionalEntities), msg);
 
         print(CR + "***** LEAVING GroupsTester.testAddToALargeGroup() *****" + CR);
     }
 
+    @Test
     public void testPagsContains() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testPagsContains() *****" + CR);
         String message = null;
@@ -458,8 +445,8 @@ public class GroupsTester extends TestCase {
         print("Found PAGS groups.");
 
         message = "PAGS groups should contain no entity members";
-        assertTrue(message, pagsUsers.getChildren().size() == 0);
-        assertTrue(message, pagsDs.getChildren().size() == 0);
+        assertTrue(pagsUsers.getChildren().size() == 0, message);
+        assertTrue(pagsDs.getChildren().size() == 0, message);
 
         // Entities existing in UP_PERSON_DIR
         IEntity demo = GroupService.getEntity("demo", IPerson.class);
@@ -471,26 +458,27 @@ public class GroupsTester extends TestCase {
 
         message = "pags.1 (users) should contain all entities in UP_PERSON_DIR.";
         result = pagsUsers.contains(demo);
-        assertTrue(message, result);
+        assertTrue(result, message);
         result = pagsUsers.contains(admin);
-        assertTrue(message, result);
+        assertTrue(result, message);
         result = pagsUsers.contains(staff);
-        assertTrue(message, result);
+        assertTrue(result, message);
 
         message = "pags.1 (users) should not contain test entity.";
         result = pagsUsers.contains(testUser);
-        assertTrue(message, !result);
+        assertTrue(!result, message);
 
         message = "pags.0 (root) should deepContain all entities in UP_PERSON_DIR.";
         result = pagsRoot.deepContains(demo);
-        assertTrue(message, result);
+        assertTrue(result, message);
         message = "pags.0 (users) should not deepContain test entity.";
         result = pagsRoot.deepContains(testUser);
-        assertTrue(message, !result);
+        assertTrue(!result, message);
 
         print(CR + "***** LEAVING GroupsTester.testPagsContains() *****" + CR);
     }
 
+    @Test
     public void testAddAndDeleteMembers() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testAddAndDeleteMembers() *****" + CR);
         String msg = null;
@@ -508,7 +496,7 @@ public class GroupsTester extends TestCase {
         print(msg);
         for (idx = 0; idx < totNumGroups; idx++) {
             groups[idx] = getNewGroup();
-            assertNotNull(msg, groups[idx]);
+            assertNotNull(groups[idx], msg);
         }
         IEntityGroup rootGroup = groups[0];
         IEntityGroup childGroup = groups[1];
@@ -524,7 +512,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving members from root group.";
         print(msg);
         list = new ArrayList(rootGroup.getChildren());
-        assertEquals(msg, (totNumGroups - 1), list.size());
+        assertEquals((totNumGroups - 1), list.size(), msg);
 
         msg = "Adding " + (totNumEntities - 2) + " to root group.";
         print(msg);
@@ -540,7 +528,7 @@ public class GroupsTester extends TestCase {
         for (itr = rootGroup.getChildren().iterator(); itr.hasNext(); ) {
             list.add(itr.next());
         }
-        assertEquals(msg, (totNumGroups - 1 + totNumEntities - 2), list.size());
+        assertEquals((totNumGroups - 1 + totNumEntities - 2), list.size(), msg);
 
         msg = "Adding 2 entities to child group.";
         print(msg);
@@ -552,7 +540,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving ALL members from root group.";
         print(msg);
         list = new ArrayList(rootGroup.getDescendants());
-        assertEquals(msg, (totNumGroups - 1 + totNumEntities), list.size());
+        assertEquals((totNumGroups - 1 + totNumEntities), list.size(), msg);
 
         msg = "Deleting child group from root group.";
         print(msg);
@@ -563,11 +551,12 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving ALL members from root group.";
         print(msg);
         list = new ArrayList(rootGroup.getDescendants());
-        assertEquals(msg, (totNumGroups - 2 + totNumEntities - 2), list.size());
+        assertEquals((totNumGroups - 2 + totNumEntities - 2), list.size(), msg);
 
         print(CR + "***** LEAVING GroupsTester.testAddAndDeleteMembers() *****" + CR);
     }
 
+    @Test
     public void testContains() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testContains() *****" + CR);
         String msg = null;
@@ -585,13 +574,13 @@ public class GroupsTester extends TestCase {
         print(msg);
         containingGroup = getNewGroup();
         containingGroup.getChildren(); // cache members
-        assertNotNull(msg, containingGroup);
+        assertNotNull(containingGroup, msg);
 
         msg = "Creating new child group.";
         print(msg);
         childGroup = getNewGroup();
         childGroup.getChildren(); // cache members
-        assertNotNull(msg, childGroup);
+        assertNotNull(childGroup, msg);
 
         msg = "Creating " + totNumEntities + " new entities.";
         print(msg);
@@ -609,7 +598,7 @@ public class GroupsTester extends TestCase {
         print(msg);
         for (idx = 0; idx < totNumEntities; idx++) {
             testValue = containingGroup.contains(entities[idx]);
-            assertTrue(msg, testValue);
+            assertTrue(testValue, msg);
         }
 
         msg = "Adding child group to containing group.";
@@ -619,7 +608,7 @@ public class GroupsTester extends TestCase {
         msg = "Testing if containing group contains child group.";
         print(msg);
         testValue = containingGroup.contains(childGroup);
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Updating containing group.";
         print(msg);
@@ -628,19 +617,19 @@ public class GroupsTester extends TestCase {
         msg = "Getting duplicate containing group.";
         print(msg);
         dupContainingGroup = findGroup(containingGroup.getKey());
-        assertNotNull(msg, dupContainingGroup);
+        assertNotNull(dupContainingGroup, msg);
 
         msg = "Testing if RETRIEVED containing group contains entities.";
         print(msg);
         for (idx = 0; idx < totNumEntities; idx++) {
             testValue = dupContainingGroup.contains(entities[idx]);
-            assertTrue(msg, testValue);
+            assertTrue(testValue, msg);
         }
 
         msg = "Testing if RETRIEVED containing group contains child group.";
         print(msg);
         testValue = dupContainingGroup.contains(childGroup);
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Deleting containing group from db.";
         print(msg);
@@ -649,6 +638,7 @@ public class GroupsTester extends TestCase {
         print(CR + "***** LEAVING GroupsTester.testContains() *****" + CR);
     }
 
+    @Test
     public void testDeleteChildGroup() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testDeleteChildGroup() *****" + CR);
         String msg = null;
@@ -668,7 +658,7 @@ public class GroupsTester extends TestCase {
 
         for (idx = 0; idx < totNumGroups; idx++) {
             groups[idx] = getNewGroup();
-            assertNotNull(msg, groups[idx]);
+            assertNotNull(groups[idx], msg);
         }
 
         IEntityGroup child = groups[0];
@@ -683,7 +673,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving containing groups from child.";
         print(msg);
         list = new ArrayList(child.getParentGroups());
-        assertEquals(msg, (totNumGroups - 1), list.size());
+        assertEquals((totNumGroups - 1), list.size(), msg);
 
         msg = "Adding " + (totNumEntities) + " to child group.";
         print(msg);
@@ -694,7 +684,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving members from child group.";
         print(msg);
         list = new ArrayList(child.getChildren());
-        assertEquals(msg, (totNumEntities), list.size());
+        assertEquals((totNumEntities), list.size(), msg);
 
         msg = "Updating child.";
         print(msg);
@@ -703,8 +693,8 @@ public class GroupsTester extends TestCase {
         msg = "Will now lock one of the parent groups. (Delete of child should fail.)";
         print(msg);
         ILockableEntityGroup lockedParent = findLockableGroup(groups[1].getKey());
-        assertNotNull(msg, lockedParent);
-        assertTrue(msg, lockedParent.getLock().isValid());
+        assertNotNull(lockedParent, msg);
+        assertTrue(lockedParent.getLock().isValid(), msg);
 
         msg = "Deleting child. (Should FAIL).";
         print(msg);
@@ -714,12 +704,12 @@ public class GroupsTester extends TestCase {
         } catch (GroupsException ge) {
             e = ge;
         }
-        assertNotNull(msg, e);
+        assertNotNull(e, msg);
 
         msg = "Will now UN-lock the parent group.";
         print(msg);
         lockedParent.getLock().release();
-        assertTrue(msg, !lockedParent.getLock().isValid());
+        assertTrue(!lockedParent.getLock().isValid(), msg);
 
         msg = "Deleting child.  (Should SUCCEED).";
         print(msg);
@@ -732,12 +722,13 @@ public class GroupsTester extends TestCase {
             String groupKey = groups[idx].getKey();
             IEntityGroup g = findGroup(groupKey);
             list = new ArrayList(g.getChildren());
-            assertEquals(msg, 0, list.size());
+            assertEquals(0, list.size(), msg);
         }
 
         print(CR + "***** LEAVING GroupsTester.testDeleteChildGroup() *****" + CR);
     }
 
+    @Test
     public void testGroupMemberUpdate() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testGroupMemberUpdate() *****" + CR);
         String msg = null;
@@ -778,33 +769,33 @@ public class GroupsTester extends TestCase {
                         + child; // child should have numAddedEntities group members.
         print(msg);
         list = getGroupMembers(child);
-        assertEquals(msg, (numAddedEntities), list.size());
+        assertEquals((numAddedEntities), list.size(), msg);
 
         msg =
                 "Retrieving members from "
                         + parent; // parent should have numAddedEntities + 1 group members.
         print(msg);
         list = getAllGroupMembers(parent);
-        assertEquals(msg, (numAddedEntities + 1), list.size());
+        assertEquals((numAddedEntities + 1), list.size(), msg);
 
         msg = "Retrieving " + parent + " and " + child + " from db.";
         print(msg);
         IEntityGroup retrievedParent = GroupService.findGroup(parentKey);
         IEntityGroup retrievedChild = GroupService.findGroup(childKey);
-        assertEquals(msg, parent, retrievedParent);
-        assertEquals(msg, child, retrievedChild);
+        assertEquals(parent, retrievedParent, msg);
+        assertEquals(child, retrievedChild, msg);
 
         // retrievedChild should have numAddedEntities group members.
         msg = "Retrieving members from " + retrievedChild;
         print(msg);
         list = getAllGroupMembers(retrievedChild);
-        assertEquals(msg, numAddedEntities, list.size());
+        assertEquals(numAddedEntities, list.size(), msg);
 
         // retrievedParent should have numAddedEntities + 1 group members.
         msg = "Retrieving members from " + retrievedParent;
         print(msg);
         list = getAllGroupMembers(retrievedParent);
-        assertEquals(msg, (numAddedEntities + 1), list.size());
+        assertEquals((numAddedEntities + 1), list.size(), msg);
 
         print("Deleting " + numDeletedEntities + " members from " + retrievedChild);
         for (idx = 0; idx < numDeletedEntities; idx++) {
@@ -815,7 +806,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving members from " + retrievedChild;
         print(msg);
         list = getAllGroupMembers(retrievedChild);
-        assertEquals(msg, (numAddedEntities - numDeletedEntities), list.size());
+        assertEquals((numAddedEntities - numDeletedEntities), list.size(), msg);
 
         msg = "Adding back one member to " + retrievedChild;
         print(msg);
@@ -825,7 +816,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving members from " + retrievedChild;
         print(msg);
         list = getAllGroupMembers(retrievedChild);
-        assertEquals(msg, (numAddedEntities - numDeletedEntities + 1), list.size());
+        assertEquals((numAddedEntities - numDeletedEntities + 1), list.size(), msg);
 
         int numChildMembers = list.size();
         print("Now updating " + retrievedChild);
@@ -834,13 +825,13 @@ public class GroupsTester extends TestCase {
         msg = "Re-Retrieving " + retrievedChild + " from db.";
         print(msg);
         IEntityGroup reRetrievedChild = GroupService.findGroup(childKey);
-        assertEquals(msg, retrievedChild, reRetrievedChild);
+        assertEquals(retrievedChild, reRetrievedChild, msg);
 
         // re-RetrievedChild should have (numAddedEntities - numDeletedEntities + 1) members.
         msg = "Retrieving members from " + reRetrievedChild;
         print(msg);
         list = getAllGroupMembers(reRetrievedChild);
-        assertEquals(msg, numChildMembers, list.size());
+        assertEquals(numChildMembers, list.size(), msg);
 
         // Remove parent and child groups from db.
         msg = "Deleting " + retrievedParent + " and " + reRetrievedChild + " from db.";
@@ -850,12 +841,13 @@ public class GroupsTester extends TestCase {
 
         IEntityGroup deletedParent = GroupService.findGroup(parentKey);
         IEntityGroup deletedChild = GroupService.findGroup(childKey);
-        assertNull(msg, deletedParent);
-        assertNull(msg, deletedChild);
+        assertNull(deletedParent, msg);
+        assertNull(deletedChild, msg);
 
         print(CR + "***** LEAVING GroupsTester.testGroupMemberUpdate() *****" + CR);
     }
 
+    @Test
     public void testGroupMemberValidation() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testGroupMemberValidation() *****" + CR);
         String msg = null;
@@ -887,7 +879,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving members from " + parent; // parent should have 1 group member.
         print(msg);
         list = getGroupMembers(parent);
-        assertEquals(msg, 1, list.size());
+        assertEquals(1, list.size(), msg);
 
         // Test adding a group with a duplicate name.
         msg = "Adding " + child2 + " to " + parent + " (this is allowed).";
@@ -898,12 +890,12 @@ public class GroupsTester extends TestCase {
         } catch (GroupsException ge) {
             e = ge;
         }
-        assertNull(msg, e);
+        assertNull(e, msg);
 
         msg = "Retrieving members from " + parent; // parent should now have 2 group members.
         print(msg);
         list = getGroupMembers(parent);
-        assertEquals(msg, 2, list.size());
+        assertEquals(2, list.size(), msg);
 
         // Test adding an ENTITY with the same name as a member GROUP.
         msg = "Adding entity w/same name as child group to " + parent;
@@ -914,7 +906,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving members from " + parent; // parent should now have 3 group members.
         print(msg);
         list = getGroupMembers(parent);
-        assertEquals(msg, 3, list.size());
+        assertEquals(3, list.size(), msg);
 
         // Test adding a group member with a duplicate key.
         msg = "Adding another entity w/same key as child group to " + parent + " (noop).";
@@ -926,12 +918,12 @@ public class GroupsTester extends TestCase {
         } catch (GroupsException ge) {
             e = ge;
         }
-        assertNull(msg, e);
+        assertNull(e, msg);
 
         msg = "Retrieving members from " + parent; // parent should still have 3 group members.
         print(msg);
         list = getGroupMembers(parent);
-        assertEquals(msg, 3, list.size());
+        assertEquals(3, list.size(), msg);
 
         // Test adding a group member with a different type:
         msg = "Adding an entity of different type to " + parent;
@@ -943,12 +935,12 @@ public class GroupsTester extends TestCase {
         } catch (GroupsException ge) {
             e = ge;
         }
-        assertNotNull(msg, e);
+        assertNotNull(e, msg);
 
         msg = "Retrieving members from " + parent; // parent should still have 3 group members.
         print(msg);
         list = getGroupMembers(parent);
-        assertEquals(msg, 3, list.size());
+        assertEquals(3, list.size(), msg);
 
         // Test adding a circular reference.
         try {
@@ -958,16 +950,17 @@ public class GroupsTester extends TestCase {
         } catch (GroupsException ge) {
             e = ge;
         }
-        assertNotNull(msg, e);
+        assertNotNull(e, msg);
 
         msg = "Retrieving members from " + child; // child should have 0 members.
         print(msg);
         list = getGroupMembers(child);
-        assertEquals(msg, 0, list.size());
+        assertEquals(0, list.size(), msg);
 
         print(CR + "***** LEAVING GroupsTester.testGroupMemberValidation() *****" + CR);
     }
 
+    @Test
     public void testRetrieveParentGroups() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testRetrieveParentGroups() *****" + CR);
         String msg = null;
@@ -984,7 +977,7 @@ public class GroupsTester extends TestCase {
         print(msg);
         for (idx = 0; idx < numAllGroups; idx++) {
             allGroups[idx] = getNewGroup();
-            assertNotNull(msg, allGroups[idx]);
+            assertNotNull(allGroups[idx], msg);
             allGroups[idx].setName("Parent Group " + idx);
             allGroups[idx].setCreatorID("de3");
             allGroups[idx].update();
@@ -1006,7 +999,7 @@ public class GroupsTester extends TestCase {
         for (it = testEntity.getParentGroups().iterator(); it.hasNext(); ) {
             list.add(it.next());
         }
-        assertEquals(msg, numContainingGroups, list.size());
+        assertEquals(numContainingGroups, list.size(), msg);
 
         msg = "Adding parents to the immediate containing groups.";
         print(msg);
@@ -1022,18 +1015,19 @@ public class GroupsTester extends TestCase {
         msg = "Getting ALL containing groups for " + testEntity;
         print(msg);
         list = new ArrayList(testEntity.getAncestorGroups());
-        assertEquals(msg, numAllGroups, list.size());
+        assertEquals(numAllGroups, list.size(), msg);
 
         IEntity duplicateTestEntity =
                 GroupService.getEntity(testEntity.getKey(), testEntity.getType());
         msg = "Getting ALL containing groups for DUPLICATE entity:" + testEntity;
         print(msg);
         list = new ArrayList(duplicateTestEntity.getAncestorGroups());
-        assertEquals(msg, numAllGroups, list.size());
+        assertEquals(numAllGroups, list.size(), msg);
 
         print(CR + "***** LEAVING GroupsTester.testRetrieveParentGroups() *****" + CR);
     }
 
+    @Test
     public void testUpdateLockableGroups() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testUpdateLockableGroups() *****" + CR);
         String msg = null;
@@ -1054,7 +1048,7 @@ public class GroupsTester extends TestCase {
         for (idx = 0; idx < totNumGroups; idx++) {
             groups[idx] = getNewGroup();
             groups[idx].update();
-            assertNotNull(msg, groups[idx]);
+            assertNotNull(groups[idx], msg);
             groups[idx].update();
         }
 
@@ -1069,7 +1063,7 @@ public class GroupsTester extends TestCase {
         print(msg);
         ILockableEntityGroup lockableGroup1 = findLockableGroup(groupKeys[0]);
         testValue = lockableGroup1.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Retrieving a duplicate lockable group for key " + groupKeys[0] + " (should FAIL)";
         print(msg);
@@ -1078,46 +1072,46 @@ public class GroupsTester extends TestCase {
         } catch (GroupsException ge) {
             e = ge;
         }
-        assertNotNull(msg, e);
+        assertNotNull(e, msg);
         e = null;
 
         msg = "Checking lock of first group";
         print(msg);
         testValue = lockableGroup1.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         String oldName = lockableGroup1.getName();
         String newName = "NEW GROUP NAME";
         msg = "Update name of lockable group but do not commit.";
         print(msg);
         lockableGroup1.setName(newName);
-        assertEquals(msg, newName, lockableGroup1.getName());
+        assertEquals(newName, lockableGroup1.getName(), msg);
 
         msg = "Checking lock of first group";
         print(msg);
         testValue = lockableGroup1.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Retrieving duplicate group from service; change should NOT be visible.";
         print(msg);
         IEntityGroup nonLockableGroup = findGroup(groupKeys[0]);
-        assertEquals(msg, oldName, nonLockableGroup.getName());
+        assertEquals(oldName, nonLockableGroup.getName(), msg);
 
         msg = "Checking lock of first group";
         print(msg);
         testValue = lockableGroup1.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Committing change to lockable group";
         print(msg);
         lockableGroup1.update();
         testValue = lockableGroup1.getLock().isValid();
-        assertTrue(msg, !testValue);
+        assertTrue(!testValue, msg);
 
         msg = "Retrieving duplicate group from service; change should be visible now.";
         print(msg);
         nonLockableGroup = findGroup(groupKeys[0]);
-        assertEquals(msg, newName, nonLockableGroup.getName());
+        assertEquals(newName, nonLockableGroup.getName(), msg);
 
         msg = "Attempting to delete old version of group " + groupKeys[0] + " (should FAIL.)";
         print(msg);
@@ -1126,7 +1120,7 @@ public class GroupsTester extends TestCase {
         } catch (GroupsException ge) {
             e = ge;
         }
-        assertNotNull(msg, e);
+        assertNotNull(e, msg);
         e = null;
 
         msg = "Attempting to delete NEW version of group " + groupKeys[0];
@@ -1134,11 +1128,12 @@ public class GroupsTester extends TestCase {
         ILockableEntityGroup lockableGroup3 = findLockableGroup(groupKeys[0]);
         lockableGroup3.delete();
         nonLockableGroup = findGroup(groupKeys[0]);
-        assertNull(msg, nonLockableGroup);
+        assertNull(nonLockableGroup, msg);
 
         print(CR + "***** LEAVING GroupsTester.testUpdateLockableGroups() *****" + CR);
     }
 
+    @Test
     public void testUpdateLockableGroupsWithRenewableLock() throws Exception {
         print(
                 CR
@@ -1155,7 +1150,7 @@ public class GroupsTester extends TestCase {
         print(msg);
         group = getNewGroup();
         group.update();
-        assertNotNull(msg, group);
+        assertNotNull(group, msg);
 
         msg = "Getting group key.";
         print(msg);
@@ -1164,52 +1159,52 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving lockable group for key " + groupKey;
         print(msg);
         ILockableEntityGroup lockableGroup = findLockableGroup(groupKey);
-        assertNotNull(msg, lockableGroup);
+        assertNotNull(lockableGroup, msg);
 
         msg = "Checking lock of first group";
         print(msg);
         testValue = lockableGroup.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         String oldName = lockableGroup.getName();
         String newName = "NEW GROUP NAME";
         msg = "Updating name of lockable group but not committing.";
         print(msg);
         lockableGroup.setName(newName);
-        assertEquals(msg, newName, lockableGroup.getName());
+        assertEquals(newName, lockableGroup.getName(), msg);
 
         msg = "Checking lock of first group";
         print(msg);
         testValue = lockableGroup.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Committing change to lockable group and renewing lock.";
         print(msg);
         lockableGroup.updateAndRenewLock();
         testValue = lockableGroup.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Retrieving duplicate group from service; change should be visible now.";
         print(msg);
         IEntityGroup nonLockableGroup = findGroup(groupKey);
-        assertEquals(msg, newName, nonLockableGroup.getName());
+        assertEquals(newName, nonLockableGroup.getName(), msg);
 
         msg = "Update name of lockable group again.";
         print(msg);
         lockableGroup.setName(oldName);
-        assertEquals(msg, oldName, lockableGroup.getName());
+        assertEquals(oldName, lockableGroup.getName(), msg);
 
         msg = "Committing change to lockable group and renewing lock.";
         print(msg);
         lockableGroup.updateAndRenewLock();
         testValue = lockableGroup.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Attempting to delete lockable group " + groupKey;
         print(msg);
         lockableGroup.delete();
         nonLockableGroup = findGroup(groupKey);
-        assertNull(msg, nonLockableGroup);
+        assertNull(nonLockableGroup, msg);
 
         print(
                 CR
@@ -1217,6 +1212,7 @@ public class GroupsTester extends TestCase {
                         + CR);
     }
 
+    @Test
     public void testUpdateMembersVisibility() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testUpdateMembersVisibility() *****" + CR);
         String msg = null;
@@ -1236,7 +1232,7 @@ public class GroupsTester extends TestCase {
         for (idx = 0; idx < totNumGroups; idx++) {
             groups[idx] = getNewGroup();
             groups[idx].getChildren(); // cache members from now on.
-            assertNotNull(msg, groups[idx]);
+            assertNotNull(groups[idx], msg);
         }
         IEntityGroup rootGroup = groups[0];
         IEntityGroup childGroup = groups[1];
@@ -1250,7 +1246,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving members from root group.";
         print(msg);
         list = new ArrayList(rootGroup.getChildren());
-        assertEquals(msg, (totNumGroups - 1), list.size());
+        assertEquals((totNumGroups - 1), list.size(), msg);
 
         msg = "Adding " + (totNumEntities - 2) + " to root group.";
         print(msg);
@@ -1261,7 +1257,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving members from root group.";
         print(msg);
         list = new ArrayList(rootGroup.getChildren());
-        assertEquals(msg, (totNumGroups - 1 + totNumEntities - 2), list.size());
+        assertEquals((totNumGroups - 1 + totNumEntities - 2), list.size(), msg);
 
         msg = "Adding 2 entities to child group.";
         print(msg);
@@ -1271,7 +1267,7 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving ALL members from root group.";
         print(msg);
         list = new ArrayList(rootGroup.getDescendants());
-        assertEquals(msg, (totNumGroups - 1 + totNumEntities), list.size());
+        assertEquals((totNumGroups - 1 + totNumEntities), list.size(), msg);
 
         // At this point, the child group members should not yet be aware of their parents.
         msg = "Checking child groups for parents (should be none).";
@@ -1279,11 +1275,11 @@ public class GroupsTester extends TestCase {
         list = new ArrayList();
         for (idx = 1; idx < totNumGroups; idx++) {
             list.addAll(groups[idx].getParentGroups());
-            assertEquals(msg, 0, list.size());
+            assertEquals(0, list.size(), msg);
         }
 
         testValue = testEntities[0].isMemberOf(rootGroup);
-        assertEquals(msg, false, testValue);
+        assertEquals(false, testValue, msg);
 
         // Update the parent group.  Its children should now be aware of it.
         msg = "Updating parent group.";
@@ -1293,13 +1289,13 @@ public class GroupsTester extends TestCase {
         msg = "Checking child entity for membership in parent.";
         print(msg);
         testValue = testEntities[0].isMemberOf(rootGroup);
-        assertEquals(msg, true, testValue);
+        assertEquals(true, testValue, msg);
 
         // Child group not yet updated.  Its child should still be unaware of it.
         msg = "Checking child entity for membership in child group.";
         print(msg);
         testValue = testEntities[totNumEntities].isMemberOf(childGroup);
-        assertEquals(msg, false, testValue);
+        assertEquals(false, testValue, msg);
 
         // Update the child group.  Its children should now be aware of it.
         msg = "Updating child group.";
@@ -1309,7 +1305,7 @@ public class GroupsTester extends TestCase {
         msg = "Checking child entity for membership in child group.";
         print(msg);
         testValue = testEntities[totNumEntities].isMemberOf(childGroup);
-        assertEquals(msg, true, testValue);
+        assertEquals(true, testValue, msg);
 
         msg = "Getting child entity thru the service (should be cached copy).";
         print(msg);
@@ -1318,17 +1314,18 @@ public class GroupsTester extends TestCase {
         msg = "Checking child entity for membership in child group.";
         print(msg);
         testValue = ent.isMemberOf(childGroup);
-        assertEquals(msg, true, testValue);
+        assertEquals(true, testValue, msg);
 
         // Child entity should now be aware of both of its parents.
         msg = "Checking child entity for ALL containing groups.";
         print(msg);
         list = new ArrayList(ent.getAncestorGroups());
-        assertEquals(msg, 2, list.size());
+        assertEquals(2, list.size(), msg);
 
         print(CR + "***** LEAVING GroupsTester.testUpdateMembersVisibility() *****" + CR);
     }
 
+    @Test
     public void testMixLockableAndNonLockableGroups() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testMixLockableAndNonLockableGroups() *****" + CR);
         String msg = null;
@@ -1344,7 +1341,7 @@ public class GroupsTester extends TestCase {
         for (idx = 0; idx < totNumGroups; idx++) {
             groups[idx] = getNewGroup();
             groups[idx].update();
-            assertNotNull(msg, groups[idx]);
+            assertNotNull(groups[idx], msg);
             groups[idx].update();
         }
 
@@ -1358,13 +1355,13 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving nonLockable group " + groupKeys[0];
         print(msg);
         IEntityGroup group1 = findGroup(groupKeys[0]);
-        assertNotNull(msg, group1);
+        assertNotNull(group1, msg);
 
         msg = "Retrieving lockable group for key " + groupKeys[0];
         print(msg);
         ILockableEntityGroup lockableGroup = findLockableGroup(groupKeys[0]);
         testValue = lockableGroup.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Updating lockable group.";
         print(msg);
@@ -1377,8 +1374,8 @@ public class GroupsTester extends TestCase {
         msg = "Retrieving a second nonLockable group for " + groupKeys[0];
         print(msg);
         IEntityGroup group2 = findGroup(groupKeys[0]);
-        assertNotNull(msg, group2);
-        assertEquals(msg, newName, group2.getName());
+        assertNotNull(group2, msg);
+        assertEquals(newName, group2.getName(), msg);
 
         msg = "Updating second nonLockable group.";
         print(msg);
@@ -1389,7 +1386,7 @@ public class GroupsTester extends TestCase {
         print(msg);
         ILockableEntityGroup lockableGroup2 = findLockableGroup(groupKeys[0]);
         testValue = lockableGroup2.getLock().isValid();
-        assertTrue(msg, testValue);
+        assertTrue(testValue, msg);
 
         msg = "Updating second lockable group.";
         print(msg);
@@ -1399,6 +1396,7 @@ public class GroupsTester extends TestCase {
         print(CR + "***** LEAVING GroupsTester.testMixLockableAndNonLockableGroups() *****" + CR);
     }
 
+    @Test
     public void testConcurrentAccess() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testConcurrentAccess() *****" + CR);
 
@@ -1416,7 +1414,7 @@ public class GroupsTester extends TestCase {
         for (idx = 0; idx < totNumGroups; idx++) {
             groups[idx] = getNewGroup();
             groups[idx].update();
-            assertNotNull(msg, groups[idx]);
+            assertNotNull(groups[idx], msg);
             groups[idx].update();
         }
 
@@ -1447,7 +1445,7 @@ public class GroupsTester extends TestCase {
             {
                 child.update();
             }
-            assertTrue(msg, child.contains(childEntity));
+            assertTrue(child.contains(childEntity), msg);
             //      print("added entity # " + (idx + 1) + " to " + child);
         }
 
@@ -1460,7 +1458,7 @@ public class GroupsTester extends TestCase {
         for (idx = 0; idx < numTestEntities; idx++) {
             IEntity childEntity = testEntities[idx];
             child.removeChild(childEntity);
-            assertTrue(msg, !child.contains(childEntity));
+            assertTrue(!child.contains(childEntity), msg);
         }
 
         msg = "Updating " + child;
@@ -1472,6 +1470,7 @@ public class GroupsTester extends TestCase {
         print(CR + "***** LEAVING GroupsTester.testConcurrentAccess() *****" + CR);
     }
 
+    @Test
     public void testParseCompoundKeys() throws Exception {
         print(CR + "***** ENTERING GroupsTester.testParseCompoundKeys() *****" + CR);
 
@@ -1504,13 +1503,13 @@ public class GroupsTester extends TestCase {
             msg = "Creating CompositeEntityIdentifier for " + keys[idx];
             print(msg);
             cei = new CompositeEntityIdentifier(keys[idx], GROUP_CLASS);
-            assertNotNull(msg, cei);
+            assertNotNull(cei, msg);
             msg = "Testing COMPOUND key of " + cei;
-            assertEquals(msg, keys[idx], cei.getKey());
+            assertEquals(keys[idx], cei.getKey(), msg);
             msg = "Testing LOCAL key of " + cei;
-            assertEquals(msg, nodes[idx], cei.getLocalKey());
+            assertEquals(nodes[idx], cei.getLocalKey(), msg);
             msg = "Testing SERVICE NAME of " + cei;
-            assertEquals(msg, idx, cei.getServiceName().size());
+            assertEquals(idx, cei.getServiceName().size(), msg);
         }
 
         print(CR + "***** LEAVING GroupsTester.testParseCompoundKeys() *****" + CR);

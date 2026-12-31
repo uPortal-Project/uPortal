@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.security.oauth;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -53,9 +48,9 @@ import org.apereo.portal.url.ReplacedSessionIds;
 import org.apereo.portal.url.UrlAuthCustomizerRegistry;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
@@ -136,12 +131,12 @@ public class TokenAfterSignOutTest {
         return request;
     }
 
-    @Before
+    @BeforeEach
     public void requestOfNobody() {
         current();
     }
 
-    @After
+    @AfterEach
     public void close() {
         RequestContextHolder.resetRequestAttributes();
         servers.close();

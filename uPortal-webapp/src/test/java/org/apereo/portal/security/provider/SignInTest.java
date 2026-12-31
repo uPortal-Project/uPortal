@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.security.provider;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -76,11 +73,10 @@ import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.Timeout;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.MockedStatic;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -93,14 +89,13 @@ import org.springframework.test.util.ReflectionTestUtils;
  * What a sign-in clears. Spring wires the sign-in and the portal's listeners as in the portal, over
  * the caches of cache-regions.properties. A site has listeners of its own.
  */
+@Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class SignInTest {
 
     private static final String PARENTS = "org.apereo.portal.groups.GroupMemberImpl.parentGroups";
     private static final String MEMBERSHIPS =
             "org.apereo.portal.groups.pags.dao.EntityPersonAttributesGroupStore.membership";
     private static final EntityIdentifier AMY = new EntityIdentifier("amy", IPerson.class);
-
-    @Rule public final Timeout perTest = Timeout.seconds(60);
 
     private final AnnotationConfigApplicationContext context =
             new AnnotationConfigApplicationContext();
@@ -146,7 +141,7 @@ public class SignInTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final EntityTypes types = mock(EntityTypes.class);
         when(types.getEntityIDFromType(any())).thenReturn(2);
@@ -192,7 +187,7 @@ public class SignInTest {
         context.getBeanFactory().registerSingleton(type.getSimpleName(), mock(type));
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         context.close();
         typesLocator.destroy();

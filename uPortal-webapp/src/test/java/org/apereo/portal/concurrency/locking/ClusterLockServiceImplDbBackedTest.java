@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
@@ -29,15 +27,15 @@ import org.apereo.portal.concurrency.locking.IClusterLockService.TryLockFunction
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.ThreadGroupRunner;
 import org.apereo.portal.utils.threading.ThrowingRunnable;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** Three threads run the same locked function at once: one runs it, the others skip it. */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaClusterLockDaoTestContext.xml")
 public class ClusterLockServiceImplDbBackedTest extends BasePortalJpaDaoTest {
     @Autowired

@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.groups.smartldap;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -35,11 +32,10 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SourceFailures;
 import org.apereo.services.persondir.IPersonAttributeDao;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.Timeout;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.ldap.core.support.LdapContextSource;
@@ -52,9 +48,8 @@ import org.springframework.test.util.ReflectionTestUtils;
  * does not make every sign-in wait for a fresh build and its timeout. A test clock drives the
  * pause, so none of this waits in real time.
  */
+@Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class SmartLdapPauseAfterFailureTest {
-
-    @Rule public final Timeout perTest = Timeout.seconds(60);
 
     private static final String BASE = "ou=groups,dc=example,dc=edu";
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
@@ -66,7 +61,7 @@ public class SmartLdapPauseAfterFailureTest {
     private InMemoryDirectoryServer directory;
     private final AtomicLong clock = new AtomicLong(0);
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         // The build runs in a worker thread, so the application context and entity types must be
         // visible there, not only on the test thread. Register them as the global singletons the
@@ -87,7 +82,7 @@ public class SmartLdapPauseAfterFailureTest {
         personAttributeDao = mock(IPersonAttributeDao.class);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         if (entityTypesLocator != null) {
             entityTypesLocator.destroy();
@@ -113,10 +108,10 @@ public class SmartLdapPauseAfterFailureTest {
             clock.addAndGet(1 * NANOS_PER_SECOND); // still inside the 10 second pause
             assertNull(store.find(key("staff"))); // goes on without the tree, no new build
             assertTrue(
-                    "the failed source is noted so the user's layout is kept",
-                    recorder.getSources().contains("SmartLdap"));
+                    recorder.getSources().contains("SmartLdap"),
+                    "the failed source is noted so the user's layout is kept");
         }
-        assertEquals("only the first build ran", 1, source.connectionRequests());
+        assertEquals(1, source.connectionRequests(), "only the first build ran");
     }
 
     @Test
@@ -143,8 +138,8 @@ public class SmartLdapPauseAfterFailureTest {
         a.join();
         b.join();
 
-        assertNotNull("the caller that started the build has the group", first.get());
-        assertNotNull("the caller that arrived during it has the group too", second.get());
+        assertNotNull(first.get(), "the caller that started the build has the group");
+        assertNotNull(second.get(), "the caller that arrived during it has the group too");
     }
 
     @Test
@@ -167,9 +162,9 @@ public class SmartLdapPauseAfterFailureTest {
         a.join();
         b.join();
 
-        assertNull("no tree for the first caller", first.get());
-        assertNull("no tree for the second caller", second.get());
-        assertEquals("the two callers shared one build", 1, source.connectionRequests());
+        assertNull(first.get(), "no tree for the first caller");
+        assertNull(second.get(), "no tree for the second caller");
+        assertEquals(1, source.connectionRequests(), "the two callers shared one build");
 
         // Nobody waits a second time: within the pause a later sign-in starts no build, and still
         // gets the note so the layout is kept.
@@ -177,7 +172,7 @@ public class SmartLdapPauseAfterFailureTest {
             assertNull(store.find(key("staff")));
             assertTrue(recorder.getSources().contains("SmartLdap"));
         }
-        assertEquals("still one build", 1, source.connectionRequests());
+        assertEquals(1, source.connectionRequests(), "still one build");
     }
 
     @Test
@@ -198,7 +193,7 @@ public class SmartLdapPauseAfterFailureTest {
         while (store.find(key("staff")) == null && System.currentTimeMillis() < deadline) {
             Thread.sleep(50);
         }
-        assertNotNull("the group is there after the directory answers", store.find(key("staff")));
+        assertNotNull(store.find(key("staff")), "the group is there after the directory answers");
     }
 
     @Test
@@ -212,7 +207,7 @@ public class SmartLdapPauseAfterFailureTest {
 
         clock.addAndGet(1 * NANOS_PER_SECOND); // inside the pause
         assertNull(store.find(key("staff")));
-        assertEquals("no rebuild inside the pause", 1, source.connectionRequests());
+        assertEquals(1, source.connectionRequests(), "no rebuild inside the pause");
 
         clock.addAndGet(11 * NANOS_PER_SECOND); // past the pause
         assertNull(store.find(key("staff"))); // starts a build in the background, does not wait
@@ -221,7 +216,7 @@ public class SmartLdapPauseAfterFailureTest {
         while (source.connectionRequests() < 2 && System.currentTimeMillis() < deadline) {
             Thread.sleep(50);
         }
-        assertEquals("one more build after the pause", 2, source.connectionRequests());
+        assertEquals(2, source.connectionRequests(), "one more build after the pause");
     }
 
     /*

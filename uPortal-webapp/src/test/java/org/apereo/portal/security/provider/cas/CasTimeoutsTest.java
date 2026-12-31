@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.security.provider.cas;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -29,9 +29,10 @@ import java.net.URL;
 import java.util.Properties;
 import org.apereo.cas.client.proxy.ProxyRetriever;
 import org.apereo.cas.client.validation.TicketValidator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
@@ -44,17 +45,18 @@ public class CasTimeoutsTest {
 
     private ServerSocket silentCas;
 
-    @Before
+    @BeforeEach
     public void setUp() throws IOException {
         silentCas = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws IOException {
         silentCas.close();
     }
 
-    @Test(timeout = 60_000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aSignInGivesUpASilentCas() {
         final TicketValidator validator = validator(true);
 
@@ -63,7 +65,8 @@ public class CasTimeoutsTest {
                 () -> validator.validate("ST-1", "http://localhost/uPortal/Login"));
     }
 
-    @Test(timeout = 60_000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aProxyTicketGivesUpASilentCas() {
         final ProxyRetriever proxy =
                 (ProxyRetriever) ReflectionTestUtils.getField(validator(true), "proxyRetriever");

@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.ldap;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -24,18 +22,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.naming.CommunicationException;
 import javax.naming.NamingEnumeration;
 import javax.naming.NamingException;
 import javax.naming.directory.DirContext;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.core.env.MapPropertySource;
@@ -56,7 +52,7 @@ public class LdapPoolTest {
     private GenericXmlApplicationContext context;
     private PooledContextSource pool;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         context = new GenericXmlApplicationContext();
         context.getEnvironment()
@@ -84,14 +80,15 @@ public class LdapPoolTest {
         assertEquals(IDLE, pool.getNumIdleRead());
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         threads.shutdownNow();
         context.close();
     }
 
     /** The directory is fine. Several users come at once after the first one */
-    @Test(timeout = 60_000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void usersGetNewConnectionsWhenAFirewallDroppedTheIdleOnes() throws Exception {
         dead.addAll(open);
 
@@ -109,7 +106,8 @@ public class LdapPoolTest {
     }
 
     /** One for an idle connection, and one for the new one */
-    @Test(timeout = 60_000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aSilentDirectoryCostsTwoWaits() {
         dead.addAll(open);
         silent = true;

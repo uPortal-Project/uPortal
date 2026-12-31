@@ -36,16 +36,16 @@ import org.apereo.portal.events.aggr.dao.DateDimensionDao;
 import org.apereo.portal.events.aggr.dao.IEventAggregationManagementDao;
 import org.apereo.portal.events.aggr.dao.TimeDimensionDao;
 import org.apereo.portal.events.handlers.db.IPortalEventDao;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-@Ignore // Breaks on move to Gradle
-@RunWith(MockitoJUnitRunner.class)
+@Disabled // Breaks on move to Gradle
+@ExtendWith(MockitoExtension.class)
 public class PortalEventDimensionPopulatorImplTest {
     @InjectMocks
     private PortalEventDimensionPopulatorImpl portalEventDimensionPopulator =

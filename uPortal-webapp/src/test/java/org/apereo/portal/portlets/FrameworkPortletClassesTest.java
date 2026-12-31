@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlets;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.InputStream;
@@ -28,7 +28,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.adminpages.AdminPagePortlet;
 import org.apereo.portal.portlets.webcomponent.WebComponentPortlet;
 import org.apereo.portal.spring.web.portlet.DispatcherPortlet;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -60,9 +60,9 @@ public class FrameworkPortletClassesTest {
             final String className = portletClasses.item(i).getTextContent().trim();
             final Class<?> portletClass = load(className);
             assertTrue(
-                    className,
                     DispatcherPortlet.class.isAssignableFrom(portletClass)
-                            || OTHER_PORTLETS.contains(portletClass));
+                            || OTHER_PORTLETS.contains(portletClass),
+                    className);
         }
     }
 

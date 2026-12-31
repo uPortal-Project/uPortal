@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.servlet.http.Cookie;
@@ -24,12 +24,12 @@ import org.apereo.portal.portlet.dao.IPortletCookieDao;
 import org.apereo.portal.portlet.om.IPortalCookie;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * The cookies of portlets can be read when the cache doesn't have them, as after a restart.
@@ -38,13 +38,13 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * <p>A change of a cookie must also last if another request reads the cookies at the same time
  * (MOD-I918).
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class PortalCookieCacheTest extends BasePortalJpaDaoTest {
 
     @Autowired private IPortletCookieDao portletCookieDao;
 
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(emf());
     }
@@ -71,7 +71,7 @@ public class PortalCookieCacheTest extends BasePortalJpaDaoTest {
                                             .getPortalCookie(value)
                                             .getPortletCookies()
                                             .size());
-            assertEquals("Portlet cookies from the " + source, 1, cookies);
+            assertEquals(1, cookies, "Portlet cookies from the " + source);
         }
     }
 
@@ -87,7 +87,7 @@ public class PortalCookieCacheTest extends BasePortalJpaDaoTest {
 
         // The first read can take the cookies from the database, the second takes the cached ones
         for (int read = 1; read <= 2; read++) {
-            assertEquals("Read " + read, "changed", cookieValue(portalCookie));
+            assertEquals("changed", cookieValue(portalCookie), "Read " + read);
         }
         setCookie(portalCookie, "changed again");
         assertEquals("changed again", cookieValue(portalCookie));
@@ -106,7 +106,7 @@ public class PortalCookieCacheTest extends BasePortalJpaDaoTest {
                 () -> extend(portalCookie, 5000));
 
         for (int read = 1; read <= 2; read++) {
-            assertTrue("Read " + read, expiration(portalCookie).isAfter(before.plusSeconds(3000)));
+            assertTrue(expiration(portalCookie).isAfter(before.plusSeconds(3000)), "Read " + read);
         }
         extend(portalCookie, 9000);
         assertTrue(expiration(portalCookie).isAfter(before.plusSeconds(7000)));

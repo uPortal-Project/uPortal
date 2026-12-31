@@ -14,25 +14,23 @@
  */
 package org.apereo.portal.persondir.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Date;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** A sign-in stores a new hash of the password while others may change the account. */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class PasswordHashUpgradeTest extends BasePortalJpaDaoTest {
 
@@ -41,7 +39,7 @@ public class PasswordHashUpgradeTest extends BasePortalJpaDaoTest {
 
     @Autowired private ILocalAccountDao localAccountDao;
 
-    @Before
+    @BeforeEach
     public void createAccount() {
         executeInTransaction(
                 () -> {
@@ -54,7 +52,7 @@ public class PasswordHashUpgradeTest extends BasePortalJpaDaoTest {
         load();
     }
 
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(getEntityManager().getEntityManagerFactory());
     }
@@ -76,8 +74,8 @@ public class PasswordHashUpgradeTest extends BasePortalJpaDaoTest {
             assertEquals("staff", after.getAttributeValue("affiliation"));
         }
         assertFalse(
-                "a second sign-in at the same time",
-                execute(() -> localAccountDao.upgradePasswordHash(account, "another new hash")));
+                execute(() -> localAccountDao.upgradePasswordHash(account, "another new hash")),
+                "a second sign-in at the same time");
         assertEquals("new hash", load().getPassword());
     }
 

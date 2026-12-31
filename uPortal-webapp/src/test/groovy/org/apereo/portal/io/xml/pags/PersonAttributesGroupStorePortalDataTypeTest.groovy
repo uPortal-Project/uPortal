@@ -24,8 +24,8 @@ import java.util.Set;
 import org.apereo.portal.io.xml.IPortalDataType;
 import org.apereo.portal.io.xml.PortalDataKey;
 
-import static org.junit.Assert.*;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class PersonAttributesGroupStorePortalDataTypeTest {
 
@@ -39,18 +39,18 @@ class PersonAttributesGroupStorePortalDataTypeTest {
             null,   // unused
             PersonAttributesGroupStorePortalDataType.IMPORT_PAGS_41_DATA_KEY,
             null);  // unused
-        assertEquals('Incorrect output from postProcessPortalDataKey() -- ',
-            PersonAttributesGroupStorePortalDataType.PAGS_GROUP_MEMBERS_41_KEYS,
-            keys41);
+        assertEquals(PersonAttributesGroupStorePortalDataType.PAGS_GROUP_MEMBERS_41_KEYS,
+            keys41,
+            'Incorrect output from postProcessPortalDataKey() -- ');
 
         // Single, specific key
         Set<PortalDataKey> groupKey41 = portalDataType.postProcessPortalDataKey(
             null,   // unused
             PersonAttributesGroupStorePortalDataType.IMPORT_PAGS_GROUP_41_DATA_KEY,
             null);  // unused
-        assertEquals('Incorrect output from postProcessPortalDataKey() -- ',
-            Collections.singleton(PersonAttributesGroupStorePortalDataType.IMPORT_PAGS_GROUP_41_DATA_KEY),
-            groupKey41);
+        assertEquals(Collections.singleton(PersonAttributesGroupStorePortalDataType.IMPORT_PAGS_GROUP_41_DATA_KEY),
+            groupKey41,
+            'Incorrect output from postProcessPortalDataKey() -- ');
 
     }
 

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.jpa;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.ctc.wstx.api.WstxInputProperties;
 import com.ctc.wstx.stax.WstxInputFactory;
@@ -23,7 +23,7 @@ import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLResolver;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Hibernate 4.3 reads the files named by {@code hibernate.ejb.cfgfile} through StAX, which resolves
@@ -53,7 +53,7 @@ public class HibernateConfigOfflineParseTest {
 
         for (final String file : CONFIG_FILES) {
             try (InputStream in = getClass().getResourceAsStream(file)) {
-                assertNotNull("Missing " + file, in);
+                assertNotNull(in, "Missing " + file);
                 final XMLStreamReader reader = factory.createXMLStreamReader(in);
                 try {
                     while (reader.hasNext()) {

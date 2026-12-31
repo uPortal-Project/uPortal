@@ -14,13 +14,14 @@
  */
 package org.apereo.portal.rest.layout;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.MockitoAnnotations.initMocks;
 
 import org.apereo.portal.portlet.marketplace.MarketplacePortletDefinition;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 /**
@@ -37,7 +38,7 @@ public class MarketplaceEntryTest {
     @Mock IPerson anotherUser;
 
     /** Set up the test case. */
-    @Before
+    @BeforeEach
     public void setUp() {
         initMocks(this);
     }

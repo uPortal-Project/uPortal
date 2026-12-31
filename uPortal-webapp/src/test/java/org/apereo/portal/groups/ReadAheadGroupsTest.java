@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -55,9 +53,9 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.ReadAhead;
 import org.apereo.portal.utils.SourceFailures;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -82,7 +80,7 @@ public class ReadAheadGroupsTest {
     private ICompositeGroupService composite;
     private int queries;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         database = DriverManager.getConnection("jdbc:hsqldb:mem:ReadAheadGroupsTest", "sa", "");
         run("DROP SCHEMA PUBLIC CASCADE");
@@ -157,7 +155,7 @@ public class ReadAheadGroupsTest {
         restart();
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws SQLException {
         statics.forEach(MockedStatic::close);
         database.close();

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.rendering;
 
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.times;
@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import javax.portlet.CacheControl;
 import javax.portlet.PortletException;
-import junit.framework.Assert;
 import org.apache.pluto.container.PortletContainer;
 import org.apache.pluto.container.PortletContainerException;
 import org.apache.pluto.container.PortletWindow;
@@ -51,16 +50,19 @@ import org.apereo.portal.url.IPortalRequestInfo;
 import org.apereo.portal.url.IUrlSyntaxProvider;
 import org.apereo.portal.utils.web.PortletHttpServletRequestWrapper;
 import org.apereo.portal.utils.web.PortletHttpServletResponseWrapper;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /** Tests for {@link PortletRendererImpl}. */
-@RunWith(MockitoJUnitRunner.Silent.class)
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class PortletRendererImplTest {
     @InjectMocks private PortletRendererImpl portletRenderer = new PortletRendererImpl();
     @Mock private IUrlSyntaxProvider urlSyntaxProvider;
@@ -288,7 +290,7 @@ public class PortletRendererImplTest {
 
         RenderPortletOutputHandler handler = new RenderPortletOutputHandler("UTF-8");
         portletRenderer.doRenderMarkup(portletWindowId, request, response, handler);
-        Assert.assertEquals(output, handler.getOutput());
+        assertEquals(output, handler.getOutput());
 
         verify(portletCacheControlService, times(1))
                 .getPortletRenderState(request, portletWindowId);
@@ -337,7 +339,7 @@ public class PortletRendererImplTest {
 
         RenderPortletOutputHandler handler = new RenderPortletOutputHandler("UTF-8");
         portletRenderer.doRenderMarkup(portletWindowId, request, response, handler);
-        Assert.assertEquals(output, handler.getOutput());
+        assertEquals(output, handler.getOutput());
 
         verify(portletCacheControlService, times(1))
                 .getPortletRenderState(request, portletWindowId);
@@ -384,10 +386,10 @@ public class PortletRendererImplTest {
 
         RenderPortletOutputHandler handler = new RenderPortletOutputHandler("UTF-8");
         portletRenderer.doRenderMarkup(portletWindowId, request, response, handler);
-        Assert.assertEquals(output, handler.getOutput());
+        assertEquals(output, handler.getOutput());
 
         // verify the expiration time has been updated
-        Assert.assertNotSame(expTime, cachedPortletData.getTimeStored());
+        assertNotSame(expTime, cachedPortletData.getTimeStored());
 
         verify(portletCacheControlService, times(1))
                 .getPortletRenderState(request, portletWindowId);
@@ -738,8 +740,8 @@ public class PortletRendererImplTest {
         portletRenderer.doServeResource(portletWindowId, request, response, handler);
         // byte [] fromResponse = response.getContentAsByteArray();
 
-        Assert.assertEquals(0, response.getContentLength());
-        Assert.assertEquals(304, response.getStatus());
+        assertEquals(0, response.getContentLength());
+        assertEquals(304, response.getStatus());
 
         verify(portletCacheControlService, times(1))
                 .getPortletResourceState(request, portletWindowId);
@@ -785,8 +787,8 @@ public class PortletRendererImplTest {
         portletRenderer.doServeResource(portletWindowId, request, response, handler);
         // byte [] fromResponse = response.getContentAsByteArray();
 
-        Assert.assertEquals(0, response.getContentLength());
-        Assert.assertEquals(304, response.getStatus());
+        assertEquals(0, response.getContentLength());
+        assertEquals(304, response.getStatus());
 
         verify(portletCacheControlService, times(1))
                 .getPortletResourceState(request, portletWindowId);
@@ -854,8 +856,8 @@ public class PortletRendererImplTest {
         byte[] fromResponse = response.getContentAsByteArray();
         assertArrayEquals(output.getBytes(), fromResponse);
 
-        Assert.assertEquals(200, response.getStatus());
-        Assert.assertEquals("123457", response.getHeader("ETag"));
+        assertEquals(200, response.getStatus());
+        assertEquals("123457", response.getHeader("ETag"));
 
         verify(portletCacheControlService, times(1))
                 .getPortletResourceState(request, portletWindowId);
@@ -909,8 +911,8 @@ public class PortletRendererImplTest {
         ResourcePortletOutputHandler handler = new ResourcePortletOutputHandler(response);
         portletRenderer.doServeResource(portletWindowId, request, response, handler);
 
-        Assert.assertEquals(0, response.getContentLength());
-        Assert.assertEquals(304, response.getStatus());
+        assertEquals(0, response.getContentLength());
+        assertEquals(304, response.getStatus());
 
         verify(portletCacheControlService, times(1))
                 .getPortletResourceState(request, portletWindowId);
@@ -979,8 +981,8 @@ public class PortletRendererImplTest {
         portletRenderer.doServeResource(portletWindowId, request, response, handler);
         byte[] fromResponse = response.getContentAsByteArray();
         assertArrayEquals(output.getBytes(), fromResponse);
-        Assert.assertEquals("value1", response.getHeader("header1"));
-        Assert.assertEquals(
+        assertEquals("value1", response.getHeader("header1"));
+        assertEquals(
                 Arrays.asList(new String[] {"value2", "value3"}), response.getHeaders("header2"));
 
         verify(portletCacheControlService, times(1))

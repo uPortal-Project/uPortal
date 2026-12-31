@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.layout.dao.jpa;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -39,20 +35,20 @@ import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.utils.MapPopulator;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class JpaStylesheetDescriptorDaoTest extends BasePortalJpaDaoTest {
     @Autowired private IStylesheetDescriptorDao stylesheetDescriptorDao;
     @Autowired private IStylesheetUserPreferencesDao stylesheetUserPreferencesDao;
 
-    @Before
+    @BeforeEach
     public void onSetUp() throws Exception {
         this.execute(
                 new Callable<Object>() {
@@ -474,7 +470,7 @@ public class JpaStylesheetDescriptorDaoTest extends BasePortalJpaDaoTest {
 
     private void assertStoredRow(String sql, String... expected) {
         final List<?> rows = getEntityManager().createNativeQuery(sql).getResultList();
-        assertEquals(sql, 1, rows.size());
-        assertArrayEquals(sql, expected, (Object[]) rows.get(0));
+        assertEquals(1, rows.size(), sql);
+        assertArrayEquals(expected, (Object[]) rows.get(0), sql);
     }
 }

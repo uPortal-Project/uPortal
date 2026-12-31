@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
@@ -22,19 +22,19 @@ import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A page asks for the preferences of its user again and again in one session, and between that for
  * attributes of layout nodes that have none.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class StylesheetUserPreferencesQueryCacheTest extends BasePortalJpaDaoTest {
 
@@ -46,7 +46,7 @@ public class StylesheetUserPreferencesQueryCacheTest extends BasePortalJpaDaoTes
 
     private IStylesheetDescriptor descriptor;
 
-    @Before
+    @BeforeEach
     public void createPreferences() {
         executeInTransaction(
                 () -> {
@@ -64,7 +64,7 @@ public class StylesheetUserPreferencesQueryCacheTest extends BasePortalJpaDaoTes
         evictCache();
     }
 
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(getEntityManager().getEntityManagerFactory());
     }
@@ -107,7 +107,7 @@ public class StylesheetUserPreferencesQueryCacheTest extends BasePortalJpaDaoTes
                     assertEquals("20%", width("n3"));
                     return null;
                 });
-        assertEquals("the next request", "20%", execute(() -> width("n3")));
-        assertEquals("the next request", "40%", execute(() -> width("n2")));
+        assertEquals("20%", execute(() -> width("n3")), "the next request");
+        assertEquals("40%", execute(() -> width("n2")), "the next request");
     }
 }

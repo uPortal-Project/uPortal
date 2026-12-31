@@ -14,25 +14,25 @@
  */
 package org.apereo.portal.aop;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import jakarta.annotation.Resource;
 import java.lang.reflect.Method;
 import org.aopalliance.aop.Advice;
 import org.aspectj.lang.ProceedingJoinPoint;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.aop.aspectj.AspectJAroundAdvice;
 import org.springframework.aop.aspectj.AspectJExpressionPointcut;
 import org.springframework.aop.aspectj.SingletonAspectInstanceFactory;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.util.ReflectionUtils;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:aopTestContext.xml")
 public class AspectJExpressionTest {
     @Autowired private TestAspect testAspect;
@@ -47,7 +47,7 @@ public class AspectJExpressionTest {
     @Resource(name = "countingMethodInterceptorRepositoryAdvice")
     private Advice countingMethodInterceptorRepositoryAdvice;
 
-    @Before
+    @BeforeEach
     public void setup() {
         testAspect.resetCallCount();
         countingMethodInterceptor.resetCount();

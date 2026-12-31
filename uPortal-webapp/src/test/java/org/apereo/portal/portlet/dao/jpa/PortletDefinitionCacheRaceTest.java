@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -39,13 +36,13 @@ import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventType;
 import org.hibernate.event.spi.PreLoadEvent;
 import org.hibernate.event.spi.PreLoadEventListener;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A request that read a portlet definition before a re-import committed must not put the old
@@ -59,7 +56,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * definition and be able to save its title and content again. In the portal the reader was the
  * search launcher's /api/portletList, still running when the import committed.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalSecondLevelCacheTestContext.xml")
 public class PortletDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
 
@@ -103,7 +100,7 @@ public class PortletDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
     private EntityManagerFactory emf;
     private SessionFactoryImplementor sessionFactory;
 
-    @Before
+    @BeforeEach
     public void registerHold() {
         emf = getEntityManager().getEntityManagerFactory();
         sessionFactory = emf.unwrap(SessionFactoryImplementor.class);
@@ -123,7 +120,7 @@ public class PortletDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
      * Runs before the base class deletes every entity: a stale cached definition would fail that
      * delete with an optimistic-lock error and leave rows for the next test class.
      */
-    @After
+    @AfterEach
     public void evictCache() {
         sessionFactory.getCache().evictAllRegions();
     }
@@ -204,20 +201,20 @@ public class PortletDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
         HOLD.holdNextLoadOf(reader);
         reader.start();
         assertTrue(
-                "the reader read the definition", HOLD.read.await(WAIT_SECONDS, TimeUnit.SECONDS));
+                HOLD.read.await(WAIT_SECONDS, TimeUnit.SECONDS), "the reader read the definition");
 
         reImport(id);
         HOLD.release.countDown();
         reader.join(TimeUnit.SECONDS.toMillis(WAIT_SECONDS));
-        assertFalse("the reader ended", reader.isAlive());
+        assertFalse(reader.isAlive(), "the reader ended");
         assertEquals(
-                "what the reader read, before the re-import",
                 Arrays.asList(
                         "title=Old title",
                         "fr title=Ancien titre",
                         "parameter=old",
                         "preferences=[content[old content]]"),
-                readerSaw.get());
+                readerSaw.get(),
+                "what the reader read, before the re-import");
 
         // The next request reads through the cache, and saves the definition again
         final EntityManager next = emf.createEntityManager();
@@ -225,13 +222,13 @@ public class PortletDefinitionCacheRaceTest extends BasePortalJpaDaoTest {
             next.getTransaction().begin();
             final PortletDefinitionImpl definition = next.find(PortletDefinitionImpl.class, id);
             assertEquals(
-                    "what the next request sees after the re-import",
                     Arrays.asList(
                             "title=New title",
                             "fr title=Nouveau titre",
                             "parameter=new",
                             "preferences=[content[new content], added[by the re-import]]"),
-                    view(definition));
+                    view(definition),
+                    "what the next request sees after the re-import");
             // An admin's next save: both version checks must match the rows
             definition.setTitle("Saved again");
             final List<IPortletPreference> preferences = new ArrayList<>();

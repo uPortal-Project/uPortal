@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.sql.BatchUpdateException;
@@ -47,14 +44,14 @@ import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventType;
 import org.hibernate.event.spi.PreLoadEvent;
 import org.hibernate.event.spi.PreLoadEventListener;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A portlet entity's preferences with the portal's second-level cache turned on, saved from two
@@ -64,7 +61,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * puts them in the cache after the first one has saved and evicted them. The test holds the second
  * session at that point with a Hibernate pre-load listener, so the order is the same on every run.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortletPreferencesCacheTestContext.xml")
 public class PortletPreferencesCacheTest extends BasePortalJpaDaoTest {
     private static final String BACKGROUND = "defaultSelectedBackgroundImage";
@@ -85,7 +82,7 @@ public class PortletPreferencesCacheTest extends BasePortalJpaDaoTest {
 
     private ExecutorService secondSession;
 
-    @Before
+    @BeforeEach
     public void holdLoadsOfPreferences() {
         final SessionFactoryImplementor sessionFactory =
                 this.entityManagerFactory.unwrap(SessionFactoryImplementor.class);
@@ -101,7 +98,7 @@ public class PortletPreferencesCacheTest extends BasePortalJpaDaoTest {
         this.secondSession = Executors.newSingleThreadExecutor();
     }
 
-    @After
+    @AfterEach
     public void stopSecondSession() {
         heldThread = null;
         heldThreadRelease.countDown();
@@ -152,8 +149,8 @@ public class PortletPreferencesCacheTest extends BasePortalJpaDaoTest {
                             return null;
                         });
         assertTrue(
-                "The second session did not load the preferences",
-                heldThreadLoading.await(WAIT_SECONDS, TimeUnit.SECONDS));
+                heldThreadLoading.await(WAIT_SECONDS, TimeUnit.SECONDS),
+                "The second session did not load the preferences");
 
         // The first session clears the choice and commits
         saveBackground(entityId, null);
@@ -165,12 +162,12 @@ public class PortletPreferencesCacheTest extends BasePortalJpaDaoTest {
                         ExecutionException.class,
                         () -> secondSave.get(WAIT_SECONDS, TimeUnit.SECONDS));
         assertTrue(
-                "Expected the save to be refused, got " + refused.getCause(),
-                isRefusedSave(refused.getCause()));
+                isRefusedSave(refused.getCause()),
+                "Expected the save to be refused, got " + refused.getCause());
 
         // The first load caches the entity again; the second reads it and its list from the cache
         for (int load = 1; load <= 3; load++) {
-            assertEquals("Load " + load, Collections.emptyList(), backgroundValues(entityId));
+            assertEquals(Collections.emptyList(), backgroundValues(entityId), "Load " + load);
         }
 
         // And the user can choose again
@@ -216,13 +213,13 @@ public class PortletPreferencesCacheTest extends BasePortalJpaDaoTest {
         CacheRace.evictAll(this.entityManagerFactory);
 
         assertEquals(
-                "What the page saw, before the save",
                 Arrays.asList("galaxy"),
                 CacheRace.race(
                         this.entityManagerFactory,
                         PortletPreferenceImpl.class,
                         () -> backgroundValues(entityId),
-                        () -> saveBackground(entityId, "mountain")));
+                        () -> saveBackground(entityId, "mountain")),
+                "What the page saw, before the save");
 
         assertEquals(Arrays.asList("mountain"), backgroundValues(entityId));
         executeInTransaction(
@@ -296,7 +293,7 @@ public class PortletPreferencesCacheTest extends BasePortalJpaDaoTest {
                 () -> {
                     // find() answers null when an entity it loads names one that is gone
                     final IPortletEntity entity = jpaPortletEntityDao.getPortletEntity(entityId);
-                    assertNotNull("The portlet entity could not be loaded", entity);
+                    assertNotNull(entity, "The portlet entity could not be loaded");
                     final List<String> values = new ArrayList<>();
                     for (final IPortletPreference preference : entity.getPortletPreferences()) {
                         if (BACKGROUND.equals(preference.getName())) {

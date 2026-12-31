@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.events.aggr.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -23,7 +23,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.apereo.portal.events.aggr.EventDateTimeUtils;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** */
 public class EventDateTimeUtilsTest {

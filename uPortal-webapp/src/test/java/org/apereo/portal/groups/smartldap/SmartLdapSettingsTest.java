@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.groups.smartldap;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
 
 import java.nio.charset.StandardCharsets;
@@ -26,8 +26,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.commons.io.IOUtils;
 import org.apereo.services.persondir.IPersonAttributeDao;
-import org.junit.After;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.core.io.ByteArrayResource;
@@ -44,7 +44,7 @@ public class SmartLdapSettingsTest {
     private final ContextSource defaultLdapContext = mock(ContextSource.class);
     private GenericXmlApplicationContext context;
 
-    @After
+    @AfterEach
     public void close() {
         if (context != null) {
             context.close();

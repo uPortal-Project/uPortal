@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.rendering;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -54,9 +54,9 @@ import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -81,7 +81,7 @@ public class PortletEventReceiversTest {
     private final List<IPortletDefinition> published = new ArrayList<>();
     private MockedStatic<AuthorizationServiceFacade> facade;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortalRequestUtils requestUtils = mock(IPortalRequestUtils.class);
         when(requestUtils.getOriginalPortalRequest(request)).thenReturn(request);
@@ -113,7 +113,7 @@ public class PortletEventReceiversTest {
         facade.when(AuthorizationServiceFacade::instance).thenReturn(authorization);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         facade.close();
     }

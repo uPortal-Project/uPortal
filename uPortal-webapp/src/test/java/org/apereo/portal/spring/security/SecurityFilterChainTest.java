@@ -15,15 +15,7 @@
 package org.apereo.portal.spring.security;
 
 import static java.util.stream.Collectors.toList;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -46,11 +38,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.MappingMatch;
+import java.io.File;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.Proxy;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -80,11 +74,10 @@ import org.apereo.portal.services.PersonService;
 import org.apereo.portal.spring.security.preauth.PortalPreAuthenticatedUserDetailsService;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.url.ReplacedSessionIds;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.ApplicationListener;
@@ -122,7 +115,7 @@ public class SecurityFilterChainTest {
     private static final String CSRF_TOKEN_KEY =
             HttpSessionCsrfTokenRepository.class.getName() + ".CSRF_TOKEN";
 
-    @Rule public final TemporaryFolder temp = new TemporaryFolder();
+    @TempDir public File temp;
 
     private final IPersonManager personManager = mock(IPersonManager.class);
     private final IdTokenFactory idTokenFactory = mock(IdTokenFactory.class);
@@ -141,7 +134,7 @@ public class SecurityFilterChainTest {
     /** What the request after the chain saw. */
     private final AtomicReference<Authentication> seen = new AtomicReference<>();
 
-    @Before
+    @BeforeEach
     public void createChain() {
         final PersonFactory personFactory = new PersonFactory();
         personFactory.setGuestUsernamesProperty("guest");
@@ -205,7 +198,7 @@ public class SecurityFilterChainTest {
         context.getBeanFactory().registerSingleton(mock.getClass().getName(), mock);
     }
 
-    @After
+    @AfterEach
     public void closeContext() {
         SecurityContextHolder.clearContext();
         context.close();
@@ -247,11 +240,11 @@ public class SecurityFilterChainTest {
                     assertEquals("of the student", used.get().getAttribute("bean"));
                 });
         assertSame(original, RequestContextHolder.getRequestAttributes());
-        assertEquals("the caches of the session", Collections.singletonList(used.get()), ended);
+        assertEquals(Collections.singletonList(used.get()), ended, "the caches of the session");
         ended.clear();
         RequestContextHolder.resetRequestAttributes();
         assertEquals(STUDENT, seen.get().getName());
-        assertNull("it ends with the request", used.get().getAttribute("layout"));
+        assertNull(used.get().getAttribute("layout"), "it ends with the request");
         when(idTokenFactory.getBearerToken(any())).thenReturn(null);
         when(idTokenFactory.getUserInfo(any())).thenReturn(null);
     }
@@ -291,7 +284,7 @@ public class SecurityFilterChainTest {
         assertNull(session.getAttribute("bean"));
         assertEquals("guest", savedIn(session).getName());
         assertEquals("guest", seenBy(get("/f/welcome/normal/render.uP", session)).getName());
-        assertEquals("the CSRF token stays", 200, post(session, token));
+        assertEquals(200, post(session, token), "the CSRF token stays");
     }
 
     /** The user of the session sent the request, whatever token it has. */
@@ -406,7 +399,7 @@ public class SecurityFilterChainTest {
                             user.set(SecurityContextHolder.getContext().getAuthentication());
                             ((HttpServletRequest) request).getSession();
                         });
-                assertTrue("read " + read, left.get() <= 0);
+                assertTrue(left.get() <= 0, "read " + read);
                 assertTrue(user.get() == null || !ADMIN.equals(user.get().getName()));
                 assertNoUserIn(late);
             }
@@ -440,7 +433,7 @@ public class SecurityFilterChainTest {
                     };
             final MockHttpServletRequest late = get("/api/v5-1/userinfo", session);
             send(late, (request, response) -> ((HttpServletRequest) request).getSession());
-            assertTrue("read " + reads, left.get() <= 0);
+            assertTrue(left.get() <= 0, "read " + reads);
             afterPersonRead = () -> {};
             assertNoUserIn(late);
         }
@@ -505,7 +498,7 @@ public class SecurityFilterChainTest {
         assertSame(admin, swapper.getOriginalAuthentication(swapped));
 
         send(get("/Logout", swapped));
-        assertNull("The swapped identity is still in the session", savedIn(swapped));
+        assertNull(savedIn(swapped), "The swapped identity is still in the session");
         final HttpSession restored = signIn(swapped, null);
 
         assertSame(admin, savedIn(restored));
@@ -518,7 +511,7 @@ public class SecurityFilterChainTest {
 
         send(get("/api/session.json", sessionThatCounts(reads, CSRF_TOKEN_KEY)));
 
-        assertEquals("reads of the token", 0, reads.get());
+        assertEquals(0, reads.get(), "reads of the token");
     }
 
     @Test
@@ -572,17 +565,17 @@ public class SecurityFilterChainTest {
         final List<Class<?>> filters =
                 ((FilterChainProxy) chain)
                         .getFilters("/").stream().map(Object::getClass).collect(toList());
-        assertTrue(filters.toString(), filters.contains(AuthorizationFilter.class));
+        assertTrue(filters.contains(AuthorizationFilter.class), filters.toString());
         assertFalse(
-                filters.toString(),
                 filters.stream()
-                        .anyMatch(f -> f.getSimpleName().equals("FilterSecurityInterceptor")));
+                        .anyMatch(f -> f.getSimpleName().equals("FilterSecurityInterceptor")),
+                filters.toString());
 
-        assertEquals("without a session", 200, send(get("/index.jsp", null)).getStatus());
+        assertEquals(200, send(get("/index.jsp", null)).getStatus(), "without a session");
         for (final DispatcherType type : DispatcherType.values()) {
             final MockHttpServletRequest request = get("/f/welcome/normal/render.uP", null);
             request.setDispatcherType(type);
-            assertEquals(type.name(), 200, send(request).getStatus());
+            assertEquals(200, send(request).getStatus(), type.name());
         }
     }
 
@@ -590,7 +583,7 @@ public class SecurityFilterChainTest {
     @Test
     public void aGuestGetsThroughAtEveryAddress() throws Exception {
         for (final MockHttpServletRequest request : addresses("GET")) {
-            assertEquals(request.getRequestURI(), 200, send(request).getStatus());
+            assertEquals(200, send(request).getStatus(), request.getRequestURI());
         }
     }
 
@@ -612,7 +605,7 @@ public class SecurityFilterChainTest {
                                     throw new InsufficientAuthenticationException("no sign-in");
                                 });
 
-                assertEquals(name, 302, response.getStatus());
+                assertEquals(302, response.getStatus(), name);
                 final SavedRequest kept =
                         request.getSession(false) == null
                                 ? null
@@ -620,12 +613,12 @@ public class SecurityFilterChainTest {
                                         request.getSession(false)
                                                 .getAttribute("SPRING_SECURITY_SAVED_REQUEST");
                 if ("GET".equals(method)) {
-                    assertNotNull(name, kept);
+                    assertNotNull(kept, name);
                     assertEquals(
                             "http://localhost" + request.getRequestURI() + "?a=b%0Ac&continue",
                             kept.getRedirectUrl());
                 } else {
-                    assertNull(name, kept);
+                    assertNull(kept, name);
                 }
             }
         }
@@ -683,7 +676,7 @@ public class SecurityFilterChainTest {
 
         send(get("/api/session.json", sessionThatCounts(reads, "SPRING_SECURITY_SAVED_REQUEST")));
 
-        assertEquals("reads of the kept request", 0, reads.get());
+        assertEquals(0, reads.get(), "reads of the kept request");
     }
 
     private static HttpSession sessionThatCounts(AtomicInteger reads, String attribute) {
@@ -720,8 +713,8 @@ public class SecurityFilterChainTest {
                         "/api/assignments/person/jdoe.json",
                         "/api/v5-5/permissions/assignments/users/jdoe",
                         "/s/person/jdoe")) {
-            assertEquals(path, 403, post(path, session, null));
-            assertEquals(path, 200, post(path, session, token));
+            assertEquals(403, post(path, session, null), path);
+            assertEquals(200, post(path, session, token), path);
         }
     }
 
@@ -782,7 +775,7 @@ public class SecurityFilterChainTest {
 
             final String signedIn = server.get("/uPortal/Login?userName=" + STUDENT, other, null);
 
-            assertNotNull("a new session cookie", signedIn);
+            assertNotNull(signedIn, "a new session cookie");
             assertNotEquals(other, signedIn);
             server.get("/uPortal/page", signedIn, STUDENT);
             server.get("/uPortal/page", other, "anonymousUser");
@@ -809,12 +802,12 @@ public class SecurityFilterChainTest {
     public void aSwapOfTheIdentityGetsASessionIdOfItsOwn() throws Exception {
         try (Server server = new Server()) {
             final String admin = server.get("/uPortal/Login?userName=" + ADMIN, null, null);
-            assertEquals("the same id", admin, server.get("/other/", admin, ""));
+            assertEquals(admin, server.get("/other/", admin, ""), "the same id");
             server.get("/uPortal/page?swapTo=" + STUDENT, admin, ADMIN);
 
             final String swapped = server.get("/uPortal/Login", admin, null);
 
-            assertNotNull("a new session cookie", swapped);
+            assertNotNull(swapped, "a new session cookie");
             assertNotEquals(admin, swapped);
             server.get("/uPortal/page", swapped, STUDENT);
             server.get("/uPortal/page", admin, "anonymousUser");
@@ -826,7 +819,7 @@ public class SecurityFilterChainTest {
         private final Tomcat tomcat = new Tomcat();
 
         Server() throws Exception {
-            tomcat.setBaseDir(temp.newFolder().getPath());
+            tomcat.setBaseDir(Files.createTempDirectory(temp.toPath(), "junit").toString());
             tomcat.setPort(0);
             tomcat.getConnector();
             final Context portal = application("/uPortal", this::page);
@@ -849,7 +842,9 @@ public class SecurityFilterChainTest {
         }
 
         private Context application(String path, HttpRequestHandler handler) throws Exception {
-            final Context application = tomcat.addContext(path, temp.newFolder().getPath());
+            final Context application =
+                    tomcat.addContext(
+                            path, Files.createTempDirectory(temp.toPath(), "junit").toString());
             application.setSessionCookiePath("/");
             Tomcat.addServlet(application, "handler", new HandlerServlet(handler));
             application.addServletMappingDecoded("/", "handler");
@@ -885,7 +880,7 @@ public class SecurityFilterChainTest {
             final String body =
                     new String(connection.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             if (user != null) {
-                assertEquals(path, user, body);
+                assertEquals(user, body, path);
             }
             // The last one counts for a browser
             String cookie = null;

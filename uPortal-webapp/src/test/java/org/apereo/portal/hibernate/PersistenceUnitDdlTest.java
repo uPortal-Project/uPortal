@@ -15,9 +15,7 @@
 package org.apereo.portal.hibernate;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.io.IOException;
@@ -51,10 +49,9 @@ import org.apache.commons.io.IOUtils;
 import org.apereo.portal.hibernate.DelegatingHibernateIntegrator.HibernateConfiguration;
 import org.apereo.portal.tools.dbloader.TableXmlHandler;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
@@ -77,7 +74,8 @@ import org.xml.sax.InputSource;
  *
  * @see org.apereo.portal.utils.PortalDialectResolver
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0} as {1} {2}")
+@MethodSource("databases")
 public class PersistenceUnitDdlTest {
 
     private static final List<String> PERSISTENCE_UNITS =
@@ -85,7 +83,6 @@ public class PersistenceUnitDdlTest {
 
     private static final String TABLES_FILE = "/properties/db/tables.xml";
 
-    @Parameters(name = "{0} as {1} {2}")
     public static Collection<Object[]> databases() {
         // What each harness vendor's JDBC driver reports (tests/db/snapshots in uPortal-start)
         return Arrays.asList(
@@ -169,7 +166,6 @@ public class PersistenceUnitDdlTest {
                 factories.add(entityManagerFactory(persistenceUnit, dataSource));
             }
             assertEquals(
-                    "The portal must not change the schema when it starts",
                     Collections.emptyList(),
                     executed.stream()
                             .filter(
@@ -177,7 +173,8 @@ public class PersistenceUnitDdlTest {
                                             !sql.trim()
                                                     .toLowerCase(Locale.ROOT)
                                                     .startsWith("select"))
-                            .collect(Collectors.toList()));
+                            .collect(Collectors.toList()),
+                    "The portal must not change the schema when it starts");
 
             for (final LocalContainerEntityManagerFactoryBean factory : factories) {
                 assertBulkChangesNeedNoTemporaryTable(factory);
@@ -222,9 +219,9 @@ public class PersistenceUnitDdlTest {
                         }
                     }
                     assertEquals(
-                            "The drop scripts must remove every table and sequence",
                             Collections.emptyList(),
-                            tablesAndSequences(statement));
+                            tablesAndSequences(statement),
+                            "The drop scripts must remove every table and sequence");
                 }
             }
         } finally {
@@ -371,8 +368,8 @@ public class PersistenceUnitDdlTest {
                 .forEachEntityDescriptor(
                         entity ->
                                 assertNull(
-                                        entity.getEntityName(),
-                                        entity.getSqmMultiTableMutationStrategy()));
+                                        entity.getSqmMultiTableMutationStrategy(),
+                                        entity.getEntityName()));
     }
 
     /** Notes the SQL of every statement, also of one that HSQLDB refuses. */

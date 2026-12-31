@@ -14,13 +14,7 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static junit.framework.Assert.assertNotNull;
-import static junit.framework.Assert.assertNull;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -44,8 +38,8 @@ import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.ThreadGroupRunner;
 import org.apereo.portal.utils.threading.ThrowingRunnable;
 import org.hibernate.exception.ConstraintViolationException;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
@@ -53,13 +47,13 @@ import org.springframework.aop.framework.Advised;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
 /** */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaClusterLockDaoTestContext.xml")
 public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
     @Autowired private IClusterLockDao clusterLockDao;
@@ -191,10 +185,10 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
                         },
                         "JpaClusterLockDaoTest-serverB");
         threadB.start();
-        assertTrue("B read the mutex", read.await(30, TimeUnit.SECONDS));
+        assertTrue(read.await(30, TimeUnit.SECONDS), "B read the mutex");
 
         final ClusterMutex lockOfA = execute(() -> clusterLockDao.getLock(mutexName));
-        assertNotNull("A took the free lock", lockOfA);
+        assertNotNull(lockOfA, "A took the free lock");
 
         when(portalInfoProvider.getUniqueServerName()).thenReturn("ServerB");
         resume.countDown();
@@ -203,7 +197,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         if (errorOfB.get() != null) {
             throw new AssertionError("B failed instead of losing the race", errorOfB.get());
         }
-        assertNull("B lost the race", lockOfB.get());
+        assertNull(lockOfB.get(), "B lost the race");
 
         final ClusterMutex mutex = execute(() -> clusterLockDao.getClusterMutex(mutexName));
         assertTrue(mutex.isLocked());
@@ -439,14 +433,14 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
 
         lastUpdatedAgo(mutexName, Duration.ofSeconds(50));
         server.set("ServerB");
-        assertNull("50 s old, under the 60 s age", execute(() -> dao.getLock(mutexName)));
+        assertNull(execute(() -> dao.getLock(mutexName)), "50 s old, under the 60 s age");
 
         server.set("ServerA");
         updateLock(dao, mutexName);
         final ClusterMutex updated = execute(() -> dao.getClusterMutex(mutexName));
         assertTrue(
-                "the update moved the last update to now",
-                updated.getLastUpdate() > System.currentTimeMillis() - 10_000);
+                updated.getLastUpdate() > System.currentTimeMillis() - 10_000,
+                "the update moved the last update to now");
 
         server.set("ServerB");
         assertNull(execute(() -> dao.getLock(mutexName)));
@@ -473,7 +467,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         lastUpdatedAgo(mutexName, Duration.ofSeconds(70));
         server.set("ServerB");
         final ClusterMutex taken = execute(() -> dao.getLock(mutexName));
-        assertNotNull("70 s old, over the 60 s age", taken);
+        assertNotNull(taken, "70 s old, over the 60 s age");
         assertEquals("ServerB", taken.getServerId());
         assertEquals("ServerA", taken.getPreviousServerId());
 
@@ -558,7 +552,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
                         },
                         "JpaClusterLockDaoTest-serverB");
         threadB.start();
-        assertTrue("B read the locked mutex", read.await(30, TimeUnit.SECONDS));
+        assertTrue(read.await(30, TimeUnit.SECONDS), "B read the locked mutex");
 
         execute(
                 new CallableWithoutResult() {
@@ -580,7 +574,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         assertEquals("ServerA", mutex.getPreviousServerId());
     }
 
-    @Test(expected = IllegalMonitorStateException.class)
+    @Test
     public void testUnlockedUpdate() throws Exception {
         // Used to make a 'mutable string'
         final AtomicReference<String> currentServer = new AtomicReference<String>("ServerA");
@@ -597,16 +591,19 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
                         });
 
         // get/create the mutex
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        clusterLockDao.updateLock(mutexName);
-                    }
-                });
+        assertThrows(
+                IllegalMonitorStateException.class,
+                () ->
+                        execute(
+                                new CallableWithoutResult() {
+                                    @Override
+                                    protected void callWithoutResult() {
+                                        clusterLockDao.updateLock(mutexName);
+                                    }
+                                }));
     }
 
-    @Test(expected = IllegalMonitorStateException.class)
+    @Test
     public void testUnlockedRelease() throws Exception {
         // Used to make a 'mutable string'
         final AtomicReference<String> currentServer = new AtomicReference<String>("ServerA");
@@ -623,16 +620,19 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
                         });
 
         // get/create the mutex
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        clusterLockDao.releaseLock(mutexName);
-                    }
-                });
+        assertThrows(
+                IllegalMonitorStateException.class,
+                () ->
+                        execute(
+                                new CallableWithoutResult() {
+                                    @Override
+                                    protected void callWithoutResult() {
+                                        clusterLockDao.releaseLock(mutexName);
+                                    }
+                                }));
     }
 
-    @Test(expected = IllegalMonitorStateException.class)
+    @Test
     public void testWrongServerUpdate() throws Exception {
         // Used to make a 'mutable string'
         final AtomicReference<String> currentServer = new AtomicReference<String>("ServerA");
@@ -659,16 +659,19 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
 
         currentServer.set("ServerB");
         // get/create the mutex
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        clusterLockDao.updateLock(mutexName);
-                    }
-                });
+        assertThrows(
+                IllegalMonitorStateException.class,
+                () ->
+                        execute(
+                                new CallableWithoutResult() {
+                                    @Override
+                                    protected void callWithoutResult() {
+                                        clusterLockDao.updateLock(mutexName);
+                                    }
+                                }));
     }
 
-    @Test(expected = IllegalMonitorStateException.class)
+    @Test
     public void testWrongServerRelease() throws Exception {
         // Used to make a 'mutable string'
         final AtomicReference<String> currentServer = new AtomicReference<String>("ServerA");
@@ -696,13 +699,16 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         currentServer.set("ServerB");
 
         // get/create the mutex
-        execute(
-                new CallableWithoutResult() {
-                    @Override
-                    protected void callWithoutResult() {
-                        clusterLockDao.releaseLock(mutexName);
-                    }
-                });
+        assertThrows(
+                IllegalMonitorStateException.class,
+                () ->
+                        execute(
+                                new CallableWithoutResult() {
+                                    @Override
+                                    protected void callWithoutResult() {
+                                        clusterLockDao.releaseLock(mutexName);
+                                    }
+                                }));
     }
 
     /** A DAO of its own with the given abandoned-lock age, for the takeover tests. */
@@ -736,7 +742,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
 
         server.set("ServerB");
         final ClusterMutex taken = execute(() -> dao.getLock(mutexName));
-        assertNotNull("ServerB takes over the abandoned lock", taken);
+        assertNotNull(taken, "ServerB takes over the abandoned lock");
         assertEquals("ServerB", taken.getServerId());
         assertTrue(execute(() -> dao.getClusterMutex(mutexName)).isLocked());
     }
@@ -756,7 +762,7 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         assertNotNull(locked);
 
         server.set("ServerB");
-        assertNull("the lock is not abandoned", execute(() -> dao.getLock(mutexName)));
+        assertNull(execute(() -> dao.getLock(mutexName)), "the lock is not abandoned");
 
         TimeUnit.MILLISECONDS.sleep(100);
         server.set("ServerA");
@@ -771,8 +777,8 @@ public class JpaClusterLockDaoTest extends BasePortalJpaDaoTest {
         assertTrue(updated.isLocked());
         assertEquals("ServerA", updated.getServerId());
         assertTrue(
-                updated.getLastUpdate() + " after " + locked.getLastUpdate(),
-                updated.getLastUpdate() > locked.getLastUpdate());
+                updated.getLastUpdate() > locked.getLastUpdate(),
+                updated.getLastUpdate() + " after " + locked.getLastUpdate());
         execute(
                 new CallableWithoutResult() {
                     @Override

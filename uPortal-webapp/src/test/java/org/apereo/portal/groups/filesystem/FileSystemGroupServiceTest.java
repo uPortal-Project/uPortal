@@ -15,9 +15,7 @@
 package org.apereo.portal.groups.filesystem;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -49,11 +47,10 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.support.GenericApplicationContext;
@@ -76,7 +73,7 @@ public class FileSystemGroupServiceTest {
     private static final String IPERSON_TYPE = IPerson.class.getName();
     private static final String SHIPPED_CONFIG = "/properties/groups/compositeGroupServices.xml";
 
-    @Rule public TemporaryFolder tempFolder = new TemporaryFolder();
+    @TempDir public File tempFolder;
 
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final GenericApplicationContext context = new GenericApplicationContext();
@@ -86,11 +83,11 @@ public class FileSystemGroupServiceTest {
     private String staffKey;
     private String facultyKey;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         // A groups tree: staff (a file naming two people and the faculty group), faculty, and a
         // departments directory holding two child group files.
-        File root = tempFolder.getRoot();
+        File root = tempFolder;
         typeDir = new File(root, IPERSON_TYPE);
         assertTrue(typeDir.mkdirs());
         write(new File(typeDir, "staff"), "student", "admin", "group:" + relKey("faculty"));
@@ -130,7 +127,7 @@ public class FileSystemGroupServiceTest {
                 .thenAnswer(call -> new EntityImpl(call.getArgument(0), call.getArgument(1)));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         statics.forEach(MockedStatic::close);
         context.close();
@@ -163,7 +160,7 @@ public class FileSystemGroupServiceTest {
             throws Exception {
         final String xml = readResource(SHIPPED_CONFIG);
         final int anchor = xml.indexOf("FileSystemGroupStoreFactory");
-        assertTrue("shipped config has no file system service block", anchor > 0);
+        assertTrue(anchor > 0, "shipped config has no file system service block");
         final int open = xml.lastIndexOf("<!--", anchor);
         final int close = xml.indexOf("-->", anchor);
         final String commented = xml.substring(open + "<!--".length(), close);
@@ -208,7 +205,7 @@ public class FileSystemGroupServiceTest {
 
     private String readResource(String path) throws Exception {
         try (InputStream in = getClass().getResourceAsStream(path)) {
-            assertNotNull("missing resource " + path, in);
+            assertNotNull(in, "missing resource " + path);
             return new String(in.readAllBytes(), UTF_8);
         }
     }
@@ -273,6 +270,6 @@ public class FileSystemGroupServiceTest {
     public void findsParentGroupsOfAPersonThroughTheService() throws Exception {
         final IEntity student = new EntityImpl("student", IPerson.class);
         final Set<String> parents = keysOfGroups(service.findParentGroups(student));
-        assertTrue("staff should be a parent of student", parents.contains(staffKey));
+        assertTrue(parents.contains(staffKey), "staff should be a parent of student");
     }
 }

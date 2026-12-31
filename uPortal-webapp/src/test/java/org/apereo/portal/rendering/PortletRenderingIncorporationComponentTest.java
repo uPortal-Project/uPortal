@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.rendering;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -35,8 +33,8 @@ import org.apereo.portal.character.stream.events.PortletContentPlaceholderEventI
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.portlet.rendering.IPortletExecutionManager;
 import org.apereo.portal.utils.cache.CacheKey;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * {@link PortletRenderingIncorporationComponent} must leave a portlet out, keeping the rest of the
@@ -52,7 +50,7 @@ public class PortletRenderingIncorporationComponentTest {
     private IPortletWindowId windowId;
     private PortletRenderingIncorporationComponent component;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         executionManager = mock(IPortletExecutionManager.class);
         request = mock(HttpServletRequest.class);

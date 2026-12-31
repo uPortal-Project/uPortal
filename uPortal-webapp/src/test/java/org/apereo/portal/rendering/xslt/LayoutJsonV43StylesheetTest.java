@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.rendering.xslt;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,21 +26,21 @@ import javax.xml.transform.stream.StreamSource;
 import org.apereo.portal.security.xslt.IXalanAuthorizationHelper;
 import org.apereo.portal.security.xslt.XalanAuthorizationHelper;
 import org.apereo.portal.utils.cache.resource.TemplatesBuilder;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.ClassRelativeResourceLoader;
 
 /** The JSON of /api/v4-3/dlm/layout.json when a value has characters that JSON escapes. */
 public class LayoutJsonV43StylesheetTest {
-    @Before
+    @BeforeEach
     public void setUp() {
         new XalanAuthorizationHelper()
                 .setAuthorizationHelper(mock(IXalanAuthorizationHelper.class));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         new XalanAuthorizationHelper().setAuthorizationHelper(null);
     }

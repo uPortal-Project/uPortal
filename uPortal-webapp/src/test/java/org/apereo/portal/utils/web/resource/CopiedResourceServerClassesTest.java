@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.utils.web.resource;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -33,11 +30,10 @@ import org.apereo.portal.utils.web.resource.om.Css;
 import org.apereo.portal.utils.web.resource.om.Included;
 import org.apereo.portal.utils.web.resource.om.Parameter;
 import org.apereo.portal.utils.web.resource.om.Resources;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.FileSystemResourceLoader;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockFilterConfig;
@@ -56,16 +52,16 @@ public class CopiedResourceServerClassesTest {
     private static final String COMMON_SKIN = "/media/skins/common/common_skin.xml";
     private static final String PROPERTY = "org.jasig.resourceserver.utils.aggr.aggregated_theme";
 
-    @Rule public final TemporaryFolder temp = new TemporaryFolder();
+    @TempDir public File temp;
 
     private String savedProperty;
 
-    @Before
+    @BeforeEach
     public void saveProperty() {
         savedProperty = System.getProperty(PROPERTY);
     }
 
-    @After
+    @AfterEach
     public void restoreProperty() {
         if (savedProperty == null) {
             System.clearProperty(PROPERTY);
@@ -130,16 +126,16 @@ public class CopiedResourceServerClassesTest {
         for (String skin : new String[] {SKIN, COMMON_SKIN}) {
             final File file = new File(WEBAPP + skin);
             final List<String> all = describe(dao.readResources(file));
-            assertEquals(skin, all, describe(dao.readResources(file, Included.BOTH)));
+            assertEquals(all, describe(dao.readResources(file, Included.BOTH)), skin);
             for (Included scope : new Included[] {Included.PLAIN, Included.AGGREGATED}) {
                 final List<String> read = describe(dao.readResources(file, scope));
-                assertTrue(skin + " " + scope + " " + read, all.containsAll(read));
+                assertTrue(all.containsAll(read), skin + " " + scope + " " + read);
             }
         }
         // The respondr skin imports common_skin.xml, and the DAO reads the import.
         final List<String> skin = describe(dao.readResources(new File(WEBAPP + SKIN)));
-        assertTrue(skin.toString(), skin.size() > 20);
-        assertTrue(skin.toString(), skin.stream().noneMatch(s -> s.contains("import=true")));
+        assertTrue(skin.size() > 20, skin.toString());
+        assertTrue(skin.stream().noneMatch(s -> s.contains("import=true")), skin.toString());
         assertEquals("skin.aggr.xml", dao.getAggregatedSkinName("skin.xml"));
     }
 
@@ -147,11 +143,11 @@ public class CopiedResourceServerClassesTest {
     public void daoReadsWhatItWrote() throws Exception {
         final ResourcesDaoImpl dao = new ResourcesDaoImpl();
         final Resources skin = dao.readResources(new File(WEBAPP + SKIN));
-        final File copy = temp.newFile("copy.xml");
+        final File copy = Files.createFile(temp.toPath().resolve("copy.xml")).toFile();
         dao.writeResources(skin, copy);
         assertEquals(skin, dao.readResources(copy));
         final String xml = FileUtils.readFileToString(copy, StandardCharsets.UTF_8);
-        assertTrue(xml, xml.contains("xmlns=\"http://www.jasig.org/uportal/web/skin\""));
+        assertTrue(xml.contains("xmlns=\"http://www.jasig.org/uportal/web/skin\""), xml);
     }
 
     @Test
@@ -180,7 +176,7 @@ public class CopiedResourceServerClassesTest {
                 skin);
         final String html = copy.getResourcesHtmlFragment(request, SKIN);
         assertTrue(
-                html, html.contains("\"/uPortal/media/skins/common/css/modern-portlet-list.css\""));
+                html.contains("\"/uPortal/media/skins/common/css/modern-portlet-list.css\""), html);
         assertNull(copy.getResourcesParameter(request, SKIN, "no-such-parameter"));
     }
 
@@ -191,7 +187,7 @@ public class CopiedResourceServerClassesTest {
     @Test
     public void providerWritesTheElementsWithAggregation() throws Exception {
         System.clearProperty(PROPERTY);
-        final Path webapp = temp.newFolder("webapp").toPath();
+        final Path webapp = Files.createDirectory(temp.toPath().resolve("webapp"));
         final Path skinDir = webapp.resolve("media/skins/respondr/defaultSkin");
         Files.createDirectories(skinDir);
         Files.copy(new File(WEBAPP + SKIN).toPath(), skinDir.resolve("skin.xml"));
@@ -285,16 +281,16 @@ public class CopiedResourceServerClassesTest {
                 // Without aggregation, as for skin development, nothing is cached.
                 final boolean cached = path.getValue() != null && aggregation.equals("true");
                 assertEquals(
-                        where,
                         cached ? path.getValue() : null,
-                        response.getHeader("Cache-Control"));
-                assertEquals(where, cached, response.containsHeader("Expires"));
+                        response.getHeader("Cache-Control"),
+                        where);
+                assertEquals(cached, response.containsHeader("Expires"), where);
                 if (cached) {
                     final long maxAge = path.getValue().equals(year) ? 31_536_000_000L : 1800_000L;
                     final long expires = response.getDateHeader("Expires");
                     // Date headers have a precision of one second.
-                    assertTrue(where, expires >= before + maxAge - 1000);
-                    assertTrue(where, expires <= after + maxAge);
+                    assertTrue(expires >= before + maxAge - 1000, where);
+                    assertTrue(expires <= after + maxAge, where);
                 }
             }
         }

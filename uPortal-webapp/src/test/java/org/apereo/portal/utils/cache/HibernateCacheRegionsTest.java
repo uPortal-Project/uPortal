@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -58,7 +55,7 @@ import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.hibernate.persister.collection.CollectionPersister;
 import org.hibernate.persister.entity.EntityPersister;
 import org.hibernate.type.Type;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Every second-level cache region of the two cached persistence units must be in
@@ -123,11 +120,11 @@ public class HibernateCacheRegionsTest {
             }
         }
         assertEquals(
-                "Cached queries read these regions, and cache-regions.properties lacks them",
                 new TreeSet<String>(),
-                missing);
+                missing,
+                "Cached queries read these regions, and cache-regions.properties lacks them");
         // Guard against a scan that finds nothing, such as after a changed source layout
-        assertTrue("Found only these query regions: " + queryRegions, queryRegions.size() >= 20);
+        assertTrue(queryRegions.size() >= 20, "Found only these query regions: " + queryRegions);
     }
 
     /**
@@ -156,7 +153,7 @@ public class HibernateCacheRegionsTest {
                 entityManagerFactory.close();
             }
         }
-        assertEquals("Collections stored in query results", new TreeSet<String>(), stored);
+        assertEquals(new TreeSet<String>(), stored, "Collections stored in query results");
     }
 
     @Test
@@ -174,7 +171,7 @@ public class HibernateCacheRegionsTest {
                     .close();
             fail("PortalDb started without " + region);
         } catch (RuntimeException expected) {
-            assertTrue(rootMessage(expected), rootMessage(expected).contains(region));
+            assertTrue(rootMessage(expected).contains(region), rootMessage(expected));
         }
     }
 
@@ -206,9 +203,9 @@ public class HibernateCacheRegionsTest {
                 }
             }
             assertEquals(
-                    "Query results in AggrEvents." + region,
                     1,
-                    cacheManager.getCache("AggrEvents." + region).getNativeCache().asMap().size());
+                    cacheManager.getCache("AggrEvents." + region).getNativeCache().asMap().size(),
+                    "Query results in AggrEvents." + region);
         } finally {
             entityManagerFactory.close();
         }
@@ -230,9 +227,9 @@ public class HibernateCacheRegionsTest {
         final Set<String> configured = TwoLinkedServers.regionList().getNames();
         final Set<String> absent = new TreeSet<>(expected);
         absent.removeAll(configured);
-        assertEquals("Default regions that the list lacks", new TreeSet<String>(), absent);
+        assertEquals(new TreeSet<String>(), absent, "Default regions that the list lacks");
         legacy.retainAll(configured);
-        assertEquals("Default regions under Hibernate 4 names", new TreeSet<String>(), legacy);
+        assertEquals(new TreeSet<String>(), legacy, "Default regions under Hibernate 4 names");
     }
 
     /**
@@ -263,7 +260,7 @@ public class HibernateCacheRegionsTest {
                         tooSmall.add(region.getName() + " size=" + region.getMaximumSize());
                     }
                 });
-        assertEquals("Caches too small for " + portlets, new TreeSet<String>(), tooSmall);
+        assertEquals(new TreeSet<String>(), tooSmall, "Caches too small for " + portlets);
     }
 
     /**
@@ -279,8 +276,8 @@ public class HibernateCacheRegionsTest {
             final String name = qualified(prefix, "default-update-timestamps-region");
             timestamps.add(name);
             final CacheRegion region = cacheManager.getCache(name).getRegion();
-            assertEquals(name, ReplicationMode.COPY, region.getReplication());
-            assertTrue(name, region.isForwardOnly());
+            assertEquals(ReplicationMode.COPY, region.getReplication(), name);
+            assertTrue(region.isForwardOnly(), name);
         }
         final Set<String> kept = new TreeSet<>(TwoLinkedServers.regionList().getKeptOnClearAll());
         timestamps.add("org.apereo.portal.RDBMUserIdentityStore.userLockCache");
@@ -328,11 +325,10 @@ public class HibernateCacheRegionsTest {
                                     for (Object tag :
                                             RegionTaggedCacheEntryPurger.tagsOf(key, null)) {
                                         assertTrue(
-                                                name + " names the type of " + tag,
                                                 region.getTagTypes()
                                                         .contains(
-                                                                ((CacheEntryTag) tag)
-                                                                        .getTagType()));
+                                                                ((CacheEntryTag) tag).getTagType()),
+                                                name + " names the type of " + tag);
                                     }
                                     if (!removedAloneOnB(servers, name, key)) {
                                         emptied.add(name);
@@ -348,14 +344,14 @@ public class HibernateCacheRegionsTest {
                                 + dimension
                                 + "-NaturalId");
             }
-            assertEquals("Caches emptied, as the other server refused the key", neverSent, emptied);
+            assertEquals(neverSent, emptied, "Caches emptied, as the other server refused the key");
 
             final Set<String> sent = new TreeSet<>(servers.a().getCacheNames());
             sent.removeIf(
                     name ->
                             servers.a().getCache(name).getRegion().getReplication()
                                     == ReplicationMode.LOCAL);
-            assertEquals("The caches with a cluster setting, and those checked", sent, checked);
+            assertEquals(sent, checked, "The caches with a cluster setting, and those checked");
         }
     }
 
@@ -366,7 +362,7 @@ public class HibernateCacheRegionsTest {
         b.put("another entry", "kept");
         servers.a().getCache(name).evict(key);
         servers.deliver();
-        assertNull(name + " removes " + key, b.get(key));
+        assertNull(b.get(key), name + " removes " + key);
         // B empties a cache when it can't read the key
         return b.get("another entry") != null;
     }
@@ -514,7 +510,7 @@ public class HibernateCacheRegionsTest {
         while (dir != null && !Files.exists(dir.resolve("settings.gradle"))) {
             dir = dir.getParent();
         }
-        assertTrue("Could not find the root of the uPortal build", dir != null);
+        assertTrue(dir != null, "Could not find the root of the uPortal build");
         return dir;
     }
 

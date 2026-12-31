@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -33,8 +33,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apereo.portal.cache.invalidation.TwoLinkedServers;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /**
  * Every cache name that uPortal's own code asks for must be in cache-regions.properties. A name
@@ -85,13 +85,13 @@ public class CacheConfigurationCoverageTest {
     private static Map<Path, String> mainJava;
     private static Map<Path, String> mainXml;
 
-    @BeforeClass
+    @BeforeAll
     public static void readSources() throws IOException {
         Path dir = Paths.get("").toAbsolutePath();
         while (dir != null && !Files.exists(dir.resolve("settings.gradle"))) {
             dir = dir.getParent();
         }
-        assertTrue("Could not find the root of the uPortal build", dir != null);
+        assertTrue(dir != null, "Could not find the root of the uPortal build");
         root = dir;
         mainJava = read(".java");
         mainXml = read(".xml");
@@ -208,22 +208,22 @@ public class CacheConfigurationCoverageTest {
     public void everyUsedCacheNameIsConfigured() {
         final Map<String, Set<String>> used = usedCacheNames();
         // Guard against a scan that silently finds nothing (e.g. a changed source layout)
-        assertTrue("Found only " + used.size() + " cache names: " + used, used.size() >= 30);
+        assertTrue(used.size() >= 30, "Found only " + used.size() + " cache names: " + used);
 
         final Map<String, Set<String>> missing = new TreeMap<>(used);
         missing.keySet().removeAll(TwoLinkedServers.regionList().getNames());
         missing.keySet().removeAll(ALLOWED_UNCONFIGURED.keySet());
         assertTrue(
+                missing.isEmpty(),
                 "Cache names used in code but not in cache-regions.properties (name=[files]): "
-                        + missing,
-                missing.isEmpty());
+                        + missing);
     }
 
     @Test
     public void allowedUnconfiguredNamesAreStillUnconfigured() {
         final Set<String> configured = TwoLinkedServers.regionList().getNames();
         assertTrue(
-                "Remove configured names from ALLOWED_UNCONFIGURED",
-                Collections.disjoint(configured, ALLOWED_UNCONFIGURED.keySet()));
+                Collections.disjoint(configured, ALLOWED_UNCONFIGURED.keySet()),
+                "Remove configured names from ALLOWED_UNCONFIGURED");
     }
 }

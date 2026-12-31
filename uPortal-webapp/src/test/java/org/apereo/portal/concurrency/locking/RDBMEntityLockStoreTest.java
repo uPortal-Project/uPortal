@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -35,9 +35,9 @@ import org.apereo.portal.concurrency.IEntityLock;
 import org.apereo.portal.jdbc.RDBMServices;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.test.golden.DatabaseVendor;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
@@ -64,7 +64,7 @@ public class RDBMEntityLockStoreTest {
     private MockedStatic<EntityTypesLocator> locator;
     private RDBMEntityLockStore store;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         // Oracle refuses connections (ORA-12516) if each statement opens one of its own
         database =
@@ -99,7 +99,7 @@ public class RDBMEntityLockStoreTest {
         insert(2, "a", 1, PAST, "bob");
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         services.close();
         locator.close();

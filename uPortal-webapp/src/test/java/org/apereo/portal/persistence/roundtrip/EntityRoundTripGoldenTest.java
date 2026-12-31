@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.persistence.roundtrip;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -47,13 +47,11 @@ import org.apereo.portal.test.golden.DatabaseVendor;
 import org.apereo.portal.test.golden.GoldenFiles;
 import org.apereo.portal.test.golden.JvmTimeZone;
 import org.apereo.portal.test.golden.PersistenceUnits;
-import org.junit.AfterClass;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.Timeout;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.GenericXmlApplicationContext;
@@ -78,19 +76,14 @@ import org.springframework.context.support.GenericXmlApplicationContext;
  *
  * <p>Other databases must produce the same file once the {@link VendorDifferences} are applied.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{1} in {0}")
+@MethodSource("parameters")
+@Timeout(value = 5, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class EntityRoundTripGoldenTest {
     /**
      * Fails a stuck or very slow case with the stack of the test thread, before the time limit of
      * the CI job cancels the whole run without a report.
      */
-    @Rule
-    public final Timeout timeout =
-            Timeout.builder()
-                    .withTimeout(5, TimeUnit.MINUTES)
-                    .withLookingForStuckThread(true)
-                    .build();
-
     private static final Logger LOGGER = LoggerFactory.getLogger(EntityRoundTripGoldenTest.class);
 
     /**
@@ -115,7 +108,6 @@ public class EntityRoundTripGoldenTest {
         this.persistenceUnit = persistenceUnit;
     }
 
-    @Parameters(name = "{1} in {0}")
     public static Collection<Object[]> parameters() {
         final List<Object[]> parameters = new ArrayList<>();
         for (final String zone : JvmTimeZone.GOLDEN_ZONES) {
@@ -126,7 +118,7 @@ public class EntityRoundTripGoldenTest {
         return parameters;
     }
 
-    @AfterClass
+    @AfterAll
     public static void closeContext() {
         if (context != null) {
             context.close();
@@ -305,15 +297,15 @@ public class EntityRoundTripGoldenTest {
             left.put(type.getKey(), error.find() ? error.group() : type.getValue());
         }
         assertEquals(
+                Collections.emptyMap(),
+                left,
                 "Entity types EntityManager#remove could not delete after the round trip on "
                         + vendor.id()
                         + " ("
                         + persistenceUnit
                         + ", JVM zone "
                         + zone
-                        + "; MOD-I144)",
-                Collections.emptyMap(),
-                left);
+                        + "; MOD-I144)");
     }
 
     private static StoredRows readRows(

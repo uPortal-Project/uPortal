@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.util.Arrays;
@@ -25,13 +25,13 @@ import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A request that loads a user's stylesheet preferences while that user saves a layout change must
@@ -39,7 +39,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * (MOD-I312). A stale entry undoes the change and fails the user's next save with an
  * optimistic-lock error.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class StylesheetUserPreferencesCacheRaceTest extends BasePortalJpaDaoTest {
 
@@ -52,7 +52,7 @@ public class StylesheetUserPreferencesCacheRaceTest extends BasePortalJpaDaoTest
     private EntityManagerFactory emf;
     private long preferencesId;
 
-    @Before
+    @BeforeEach
     public void createPreferences() {
         emf = getEntityManager().getEntityManagerFactory();
         preferencesId =
@@ -77,7 +77,7 @@ public class StylesheetUserPreferencesCacheRaceTest extends BasePortalJpaDaoTest
      * Runs before the base class deletes every entity: a stale cached preferences row would fail
      * that delete with an optimistic-lock error and leave rows for the next test class.
      */
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(emf);
     }
@@ -119,14 +119,14 @@ public class StylesheetUserPreferencesCacheRaceTest extends BasePortalJpaDaoTest
                                     return null;
                                 }));
         assertEquals(
-                "the preferences after the save",
                 Arrays.asList(
                         "userName=faculty",
                         "skin=modern",
                         "n1.width=40%",
                         "n1.align=center",
                         "n2.width=20%"),
-                view());
+                view(),
+                "the preferences after the save");
         // The user's next save must match the row's version
         executeInTransaction(
                 () -> {
@@ -136,9 +136,9 @@ public class StylesheetUserPreferencesCacheRaceTest extends BasePortalJpaDaoTest
                     return null;
                 });
         assertEquals(
-                "the parameter after the next save",
                 "visitor",
-                execute(() -> preferences().getStylesheetParameter("userName")));
+                execute(() -> preferences().getStylesheetParameter("userName")),
+                "the parameter after the next save");
     }
 
     /** The attributes of a node have a version of their own, which the next change compares. */

@@ -19,10 +19,7 @@ import static org.easymock.EasyMock.createMock;
 import static org.easymock.EasyMock.expect;
 import static org.easymock.EasyMock.replay;
 import static org.easymock.EasyMock.verify;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -44,10 +41,11 @@ import org.apereo.portal.utils.cache.resource.LoadedResourceImpl;
 import org.apereo.portal.utils.cache.resource.Loader;
 import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
 import org.apereo.portal.utils.web.resource.om.Included;
-import org.junit.BeforeClass;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.Parameter;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.core.io.FileSystemResource;
@@ -57,14 +55,14 @@ import org.springframework.core.io.Resource;
  * Each case runs on Spring's {@code ConcurrentMapCache} and on the portal's own {@link
  * InvalidatingCache}.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("providers")
 public class CachingResourceLoaderImplTest {
-    @Parameterized.Parameters(name = "{0}")
     public static Collection<Object[]> providers() {
         return Arrays.asList(new Object[][] {{"ConcurrentMapCache"}, {"InvalidatingCache"}});
     }
 
-    @Parameterized.Parameter public String provider;
+    @Parameter public String provider;
 
     private Cache newCache() {
         if ("InvalidatingCache".equals(provider)) {
@@ -79,7 +77,7 @@ public class CachingResourceLoaderImplTest {
 
     private static File doc1;
 
-    @BeforeClass
+    @BeforeAll
     public static void setupResources() throws Exception {
         final InputStream doc1In =
                 CachingResourceLoaderImplTest.class.getResourceAsStream(

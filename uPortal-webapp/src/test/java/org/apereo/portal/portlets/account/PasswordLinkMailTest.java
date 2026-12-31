@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlets.account;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -74,9 +72,9 @@ import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
@@ -116,7 +114,7 @@ public class PasswordLinkMailTest {
     private DefaultListableBeanFactory beans;
     private Locale locale = Locale.US;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         mailServer.start();
         settings = new Properties();
@@ -142,7 +140,7 @@ public class PasswordLinkMailTest {
         setUpHelper();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         mailServer.stop();
     }
@@ -157,7 +155,7 @@ public class PasswordLinkMailTest {
         assertAddresses(mail, "rhea@example.org");
         assertEquals("Reset your password", mail.getSubject());
         final Document text = Jsoup.parse(html(mail));
-        assertTrue(text.text(), text.text().startsWith("Dear Rhéa 日本, We have received"));
+        assertTrue(text.text().startsWith("Dear Rhéa 日本, We have received"), text.text());
         assertLinkWorks(text, "rhea");
     }
 
@@ -189,7 +187,7 @@ public class PasswordLinkMailTest {
         assertAddresses(mail, "tina@example.org");
         assertEquals("New tenant account", mail.getSubject());
         final Document text = Jsoup.parse(html(mail));
-        assertTrue(text.text(), text.text().startsWith("Dear tina, A new tenant account"));
+        assertTrue(text.text().startsWith("Dear tina, A new tenant account"), text.text());
         assertLinkWorks(text, "tina");
     }
 
@@ -235,7 +233,7 @@ public class PasswordLinkMailTest {
         assertEquals(
                 List.of("Unable to send tenant admin email to address tina@example.org"),
                 response[0].getMessages());
-        assertTrue(error, error.contains("physics_dept"));
+        assertTrue(error.contains("physics_dept"), error);
         assertNamesNoAddressAndNoToken(error, "tina");
     }
 
@@ -259,8 +257,8 @@ public class PasswordLinkMailTest {
     }
 
     private void assertNamesNoAddressAndNoToken(String error, String username) {
-        assertFalse(error, error.contains("@example.org"));
-        assertFalse(error, error.contains(accounts.get(username).get("loginToken")));
+        assertFalse(error.contains("@example.org"), error);
+        assertFalse(error.contains(accounts.get(username).get("loginToken")), error);
     }
 
     /** Forgot Password's page must not show that the account exists */
@@ -274,7 +272,7 @@ public class PasswordLinkMailTest {
                         UserAccountHelper.class,
                         () -> helper.requestPasswordReset(request, "rhea"));
 
-        assertTrue(error, error.contains("rhea"));
+        assertTrue(error.contains("rhea"), error);
         assertNamesNoAddressAndNoToken(error, "rhea");
     }
 
@@ -310,14 +308,14 @@ public class PasswordLinkMailTest {
         if (part.getContent() instanceof Multipart) {
             return html(((Multipart) part.getContent()).getBodyPart(0));
         }
-        assertTrue(part.getContentType(), part.isMimeType("text/html"));
+        assertTrue(part.isMimeType("text/html"), part.getContentType());
         return (String) part.getContent();
     }
 
     /** The link leads to the login portlet, and sets a password for the account */
     private void assertLinkWorks(Document text, String username) throws Exception {
         final String link = text.select("a").attr("href");
-        assertTrue(text.text(), text.text().contains("into your browser: " + link));
+        assertTrue(text.text().contains("into your browser: " + link), text.text());
         final URI uri = new URI(link);
         assertEquals(
                 "https://portal.example.org:8443", link.substring(0, link.indexOf("/uPortal")));

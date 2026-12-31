@@ -37,15 +37,15 @@ import org.apereo.portal.spring.beans.factory.ObjectMapperFactoryBean;
 import org.apereo.portal.tenants.ITenant;
 import org.apereo.portal.url.UrlState;
 import org.apereo.portal.url.UrlType;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
 
 /** */
 public class JacksonPortalEventTest {
     private ObjectMapper mapper;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         final ObjectMapperFactoryBean omfb = new ObjectMapperFactoryBean();
         omfb.afterPropertiesSet();

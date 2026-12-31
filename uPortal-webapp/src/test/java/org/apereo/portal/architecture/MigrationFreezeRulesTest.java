@@ -19,7 +19,7 @@ import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nam
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.AccessTarget.CodeUnitAccessTarget;
@@ -33,8 +33,8 @@ import com.tngtech.archunit.lang.ArchRule;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /**
  * Ratchets for the modernization (MOD-D29): code that still uses an API being migrated away from is
@@ -110,7 +110,7 @@ public class MigrationFreezeRulesTest {
 
     private static JavaClasses portalClasses;
 
-    @BeforeClass
+    @BeforeAll
     public static void importPortalClasses() {
         portalClasses =
                 new ClassFileImporter()
@@ -125,8 +125,8 @@ public class MigrationFreezeRulesTest {
                         .filter(name -> !portalClasses.contain(name))
                         .collect(Collectors.toList());
         assertTrue(
-                "Classes the freeze rules must check were not imported: " + missing,
-                missing.isEmpty());
+                missing.isEmpty(),
+                "Classes the freeze rules must check were not imported: " + missing);
         // Test classes would only add noise to the store
         assertTrue(
                 portalClasses.stream()

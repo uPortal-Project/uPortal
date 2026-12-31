@@ -19,9 +19,9 @@
 
 package org.apereo.portal.tenants
 
-import static org.junit.Assert.*
+import static org.junit.jupiter.api.Assertions.*
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class TemplateDataTenantOperationsListenerTest {
     static final String simplePath = "classpath:/org/apereo/portal/tenants/sampledata";
@@ -41,13 +41,13 @@ class TemplateDataTenantOperationsListenerTest {
         fullpathResources.add(membersFullPath);
 
         Set<String> resources = TemplateDataTenantOperationsListener.determineImportOnUpdatePaths(simplePath, configResources);
-        assertEquals("Simple path replacement incorrect", fullpathResources, resources);
+        assertEquals(fullpathResources, resources, "Simple path replacement incorrect");
 
         resources = TemplateDataTenantOperationsListener.determineImportOnUpdatePaths(simplePath2, configResources);
-        assertEquals("Simple path ending in '/' replacement incorrect", fullpathResources, resources);
+        assertEquals(fullpathResources, resources, "Simple path ending in '/' replacement incorrect");
 
         resources = TemplateDataTenantOperationsListener.determineImportOnUpdatePaths(wildcardPath, configResources);
-        assertEquals("Wildcard path replacement incorrect", fullpathResources, resources);
+        assertEquals(fullpathResources, resources, "Wildcard path replacement incorrect");
     }
 
 }

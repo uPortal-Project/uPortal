@@ -14,21 +14,24 @@
  */
 package org.apereo.portal.io;
 
+import static org.junit.jupiter.api.Assertions.fail;
+
 import java.util.HashMap;
 import java.util.Map;
-import junit.framework.TestCase;
 import org.danann.cernunnos.Attributes;
 import org.danann.cernunnos.Task;
 import org.danann.cernunnos.runtime.ScriptRunner;
 import org.dom4j.Node;
 import org.dom4j.io.SAXReader;
-import org.junit.Ignore;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.ClassPathXmlApplicationContext;
 import org.springframework.core.io.Resource;
 
-@Ignore // Breaks on move to Gradle
-public class ImportTest extends TestCase {
+@Disabled // Breaks on move to Gradle
+public class ImportTest {
 
     // Instance Members.
     private ApplicationContext ctx;
@@ -36,7 +39,7 @@ public class ImportTest extends TestCase {
     private Map<String, Task> importTasks;
     private final SAXReader sax = new SAXReader();
 
-    @Override
+    @BeforeEach
     public void setUp() throws Exception {
 
         // We're going to use this app context in many ways...
@@ -46,6 +49,7 @@ public class ImportTest extends TestCase {
         this.importTasks = (Map<String, Task>) ctx.getBean("importTasks");
     }
 
+    @Test
     public void testImportEntityTypes() throws Exception {
 
         final MockEntityTypesSingleton mock =

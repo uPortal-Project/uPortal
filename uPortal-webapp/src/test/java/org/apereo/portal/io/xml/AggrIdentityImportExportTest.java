@@ -17,14 +17,14 @@ package org.apereo.portal.io.xml;
 import com.google.common.base.Function;
 import org.apereo.portal.io.xml.eventaggr.ExternalEventAggregationConfiguration;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(
         locations = "classpath:/org/apereo/portal/io/xml/aggrImportExportTestContext.xml")
 public class AggrIdentityImportExportTest extends BaseAggrEventsJpaDaoTest {

@@ -94,8 +94,8 @@ import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -128,7 +128,7 @@ public class JsonAnswersGoldenTest {
     private final IPerson person = mock(IPerson.class);
     private final IAuthorizationPrincipal principal = mock(IAuthorizationPrincipal.class);
 
-    @Before
+    @BeforeEach
     public void signIn() {
         when(person.getUserName()).thenReturn("jdoe");
         when(person.getFullName()).thenReturn("Jane Doe");

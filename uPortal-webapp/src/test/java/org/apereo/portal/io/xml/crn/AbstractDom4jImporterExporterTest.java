@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.io.xml.crn;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -32,7 +32,7 @@ import org.apereo.portal.xml.XmlUtilitiesImpl;
 import org.custommonkey.xmlunit.Diff;
 import org.custommonkey.xmlunit.XMLUnit;
 import org.dom4j.Element;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class AbstractDom4jImporterExporterTest {
 
@@ -68,7 +68,7 @@ public class AbstractDom4jImporterExporterTest {
                                             .getResourceAsStream(
                                                     "/org/apereo/portal/io/xml/crn/pilot-lo.fragment-layout.xml")),
                             new StringReader(marshalResult));
-            assertTrue("Upgraded data doesn't match expected data: " + d, d.similar());
+            assertTrue(d.similar(), "Upgraded data doesn't match expected data: " + d);
         } catch (Exception e) {
             throw new XmlTestException(
                     "Failed to assert similar between marshall output and expected XML",
@@ -120,7 +120,7 @@ public class AbstractDom4jImporterExporterTest {
                                             .getResourceAsStream(
                                                     "/org/apereo/portal/io/xml/crn/filtered-pilot-lo.fragment-layout.xml")),
                             new StringReader(marshalResult));
-            assertTrue("Upgraded data doesn't match expected data: " + d, d.similar());
+            assertTrue(d.similar(), "Upgraded data doesn't match expected data: " + d);
         } catch (Exception e) {
             throw new XmlTestException(
                     "Failed to assert similar between marshall output and expected XML",

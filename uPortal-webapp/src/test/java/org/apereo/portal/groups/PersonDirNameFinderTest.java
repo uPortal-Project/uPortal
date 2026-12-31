@@ -14,24 +14,27 @@
  */
 package org.apereo.portal.groups;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import junit.framework.TestCase;
 import org.apereo.portal.security.IPerson;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.support.ComplexStubPersonAttributeDao;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Testcase for PersonDirNameFinder */
-public class PersonDirNameFinderTest extends TestCase {
+public class PersonDirNameFinderTest {
 
     /** Test PersonDirNameFinder instance backed by a stub IPersonAttributeDao. */
     PersonDirNameFinder finder;
 
-    @Override
-    protected void setUp() throws Exception {
-        super.setUp();
+    @BeforeEach
+    public void setUp() throws Exception {
 
         Map<String, List<Object>> userWithDisplayNameAttributes =
                 new HashMap<String, List<Object>>();
@@ -60,20 +63,21 @@ public class PersonDirNameFinderTest extends TestCase {
         this.finder = new PersonDirNameFinder(paDao);
     }
 
-    @Override
-    protected void tearDown() throws Exception {
-        super.tearDown();
-    }
+    @AfterEach
+    public void tearDown() throws Exception {}
 
     /** Test getting the display name for a user. */
+    @Test
     public void testGetName() {
         assertEquals("Display Name", this.finder.getName("userWithDisplayName"));
     }
 
+    @Test
     public void testGetNameWhereDisplayNameEmpty() {
         assertEquals("userWithEmptyDisplayName", this.finder.getName("userWithEmptyDisplayName"));
     }
 
+    @Test
     public void testGetNameWhereDisplayNameShowsNothing() {
         for (String blank : new String[] {" ", "\u00a0"}) {
             final Map<String, List<Object>> attributes = new HashMap<>();
@@ -88,16 +92,19 @@ public class PersonDirNameFinderTest extends TestCase {
     }
 
     /** Test that getting the name for a user without a display name returns the uid. */
+    @Test
     public void testGetNameWhereNoDisplayName() {
         assertEquals("userWithoutDisplayName", this.finder.getName("userWithoutDisplayName"));
     }
 
     /** Test that getting the name for an unknown user returns the uid. */
+    @Test
     public void testGetNameUnknownUser() {
         assertEquals("unknownUser", this.finder.getName("unknownUser"));
     }
 
     /** Test that PersonDirNameFinders report their type as being IPerson. */
+    @Test
     public void testGetType() {
         assertEquals(IPerson.class, this.finder.getType());
     }

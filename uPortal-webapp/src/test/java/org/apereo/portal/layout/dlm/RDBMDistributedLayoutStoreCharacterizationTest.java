@@ -14,15 +14,7 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -138,11 +130,11 @@ import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.dom4j.io.SAXReader;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.function.ThrowingRunnable;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.function.Executable;
 import org.mockito.Mockito;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.InitializingBean;
@@ -158,7 +150,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -189,7 +181,7 @@ import org.xml.sax.InputSource;
  * vendor. The goldens are recorded on HSQLDB ({@link GoldenFiles}); on SQL Server each golden line
  * is read through the database's {@code varchar} conversion, like the 5.17 columns store it.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:rdbmDistributedLayoutStoreTestContext.xml")
 public class RDBMDistributedLayoutStoreCharacterizationTest {
     private static final String FIXTURES = "org/apereo/portal/layout/dlm/characterization/";
@@ -276,7 +268,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
     @Autowired private SignInAttributes signInAttributes;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         jdbc = new JdbcTemplate(dataSource);
         layoutCachingService = new LayoutCachingService();
@@ -302,7 +294,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         // again now that they exist, and register the store's join queries with the result
         ((InitializingBean) databaseMetadata).afterPropertiesSet();
         ((InitializingBean) AopTestUtils.getTargetObject(store)).afterPropertiesSet();
-        assertTrue(vendor.id() + " supports outer joins", databaseMetadata.supportsOuterJoins());
+        assertTrue(databaseMetadata.supportsOuterJoins(), vendor.id() + " supports outer joins");
         for (final String cache : cacheManager.getCacheNames()) {
             cacheManager.getCache(cache).clear();
         }
@@ -401,7 +393,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                         });
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         ReflectionTestUtils.setField(
                 AuthorizationServiceFacade.instance(),
@@ -489,15 +481,15 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         // The DLM store saves the PLF the read left on the person and ignores the document it is
         // given, so a null document doesn't skip the save as RDBMUserLayoutStore's check intends
         store.setUserLayout(zoe, profile, null, false);
-        assertEquals("rows after a save of a null document", rows, rows(ZOE));
+        assertEquals(rows, rows(ZOE), "rows after a save of a null document");
         store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
 
-        assertEquals("rows after the save", rows, rows(ZOE));
+        assertEquals(rows, rows(ZOE), "rows after the save");
         final IPerson again = person("fixture-zoe", ZOE);
         assertEquals(
-                "layout read after the save",
                 merged,
-                outline(layout(again, profile(again)).getLayout()));
+                outline(layout(again, profile(again)).getLayout()),
+                "layout read after the save");
     }
 
     /**
@@ -512,8 +504,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         final IUserProfile profile = profile(newbie);
         // The counter store gave 101 to 104 to the fragment owners and zoe at their import
-        assertEquals("profile id from the counter store", 105, profile.getProfileId());
-        assertEquals("layout id of a copied profile", 0, profile.getLayoutId());
+        assertEquals(105, profile.getProfileId(), "profile id from the counter store");
+        assertEquals(0, profile.getLayoutId(), "layout id of a copied profile");
         final DistributedUserLayout layout = layout(newbie, profile);
 
         final List<String> lines = outline(layout.getLayout());
@@ -538,7 +530,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
 
-        assertEquals("stored overrides", 0, storedOverrides());
+        assertEquals(0, storedOverrides(), "stored overrides");
     }
 
     /** The user sets and removes a value for such a parameter, on a portlet of their own */
@@ -575,7 +567,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         setParameter(manager, nodeId, "");
         assertNotEquals("mine", parameterOf(manager, nodeId));
-        assertEquals("stored overrides", 0, storedOverrides());
+        assertEquals(0, storedOverrides(), "stored overrides");
     }
 
     private int storedOverrides() {
@@ -625,14 +617,14 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final List<String> saved = rows(NEWBIE);
         deleteLayout(NEWBIE);
         jdbc.update("UPDATE UP_USER SET NEXT_STRUCT_ID = NULL WHERE USER_ID = ?", NEWBIE);
-        assertEquals("the imported profile", 1, profile(newbie).getLayoutId());
+        assertEquals(1, profile(newbie).getLayoutId(), "the imported profile");
 
         final IPerson again = person("newbie", NEWBIE);
         final IUserProfile imported = profile(again);
-        assertEquals("page", page, outline(layout(again, imported).getLayout()));
-        assertEquals("next node id", rows.get(0), rows(NEWBIE).get(0));
+        assertEquals(page, outline(layout(again, imported).getLayout()), "page");
+        assertEquals(rows.get(0), rows(NEWBIE).get(0), "next node id");
         store.setUserLayout(again, imported, RDBMDistributedLayoutStore.getPLF(again), false);
-        assertEquals("rows after the first save", saved, rows(NEWBIE));
+        assertEquals(saved, rows(NEWBIE), "rows after the first save");
     }
 
     /**
@@ -647,13 +639,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         signInAsNewbie("respondr");
 
         addTabAsNewbie("default", "First");
-        assertEquals("layout ids", Arrays.asList(1, 1), layoutIds(NEWBIE));
+        assertEquals(Arrays.asList(1, 1), layoutIds(NEWBIE), "layout ids");
         assertEquals(1, countTabs("respondr", "First"));
 
         addTabAsNewbie("respondr", "Second");
         for (final String profile : Arrays.asList("default", "respondr")) {
-            assertEquals(profile, 1, countTabs(profile, "First"));
-            assertEquals(profile, 1, countTabs(profile, "Second"));
+            assertEquals(1, countTabs(profile, "First"), profile);
+            assertEquals(1, countTabs(profile, "Second"), profile);
         }
     }
 
@@ -668,13 +660,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         reset(IUserLayoutHelper::resetUserLayoutAllProfiles);
         for (final String profile : Arrays.asList("default", "respondr")) {
-            assertEquals(profile, fresh, tabNames(signInAsNewbie(profile).getUserLayoutDOM()));
+            assertEquals(fresh, tabNames(signInAsNewbie(profile).getUserLayoutDOM()), profile);
         }
 
         addTabAsNewbie("respondr", "After");
         for (final String profile : Arrays.asList("default", "respondr")) {
-            assertEquals(profile, 1, countTabs(profile, "After"));
-            assertEquals(profile, 0, countTabs(profile, "Before"));
+            assertEquals(1, countTabs(profile, "After"), profile);
+            assertEquals(0, countTabs(profile, "Before"), profile);
         }
     }
 
@@ -826,13 +818,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         assertEquals(
                 Arrays.asList("Welcome", "_favorite", vendor.storedString("Mine ✓ « » &")),
                 tabNames(without.getLayout()));
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
 
         importFixture("fixture-lo.fragment-layout.xml");
         clearFragments();
         final DistributedUserLayout with = signInAsZoe();
         assertFalse(with.isFragmentMissing());
-        assertEquals("page after the owner's import", page, outline(with.getLayout()));
+        assertEquals(page, outline(with.getLayout()), "page after the owner's import");
     }
 
     /**
@@ -849,18 +841,18 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         answerAudience(this::missingGroup);
         final DistributedUserLayout without = signInAsZoe();
         assertFalse(without.isFragmentMissing());
-        assertTrue("asked again soon", without.isIncomplete());
+        assertTrue(without.isIncomplete(), "asked again soon");
         assertEquals(
                 Arrays.asList("Welcome", "_favorite", vendor.storedString("Mine ✓ « » &")),
                 tabNames(without.getLayout()));
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
-        assertEquals("export without the group", exported, export("fixture-zoe").asXML());
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
+        assertEquals(exported, export("fixture-zoe").asXML(), "export without the group");
 
         answerAudience(() -> true);
         final DistributedUserLayout with = signInAsZoe();
         assertFalse(with.isFragmentMissing());
-        assertEquals("page with the group", page, outline(with.getLayout()));
-        assertEquals("rows with the group", stored, stored(ZOE));
+        assertEquals(page, outline(with.getLayout()), "page with the group");
+        assertEquals(stored, stored(ZOE), "rows with the group");
     }
 
     /** The group can come back at any time, also during the sign-in */
@@ -873,7 +865,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         answerAudience(() -> questions.getAndIncrement() > 0 || missingGroup());
 
         assertTrue(signInAsZoe().isIncomplete());
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
     }
 
     /** The user can change the layout while the group is missing, and loses nothing */
@@ -887,23 +879,23 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         addTab(before, "Before");
         before.saveUserLayout();
         final List<String> stored = stored(ZOE);
-        assertTrue(stored.toString(), stored.toString().contains("=u11l1"));
+        assertTrue(stored.toString().contains("=u11l1"), stored.toString());
 
         answerAudience(this::missingGroup);
         answerAudience("Welcome", () -> false);
         final DistributedLayoutManager manager = signIn(profile);
         assertFalse(manager.isFragmentMissing());
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
         addTab(manager, "New");
         manager.saveUserLayout();
 
         answerAudience(() -> true);
-        assertTrue("left Welcome", stored(ZOE).toString().contains("=u11l1"));
+        assertTrue(stored(ZOE).toString().contains("=u11l1"), "left Welcome");
         final List<String> tabs = tabNames(signInAsZoe().getLayout());
         assertTrue(
-                tabs.toString(),
                 tabs.containsAll(
-                        Arrays.asList(vendor.storedString("Umbenannt 名前 🎉"), "Before", "New")));
+                        Arrays.asList(vendor.storedString("Umbenannt 名前 🎉"), "Before", "New")),
+                tabs.toString());
     }
 
     /** Without changes to the fragment there is nothing to keep */
@@ -957,7 +949,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         assertFalse(manager.isFragmentMissing());
         final String mine = vendor.storedString("Mine ✓ « » &");
         assertEquals(Arrays.asList("_favorite", mine), tabNames(manager.getUserLayoutDOM()));
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
 
         answerAudience(() -> true);
         answerAudience("Welcome", () -> true);
@@ -988,9 +980,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         answerAudience(() -> true);
         answerAudience("Welcome", () -> true);
         final List<String> tabs = tabNames(signInAsZoe().getLayout());
-        assertTrue(tabs.toString(), tabs.contains(vendor.storedString("Umbenannt 名前 🎉")));
+        assertTrue(tabs.contains(vendor.storedString("Umbenannt 名前 🎉")), tabs.toString());
         assertEquals(Arrays.asList("New", mine), tabs.subList(tabs.size() - 2, tabs.size()));
-        assertFalse("deleted", fnamesIn(zoesSession()).contains("calendar"));
+        assertFalse(fnamesIn(zoesSession()).contains("calendar"), "deleted");
     }
 
     @Test
@@ -1059,15 +1051,15 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         importWithout("welcome-lo.fragment-layout.xml", CALENDAR);
         signInAsZoe();
-        assertFalse("removed by its owner", stored(ZOE).toString().contains("=" + CALENDAR));
+        assertFalse(stored(ZOE).toString().contains("=" + CALENDAR), "removed by its owner");
         assertTrue(stored(ZOE).toString().contains("name=" + FILES));
-        assertTrue("waits", stored(ZOE).toString().contains("=" + FIXTURE_TAB));
+        assertTrue(stored(ZOE).toString().contains("=" + FIXTURE_TAB), "waits");
 
         fragments.remove("Welcome");
         clearFragments();
         signInAsZoe();
-        assertFalse(stored(ZOE).toString(), stored(ZOE).toString().contains("=u11l1"));
-        assertTrue("waits", stored(ZOE).toString().contains("=" + FIXTURE_TAB));
+        assertFalse(stored(ZOE).toString().contains("=u11l1"), stored(ZOE).toString());
+        assertTrue(stored(ZOE).toString().contains("=" + FIXTURE_TAB), "waits");
 
         answerAudience(() -> true);
         assertTrue(
@@ -1082,12 +1074,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         assertTrue(tabNames(signInAsZoe().getLayout()).contains(renamed));
         answerAudience(() -> false);
         final DistributedLayoutManager manager = zoesSession();
-        assertTrue(transaction.execute(status -> manager.resetLayout((String) null)));
+        final Boolean reset = transaction.execute(status -> manager.resetLayout((String) null));
+        assertTrue(reset);
 
         answerAudience(() -> true);
         final Document layout = signInAsZoe().getLayout();
-        assertNotNull("the fragment's tab", layout.getElementById(FIXTURE_TAB));
-        assertFalse(tabNames(layout).toString(), tabNames(layout).contains(renamed));
+        assertNotNull(layout.getElementById(FIXTURE_TAB), "the fragment's tab");
+        assertFalse(tabNames(layout).contains(renamed), tabNames(layout).toString());
     }
 
     /** The fragment doesn't apply, and its owner's layout can't be read at the same time */
@@ -1127,15 +1120,15 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                     clearFragments();
                     return signInAsZoe();
                 });
-        assertEquals("nothing goes", stored, stored(ZOE));
-        assertEquals(warnings.toString(), 1, warnings.size());
-        assertTrue(warnings.get(0), warnings.get(0).contains("'Others'"));
+        assertEquals(stored, stored(ZOE), "nothing goes");
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("'Others'"), warnings.get(0));
 
         fragments.remove("Others");
         clearFragments();
         signInAsZoe();
-        assertFalse("removed by its owner", stored(ZOE).toString().contains("=" + CALENDAR));
-        assertTrue("waits", stored(ZOE).toString().contains("=" + FIXTURE_TAB));
+        assertFalse(stored(ZOE).toString().contains("=" + CALENDAR), "removed by its owner");
+        assertTrue(stored(ZOE).toString().contains("=" + FIXTURE_TAB), "waits");
     }
 
     /** An administrator switches a fragment off for a while: its definition has no audience */
@@ -1166,8 +1159,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         answerAudience(() -> true);
         final List<String> tabs = tabNames(signInAsZoe().getLayout());
-        assertTrue(tabs.toString(), tabs.contains("Prepared"));
-        assertTrue(tabs.toString(), tabs.contains(vendor.storedString("Umbenannt 名前 🎉")));
+        assertTrue(tabs.contains("Prepared"), tabs.toString());
+        assertTrue(tabs.contains(vendor.storedString("Umbenannt 名前 🎉")), tabs.toString());
     }
 
     @Test
@@ -1261,13 +1254,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final DistributedLayoutManager manager = signIn(profile);
 
         final List<String> tabs = tabNames(manager.getUserLayoutDOM());
-        assertFalse(tabs.toString(), tabs.contains(vendor.storedString("Umbenannt 名前 🎉")));
-        assertTrue("another fragment", tabs.contains("Welcome"));
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertFalse(tabs.contains(vendor.storedString("Umbenannt 名前 🎉")), tabs.toString());
+        assertTrue(tabs.contains("Welcome"), "another fragment");
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
         assertFalse(manager.isFragmentMissing());
         assertTrue(manager.getDistributedUserLayout().isIncomplete());
         manager.saveUserLayout();
-        assertEquals("rows after a save", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after a save");
         answerAudience(() -> true);
         assertEquals(page, outline(signInAsZoe().getLayout()));
 
@@ -1275,13 +1268,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         change(m -> addTab(m, "New") != null);
         answerAudience(() -> true);
         final List<String> all = tabNames(signInAsZoe().getLayout());
-        assertTrue(all.toString(), all.contains("New"));
-        assertTrue(all.toString(), all.contains(vendor.storedString("Umbenannt 名前 🎉")));
+        assertTrue(all.contains("New"), all.toString());
+        assertTrue(all.contains(vendor.storedString("Umbenannt 名前 🎉")), all.toString());
 
         // All sources answer, and the user isn't in the audience any more
         answerAudience(() -> false);
         assertFalse(signInAsZoe().isFragmentMissing());
-        assertTrue(stored(ZOE).toString(), stored(ZOE).toString().contains("=u10l1"));
+        assertTrue(stored(ZOE).toString().contains("=u10l1"), stored(ZOE).toString());
     }
 
     /** The fragment is there, and the user has changes to portlets that depend on the source */
@@ -1298,7 +1291,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final DistributedUserLayout layout = signInAsZoe();
         assertTrue(layout.isIncomplete());
         assertNotEquals(page, outline(layout.getLayout()));
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
 
         final List<String> unavailable = new ArrayList<>(forbidden);
         forbidden.clear();
@@ -1307,7 +1300,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         forbidden.addAll(unavailable);
         sourceFails = false;
         assertFalse(signInAsZoe().isFragmentMissing());
-        assertEquals("without permission", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "without permission");
         assertNull(zoesSession().getUserLayoutDOM().getElementById(XKCD));
     }
 
@@ -1364,7 +1357,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         answerAudience(() -> true);
         assertEquals(ownColumn, zoesSession().getParentId(portlet));
-        assertEquals("one place", 1, positionsOf(portlet));
+        assertEquals(1, positionsOf(portlet), "one place");
     }
 
     /** A file can name two places. The user's next move decides */
@@ -1385,13 +1378,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         store.importLayout(file);
         assertEquals(2, positionsOf(portlet));
         assertEquals(
-                "the last one counts",
                 zoesSession().getParentId("n" + structIdOf(ZOE, "CHAN_ID = 107")),
-                zoesSession().getParentId(portlet));
+                zoesSession().getParentId(portlet),
+                "the last one counts");
 
         change(m -> m.moveNode(portlet, "u10l1s8", null));
         assertEquals("u10l1s8", zoesSession().getParentId(portlet));
-        assertEquals("it is where the fragment has it", 0, positionsOf(portlet));
+        assertEquals(0, positionsOf(portlet), "it is where the fragment has it");
     }
 
     private static final String FIXTURE_LAST_COLUMN = "u10l1s15";
@@ -1428,7 +1421,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         for (int signIn = 1; signIn <= 3; signIn++) {
             final List<String> tabs = tabNames(signInAsZoe().getLayout());
             tabs.retainAll(Arrays.asList("New", mine, locked));
-            assertEquals("sign-in " + signIn, Arrays.asList(locked, "New", mine), tabs);
+            assertEquals(Arrays.asList(locked, "New", mine), tabs, "sign-in " + signIn);
         }
     }
 
@@ -1470,11 +1463,11 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         resetFragmentOwner();
 
         assertTrue(signInAsZoe().isFragmentMissing());
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
 
         jdbc.update("UPDATE UP_USER_PROFILE SET LAYOUT_ID = 1 WHERE USER_ID = ?", FIXTURE_LO);
         clearFragments();
-        assertEquals("page without the reset", page, outline(signInAsZoe().getLayout()));
+        assertEquals(page, outline(signInAsZoe().getLayout()), "page without the reset");
 
         resetFragmentOwner();
         final IPerson owner = person("fixture-lo", FIXTURE_LO);
@@ -1483,7 +1476,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         store.setUserLayout(owner, profile, RDBMDistributedLayoutStore.getPLF(owner), false);
         clearFragments();
         assertFalse(signInAsZoe().isFragmentMissing());
-        assertFalse("a change to the old layout", stored(ZOE).toString().contains("=u10l1s7"));
+        assertFalse(stored(ZOE).toString().contains("=u10l1s7"), "a change to the old layout");
     }
 
     /** The owner's layout is read with the owner's own profile, which needs no stylesheets */
@@ -1517,7 +1510,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         clearFragments();
 
         assertTrue(signInAsZoe().isFragmentMissing());
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
 
         importFixture("fixture-lo.fragment-layout.xml");
         clearFragments();
@@ -1538,16 +1531,16 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final org.dom4j.Element exported = exportWithWarnings("fixture-zoe", warnings);
 
         assertEquals("u10l1s7", exported.valueOf("//@dlm:origin"));
-        assertEquals(warnings.toString(), 1, warnings.size());
-        assertTrue(warnings.get(0), warnings.get(0).contains("user 'fixture-zoe' is damaged"));
-        assertTrue(warnings.get(0), warnings.get(0).endsWith("[fixture-lo]"));
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("user 'fixture-zoe' is damaged"), warnings.get(0));
+        assertTrue(warnings.get(0).endsWith("[fixture-lo]"), warnings.get(0));
 
         jdbc.update("UPDATE UP_USER_PROFILE SET LAYOUT_ID = 1 WHERE USER_ID = ?", FIXTURE_LO);
         clearFragments();
         store.importLayout(exported);
         assertTrue(
-                "the change to the owner's tab is lost",
-                stored(ZOE).toString().contains("dlm:origin=## DLM: ORPHANED DATA ##"));
+                stored(ZOE).toString().contains("dlm:origin=## DLM: ORPHANED DATA ##"),
+                "the change to the owner's tab is lost");
         importFixture("fixture-zoe.layout.xml");
         warnings.clear();
         exportWithWarnings("fixture-zoe", warnings);
@@ -1585,8 +1578,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         store.importLayout(read(before.replace("Umbenannt", "Later")));
 
         final String after = exporter.exportData("fixture-zoe").second.asXML();
-        assertTrue(after, after.contains("Later"));
-        assertFalse(after, after.contains("Umbenannt"));
+        assertTrue(after.contains("Later"), after);
+        assertFalse(after.contains("Umbenannt"), after);
     }
 
     private void importSystemLayoutWithATab() {
@@ -1645,7 +1638,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         final List<String> tabs =
                 tabNames(signIn(person("newbie", NEWBIE), profile).getUserLayoutDOM());
-        assertTrue(tabs.toString(), tabs.containsAll(Arrays.asList("Hello", "Mine")));
+        assertTrue(tabs.containsAll(Arrays.asList("Hello", "Mine")), tabs.toString());
     }
 
     /** A change to the system's layout, which a fragment shows before its owner's first save */
@@ -1665,7 +1658,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         tab.setName("Renamed");
         assertTrue(manager.updateNode(tab));
         manager.saveUserLayout();
-        assertTrue(stored(NEWBIE).toString(), stored(NEWBIE).toString().contains("=u10l0s"));
+        assertTrue(stored(NEWBIE).toString().contains("=u10l0s"), stored(NEWBIE).toString());
 
         assertFalse(signIn(person("newbie", NEWBIE), profile).isFragmentMissing());
     }
@@ -1693,9 +1686,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         tab.setName("Renamed");
         assertRefused(() -> manager.updateNode(tab));
 
-        assertEquals("the page", shown, outline(manager.getUserLayoutDOM()));
+        assertEquals(shown, outline(manager.getUserLayoutDOM()), "the page");
         manager.saveUserLayout();
-        assertEquals("rows after a save", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after a save");
 
         // The same session gets the fragment back when it next asks before a change
         importFixture("fixture-lo.fragment-layout.xml");
@@ -1706,8 +1699,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         manager.saveUserLayout();
         final List<String> tabs = tabNames(signInAsZoe().getLayout());
         assertTrue(
-                tabs.toString(),
-                tabs.containsAll(Arrays.asList(vendor.storedString("Umbenannt 名前 🎉"), "New")));
+                tabs.containsAll(Arrays.asList(vendor.storedString("Umbenannt 名前 🎉"), "New")),
+                tabs.toString());
     }
 
     /** The user moved a portlet out of the fragment, to the first place of a column of her own */
@@ -1769,7 +1762,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                     servlet.addTab(request, response, new String[] {"100"}).getModel().get("error");
 
             assertEquals(409, response.getStatus());
-            assertTrue(error.toString(), error.toString().startsWith(language[1]));
+            assertTrue(error.toString().startsWith(language[1]), error.toString());
         }
         assertEquals(stored, stored(ZOE));
     }
@@ -1797,9 +1790,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         clearFragments();
         final List<String> tabs = tabNames(signInAsZoe().getLayout());
         assertTrue(
-                tabs.toString(),
-                tabs.containsAll(Arrays.asList(vendor.storedString("Umbenannt 名前 🎉"), "Before")));
-        assertFalse(tabs.toString(), tabs.contains("After"));
+                tabs.containsAll(Arrays.asList(vendor.storedString("Umbenannt 名前 🎉"), "Before")),
+                tabs.toString());
+        assertFalse(tabs.contains("After"), tabs.toString());
     }
 
     /** The administrators' list of fragments leaves out the layout of the missing one */
@@ -1811,8 +1804,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         clearFragments();
 
         final Set<String> owners = store.getFragmentLayoutCopies().keySet();
-        assertTrue(owners.toString(), owners.contains("welcome-lo"));
-        assertFalse(owners.toString(), owners.contains("fixture-lo"));
+        assertTrue(owners.contains("welcome-lo"), owners.toString());
+        assertFalse(owners.contains("fixture-lo"), owners.toString());
     }
 
     private void resetFragmentOwner() {
@@ -1827,9 +1820,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         return stored;
     }
 
-    private static void assertRefused(ThrowingRunnable change) {
+    private static void assertRefused(Executable change) {
         final PortalException refused = assertThrows(PortalException.class, change);
-        assertTrue(refused.toString(), refused.getMessage().contains("is missing"));
+        assertTrue(refused.getMessage().contains("is missing"), refused.toString());
     }
 
     private static String firstTabOf(int owner, int layoutId, DistributedLayoutManager manager) {
@@ -1855,7 +1848,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         clearFragments();
         final IPerson owner = person("fixture-lo", FIXTURE_LO);
         final IUserProfile profile = profile(owner);
-        assertFalse("style preferences", storedPreferences(FIXTURE_LO).isEmpty());
+        assertFalse(storedPreferences(FIXTURE_LO).isEmpty(), "style preferences");
 
         layout(owner, profile);
         store.setUserLayout(owner, profile, RDBMDistributedLayoutStore.getPLF(owner), false);
@@ -1884,7 +1877,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         assertNotNull(firstSignIn());
         final List<String> stored = stored(ZOE);
         assertTrue(signInAsZoe().isFragmentMissing());
-        assertEquals("rows after the sign-in", stored, stored(ZOE));
+        assertEquals(stored, stored(ZOE), "rows after the sign-in");
     }
 
     /** A subscriber's layout is imported before the owner's: the error names the owner */
@@ -1900,8 +1893,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
             fail("an import that loses the changes to the fragment");
         } catch (RuntimeException e) {
             assertTrue(
-                    e.toString(),
-                    String.valueOf(rootCause(e).getMessage()).contains("'fixture-lo'"));
+                    String.valueOf(rootCause(e).getMessage()).contains("'fixture-lo'"),
+                    e.toString());
         }
         assertEquals(rows, rows(ZOE));
     }
@@ -1917,8 +1910,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
             fail("an export with ids of nodes");
         } catch (RuntimeException e) {
             assertTrue(
-                    e.toString(),
-                    String.valueOf(rootCause(e).getMessage()).contains("'fixture-lo'"));
+                    String.valueOf(rootCause(e).getMessage()).contains("'fixture-lo'"),
+                    e.toString());
         }
     }
 
@@ -2034,12 +2027,12 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         final org.dom4j.Element exported = export("fixture-zoe");
 
-        assertEquals("rows after the export", rows, rows(ZOE));
+        assertEquals(rows, rows(ZOE), "rows after the export");
         final IPerson again = person("fixture-zoe", ZOE);
         assertEquals(
-                "layout exported with a stored default profile",
                 outline(dom(store.exportLayout(again, profile(again)))),
-                outline(dom(exported)));
+                outline(dom(exported)),
+                "layout exported with a stored default profile");
 
         jdbc.update("DELETE FROM UP_USER_PROFILE WHERE USER_ID = ?", ZOE);
         jdbc.update("DELETE FROM UP_LAYOUT_PARAM WHERE USER_ID = ?", ZOE);
@@ -2048,9 +2041,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         store.importLayout(exported);
         final IPerson imported = person("fixture-zoe", ZOE);
         assertEquals(
-                "page after the import",
                 withoutOwnIds(page),
-                withoutOwnIds(outline(layout(imported, profile(imported)).getLayout())));
+                withoutOwnIds(outline(layout(imported, profile(imported)).getLayout())),
+                "page after the import");
     }
 
     /** An import numbers the user's own nodes again */
@@ -2112,7 +2105,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         final IUserProfile profile = profile(person("fixture-zoe", ZOE));
         assertEquals(own, outline(store.getFragmentLayout(zoe, profile)));
-        assertEquals("the profile has it now", 1, profile.getLayoutId());
+        assertEquals(1, profile.getLayoutId(), "the profile has it now");
     }
 
     /** The changes of a subscriber name the nodes of a fragment by the id of the owner's layout */
@@ -2138,8 +2131,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         final List<String> exported = outline(dom(export("fixture-zoe")));
 
-        assertEquals("the owner's rows", rows, rows(FIXTURE_LO));
-        assertEquals("the subscriber's layout", own, exported);
+        assertEquals(rows, rows(FIXTURE_LO), "the owner's rows");
+        assertEquals(own, exported, "the subscriber's layout");
     }
 
     /** The user has a layout, but the "default" profile has the layout id 0 and another has 1 */
@@ -2166,12 +2159,12 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         final org.dom4j.Element exported = export("fixture-zoe");
 
-        assertEquals("rows after the export", rows, rows(ZOE));
+        assertEquals(rows, rows(ZOE), "rows after the export");
         final IPerson again = person("fixture-zoe", ZOE);
         assertEquals(
-                "layout exported with a stored default profile",
                 outline(dom(store.exportLayout(again, profile(again)))),
-                outline(dom(exported)));
+                outline(dom(exported)),
+                "layout exported with a stored default profile");
     }
 
     /**
@@ -2212,10 +2205,10 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         final List<String> rows = rows(ZOE);
         final String stored = String.join("\n", rows);
-        assertTrue(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 13 next=0 child=15 "));
-        assertFalse(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 14 "));
-        assertTrue(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 15 next=0 child=16 "));
-        assertTrue(stored, stored.contains("name=u10l1n10 type=dlm:position"));
+        assertTrue(stored.contains("UP_LAYOUT_STRUCT 20 1 13 next=0 child=15 "), stored);
+        assertFalse(stored.contains("UP_LAYOUT_STRUCT 20 1 14 "), stored);
+        assertTrue(stored.contains("UP_LAYOUT_STRUCT 20 1 15 next=0 child=16 "), stored);
+        assertTrue(stored.contains("name=u10l1n10 type=dlm:position"), stored);
         verify("dlm/missing-portlet-siblings.txt", rows);
     }
 
@@ -2249,15 +2242,15 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
 
         final String stored = String.join("\n", rows(ZOE));
-        assertFalse(stored, stored.contains(" chan=104 "));
-        assertFalse(stored, stored.contains(" chan=105 "));
+        assertFalse(stored.contains(" chan=104 "), stored);
+        assertFalse(stored.contains(" chan=105 "), stored);
         final String richContent = structIdOf(ZOE, "CHAN_ID = 107");
-        assertNotNull(stored, richContent);
+        assertNotNull(richContent, stored);
         // The column's first child is now fixture-rich-content, followed by the position set
         assertTrue(
-                stored,
-                stored.contains(" child=" + richContent + " ext=null chan=null name=Column"));
-        assertTrue(stored, stored.contains("name=u10l1n10 type=dlm:position"));
+                stored.contains(" child=" + richContent + " ext=null chan=null name=Column"),
+                stored);
+        assertTrue(stored.contains("name=u10l1n10 type=dlm:position"), stored);
     }
 
     /** A deleted portlet that is its folder's only child leaves the folder, empty, in place */
@@ -2272,9 +2265,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
 
         final String stored = String.join("\n", rows(ZOE));
-        assertTrue(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 11 next=13 child=0 "));
-        assertFalse(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 12 "));
-        assertTrue(stored, stored.contains("UP_LAYOUT_STRUCT 20 1 13 next=0 child=14 "));
+        assertTrue(stored.contains("UP_LAYOUT_STRUCT 20 1 11 next=13 child=0 "), stored);
+        assertFalse(stored.contains("UP_LAYOUT_STRUCT 20 1 12 "), stored);
+        assertTrue(stored.contains("UP_LAYOUT_STRUCT 20 1 13 next=0 child=14 "), stored);
     }
 
     private String structIdOf(int userId, String condition) {
@@ -2302,7 +2295,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                             + " fixture-zoe",
                     e.getMessage());
         }
-        assertEquals("rows after the failed import", rows, rows(ZOE));
+        assertEquals(rows, rows(ZOE), "rows after the failed import");
     }
 
     /** Import refuses a layout of a user the portal doesn't know */
@@ -2349,7 +2342,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final IPerson zoe = person("fixture-zoe", ZOE);
 
         final IUserProfile profile = profile(zoe);
-        assertEquals("zoe's profile was copied at the import", 104, profile.getProfileId());
+        assertEquals(104, profile.getProfileId(), "zoe's profile was copied at the import");
         assertEquals(1, profile.getLayoutId());
         assertEquals("default", profile.getProfileFname());
         assertEquals("HTML browser profile", profile.getProfileName());
@@ -2454,7 +2447,6 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                                         + "<value>55%</value></structure-attribute>")));
 
         assertTrue(
-                storedPreferences(ZOE).toString(),
                 storedPreferences(ZOE)
                         .contains(
                                 "UP_SS_USER_PREFS "
@@ -2463,7 +2455,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                                         + STRUCTURE
                                         + " u"
                                         + FAVORITE_LO
-                                        + "l1s5 width=55%"));
+                                        + "l1s5 width=55%"),
+                storedPreferences(ZOE).toString());
     }
 
     /** The export leaves out a deleted portlet. It used to write a placeholder channel for it. */
@@ -2505,8 +2498,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                                 + deleted
                                 + ". Its portlet was deleted or isn't approved."),
                 warnings);
-        assertFalse(exported.asXML(), exported.asXML().contains(MissingPortletDefinition.FNAME));
-        assertFalse(exported.asXML(), exported.asXML().contains("\"" + deleted + "\""));
+        assertFalse(exported.asXML().contains(MissingPortletDefinition.FNAME), exported.asXML());
+        assertFalse(exported.asXML().contains("\"" + deleted + "\""), exported.asXML());
 
         entities.clear();
         store.importLayout(exported);
@@ -2662,8 +2655,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 fnamesOf((Element) layout.getElementById(XKCD).getParentNode()));
         assertEquals(List.of("entity " + XKCD + " size=[big]"), entityLines());
         assertFalse(
-                String.join("\n", outline(layout)),
-                String.join("\n", outline(layout)).contains("fixtureParameter"));
+                String.join("\n", outline(layout)).contains("fixtureParameter"),
+                String.join("\n", outline(layout)));
         assertEquals(
                 List.of(
                         "The import of the layout of user 'fixture-zoe' drops a change to the portlet"
@@ -2754,8 +2747,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         final List<String> warnings = warningsOf(() -> store.importLayout(read(file)));
 
-        assertEquals(warnings.toString(), 1, warnings.size());
-        assertTrue(warnings.get(0), warnings.get(0).endsWith("fixtureParameter"));
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).endsWith("fixtureParameter"), warnings.get(0));
         assertEquals(first, outline(signInAsZoe().getLayout()));
     }
 
@@ -2780,8 +2773,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         store.importLayout(layout);
 
         final String stored = stored(ZOE).toString();
-        assertTrue(stored, stored.contains("dlm:origin=" + XKCD));
-        assertFalse(stored, stored.contains("dlm:origin=u" + FIXTURE_LO + "l1n34"));
+        assertTrue(stored.contains("dlm:origin=" + XKCD), stored);
+        assertFalse(stored.contains("dlm:origin=u" + FIXTURE_LO + "l1n34"), stored);
     }
 
     /** The path of a portlet before the deleted ones means the same portlet in every version */
@@ -2793,7 +2786,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         clearFragments();
         final String target = "dlm:target=\"fixture-lo:/layout/folder/folder[3]/folder/channel";
         final String file = fixture("two-deleted-portlets.layout.xml");
-        assertTrue(file, file.contains(target + "[4]\""));
+        assertTrue(file.contains(target + "[4]\""), file);
 
         store.importLayout(read(file.replace(target + "[4]\"", target + "\"")));
 
@@ -2844,11 +2837,11 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                                 + " that the layouts of these users don't have any more:"
                                 + " [fixture-lo, welcome-lo]"),
                 warnings);
-        assertFalse(exported, exported.contains("u" + FIXTURE_LO + "l1n10"));
-        assertFalse(exported, exported.contains("u" + WELCOME_LO + "l1n13"));
-        assertTrue(exported, exported.contains("fname=\"fixture-rich-content\""));
+        assertFalse(exported.contains("u" + FIXTURE_LO + "l1n10"), exported);
+        assertFalse(exported.contains("u" + WELCOME_LO + "l1n13"), exported);
+        assertTrue(exported.contains("fname=\"fixture-rich-content\""), exported);
         store.importLayout(read(exported));
-        assertEquals("a second export", exported, export("fixture-zoe").asXML());
+        assertEquals(exported, export("fixture-zoe").asXML(), "a second export");
     }
 
     /** A file that an earlier version wrote with node ids */
@@ -2857,7 +2850,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         importAll();
         final String path = "welcome-lo:/layout/folder/folder[3]/folder[2]/channel";
         final String file = fixture("fixture-zoe.layout.xml");
-        assertTrue(file, file.contains(path));
+        assertTrue(file.contains(path), file);
 
         final List<String> warnings =
                 warningsOf(
@@ -2871,8 +2864,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                                 + " unknown node: u10l1n12"),
                 warnings);
         final List<String> fnames = allFnames(signInAsZoe().getLayout());
-        assertEquals("one is a favorite", 2, Collections.frequency(fnames, "phd-comics"));
-        assertTrue(fnames.toString(), fnames.contains("calendar"));
+        assertEquals(2, Collections.frequency(fnames, "phd-comics"), "one is a favorite");
+        assertTrue(fnames.contains("calendar"), fnames.toString());
     }
 
     private static List<String> warningsOf(Runnable work) {
@@ -2952,16 +2945,16 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final org.dom4j.Element welcomeFragment = export("welcome-lo");
         final org.dom4j.Element layout = export("fixture-zoe");
         assertFalse(
-                "internal ids in the file: " + steps,
-                layout.asXML().matches("(?s).*\"u[0-9]+l[0-9]+[ns].*"));
-        assertFalse(steps.toString(), layout.asXML().contains("outside the layout"));
+                layout.asXML().matches("(?s).*\"u[0-9]+l[0-9]+[ns].*"),
+                "internal ids in the file: " + steps);
+        assertFalse(layout.asXML().contains("outside the layout"), steps.toString());
         entities.keySet().retainAll(List.of("ctf.90"));
         importFragment(fixtureFragment);
         importFragment(welcomeFragment);
         store.importLayout(layout);
 
-        assertEquals(steps.toString(), before, columnsWithChanges());
-        assertTrue(steps.toString(), entities.containsKey("ctf.90"));
+        assertEquals(before, columnsWithChanges(), steps.toString());
+        assertTrue(entities.containsKey("ctf.90"), steps.toString());
     }
 
     /** The fixture fragment, with up to three more portlets at random places in each column */
@@ -3112,9 +3105,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         lines.add("-- entities after the import");
         lines.addAll(entityLines());
         final String all = String.join("\n", lines);
-        assertTrue(all, all.contains("entry channel=\"snappy\""));
-        assertTrue(all, all.contains("entity n12 color=[red, blue]"));
-        assertTrue(all, all.contains("entity u10l1n10 size=[big]"));
+        assertTrue(all.contains("entry channel=\"snappy\""), all);
+        assertTrue(all.contains("entity n12 color=[red, blue]"), all);
+        assertTrue(all.contains("entity u10l1n10 size=[big]"), all);
         verify("dlm/portlet-preferences.txt", lines);
     }
 
@@ -3134,7 +3127,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         store.importLayout(exported);
         final List<String> after = entityLines();
-        assertTrue(after.toString(), after.contains("entity ctf.90 feed=[news]"));
+        assertTrue(after.contains("entity ctf.90 feed=[news]"), after.toString());
     }
 
     /** Ids for new nodes come from UP_USER.NEXT_STRUCT_ID, one counter for every kind */
@@ -3180,13 +3173,12 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final List<String> stored = storedPreferences(ZOE);
         final String prefix = "UP_SS_USER_PREFS " + ZOE + " " + profile.getProfileId() + " ";
         assertFalse(
-                stored.toString(),
                 stored.contains(
-                        prefix + STRUCTURE + " " + prefLine(fragmentColumn, "width", "70%")));
+                        prefix + STRUCTURE + " " + prefLine(fragmentColumn, "width", "70%")),
+                stored.toString());
         assertTrue(
-                stored.toString(),
-                stored.contains(
-                        prefix + STRUCTURE + " " + prefLine(fragmentColumn, "hidden", "x")));
+                stored.contains(prefix + STRUCTURE + " " + prefLine(fragmentColumn, "hidden", "x")),
+                stored.toString());
     }
 
     // ---------------------------------------------------------------- moved out of a deleted
@@ -3225,7 +3217,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         assertEquals(List.of(expected), columnsOf(zoesSession(), WELCOME_TAB));
         final List<String> stored = rows(ZOE);
         assertEquals(List.of(expected), columnsOf(zoesSession(), WELCOME_TAB));
-        assertEquals("a sign-in changes nothing", stored, rows(ZOE));
+        assertEquals(stored, rows(ZOE), "a sign-in changes nothing");
     }
 
     /** Each step in a session of its own, and both portlets in the order the user gave them */
@@ -3730,11 +3722,11 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         second.saveUserLayout();
 
         final List<String> stored = rows(ZOE);
-        assertFalse(stored.toString(), stored.toString().contains("name=From the first "));
-        assertTrue(stored.toString(), stored.toString().contains("name=From the second "));
+        assertFalse(stored.toString().contains("name=From the first "), stored.toString());
+        assertTrue(stored.toString().contains("name=From the second "), stored.toString());
         final List<String> tabs = tabNames(signIn(profile).getUserLayoutDOM());
-        assertFalse(tabs.toString(), tabs.contains("From the first"));
-        assertTrue(tabs.toString(), tabs.contains("From the second"));
+        assertFalse(tabs.contains("From the first"), tabs.toString());
+        assertTrue(tabs.contains("From the second"), tabs.toString());
     }
 
     /**
@@ -3761,7 +3753,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         } finally {
             target.setDataSource(dataSource);
         }
-        assertTrue("the page wanted to save", before.done);
+        assertTrue(before.done, "the page wanted to save");
         assertStoredAndLoaded(profile, page, "First", "Second");
 
         addTab(page, "Third");
@@ -3774,9 +3766,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
             throws Exception {
         final List<String> expected = List.of(tabs);
         final List<String> loaded = tabNames(manager.getUserLayoutDOM());
-        assertTrue(loaded.toString(), loaded.containsAll(expected));
+        assertTrue(loaded.containsAll(expected), loaded.toString());
         final List<String> stored = tabNames(signIn(profile).getUserLayoutDOM());
-        assertTrue(stored.toString(), stored.containsAll(expected));
+        assertTrue(stored.containsAll(expected), stored.toString());
     }
 
     /**
@@ -3857,8 +3849,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         layout(person("fixture-zoe", ZOE), profile);
 
         final List<String> cleaned = rows(ZOE);
-        assertTrue(cleaned.toString(), cleaned.toString().contains("name=First "));
-        assertTrue(saved.size() + " " + cleaned.size(), cleaned.size() < saved.size());
+        assertTrue(cleaned.toString().contains("name=First "), cleaned.toString());
+        assertTrue(cleaned.size() < saved.size(), saved.size() + " " + cleaned.size());
     }
 
     /**
@@ -3889,7 +3881,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         assertEquals(
                 Collections.singletonMap("error", "Unable to locate node with id: " + tabId),
                 answer.getModel());
-        assertEquals("rows after the rename", stored, rows(ZOE));
+        assertEquals(stored, rows(ZOE), "rows after the rename");
     }
 
     /**
@@ -3920,11 +3912,11 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                         new String[] {deleted, "s9999"},
                         keep));
         assertEquals(
-                "the session's columns",
                 Arrays.asList(keep, deleted),
-                Collections.list(manager.getChildIds(tabId)));
+                Collections.list(manager.getChildIds(tabId)),
+                "the session's columns");
         manager.saveUserLayout();
-        assertEquals("rows after the next save", stored, rows(ZOE));
+        assertEquals(stored, rows(ZOE), "rows after the next save");
     }
 
     /** The gallery sends only the widths. The last column goes, and its portlets stay in order. */
@@ -4180,7 +4172,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         assertEquals(before, columnsOf(manager, WELCOME_TAB));
         manager.saveUserLayout();
-        assertEquals("rows after the next save", stored, layoutRows());
+        assertEquals(stored, layoutRows(), "rows after the next save");
         assertEquals(before, columnsOf(zoesSession(), WELCOME_TAB));
     }
 
@@ -4233,7 +4225,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         first.saveUserLayout();
 
         final List<String> tabs = tabNames(signIn(profile).getUserLayoutDOM());
-        assertFalse(tabs.toString(), tabs.contains("Deleted"));
+        assertFalse(tabs.contains("Deleted"), tabs.toString());
     }
 
     private static List<String> fnames(DistributedLayoutManager manager, String columnId) {
@@ -4307,7 +4299,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final DistributedLayoutManager first = signIn(profile);
         final DistributedLayoutManager second = signIn(profile);
         final Document shared = first.getUserLayoutDOM();
-        assertSame("the sessions share the cached layout", shared, second.getUserLayoutDOM());
+        assertSame(shared, second.getUserLayoutDOM(), "the sessions share the cached layout");
 
         assertWaitsForTheLayout("addNode", shared, second, () -> addTab(second, "From the second"));
 
@@ -4325,7 +4317,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final DistributedLayoutManager first = signIn(profile);
         final DistributedLayoutManager second = signIn(profile);
         final Document shared = first.getUserLayoutDOM();
-        assertSame("the sessions share the cached layout", shared, second.getUserLayoutDOM());
+        assertSame(shared, second.getUserLayoutDOM(), "the sessions share the cached layout");
         final String root = second.getRootFolderId();
         final String left = addTab(second, "Left");
         final String right = addTab(second, "Right");
@@ -4375,12 +4367,12 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         assertEquals(Collections.emptyList(), problems);
 
         assertEquals(
-                "renamed in this session's own layout",
                 "Renamed",
                 ((Document) second.owner.getAttribute(Constants.PLF))
                         .getElementById(left)
-                        .getAttribute("name"));
-        assertFalse("deleted", tabNames(shared).contains("Right"));
+                        .getAttribute("name"),
+                "renamed in this session's own layout");
+        assertFalse(tabNames(shared).contains("Right"), "deleted");
     }
 
     /** A render reads its layout events for a long time. It must see one state of the layout. */
@@ -4406,8 +4398,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 }
             }
         }
-        assertTrue(ids.toString(), ids.contains(before));
-        assertFalse(ids.toString(), ids.contains(during));
+        assertTrue(ids.contains(before), ids.toString());
+        assertFalse(ids.contains(during), ids.toString());
     }
 
     /**
@@ -4460,12 +4452,12 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         }
         thread.join(TimeUnit.SECONDS.toMillis(10));
 
-        assertFalse(name + " ends once the layout is free", thread.isAlive());
+        assertFalse(thread.isAlive(), name + " ends once the layout is free");
         if (failure.get() != null) {
             throw new AssertionError(name + " failed", failure.get());
         }
-        assertTrue(name + " waits for the shared layout", waitsForTheLayout);
-        assertFalse(name + " holds the session's monitor while it waits", holdsTheSession);
+        assertTrue(waitsForTheLayout, name + " waits for the shared layout");
+        assertFalse(holdsTheSession, name + " holds the session's monitor while it waits");
     }
 
     /**
@@ -4492,7 +4484,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         Mockito.verify(userIdentityStore, never()).removePortalUID(anyInt());
         Mockito.verify(userIdentityStore, never()).removePortalUID(anyString());
 
-        assertEquals("the next sign-in", defaultTabs, tabNames(zoesSession().getUserLayoutDOM()));
+        assertEquals(defaultTabs, tabNames(zoesSession().getUserLayoutDOM()), "the next sign-in");
     }
 
     /** The profiles of a user share one layout, and it is read by the id in any of them. */
@@ -4520,7 +4512,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         manager.saveUserLayout();
 
         final List<String> tabs = tabNames(zoesSession().getUserLayoutDOM());
-        assertTrue(tabs.toString(), tabs.contains("After the reset"));
+        assertTrue(tabs.contains("After the reset"), tabs.toString());
     }
 
     private void breakRootFolder(int userId) {
@@ -4643,7 +4635,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 RDBMDistributedLayoutStoreCharacterizationTest.class
                         .getClassLoader()
                         .getResourceAsStream(FIXTURES + name)) {
-            assertNotNull("fixture " + name, in);
+            assertNotNull(in, "fixture " + name);
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException(e);
@@ -4878,7 +4870,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 RDBMDistributedLayoutStoreCharacterizationTest.class
                         .getClassLoader()
                         .getResourceAsStream(resource)) {
-            assertNotNull(resource, in);
+            assertNotNull(in, resource);
             final List<String> lines = new ArrayList<>();
             for (final String line :
                     new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {

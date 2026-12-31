@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.permission.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.apereo.portal.permission.IPermissionActivity;
 import org.apereo.portal.permission.IPermissionOwner;
@@ -24,16 +22,16 @@ import org.apereo.portal.permission.dao.IPermissionOwnerDao;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** Each permission check asks for an activity by the names of its owner and its own. */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalSecondLevelCacheTestContext.xml")
 public class JpaPermissionOwnerDaoTransactionTest extends BasePortalJpaDaoTest {
 
@@ -42,7 +40,7 @@ public class JpaPermissionOwnerDaoTransactionTest extends BasePortalJpaDaoTest {
     @Autowired private IPermissionOwnerDao permissionOwnerDao;
     private Statistics statistics;
 
-    @Before
+    @BeforeEach
     public void createAnActivity() throws Exception {
         executeInTransaction(
                 () -> {
@@ -60,7 +58,7 @@ public class JpaPermissionOwnerDaoTransactionTest extends BasePortalJpaDaoTest {
         statistics.clear();
     }
 
-    @After
+    @AfterEach
     public void deleteTheOwner() {
         statistics.setStatisticsEnabled(false);
         // The clean-up of all tests deletes the activities first, and the cached owner needs them
@@ -83,7 +81,7 @@ public class JpaPermissionOwnerDaoTransactionTest extends BasePortalJpaDaoTest {
                 });
 
         assertEquals(0, statistics.getTransactionCount());
-        assertEquals("sessions", 1, statistics.getSessionOpenCount());
+        assertEquals(1, statistics.getSessionOpenCount(), "sessions");
     }
 
     /** The caller reads the activity after its session is closed. */

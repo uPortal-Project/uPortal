@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.i18n;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -32,16 +30,16 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.apereo.portal.security.IPerson;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
@@ -51,7 +49,7 @@ import org.springframework.transaction.PlatformTransactionManager;
  * violated the primary key (USER_ID, LOCALE), and two different locales both stayed. Both saves
  * have to succeed, and the later one has to win.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:rdbmLocaleStoreTestContext.xml")
 public class RDBMLocaleStoreConcurrencyTest {
     private static final int USER_ID = 9001;
@@ -64,7 +62,7 @@ public class RDBMLocaleStoreConcurrencyTest {
     private PausingLocaleStore store;
     private IPerson person;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(dataSource);
         runSql(
@@ -87,7 +85,7 @@ public class RDBMLocaleStoreConcurrencyTest {
         when(person.getID()).thenReturn(USER_ID);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         runSql("DROP TABLE UP_USER_LOCALE");
         runSql("DROP TABLE UP_USER");
@@ -145,9 +143,9 @@ public class RDBMLocaleStoreConcurrencyTest {
         store.pause(threadA, threadB);
 
         threadA.start();
-        assertTrue("A reached its insert", store.paused.await(30, TimeUnit.SECONDS));
+        assertTrue(store.paused.await(30, TimeUnit.SECONDS), "A reached its insert");
         threadB.start();
-        assertTrue("B started", store.otherStarted.await(30, TimeUnit.SECONDS));
+        assertTrue(store.otherStarted.await(30, TimeUnit.SECONDS), "B started");
         // B finishes unless the database makes it wait for A
         threadB.join(TimeUnit.SECONDS.toMillis(2));
         store.resume.countDown();
@@ -181,12 +179,12 @@ public class RDBMLocaleStoreConcurrencyTest {
      * that doesn't ask for READ COMMITTED itself shows up here on every database.
      */
     private void assertSavedUnderReadCommitted() {
-        assertFalse("The store prepared statements", store.isolations.isEmpty());
+        assertFalse(store.isolations.isEmpty(), "The store prepared statements");
         for (final int isolation : store.isolations) {
             assertEquals(
-                    "Isolation of a save's transaction",
                     Connection.TRANSACTION_READ_COMMITTED,
-                    isolation);
+                    isolation,
+                    "Isolation of a save's transaction");
         }
     }
 

@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.portlets.flow;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -21,7 +23,6 @@ import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
 import java.io.ObjectOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -37,40 +38,53 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apereo.portal.portlets.account.UserAccountHelper;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.springframework.webflow.config.FlowDefinitionResource;
-import org.springframework.webflow.config.FlowDefinitionResourceFactory;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.webflow.engine.Flow;
+import org.springframework.webflow.engine.builder.FlowAssembler;
+import org.springframework.webflow.engine.builder.model.FlowModelFlowBuilder;
+import org.springframework.webflow.engine.impl.FlowExecutionImplFactory;
+import org.springframework.webflow.engine.model.builder.DefaultFlowModelHolder;
+import org.springframework.webflow.engine.model.builder.xml.XmlFlowModelBuilder;
+import org.springframework.webflow.engine.model.registry.FlowModelHolder;
+import org.springframework.webflow.execution.FlowExecution;
 import org.springframework.webflow.test.MockExternalContext;
 import org.springframework.webflow.test.MockFlowBuilderContext;
-import org.springframework.webflow.test.execution.AbstractXmlFlowExecutionTests;
 
 /**
  * No web flow may put the request into a scope that outlives it. Web Flow keeps the flash scope of
  * an action request in the session until the next page is rendered, and Spring Session can't write
  * a request to Redis.
  */
-public class RequestInFlowScopeTest extends AbstractXmlFlowExecutionTests {
+public class RequestInFlowScopeTest {
 
     private static final Path FLOWS = Paths.get("src/main/webapp/WEB-INF/flows");
 
     private final UserAccountHelper userAccountHelper = mock(UserAccountHelper.class);
     private final HttpServletRequest servletRequest = mock(HttpServletRequest.class);
 
-    @Override
-    protected FlowDefinitionResource getResource(FlowDefinitionResourceFactory resourceFactory) {
-        return resourceFactory.createFileResource(
-                new File(FLOWS.toFile(), "forgot-password/forgot-password.xml").getPath());
-    }
-
-    @Override
-    protected void configureFlowBuilderContext(MockFlowBuilderContext builderContext) {
+    /** Web Flow's own base class for this, AbstractXmlFlowExecutionTests, needs JUnit 3. */
+    private FlowExecution startForgotPassword() {
+        final MockFlowBuilderContext context = new MockFlowBuilderContext("forgot-password");
         final IPortalRequestUtils portalRequestUtils = mock(IPortalRequestUtils.class);
         when(portalRequestUtils.getPortletHttpRequest(any())).thenReturn(servletRequest);
-        builderContext.registerBean("portalRequestUtils", portalRequestUtils);
-        builderContext.registerBean("userAccountHelper", userAccountHelper);
+        context.registerBean("portalRequestUtils", portalRequestUtils);
+        context.registerBean("userAccountHelper", userAccountHelper);
+        final FlowModelHolder model =
+                new DefaultFlowModelHolder(
+                        new XmlFlowModelBuilder(
+                                new FileSystemResource(
+                                        FLOWS.resolve("forgot-password/forgot-password.xml"))));
+        final Flow flow =
+                new FlowAssembler(new FlowModelFlowBuilder(model), context).assembleFlow();
+        final FlowExecution execution = new FlowExecutionImplFactory().createFlowExecution(flow);
+        execution.start(null, new MockExternalContext());
+        return execution;
     }
 
+    @Test
     public void testForgotPasswordLeavesASessionThatCanBeStored() throws IOException {
-        startFlow(new MockExternalContext());
+        final FlowExecution execution = startForgotPassword();
 
         // A portlet's action request, which can't render the next page
         final MockExternalContext action =
@@ -83,14 +97,14 @@ public class RequestInFlowScopeTest extends AbstractXmlFlowExecutionTests {
         action.setNativeRequest(mock(javax.portlet.ActionRequest.class));
         action.setEventId("sendReset");
         action.putRequestParameter("username", "student");
-        resumeFlow(action);
+        execution.resume(action);
 
-        assertCurrentStateEquals("sendTokenSuccess");
+        assertEquals("sendTokenSuccess", execution.getActiveSession().getState().getId());
         verify(userAccountHelper).requestPasswordReset(servletRequest, "student");
-        new ObjectOutputStream(new ByteArrayOutputStream())
-                .writeObject(getFlowExecution().getFlashScope());
+        new ObjectOutputStream(new ByteArrayOutputStream()).writeObject(execution.getFlashScope());
     }
 
+    @Test
     public void testNoFlowKeepsTheRequest() throws IOException {
         final Pattern kept =
                 Pattern.compile(

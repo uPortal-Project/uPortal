@@ -15,12 +15,12 @@
 package org.apereo.portal.test;
 
 import java.util.TimeZone;
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 
 /**
  * Utility for setting the TZ during a unit test. {@link #beforeTest()} should be called in a {@link
- * BeforeClass} method and {@link #afterTest()} should be called in a {@link AfterClass} block
+ * BeforeAll} method and {@link #afterTest()} should be called in a {@link AfterAll} block
  */
 public final class TimeZoneTestUtils {
     private final TimeZone testTimeZone;

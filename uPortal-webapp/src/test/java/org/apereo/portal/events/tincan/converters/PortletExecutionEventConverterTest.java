@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.events.tincan.converters;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -25,7 +25,7 @@ import org.apereo.portal.events.MockPortletExecutionEvent;
 import org.apereo.portal.events.PortletActionExecutionEvent;
 import org.apereo.portal.events.PortletExecutionEvent;
 import org.apereo.portal.events.tincan.converters.PortletExecutionEventConverter.FNameFilterType;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class PortletExecutionEventConverterTest {
     @Test

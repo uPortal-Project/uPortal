@@ -14,8 +14,8 @@
  */
 package org.apereo.portal;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -30,9 +30,9 @@ import org.apereo.portal.portlet.dao.IPortletEntityDao;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -58,7 +58,7 @@ public class RemovalOfAUserTest {
     private RDBMUserIdentityStore identityStore;
     private ILocalAccountDao accounts;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         dataSource =
                 new EmbeddedDatabaseBuilder()
@@ -103,7 +103,7 @@ public class RemovalOfAUserTest {
         identityStore.setAuthorizationService(mock(IAuthorizationService.class));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         dataSource.shutdown();
     }

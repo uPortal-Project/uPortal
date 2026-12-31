@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.portlet.container.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -49,9 +45,9 @@ import org.apereo.portal.url.IPortalRequestInfo;
 import org.apereo.portal.url.IUrlSyntaxProvider;
 import org.apereo.portal.utils.cache.RegionCacheEntryExpiry;
 import org.apereo.portal.utils.cache.RegionTaggedCacheEntryPurger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
@@ -76,7 +72,7 @@ public class PortletCacheControlServiceImplTest {
 
     private InvalidatingCacheManager cacheManager;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         cacheManager = new InvalidatingCacheManager(Collections.emptyList(), null);
         final RegionTaggedCacheEntryPurger purger = new RegionTaggedCacheEntryPurger();
@@ -109,7 +105,7 @@ public class PortletCacheControlServiceImplTest {
         when(descriptor.getExpirationCache()).thenReturn(300);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         cacheManager.close();
     }
@@ -205,12 +201,12 @@ public class PortletCacheControlServiceImplTest {
         final Visit alice = new Visit("alice", "alice-1");
 
         assertFalse(
-                "output is private by default", render(alice).getCacheControl().isPublicScope());
+                render(alice).getCacheControl().isPublicScope(), "output is private by default");
         renderAndCache(alice, "alice's output");
 
         assertEquals("alice's output", replayed(alice));
-        assertNull("another user", replayed(new Visit("bob", "bob-1")));
-        assertNull("the same user in another session", replayed(new Visit("alice", "alice-2")));
+        assertNull(replayed(new Visit("bob", "bob-1")), "another user");
+        assertNull(replayed(new Visit("alice", "alice-2")), "the same user in another session");
     }
 
     @Test
@@ -337,14 +333,14 @@ public class PortletCacheControlServiceImplTest {
         TimeUnit.MILLISECONDS.sleep(1100);
 
         assertNull(
-                "an ETag doesn't keep output past the cache's time to live",
                 service.getPortletRenderHeaderState(header.request, header.windowId)
-                        .getCachedPortletData());
+                        .getCachedPortletData(),
+                "an ETag doesn't keep output past the cache's time to live");
 
-        assertNull("removed after 1 s", render(english).getCachedPortletData());
+        assertNull(render(english).getCachedPortletData(), "removed after 1 s");
         final CacheState<CachedPortletData<PortletRenderResult>, PortletRenderResult> kept =
                 render(french);
-        assertNotNull("kept for its ETag", kept.getCachedPortletData());
+        assertNotNull(kept.getCachedPortletData(), "kept for its ETag");
         assertFalse(kept.isUseCachedData());
         assertEquals("v1", kept.getCacheControl().getETag());
     }
@@ -386,8 +382,8 @@ public class PortletCacheControlServiceImplTest {
         assertNull(replayed(alice));
         assertEquals("bob's output", replayed(bob));
         assertFalse(
-                "nothing left to purge",
-                service.purgeCachedPortletData(alice.windowId, alice.request));
+                service.purgeCachedPortletData(alice.windowId, alice.request),
+                "nothing left to purge");
     }
 
     @Test
@@ -409,14 +405,14 @@ public class PortletCacheControlServiceImplTest {
         final CacheState<CachedPortletResourceData<Long>, Long> next =
                 service.getPortletResourceState(alice.request, alice.windowId);
         assertTrue(next.isUseCachedData());
-        assertTrue("the browser's copy is used", next.isUseBrowserData());
+        assertTrue(next.isUseBrowserData(), "the browser's copy is used");
 
         final Visit stale = new Visit("alice", "alice-1");
         stale.request.addHeader("If-None-Match", "v0");
         final CacheState<CachedPortletResourceData<Long>, Long> other =
                 service.getPortletResourceState(stale.request, stale.windowId);
         assertTrue(other.isUseCachedData());
-        assertFalse("the cached copy is sent", other.isUseBrowserData());
+        assertFalse(other.isUseBrowserData(), "the cached copy is sent");
     }
 
     @Test

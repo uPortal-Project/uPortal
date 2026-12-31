@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import com.google.common.base.Function;
@@ -41,16 +41,19 @@ import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.Tuple;
 import org.apereo.portal.xml.xpath.XPathOperations;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 /** Test harness for {@link UrlSyntaxProviderImpl}. */
-@RunWith(MockitoJUnitRunner.Silent.class)
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class UrlSyntaxProviderImplTest {
     @InjectMocks private UrlSyntaxProviderImpl urlSyntaxProvider = new UrlSyntaxProviderImpl();
     @Mock private IPortalRequestUtils portalRequestUtils;
@@ -1080,8 +1083,8 @@ public class UrlSyntaxProviderImplTest {
 
         assertNotNull(portletParameterInfo);
         assertNull(
-                "Window id should be null when the portlet entity cannot be resolved",
-                portletParameterInfo.second);
+                portletParameterInfo.second,
+                "Window id should be null when the portlet entity cannot be resolved");
     }
 
     @Test
@@ -1108,8 +1111,8 @@ public class UrlSyntaxProviderImplTest {
                                 + staleEntityId);
 
         assertNull(
-                "Window id should be null when the portlet entity cannot be resolved",
-                portletWindowId);
+                portletWindowId,
+                "Window id should be null when the portlet entity cannot be resolved");
     }
 
     @Test
@@ -1242,61 +1245,61 @@ public class UrlSyntaxProviderImplTest {
     @Test
     public void testDoesRequestPathReferToSpecificAndDifferentContentVsCanonicalPathSameUrl() {
         assertFalse(
-                "identical paths should be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP",
-                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"),
+                "identical paths should be equal");
     }
 
     @Test
     public void
             testDoesRequestPathReferToSpecificAndDifferentContentVsCanonicalPathSamePrimaryUrl() {
         assertFalse(
-                "functionally identical paths should be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/f/welcome/p/uportal-links/max",
-                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"),
+                "functionally identical paths should be equal");
     }
 
     @Test
     public void
             testDoesRequestPathReferToSpecificAndDifferentContentVsCanonicalPathSamePortletNoFolder() {
         assertFalse(
-                "path without folder specified should be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/p/uportal-links/max",
-                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"),
+                "path without folder specified should be equal");
     }
 
     @Test
     public void
             testDoesRequestPathReferToSpecificAndDifferentContentVsCanonicalPathDifferentFolder() {
         assertTrue(
-                "path with different folder should not be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/f/other/p/uportal-links/max",
-                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"),
+                "path with different folder should not be equal");
     }
 
     /** An fname with - is parsed whole (MOD-I271): uportal-news and uportal-links differ */
     @Test
     public void testDoesRequestPathReferToSpecificAndDifferentContentVsCanonicalPathDashedFname() {
         assertTrue(
-                "paths to two fnames with the same part before - should not be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/p/uportal-news/max",
-                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"),
+                "paths to two fnames with the same part before - should not be equal");
         assertTrue(
-                "paths to two folders with the same part before - should not be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/f/welcome-back/p/uportal-links/max",
-                                "/uPortal/f/welcome-home/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome-home/p/uportal-links.u32l1n12/max/render.uP"),
+                "paths to two folders with the same part before - should not be equal");
     }
 
     // Verifies ignores the state and url type.  Assumption is canonical path would have been
@@ -1308,32 +1311,32 @@ public class UrlSyntaxProviderImplTest {
     public void
             testDoesRequestPathReferToSpecificAndDifferentContentVsCanonicalPathNoStateOrType() {
         assertFalse(
-                "functionally identical paths no state (matching defaults) should be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/f/welcome/p/uportal-links",
-                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"),
+                "functionally identical paths no state (matching defaults) should be equal");
     }
 
     @Test
     public void
             testDoesRequestPathReferToSpecificAndDifferentContentVsCanonicalPathDifferentFolderAndPortlet() {
         assertTrue(
-                "path with different folder and portlet should not be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/f/other/p/other/max",
-                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"),
+                "path with different folder and portlet should not be equal");
     }
 
     @Test
     public void
             testDoesRequestPathReferToSpecificAndDifferentContentVsCanonicalPathDifferentPortlet() {
         assertTrue(
-                "path with different portlet should not be equal",
                 this.urlSyntaxProvider
                         .doesRequestPathReferToSpecificAndDifferentContentVsCanonicalPath(
                                 "/uPortal/f/welcome/p/other/max",
-                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"));
+                                "/uPortal/f/welcome/p/uportal-links.u32l1n12/max/render.uP"),
+                "path with different portlet should not be equal");
     }
 }

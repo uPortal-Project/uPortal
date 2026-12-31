@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.spring.web;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +22,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.spring.context.SpringXmlContextValidator.DefinitionsOnlyContext;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockPart;
@@ -79,7 +77,7 @@ public class MultipartConfigTest {
                                     + text((Element) config.item(0), "file-size-threshold");
             if (servletClass.endsWith("NoMultipartDispatcherServlet")
                     || "AuthenticationDispatcherServlet".equals(text(servlet, "servlet-name"))) {
-                assertNull(text(servlet, "servlet-name"), limit);
+                assertNull(limit, text(servlet, "servlet-name"));
             } else {
                 limits.put(text(servlet, "servlet-name"), limit);
             }

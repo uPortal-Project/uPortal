@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.tenants;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -49,8 +49,8 @@ import org.apereo.portal.url.IPortalRequestUtils;
 import org.dom4j.Document;
 import org.dom4j.Node;
 import org.dom4j.io.SAXReader;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -91,7 +91,7 @@ public class TenantTemplateTest {
     private final List<String> imported = new ArrayList<>();
     private String failsAt = "none";
 
-    @Before
+    @BeforeEach
     public void setUp() throws IOException {
         MockitoAnnotations.initMocks(this);
         final LocaleManager localeManager = mock(LocaleManager.class);
@@ -154,7 +154,7 @@ public class TenantTemplateTest {
     @Test
     public void theAccountOfTheContactIsImportedAfterTheOtherFiles() {
         assertEquals(Result.SUCCESS, listener.onCreate(tenant).getResult());
-        assertEquals(imported.toString(), 5, imported.size());
+        assertEquals(5, imported.size(), imported.toString());
         assertEquals(CONTACT_FILE, imported.get(4));
     }
 
@@ -171,7 +171,7 @@ public class TenantTemplateTest {
         ReflectionTestUtils.setField(listener, "entityResourcesToImportOnCreate", files);
 
         assertEquals(Result.SUCCESS, listener.onCreate(tenant).getResult());
-        assertEquals(imported.toString(), 6, imported.size());
+        assertEquals(6, imported.size(), imported.toString());
         final int account = imported.indexOf(CONTACT_FILE);
         assertEquals("contact.layout.xml", imported.get(account + 1));
         assertEquals(1, Collections.frequency(imported, CONTACT_FILE));
@@ -183,7 +183,7 @@ public class TenantTemplateTest {
         final TenantOperationResponse response = listener.onCreate(tenant);
 
         assertEquals(Result.ABORT, response.getResult());
-        assertFalse(imported.toString(), imported.contains(CONTACT_FILE));
+        assertFalse(imported.contains(CONTACT_FILE), imported.toString());
         assertEquals(
                 List.of(
                         "failed.to.import.tenant.template.data"
@@ -244,7 +244,7 @@ public class TenantTemplateTest {
 
     private static void remove(Set<String> names, Resource file, String path) throws Exception {
         final List<String> own = select(new SAXReader().read(file.getInputStream()), path);
-        assertFalse(file.getFilename(), own.isEmpty());
+        assertFalse(own.isEmpty(), file.getFilename());
         names.removeAll(own);
     }
 

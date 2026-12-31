@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -62,9 +59,9 @@ import org.apereo.portal.security.provider.PermissionImpl;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationListener;
@@ -103,7 +100,7 @@ public class GroupChangesRefreshDecisionsTest {
     /** Runs once, after a query and before its result goes into a cache. */
     private Runnable whenAConnectionIsReleased;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         database = DriverManager.getConnection(URL, "sa", "");
         run("DROP SCHEMA PUBLIC CASCADE");
@@ -186,7 +183,7 @@ public class GroupChangesRefreshDecisionsTest {
         current = a;
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws SQLException {
         a.context.close();
         b.context.close();
@@ -441,7 +438,7 @@ public class GroupChangesRefreshDecisionsTest {
 
         assertThrows(GroupsException.class, () -> add("Staff", person("student"), person(tooLong)));
 
-        assertEquals("the first member was rolled back", 0, memberships());
+        assertEquals(0, memberships(), "the first member was rolled back");
         assertEquals(0, events.size());
         assertFalse(a.check("student"));
     }
@@ -465,7 +462,7 @@ public class GroupChangesRefreshDecisionsTest {
                         });
 
         assertEquals(1, events.size());
-        assertEquals("the store's own commit stays", 1, memberships());
+        assertEquals(1, memberships(), "the store's own commit stays");
         assertTrue(a.check("student"));
     }
 
@@ -475,7 +472,7 @@ public class GroupChangesRefreshDecisionsTest {
         assertTrue(a.check("student"));
         afterTheCommit =
                 () -> {
-                    assertTrue("answered from the caches", a.check("student"));
+                    assertTrue(a.check("student"), "answered from the caches");
                     // A person whose answer isn't cached yet, in the same moment
                     a.check("other");
                 };

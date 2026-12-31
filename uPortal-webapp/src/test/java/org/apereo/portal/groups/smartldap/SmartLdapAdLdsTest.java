@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.groups.smartldap;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -48,10 +43,7 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.*;
 import org.mockito.MockedStatic;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.support.GenericApplicationContext;
@@ -85,9 +77,9 @@ public class SmartLdapAdLdsTest {
     private MockedStatic<EntityTypesLocator> entityTypes;
     private IPersonAttributeDao personAttributeDao;
 
-    @BeforeClass
+    @BeforeAll
     public static void createEntries() throws NamingException {
-        assumeNotNull(URL);
+        Assumptions.assumeTrue(URL != null);
         source = new LdapContextSource();
         source.setUrl(URL);
         source.setBase(BASE);
@@ -143,7 +135,7 @@ public class SmartLdapAdLdsTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         context = new GenericApplicationContext();
         context.getBeanFactory().registerSingleton("cacheManager", new ConcurrentMapCacheManager());
@@ -159,7 +151,7 @@ public class SmartLdapAdLdsTest {
         personAttributeDao = mock(IPersonAttributeDao.class);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         entityTypes.close();
         applicationContext.close();
@@ -185,7 +177,7 @@ public class SmartLdapAdLdsTest {
                                         "CN=Everybody,OU=groups",
                                         (AttributesMapper<Attributes>) entry -> entry)
                                 .getIDs());
-        assertTrue(names.toString(), names.contains("member;range=0-1499"));
+        assertTrue(names.contains("member;range=0-1499"), names.toString());
     }
 
     @Test
@@ -195,7 +187,7 @@ public class SmartLdapAdLdsTest {
         build(store);
 
         for (int i = 0; i < GROUPS; i++) {
-            assertNotNull("group" + i, store.find(key("group" + i)));
+            assertNotNull(store.find(key("group" + i)), "group" + i);
         }
         final Set<Object> people = new HashSet<>();
         store.findEntitiesForGroup(store.find(key("Everybody"))).forEachRemaining(people::add);
@@ -218,7 +210,7 @@ public class SmartLdapAdLdsTest {
         final SmartLdapGroupStore store = store();
         build(store);
         final List<Object> memberOf = memberOf("p7");
-        assertEquals(memberOf.toString(), 2, memberOf.size());
+        assertEquals(2, memberOf.size(), memberOf.toString());
 
         final Set<String> expected =
                 new HashSet<>(Arrays.asList(key("group7"), key("Everybody"), key("Outer")));

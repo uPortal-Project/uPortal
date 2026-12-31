@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.ldap;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mockStatic;
 
 import com.unboundid.ldap.listener.InMemoryDirectoryServer;
@@ -28,9 +26,9 @@ import java.util.Map;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.provider.SimpleLdapSecurityContextFactory;
 import org.apereo.portal.utils.PortalApplicationContextLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
@@ -47,7 +45,7 @@ public class SimpleLdapSecurityContextTest {
     private GenericXmlApplicationContext context;
     private MockedStatic<PortalApplicationContextLocator> locator;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final InMemoryDirectoryServerConfig config =
                 new InMemoryDirectoryServerConfig("dc=example,dc=edu");
@@ -66,7 +64,7 @@ public class SimpleLdapSecurityContextTest {
         locator.when(PortalApplicationContextLocator::getApplicationContext).thenReturn(context);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         if (locator != null) {
             locator.close();

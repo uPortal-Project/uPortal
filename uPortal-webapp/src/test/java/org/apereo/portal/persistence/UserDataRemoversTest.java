@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.persistence;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -33,18 +31,18 @@ import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * What is stored in the portal's database under the name of a user, and isn't the user's layout.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class UserDataRemoversTest extends BasePortalJpaDaoTest {
 
@@ -57,7 +55,7 @@ public class UserDataRemoversTest extends BasePortalJpaDaoTest {
 
     private IPortletDefinition portlet;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         portlet =
                 execute(
@@ -89,7 +87,7 @@ public class UserDataRemoversTest extends BasePortalJpaDaoTest {
         }
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         execute(
                 () -> {
@@ -109,7 +107,7 @@ public class UserDataRemoversTest extends BasePortalJpaDaoTest {
 
     @Test
     public void removeTheDataOfOneUser() {
-        assertEquals("ratings, the profile choice and portlet lists", 3, removers.size());
+        assertEquals(3, removers.size(), "ratings, the profile choice and portlet lists");
         // The caches have the rows of both users
         assertEquals(1, lists("amy"));
         assertEquals(1, lists("bob"));

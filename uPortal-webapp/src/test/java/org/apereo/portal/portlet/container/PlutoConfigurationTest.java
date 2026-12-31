@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.portlet.container;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ResourceBundle;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * uPortal's copy of Pluto's driver configuration (read by Pluto's {@code Configuration} as the
@@ -36,8 +36,8 @@ public class PlutoConfigurationTest {
     public void containerVersionIsFilledIn() {
         final String version = bundle.getString("pluto.container.version");
         assertTrue(
-                "pluto.container.version is a version, not a placeholder: " + version,
-                version.matches("\\d+\\.\\d+(\\.\\d+)?([.-][A-Za-z0-9]+)*"));
+                version.matches("\\d+\\.\\d+(\\.\\d+)?([.-][A-Za-z0-9]+)*"),
+                "pluto.container.version is a version, not a placeholder: " + version);
     }
 
     @Test

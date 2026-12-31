@@ -14,18 +14,15 @@
  */
 package org.apereo.portal.events.aggr.action;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.events.PortletActionExecutionEvent;
 import org.apereo.portal.events.SearchRequestEvent;
 import org.apereo.portal.spring.beans.factory.ObjectMapperFactoryBean;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Search statistics count the searches stored before 6.0 (the Search portlet's actions with a
@@ -52,7 +49,7 @@ public class SearchRequestAggregatorTest {
     private ObjectMapper mapper;
     private final SearchRequestAggregator aggregator = new SearchRequestAggregator();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final ObjectMapperFactoryBean factory = new ObjectMapperFactoryBean();
         factory.afterPropertiesSet();
@@ -96,7 +93,7 @@ public class SearchRequestAggregatorTest {
                 new PortalEvent[] {
                     otherPortlet, noQuery, blankQuery, noValue, blankSearch, logout
                 }) {
-            assertFalse(event.toString(), aggregator.supports(event));
+            assertFalse(aggregator.supports(event), event.toString());
             assertNull(SearchRequestAggregator.searchTermsOf(event));
         }
     }

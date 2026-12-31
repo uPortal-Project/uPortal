@@ -18,7 +18,6 @@
  */
 package org.apereo.portal.rendering
 
-import groovy.test.GroovyTestCase
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl
 import org.apereo.portal.portlet.dao.jpa.PortletTypeImpl
@@ -26,14 +25,16 @@ import org.apereo.portal.portlet.om.PortletLifecycleState
 import org.apereo.portal.rendering.PortletDefinitionAttributeSource
 
 import javax.xml.stream.XMLEventFactory
-import org.junit.Ignore
+import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Test
 
 /**
  * Tests PortletDefinitionAttributeSource.
  *
  */
-@Ignore
-class PortletDefinitionAttributeSourceTest extends GroovyTestCase {
+@Disabled
+class PortletDefinitionAttributeSourceTest {
+    @Test
     void testGetAdditionalAttributesPortlet() {
         def portletDefn = new PortletDefinitionImpl(new PortletTypeImpl('name', 'cpdUri'),
             'theFname', 'name', 'title', 'webappName', 'portletName', false)
@@ -58,6 +59,7 @@ class PortletDefinitionAttributeSourceTest extends GroovyTestCase {
         assert attributeMap[PortletDefinitionAttributeSource.PORTLET_LIFECYCLE_ATTRIBUTE] == PortletLifecycleState.CREATED.toString()
     }
 
+    @Test
     void testGetAdditionalAttributesFrameworkPortlet() {
         def portletDefn = new PortletDefinitionImpl(new PortletTypeImpl('name', 'cpdUri'),
                 'theFname', 'name', 'title', null, 'portletName', true)
@@ -81,7 +83,8 @@ class PortletDefinitionAttributeSourceTest extends GroovyTestCase {
         assert attributeMap[PortletDefinitionAttributeSource.FRAMEWORK_PORTLET_ATTRIBUTE] == 'true'
     }
 
-        void testGetAdditionalAttributesDoesNotThrowExceptionIfNoPortletDefinitionFound() {
+    @Test
+    void testGetAdditionalAttributesDoesNotThrowExceptionIfNoPortletDefinitionFound() {
         def portletDefn = null
         def portletDefinitionDao = [
                 getPortletDefinitionByFname: { String fname ->

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -49,7 +49,7 @@ import org.apereo.portal.groups.ICompositeGroupService;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
 import org.apereo.portal.utils.Tuple;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** */
@@ -170,7 +170,7 @@ public abstract class JpaBaseAggregationDaoTest<
                         foundAggrs.putAll(hourGroup);
 
                         assertEquals(
-                                "Aggregations not created as expected", createdAggrs, foundAggrs);
+                                createdAggrs, foundAggrs, "Aggregations not created as expected");
                     }
                 });
 
@@ -252,7 +252,7 @@ public abstract class JpaBaseAggregationDaoTest<
                         foundAggrs.putAll(hourGroup);
 
                         assertEquals(
-                                "Aggregations not updated as expected", updatedAggrs, foundAggrs);
+                                updatedAggrs, foundAggrs, "Aggregations not updated as expected");
                     }
                 });
 
@@ -332,9 +332,9 @@ public abstract class JpaBaseAggregationDaoTest<
                         foundAggrs.putAll(hourGroup);
 
                         assertEquals(
-                                "Aggregations not completed as expected",
                                 completeAggrs,
-                                foundAggrs);
+                                foundAggrs,
+                                "Aggregations not completed as expected");
                     }
                 });
     }
@@ -928,10 +928,10 @@ public abstract class JpaBaseAggregationDaoTest<
             assertEquals(info.getStart().toLocalDate(), info.getEnd().toLocalDate());
 
             final Duration length = Duration.between(info.getStart(), info.getEnd());
-            assertEquals(interval + " before", 0, closeFrom(info.getStart().minus(length), info));
-            assertEquals(interval + " after", 0, closeFrom(info.getEnd(), info));
-            assertEquals(interval + " itself", 1, closeFrom(info.getStart(), info));
-            assertEquals(interval + " once closed", 0, closeFrom(info.getStart(), info));
+            assertEquals(0, closeFrom(info.getStart().minus(length), info), interval + " before");
+            assertEquals(0, closeFrom(info.getEnd(), info), interval + " after");
+            assertEquals(1, closeFrom(info.getStart(), info), interval + " itself");
+            assertEquals(0, closeFrom(info.getStart(), info), interval + " once closed");
         }
     }
 

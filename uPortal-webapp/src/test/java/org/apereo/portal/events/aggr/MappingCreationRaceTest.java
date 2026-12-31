@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -31,14 +31,14 @@ import org.apereo.portal.events.aggr.groups.AggregatedGroupLookupDao;
 import org.apereo.portal.events.aggr.portlets.AggregatedPortletLookupDao;
 import org.apereo.portal.events.aggr.tabs.AggregatedTabLookupDao;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** Two pages ask for a mapping that doesn't exist yet. Both must get the same one. */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaAggrEventsTestContext.xml")
 public class MappingCreationRaceTest extends BaseAggrEventsJpaDaoTest {
     private static final int ROUNDS = 30;
@@ -116,7 +116,7 @@ public class MappingCreationRaceTest extends BaseAggrEventsJpaDaoTest {
                 for (final Future<Object> answer : answers) {
                     found.add(answer.get(60, TimeUnit.SECONDS));
                 }
-                assertEquals("round " + round + ": " + found, 1, found.size());
+                assertEquals(1, found.size(), "round " + round + ": " + found);
             }
         } finally {
             threads.shutdownNow();

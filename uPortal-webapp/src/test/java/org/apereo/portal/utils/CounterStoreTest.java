@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.utils;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Connection;
 import java.util.concurrent.CountDownLatch;
@@ -27,10 +24,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.apache.commons.dbcp.BasicDataSource;
 import org.apereo.portal.ICounterStore;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -40,14 +37,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.PreparedStatementSetter;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:pooledCounterStoreTestApplicationContext.xml")
 public class CounterStoreTest {
     @Autowired
@@ -62,14 +59,14 @@ public class CounterStoreTest {
     @Autowired private DataSource portalDataSource;
     @Autowired private PlatformTransactionManager portalTransactionManager;
 
-    @Before
+    @BeforeEach
     public void onSetUp() throws Exception {
         jdbcTemplate.update(
                 "CREATE TABLE UP_SEQUENCE (SEQUENCE_NAME VARCHAR(1000), SEQUENCE_VALUE INTEGER)");
         assertEquals(0, JdbcTestUtils.countRowsInTable(this.jdbcTemplate, "UP_SEQUENCE"));
     }
 
-    @After
+    @AfterEach
     public void onTearDown() throws Exception {
         jdbcTemplate.update("DROP TABLE UP_SEQUENCE");
     }
@@ -109,23 +106,23 @@ public class CounterStoreTest {
         this.getValue(this.counterStoreTwo, "Test2", 2, 7, 4);
 
         assertEquals(
-                "rowCount", 2, JdbcTestUtils.countRowsInTable(this.jdbcTemplate, "UP_SEQUENCE"));
+                2, JdbcTestUtils.countRowsInTable(this.jdbcTemplate, "UP_SEQUENCE"), "rowCount");
         assertEquals(
-                "Test1 counter value",
                 16,
                 (int)
                         jdbcTemplate.queryForObject(
                                 "SELECT SEQUENCE_VALUE FROM UP_SEQUENCE WHERE SEQUENCE_NAME=?",
                                 Integer.class,
-                                "Test1"));
+                                "Test1"),
+                "Test1 counter value");
         assertEquals(
-                "Test2 counter value",
                 7,
                 (int)
                         jdbcTemplate.queryForObject(
                                 "SELECT SEQUENCE_VALUE FROM UP_SEQUENCE WHERE SEQUENCE_NAME=?",
                                 Integer.class,
-                                "Test2"));
+                                "Test2"),
+                "Test2 counter value");
     }
 
     /** Ids start at 1, also when the counter starts below; the counter itself doesn't skip any */
@@ -245,7 +242,7 @@ public class CounterStoreTest {
                             "CounterStoreTest-serverB");
             pausedThread.set(threadB);
             threadB.start();
-            assertTrue("B read the counter", read.await(30, TimeUnit.SECONDS));
+            assertTrue(read.await(30, TimeUnit.SECONDS), "B read the counter");
 
             final int idOfA = serverA.getNextId("Race");
 
@@ -255,7 +252,7 @@ public class CounterStoreTest {
             if (errorOfB.get() != null) {
                 throw new AssertionError("B failed instead of trying again", errorOfB.get());
             }
-            assertNotEquals("A and B got the same id", idOfA, idOfB.get());
+            assertNotEquals(idOfA, idOfB.get(), "A and B got the same id");
         } finally {
             new JdbcTemplate(dataSource).execute("SHUTDOWN");
             dataSource.close();
@@ -313,7 +310,7 @@ public class CounterStoreTest {
                         "CounterStoreTest-serverB");
         pausedThread.set(threadB);
         threadB.start();
-        assertTrue("B read the counter", read.await(30, TimeUnit.SECONDS));
+        assertTrue(read.await(30, TimeUnit.SECONDS), "B read the counter");
 
         final int idOfA = counterStoreOne.getNextId("Race");
 
@@ -323,7 +320,7 @@ public class CounterStoreTest {
         if (errorOfB.get() != null) {
             throw new AssertionError("B failed instead of trying again", errorOfB.get());
         }
-        assertNotEquals("A and B got the same id", idOfA, idOfB.get());
+        assertNotEquals(idOfA, idOfB.get(), "A and B got the same id");
     }
 
     /**
@@ -352,15 +349,15 @@ public class CounterStoreTest {
             int tableValue,
             int counterValue) {
         final int v = counterStore.getNextId(counter);
-        assertEquals("counterValue", counterValue, v);
-        assertEquals("rows", rows, JdbcTestUtils.countRowsInTable(jdbcTemplate, "UP_SEQUENCE"));
+        assertEquals(counterValue, v, "counterValue");
+        assertEquals(rows, JdbcTestUtils.countRowsInTable(jdbcTemplate, "UP_SEQUENCE"), "rows");
         assertEquals(
-                "tableValue",
                 tableValue,
                 (int)
                         jdbcTemplate.queryForObject(
                                 "SELECT SEQUENCE_VALUE FROM UP_SEQUENCE WHERE SEQUENCE_NAME=?",
                                 Integer.class,
-                                counter));
+                                counter),
+                "tableValue");
     }
 }

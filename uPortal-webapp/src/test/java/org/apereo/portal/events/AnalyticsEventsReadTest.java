@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.common.collect.ImmutableSet;
 import java.time.Instant;
@@ -25,13 +25,13 @@ import org.apereo.portal.concurrency.FunctionWithoutResult;
 import org.apereo.portal.events.handlers.db.IPortalEventDao;
 import org.apereo.portal.security.SystemPerson;
 import org.apereo.portal.test.BaseRawEventsJpaDaoTest;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaRawEventsTestApplicationContext.xml")
 public class AnalyticsEventsReadTest extends BaseRawEventsJpaDaoTest {
     @Autowired private IPortalEventDao portalEventDao;

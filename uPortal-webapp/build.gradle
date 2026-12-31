@@ -199,6 +199,7 @@ tasks.withType(Test).configureEach {
 apply plugin: 'info.solidsoft.pitest'
 pitest {
     pitestVersion = project.property('pitestVersion')
+    junit5PluginVersion = project.property('pitestJunit5PluginVersion')
     targetClasses = ['org.apereo.portal.concurrency.locking.JpaClusterLockDao*']
     targetTests = ['org.apereo.portal.concurrency.locking.JpaClusterLockDao*']
     // The class's own compiled classes; the jar's path is not known before the jar task has run

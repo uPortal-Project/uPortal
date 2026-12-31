@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.rendering.xslt;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -40,9 +40,9 @@ import org.apereo.portal.url.UrlType;
 import org.apereo.portal.url.xml.XsltPortalUrlProvider;
 import org.apereo.portal.utils.cache.resource.TemplatesBuilder;
 import org.apereo.portal.web.skin.ResourcesElementsXsltcHelper;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.ClassRelativeResourceLoader;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -54,13 +54,13 @@ public class RespondrPortletRatingTest {
     private final IPortletWindowRegistry windows =
             mock(IPortletWindowRegistry.class, RETURNS_DEEP_STUBS);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         new XalanAuthorizationHelper().setAuthorizationHelper(authorization);
         new XalanMessageHelper().setMessageHelper(mock(IXalanMessageHelper.class));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         new XalanAuthorizationHelper().setAuthorizationHelper(null);
         new XalanMessageHelper().setMessageHelper(null);
@@ -70,8 +70,8 @@ public class RespondrPortletRatingTest {
     public void aUserWithTheMarketplaceCanRateAPortlet() throws Exception {
         when(authorization.canRender("student", "portletmarketplace")).thenReturn(true);
         final String page = render();
-        assertTrue(page, page.contains("id=\"ratePortletModaln1\""));
-        assertTrue(page, page.contains("data-bs-target=\"#ratePortletModaln1\""));
+        assertTrue(page.contains("id=\"ratePortletModaln1\""), page);
+        assertTrue(page.contains("data-bs-target=\"#ratePortletModaln1\""), page);
     }
 
     @Test
@@ -79,8 +79,8 @@ public class RespondrPortletRatingTest {
         when(windows.getOrCreateDefaultPortletWindowByFname(any(), eq("portletmarketplace")))
                 .thenReturn(null);
         final String page = render();
-        assertTrue(page, page.contains("id=\"portlet_n1\""));
-        assertFalse(page, page.contains("ratePortlet"));
+        assertTrue(page.contains("id=\"portlet_n1\""), page);
+        assertFalse(page.contains("ratePortlet"), page);
     }
 
     private String render() throws Exception {

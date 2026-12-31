@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.io.xml.crn;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -29,15 +29,15 @@ import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.utils.Tuple;
 import org.danann.cernunnos.runtime.PojoTask;
 import org.dom4j.Element;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
@@ -49,7 +49,7 @@ import org.springframework.transaction.PlatformTransactionManager;
  * integration run shows what Oracle does. Their names are in lower case, as the script writes them:
  * MySQL and MariaDB on Linux compare table names case-sensitively.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class ProfileExportTest extends BasePortalJpaDaoTest {
 
@@ -64,7 +64,7 @@ public class ProfileExportTest extends BasePortalJpaDaoTest {
 
     private JdbcTemplate jdbc;
 
-    @Before
+    @BeforeEach
     public void createProfile() {
         jdbc = new JdbcTemplate(dataSource);
         dropTables();
@@ -107,7 +107,7 @@ public class ProfileExportTest extends BasePortalJpaDaoTest {
                 new BigDecimal(ids[1]));
     }
 
-    @After
+    @AfterEach
     public void dropTables() {
         for (String table : new String[] {"up_user_profile", "up_user"}) {
             try {
@@ -164,7 +164,7 @@ public class ProfileExportTest extends BasePortalJpaDaoTest {
         final Element profile =
                 this.execute(() -> exporter().exportData("fixture-zoe|default").second);
         final Element parameter = profile.element("theme").element("parameter");
-        assertNotNull("the theme parameter is not exported", parameter);
+        assertNotNull(parameter, "the theme parameter is not exported");
         assertEquals("skin", parameter.elementText("name"));
         assertEquals("mySkin", parameter.elementText("value"));
     }

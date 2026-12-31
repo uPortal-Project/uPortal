@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.io.xml.pags;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Arrays;
 import java.util.List;
@@ -24,17 +24,17 @@ import org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupDefinitionD
 import org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestDefinitionDao;
 import org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestGroupDefinitionDao;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigUtils;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** Two exports of the same PAGS group must be the same file: sites keep them in version control. */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = PagsExportOrderTest.CONTEXT)
 public class PagsExportOrderTest extends BasePortalJpaDaoTest {
 
@@ -112,9 +112,9 @@ public class PagsExportOrderTest extends BasePortalJpaDaoTest {
             final String fromTheDatabase =
                     test.execute(() -> exporter.exportDataElement(GROUP).asXML());
             assertEquals(
-                    "read from the cache",
                     fromTheDatabase,
-                    test.execute(() -> exporter.exportDataElement(GROUP).asXML()));
+                    test.execute(() -> exporter.exportDataElement(GROUP).asXML()),
+                    "read from the cache");
             return fromTheDatabase;
         }
     }

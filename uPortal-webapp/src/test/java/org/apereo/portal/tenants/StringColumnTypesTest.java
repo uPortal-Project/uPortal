@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.tenants;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.PersistenceException;
 import java.util.ArrayList;
@@ -45,16 +40,16 @@ import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.hibernate.persister.entity.EntityPersister;
 import org.hibernate.stat.Statistics;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * Pins how uPortal's two string column types behave: fnames, which are checked on the way in and
@@ -63,7 +58,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * cache is on, as in the portal. {@link JpaTenant} has all three uses (an fname, map keys and map
  * values), so the test is in its package.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalSecondLevelCacheTestContext.xml")
 public class StringColumnTypesTest extends BasePortalJpaDaoTest {
     @Autowired private ApplicationContext applicationContext;
@@ -76,7 +71,7 @@ public class StringColumnTypesTest extends BasePortalJpaDaoTest {
     private SessionFactoryImplementor sessionFactory;
     private Statistics statistics;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         // Not a bean of this context. The context wraps it in a proxy of its interface.
         final Class<? extends ITenantDao> daoClass = JpaTenantDao.class;
@@ -91,7 +86,7 @@ public class StringColumnTypesTest extends BasePortalJpaDaoTest {
         statistics.clear();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         statistics.setStatisticsEnabled(false);
         // A test may leave a value that the entity can't load, and the base class loads them all
@@ -272,7 +267,7 @@ public class StringColumnTypesTest extends BasePortalJpaDaoTest {
                             tenant.setAttribute("a", new String(new char[] {'1'}));
                             assertNotNull(localAccountDao.getPerson("zoe"));
                         });
-        assertEquals("statements for equal values", 0, unchanged);
+        assertEquals(0, unchanged, "statements for equal values");
 
         final long changed =
                 statementsOfFlush(
@@ -281,7 +276,7 @@ public class StringColumnTypesTest extends BasePortalJpaDaoTest {
                             tenant.setFname("tenant_two");
                             tenant.setAttribute("a", "2");
                         });
-        assertEquals("one row of each table", 2, changed);
+        assertEquals(2, changed, "one row of each table");
         final Map<String, String> stored = new TreeMap<>();
         stored.put("_a", "_2");
         stored.put("_b", "_");
@@ -379,9 +374,9 @@ public class StringColumnTypesTest extends BasePortalJpaDaoTest {
     public void aTenantLookupWithoutAValidFnameFindsNothing() {
         for (final String fname : new String[] {"nope", "not valid", "", null}) {
             assertThrows(
-                    String.valueOf(fname),
                     IllegalArgumentException.class,
-                    () -> tenantDao.getTenantByFName(fname));
+                    () -> tenantDao.getTenantByFName(fname),
+                    String.valueOf(fname));
         }
     }
 
@@ -415,13 +410,13 @@ public class StringColumnTypesTest extends BasePortalJpaDaoTest {
         this.execute(
                 () ->
                         assertThrows(
-                                "In a call to Hibernate",
                                 PersistenceException.class,
-                                () -> findTenants("not valid")));
+                                () -> findTenants("not valid"),
+                                "In a call to Hibernate"));
         assertThrows(
-                "At the commit, where Spring translates it",
                 JpaSystemException.class,
-                () -> createTenant("not valid", Collections.emptyMap()));
+                () -> createTenant("not valid", Collections.emptyMap()),
+                "At the commit, where Spring translates it");
     }
 
     private List<?> findTenants(String fname) {
@@ -523,6 +518,6 @@ public class StringColumnTypesTest extends BasePortalJpaDaoTest {
         for (Throwable t = thrown; t != null; t = t.getCause()) {
             messages.append(t).append('\n');
         }
-        assertTrue(messages.toString(), messages.toString().contains(text));
+        assertTrue(messages.toString().contains(text), messages.toString());
     }
 }

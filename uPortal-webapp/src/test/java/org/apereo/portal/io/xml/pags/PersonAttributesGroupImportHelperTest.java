@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.io.xml.pags;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Set;
 import java.util.TreeSet;
@@ -29,21 +29,21 @@ import org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestDefinit
 import org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestGroupDefinitionDao;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * Imports a PAGS group as {@code import-pags-group_v4-1.crn} does: each call of the helper has an
  * entity manager of its own. The caches start empty, because each import has a JVM of its own.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class PersonAttributesGroupImportHelperTest extends BasePortalJpaDaoTest {
 
@@ -56,7 +56,7 @@ public class PersonAttributesGroupImportHelperTest extends BasePortalJpaDaoTest 
     private IPersonAttributesGroupDefinitionDao groupDao;
     private PersonAttributesGroupImportHelper helper;
 
-    @Before
+    @BeforeEach
     public void createHelper() {
         final AutowireCapableBeanFactory beans = applicationContext.getAutowireCapableBeanFactory();
         groupDao =
@@ -79,8 +79,8 @@ public class PersonAttributesGroupImportHelperTest extends BasePortalJpaDaoTest 
 
         importGroup("student");
         assertEquals(Set.of("student"), storedTestValues());
-        assertEquals("test groups", 1L, count("PersonAttributesGroupTestGroupDefinitionImpl"));
-        assertEquals("tests", 1L, count("PersonAttributesGroupTestDefinitionImpl"));
+        assertEquals(1L, count("PersonAttributesGroupTestGroupDefinitionImpl"), "test groups");
+        assertEquals(1L, count("PersonAttributesGroupTestDefinitionImpl"), "tests");
     }
 
     private void importGroup(String... testValues) {
@@ -93,7 +93,7 @@ public class PersonAttributesGroupImportHelperTest extends BasePortalJpaDaoTest 
     }
 
     /** Also before the base class deletes every entity. */
-    @After
+    @AfterEach
     public void evictCaches() {
         CacheRace.evictAll(getEntityManager().getEntityManagerFactory());
     }

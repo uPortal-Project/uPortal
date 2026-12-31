@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -37,22 +37,21 @@ import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SourceFailures;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.Timeout;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.MockedStatic;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.ApplicationContext;
 
 /** Many requests ask for the groups of one member at the same time, as all guests do. */
+// In the thread of the test, because the static mocks belong to that thread
+@Timeout(60)
 public class WaitForParentGroupsTest {
 
     private static final int REQUESTS = 10;
-
-    @Rule public final Timeout perTest = Timeout.seconds(60);
 
     private final ICompositeGroupService groupService = mock(ICompositeGroupService.class);
     private final AtomicInteger questions = new AtomicInteger();
@@ -66,10 +65,9 @@ public class WaitForParentGroupsTest {
     /** What a request got: the groups, and the sources that were noted as failed. */
     private record Answer(Set<IEntityGroup> groups, Set<String> failed) {}
 
-    // The timeout rule runs setUp and the test in one thread, where the static mocks are needed
     private final List<MockedStatic<?>> statics = new ArrayList<>();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final EntityTypes types = mock(EntityTypes.class);
         when(types.getEntityIDFromType(any())).thenReturn(1);
@@ -89,7 +87,7 @@ public class WaitForParentGroupsTest {
         alice = new EntityImpl("alice", IPerson.class);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         answer.countDown();
         statics.forEach(MockedStatic::close);
@@ -180,7 +178,7 @@ public class WaitForParentGroupsTest {
         for (FutureTask<Answer> request : requests.subList(1, REQUESTS)) {
             assertEquals(Collections.singleton(after), request.get().groups());
         }
-        assertEquals("one more question for all of them", 2, questions.get());
+        assertEquals(2, questions.get(), "one more question for all of them");
     }
 
     /** The next one asks for itself and for the others. */
@@ -249,6 +247,6 @@ public class WaitForParentGroupsTest {
                 .thenReturn(Collections.singleton(after).iterator());
         final List<FutureTask<Answer>> requests = askTogether();
         assertEquals(Collections.singleton(after), ask(alice).groups());
-        assertEquals("the guests still wait", false, requests.get(0).isDone());
+        assertEquals(false, requests.get(0).isDone(), "the guests still wait");
     }
 }

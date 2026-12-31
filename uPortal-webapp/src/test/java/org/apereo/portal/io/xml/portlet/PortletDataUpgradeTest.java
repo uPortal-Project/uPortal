@@ -15,7 +15,7 @@
 package org.apereo.portal.io.xml.portlet;
 
 import org.apereo.portal.io.xml.BaseXsltDataUpgraderTest;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
 public class PortletDataUpgradeTest extends BaseXsltDataUpgraderTest {

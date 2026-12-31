@@ -14,14 +14,7 @@
  */
 package org.apereo.portal.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -59,11 +52,7 @@ import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.test.golden.DatabaseVendor;
 import org.apereo.portal.test.golden.PersistenceUnits;
 import org.hibernate.Session;
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.*;
 import org.springframework.beans.PropertyValues;
 import org.springframework.beans.factory.config.BeanDefinitionHolder;
 import org.springframework.beans.factory.config.TypedStringValue;
@@ -97,7 +86,7 @@ public class ConnectionHandlingTest {
 
     private EntityManager entityManager;
 
-    @BeforeClass
+    @BeforeAll
     public static void createContext() {
         context = new GenericXmlApplicationContext("classpath:goldenDaoTestContext.xml");
         factory = context.getBean("PortalDbEntityManagerFactory", EntityManagerFactory.class);
@@ -118,20 +107,20 @@ public class ConnectionHandlingTest {
         }
     }
 
-    @AfterClass
+    @AfterAll
     public static void closeContext() {
         PersistenceUnits.deleteAll(factory);
         context.close();
     }
 
-    @Before
+    @BeforeEach
     public void openEntityManager() {
         entityManager = factory.createEntityManager();
         TransactionSynchronizationManager.bindResource(
                 factory, new EntityManagerHolder(entityManager));
     }
 
-    @After
+    @AfterEach
     public void closeEntityManager() {
         TransactionSynchronizationManager.unbindResource(factory);
         entityManager.close();
@@ -155,7 +144,7 @@ public class ConnectionHandlingTest {
     @Test
     public void aReadGivesItsConnectionBack() {
         entityManager.createQuery(QUERY, Long.class).getSingleResult();
-        assertEquals("Connections of the open EntityManager", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "Connections of the open EntityManager");
     }
 
     /**
@@ -166,21 +155,21 @@ public class ConnectionHandlingTest {
     public void aLoadByNaturalIdGivesItsConnectionBack() {
         final IPortletDefinitionDao definitions = context.getBean(IPortletDefinitionDao.class);
         assertNotNull(definitions.getPortletDefinitionByFname("weather"));
-        assertEquals("After a load", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After a load");
         assertNull(definitions.getPortletDefinitionByFname("nobody"));
-        assertEquals("After a load of nothing", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After a load of nothing");
 
         assertNotNull(context.getBean(IPortletTypeDao.class).getPortletType("Portlet"));
-        assertEquals("After a portlet type", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After a portlet type");
         assertNull(
                 context.getBean(IStylesheetDescriptorDao.class)
                         .getStylesheetDescriptorByName("nobody"));
-        assertEquals("After a stylesheet", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After a stylesheet");
         assertNull(context.getBean(IPermissionOwnerDao.class).getPermissionOwner("nobody"));
-        assertEquals("After a permission owner", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After a permission owner");
         assertNull(
                 context.getBean(IProfileSelectionDao.class).readProfileSelectionForUser("nobody"));
-        assertEquals("After a profile", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After a profile");
     }
 
     /**
@@ -191,7 +180,7 @@ public class ConnectionHandlingTest {
     public void aLoadOfManyIdsGivesItsConnectionBack() {
         assertEquals(
                 2, context.getBean(IPortletDefinitionDao.class).getPortletDefinitions().size());
-        assertEquals("After the definitions", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After the definitions");
 
         // Hibernate 7.4 does it by itself, so the DAO doesn't
         assertEquals(
@@ -199,7 +188,7 @@ public class ConnectionHandlingTest {
                 entityManager
                         .unwrap(Session.class)
                         .findMultiple(PortletDefinitionImpl.class, List.of(-1L, -2L)));
-        assertEquals("After definitions that are gone", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After definitions that are gone");
     }
 
     /** Each row has an association that the query doesn't fetch. */
@@ -229,7 +218,7 @@ public class ConnectionHandlingTest {
 
         entityManager.clear();
         assertEquals(2, preferences.getStylesheetUserPreferences().size());
-        assertEquals("After the preferences", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After the preferences");
 
         entityManager.clear();
         final Set<String> fnames = new TreeSet<>();
@@ -238,7 +227,7 @@ public class ConnectionHandlingTest {
             assertEquals(2, entity.getWindowStates().size());
         }
         assertEquals(Set.of("calendar", "weather"), fnames);
-        assertEquals("After the portlet entities", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After the portlet entities");
     }
 
     /** The last row is read after the loads, and the connection is given back after the query. */
@@ -261,13 +250,13 @@ public class ConnectionHandlingTest {
                 assertEquals("Portlet", proxy.getName());
                 assertNotNull(definitions.getPortletDefinitionByFname("weather"));
                 assertEquals(2, definitions.getPortletDefinitions().size());
-                assertEquals("While the rows are read", 1, pool.getActive());
+                assertEquals(1, pool.getActive(), "While the rows are read");
                 rows++;
             }
         }
         assertEquals(2, rows);
         entityManager.createQuery(QUERY, Long.class).getSingleResult();
-        assertEquals("After the next query", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "After the next query");
     }
 
     /** Neither of these loads may give the connection of a transaction back. */
@@ -326,7 +315,7 @@ public class ConnectionHandlingTest {
                                     status.setRollbackOnly();
                                 }
                             });
-            assertEquals("The next one to get the connection", usual, isolationOfJdbc());
+            assertEquals(usual, isolationOfJdbc(), "The next one to get the connection");
         }
     }
 
@@ -347,7 +336,7 @@ public class ConnectionHandlingTest {
             final TransactionTemplate template = transaction(isolation);
             template.setReadOnly(true);
             template.executeWithoutResult(status -> assertEquals(marked, isReadOnlyJdbc()));
-            assertFalse("The next one to get the connection", isReadOnlyJdbc());
+            assertFalse(isReadOnlyJdbc(), "The next one to get the connection");
         }
     }
 
@@ -373,10 +362,10 @@ public class ConnectionHandlingTest {
                             own.executeWithoutResult(
                                     inner ->
                                             assertTrue(
-                                                    "Isolation " + isolation,
                                                     boundEntityManager()
                                                             .unwrap(Session.class)
-                                                            .isDefaultReadOnly())));
+                                                            .isDefaultReadOnly(),
+                                                    "Isolation " + isolation)));
         }
     }
 
@@ -429,9 +418,9 @@ public class ConnectionHandlingTest {
         } finally {
             FailingCalls.failing = null;
         }
-        assertEquals("Connections of the open EntityManager", 0, pool.getActive());
+        assertEquals(0, pool.getActive(), "Connections of the open EntityManager");
         try (Connection connection = pool.getConnection()) {
-            assertTrue("Auto-commit", connection.getAutoCommit());
+            assertTrue(connection.getAutoCommit(), "Auto-commit");
             assertEquals(usual, connection.getTransactionIsolation());
         }
         assertEquals(before, jdbc.queryForObject(COUNT_TYPES, Integer.class));
@@ -460,7 +449,7 @@ public class ConnectionHandlingTest {
                         .getResultStream()
                         .iterator();
         names.next();
-        assertEquals("While the rows are read", 1, pool.getActive());
+        assertEquals(1, pool.getActive(), "While the rows are read");
         return names;
     }
 

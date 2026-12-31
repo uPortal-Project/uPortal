@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.StringReader;
 import java.net.URL;
@@ -27,7 +25,7 @@ import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 import org.apereo.portal.dao.usertype.FunctionalNameType;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.xml.sax.SAXException;
 
 /**
@@ -67,12 +65,12 @@ public class FnameSchemaTest {
     public void theSchemaAndJavaAgreeOnFnames() throws Exception {
         for (final String fname :
                 new String[] {"weather", "uportal-links", "my_portlet_2", "A-Z_0-9"}) {
-            assertTrue(fname, schemaAccepts(fname));
-            assertTrue(fname, FunctionalNameType.isValid(fname));
+            assertTrue(schemaAccepts(fname), fname);
+            assertTrue(FunctionalNameType.isValid(fname), fname);
         }
         for (final String fname : new String[] {"université", "北海道", "two words", "a.b", ""}) {
-            assertFalse(fname, schemaAccepts(fname));
-            assertFalse(fname, FunctionalNameType.isValid(fname));
+            assertFalse(schemaAccepts(fname), fname);
+            assertFalse(FunctionalNameType.isValid(fname), fname);
         }
     }
 

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
 import com.fasterxml.jackson.annotation.JsonFilter;
@@ -34,13 +34,13 @@ import org.apache.commons.math3.stat.descriptive.summary.Sum;
 import org.apache.commons.math3.stat.descriptive.summary.SumOfLogs;
 import org.apache.commons.math3.stat.descriptive.summary.SumOfSquares;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaAggrEventsTestContext.xml")
 public class JpaStatisticalSummaryTest extends BaseAggrEventsJpaDaoTest {
 
@@ -79,7 +79,7 @@ public class JpaStatisticalSummaryTest extends BaseAggrEventsJpaDaoTest {
     //        });
     //    }
 
-    @Ignore
+    @Disabled
     @Test
     public void testSummaryStatisticsJson() throws Exception {
         final SecondMoment secondMoment = new SecondMoment();

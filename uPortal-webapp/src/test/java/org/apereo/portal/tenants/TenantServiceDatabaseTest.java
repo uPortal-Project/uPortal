@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.tenants;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -34,13 +32,13 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.tenants.TenantOperationResponse.Result;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.TransactionStatus;
 
@@ -49,7 +47,7 @@ import org.springframework.transaction.TransactionStatus;
  * transactions, as the import of the template data does. Each operation runs in one persistence
  * context, as a request does.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class TenantServiceDatabaseTest extends BasePortalJpaDaoTest {
 
@@ -63,7 +61,7 @@ public class TenantServiceDatabaseTest extends BasePortalJpaDaoTest {
     private Result importResult = Result.SUCCESS;
     private boolean rollBack;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortalRequestUtils requestUtils = mock(IPortalRequestUtils.class);
         final LocaleManager localeManager = mock(LocaleManager.class);

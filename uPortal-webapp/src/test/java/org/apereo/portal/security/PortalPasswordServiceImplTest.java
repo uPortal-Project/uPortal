@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.security;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class PortalPasswordServiceImplTest {
 
@@ -29,8 +29,8 @@ public class PortalPasswordServiceImplTest {
         String encrypted = passwordService.encryptPassword("admin");
 
         assertTrue(
-                "Expected encrypted password to start with '{pbkdf2-' but was [" + encrypted + "]",
-                encrypted.startsWith("{pbkdf2-"));
+                encrypted.startsWith("{pbkdf2-"),
+                "Expected encrypted password to start with '{pbkdf2-' but was [" + encrypted + "]");
         assertTrue(passwordService.validatePassword("admin", encrypted));
 
         assertFalse(passwordService.validatePassword("bob", encrypted));

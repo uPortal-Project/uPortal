@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.jpa;
 
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -23,14 +24,14 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import org.apereo.portal.version.VersionUtils;
 import org.apereo.portal.version.dao.VersionDao;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class VersionedDataUpdaterImplTest {
     @InjectMocks
     private VersionedDataUpdaterImpl versionedDataUpdaterImpl = new VersionedDataUpdaterImpl();
@@ -40,9 +41,11 @@ public class VersionedDataUpdaterImplTest {
     @Mock private IVersionedDatabaseUpdateHelper updateHelperRawEventsDb402;
     @Mock private IVersionedDatabaseUpdateHelper updateHelperRawEventsDb403;
 
-    @Before
+    @BeforeEach
     public void setup() {
-        when(updateHelperPortalDb402.getVersion()).thenReturn(VersionUtils.parseVersion("4.0.2"));
+        lenient()
+                .when(updateHelperPortalDb402.getVersion())
+                .thenReturn(VersionUtils.parseVersion("4.0.2"));
         when(updateHelperPortalDb402.getDatabaseName()).thenReturn("PortalDb");
         when(updateHelperRawEventsDb402.getVersion())
                 .thenReturn(VersionUtils.parseVersion("4.0.2"));

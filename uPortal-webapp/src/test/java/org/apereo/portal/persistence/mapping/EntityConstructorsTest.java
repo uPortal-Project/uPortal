@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.persistence.mapping;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.persistence.Entity;
 import java.lang.reflect.Modifier;
 import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
@@ -39,7 +39,7 @@ public class EntityConstructorsTest {
                 new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(Entity.class, false));
         final Set<BeanDefinition> entities = scanner.findCandidateComponents("org.apereo.portal");
-        assertTrue("found only " + entities.size(), entities.size() > 50);
+        assertTrue(entities.size() > 50, "found only " + entities.size());
 
         final Set<String> refused = new TreeSet<>();
         for (final BeanDefinition entity : entities) {

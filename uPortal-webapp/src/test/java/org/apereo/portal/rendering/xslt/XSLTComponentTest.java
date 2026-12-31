@@ -14,7 +14,8 @@
  */
 package org.apereo.portal.rendering.xslt;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,7 +35,6 @@ import javax.xml.transform.TransformerConfigurationException;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamSource;
-import junit.framework.Assert;
 import org.apereo.portal.io.xml.XmlTestException;
 import org.apereo.portal.rendering.PipelineEventReader;
 import org.apereo.portal.rendering.PipelineEventReaderImpl;
@@ -42,7 +42,7 @@ import org.apereo.portal.rendering.StAXPipelineComponent;
 import org.custommonkey.xmlunit.Diff;
 import org.custommonkey.xmlunit.XMLUnit;
 import org.easymock.EasyMock;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -83,7 +83,7 @@ public class XSLTComponentTest {
         final PipelineEventReader<XMLEventReader, XMLEvent> eventReader =
                 xsltComponent.getEventReader(mockReq, mockRes);
 
-        Assert.assertNotNull(eventReader);
+        assertNotNull(eventReader);
 
         final String output = this.serializeXMLEventReader(eventReader.getEventReader());
 
@@ -108,7 +108,7 @@ public class XSLTComponentTest {
             final Document actual = db.parse(new InputSource(new StringReader(output)));
 
             Diff d = new Diff(expected, actual);
-            assertTrue("Upgraded data doesn't match expected data: " + d, d.similar());
+            assertTrue(d.similar(), "Upgraded data doesn't match expected data: " + d);
         } catch (Exception e) {
             throw new XmlTestException(
                     "Failed to assert similar between XSLT output and expected XML", output, e);

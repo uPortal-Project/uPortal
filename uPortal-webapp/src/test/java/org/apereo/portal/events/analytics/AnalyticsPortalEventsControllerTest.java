@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.analytics;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -29,9 +29,9 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -44,12 +44,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 public class AnalyticsPortalEventsControllerTest {
     private TimeZone defaultTimeZone;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         defaultTimeZone = TimeZone.getDefault();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         TimeZone.setDefault(defaultTimeZone);
     }

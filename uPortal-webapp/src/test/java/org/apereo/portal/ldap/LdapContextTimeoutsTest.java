@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.ldap;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -38,9 +34,10 @@ import java.util.concurrent.TimeUnit;
 import org.apereo.portal.persondir.support.FailureNotingMergingPersonAttributeDao;
 import org.apereo.portal.utils.SourceFailures;
 import org.apereo.services.persondir.support.ldap.LdapPersonAttributeDao;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.core.env.MapPropertySource;
@@ -54,18 +51,19 @@ public class LdapContextTimeoutsTest {
 
     private ServerSocket silentDirectory;
 
-    @Before
+    @BeforeEach
     public void setUp() throws IOException {
         silentDirectory = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws IOException {
         silentDirectory.close();
     }
 
     /** Without a limit, the call never returns, and a sign-in waits for it */
-    @Test(timeout = 60_000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aSilentDirectoryIsGivenUp() {
         final Map<String, Object> settings = new HashMap<>();
         settings.put(TIMEOUTS + "connectTimeout", "300");
@@ -81,7 +79,8 @@ public class LdapContextTimeoutsTest {
     }
 
     /** The older pool tested a connection under its lock, and the callers waited one by one */
-    @Test(timeout = 60_000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void callersDoNotWaitForEachOther() throws Exception {
         final int callers = 10;
         final Map<String, Object> settings = new HashMap<>();
@@ -101,7 +100,7 @@ public class LdapContextTimeoutsTest {
             }
 
             final long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start);
-            assertTrue(callers + " callers took " + seconds + " s", seconds < callers / 2);
+            assertTrue(seconds < callers / 2, callers + " callers took " + seconds + " s");
         } finally {
             threads.shutdownNow();
         }
@@ -110,7 +109,8 @@ public class LdapContextTimeoutsTest {
     /**
      * They would wait until the connection of the first caller has failed, and then try one by one
      */
-    @Test(timeout = 60_000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void callersWithoutAFreeConnectionGiveUp() throws Exception {
         final Map<String, Object> settings = new HashMap<>();
         settings.put(TIMEOUTS + "connectTimeout", "5000");
@@ -147,7 +147,8 @@ public class LdapContextTimeoutsTest {
      * Java sends nothing for an anonymous login, so the first wait is the pool's test of the new
      * connection
      */
-    @Test(timeout = 60_000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aSilentDirectoryIsLeftOutAfterAnAnonymousLogin() throws Exception {
         final Map<String, Object> settings = new HashMap<>();
         settings.put(TIMEOUTS + "readTimeout", "300");

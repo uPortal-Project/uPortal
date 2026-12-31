@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,13 +29,13 @@ import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * The cached query for the portlets of a user must be complete when its session already holds one.
@@ -43,7 +43,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * <p>With the full query cache layout, Hibernate 6.6 stored rows without the preferences of that
  * portlet. Every later request of the user then failed with "Illegal null value for list index".
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class PortletEntityQueryCacheTest extends BasePortalJpaDaoTest {
 
@@ -55,7 +55,7 @@ public class PortletEntityQueryCacheTest extends BasePortalJpaDaoTest {
 
     private IPortletEntityId firstPortlet;
 
-    @Before
+    @BeforeEach
     public void createPortlets() {
         executeInTransaction(
                 () -> {
@@ -78,7 +78,7 @@ public class PortletEntityQueryCacheTest extends BasePortalJpaDaoTest {
         evictCache();
     }
 
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(getEntityManager().getEntityManagerFactory());
     }
@@ -124,6 +124,6 @@ public class PortletEntityQueryCacheTest extends BasePortalJpaDaoTest {
                     return null;
                 });
 
-        assertEquals("the next request", expected, execute(this::preferencesOfUser));
+        assertEquals(expected, execute(this::preferencesOfUser), "the next request");
     }
 }

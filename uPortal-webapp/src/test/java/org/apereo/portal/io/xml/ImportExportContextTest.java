@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -84,11 +84,10 @@ import org.apereo.portal.services.GroupService;
 import org.apereo.portal.utils.Tuple;
 import org.apereo.portal.xml.XmlUtilitiesImpl;
 import org.dom4j.Element;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.config.RuntimeBeanReference;
 import org.springframework.beans.factory.config.TypedStringValue;
@@ -170,7 +169,7 @@ public class ImportExportContextTest {
 
     private static final String GROUP_ENTITY_TYPE = "org.apereo.portal.groups.IEntityGroup";
 
-    @Rule public TemporaryFolder tempFolder = new TemporaryFolder();
+    @TempDir public File tempFolder;
 
     private EmbeddedDatabase dataSource;
     private JdbcTemplate jdbcTemplate;
@@ -180,7 +179,7 @@ public class ImportExportContextTest {
     private IPersonAttributesGroupTestGroupDefinitionDao pagsTestGroupDao;
     private IPersonAttributesGroupTestDefinitionDao pagsTestDao;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         dataSource =
                 new EmbeddedDatabaseBuilder()
@@ -239,7 +238,7 @@ public class ImportExportContextTest {
         AnnotationAwareOrderComparator.sort(portalDataTypes);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         beanFactory.destroySingletons();
         dataSource.shutdown();
@@ -260,8 +259,10 @@ public class ImportExportContextTest {
         final List<Map<String, Object>> exportedPermissions = readPermissions();
 
         final JaxbPortalDataHandlerService dataHandlerService = newDataHandlerService();
-        final File exportDirectory = tempFolder.newFolder("export");
-        final File logDirectory = tempFolder.newFolder("logs");
+        final File exportDirectory =
+                Files.createDirectory(tempFolder.toPath().resolve("export")).toFile();
+        final File logDirectory =
+                Files.createDirectory(tempFolder.toPath().resolve("logs")).toFile();
 
         try (MockedStatic<GroupService> groupService = mockStatic(GroupService.class)) {
             groupService
@@ -279,9 +280,9 @@ public class ImportExportContextTest {
                     exportDirectory,
                     new BatchExportOptions().setLogDirectoryParent(logDirectory));
             assertEquals(
-                    "exported files: " + exportedFiles(exportDirectory),
                     2,
-                    exportedFiles(exportDirectory).size());
+                    exportedFiles(exportDirectory).size(),
+                    "exported files: " + exportedFiles(exportDirectory));
 
             jdbcTemplate.update("DELETE FROM UP_PERMISSION");
 
@@ -330,17 +331,19 @@ public class ImportExportContextTest {
                 .thenAnswer(invocation -> new PersonAttributesGroupTestGroupDefinitionImpl(group));
 
         final JaxbPortalDataHandlerService dataHandlerService = newDataHandlerService();
-        final File exportDirectory = tempFolder.newFolder("export");
-        final File logDirectory = tempFolder.newFolder("logs");
+        final File exportDirectory =
+                Files.createDirectory(tempFolder.toPath().resolve("export")).toFile();
+        final File logDirectory =
+                Files.createDirectory(tempFolder.toPath().resolve("logs")).toFile();
 
         dataHandlerService.exportAllDataOfType(
                 Collections.singleton("pags-group"),
                 exportDirectory,
                 new BatchExportOptions().setLogDirectoryParent(logDirectory));
         assertEquals(
-                "exported files: " + exportedFiles(exportDirectory),
                 1,
-                exportedFiles(exportDirectory).size());
+                exportedFiles(exportDirectory).size(),
+                "exported files: " + exportedFiles(exportDirectory));
 
         try {
             dataHandlerService.importDataDirectory(
@@ -365,12 +368,12 @@ public class ImportExportContextTest {
     @Test
     public void testEveryExportedDataKeyHasAnImporterOrUpgrader() throws Exception {
         assertEquals(
-                "EXPORTED_DATA_KEYS lists every exporter in importExportContext.xml",
                 new TreeSet<>(EXPORTED_DATA_KEYS.keySet()),
                 new TreeSet<>(
                         Arrays.asList(
                                 beanFactory.getBeanNamesForType(
-                                        IDataExporter.class, false, false))));
+                                        IDataExporter.class, false, false))),
+                "EXPORTED_DATA_KEYS lists every exporter in importExportContext.xml");
 
         final Set<PortalDataKey> importerKeys = new LinkedHashSet<>();
         for (final IDataImporter<?> importer : beansOfType(IDataImporter.class)) {
@@ -414,7 +417,7 @@ public class ImportExportContextTest {
                 }
             }
         }
-        assertTrue(String.join("\n", problems), problems.isEmpty());
+        assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 
     /**
@@ -443,7 +446,7 @@ public class ImportExportContextTest {
                                     .getInputStream(),
                             StandardCharsets.UTF_8);
             final Matcher matcher = SCRIPT_ATTRIBUTE.matcher(script);
-            assertTrue(location.getValue() + " sets a script attribute", matcher.find());
+            assertTrue(matcher.find(), location.getValue() + " sets a script attribute");
             final IPortalDataType portalDataType =
                     ((CernunnosDataExporter) exporter).getPortalDataType();
             return new PortalDataKey(

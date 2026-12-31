@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.web;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
@@ -26,6 +26,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.apache.catalina.Context;
 import org.apache.catalina.connector.Connector;
@@ -33,11 +34,10 @@ import org.apache.catalina.startup.Tomcat;
 import org.apache.tomcat.util.descriptor.web.ErrorPage;
 import org.apache.tomcat.util.descriptor.web.FilterDef;
 import org.apache.tomcat.util.descriptor.web.FilterMap;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.web.filter.CharacterEncodingFilter;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -48,7 +48,7 @@ public class ErrorPageCharsetTest {
 
     private static final File WEBAPP = new File("src/main/webapp");
 
-    @Rule public final TemporaryFolder temp = new TemporaryFolder();
+    @TempDir public File temp;
 
     private Tomcat tomcat;
 
@@ -63,10 +63,10 @@ public class ErrorPageCharsetTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void startTomcat() throws Exception {
         tomcat = new Tomcat();
-        tomcat.setBaseDir(temp.newFolder("tomcat").getPath());
+        tomcat.setBaseDir(Files.createDirectory(temp.toPath().resolve("tomcat")).toString());
         final Connector connector = new Connector();
         connector.setPort(0);
         tomcat.getService().addConnector(connector);
@@ -88,7 +88,7 @@ public class ErrorPageCharsetTest {
         tomcat.start();
     }
 
-    @After
+    @AfterEach
     public void stopTomcat() throws Exception {
         tomcat.stop();
         tomcat.destroy();
@@ -139,7 +139,7 @@ public class ErrorPageCharsetTest {
         try (InputStream in =
                 status == 200 ? connection.getInputStream() : connection.getErrorStream()) {
             final String body = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue(body, body.contains("An Error Has Occurred"));
+            assertTrue(body.contains("An Error Has Occurred"), body);
         }
     }
 }

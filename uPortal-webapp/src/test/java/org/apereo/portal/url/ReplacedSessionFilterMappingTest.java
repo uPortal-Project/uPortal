@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -50,11 +50,11 @@ public class ReplacedSessionFilterMappingTest {
         final List<String> order = filterMappingOrder();
 
         final int at = order.indexOf("replacedSessionFilter");
-        assertTrue("replacedSessionFilter is mapped", at > 0);
+        assertTrue(at > 0, "replacedSessionFilter is mapped");
         assertEquals("ExceptionLoggingFilter", order.get(at - 1));
-        assertTrue("corsFilter comes first", order.indexOf("corsFilter") < at);
+        assertTrue(order.indexOf("corsFilter") < at, "corsFilter comes first");
         for (String earlier : order.subList(0, at)) {
-            assertTrue(earlier + " runs before replacedSessionFilter", BEFORE.contains(earlier));
+            assertTrue(BEFORE.contains(earlier), earlier + " runs before replacedSessionFilter");
         }
     }
 
@@ -68,13 +68,13 @@ public class ReplacedSessionFilterMappingTest {
         final List<String> order = filterMappingOrder();
 
         final int at = order.indexOf("signOutDuringRenderFilter");
-        assertTrue("signOutDuringRenderFilter is mapped", at > 0);
+        assertTrue(at > 0, "signOutDuringRenderFilter is mapped");
         assertEquals(
-                "runs directly before urlCanonicalizingFilter",
                 "urlCanonicalizingFilter",
-                order.get(at + 1));
+                order.get(at + 1),
+                "runs directly before urlCanonicalizingFilter");
         assertTrue(
-                "runs inside ExceptionLoggingFilter", order.indexOf("ExceptionLoggingFilter") < at);
+                order.indexOf("ExceptionLoggingFilter") < at, "runs inside ExceptionLoggingFilter");
     }
 
     /**

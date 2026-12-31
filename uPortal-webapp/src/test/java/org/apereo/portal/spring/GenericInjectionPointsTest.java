@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.spring;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.apereo.portal.events.aggr.login.LoginAggregationDao;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,7 +69,7 @@ public class GenericInjectionPointsTest {
         }
 
         assertTrue(
-                "Checked only " + checkedTypes, checkedTypes.contains(LoginAggregationDao.class));
+                checkedTypes.contains(LoginAggregationDao.class), "Checked only " + checkedTypes);
         assertEquals("", String.join("\n", problems));
     }
 

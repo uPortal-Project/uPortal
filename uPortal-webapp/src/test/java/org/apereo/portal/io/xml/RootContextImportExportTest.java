@@ -14,14 +14,8 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -94,11 +88,10 @@ import org.apereo.portal.tenants.ITenant;
 import org.apereo.portal.tenants.TemplateDataTenantOperationsListener;
 import org.apereo.portal.tenants.TenantOperationResponse;
 import org.apereo.services.persondir.IPersonAttributeDao;
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
@@ -130,7 +123,7 @@ import org.w3c.dom.NodeList;
  */
 public class RootContextImportExportTest {
 
-    @ClassRule public static final TemporaryFolder PORTAL_HOME = new TemporaryFolder();
+    @TempDir public static File PORTAL_HOME;
 
     private static final List<String> ACTIVITIES =
             Arrays.asList("IMPORT_ENTITY", IPermission.EXPORT_ACTIVITY);
@@ -141,7 +134,7 @@ public class RootContextImportExportTest {
     /** Keeps the database in memory while the test runs. */
     private static Connection database;
 
-    @BeforeClass
+    @BeforeAll
     public static void setUp() throws Exception {
         // Default to an in-memory HSQLDB, as a local run and the normal CI job use. The DB
         // integration workflow gives this test a database of its own, never the JPA/DAO tests'
@@ -166,7 +159,7 @@ public class RootContextImportExportTest {
         database = DriverManager.getConnection(url, username, password);
         createTables(ddl);
         Files.write(
-                PORTAL_HOME.newFile("uPortal.properties").toPath(),
+                Files.createFile(PORTAL_HOME.toPath().resolve("uPortal.properties")),
                 Arrays.asList(
                         "hibernate.connection.driver_class=" + driver,
                         "hibernate.connection.url=" + url,
@@ -176,14 +169,14 @@ public class RootContextImportExportTest {
                         "hibernate.dialect=" + dialect,
                         "org.apereo.portal.cache.cluster.enabled=false"),
                 StandardCharsets.ISO_8859_1);
-        portalHomeBefore = System.setProperty("portal.home", PORTAL_HOME.getRoot().getPath());
+        portalHomeBefore = System.setProperty("portal.home", PORTAL_HOME.getPath());
         context = new XmlWebApplicationContext();
         context.setServletContext(
                 new MockServletContext("file:src/main/webapp") {
                     @Override
                     public String getRealPath(String path) {
                         // The search index is written there
-                        return new File(PORTAL_HOME.getRoot(), path).getPath();
+                        return new File(PORTAL_HOME, path).getPath();
                     }
                 });
         context.setConfigLocation("classpath:/properties/contexts/*.xml");
@@ -267,7 +260,7 @@ public class RootContextImportExportTest {
         }
     }
 
-    @AfterClass
+    @AfterAll
     public static void tearDown() throws SQLException {
         if (context != null) {
             context.close();
@@ -330,8 +323,8 @@ public class RootContextImportExportTest {
                 context.getBean(IPortalDataHandlerService.class).getExportPortalDataTypes()) {
             for (String activity : ACTIVITIES) {
                 assertTrue(
-                        activity + " " + type.getTypeId(),
-                        admin.hasPermission(IPermission.PORTAL_SYSTEM, activity, type.getTypeId()));
+                        admin.hasPermission(IPermission.PORTAL_SYSTEM, activity, type.getTypeId()),
+                        activity + " " + type.getTypeId());
             }
         }
     }
@@ -398,7 +391,7 @@ public class RootContextImportExportTest {
 
     @Test
     public void theSetOfADeletedGroupIsNotExported() throws Exception {
-        final File directory = PORTAL_HOME.newFolder();
+        final File directory = Files.createTempDirectory(PORTAL_HOME.toPath(), "junit").toFile();
         final Logger logger =
                 (Logger) LoggerFactory.getLogger("org.apereo.portal.io.export-permissions");
         for (String group : Arrays.asList("local.99999", "pags.Gone")) {
@@ -425,7 +418,7 @@ public class RootContextImportExportTest {
     /** Grouper gives no group while it's away, and the export must not lose the DENY then. */
     @Test
     public void theSetOfAGroupThatMayStillExistStopsTheExport() throws Exception {
-        final File directory = PORTAL_HOME.newFolder();
+        final File directory = Files.createTempDirectory(PORTAL_HOME.toPath(), "junit").toFile();
         storeGone(3, "grouper.staff");
 
         final RuntimeException failure =
@@ -443,7 +436,7 @@ public class RootContextImportExportTest {
 
     @Test
     public void theSetOfAUserWhoIsNotIncludedIsNotExported() throws Exception {
-        final File directory = PORTAL_HOME.newFolder();
+        final File directory = Files.createTempDirectory(PORTAL_HOME.toPath(), "junit").toFile();
         storeGone(2, "someone");
 
         final PropertiesFilesIsIncludedUser included =
@@ -471,7 +464,7 @@ public class RootContextImportExportTest {
         boolean simulated = false;
         if (!databaseIgnoresCase()) {
             simulated = tryIgnoreCase(true);
-            assumeTrue("needs a case-insensitive GROUP_NAME column", simulated);
+            assumeTrue(simulated, "needs a case-insensitive GROUP_NAME column");
         }
         try {
             importData(group("Ring", "first", "<literal>amy</literal>"));
@@ -483,8 +476,8 @@ public class RootContextImportExportTest {
                                 () -> importData(group(name, "other", "<literal>bob</literal>")));
                 final String message =
                         NestedExceptionUtils.getMostSpecificCause(refused).getMessage();
-                assertTrue(message, message.contains("'" + name + "'"));
-                assertTrue(message, message.contains("'Ring'"));
+                assertTrue(message.contains("'" + name + "'"), message);
+                assertTrue(message.contains("'Ring'"), message);
             }
             assertEquals(Collections.singletonList("Ring first [amy]"), groups("ring"));
 
@@ -624,7 +617,7 @@ public class RootContextImportExportTest {
         assertEquals(TenantOperationResponse.Result.FAIL, report.getResult());
         assertEquals(1, report.getMessages().size());
         assertTrue(
-                report.getMessages().get(0), report.getMessages().get(0).contains("rt-tenant-lo"));
+                report.getMessages().get(0).contains("rt-tenant-lo"), report.getMessages().get(0));
         final IUserIdentityStore users = context.getBean(IUserIdentityStore.class);
         assertNotNull(users.getPortalUserId("rt-tenant-lo"));
         assertNotNull(users.getPortalUserId("rt-contact"));
@@ -666,12 +659,12 @@ public class RootContextImportExportTest {
         final String className = "org.apereo.portal.security.provider.PersonImpl";
         importData(entityType(className, "FirstEntityDescription"));
         final String afterFirst = exportToFile("entity-type", className);
-        assertTrue(afterFirst, afterFirst.contains("FirstEntityDescription"));
+        assertTrue(afterFirst.contains("FirstEntityDescription"), afterFirst);
 
         importData(entityType(className, "SecondEntityDescription"));
         final String afterSecond = exportToFile("entity-type", className);
-        assertTrue(afterSecond, afterSecond.contains("FirstEntityDescription"));
-        assertFalse(afterSecond, afterSecond.contains("SecondEntityDescription"));
+        assertTrue(afterSecond.contains("FirstEntityDescription"), afterSecond);
+        assertFalse(afterSecond.contains("SecondEntityDescription"), afterSecond);
     }
 
     private static String entityType(String className, String descName) {
@@ -724,13 +717,13 @@ public class RootContextImportExportTest {
                         Arrays.asList("RT Group A", "RT Group B"),
                         Arrays.asList("keep-preference", "drop-preference")));
         final String first = exportToFile("portlet-definition", "round-trip-portlet");
-        assertTrue(first, first.contains("RT Category One"));
-        assertTrue(first, first.contains("RT Group A"));
-        assertTrue(first, first.contains("RT Group B"));
-        assertTrue(first, first.contains("keep-preference"));
-        assertTrue(first, first.contains("drop-preference"));
-        assertTrue(first, first.contains("showTitle"));
-        assertTrue(first, first.contains("editable"));
+        assertTrue(first.contains("RT Category One"), first);
+        assertTrue(first.contains("RT Group A"), first);
+        assertTrue(first.contains("RT Group B"), first);
+        assertTrue(first.contains("keep-preference"), first);
+        assertTrue(first.contains("drop-preference"), first);
+        assertTrue(first.contains("showTitle"), first);
+        assertTrue(first.contains("editable"), first);
 
         // A second import moves the portlet to the other category and drops one group and one
         // preference.
@@ -742,10 +735,10 @@ public class RootContextImportExportTest {
                         Arrays.asList("keep-preference")));
         final String afterB = exportToFile("portlet-definition", "round-trip-portlet");
         assertNotEquals(first, afterB);
-        assertTrue(afterB, afterB.contains("RT Category Two"));
-        assertFalse(afterB, afterB.contains("RT Category One"));
-        assertFalse(afterB, afterB.contains("RT Group B"));
-        assertFalse(afterB, afterB.contains("drop-preference"));
+        assertTrue(afterB.contains("RT Category Two"), afterB);
+        assertFalse(afterB.contains("RT Category One"), afterB);
+        assertFalse(afterB.contains("RT Group B"), afterB);
+        assertFalse(afterB.contains("drop-preference"), afterB);
 
         // The first file imported again restores the category, the group and the preference.
         importData(first);
@@ -845,14 +838,14 @@ public class RootContextImportExportTest {
         importData(group("Undescribed", "x", "<literal>amy</literal>"));
         execute("UPDATE UP_GROUP SET DESCRIPTION = NULL WHERE GROUP_NAME = 'Undescribed'");
         final String group = exported("Undescribed");
-        assertTrue(group, group.contains("<description/>"));
+        assertTrue(group.contains("<description/>"), group);
 
         execute("INSERT INTO UP_USER (USER_ID, USER_NAME) VALUES (8899, 'undescribed')");
         importData(stylesheetDescriptor("RTUndescribed", "classpath:/layout/structure.xsl"));
         importData(profile("undescribed", "plain", "RTUndescribed", "RTUndescribed"));
         execute("UPDATE UP_USER_PROFILE SET DESCRIPTION = NULL WHERE USER_ID = 8899");
         final String profile = exportToFile("profile", "undescribed|plain");
-        assertTrue(profile, profile.contains("<description/>"));
+        assertTrue(profile.contains("<description/>"), profile);
 
         // The second is what an older export wrote
         for (final String description :
@@ -883,7 +876,7 @@ public class RootContextImportExportTest {
 
         importData(layout("rtlayoutuser", "rt-layout-one", "rt-layout-two"));
         final String first = exportToFile("layout", "rtlayoutuser");
-        assertTrue(first, first.contains("RT Tab"));
+        assertTrue(first.contains("RT Tab"), first);
         assertEquals(
                 Arrays.asList(
                         Collections.singletonList("rt-layout-one"),
@@ -965,7 +958,7 @@ public class RootContextImportExportTest {
     }
 
     private static String exportToFile(String typeId, String dataId) throws Exception {
-        final File directory = PORTAL_HOME.newFolder();
+        final File directory = Files.createTempDirectory(PORTAL_HOME.toPath(), "junit").toFile();
         context.getBean(IPortalDataHandlerService.class).exportData(typeId, dataId, directory);
         try (Stream<Path> files = Files.walk(directory.toPath())) {
             final Path only = files.filter(Files::isRegularFile).findFirst().get();
@@ -983,12 +976,12 @@ public class RootContextImportExportTest {
             String typeId, String dataId, String fileB, String valueA, String valueB)
             throws Exception {
         final String first = exportToFile(typeId, dataId);
-        assertTrue(first, first.contains(valueA));
+        assertTrue(first.contains(valueA), first);
         importData(fileB);
         final String afterB = exportToFile(typeId, dataId);
         assertNotEquals(first, afterB);
-        assertTrue(afterB, afterB.contains(valueB));
-        assertFalse(afterB, afterB.contains(valueA));
+        assertTrue(afterB.contains(valueB), afterB);
+        assertFalse(afterB.contains(valueA), afterB);
         importData(first);
         assertEquals(first, exportToFile(typeId, dataId));
     }
@@ -1145,8 +1138,8 @@ public class RootContextImportExportTest {
                             "permission-set",
                             "UP_SYSTEM|" + GROUP + "|smartldap." + dn + "|ROUND_TRIP|3");
             final String membership = exported("HoldsLdap");
-            assertTrue(permission, permission.contains("<group>" + dn + "</group>"));
-            assertTrue(membership, membership.contains("<group>" + dn + "</group>"));
+            assertTrue(permission.contains("<group>" + dn + "</group>"), permission);
+            assertTrue(membership.contains("<group>" + dn + "</group>"), membership);
             execute("DELETE FROM UP_PERMISSION WHERE ACTIVITY = 'ROUND_TRIP'");
 
             importData(permission);
@@ -1179,7 +1172,7 @@ public class RootContextImportExportTest {
             importData(denied("chemists", "BY_NAME"));
             final Set<String> local = principalsAndTargets("BY_NAME");
             assertEquals(1, local.size());
-            assertTrue(local.toString(), local.iterator().next().startsWith("local."));
+            assertTrue(local.iterator().next().startsWith("local."), local.toString());
         } finally {
             stopSmartLdap(directory);
         }
@@ -1201,9 +1194,9 @@ public class RootContextImportExportTest {
                                         assertThrows(
                                                 RuntimeException.class, () -> importData(file)))
                                 .getMessage();
-                assertTrue(message, message.contains("smartldap." + one));
-                assertTrue(message, message.contains("smartldap." + two));
-                assertTrue(message, message.contains("write its whole DN"));
+                assertTrue(message.contains("smartldap." + one), message);
+                assertTrue(message.contains("smartldap." + two), message);
+                assertTrue(message.contains("write its whole DN"), message);
             }
             assertTrue(principalsAndTargets("TWO").isEmpty());
 
@@ -1293,7 +1286,7 @@ public class RootContextImportExportTest {
                     exportToFile("permission-set", "UP_SYSTEM|" + GROUP + "|other.test:lab|LAB|3");
             final String membership = exported("HoldsLab");
             for (String file : Arrays.asList(portlet, permission, membership)) {
-                assertTrue(file, file.contains("<group>other.test:lab</group>"));
+                assertTrue(file.contains("<group>other.test:lab</group>"), file);
             }
             execute("DELETE FROM UP_PERMISSION WHERE ACTIVITY = 'LAB'");
 
@@ -1332,9 +1325,9 @@ public class RootContextImportExportTest {
                                     assertThrows(RuntimeException.class, () -> importData(file)))
                             .getMessage();
             assertTrue(
-                    message,
                     message.endsWith("was found:  " + key)
-                            || message.endsWith("was not found:  " + key));
+                            || message.endsWith("was not found:  " + key),
+                    message);
         }
         assertTrue(principalsAndTargets("NUMBER").isEmpty());
         assertEquals(Collections.singletonList("HoldsNumber h []"), groups("holdsnumber"));
@@ -1357,7 +1350,7 @@ public class RootContextImportExportTest {
                                         + " INNER_GROUP.GROUP_ID = M.MEMBER_KEY WHERE"
                                         + " OUTER_GROUP.GROUP_NAME = 'HoldsInner'")) {
             assertTrue(rows.next());
-            assertEquals("the type of categories", 4, rows.getInt(1));
+            assertEquals(4, rows.getInt(1), "the type of categories");
             assertFalse(rows.next());
         }
     }
@@ -1409,7 +1402,7 @@ public class RootContextImportExportTest {
     }
 
     private static String exported(String name) throws Exception {
-        final File directory = PORTAL_HOME.newFolder();
+        final File directory = Files.createTempDirectory(PORTAL_HOME.toPath(), "junit").toFile();
         context.getBean(IPortalDataHandlerService.class)
                 .exportData("group-membership", name, directory);
         try (Stream<Path> files = Files.walk(directory.toPath())) {
@@ -1493,17 +1486,17 @@ public class RootContextImportExportTest {
     public void theImpersonationStatusIsTheOneOfTheRequest() {
         createUser("ira");
         try {
-            assertNull("no request", impersonating("ira"));
+            assertNull(impersonating("ira"), "no request");
             startRequest("ira", true);
             assertEquals("true", impersonating("ira"));
             startRequest("jill", false);
-            assertNull("another user's request", impersonating("ira"));
+            assertNull(impersonating("ira"), "another user's request");
             startRequest("ira", false);
             assertEquals("false", impersonating("ira"));
             startRequest("ira", true);
             assertEquals("true", impersonating("ira"));
             RequestContextHolder.resetRequestAttributes();
-            assertNull("no request", impersonating("ira"));
+            assertNull(impersonating("ira"), "no request");
         } finally {
             RequestContextHolder.resetRequestAttributes();
         }
@@ -1547,11 +1540,11 @@ public class RootContextImportExportTest {
                 deviceGroupsOf(
                         "mia", "Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile Safari/537.36"));
         assertEquals(
-                "an iPad",
                 "[Desktop Device Access]",
                 deviceGroupsOf(
-                        "mia", "Mozilla/5.0 (iPad; CPU OS 12_5 like Mac OS X) Mobile/15E148"));
-        assertEquals("no header", "[Desktop Device Access]", deviceGroupsOf("mia", null));
+                        "mia", "Mozilla/5.0 (iPad; CPU OS 12_5 like Mac OS X) Mobile/15E148"),
+                "an iPad");
+        assertEquals("[Desktop Device Access]", deviceGroupsOf("mia", null), "no header");
     }
 
     private static String deviceGroup(String name, String tester) {

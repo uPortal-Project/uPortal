@@ -30,8 +30,8 @@ import org.apereo.portal.utils.cache.CacheKey;
 import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
 import org.apereo.portal.utils.web.resource.om.Included;
 import org.apereo.portal.xml.stream.XMLEventBufferReader;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -68,11 +68,11 @@ public class CachingStAXPipelineComponentTest {
         final PipelineEventReader<XMLEventReader, XMLEvent> actualEventReader =
                 cachingComponent.getEventReader(mockReq, mockRes);
 
-        Assert.assertNotNull(actualEventReader);
-        Assert.assertNotNull(actualEventReader.getEventReader());
-        Assert.assertFalse(actualEventReader.getEventReader().hasNext());
+        Assertions.assertNotNull(actualEventReader);
+        Assertions.assertNotNull(actualEventReader.getEventReader());
+        Assertions.assertFalse(actualEventReader.getEventReader().hasNext());
 
-        Assert.assertNotNull("the events are cached", cache.get(cacheKey));
+        Assertions.assertNotNull(cache.get(cacheKey), "the events are cached");
         verify(targetComponent, elementsProvider);
     }
 
@@ -103,9 +103,9 @@ public class CachingStAXPipelineComponentTest {
         final PipelineEventReader<XMLEventReader, XMLEvent> actualEventReader =
                 cachingComponent.getEventReader(mockReq, mockRes);
 
-        Assert.assertNotNull(actualEventReader);
-        Assert.assertNotNull(actualEventReader.getEventReader());
-        Assert.assertFalse(actualEventReader.getEventReader().hasNext());
+        Assertions.assertNotNull(actualEventReader);
+        Assertions.assertNotNull(actualEventReader.getEventReader());
+        Assertions.assertFalse(actualEventReader.getEventReader().hasNext());
 
         verify(targetComponent, elementsProvider);
     }

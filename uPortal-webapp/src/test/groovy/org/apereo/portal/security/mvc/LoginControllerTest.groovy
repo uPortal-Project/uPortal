@@ -18,12 +18,14 @@
  */
 package org.apereo.portal.security.mvc
 
-import groovy.test.GroovyTestCase
 import jakarta.servlet.http.HttpServletRequest
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-class LoginControllerTest extends GroovyTestCase {
+import static org.junit.jupiter.api.Assertions.assertNotNull
+import static org.junit.jupiter.api.Assertions.assertNull
+
+class LoginControllerTest {
 
     @Test
     void testParseLocalRefUrl() {
@@ -33,12 +35,12 @@ class LoginControllerTest extends GroovyTestCase {
         ] as HttpServletRequest;
 
         final LoginController loginController = new LoginController();
-        assertNull("'' is blank", loginController.parseLocalRefUrl(req, ""))
-        assertNotNull("'/' is local", loginController.parseLocalRefUrl(req, "/"))
-        assertNotNull("'/foo' is local", loginController.parseLocalRefUrl(req, "/foo"))
-        assertNotNull("'/foo/bar' is local", loginController.parseLocalRefUrl(req, "/foo/bar"))
-        assertNull("'http://www.apereo.org/' is not local", loginController.parseLocalRefUrl(req, "http://www.apereo.org/"))
-        assertNull("'//www.apereo.org/' is not local", loginController.parseLocalRefUrl(req, "//www.apereo.org/"))
+        assertNull(loginController.parseLocalRefUrl(req, ""), "'' is blank")
+        assertNotNull(loginController.parseLocalRefUrl(req, "/"), "'/' is local")
+        assertNotNull(loginController.parseLocalRefUrl(req, "/foo"), "'/foo' is local")
+        assertNotNull(loginController.parseLocalRefUrl(req, "/foo/bar"), "'/foo/bar' is local")
+        assertNull(loginController.parseLocalRefUrl(req, "http://www.apereo.org/"), "'http://www.apereo.org/' is not local")
+        assertNull(loginController.parseLocalRefUrl(req, "//www.apereo.org/"), "'//www.apereo.org/' is not local")
 
     }
 }

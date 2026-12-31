@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -30,10 +30,10 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import org.apereo.portal.cache.invalidation.ReplicationMode;
 import org.apereo.portal.cache.invalidation.TwoLinkedServers;
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 
 /**
@@ -52,20 +52,20 @@ public class ClusterCacheInvalidationTest {
     private static Map<String, String> listed;
     private static TwoLinkedServers nodes;
 
-    @BeforeClass
+    @BeforeAll
     public static void setUp() throws IOException {
         listed = readModes();
         nodes = new TwoLinkedServers();
     }
 
-    @AfterClass
+    @AfterAll
     public static void tearDown() {
         if (nodes != null) {
             nodes.close();
         }
     }
 
-    @Before
+    @BeforeEach
     public void forgetEarlierMessages() {
         nodes.deliver();
     }
@@ -73,7 +73,7 @@ public class ClusterCacheInvalidationTest {
     @Test
     public void everyCacheHasItsListedMode() {
         final Map<String, String> configured = configuredModes();
-        assertTrue("Found only " + configured.size() + " caches", configured.size() >= 100);
+        assertTrue(configured.size() >= 100, "Found only " + configured.size() + " caches");
         final List<String> differences = new ArrayList<>();
         for (String cache : union(listed, configured)) {
             final String was = listed.get(cache);
@@ -87,11 +87,11 @@ public class ClusterCacheInvalidationTest {
             }
         }
         assertEquals(
+                "",
+                String.join("\n", differences),
                 "Caches whose behavior on the other nodes of a cluster differs from "
                         + MODES
-                        + ". Change the configuration back, or change the list on purpose",
-                "",
-                String.join("\n", differences));
+                        + ". Change the configuration back, or change the list on purpose");
     }
 
     /** The other nodes forget the key even when the node that removes it never had it. */
@@ -271,15 +271,15 @@ public class ClusterCacheInvalidationTest {
                 checked++;
             }
         }
-        assertTrue("No listed cache to check", checked > 0);
+        assertTrue(checked > 0, "No listed cache to check");
         assertEquals(
+                "",
+                String.join("\n", failures),
                 "Caches that failed (listed mode "
                         + (with ? "with" : "without")
                         + " '"
                         + word
-                        + "')",
-                "",
-                String.join("\n", failures));
+                        + "')");
     }
 
     private static List<String> words(String mode) {
@@ -310,7 +310,7 @@ public class ClusterCacheInvalidationTest {
                     continue;
                 }
                 final int space = line.indexOf(' ');
-                assertTrue("No mode in line '" + line + "'", space > 0);
+                assertTrue(space > 0, "No mode in line '" + line + "'");
                 modes.put(line.substring(0, space), line.substring(space + 1).trim());
             }
         }

@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.security.filter;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.servlet.Filter;
 import java.io.File;
@@ -25,7 +23,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
@@ -83,7 +81,7 @@ public class SecurityFilterSettingsTest {
     public void asShippedNoOtherOriginIsAllowed() throws Exception {
         final Filter cors = filter("corsFilter");
         for (String origin : Arrays.asList(LIBRARY, "null", "http://localhost:8080")) {
-            assertEquals(origin, 403, send(cors, from(origin, "GET")).getStatus());
+            assertEquals(403, send(cors, from(origin, "GET")).getStatus(), origin);
         }
         assertEquals(200, send(cors, from("http://localhost", "GET")).getStatus());
     }
@@ -120,7 +118,7 @@ public class SecurityFilterSettingsTest {
         assertEquals(200, send(cors, from(LIBRARY, "GET")).getStatus());
         assertEquals(200, send(cors, from(LIBRARY, "HEAD")).getStatus());
         for (String method : Arrays.asList("POST", "PUT", "DELETE")) {
-            assertEquals(method, 403, send(cors, from(LIBRARY, method)).getStatus());
+            assertEquals(403, send(cors, from(LIBRARY, method)).getStatus(), method);
         }
     }
 
@@ -205,8 +203,8 @@ public class SecurityFilterSettingsTest {
                         + " JsonRenderingDispatcherServlet";
         final int session = mappings.indexOf("requireValidSessionFilter" + servlets);
         final int address = mappings.indexOf("urlCanonicalizingFilter RenderingDispatcherServlet");
-        assertTrue(mappings.toString(), session >= 0);
-        assertTrue(mappings.toString(), address > session);
-        assertTrue(mappings.toString(), mappings.indexOf("maxInactiveFilter" + servlets) > session);
+        assertTrue(session >= 0, mappings.toString());
+        assertTrue(address > session, mappings.toString());
+        assertTrue(mappings.indexOf("maxInactiveFilter" + servlets) > session, mappings.toString());
     }
 }

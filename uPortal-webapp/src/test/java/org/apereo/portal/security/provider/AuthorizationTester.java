@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.security.provider;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import junit.framework.TestCase;
-import junit.textui.TestRunner;
 import org.apereo.portal.AuthorizationException;
 import org.apereo.portal.groups.GroupServiceConfiguration;
 import org.apereo.portal.groups.IGroupMember;
@@ -33,11 +33,14 @@ import org.apereo.portal.security.IPermissionPolicy;
 import org.apereo.portal.security.IPermissionStore;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.AuthorizationServiceLocator;
-import org.junit.Ignore;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 /** Tests the authorization framework. */
-@Ignore // Breaks on move to Gradle
-public class AuthorizationTester extends TestCase {
+@Disabled // Breaks on move to Gradle
+public class AuthorizationTester {
     private String OWNER = "UP_FRAMEWORK";
     private String TEST_TARGET = "Test_Target.";
     private String TEST_ACTIVITY = "Test_Activity";
@@ -155,7 +158,7 @@ public class AuthorizationTester extends TestCase {
                                     + expectedResult
                                     + ")";
                     boolean testResult = (runTest() == expectedResult);
-                    assertTrue(msg, testResult);
+                    assertTrue(testResult, msg);
                 } catch (Exception ex) {
                 }
                 int sleepMillis = random.nextInt(10);
@@ -172,11 +175,6 @@ public class AuthorizationTester extends TestCase {
             // print("Testing  principal for " + testPermission);
             return principal.hasPermission(OWNER, TEST_ACTIVITY, testPermission.getTarget());
         }
-    }
-
-    /** AuthorizationTester constructor comment. */
-    public AuthorizationTester(String name) {
-        super(name);
     }
 
     /**
@@ -249,20 +247,6 @@ public class AuthorizationTester extends TestCase {
     }
 
     /**
-     * Starts the application.
-     *
-     * @param args an array of command-line arguments
-     */
-    public static void main(java.lang.String[] args) throws Exception {
-        String[] mainArgs = {"org.apereo.portal.security.provider.AuthorizationTester"};
-        print("START TESTING AUTHORIZATION SERVICE");
-        printBlankLine();
-        TestRunner.main(mainArgs);
-        printBlankLine();
-        print("END TESTING AUTHORIZATION SERVICE");
-    }
-
-    /**
      * @param msg java.lang.String
      */
     private static void print(String msg) {
@@ -274,8 +258,8 @@ public class AuthorizationTester extends TestCase {
         System.out.println("");
     }
 
-    @Override
-    protected void setUp() {
+    @BeforeEach
+    public void setUp() {
         String msg = null;
         IPermission[] retrievedPermissions = null;
         IPermission newPermission, retrievedPermission = null;
@@ -309,7 +293,7 @@ public class AuthorizationTester extends TestCase {
                                     TEST_ACTIVITY,
                                     null,
                                     IPermission.PERMISSION_TYPE_GRANT);
-            assertEquals(msg, 0, retrievedPermissions.length);
+            assertEquals(0, retrievedPermissions.length, msg);
 
             for (idx = 0; idx < NUMBER_TEST_PERMISSIONS; idx++) {
                 newPermission = getPermissionStore().newInstance(OWNER);
@@ -332,7 +316,7 @@ public class AuthorizationTester extends TestCase {
                                     TEST_ACTIVITY,
                                     null,
                                     IPermission.PERMISSION_TYPE_GRANT);
-            assertEquals(msg, NUMBER_TEST_PERMISSIONS, retrievedPermissions.length);
+            assertEquals(NUMBER_TEST_PERMISSIONS, retrievedPermissions.length, msg);
 
             msg = "Creating test DENY permission for student group.";
             print(msg);
@@ -352,7 +336,7 @@ public class AuthorizationTester extends TestCase {
                                     TEST_ACTIVITY,
                                     retrievedPermission.getTarget(),
                                     IPermission.PERMISSION_TYPE_DENY);
-            assertEquals(msg, 0, retrievedPermissions.length);
+            assertEquals(0, retrievedPermissions.length, msg);
             getPermissionStore().add(newPermission);
             retrievedPermissions =
                     getPermissionStore()
@@ -362,7 +346,7 @@ public class AuthorizationTester extends TestCase {
                                     TEST_ACTIVITY,
                                     retrievedPermission.getTarget(),
                                     IPermission.PERMISSION_TYPE_DENY);
-            assertEquals(msg, 1, retrievedPermissions.length);
+            assertEquals(1, retrievedPermissions.length, msg);
             testPermissions.add(newPermission);
 
             msg = "Creating test DENY permission for student entity.";
@@ -383,7 +367,7 @@ public class AuthorizationTester extends TestCase {
                                     TEST_ACTIVITY,
                                     retrievedPermission.getTarget(),
                                     IPermission.PERMISSION_TYPE_DENY);
-            assertEquals(msg, 0, retrievedPermissions.length);
+            assertEquals(0, retrievedPermissions.length, msg);
             getPermissionStore().add(newPermission);
             retrievedPermissions =
                     getPermissionStore()
@@ -393,7 +377,7 @@ public class AuthorizationTester extends TestCase {
                                     TEST_ACTIVITY,
                                     retrievedPermission.getTarget(),
                                     IPermission.PERMISSION_TYPE_DENY);
-            assertEquals(msg, 1, retrievedPermissions.length);
+            assertEquals(1, retrievedPermissions.length, msg);
             testPermissions.add(newPermission);
 
         } catch (Exception ex) {
@@ -401,8 +385,8 @@ public class AuthorizationTester extends TestCase {
         }
     }
 
-    @Override
-    protected void tearDown() {
+    @AfterEach
+    public void tearDown() {
         try {
             IPermission[] permissions =
                     (IPermission[])
@@ -415,6 +399,7 @@ public class AuthorizationTester extends TestCase {
         }
     }
 
+    @Test
     public void testAlternativePermissionPolicies() throws Exception {
         print("***** ENTERING AuthorizationTester.testAlternativePermissionPolicies() *****");
         String msg = null;
@@ -426,52 +411,53 @@ public class AuthorizationTester extends TestCase {
         msg = "Creating a group member for everyone (" + EVERYONE_GROUP_PRINCIPAL_KEY + ").";
         print(msg);
         IGroupMember everyone = GroupService.getGroupMember(EVERYONE_GROUP_KEY, GROUP_CLASS);
-        assertNotNull(msg, everyone);
+        assertNotNull(everyone, msg);
 
         msg = "Getting principal for " + everyone;
         print(msg);
         IAuthorizationPrincipal prin = getService().newPrincipal(everyone);
-        assertNotNull(msg, prin);
+        assertNotNull(prin, msg);
 
         msg = "Testing DEFAULT permission policy for an existing channel";
         print(msg);
         testResult = prin.hasPermission(OWNER, activity, existingTarget);
-        assertTrue(msg, testResult);
+        assertTrue(testResult, msg);
 
         msg = "Testing POSITIVE permission policy for an existing channel";
         print(msg);
         testResult =
                 prin.hasPermission(OWNER, activity, existingTarget, getPositivePermissionPolicy());
-        assertTrue(msg, testResult);
+        assertTrue(testResult, msg);
 
         msg = "Testing NEGATIVE permission policy for an existing channel";
         print(msg);
         testResult =
                 prin.hasPermission(OWNER, activity, existingTarget, getNegativePermissionPolicy());
-        assertTrue(msg, !testResult);
+        assertTrue(!testResult, msg);
 
         msg = "Testing DEFAULT permission policy for a nonexistent channel";
         print(msg);
         testResult = prin.hasPermission(OWNER, activity, nonExistingTarget);
-        assertTrue(msg, !testResult);
+        assertTrue(!testResult, msg);
 
         msg = "Testing POSITIVE permission policy for nonexistent channel";
         print(msg);
         testResult =
                 prin.hasPermission(
                         OWNER, activity, nonExistingTarget, getPositivePermissionPolicy());
-        assertTrue(msg, testResult);
+        assertTrue(testResult, msg);
 
         msg = "Testing NEGATIVE permission policy for a nonexistent channel";
         print(msg);
         testResult =
                 prin.hasPermission(
                         OWNER, activity, nonExistingTarget, getNegativePermissionPolicy());
-        assertTrue(msg, !testResult);
+        assertTrue(!testResult, msg);
 
         print("***** LEAVING AuthorizationTester.testAlternativePermissionPolicies() *****" + CR);
     }
 
+    @Test
     public void testDoesPrincipalHavePermission() throws Exception {
         print("***** ENTERING AuthorizationTester.testDoesPrincipalHavePermission() *****");
         String msg = null;
@@ -482,31 +468,32 @@ public class AuthorizationTester extends TestCase {
         msg = "Creating authorizationPrincipal for student.";
         print(msg);
         IAuthorizationPrincipal prin = getService().newPrincipal("student", IPERSON_CLASS);
-        assertNotNull(msg, prin);
+        assertNotNull(prin, msg);
 
         testPermission = (IPermission) testPermissions.get(0);
         msg = "Testing  " + testPermission + " (should be TRUE -- inherited from Everyone)";
         print(msg);
         testResult = prin.hasPermission(OWNER, TEST_ACTIVITY, testPermission.getTarget());
-        assertTrue(msg, testResult);
+        assertTrue(testResult, msg);
 
         testPermission = (IPermission) testPermissions.get(1);
         msg = "Testing  " + testPermission + " (should be FALSE -- directly denied)";
         print(msg);
         testResult = prin.hasPermission(OWNER, TEST_ACTIVITY, testPermission.getTarget());
-        assertTrue(msg, !testResult);
+        assertTrue(!testResult, msg);
 
         msg = "Testing  the rest of the test permissions (should be TRUE).";
         print(msg);
         for (idx = 2; idx < NUMBER_TEST_PERMISSIONS; idx++) {
             testPermission = (IPermission) testPermissions.get(idx);
             testResult = prin.hasPermission(OWNER, TEST_ACTIVITY, testPermission.getTarget());
-            assertTrue(msg, testResult);
+            assertTrue(testResult, msg);
         }
 
         print("***** LEAVING AuthorizationTester.testDoesPrincipalHavePermission() *****" + CR);
     }
 
+    @Test
     public void testPermissionStore() throws Exception {
         print("***** ENTERING AuthorizationTester.testPermissionStore() *****");
         String msg = null;
@@ -527,7 +514,7 @@ public class AuthorizationTester extends TestCase {
         msg = "Creating a new permission for everyone (" + EVERYONE_GROUP_PRINCIPAL_KEY + ").";
         print(msg);
         newPermission = getPermissionStore().newInstance(OWNER);
-        assertNotNull(msg, newPermission);
+        assertNotNull(newPermission, msg);
 
         newPermission.setPrincipal(EVERYONE_GROUP_PRINCIPAL_KEY);
         newPermission.setActivity(activity);
@@ -544,7 +531,7 @@ public class AuthorizationTester extends TestCase {
                                 activity,
                                 nonExistingTarget,
                                 IPermission.PERMISSION_TYPE_GRANT);
-        assertEquals(msg, 0, permissions.length);
+        assertEquals(0, permissions.length, msg);
 
         msg = "Adding permission to store.";
         print(msg);
@@ -557,7 +544,7 @@ public class AuthorizationTester extends TestCase {
                                 activity,
                                 nonExistingTarget,
                                 IPermission.PERMISSION_TYPE_GRANT);
-        assertEquals(msg, 1, permissions.length);
+        assertEquals(1, permissions.length, msg);
 
         // Update the new permission we have just added.
         msg = "Updating permission.";
@@ -575,10 +562,10 @@ public class AuthorizationTester extends TestCase {
                                 activity,
                                 nonExistingTarget,
                                 IPermission.PERMISSION_TYPE_DENY);
-        assertEquals(msg, 1, permissions.length);
-        assertEquals(msg, IPermission.PERMISSION_TYPE_DENY, permissions[0].getType());
-        assertEquals(msg, effectiveDate, permissions[0].getEffective());
-        assertEquals(msg, expirationDate, permissions[0].getExpires());
+        assertEquals(1, permissions.length, msg);
+        assertEquals(IPermission.PERMISSION_TYPE_DENY, permissions[0].getType(), msg);
+        assertEquals(effectiveDate, permissions[0].getEffective(), msg);
+        assertEquals(expirationDate, permissions[0].getExpires(), msg);
 
         // Delete the retrieved permission.
         msg = "Deleting the updated permission.";
@@ -592,7 +579,7 @@ public class AuthorizationTester extends TestCase {
                                 activity,
                                 nonExistingTarget,
                                 IPermission.PERMISSION_TYPE_DENY);
-        assertEquals(msg, 0, permissions.length);
+        assertEquals(0, permissions.length, msg);
 
         // Add and delete an array of permissions.
         msg = "Creating and adding an Array of " + numAddedPermissions + " Permissions.";
@@ -610,14 +597,14 @@ public class AuthorizationTester extends TestCase {
         getPermissionStore().add(addedPermissions);
         permissions =
                 getPermissionStore().select(OWNER, NOONE_GROUP_PRINCIPAL_KEY, activity, null, null);
-        assertEquals(msg, numAddedPermissions, permissions.length);
+        assertEquals(numAddedPermissions, permissions.length, msg);
 
         msg = "Deleting the Array of " + numAddedPermissions + " Permissions.";
         print(msg);
         getPermissionStore().delete(permissions);
         permissions =
                 getPermissionStore().select(OWNER, NOONE_GROUP_PRINCIPAL_KEY, activity, null, null);
-        assertEquals(msg, 0, permissions.length);
+        assertEquals(0, permissions.length, msg);
 
         print("***** LEAVING AuthorizationTester.testPermissionStore() *****" + CR);
     }
@@ -628,6 +615,7 @@ public class AuthorizationTester extends TestCase {
      * since performance of the db calls will distort the time needed to complete the various parts
      * of the test.
      */
+    @Test
     public void testPermissionPrincipal() throws Exception {
         print("***** ENTERING AuthorizationTester.testPermissionPrincipal() *****");
         Class type = IPERSON_CLASS;
@@ -645,7 +633,7 @@ public class AuthorizationTester extends TestCase {
         String msg = "Test that principal " + principals[0] + " is being cached.";
         print(msg);
         for (idx = 1; idx < numPrincipals; idx++) {
-            assertTrue(msg, principals[idx] == principals[0]);
+            assertTrue(principals[idx] == principals[0], msg);
         }
 
         IAuthorizationPrincipal p1 = principals[0];
@@ -657,7 +645,7 @@ public class AuthorizationTester extends TestCase {
                         + " (should be TRUE -- inherited from Everyone)";
         print(msg);
         boolean testResult = p1.hasPermission(OWNER, TEST_ACTIVITY, testPermission.getTarget());
-        assertTrue(msg, testResult);
+        assertTrue(testResult, msg);
 
         print("Starting testing Threads.");
         Thread[] testers = new Thread[numTestingThreads];
@@ -691,7 +679,7 @@ public class AuthorizationTester extends TestCase {
                         + " (should be FALSE -- has been removed.)";
         print(msg);
         testResult = p1.hasPermission(OWNER, TEST_ACTIVITY, testPermission.getTarget());
-        assertTrue(msg, !testResult);
+        assertTrue(!testResult, msg);
 
         print(
                 "Will now sleep for "

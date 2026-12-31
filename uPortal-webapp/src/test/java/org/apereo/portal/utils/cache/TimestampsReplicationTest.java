@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -30,12 +30,11 @@ import org.apereo.portal.dao.portletlist.jpa.PortletList;
 import org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.hibernate.SessionFactory;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * A cached query on one node sees a change that another node made, in each persistence unit with a
@@ -51,10 +50,10 @@ import org.junit.runners.Parameterized.Parameters;
  * share one database. Node B applies what node A sends when the test says so. The query regions are
  * local, so the timestamps have to be enough.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("units")
 public class TimestampsReplicationTest {
 
-    @Parameters(name = "{0}")
     public static Object[][] units() {
         return new Object[][] {
             {
@@ -90,7 +89,7 @@ public class TimestampsReplicationTest {
         this.newEntity = newEntity;
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         servers = new TwoServersOverJGroups();
         final Map<String, Object> schema = new HashMap<>();
@@ -99,7 +98,7 @@ public class TimestampsReplicationTest {
         nodeB = boot(servers.b(), new HashMap<String, Object>());
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         if (nodeB != null) {
             nodeB.close();
@@ -116,18 +115,18 @@ public class TimestampsReplicationTest {
     public void theOtherNodeSeesEveryChangeToATable() throws InterruptedException {
         add(nodeA, 1);
         servers.deliver();
-        assertEquals("Node B after the first quarter", 1, rows(nodeB));
+        assertEquals(1, rows(nodeB), "Node B after the first quarter");
         // Node B now serves its cached result
-        assertEquals("Node B, from its query cache", 1, rows(nodeB));
+        assertEquals(1, rows(nodeB), "Node B, from its query cache");
 
         add(nodeA, 2);
         servers.deliver();
         assertEquals(
+                2,
+                rows(nodeB),
                 "Node B after node A added a second quarter. The timestamp of the table on node B"
                         + " is older than node B's cached result: the timestamps region must copy"
-                        + " every update to the other nodes",
-                2,
-                rows(nodeB));
+                        + " every update to the other nodes");
     }
 
     /**
@@ -140,12 +139,12 @@ public class TimestampsReplicationTest {
         assertEquals(0, rows(nodeB));
         add(nodeA, 1);
         servers.b().getCache(queryRegion()).clear();
-        assertEquals("Node B reads node A's row", 1, rows(nodeB));
+        assertEquals(1, rows(nodeB), "Node B reads node A's row");
         add(nodeB, 2);
 
         servers.deliver();
 
-        assertEquals("Node B sees its own row", 2, rows(nodeB));
+        assertEquals(2, rows(nodeB), "Node B sees its own row");
     }
 
     /** The same order, with node B's query and its change in one transaction. */
@@ -172,7 +171,7 @@ public class TimestampsReplicationTest {
             Thread.sleep(5);
             servers.deliver();
 
-            assertEquals("Node B sees its own row", before + 2, rows(nodeB));
+            assertEquals(before + 2, rows(nodeB), "Node B sees its own row");
         }
     }
 
@@ -185,7 +184,7 @@ public class TimestampsReplicationTest {
             entityManager.persist(newEntity.apply(1));
             entityManager.flush();
             servers.deliver();
-            assertEquals("Node B, before the commit", 0, rows(nodeB));
+            assertEquals(0, rows(nodeB), "Node B, before the commit");
             entityManager.getTransaction().commit();
         } finally {
             entityManager.close();
@@ -193,7 +192,7 @@ public class TimestampsReplicationTest {
 
         servers.deliver();
 
-        assertEquals("Node B, after the message", 1, rows(nodeB));
+        assertEquals(1, rows(nodeB), "Node B, after the message");
     }
 
     /**
@@ -208,7 +207,7 @@ public class TimestampsReplicationTest {
             assertEquals(row, rows(nodeB));
             final long hits = hits();
             assertEquals(row, rows(nodeB));
-            assertEquals("Node B's hits after change " + row, hits + 1, hits());
+            assertEquals(hits + 1, hits(), "Node B's hits after change " + row);
         }
     }
 

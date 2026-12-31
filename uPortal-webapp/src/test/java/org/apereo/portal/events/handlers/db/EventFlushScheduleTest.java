@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.events.handlers.db;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -24,7 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -57,7 +57,7 @@ public class EventFlushScheduleTest {
     @Test
     public void flushStartsAtOnce() {
         final Instant start = scheduledStart("PT0S");
-        assertTrue("the flush must start at once", withinSeconds(start, Instant.now(), 5));
+        assertTrue(withinSeconds(start, Instant.now(), 5), "the flush must start at once");
     }
 
     /** A non-zero flushInitialDelay delays the first flush by that much. */
@@ -65,8 +65,8 @@ public class EventFlushScheduleTest {
     public void flushHonorsItsInitialDelay() {
         final Instant start = scheduledStart("PT120S");
         assertTrue(
-                "a 120s flushInitialDelay must delay the first flush",
-                withinSeconds(start, Instant.now().plusSeconds(120), 5));
+                withinSeconds(start, Instant.now().plusSeconds(120), 5),
+                "a 120s flushInitialDelay must delay the first flush");
     }
 
     /**
@@ -114,12 +114,12 @@ public class EventFlushScheduleTest {
                             .getScheduledThreadPoolExecutor()
                             .getCorePoolSize();
             assertTrue(
+                    poolSize >= onMainScheduler,
                     "uPortalTaskScheduler poolSize "
                             + poolSize
                             + " is below the "
                             + onMainScheduler
-                            + " tasks that run on it; raise the default in portal.properties",
-                    poolSize >= onMainScheduler);
+                            + " tasks that run on it; raise the default in portal.properties");
         }
     }
 

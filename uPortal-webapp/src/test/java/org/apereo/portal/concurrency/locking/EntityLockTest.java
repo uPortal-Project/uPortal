@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import junit.framework.TestCase;
-import junit.textui.TestRunner;
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.concurrency.IEntityLock;
@@ -23,9 +23,12 @@ import org.apereo.portal.concurrency.IEntityLockService;
 import org.apereo.portal.concurrency.LockingException;
 import org.apereo.portal.properties.PropertiesManager;
 import org.apereo.portal.services.EntityLockService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Tests the entity lock framework. */
-public class EntityLockTest extends TestCase {
+public class EntityLockTest {
     private static final Log LOG = LogFactory.getLog(EntityLockTest.class);
 
     private static Class GROUP_CLASS;
@@ -39,11 +42,6 @@ public class EntityLockTest extends TestCase {
     private String[] testKeys = {"101", "102", "9999999", "12345"};
     private String[] testIds = {"de3", "df7", "av317"};
 
-    /** EntityLockTester constructor comment. */
-    public EntityLockTest(String name) {
-        super(name);
-    }
-
     /**
      * @return org.apereo.portal.concurrency.locking.IEntityLockStore
      */
@@ -56,20 +54,6 @@ public class EntityLockTest extends TestCase {
      */
     private IEntityLockService getService() throws LockingException {
         return ReferenceEntityLockService.singleton();
-    }
-
-    /**
-     * Starts the application.
-     *
-     * @param args an array of command-line arguments
-     */
-    public static void main(java.lang.String[] args) throws Exception {
-        String[] mainArgs = {"org.apereo.portal.concurrency.locking.EntityLockTester"};
-        print("START TESTING LOCK STORE");
-        printBlankLine();
-        TestRunner.main(mainArgs);
-        printBlankLine();
-        print("END TESTING LOCK STORE");
     }
 
     private static void print(IEntityLock[] locks) {
@@ -90,8 +74,8 @@ public class EntityLockTest extends TestCase {
         System.out.println("");
     }
 
-    @Override
-    protected void setUp() {
+    @BeforeEach
+    public void setUp() {
         try {
             if (GROUP_CLASS == null) {
                 GROUP_CLASS = Class.forName("org.apereo.portal.groups.IEntityGroup");
@@ -142,8 +126,8 @@ public class EntityLockTest extends TestCase {
         }
     }
 
-    @Override
-    protected void tearDown() {
+    @AfterEach
+    public void tearDown() {
         try {
             // delete any remaining test locks.
             print("Deleting test locks.");
@@ -155,13 +139,14 @@ public class EntityLockTest extends TestCase {
         }
     }
 
+    @Test
     public void testExistsInStore() throws Exception {
         String msg = null;
         IEntityLock lock = testLocks[4];
         msg = "Checking if " + lock + " exists in database.";
         print(msg);
         boolean exists = getService().existsInStore(lock);
-        assertTrue(msg, exists);
+        assertTrue(exists, msg);
 
         // Delete the lock:
         print("Deleting lock from database.");
@@ -171,13 +156,14 @@ public class EntityLockTest extends TestCase {
         msg = "Checking if deleted lock exists in database.";
         print(msg);
         exists = getService().existsInStore(lock);
-        assertTrue(msg, !exists);
+        assertTrue(!exists, msg);
 
         // Add the lock back:
         print("Adding back the lock just deleted from database.");
         getLockStore().add(lock);
     }
 
+    @Test
     public void testExpirationInStore() throws Exception {
         int numLocks = 0;
         int ctr = 0;
@@ -192,7 +178,7 @@ public class EntityLockTest extends TestCase {
         numLocks = selectedLocks.length;
         assertEquals(numLocks, numUnexpiredIPersonLocksInStore);
         for (ctr = 0; ctr < numLocks; ctr++) {
-            assertTrue(msg, selectedLocks[ctr].getExpirationTime().after(now));
+            assertTrue(selectedLocks[ctr].getExpirationTime().after(now), msg);
         }
 
         // Get rid of the EXPIRED locks.
@@ -207,12 +193,13 @@ public class EntityLockTest extends TestCase {
         numLocks = selectedLocks.length;
         msg = "Selected " + numLocks + " unexpired locks";
         print(msg);
-        assertEquals(msg, testLocks.length - numExpiredLocks, numLocks);
+        assertEquals(testLocks.length - numExpiredLocks, numLocks, msg);
         for (ctr = 0; ctr < numLocks; ctr++) {
-            assertTrue(msg, selectedLocks[ctr].getExpirationTime().after(now));
+            assertTrue(selectedLocks[ctr].getExpirationTime().after(now), msg);
         }
     }
 
+    @Test
     public void testSelectFromStore() throws Exception {
         int numLocks = 0;
         int ctr = 0;
@@ -227,7 +214,7 @@ public class EntityLockTest extends TestCase {
         numLocks = selectedLocks.length;
         assertEquals(numLocks, numUnexpiredIEntityGroupLocksInStore);
         for (ctr = 0; ctr < numLocks; ctr++) {
-            assertEquals(msg, selectedLocks[ctr].getEntityType(), GROUP_CLASS);
+            assertEquals(selectedLocks[ctr].getEntityType(), GROUP_CLASS, msg);
         }
 
         // select locks by entity type and entity key
@@ -235,23 +222,23 @@ public class EntityLockTest extends TestCase {
         print(msg);
         selectedLocks = getLockStore().find(GROUP_CLASS, testKeys[1], null, null, null);
         numLocks = selectedLocks.length;
-        assertEquals(msg, numLocks, 1);
-        assertEquals(msg, selectedLocks[0].getEntityType(), GROUP_CLASS);
-        assertEquals(msg, selectedLocks[0].getEntityKey(), testKeys[1]);
+        assertEquals(numLocks, 1, msg);
+        assertEquals(selectedLocks[0].getEntityType(), GROUP_CLASS, msg);
+        assertEquals(selectedLocks[0].getEntityKey(), testKeys[1], msg);
 
         // select locks by entity type, entity key and lock type
         msg = "Selecting locks by type, key, and lock type";
         print(msg);
         selectedLocks = getLockStore().find(IPERSON_CLASS, testKeys[1], new Integer(1), null, null);
         numLocks = selectedLocks.length;
-        assertEquals(msg, numLocks, 1);
-        assertEquals(msg, selectedLocks[0].getEntityType(), IPERSON_CLASS);
-        assertEquals(msg, selectedLocks[0].getEntityKey(), testKeys[1]);
-        assertEquals(msg, selectedLocks[0].getLockType(), 1);
+        assertEquals(numLocks, 1, msg);
+        assertEquals(selectedLocks[0].getEntityType(), IPERSON_CLASS, msg);
+        assertEquals(selectedLocks[0].getEntityKey(), testKeys[1], msg);
+        assertEquals(selectedLocks[0].getLockType(), 1, msg);
 
         selectedLocks = getLockStore().find(IPERSON_CLASS, testKeys[1], new Integer(0), null, null);
         numLocks = selectedLocks.length;
-        assertEquals(msg, numLocks, 0);
+        assertEquals(numLocks, 0, msg);
 
         // select locks by entity type and owner
         msg = "Selecting locks by entity type and owner";
@@ -261,11 +248,12 @@ public class EntityLockTest extends TestCase {
         numLocks = selectedLocks.length;
         assertEquals(numLocks, numIPersonLocksInStoreForTestId);
         for (ctr = 0; ctr < numLocks; ctr++) {
-            assertEquals(msg, selectedLocks[ctr].getEntityType(), IPERSON_CLASS);
-            assertEquals(msg, selectedLocks[ctr].getLockOwner(), id);
+            assertEquals(selectedLocks[ctr].getEntityType(), IPERSON_CLASS, msg);
+            assertEquals(selectedLocks[ctr].getLockOwner(), id, msg);
         }
     }
 
+    @Test
     public void testService() throws Exception {
 
         String msg = null;
@@ -287,14 +275,14 @@ public class EntityLockTest extends TestCase {
             System.out.println("Caught Exception: " + le.getMessage());
         }
 
-        assertNull(msg, writeLock);
+        assertNull(writeLock, msg);
 
         msg = "Releasing read locks: lock should be invalid.";
         print(msg);
         readLock1.release();
-        assertTrue(msg, !readLock1.isValid());
+        assertTrue(!readLock1.isValid(), msg);
         readLock2.release();
-        assertTrue(msg, !readLock2.isValid());
+        assertTrue(!readLock2.isValid(), msg);
 
         msg = "Attempting to create a write lock for the entity: should succeed.";
         print(msg);
@@ -304,13 +292,14 @@ public class EntityLockTest extends TestCase {
             System.out.println("Caught Exception: " + le.getMessage());
         }
 
-        assertTrue(msg, writeLock.isValid());
+        assertTrue(writeLock.isValid(), msg);
         msg = "Releasing write lock: should be invalid.";
         print(msg);
         writeLock.release();
-        assertTrue(msg, !writeLock.isValid());
+        assertTrue(!writeLock.isValid(), msg);
     }
 
+    @Test
     public void testServiceConvert() throws Exception {
 
         String msg = null;
@@ -331,7 +320,7 @@ public class EntityLockTest extends TestCase {
         msg = "Testing if new lock is valid";
         valid = service.isValid(lock);
         print(msg);
-        assertTrue(msg, valid);
+        assertTrue(valid, msg);
 
         // Convert the READ lock to a WRITE lock:
         print("Converting READ lock to WRITE");
@@ -339,7 +328,7 @@ public class EntityLockTest extends TestCase {
         msg = "Testing if converted lock is still valid";
         valid = service.isValid(lock);
         print(msg);
-        assertTrue(msg, valid);
+        assertTrue(valid, msg);
 
         // Convert the WRITE lock back to a READ lock:
         print("Converting WRITE lock to READ");
@@ -347,7 +336,7 @@ public class EntityLockTest extends TestCase {
         msg = "Testing if converted lock is still valid";
         valid = service.isValid(lock);
         print(msg);
-        assertTrue(msg, valid);
+        assertTrue(valid, msg);
 
         // Now try to create a WRITE lock on the same entity for a different owner.
         IEntityLock duplicateLock = null;
@@ -362,9 +351,10 @@ public class EntityLockTest extends TestCase {
             print("Caught exception: " + le.getMessage());
         }
 
-        assertNull(msg, duplicateLock);
+        assertNull(duplicateLock, msg);
     }
 
+    @Test
     public void testServiceLockRenewal() throws Exception {
         String msg = null;
         boolean valid = false;
@@ -380,7 +370,7 @@ public class EntityLockTest extends TestCase {
         } catch (Exception ex) {
             print("Caught Exception: " + ex.getMessage());
         }
-        assertTrue(msg, !service.isValid(badLock));
+        assertTrue(!service.isValid(badLock), msg);
 
         msg = "Attempting to renew a valid lock";
         print(msg);
@@ -392,9 +382,10 @@ public class EntityLockTest extends TestCase {
         } catch (Exception ex) {
             print("Caught Exception: " + ex.getMessage());
         }
-        assertTrue(msg, service.isValid(goodLock));
+        assertTrue(service.isValid(goodLock), msg);
     }
 
+    @Test
     public void testServiceNewLock() throws Exception {
 
         String msg = null;
@@ -408,16 +399,17 @@ public class EntityLockTest extends TestCase {
         msg = "Testing if new lock is valid";
         valid = getService().existsInStore(newLock);
         print(msg);
-        assertTrue(msg, valid);
+        assertTrue(valid, msg);
 
         print("Releasing new lock");
         getService().release(newLock);
         msg = "Testing if new lock is still valid";
         valid = getService().existsInStore(newLock);
         print(msg);
-        assertTrue(msg, !valid);
+        assertTrue(!valid, msg);
     }
 
+    @Test
     public void testStoreUpdate() throws Exception {
         long fiveMinutes = 1000 * 60 * 5;
         long tenMinutes = 1000 * 60 * 10;
@@ -445,7 +437,7 @@ public class EntityLockTest extends TestCase {
 
         msg = "Check if the old version (lock1) still exists in store.";
         print(msg);
-        assertTrue(msg, !getService().existsInStore(lock1));
+        assertTrue(!getService().existsInStore(lock1), msg);
 
         msg = "Check if new version exists in store.";
         print(msg);
@@ -456,7 +448,7 @@ public class EntityLockTest extends TestCase {
                         newType,
                         newExpiration,
                         lock1.getLockOwner());
-        assertTrue(msg, getService().existsInStore(lock2));
+        assertTrue(getService().existsInStore(lock2), msg);
 
         print("Update only expiration on (updated) lock.");
         newExpiration = new java.util.Date(now + tenMinutes);
@@ -465,7 +457,7 @@ public class EntityLockTest extends TestCase {
 
         msg = "Check if un-updated lock still exists in store.";
         print(msg);
-        assertTrue(msg, !getService().existsInStore(testLocks[1]));
+        assertTrue(!getService().existsInStore(testLocks[1]), msg);
 
         msg = "Check if the doubly-updated lock exists in store.";
         print(msg);
@@ -476,7 +468,7 @@ public class EntityLockTest extends TestCase {
                         lock2.getLockType(),
                         newExpiration,
                         lock2.getLockOwner());
-        assertTrue(msg, getService().existsInStore(lock3));
+        assertTrue(getService().existsInStore(lock3), msg);
 
         testLocks[0] = lock3;
     }

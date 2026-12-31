@@ -24,8 +24,8 @@ import java.util.Date;
 
 import org.apereo.portal.security.IPermission;
 
-import static org.junit.Assert.*;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class AnyUnblockedGrantPermissionPolicyTest extends AnyUnblockedGrantPermissionPolicy {
 
@@ -93,19 +93,19 @@ class AnyUnblockedGrantPermissionPolicyTest extends AnyUnblockedGrantPermissionP
             activeDenyPermission
         ]);
 
-        assertTrue('Incorrect output from containsType() -- ',
-            containsType(onlyGrant, 'GRANT'));
-        assertFalse('Incorrect output from containsType() -- ',
-            containsType(onlyDeny, 'GRANT'));
-        assertTrue('Incorrect output from containsType() -- ',
-            containsType(bothGrantAndDeny, 'GRANT'));
+        assertTrue(containsType(onlyGrant, 'GRANT'),
+            'Incorrect output from containsType() -- ');
+        assertFalse(containsType(onlyDeny, 'GRANT'),
+            'Incorrect output from containsType() -- ');
+        assertTrue(containsType(bothGrantAndDeny, 'GRANT'),
+            'Incorrect output from containsType() -- ');
 
-        assertFalse('Incorrect output from containsType() -- ',
-            containsType(onlyGrant, 'DENY'));
-        assertTrue('Incorrect output from containsType() -- ',
-            containsType(onlyDeny, 'DENY'));
-        assertTrue('Incorrect output from containsType() -- ',
-            containsType(bothGrantAndDeny, 'DENY'));
+        assertFalse(containsType(onlyGrant, 'DENY'),
+            'Incorrect output from containsType() -- ');
+        assertTrue(containsType(onlyDeny, 'DENY'),
+            'Incorrect output from containsType() -- ');
+        assertTrue(containsType(bothGrantAndDeny, 'DENY'),
+            'Incorrect output from containsType() -- ');
     }
 
     @Test
@@ -120,8 +120,8 @@ class AnyUnblockedGrantPermissionPolicyTest extends AnyUnblockedGrantPermissionP
 
         IPermission[] inpt = activePermissions + inactivePermissions;
         Set<IPermission> filteredPermissions = removeInactivePermissions(inpt);
-        assertEquals('Incorrect output from removeInactivePermissions() -- ',
-            activePermissions, filteredPermissions.toArray(new IPermission[0]));
+        assertArrayEquals(activePermissions, filteredPermissions.toArray(new IPermission[0]),
+            'Incorrect output from removeInactivePermissions() -- ');
     }
 
 }

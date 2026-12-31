@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.utils.web.resource;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.servlet.AsyncContext;
 import jakarta.servlet.Filter;
@@ -44,11 +42,10 @@ import org.apache.tomcat.util.descriptor.web.ErrorPage;
 import org.apache.tomcat.util.descriptor.web.FilterDef;
 import org.apache.tomcat.util.descriptor.web.FilterMap;
 import org.apereo.portal.utils.web.resource.om.Included;
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.CacheControlHeadersWriter;
 
@@ -64,7 +61,7 @@ public class PathBasedCacheExpirationFilterStatusTest {
     /** Longer than Tomcat's buffer, so that Tomcat commits the response while it is written. */
     private static final byte[] LARGE = new byte[100_000];
 
-    @ClassRule public static final TemporaryFolder TEMP = new TemporaryFolder();
+    @TempDir public static File TEMP;
 
     private static Tomcat tomcat;
     private static String root;
@@ -100,9 +97,9 @@ public class PathBasedCacheExpirationFilterStatusTest {
         context.addFilterMap(map);
     }
 
-    @BeforeClass
+    @BeforeAll
     public static void startTomcat() throws Exception {
-        final Path docBase = TEMP.newFolder("webapp").toPath();
+        final Path docBase = Files.createDirectory(TEMP.toPath().resolve("webapp"));
         Files.write(docBase.resolve("small.aggr.min.js"), "small".getBytes(StandardCharsets.UTF_8));
         Files.write(docBase.resolve("large.aggr.min.js"), LARGE);
         Files.write(docBase.resolve("empty.aggr.min.js"), new byte[0]);
@@ -113,7 +110,7 @@ public class PathBasedCacheExpirationFilterStatusTest {
         Files.write(docBase.resolve("large.aggr.min.js.gz"), gz.toByteArray());
 
         tomcat = new Tomcat();
-        final File base = TEMP.newFolder("tomcat");
+        final File base = Files.createDirectory(TEMP.toPath().resolve("tomcat")).toFile();
         tomcat.setBaseDir(base.getPath());
         final Connector connector = new Connector();
         connector.setPort(0);
@@ -223,7 +220,7 @@ public class PathBasedCacheExpirationFilterStatusTest {
         };
     }
 
-    @AfterClass
+    @AfterAll
     public static void stopTomcat() throws Exception {
         if (tomcat != null) {
             tomcat.stop();

@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import jakarta.persistence.EntityManagerFactory;
 import javax.portlet.WindowState;
@@ -29,19 +29,19 @@ import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A page loads a portlet of a user while another request of the user minimizes it. The cache must
  * not keep the version from before, or the next change of the portlet fails (MOD-I918).
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class PortletEntityCacheRaceTest extends BasePortalJpaDaoTest {
 
@@ -56,7 +56,7 @@ public class PortletEntityCacheRaceTest extends BasePortalJpaDaoTest {
     private EntityManagerFactory emf;
     private IPortletEntityId portletId;
 
-    @Before
+    @BeforeEach
     public void createPortlet() {
         emf = getEntityManager().getEntityManagerFactory();
         executeInTransaction(
@@ -81,7 +81,7 @@ public class PortletEntityCacheRaceTest extends BasePortalJpaDaoTest {
         CacheRace.evictAll(emf);
     }
 
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(emf);
     }
@@ -107,12 +107,12 @@ public class PortletEntityCacheRaceTest extends BasePortalJpaDaoTest {
     @Test
     public void theWindowStateCanChangeAgainAfterALoadDuringAChange() throws Exception {
         assertNull(
-                "What the page saw, before the change",
                 CacheRace.race(
                         emf,
                         PortletEntityImpl.class,
                         this::windowState,
-                        () -> setWindowState(WindowState.MINIMIZED)));
+                        () -> setWindowState(WindowState.MINIMIZED)),
+                "What the page saw, before the change");
 
         assertEquals(WindowState.MINIMIZED, windowState());
         setWindowState(WindowState.NORMAL);

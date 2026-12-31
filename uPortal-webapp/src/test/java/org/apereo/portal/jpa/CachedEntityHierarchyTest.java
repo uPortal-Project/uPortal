@@ -14,18 +14,18 @@
  */
 package org.apereo.portal.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.TreeSet;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.metamodel.MappingMetamodel;
 import org.hibernate.persister.entity.EntityPersister;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * Every entity below a cached root entity must use the second-level cache too.
@@ -35,7 +35,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * warning HHH000482 and no caching at all, so every load of one of its rows goes to the database.
  * Up to Hibernate 5.2 the root's setting applied to the whole hierarchy.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalSecondLevelCacheTestContext.xml")
 public class CachedEntityHierarchyTest extends BasePortalJpaDaoTest {
 
@@ -63,11 +63,11 @@ public class CachedEntityHierarchyTest extends BasePortalJpaDaoTest {
         }
 
         assertEquals(
+                new TreeSet<String>(),
+                uncached,
                 "These entities don't use the second-level cache although their root entity"
                         + " does. Remove @Cache and @Cacheable from them, so that they inherit"
-                        + " the root's setting",
-                new TreeSet<String>(),
-                uncached);
-        assertTrue("The check found no subclass of a cached root entity", cachedSubclasses > 0);
+                        + " the root's setting");
+        assertTrue(cachedSubclasses > 0, "The check found no subclass of a cached root entity");
     }
 }

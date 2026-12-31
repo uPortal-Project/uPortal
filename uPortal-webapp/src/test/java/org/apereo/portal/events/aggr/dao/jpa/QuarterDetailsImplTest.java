@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.common.collect.ImmutableList;
 import java.time.MonthDay;
@@ -24,7 +24,7 @@ import java.util.Iterator;
 import java.util.List;
 import org.apereo.portal.events.aggr.EventDateTimeUtils;
 import org.apereo.portal.events.aggr.QuarterDetail;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** */
 public class QuarterDetailsImplTest {
@@ -131,15 +131,15 @@ public class QuarterDetailsImplTest {
         for (int q = 0; q < 4; q++) {
             final QuarterDetail quarter = itr.next();
             assertEquals(
+                    contains[q],
+                    quarter.compareTo(dt),
                     q
                             + ": "
                             + dt
                             + " is not between "
                             + quarter.getStart()
                             + " and "
-                            + quarter.getEnd(),
-                    contains[q],
-                    quarter.compareTo(dt));
+                            + quarter.getEnd());
         }
     }
 

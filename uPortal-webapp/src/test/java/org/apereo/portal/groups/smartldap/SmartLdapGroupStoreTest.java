@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.groups.smartldap;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -83,11 +78,10 @@ import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SourceFailures;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.Timeout;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.MockedStatic;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -114,10 +108,10 @@ import org.springframework.test.util.ReflectionTestUtils;
  * <p>Building a group needs the portal's application context for a cache and the entity types, so
  * the test stands in for both.
  */
+// No test may hang the build if a directory never answers. The limit interrupts the thread of the
+// test, because the static mocks belong to that thread.
+@Timeout(30)
 public class SmartLdapGroupStoreTest {
-
-    /** No test may hang the build if a directory never answers. */
-    @Rule public final Timeout perTest = Timeout.seconds(30);
 
     private static final String BASE = "ou=groups,dc=example,dc=edu";
 
@@ -134,7 +128,7 @@ public class SmartLdapGroupStoreTest {
     private MockedStatic<EntityTypesLocator> entityTypes;
     private IPersonAttributeDao personAttributeDao;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         context = new GenericApplicationContext();
         context.getBeanFactory().registerSingleton("cacheManager", new ConcurrentMapCacheManager());
@@ -152,7 +146,7 @@ public class SmartLdapGroupStoreTest {
         personAttributeDao = mock(IPersonAttributeDao.class);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         if (entityTypes != null) {
             entityTypes.close();
@@ -261,9 +255,9 @@ public class SmartLdapGroupStoreTest {
                         "cn=staff, ou=groups, dc=example, dc=edu")) {
             memberOf("alice", spelling);
             assertTrue(
-                    spelling,
                     parentKeys(store, new EntityImpl("alice", IPerson.class))
-                            .contains(key("staff")));
+                            .contains(key("staff")),
+                    spelling);
         }
     }
 
@@ -369,7 +363,7 @@ public class SmartLdapGroupStoreTest {
 
         assertEquals(inGroups("odd"), groupsOf(store, odd));
         for (final String name : Arrays.asList("*", "a*", "alice)(uid=*", "alice\\", "(", ")")) {
-            assertTrue(name, groupsOf(store, name).isEmpty());
+            assertTrue(groupsOf(store, name).isEmpty(), name);
         }
     }
 
@@ -435,11 +429,11 @@ public class SmartLdapGroupStoreTest {
 
         seconds.set(9);
         assertKeepsGroups("bob", store);
-        assertEquals("still the pause", 3, connections.connectionRequests());
+        assertEquals(3, connections.connectionRequests(), "still the pause");
 
         seconds.set(10);
         assertKeepsGroups("bob", store);
-        assertEquals("one try after the pause", 4, connections.connectionRequests());
+        assertEquals(4, connections.connectionRequests(), "one try after the pause");
 
         connections.setDelegate(source);
         seconds.set(20);
@@ -462,7 +456,7 @@ public class SmartLdapGroupStoreTest {
             assertEquals(inGroups("other"), groupsOf(store, "bob"));
             assertTrue(failures.isEmpty());
         }
-        assertTrue("alice is still waiting", alice.isAlive());
+        assertTrue(alice.isAlive(), "alice is still waiting");
         release.countDown();
         alice.join();
     }
@@ -569,7 +563,7 @@ public class SmartLdapGroupStoreTest {
         connections.setDelegate(old);
         seconds.set(1);
 
-        assertEquals("the old answer", inGroups("staff"), groupsOf(store, "alice"));
+        assertEquals(inGroups("staff"), groupsOf(store, "alice"), "the old answer");
 
         connections.setDelegate(null);
         assertNoGroups("alice", store);
@@ -600,7 +594,7 @@ public class SmartLdapGroupStoreTest {
                         }));
         assertKeepsGroups("alice", store);
 
-        assertEquals("no pause", inGroups("staff"), groupsOf(store, "alice"));
+        assertEquals(inGroups("staff"), groupsOf(store, "alice"), "no pause");
         assertEquals(7, connections.connectionRequests());
 
         store.setPersonFailurePauseSeconds(0);
@@ -735,15 +729,15 @@ public class SmartLdapGroupStoreTest {
 
     private void assertNoGroups(String name, SmartLdapGroupStore store) {
         try (SourceFailures.Recorder failures = SourceFailures.record()) {
-            assertTrue(name, groupsOf(store, name).isEmpty());
-            assertEquals(name, Collections.singleton("SmartLdap"), failures.getSources());
+            assertTrue(groupsOf(store, name).isEmpty(), name);
+            assertEquals(Collections.singleton("SmartLdap"), failures.getSources(), name);
         }
     }
 
     private void assertKeepsGroups(String name, SmartLdapGroupStore store) {
         try (SourceFailures.Recorder failures = SourceFailures.record()) {
             assertEquals(inGroups(name.equals("alice") ? "staff" : "other"), groupsOf(store, name));
-            assertEquals(name, Collections.singleton("SmartLdap"), failures.getSources());
+            assertEquals(Collections.singleton("SmartLdap"), failures.getSources(), name);
         }
     }
 
@@ -764,7 +758,7 @@ public class SmartLdapGroupStoreTest {
 
         final List<ILoggingEvent> warnings = new ArrayList<>(log.list);
         warnings.removeIf(event -> !event.getLevel().equals(Level.WARN));
-        assertEquals(warnings.toString(), 1, warnings.size());
+        assertEquals(1, warnings.size(), warnings.toString());
         assertTrue(warnings.get(0).getFormattedMessage().contains("ldap.smartLdap.personFilter"));
     }
 
@@ -798,8 +792,8 @@ public class SmartLdapGroupStoreTest {
                         Throwable.class,
                         () -> ReflectionTestUtils.invokeMethod(store, "buildGroupsTree"));
         assertTrue(
-                failure.toString(),
-                ExceptionUtils.getStackTrace(failure).contains("no entry '" + BASE + "'"));
+                ExceptionUtils.getStackTrace(failure).contains("no entry '" + BASE + "'"),
+                failure.toString());
 
         store.setBaseGroupDn("ou=groups");
         build(store);
@@ -846,9 +840,9 @@ public class SmartLdapGroupStoreTest {
                         () -> ReflectionTestUtils.invokeMethod(store, "buildGroupsTree"));
 
         assertTrue(
-                failure.toString(),
                 ExceptionUtils.getStackTrace(failure)
-                        .contains("stopped at its size limit after 10 groups"));
+                        .contains("stopped at its size limit after 10 groups"),
+                failure.toString());
     }
 
     @Test
@@ -915,9 +909,9 @@ public class SmartLdapGroupStoreTest {
                         () -> ReflectionTestUtils.invokeMethod(store, "buildGroupsTree"));
 
         assertTrue(
-                failure.toString(),
                 ExceptionUtils.getStackTrace(failure)
-                        .contains("stopped at its size limit after 3 groups"));
+                        .contains("stopped at its size limit after 3 groups"),
+                failure.toString());
     }
 
     @Test
@@ -1111,9 +1105,9 @@ public class SmartLdapGroupStoreTest {
                     Arrays.asList(
                             "staff", key("staff"), "CN=Staff, OU=Groups, DC=example, DC=edu")) {
                 assertEquals(
-                        method + " " + query,
                         Collections.singletonList(key("staff")),
-                        search(store, query, method));
+                        search(store, query, method),
+                        method + " " + query);
             }
         }
         // a part of the DN would find every group
@@ -1242,7 +1236,7 @@ public class SmartLdapGroupStoreTest {
         build(store);
 
         // one for all groups, and at most one for the members of each group
-        assertTrue("searches: " + searches, searches <= 3);
+        assertTrue(searches <= 3, "searches: " + searches);
         assertEquals(Collections.singleton(key("b")), memberKeys(store, "a"));
     }
 

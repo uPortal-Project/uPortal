@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlet.rendering;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -58,8 +55,8 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.url.ParameterMap;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -88,7 +85,7 @@ public class PortletRendererFailureTest {
     /** Each kind of request to a portlet, by its name in the messages. */
     private final Map<String, Call> requests = new LinkedHashMap<>();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final IPortletDefinitionId definitionId = mock(IPortletDefinitionId.class);
         when(definitionId.getStringId()).thenReturn("7");
@@ -155,11 +152,11 @@ public class PortletRendererFailureTest {
             for (Map.Entry<String, Call> kind : requests.entrySet()) {
                 final PortletDispatchException e =
                         assertThrows(
-                                kind.getKey(),
                                 PortletDispatchException.class,
-                                () -> kind.getValue().run());
-                assertSame(kind.getKey(), cause, e.getCause());
-                assertSame(kind.getKey(), window, e.getPortletWindow());
+                                () -> kind.getValue().run(),
+                                kind.getKey());
+                assertSame(cause, e.getCause(), kind.getKey());
+                assertSame(window, e.getPortletWindow(), kind.getKey());
             }
         }
         // The statistics have only what a portlet finished
@@ -173,9 +170,9 @@ public class PortletRendererFailureTest {
         containerThrows(cause);
         for (Map.Entry<String, Call> kind : requests.entrySet()) {
             assertSame(
-                    kind.getKey(),
                     cause,
-                    assertThrows(RuntimeException.class, () -> kind.getValue().run()));
+                    assertThrows(RuntimeException.class, () -> kind.getValue().run()),
+                    kind.getKey());
         }
     }
 
@@ -220,10 +217,10 @@ public class PortletRendererFailureTest {
             for (Map.Entry<String, Call> kind : requests.entrySet()) {
                 final AuthorizationException e =
                         assertThrows(
-                                kind.getKey(),
                                 AuthorizationException.class,
-                                () -> kind.getValue().run());
-                assertTrue(e.getMessage(), e.getMessage().startsWith("student does not have"));
+                                () -> kind.getValue().run(),
+                                kind.getKey());
+                assertTrue(e.getMessage().startsWith("student does not have"), e.getMessage());
             }
             verifyNoInteractions(container);
 
@@ -231,7 +228,7 @@ public class PortletRendererFailureTest {
             containerThrows(new PortletException("reached"));
             for (Map.Entry<String, Call> kind : requests.entrySet()) {
                 assertThrows(
-                        kind.getKey(), PortletDispatchException.class, () -> kind.getValue().run());
+                        PortletDispatchException.class, () -> kind.getValue().run(), kind.getKey());
             }
         }
     }

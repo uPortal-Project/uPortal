@@ -15,8 +15,8 @@
 package org.apereo.portal.portlets.account;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.IsEqual.equalTo;
-import static org.junit.Assert.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -34,20 +34,20 @@ import java.net.URL;
 import java.util.Locale;
 import org.apache.commons.io.IOUtils;
 import org.apereo.portal.persondir.ILocalAccountPerson;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.stubbing.Answer;
 import org.springframework.context.MessageSource;
 import org.springframework.mail.javamail.JavaMailSender;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class EmailPasswordResetNotificationImplTest {
     @Mock MessageSource messageSource;
     @Mock JavaMailSender mailSender;
@@ -56,7 +56,7 @@ public class EmailPasswordResetNotificationImplTest {
     @InjectMocks
     EmailPasswordResetNotificationImpl service = new EmailPasswordResetNotificationImpl();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         // dummy up message source to just return the key value...
         when(messageSource.getMessage(anyString(), any(Object[].class), any(Locale.class)))

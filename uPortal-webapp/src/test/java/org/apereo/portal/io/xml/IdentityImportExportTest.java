@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -38,12 +36,8 @@ import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.TimeZoneTestUtils;
 import org.apereo.portal.utils.Tuple;
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,20 +45,20 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.w3c.dom.Element;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:/org/apereo/portal/io/xml/importExportTestContext.xml")
 public class IdentityImportExportTest extends BasePortalJpaDaoTest {
     private static final TimeZoneTestUtils TIME_ZONE_TEST_UTILS = new TimeZoneTestUtils();
 
-    @BeforeClass
+    @BeforeAll
     public static void setupTZ() {
         TIME_ZONE_TEST_UTILS.beforeTest();
     }
 
-    @AfterClass
+    @AfterAll
     public static void cleanupTZ() {
         TIME_ZONE_TEST_UTILS.afterTest();
     }
@@ -105,7 +99,7 @@ public class IdentityImportExportTest extends BasePortalJpaDaoTest {
         new ResourceDatabasePopulator(new ByteArrayResource(sql.getBytes())).execute(dataSource);
     }
 
-    @Before
+    @BeforeEach
     public void setup() {
         counter = 0;
         when(counterStore.getNextId(anyString()))
@@ -147,7 +141,7 @@ public class IdentityImportExportTest extends BasePortalJpaDaoTest {
                         + ");");
     }
 
-    @After
+    @AfterEach
     public void cleanup() {
         runSql("DROP TABLE UP_USER");
         runSql("DROP TABLE UP_LAYOUT_STRUCT");

@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.version;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,14 +22,14 @@ import com.google.common.collect.ImmutableMap;
 import org.apereo.portal.shell.PortalShellBuildHelper;
 import org.apereo.portal.version.dao.VersionDao;
 import org.apereo.portal.version.om.Version;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationContextException;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class VersionVerifierTest {
     @InjectMocks private final VersionVerifier versionVerifier = new VersionVerifier();
     @Mock private VersionDao versionDao;
@@ -58,7 +59,7 @@ public class VersionVerifierTest {
         versionVerifier.afterPropertiesSet();
     }
 
-    @Test(expected = ApplicationContextException.class)
+    @Test
     public void testNewerCodePatchVersionNoAutoUpdate() throws Exception {
         // Code version 4.0.6
         versionVerifier.setRequiredProductVersions(
@@ -67,8 +68,7 @@ public class VersionVerifierTest {
 
         // DB version 4.0.5
         when(versionDao.getVersion("uPortalDb")).thenReturn(VersionUtils.parseVersion("4.0.5"));
-
-        versionVerifier.afterPropertiesSet();
+        assertThrows(ApplicationContextException.class, () -> versionVerifier.afterPropertiesSet());
     }
 
     @Test
@@ -87,7 +87,7 @@ public class VersionVerifierTest {
                 .hibernateUpdate("automated-hibernate-update", "uPortalDb", true, null);
     }
 
-    @Test(expected = ApplicationContextException.class)
+    @Test
     public void testNewerCodePatchVersionWithLocalAutoUpdate() throws Exception {
         // Code version 4.0.6
         versionVerifier.setRequiredProductVersions(
@@ -96,11 +96,10 @@ public class VersionVerifierTest {
 
         // DB version 4.0.5
         when(versionDao.getVersion("uPortalDb")).thenReturn(VersionUtils.parseVersion("4.0.5"));
-
-        versionVerifier.afterPropertiesSet();
+        assertThrows(ApplicationContextException.class, () -> versionVerifier.afterPropertiesSet());
     }
 
-    @Test(expected = ApplicationContextException.class)
+    @Test
     public void testNewerCodeLocalVersionNoAutoUpdate() throws Exception {
         // Code version 4.0.5.1
         versionVerifier.setRequiredProductVersions(
@@ -109,8 +108,7 @@ public class VersionVerifierTest {
 
         // DB version 4.0.5
         when(versionDao.getVersion("uPortalDb")).thenReturn(VersionUtils.parseVersion("4.0.5"));
-
-        versionVerifier.afterPropertiesSet();
+        assertThrows(ApplicationContextException.class, () -> versionVerifier.afterPropertiesSet());
     }
 
     @Test

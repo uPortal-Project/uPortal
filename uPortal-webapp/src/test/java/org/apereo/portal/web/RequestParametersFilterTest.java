@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.web;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -33,6 +31,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.apache.catalina.Context;
@@ -40,11 +39,10 @@ import org.apache.catalina.connector.Connector;
 import org.apache.catalina.startup.Tomcat;
 import org.apache.tomcat.util.descriptor.web.FilterDef;
 import org.apache.tomcat.util.descriptor.web.FilterMap;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 
 /** What Tomcat answers to parameters it can't read, with the filters in the order of web.xml. */
@@ -52,7 +50,7 @@ public class RequestParametersFilterTest {
 
     private static final String FORM = "application/x-www-form-urlencoded";
 
-    @Rule public final TemporaryFolder temp = new TemporaryFolder();
+    @TempDir public File temp;
 
     private final ListAppender<ILoggingEvent> log = new ListAppender<>();
     private Tomcat tomcat;
@@ -70,18 +68,18 @@ public class RequestParametersFilterTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void startTomcat() throws Exception {
         log.start();
         logger().addAppender(log);
         tomcat = new Tomcat();
-        tomcat.setBaseDir(temp.newFolder("tomcat").getPath());
+        tomcat.setBaseDir(Files.createDirectory(temp.toPath().resolve("tomcat")).toString());
         final Connector connector = new Connector();
         connector.setPort(0);
         connector.setMaxParameterCount(100);
         tomcat.getService().addConnector(connector);
         tomcat.setConnector(connector);
-        final File docBase = temp.newFolder("webapp");
+        final File docBase = Files.createDirectory(temp.toPath().resolve("webapp")).toFile();
         final Context context = tomcat.addContext("", docBase.getPath());
         addFilter(context, "requestParametersFilter", new RequestParametersFilter());
         addFilter(context, "ExceptionLoggingFilter", new ExceptionLoggingFilter());
@@ -91,7 +89,7 @@ public class RequestParametersFilterTest {
         tomcat.start();
     }
 
-    @After
+    @AfterEach
     public void stopTomcat() throws Exception {
         logger().detachAppender(log);
         tomcat.stop();
@@ -148,8 +146,8 @@ public class RequestParametersFilterTest {
 
     private void assertRefused(int status, Answer answer) {
         assertEquals(status, answer.status);
-        assertFalse(answer.body, answer.body.contains("Failed to transform"));
-        assertTrue(log.list.toString(), log.list.isEmpty());
+        assertFalse(answer.body.contains("Failed to transform"), answer.body);
+        assertTrue(log.list.isEmpty(), log.list.toString());
     }
 
     private record Answer(int status, String body) {}

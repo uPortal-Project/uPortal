@@ -14,14 +14,12 @@
  */
 package org.apereo.portal.spring.context;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.apereo.portal.spring.context.SpringXmlContextValidator.DefinitionsOnlyContext;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.BeanDefinitionStoreException;
 import org.springframework.core.io.ByteArrayResource;
 
@@ -71,8 +69,8 @@ public class SpringXmlContextValidatorTest {
 
     private static void assertProblem(String expected, String beans) {
         final List<String> problems = problems(beans);
-        assertEquals(problems.toString(), 1, problems.size());
-        assertTrue(problems.get(0), problems.get(0).contains(expected));
+        assertEquals(1, problems.size(), problems.toString());
+        assertTrue(problems.get(0).contains(expected), problems.get(0));
     }
 
     private static final String SAMPLE_BINARY = Sample.class.getName();
@@ -164,7 +162,7 @@ public class SpringXmlContextValidatorTest {
             fail("expected a schema validation error");
         } catch (BeanDefinitionStoreException e) {
             final String cause = String.valueOf(e.getMostSpecificCause().getMessage());
-            assertTrue(cause, cause.contains("singleton"));
+            assertTrue(cause.contains("singleton"), cause);
         }
     }
 
@@ -180,7 +178,7 @@ public class SpringXmlContextValidatorTest {
                             + " xmlns:p='http://www.springframework.org/schema/p'/>");
             fail("expected an unresolvable placeholder");
         } catch (BeanDefinitionStoreException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("no.such.property"));
+            assertTrue(e.getMessage().contains("no.such.property"), e.getMessage());
         }
     }
 }

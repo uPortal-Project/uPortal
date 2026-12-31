@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.context.rendering;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -40,7 +37,7 @@ import org.apereo.portal.rendering.CsrfTokenPlaceholderEventSource;
 import org.apereo.portal.rendering.PipelineEventReaderImpl;
 import org.apereo.portal.rendering.xslt.StaticTransformerConfigurationSource;
 import org.apereo.portal.spring.spel.IPortalSpELService;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
@@ -117,9 +114,9 @@ public class CsrfTokenInCachedPageTest {
                 theme.getCacheKey(requestWith("one"), response),
                 theme.getCacheKey(requestWith("two"), response));
         assertNotEquals(
-                "a page without the meta tags has a key of its own",
                 theme.getCacheKey(requestWith("one"), response),
-                theme.getCacheKey(requestWith(null), response));
+                theme.getCacheKey(requestWith(null), response),
+                "a page without the meta tags has a key of its own");
         assertNull(theme.getParameters(requestWith(null), response).get("CSRF_TOKEN"));
     }
 
@@ -148,7 +145,7 @@ public class CsrfTokenInCachedPageTest {
     @Test
     public void onlyThePlaceholderOfTheThemeIsReplaced() {
         final String placeholder = CsrfTokenPlaceholderEventSource.PLACEHOLDER;
-        assertTrue(placeholder, placeholder.matches("\\{up-csrf-token-[0-9a-f-]{36}\\}"));
+        assertTrue(placeholder.matches("\\{up-csrf-token-[0-9a-f-]{36}\\}"), placeholder);
 
         final String link = "<a href=\"https://example.org/?a={up-csrf-token}\">";
 

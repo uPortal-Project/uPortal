@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.persistence.roundtrip;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -63,12 +63,11 @@ import org.hibernate.Cache;
 import org.hibernate.Hibernate;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.persister.collection.CollectionPersister;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
@@ -86,7 +85,8 @@ import org.springframework.transaction.support.TransactionOperations;
  * <p>The queries come from the DAOs, without their conditions, and the entities are filled from the
  * metamodel. A new DAO, query, entity or collection is tested without a change here.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("parameters")
 public class CachedQueryStatesTest {
 
     private static final String REGION = ".Query";
@@ -110,7 +110,6 @@ public class CachedQueryStatesTest {
         this.daoType = daoType;
     }
 
-    @Parameters(name = "{0}")
     public static Collection<Object[]> parameters() {
         return Arrays.asList(
                 new Object[] {"PortalDb", "", BasePortalJpaDao.class},
@@ -118,12 +117,12 @@ public class CachedQueryStatesTest {
     }
 
     /** The other tests have Hibernate format each value for a log that nobody reads. */
-    @Before
+    @BeforeEach
     public void logLess() {
         HIBERNATE_LOG.setLevel(Level.INFO);
     }
 
-    @After
+    @AfterEach
     public void logAsBefore() {
         HIBERNATE_LOG.setLevel(null);
     }
@@ -148,11 +147,11 @@ public class CachedQueryStatesTest {
             sessionFactory = emf.unwrap(SessionFactoryImplementor.class);
             final Map<String, String> wrong = new TreeMap<>();
             final Map<Class<?>, List<CriteriaQuery<?>>> queries = queriesByRoot();
-            assertTrue("Found only " + queries.keySet(), queries.size() >= 2);
+            assertTrue(queries.size() >= 2, "Found only " + queries.keySet());
             for (final Map.Entry<Class<?>, List<CriteriaQuery<?>>> root : queries.entrySet()) {
                 check(root.getKey(), root.getValue(), wrong);
             }
-            assertEquals("Wrong results", Collections.emptyMap(), wrong);
+            assertEquals(Collections.emptyMap(), wrong, "Wrong results");
         } finally {
             emf.close();
         }
@@ -268,11 +267,11 @@ public class CachedQueryStatesTest {
                                         regions,
                                         filled));
         assertEquals(
-                "Collections with several elements",
                 regions.stream()
                         .filter(region -> region.contains("#"))
                         .collect(Collectors.toCollection(TreeSet::new)),
-                filled);
+                filled,
+                "Collections with several elements");
 
         final Map<String, Consumer<EntityManager>> sessions = new LinkedHashMap<>();
         sessions.put(EMPTY_SESSION, em -> {});

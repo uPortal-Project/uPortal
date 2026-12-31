@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.persondir.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Arrays;
 import java.util.List;
@@ -27,13 +27,13 @@ import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.persondir.LocalAccountQuery;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A cached query must keep every attribute of an account that its session already holds.
@@ -42,7 +42,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * session holds the account, it reads the attribute columns of the account's first row only. The
  * next sessions then built the account from that result, with one attribute.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
 public class LocalAccountQueryCacheTest extends BasePortalJpaDaoTest {
 
@@ -52,7 +52,7 @@ public class LocalAccountQueryCacheTest extends BasePortalJpaDaoTest {
 
     @Autowired private ILocalAccountDao localAccountDao;
 
-    @Before
+    @BeforeEach
     public void createAccount() {
         attributes.put("department", Arrays.asList("Physics"));
         attributes.put("givenName", Arrays.asList("Query"));
@@ -67,7 +67,7 @@ public class LocalAccountQueryCacheTest extends BasePortalJpaDaoTest {
                 });
     }
 
-    @After
+    @AfterEach
     public void evictCache() {
         CacheRace.evictAll(getEntityManager().getEntityManagerFactory());
     }
@@ -90,7 +90,7 @@ public class LocalAccountQueryCacheTest extends BasePortalJpaDaoTest {
                     return null;
                 });
 
-        assertEquals("the next request", attributes, execute(this::attributesByName));
+        assertEquals(attributes, execute(this::attributesByName), "the next request");
     }
 
     /** The person directory finds the account with another query than the account page. */
@@ -104,7 +104,7 @@ public class LocalAccountQueryCacheTest extends BasePortalJpaDaoTest {
                     return attributesByName();
                 });
 
-        assertEquals("the next request", attributes, execute(this::attributesByName));
+        assertEquals(attributes, execute(this::attributesByName), "the next request");
     }
 
     private void changeAnotherAccount() throws InterruptedException {
@@ -117,6 +117,6 @@ public class LocalAccountQueryCacheTest extends BasePortalJpaDaoTest {
         otherRequest.setUncaughtExceptionHandler((thread, e) -> failure.set(e));
         otherRequest.start();
         otherRequest.join(TimeUnit.SECONDS.toMillis(30));
-        assertEquals("the other request", null, failure.get());
+        assertEquals(null, failure.get(), "the other request");
     }
 }

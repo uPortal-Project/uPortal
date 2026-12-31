@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -26,9 +26,9 @@ import org.apereo.portal.concurrency.locking.IClusterLockService;
 import org.apereo.portal.events.aggr.dao.IEventAggregationManagementDao;
 import org.apereo.portal.events.aggr.session.EventSessionDao;
 import org.apereo.portal.spring.properties.TemporalAmountEditor;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
@@ -42,7 +42,7 @@ public class PortalEventSessionPurgerImplTest {
     private final EventSessionDao eventSessionDao = mock(EventSessionDao.class);
     private final IEventAggregatorStatus aggregatorStatus = mock(IEventAggregatorStatus.class);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         jvmZone = TimeZone.getDefault();
         TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
@@ -58,7 +58,7 @@ public class PortalEventSessionPurgerImplTest {
         purger.setEventSessionDao(eventSessionDao);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         TimeZone.setDefault(jvmZone);
     }

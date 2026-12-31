@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.rendering;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -51,9 +51,9 @@ import org.apereo.portal.utils.cache.CacheKey;
 import org.apereo.portal.utils.cache.resource.TemplatesBuilder;
 import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
 import org.apereo.portal.xml.XmlUtilitiesImpl;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -88,7 +88,7 @@ public class JsonLayoutImpersonationTest {
     private final StAXPipelineComponent userLayout = mock(StAXPipelineComponent.class);
     private String theme;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         when(userLayout.getCacheKey(any(), any())).thenReturn(CacheKey.build("layout"));
         when(userLayout.getEventReader(any(), any()))
@@ -174,7 +174,7 @@ public class JsonLayoutImpersonationTest {
         context.refresh();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         context.close();
         new XalanAuthorizationHelper().setAuthorizationHelper(null);

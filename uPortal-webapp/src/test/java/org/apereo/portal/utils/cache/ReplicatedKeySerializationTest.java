@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.io.ByteArrayOutputStream;
@@ -59,7 +59,7 @@ import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.tenants.ITenant;
 import org.apereo.portal.test.golden.PersistenceUnits;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.context.support.GenericXmlApplicationContext;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
@@ -106,16 +106,16 @@ public class ReplicatedKeySerializationTest {
             }
         }
         assertEquals(
-                "Query roots without a query here. Call their DAO's cached queries in this test",
                 new TreeSet<String>(),
-                unused);
+                unused,
+                "Query roots without a query here. Call their DAO's cached queries in this test");
 
         assertEquals(
+                "",
+                String.join("\n", notSerializable.values()),
                 "Replicated caches with a key that can't be serialized. A removal of such a key"
                         + " empties the cache on the other servers. Set cluster=local in"
-                        + " cache-regions.properties, or make the key serializable",
-                "",
-                String.join("\n", notSerializable.values()));
+                        + " cache-regions.properties, or make the key serializable");
     }
 
     /** Runs each cached query of the PortalDb DAOs, and stores entities with natural ids. */

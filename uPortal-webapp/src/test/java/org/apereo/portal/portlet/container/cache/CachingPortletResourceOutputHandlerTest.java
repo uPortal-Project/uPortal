@@ -14,17 +14,17 @@
  */
 package org.apereo.portal.portlet.container.cache;
 
-import static junit.framework.Assert.assertNotNull;
-import static junit.framework.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.apereo.portal.portlet.rendering.PortletResourceOutputHandler;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 /** Test CachingPortletResourceOutputHandler */
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class CachingPortletResourceOutputHandlerTest {
     @Mock private PortletResourceOutputHandler portletResourceOutputHandler;
 

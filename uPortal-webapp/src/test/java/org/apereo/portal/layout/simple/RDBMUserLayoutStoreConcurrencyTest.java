@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.layout.simple;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -54,17 +51,17 @@ import org.apereo.portal.jpa.IsolationRestoringDataSource;
 import org.apereo.portal.layout.LayoutStructure;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.CounterStoreLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -85,7 +82,7 @@ import org.w3c.dom.Node;
  * <p>The test's connections default to SERIALIZABLE (rdbmUserLayoutStoreTestContext.xml), so a save
  * that doesn't ask for READ COMMITTED itself shows up on every database, HSQLDB included.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:rdbmUserLayoutStoreTestContext.xml")
 public class RDBMUserLayoutStoreConcurrencyTest {
     private static final int USER_ID = 9001;
@@ -101,7 +98,7 @@ public class RDBMUserLayoutStoreConcurrencyTest {
     private IPerson person;
     private IUserProfile profile;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(dataSource);
         runSql(
@@ -169,7 +166,7 @@ public class RDBMUserLayoutStoreConcurrencyTest {
         when(profile.getProfileId()).thenReturn(PROFILE_ID);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         runSql("DROP TABLE UP_LAYOUT_PARAM");
         runSql("DROP TABLE UP_LAYOUT_STRUCT");
@@ -303,7 +300,7 @@ public class RDBMUserLayoutStoreConcurrencyTest {
                         () -> idOfB.set(store.getNextStructId(person, "s")),
                         20);
 
-        assertFalse("B waited for A's save", bWaited);
+        assertFalse(bWaited, "B waited for A's save");
         assertEquals("s1", idOfB.get());
         assertStoredLayout("A");
         assertSavedUnderReadCommitted();
@@ -337,7 +334,7 @@ public class RDBMUserLayoutStoreConcurrencyTest {
                 () -> idOfA.set(store.getNextStructId(person, "s")),
                 () -> idOfB.set(store.getNextStructId(person, "s")));
 
-        assertNotEquals("A and B got the same id", idOfB.get(), idOfA.get());
+        assertNotEquals(idOfB.get(), idOfA.get(), "A and B got the same id");
         assertEquals(
                 Integer.valueOf(2),
                 jdbcTemplate.queryForObject(
@@ -409,7 +406,7 @@ public class RDBMUserLayoutStoreConcurrencyTest {
             locator.destroy();
         }
 
-        assertEquals("Connections open at once", 1, counting.mostOpen.get());
+        assertEquals(1, counting.mostOpen.get(), "Connections open at once");
         assertEquals(42, created.getProfileId());
         assertEquals(0, created.getLayoutId());
         assertEquals(7, created.getStructureStylesheetId());
@@ -473,7 +470,7 @@ public class RDBMUserLayoutStoreConcurrencyTest {
         doAnswer(
                         call -> {
                             // The real store looks up the portlet definition, which can take one
-                            assertEquals("Open while a node is built", 0, counting.open.get());
+                            assertEquals(0, counting.open.get(), "Open while a node is built");
                             return ((Document) call.getArgument(0)).createElement("folder");
                         })
                 .when(store)
@@ -482,7 +479,7 @@ public class RDBMUserLayoutStoreConcurrencyTest {
         final Document loaded = store.getPersonalUserLayout(person, profile);
 
         assertEquals(folders, loaded.getElementsByTagName("folder").getLength());
-        assertEquals("Connections open at once", 1, counting.mostOpen.get());
+        assertEquals(1, counting.mostOpen.get(), "Connections open at once");
         assertEquals(0, counting.open.get());
     }
 
@@ -540,9 +537,9 @@ public class RDBMUserLayoutStoreConcurrencyTest {
         store.pause(threadA, sqlPrefix, threadB);
 
         threadA.start();
-        assertTrue("A reached " + sqlPrefix, store.paused.await(30, TimeUnit.SECONDS));
+        assertTrue(store.paused.await(30, TimeUnit.SECONDS), "A reached " + sqlPrefix);
         threadB.start();
-        assertTrue("B started", store.otherStarted.await(30, TimeUnit.SECONDS));
+        assertTrue(store.otherStarted.await(30, TimeUnit.SECONDS), "B started");
         threadB.join(TimeUnit.SECONDS.toMillis(secondsForB));
         final boolean bWaited = threadB.isAlive();
         store.resume.countDown();
@@ -615,12 +612,12 @@ public class RDBMUserLayoutStoreConcurrencyTest {
      * itself shows up here on every database.
      */
     private void assertSavedUnderReadCommitted() {
-        assertFalse("The store prepared statements", store.isolations.isEmpty());
+        assertFalse(store.isolations.isEmpty(), "The store prepared statements");
         for (final int isolation : store.isolations) {
             assertEquals(
-                    "Isolation of a save's transaction",
                     Connection.TRANSACTION_READ_COMMITTED,
-                    isolation);
+                    isolation,
+                    "Isolation of a save's transaction");
         }
     }
 

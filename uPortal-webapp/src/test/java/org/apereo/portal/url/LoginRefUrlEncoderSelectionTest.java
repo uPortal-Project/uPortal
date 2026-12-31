@@ -14,12 +14,11 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Properties;
 import org.apereo.portal.spring.context.SpringXmlContextValidator.DefinitionsOnlyContext;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.config.RuntimeBeanReference;
@@ -65,7 +64,7 @@ public class LoginRefUrlEncoderSelectionTest {
     public void casIsTheDefault() throws Exception {
         final ConfigurableListableBeanFactory beans = mvcContext(null);
         final Object encoder = beans.getBean("loginRefUrlEncoder");
-        assertTrue(encoder.getClass().getName(), encoder instanceof CasLoginRefUrlEncoder);
+        assertTrue(encoder instanceof CasLoginRefUrlEncoder, encoder.getClass().getName());
     }
 
     @Test
@@ -88,8 +87,10 @@ public class LoginRefUrlEncoderSelectionTest {
         assertEquals("loginRefUrlEncoder", ((RuntimeBeanReference) reference).getBeanName());
     }
 
-    @Test(expected = NoSuchBeanDefinitionException.class)
+    @Test
     public void anUnknownValueFailsAtStartup() {
-        mvcContext("kerberos").getBean("loginRefUrlEncoder");
+        assertThrows(
+                NoSuchBeanDefinitionException.class,
+                () -> mvcContext("kerberos").getBean("loginRefUrlEncoder"));
     }
 }

@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.persistence.roundtrip;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -50,12 +50,11 @@ import org.hibernate.Cache;
 import org.hibernate.engine.jdbc.connections.internal.DriverManagerConnectionProviderImpl;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.persister.collection.CollectionPersister;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -69,7 +68,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The collections come from the mappings, so a new one is tested without a change here.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("parameters")
 public class CachedCollectionRaceTest {
 
     private static final long WAIT_SECONDS = 30;
@@ -87,19 +87,18 @@ public class CachedCollectionRaceTest {
         this.prefix = prefix;
     }
 
-    @Parameters(name = "{0}")
     public static Collection<Object[]> parameters() {
         return Arrays.asList(
                 new Object[] {"PortalDb", ""}, new Object[] {"AggrEventsDb", "AggrEvents"});
     }
 
     /** The other tests have Hibernate format each value for a log that nobody reads. */
-    @Before
+    @BeforeEach
     public void logLess() {
         HIBERNATE_LOG.setLevel(Level.INFO);
     }
 
-    @After
+    @AfterEach
     public void logAsBefore() {
         HIBERNATE_LOG.setLevel(null);
     }
@@ -130,7 +129,7 @@ public class CachedCollectionRaceTest {
                                     cached.add(collection);
                                 }
                             });
-            assertTrue("Found only " + cached.size() + " collections", cached.size() >= 5);
+            assertTrue(cached.size() >= 5, "Found only " + cached.size() + " collections");
             final Map<String, String> wrong = new TreeMap<>();
             for (final CollectionPersister collection : cached) {
                 for (final boolean ownerCached : new boolean[] {true, false}) {
@@ -138,10 +137,10 @@ public class CachedCollectionRaceTest {
                     while (race(collection, ownerCached, query, wrong)) {
                         query++;
                     }
-                    assertTrue(collection.getRole() + " was read", query > 1);
+                    assertTrue(query > 1, collection.getRole() + " was read");
                 }
             }
-            assertEquals("Old collections in the cache", Collections.emptyMap(), wrong);
+            assertEquals(Collections.emptyMap(), wrong, "Old collections in the cache");
         } finally {
             emf.close();
         }
@@ -164,7 +163,7 @@ public class CachedCollectionRaceTest {
         final Object id = stored[0];
         cache.evictAllRegions();
         final int size = size(collection, id);
-        assertTrue(collection.getRole() + " has several elements", size > 1);
+        assertTrue(size > 1, collection.getRole() + " has several elements");
         if (ownerCached) {
             cache.evictCollectionData(collection.getRole());
         } else {

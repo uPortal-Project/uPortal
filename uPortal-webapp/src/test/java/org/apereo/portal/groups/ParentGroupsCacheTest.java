@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.groups;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -58,9 +56,9 @@ import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -86,7 +84,7 @@ public class ParentGroupsCacheTest {
     /** Runs once, when a query is done and before its result is stored in a cache. */
     private Runnable afterNextQuery;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         database = DriverManager.getConnection("jdbc:hsqldb:mem:ParentGroupsCacheTest", "sa", "");
         run("DROP SCHEMA PUBLIC CASCADE");
@@ -162,7 +160,7 @@ public class ParentGroupsCacheTest {
         publishing.setPortletDefinitionRegistry(definitions);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws SQLException {
         statics.forEach(MockedStatic::close);
         database.close();

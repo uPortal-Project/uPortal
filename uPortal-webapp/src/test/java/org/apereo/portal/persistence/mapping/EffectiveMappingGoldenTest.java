@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.persistence.mapping;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,12 +31,12 @@ import org.hibernate.id.enhanced.SequenceStyleGenerator;
 import org.hibernate.id.enhanced.TableGenerator;
 import org.hibernate.persister.collection.CollectionPersister;
 import org.hibernate.persister.entity.EntityPersister;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * The mapping Hibernate builds from uPortal's annotations, as Hibernate reports it: for each entity
@@ -52,7 +52,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
  * from the annotations. Whether a generator is a real sequence or a one-row table depends on the
  * dialect, so it isn't recorded.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalSecondLevelCacheTestContext.xml")
 public class EffectiveMappingGoldenTest extends BasePortalJpaDaoTest {
 
@@ -84,7 +84,7 @@ public class EffectiveMappingGoldenTest extends BasePortalJpaDaoTest {
                                     : "none"));
         }
         Collections.sort(lines);
-        assertTrue("Found only " + lines.size() + " entities and collections", lines.size() > 50);
+        assertTrue(lines.size() > 50, "Found only " + lines.size() + " entities and collections");
 
         GoldenFiles.verify(
                 GOLDEN,

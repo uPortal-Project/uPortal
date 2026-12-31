@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static junit.framework.Assert.assertEquals;
-import static junit.framework.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -35,19 +35,19 @@ import org.apereo.portal.events.aggr.session.EventSession;
 import org.apereo.portal.events.aggr.session.EventSessionDao;
 import org.apereo.portal.events.handlers.db.IPortalEventDao;
 import org.apereo.portal.security.IPerson;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.stubbing.Answer;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class PortalRawEventsAggregatorImplTest {
     @InjectMocks
     private PortalRawEventsAggregatorImpl portalEventAggregator =
@@ -244,17 +244,17 @@ public class PortalRawEventsAggregatorImplTest {
                         end.capture(),
                         anyInt(),
                         any(Function.class));
-        assertEquals("aggregation end " + end.getValue(), 0, end.getValue().getNano());
+        assertEquals(0, end.getValue().getNano(), "aggregation end " + end.getValue());
 
         final ArgumentCaptor<Instant> lastStart = ArgumentCaptor.forClass(Instant.class);
         final ArgumentCaptor<Instant> lastEnd = ArgumentCaptor.forClass(Instant.class);
         verify(eventAggregatorStatus).setLastStart(lastStart.capture());
         verify(eventAggregatorStatus).setLastEnd(lastEnd.capture());
         assertEquals(
-                "last start " + lastStart.getValue(),
                 0,
-                lastStart.getValue().getNano() % 1_000_000);
-        assertEquals("last end " + lastEnd.getValue(), 0, lastEnd.getValue().getNano() % 1_000_000);
+                lastStart.getValue().getNano() % 1_000_000,
+                "last start " + lastStart.getValue());
+        assertEquals(0, lastEnd.getValue().getNano() % 1_000_000, "last end " + lastEnd.getValue());
     }
 
     private static class MockPortalEvent extends PortalEvent {

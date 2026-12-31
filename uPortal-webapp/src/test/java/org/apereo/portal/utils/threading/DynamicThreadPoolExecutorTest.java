@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.utils.threading;
 
-import static junit.framework.Assert.assertEquals;
-import static junit.framework.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -25,11 +25,11 @@ import java.util.concurrent.RunnableFuture;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 /** Test for {@link ThreadPoolExecutor} that verifies threads are only created on demand */
-@Ignore
+@Disabled
 public class DynamicThreadPoolExecutorTest {
 
     @Test
@@ -241,17 +241,17 @@ public class DynamicThreadPoolExecutorTest {
 
         public void verify(ThreadPoolExecutor executor) {
             assertEquals(
-                    "Active Thread Counts don't match", activeCount, executor.getActiveCount());
+                    activeCount, executor.getActiveCount(), "Active Thread Counts don't match");
             assertEquals(
-                    "Completed Task Counts don't match",
                     completedTaskCount,
-                    executor.getCompletedTaskCount());
-            assertEquals("Core Pool Sizes don't match", corePoolSize, executor.getCorePoolSize());
-            assertEquals("Pool Sizes don't match", poolSize, executor.getPoolSize());
+                    executor.getCompletedTaskCount(),
+                    "Completed Task Counts don't match");
+            assertEquals(corePoolSize, executor.getCorePoolSize(), "Core Pool Sizes don't match");
+            assertEquals(poolSize, executor.getPoolSize(), "Pool Sizes don't match");
             assertEquals(
-                    "Largest Pool Sizes don't match",
                     largestPoolSize,
-                    executor.getLargestPoolSize());
+                    executor.getLargestPoolSize(),
+                    "Largest Pool Sizes don't match");
         }
     }
 

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -35,19 +35,19 @@ import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.hibernate.Cache;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.stat.Statistics;
-import org.junit.After;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
  * A portlet definition's lifecycle with the portal's second-level cache turned on. The entries are
  * immutable and cached read-only: a change of state adds an entry and removes the scheduled ones it
  * overtakes, and never updates one.
  */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortletPreferencesCacheTestContext.xml")
 public class PortletLifecycleCacheTest extends BasePortalJpaDaoTest {
     private static final long HOUR = 3600_000L;
@@ -56,7 +56,7 @@ public class PortletLifecycleCacheTest extends BasePortalJpaDaoTest {
     @Autowired private IPortletDefinitionDao jpaPortletDefinitionDao;
     @Autowired private EntityManagerFactory entityManagerFactory;
 
-    @After
+    @AfterEach
     public void deleteDefinitions() {
         execute(
                 () -> {
@@ -86,7 +86,7 @@ public class PortletLifecycleCacheTest extends BasePortalJpaDaoTest {
         final List<PortletLifecycleState> scheduled =
                 Arrays.asList(PortletLifecycleState.PUBLISHED, PortletLifecycleState.EXPIRED);
         assertEquals(scheduled, lifecycle(id));
-        assertEquals("Read again, from the cache", scheduled, lifecycle(id));
+        assertEquals(scheduled, lifecycle(id), "Read again, from the cache");
 
         // Maintenance from now on, which cancels the expiry scheduled for later
         executeInTransaction(
@@ -102,7 +102,7 @@ public class PortletLifecycleCacheTest extends BasePortalJpaDaoTest {
         final List<PortletLifecycleState> changed =
                 Arrays.asList(PortletLifecycleState.PUBLISHED, PortletLifecycleState.MAINTENANCE);
         assertEquals(changed, lifecycle(id));
-        assertEquals("Read again, from the cache", changed, lifecycle(id));
+        assertEquals(changed, lifecycle(id), "Read again, from the cache");
     }
 
     /**
@@ -118,12 +118,12 @@ public class PortletLifecycleCacheTest extends BasePortalJpaDaoTest {
                 this.entityManagerFactory.unwrap(SessionFactoryImplementor.class).getCache();
         lifecycle(id);
 
-        assertEquals("everything is cached", 0, statements(id));
+        assertEquals(0, statements(id), "everything is cached");
         cache.evictEntityData(PortletLifecycleEntryImpl.class);
-        assertEquals("one for each entry that isn't cached", 2, statements(id));
+        assertEquals(2, statements(id), "one for each entry that isn't cached");
         cache.evictCollectionData(PortletDefinitionImpl.class.getName() + ".lifecycleEntries");
-        assertEquals("one for the collection", 1, statements(id));
-        assertEquals("everything is cached again", 0, statements(id));
+        assertEquals(1, statements(id), "one for the collection");
+        assertEquals(0, statements(id), "everything is cached again");
     }
 
     private long statements(IPortletDefinitionId id) {

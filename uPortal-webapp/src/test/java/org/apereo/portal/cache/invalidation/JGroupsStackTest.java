@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.cache.invalidation;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -38,9 +36,9 @@ import org.jgroups.protocols.FD_SOCK;
 import org.jgroups.protocols.TP;
 import org.jgroups.stack.IpAddress;
 import org.jgroups.stack.Protocol;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * The JGroups stack that the portal uses, properties/jgroups.xml, on real sockets and with the
@@ -53,7 +51,7 @@ public class JGroupsStackTest {
     private final List<JChannel> channels = new ArrayList<>();
     private Connection keepsDatabase;
 
-    @Before
+    @BeforeEach
     public void createDiscoveryTable() throws Exception {
         final String url = "jdbc:hsqldb:mem:jgroups-" + UUID.randomUUID();
         keepsDatabase = DriverManager.getConnection(url, "sa", "");
@@ -72,7 +70,7 @@ public class JGroupsStackTest {
         set("uPortal.cacheManager.jgroups.bind_addr", "127.0.0.1");
     }
 
-    @After
+    @AfterEach
     public void close() throws Exception {
         for (JChannel channel : channels) {
             channel.close();
@@ -112,7 +110,7 @@ public class JGroupsStackTest {
         assertEquals(7800, channel.getProtocolStack().getTransport().getBindPort());
         channel.connect("test");
         final int port = failureDetectionPort(channel);
-        assertTrue("FD_SOCK listens on " + port, port >= 7900 && port <= 7950);
+        assertTrue(port >= 7900 && port <= 7950, "FD_SOCK listens on " + port);
     }
 
     /** As when a site goes from one server to five at once. */
@@ -179,8 +177,8 @@ public class JGroupsStackTest {
             Thread.sleep(10);
         }
         for (JChannel channel : channels) {
-            assertEquals(channel.getViewAsString(), size, size(channel));
-            assertFalse(channel.getViewAsString(), channel.getView() instanceof MergeView);
+            assertEquals(size, size(channel), channel.getViewAsString());
+            assertFalse(channel.getView() instanceof MergeView, channel.getViewAsString());
         }
     }
 

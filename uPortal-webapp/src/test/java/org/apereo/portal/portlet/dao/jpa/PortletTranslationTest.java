@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -25,15 +25,15 @@ import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.dao.IPortletTypeDao;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** The rows that the translations of a portlet have in UP_PORTLET_DEF_MDATA. */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class PortletTranslationTest extends BasePortalJpaDaoTest {
 
@@ -42,7 +42,7 @@ public class PortletTranslationTest extends BasePortalJpaDaoTest {
     @Autowired private IPortletTypeDao portletTypeDao;
     @Autowired private IPortletDefinitionDao portletDefinitionDao;
 
-    @Before
+    @BeforeEach
     public void createDefinition() {
         execute(
                 () ->
