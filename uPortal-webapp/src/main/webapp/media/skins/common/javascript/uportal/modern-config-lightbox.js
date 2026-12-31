@@ -22,6 +22,8 @@ class ModernConfigLightbox {
         };
 
         this.modal = null;
+        // The link of the form that was opened last
+        this.opened = null;
         // The elements behind the open window, which it made inert
         this.behind = [];
         this.init();
@@ -53,6 +55,7 @@ class ModernConfigLightbox {
     async openLightbox(link) {
         const url = link.dataset.lightboxUrl;
         const title = link.dataset.lightboxTitle;
+        this.opened = link;
 
         if (!url) {
             console.error('No lightbox URL found');
@@ -95,6 +98,8 @@ class ModernConfigLightbox {
 
         try {
             const content = await this.loadContent(url);
+            // Another form was opened meanwhile
+            if (this.opened !== link) return;
             this.processContent(content);
 
             // Hide loading, show content
@@ -257,8 +262,8 @@ class ModernConfigLightbox {
             }
         }
 
-        // This button relies on the form's own script, which doesn't run in the window. A Cancel
-        // that submits its form or follows a link works without this.
+        // This button relies on the form's own script, which runs in the window only if it is a
+        // module. A Cancel that submits its form or follows a link works without this.
         for (const button of temporaryDiv.querySelectorAll(
             'button[type="button"].cancelButton'
         )) {
@@ -268,6 +273,27 @@ class ModernConfigLightbox {
         // Clear content and append processed HTML
         contentElement.innerHTML = '';
         contentElement.append(temporaryDiv);
+        this.runModules(temporaryDiv);
+    }
+
+    /**
+     * Runs the module scripts of the form, such as the one that puts the HTML editor in. A script
+     * runs only when it is created in the page, so each one is created again. Other scripts don't
+     * run, because they can change things outside the form.
+     */
+    runModules(container) {
+        for (const script of container.querySelectorAll(
+            'script[type="module"]'
+        )) {
+            const copy = document.createElement('script');
+            for (const {name, value} of script.attributes) {
+                copy.setAttribute(name, value);
+            }
+            // Those that aren't async run in their order, as in a page
+            copy.async = script.hasAttribute('async');
+            copy.textContent = script.textContent;
+            script.replaceWith(copy);
+        }
     }
 
     convertExclusiveUrlToPageUrl(url) {

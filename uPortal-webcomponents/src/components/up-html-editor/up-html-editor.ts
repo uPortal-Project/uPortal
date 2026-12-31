@@ -353,6 +353,16 @@ export class UpHtmlEditor extends UpElement {
     #root: Node | undefined;
     #sourceFailed = false;
 
+    constructor() {
+        super();
+        // In a window around the editor, Escape would close it and lose what was typed
+        this.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+            }
+        });
+    }
+
     /** The content's HTML, as stored until someone changes it. */
     get value(): string {
         return this.#value;

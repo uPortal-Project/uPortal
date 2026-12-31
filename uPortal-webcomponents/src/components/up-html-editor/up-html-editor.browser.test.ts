@@ -899,6 +899,25 @@ describe('the toolbar and the keyboard', () => {
         expect(stored(element)).toContain('<p><a href="/x">word</a></p>');
     });
 
+    it('keeps Escape from a window around it', async () => {
+        const element = await open('<p>a</p>');
+        const outside = vi.fn();
+        element.parentElement?.addEventListener('keydown', outside);
+        await userEvent.click(text(element));
+        await userEvent.keyboard('{Escape}');
+        await press(element, 'link');
+        await userEvent.keyboard('{Escape}');
+        tool(element, 'bold').focus();
+        await userEvent.keyboard('{Escape}');
+        await showSource(element);
+        await userEvent.keyboard('{Shift>}{End}{/Shift}{Escape}');
+        // Only the other keys
+        expect(outside.mock.calls.map(([event]) => (event as KeyboardEvent).key)).not.toContain(
+            'Escape',
+        );
+        expect(outside).toHaveBeenCalled();
+    });
+
     it('goes from one dialog to another', async () => {
         const element = await open('<p>a</p>');
         await press(element, 'link');

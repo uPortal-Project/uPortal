@@ -89,7 +89,10 @@ Configure and "Manage This Skin" open the settings in a window over the page. Th
 root of an admin page.
 
 * The script loads the form with `innerHTML`, and a browser doesn't run scripts that arrive that
-  way. A settings form has to work without its own script, with real submit buttons and links. The
+  way. The window then runs those of `type="module"`, such as the one that puts the HTML editor in.
+  One that is written in the form runs each time the form is opened. One with `src` runs only the
+  first time, because a browser runs a module file once per page. A settings form has to work without its other scripts, with
+  real submit buttons and links. The
   window closes itself for a `button[type="button"].cancelButton`. The settings of Google Analytics
   are built by a script and don't work in this window. They do on the portlet's own page.
 * While the window is open, everything outside it is `inert`. An empty element on each side catches
