@@ -33,6 +33,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.concurrent.ConcurrentException;
@@ -55,9 +57,6 @@ import org.apereo.portal.utils.SourceFailures;
 import org.apereo.portal.utils.SourceGate;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
-import org.danann.cernunnos.Task;
-import org.danann.cernunnos.runtime.RuntimeRequestResponse;
-import org.danann.cernunnos.runtime.ScriptRunner;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -331,11 +330,6 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
      * The worker of the first build, so callers that arrive while it runs wait for that same one.
      */
     private Thread firstBuildWorker;
-
-    // Cernunnos tech...
-    private final ScriptRunner runner = new ScriptRunner();
-    private final Task initTask =
-            runner.compileTask(getClass().getResource("init.crn").toExternalForm());
 
     @Resource(name = "personAttributeDao")
     private IPersonAttributeDao personAttributeDao;
@@ -802,8 +796,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         throw new UnsupportedOperationException(UNSUPPORTED_MESSAGE);
     }
 
-    /** Reads the groups that the filter finds, for init.crn. */
-    public List<Object> searchForRecords(String baseDn, String filter) {
+    /** Reads the groups that the filter finds. */
+    private List<Object> searchForRecords(String baseDn, String filter) {
         final SmartLdapSearch.EntryMapper mapper =
                 attributesMapper != null
                         ? entry -> attributesMapper.mapFromAttributes(entry.getAttributes())
@@ -1069,49 +1063,29 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
                 Collections.synchronizedMap(new HashMap<String, List<String>>());
 
         // Gather IEntityGroup objects from LDAP...
-        RuntimeRequestResponse req = new RuntimeRequestResponse();
-        Set<LdapRecord> set = new HashSet<>();
-        req.setAttribute("GROUPS", set);
-        req.setAttribute("smartLdapGroupStore", this);
-        SubQueryCounter queryCounter = new SubQueryCounter();
-        req.setAttribute("queryCounter", queryCounter);
-        req.setAttribute("filter", filter); // This one changes iteratively...
-        req.setAttribute("baseFilter", filter); // while this one stays the same.
         if (StringUtils.isBlank(baseGroupDn)) {
             throw new IllegalStateException(
                     "SmartLDAP doesn't know where the groups are. Set ldap.smartLdap.baseGroupDn"
                             + " (baseGroupDn).");
         }
-        req.setAttribute("baseGroupDn", baseGroupDn);
         if (ldapContext == null) {
             throw new IllegalStateException("ldapContext property not set");
         }
-        req.setAttribute("childGroupKeyRegex", childGroupKeyRegex);
-        req.setAttribute("groupTreeSeparator", groupTreeSeparator);
         if (groupTreeSeparator == null) {
             throw new IllegalStateException("groupTreeSeparator property not set");
         }
-        req.setAttribute("ldapContext", ldapContext);
-        req.setAttribute("resolveMemberGroups", resolveMemberGroups);
-        req.setAttribute("resolveDnList", resolveDnList);
-        req.setAttribute("memberOfAttributeName", memberOfAttributeName);
-
         if (attributesMapper != null) {
             if (contextMapper != null) {
                 log.warn(
                         "Both attributesMapper and contextMapper are set -- attributesMapper will be used");
             }
-            req.setAttribute("mapperType", "attribute");
-            req.setAttribute("attributesMapper", attributesMapper);
-        } else if (contextMapper != null) {
-            req.setAttribute("mapperType", "context");
-            req.setAttribute("contextMapper", contextMapper);
-        } else {
+        } else if (contextMapper == null) {
             throw new IllegalStateException(
                     "Either an AttributesMapper or a ContextMapper must be specified");
         }
-
-        runner.run(initTask, req);
+        final RecordReader reader = new RecordReader();
+        reader.read(baseGroupDn, filter, Collections.emptyList());
+        final Set<LdapRecord> set = reader.records;
 
         log.info("init() found {} records", set.size());
 
@@ -1205,7 +1179,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
             g.setName(g.getLocalKey());
         }
 
-        // The key can say in which Grouper folder a group is. init.crn made the folders.
+        // The key can say in which Grouper folder a group is. The reader made the folders.
         for (String key : newGroups.keySet()) {
             final String folder = getContainingFolder(key);
             if (!newGroups.containsKey(folder)) {
@@ -1256,7 +1230,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
 
         final long benchmark = System.currentTimeMillis() - timestamp;
         log.info("Refresh of groups tree completed in {} milliseconds", benchmark);
-        log.info("Total number of LDAP queries:  {}", queryCounter.getCount() + 1);
+        log.info("Total number of LDAP queries:  {}", reader.queries);
         final String msg =
                 "init() :: final size of each collection is as follows..."
                         + "\n\tgroups={}"
@@ -1472,17 +1446,92 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         }
     }
 
-    private static final class SubQueryCounter {
+    /** Reads the groups of the directory, with the groups in them, for one build of the tree. */
+    private final class RecordReader {
+        private final Set<LdapRecord> records = new HashSet<>();
 
-        private int count = 0;
+        private final Pattern childKeyPattern =
+                StringUtils.isEmpty(childGroupKeyRegex)
+                        ? null
+                        : Pattern.compile(childGroupKeyRegex);
+        private int queries = 0;
 
-        @SuppressWarnings("unused")
-        public void increment() {
-            ++count;
+        /**
+         * @param groupChain the keys of the groups that led here, from the outermost
+         */
+        private void read(String baseDn, String groupFilter, List<String> groupChain) {
+            queries++;
+            // The keys of what is in each folder of Grouper, by the name of the folder
+            final Map<String, List<String>> folders = new LinkedHashMap<>();
+            for (final Object found : searchForRecords(baseDn, groupFilter)) {
+                // The directory may allow circular references, and the group store doesn't
+                final LdapRecord record =
+                        detectAndEliminateGroupReferences((LdapRecord) found, groupChain);
+                if (!records.add(withChildGroupKeys(record))) {
+                    // Its tree of descendants was read the first time
+                    continue;
+                }
+                addToFolders(record.getGroup(), folders);
+                if (resolveMemberGroups) {
+                    final List<String> newChain = new ArrayList<>(groupChain);
+                    newChain.add(record.getGroup().getLocalKey());
+                    for (final String dn : resolveDnList) {
+                        if (hasUndiscoveredChildrenWithinDn(record, dn, records)) {
+                            read(dn, memberFilter(record), newChain);
+                        }
+                    }
+                }
+            }
+            addFolders(folders);
         }
 
-        public int getCount() {
-            return count;
+        private String memberFilter(LdapRecord record) {
+            return "(&"
+                    + filter
+                    + '('
+                    + memberOfAttributeName
+                    + '='
+                    + LdapEncoder.filterEncode(record.getGroup().getLocalKey())
+                    + "))";
+        }
+
+        /** With childGroupKeyRegex, only the children that match, by the key in their DN. */
+        private LdapRecord withChildGroupKeys(LdapRecord record) {
+            if (childKeyPattern == null) {
+                return record;
+            }
+            return record.withKeysOfChildren(
+                    record.getKeysOfChildren().stream()
+                            .map(childKeyPattern::matcher)
+                            .filter(Matcher::matches)
+                            .map(matcher -> matcher.group(1))
+                            .collect(Collectors.toList()));
+        }
+
+        /** Puts the group in the folder that its name begins with, and that folder in its own. */
+        private void addToFolders(IEntityGroup group, Map<String, List<String>> folders) {
+            String name = group.getName();
+            String key = group.getLocalKey();
+            boolean known = false;
+            for (int end = name.lastIndexOf(groupTreeSeparator);
+                    end > 0 && !known;
+                    end = name.lastIndexOf(groupTreeSeparator)) {
+                name = name.substring(0, end);
+                known = folders.containsKey(name);
+                folders.computeIfAbsent(name, folder -> new ArrayList<>()).add(key);
+                key = name;
+            }
+        }
+
+        private void addFolders(Map<String, List<String>> folders) {
+            folders.forEach(
+                    (name, keys) -> {
+                        final IEntityGroup folder = new EntityTestingGroupImpl(name, IPerson.class);
+                        folder.setCreatorID("System");
+                        folder.setName(name);
+                        folder.setDescription("Group associated to a folder in grouper.");
+                        records.add(new LdapRecord(folder, keys));
+                    });
         }
     }
 }

@@ -3,7 +3,6 @@ description = "Apereo uPortal Groups SmartLdap"
 dependencies {
     implementation project(':uPortal-groups:uPortal-groups-core')
 
-    implementation project(':uPortal-io:uPortal-io-cernunnos')
     implementation "org.springframework.ldap:spring-ldap-core:${springLdapVersion}"
 
     // Spring LDAP's pool classes have JSpecify annotations on its types, which javac has to resolve

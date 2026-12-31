@@ -1147,6 +1147,39 @@ public class SmartLdapGroupStoreTest {
         assertEquals(
                 new HashSet<>(Arrays.asList("app:science:math", "app:science:physics")),
                 new HashSet<>(Arrays.asList(store.findMemberGroupKeys(store.find("app:science")))));
+        assertEquals(
+                Collections.singletonList("app:science"),
+                Arrays.asList(store.findMemberGroupKeys(store.find("app"))));
+    }
+
+    /** Each search makes its own folders, and the first one with a name counts. */
+    @Test
+    public void aFolderIsTheOneOfTheInnermostSearch() throws Exception {
+        final String other = "ou=other,dc=example,dc=edu";
+        final String math = "cn=app:math," + other;
+        final SmartLdapGroupStore store = store();
+        directory.add(group("app:staff", math));
+        directory.add(group("app:faculty"));
+        directory.add("dn: " + other, "objectClass: organizationalUnit");
+        final Entry child = group("app:math");
+        child.setDN(math);
+        child.setAttribute("groupKey", math);
+        child.addAttribute("memberOf", key("app:staff"));
+        directory.add(child);
+        store.setResolveMemberGroups(true);
+        store.setResolveDn(other);
+
+        build(store);
+
+        assertEquals(
+                Collections.singletonList(math),
+                Arrays.asList(store.findMemberGroupKeys(store.find("app"))));
+        for (final String outer : Arrays.asList("app:staff", "app:faculty")) {
+            assertEquals(
+                    Collections.singleton(SmartLdapGroupStore.ROOT_KEY),
+                    parentKeys(store, store.find(key(outer))),
+                    outer);
+        }
     }
 
     @Test
