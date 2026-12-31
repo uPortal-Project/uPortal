@@ -6,7 +6,7 @@ uPortal-content/uPortal-content-portlet 12
 uPortal-content/uPortal-content-publishing 2
 uPortal-core 91
 uPortal-db-migrate 238
-uPortal-events 39
+uPortal-events 46
 uPortal-groups/uPortal-groups-core 34
 uPortal-groups/uPortal-groups-filesystem 17
 uPortal-groups/uPortal-groups-grouper 20

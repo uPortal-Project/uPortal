@@ -16,52 +16,24 @@ package org.apereo.portal.events.aggr.stat;
 
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Embedded;
-import jakarta.persistence.Transient;
-import org.apache.commons.math3.stat.descriptive.SummaryStatistics;
-import org.apache.commons.math3.stat.descriptive.moment.GeometricMean;
-import org.apache.commons.math3.stat.descriptive.moment.Mean;
-import org.apache.commons.math3.stat.descriptive.moment.SecondMoment;
-import org.apache.commons.math3.stat.descriptive.moment.Variance;
-import org.apache.commons.math3.stat.descriptive.rank.Max;
-import org.apache.commons.math3.stat.descriptive.rank.Min;
-import org.apache.commons.math3.stat.descriptive.summary.Sum;
-import org.apache.commons.math3.stat.descriptive.summary.SumOfLogs;
-import org.apache.commons.math3.stat.descriptive.summary.SumOfSquares;
-import org.apache.commons.math3.util.FastMath;
-import org.apache.commons.math3.util.MathUtils;
-import org.apache.commons.math3.util.Precision;
 import org.apereo.portal.events.aggr.TimedAggregationStatistics;
 
-/** Semi-Clone of {@link SummaryStatistics} that can be persisted in a database */
+/** Semi-Clone of SummaryStatistics of Commons Math 3 that can be persisted in a database */
 @Embeddable
 public class JpaStatisticalSummary implements TimedAggregationStatistics {
 
     /** SecondMoment is used to compute the mean and variance */
     @Embedded private SecondMoment secondMoment;
 
-    /** sum of values that have been added */
     @Embedded private Sum sum;
 
-    /** sum of the square of each value that has been added */
     @Embedded private SumOfSquares sumsq;
 
-    /** min of values that have been added */
     @Embedded private Min min;
 
-    /** max of values that have been added */
     @Embedded private Max max;
 
-    /** sumLog of values that have been added */
     @Embedded private SumOfLogs sumLog;
-
-    /** geoMean of values that have been added */
-    @Transient private GeometricMean geoMean;
-
-    /** mean of values that have been added */
-    @Transient private Mean mean;
-
-    /** variance of values that have been added */
-    @Transient private Variance variance;
 
     // ***** ALL FIELDS ARE LAZILY INITIALIZED HERE *****//
 
@@ -107,34 +79,13 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
         return this.sumLog;
     }
 
-    private GeometricMean _getGeoMean() {
-        if (this.geoMean == null) {
-            this.geoMean = new GeometricMean(this._getSumLog());
-        }
-        return this.geoMean;
-    }
-
-    private Mean _getMean() {
-        if (this.mean == null) {
-            this.mean = new Mean(this._getSecondMoment());
-        }
-        return this.mean;
-    }
-
-    private Variance _getVariance() {
-        if (this.variance == null) {
-            this.variance = new Variance(this._getSecondMoment());
-        }
-        return this.variance;
-    }
-
     public void addValue(double value) {
-        _getSum().increment(value);
-        _getSumsq().increment(value);
-        _getMin().increment(value);
-        _getMax().increment(value);
-        _getSumLog().increment(value);
-        _getSecondMoment().increment(value);
+        _getSum().add(value);
+        _getSumsq().add(value);
+        _getMin().add(value);
+        _getMax().add(value);
+        _getSumLog().add(value);
+        _getSecondMoment().add(value);
     }
 
     /**
@@ -154,7 +105,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getSum() {
-        return _getSum().getResult();
+        return _getSum().getValue();
     }
 
     /**
@@ -166,7 +117,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getSumsq() {
-        return _getSumsq().getResult();
+        return _getSumsq().getValue();
     }
 
     /**
@@ -178,7 +129,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getMean() {
-        return _getMean().getResult();
+        return _getSecondMoment().getMean();
     }
 
     /**
@@ -193,7 +144,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
         double stdDev = Double.NaN;
         if (getN() > 0) {
             if (getN() > 1) {
-                stdDev = FastMath.sqrt(getVariance());
+                stdDev = Math.sqrt(getVariance());
             } else {
                 stdDev = 0.0;
             }
@@ -214,7 +165,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getVariance() {
-        return _getVariance().getResult();
+        return _getSecondMoment().getVariance(true);
     }
 
     /**
@@ -227,9 +178,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getPopulationVariance() {
-        Variance populationVariance = new Variance(_getSecondMoment());
-        populationVariance.setBiasCorrected(false);
-        return populationVariance.getResult();
+        return _getSecondMoment().getVariance(false);
     }
 
     /**
@@ -241,7 +190,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getMax() {
-        return _getMax().getResult();
+        return _getMax().getValue();
     }
 
     /**
@@ -253,7 +202,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getMin() {
-        return _getMin().getResult();
+        return _getMin().getValue();
     }
 
     /**
@@ -265,7 +214,8 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getGeometricMean() {
-        return _getGeoMean().getResult();
+        final int n = _getSumLog().getN();
+        return n > 0 ? Math.exp(_getSumLog().getValue() / n) : Double.NaN;
     }
 
     /**
@@ -278,7 +228,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getSumOfLogs() {
-        return _getSumLog().getResult();
+        return _getSumLog().getValue();
     }
 
     /**
@@ -295,7 +245,7 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
      */
     @Override
     public double getSecondMoment() {
-        return _getSecondMoment().getResult();
+        return _getSecondMoment().getSumOfSquaredDistances();
     }
 
     /**
@@ -318,50 +268,5 @@ public class JpaStatisticalSummary implements TimedAggregationStatistics {
         outBuffer.append("standard deviation: ").append(getStandardDeviation()).append("\n");
         outBuffer.append("sum of logs: ").append(getSumOfLogs()).append("\n");
         return outBuffer.toString();
-    }
-
-    /**
-     * Returns true iff <code>object</code> is a <code>SummaryStatistics</code> instance and all
-     * statistics have the same values as this.
-     *
-     * @param object the object to test equality against.
-     * @return true if object equals this
-     */
-    @Override
-    public boolean equals(Object object) {
-        if (object == this) {
-            return true;
-        }
-        if (object instanceof SummaryStatistics == false) {
-            return false;
-        }
-        SummaryStatistics stat = (SummaryStatistics) object;
-        return Precision.equalsIncludingNaN(stat.getGeometricMean(), getGeometricMean())
-                && Precision.equalsIncludingNaN(stat.getMax(), getMax())
-                && Precision.equalsIncludingNaN(stat.getMean(), getMean())
-                && Precision.equalsIncludingNaN(stat.getMin(), getMin())
-                && Precision.equalsIncludingNaN(stat.getN(), getN())
-                && Precision.equalsIncludingNaN(stat.getSum(), getSum())
-                && Precision.equalsIncludingNaN(stat.getSumsq(), getSumsq())
-                && Precision.equalsIncludingNaN(stat.getVariance(), getVariance());
-    }
-
-    /**
-     * Returns hash code based on values of statistics
-     *
-     * @return hash code
-     */
-    @Override
-    public int hashCode() {
-        int result = 31 + MathUtils.hash(getGeometricMean());
-        result = result * 31 + MathUtils.hash(getGeometricMean());
-        result = result * 31 + MathUtils.hash(getMax());
-        result = result * 31 + MathUtils.hash(getMean());
-        result = result * 31 + MathUtils.hash(getMin());
-        result = result * 31 + MathUtils.hash(getN());
-        result = result * 31 + MathUtils.hash(getSum());
-        result = result * 31 + MathUtils.hash(getSumsq());
-        result = result * 31 + MathUtils.hash(getVariance());
-        return result;
     }
 }

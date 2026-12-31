@@ -69,8 +69,6 @@
     <Match><Class name="org.apereo.portal.events.aggr.session.EventSessionImpl_"/><Field name="eventSessionId"/><Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/></Match>
     <Match><Class name="org.apereo.portal.events.aggr.session.EventSessionImpl_"/><Field name="lastAccessed"/><Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/></Match>
     <Match><Class name="org.apereo.portal.events.aggr.session.JpaEventSessionDao"/><Method name="deleteEventSession"/><Bug pattern="SQL_INJECTION_JPA"/></Match>
-    <Match><Class name="org.apereo.portal.events.aggr.stat.JpaStatisticalSummary"/><Method name="equals"/><Bug pattern="EQ_CHECK_FOR_OPERAND_NOT_COMPATIBLE_WITH_THIS"/></Match>
-    <Match><Class name="org.apereo.portal.events.aggr.stat.JpaStatisticalSummary"/><Method name="equals"/><Bug pattern="EQ_UNUSUAL"/></Match>
     <Match><Class name="org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl"/><Field name="aggregationDiscriminator"/><Bug pattern="SE_BAD_FIELD"/></Match>
     <Match><Class name="org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl"/><Field name="aggregationDiscriminator"/><Bug pattern="SE_BAD_FIELD_STORE"/></Match>
     <Match><Class name="org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl_"/><Field name="aggregatedTab"/><Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/></Match>

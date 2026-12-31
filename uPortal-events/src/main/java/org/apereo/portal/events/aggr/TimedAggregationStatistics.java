@@ -14,12 +14,31 @@
  */
 package org.apereo.portal.events.aggr;
 
-import org.apache.commons.math3.stat.descriptive.StatisticalSummary;
-
 /**
  * Statistics about an aggregation that includes timing info. All values are returned in nanoseconds
  */
-public interface TimedAggregationStatistics extends StatisticalSummary {
+public interface TimedAggregationStatistics {
+    /** The number of values. */
+    long getN();
+
+    /** The sum of the values. */
+    double getSum();
+
+    /** The smallest value, or NaN without values. */
+    double getMin();
+
+    /** The largest value, or NaN without values. */
+    double getMax();
+
+    /** The arithmetic mean, or NaN without values. */
+    double getMean();
+
+    /** The variance of a sample, which divides by n - 1. NaN without values, and 0 with one. */
+    double getVariance();
+
+    /** The square root of {@link #getVariance()}. */
+    double getStandardDeviation();
+
     /**
      * Returns the sum of the squares of the values that have been added.
      *
