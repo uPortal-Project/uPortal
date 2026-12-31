@@ -59,8 +59,7 @@
     </bean>
 
     <!--
-     | The Tomcat JDBC pool, as in properties/contexts/datasourceContext.xml (commons-dbcp 1, which
-     | the other test contexts use, predates JDBC 4 and cannot bind the CLOB streams Hibernate uses)
+     | The Tomcat JDBC pool, as in properties/contexts/datasourceContext.xml 
      +-->
     <bean id="GoldenTestDb" abstract="true" class="org.apache.tomcat.jdbc.pool.DataSource" destroy-method="close">
         <property name="driverClassName" value="${hibernate.connection.driver_class}" />

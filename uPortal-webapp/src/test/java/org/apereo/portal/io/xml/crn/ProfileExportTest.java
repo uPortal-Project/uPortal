@@ -40,11 +40,10 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 /**
  * dataExport of a layout profile (MOD-I200). The exporter reads the profile's ids from UP_USER and
  * UP_USER_PROFILE and passes them to the stylesheet DAOs, which take {@code long} and {@code int}.
- * Oracle returns its NUMBER columns as BigDecimal, which Groovy does not pass as either, so every
- * profile failed to export on Oracle. The two legacy tables are made here with DECIMAL ids, which
- * every database returns as BigDecimal, so each database of the DB integration run shows what
- * Oracle does. Their names are in lower case, as the script writes them: MySQL and MariaDB on Linux
- * compare table names case-sensitively.
+ * Oracle returns its NUMBER columns as BigDecimal. The two legacy tables are made here with DECIMAL
+ * ids, which every database returns as BigDecimal, so each database of the DB integration run shows
+ * what Oracle does. Their names are in lower case, as {@code ProfileExporter} writes them: MySQL
+ * and MariaDB on Linux compare table names case-sensitively.
  */
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")

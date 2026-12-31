@@ -805,8 +805,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         return new SmartLdapSearch(ldapContext, pageSize).search(baseDn, filter, mapper);
     }
 
-    public LdapRecord detectAndEliminateGroupReferences(
-            LdapRecord record, List<String> groupChain) {
+    LdapRecord detectAndEliminateGroupReferences(LdapRecord record, List<String> groupChain) {
 
         LdapRecord result = record; // default
 
@@ -832,7 +831,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         return result;
     }
 
-    public boolean hasUndiscoveredChildrenWithinDn(
+    boolean hasUndiscoveredChildrenWithinDn(
             LdapRecord record, String referenceDn, Set<LdapRecord> groupsSet) {
 
         boolean result = false; // default
