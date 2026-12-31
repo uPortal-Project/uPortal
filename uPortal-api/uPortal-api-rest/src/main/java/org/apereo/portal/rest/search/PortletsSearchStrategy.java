@@ -29,6 +29,7 @@ import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.index.DirectoryReader;
 import org.apache.lucene.index.IndexReader;
+import org.apache.lucene.index.StoredFields;
 import org.apache.lucene.queryparser.classic.MultiFieldQueryParser;
 import org.apache.lucene.queryparser.classic.ParseException;
 import org.apache.lucene.search.IndexSearcher;
@@ -65,6 +66,11 @@ public class PortletsSearchStrategy implements ISearchStrategy {
 
     private static final String[] FIELDS =
             Arrays.stream(SearchField.values()).map(SearchField::getValue).toArray(String[]::new);
+
+    static {
+        // Lucene counts a word once for each field. Allow its default of 1024 for the words.
+        IndexSearcher.setMaxClauseCount(1024 * FIELDS.length);
+    }
 
     private final Analyzer analyzer = new StandardAnalyzer();
 
@@ -111,11 +117,12 @@ public class PortletsSearchStrategy implements ISearchStrategy {
             final Query q = parse(query);
             final IndexSearcher searcher = new IndexSearcher(indexReader);
             final TopDocs topDocs = searcher.search(q, 50);
+            final StoredFields storedFields = searcher.storedFields();
             Arrays.stream(topDocs.scoreDocs)
                     .forEach(
                             scoreDoc -> {
                                 try {
-                                    final Document document = searcher.doc(scoreDoc.doc);
+                                    final Document document = storedFields.document(scoreDoc.doc);
                                     final IPortletDefinition portlet =
                                             portletDefinitionRegistry.getPortletDefinitionByFname(
                                                     document.get(SearchField.FNAME.getValue()));
@@ -173,7 +180,7 @@ public class PortletsSearchStrategy implements ISearchStrategy {
         final MultiFieldQueryParser parser = new MultiFieldQueryParser(FIELDS, analyzer);
         try {
             return parser.parse(query + suffix);
-        } catch (ParseException e) {
+        } catch (ParseException | IllegalArgumentException e) {
             // Not in the query syntax, such as TCP/IP or an open quote. Search for its words. AND,
             // OR and NOT are operators only in upper case.
             logger.debug("Searching for the words of query='{}'", query, e);

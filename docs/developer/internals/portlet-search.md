@@ -19,7 +19,10 @@ also removes the entries whose portlet is gone. If the portlets can't be read fr
 every entry stays.
 
 Each server has its own files. They can be deleted while the portal is stopped, and the next start
-writes them again. Do that when a new major version of Lucene can't read the old files.
+writes them again. Lucene can't open an index in a format that `lucene-core` no longer writes, not
+even to replace it. This can happen with a minor version too. The indexer then deletes the index and
+writes it again in the same run (MOD-I1030). Other files in the directory stay. An index that is
+damaged isn't replaced.
 
 **To index the content of another portlet**, declare a bean of the type `ISearchContentExtractor`.
 The bean in `IndexConfiguration` is the example. It reads the HTML in the preference `content` of
@@ -39,6 +42,9 @@ Simple Content portlets.
   any of the words matches. Punctuation alone finds nothing.
 * **The last word is a prefix**, unless a space follows it, because the user may still be typing.
 * **A match whose portlet was deleted** since the last run of the indexer is left out.
+* **A search can have about 1,000 words.** Lucene counts each word once for each field, so
+  `PortletsSearchStrategy` raises Lucene's limit by the number of fields. A longer search finds
+  nothing.
 * **A user sees only the portlets that they may browse.** `PortletRegistryUtil.buildPortletUrl`
   returns null for the others.
 
@@ -53,7 +59,8 @@ Simple Content portlets.
 
 * `PortletsSearchStrategyTest` searches files that `PortalSearchIndexer` wrote. One of its tests
   runs 500 searches in each of eight threads.
-* `PortalSearchIndexerTest` covers the removal of entries.
+* `PortalSearchIndexerTest` covers the removal of entries, and the replacement of an index that
+  uPortal wrote with Lucene 8 (`lucene-8-index` in the test resources).
 * `tests/api/portlet-search.spec.ts` in uPortal-start runs parallel searches against a real portal,
   and publishes, finds and deletes a portlet. It waits for the next run of the indexer, up to about
   three minutes after a start.

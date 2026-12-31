@@ -27,8 +27,12 @@ import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
 import org.apache.lucene.document.TextField;
+import org.apache.lucene.index.DirectoryReader;
+import org.apache.lucene.index.IndexFileNames;
+import org.apache.lucene.index.IndexFormatTooOldException;
 import org.apache.lucene.index.IndexWriter;
 import org.apache.lucene.index.IndexWriterConfig;
+import org.apache.lucene.index.SegmentInfos;
 import org.apache.lucene.index.Term;
 import org.apache.lucene.search.BooleanClause;
 import org.apache.lucene.search.BooleanQuery;
@@ -82,7 +86,7 @@ public class PortalSearchIndexer {
                 .setCommitOnClose(true)
                 .setOpenMode(IndexWriterConfig.OpenMode.CREATE_OR_APPEND);
 
-        try (IndexWriter indexWriter = new IndexWriter(directory, indexWriterConfig)) {
+        try (IndexWriter indexWriter = openIndex(indexWriterConfig)) {
             final List<IPortletDefinition> portlets = portletRegistry.getAllPortletDefinitions();
             portlets.forEach(portlet -> indexPortlet(portlet, indexWriter));
             removeOtherPortlets(portlets, indexWriter);
@@ -97,6 +101,30 @@ public class PortalSearchIndexer {
          * indexing.
          */
         return directory instanceof FSDirectory;
+    }
+
+    /**
+     * Opens the index to write to it. Lucene can't open an index that is too old for it, not even
+     * to replace it, so such an index is deleted first. Everything in it comes from the database,
+     * and the caller writes it again.
+     */
+    private IndexWriter openIndex(IndexWriterConfig config) throws IOException {
+        try {
+            if (DirectoryReader.indexExists(directory)) {
+                SegmentInfos.readLatestCommit(directory);
+            }
+        } catch (IndexFormatTooOldException e) {
+            logger.info("Replacing the search index of an older version of Lucene");
+            logger.debug("The search index is too old", e);
+            // Without these files, the writer starts a new index and deletes the rest of the old
+            // one
+            for (String file : directory.listAll()) {
+                if (file.startsWith(IndexFileNames.SEGMENTS)) {
+                    directory.deleteFile(file);
+                }
+            }
+        }
+        return new IndexWriter(directory, config);
     }
 
     /** Unique identifier, hashed to eliminate special character concerns, such as hyphens */

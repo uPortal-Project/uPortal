@@ -15,21 +15,30 @@
 package org.apereo.portal.index;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import org.apache.lucene.index.DirectoryReader;
+import org.apache.lucene.index.IndexFormatTooOldException;
 import org.apache.lucene.index.IndexReader;
 import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.MatchAllDocsQuery;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
+import org.apache.lucene.store.IOContext;
+import org.apache.lucene.store.IndexInput;
+import org.apache.lucene.store.NIOFSDirectory;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.junit.jupiter.api.AfterEach;
@@ -87,6 +96,51 @@ public class PortalSearchIndexerTest {
         assertEquals(Set.of("kept"), indexed());
     }
 
+    @Test
+    public void keepsTheIndexWhenItCannotBeRead() throws Exception {
+        final IPortletDefinition kept = portlet("kept");
+        when(registry.getAllPortletDefinitions()).thenReturn(List.of(kept));
+        indexer.updateIndex();
+
+        try (Directory failing =
+                new NIOFSDirectory(folder.toPath()) {
+                    @Override
+                    public IndexInput openInput(String name, IOContext context) throws IOException {
+                        throw new IOException("Too many open files");
+                    }
+                }) {
+            ReflectionTestUtils.setField(indexer, "directory", failing);
+            indexer.updateIndex();
+        }
+
+        assertEquals(Set.of("kept"), indexed());
+    }
+
+    /** The files in lucene-8-index were written by uPortal with Lucene 8.11.4 */
+    @Test
+    public void replacesAnIndexThatIsTooOldForLucene() throws Exception {
+        for (String file : List.of("_0.cfe", "_0.cfs", "_0.si", "segments_1")) {
+            try (InputStream in = getClass().getResourceAsStream("/lucene-8-index/" + file)) {
+                Files.copy(in, folder.toPath().resolve(file));
+            }
+        }
+        final Path other = Files.createFile(folder.toPath().resolve("not-of-lucene.txt"));
+        assertThrows(IndexFormatTooOldException.class, this::indexed);
+        final IPortletDefinition current = portlet("current");
+        when(registry.getAllPortletDefinitions()).thenReturn(List.of(current));
+
+        indexer.updateIndex();
+
+        assertEquals(Set.of("current"), indexed());
+        assertTrue(Files.exists(other));
+        assertEquals(1, folder.list((dir, name) -> name.endsWith(".cfs")).length);
+
+        final IPortletDefinition added = portlet("added");
+        when(registry.getAllPortletDefinitions()).thenReturn(List.of(current, added));
+        indexer.updateIndex();
+        assertEquals(Set.of("added", "current"), indexed());
+    }
+
     private static IPortletDefinition portlet(String fname) {
         final IPortletDefinition portlet = mock(IPortletDefinition.class);
         when(portlet.getFName()).thenReturn(fname);
@@ -101,7 +155,10 @@ public class PortalSearchIndexerTest {
         try (IndexReader reader = DirectoryReader.open(directory)) {
             final IndexSearcher searcher = new IndexSearcher(reader);
             for (ScoreDoc hit : searcher.search(new MatchAllDocsQuery(), 10).scoreDocs) {
-                fnames.add(searcher.doc(hit.doc).get(SearchField.FNAME.getValue()));
+                fnames.add(
+                        searcher.storedFields()
+                                .document(hit.doc)
+                                .get(SearchField.FNAME.getValue()));
             }
         }
         return fnames;

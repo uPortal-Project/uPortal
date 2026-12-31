@@ -1339,8 +1339,8 @@ Both are now **Web Component** channels from one module, `up-search`:
 
 Users see the same box, results, details and "No Results Found" message. Both boxes keep the
 type-ahead over the portlet list (`/api/portletList`). It suggests after one character and a 200 ms
-pause, and opens the chosen portlet maximized. `/api/v5-0/portal/search` stays, and the Lucene
-index is unchanged.
+pause, and opens the chosen portlet maximized. `/api/v5-0/portal/search` stays, and the portlet
+search finds the same as before with [Lucene 10](#lucene-10).
 
 Existing definitions are converted, see
 [Definitions of portlets that web components replaced](#definitions-of-portlets-that-web-components-replaced).
@@ -2360,6 +2360,29 @@ The Respondr skin loads Underscore 1.13.8 from uPortal (`/webjars/underscore/und
 instead of 1.8.3 from the resource server. Pages use it as `up._`, as before. The `variable` setting
 of `_.template` now has to be a plain name, or Underscore throws an error. A skin or portlet of your
 own that names `/resource-server/rs/underscore/1.8.3/underscore.min.js` still gets 1.8.3.
+
+## Lucene 10
+
+The portlet search uses Lucene 10.6 in place of 8.11. Lucene 10 can't read the files of the old
+version. At its first start the portal deletes them and writes the index again from the database.
+You have nothing to do if Tomcat's user can write to `WEB-INF/index`, or to the directory in
+`org.apereo.portal.index.relativePath`. If you go back to uPortal 5.17 in the same web application,
+delete that directory first, because Lucene 8 can't read the new files.
+
+Searches find the same portlets in the same order. The exception is a regular expression between
+two slashes. `\d`, `\w` and `\s` now stand for digits, letters and spaces, and `~` is no longer an
+operator.
+
+The web application has one more jar, `lucene-facet`, which `lucene-sandbox` uses.
+
+Lucene writes one warning to Tomcat's log at each start, `Java vector incubator module is not
+readable`. The portlet search doesn't need that module. Java also warns about a restricted method if
+you start Tomcat without its own scripts, which pass `--enable-native-access=ALL-UNNAMED`. Add that
+option to your start command.
+
+If code in your overlay uses Lucene, compile it against 10.6. `IndexSearcher.doc` is gone, for
+example, and `storedFields().document` takes its place. Lucene's [migration
+guide](https://lucene.apache.org/core/10_6_1/MIGRATE.html) has the list.
 
 ## Pages no longer load a font from Google
 

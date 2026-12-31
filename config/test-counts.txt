@@ -1,7 +1,7 @@
 # The fewest tests that each module executes, see .github/scripts/test-counts.py
 uPortal-admin-pages 637
 uPortal-api/uPortal-api-internal 158
-uPortal-api/uPortal-api-rest 411
+uPortal-api/uPortal-api-rest 413
 uPortal-content/uPortal-content-portlet 12
 uPortal-content/uPortal-content-publishing 2
 uPortal-core 91
@@ -16,7 +16,7 @@ uPortal-groups/uPortal-groups-smartldap 4
 uPortal-health 20
 uPortal-hibernate/uPortal-hibernate7-dialects 2
 uPortal-i18n 4
-uPortal-index 6
+uPortal-index 8
 uPortal-io/uPortal-io-core 8
 uPortal-io/uPortal-io-types 27
 uPortal-layout/uPortal-layout-core 49

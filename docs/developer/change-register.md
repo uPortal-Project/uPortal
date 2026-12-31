@@ -134,7 +134,7 @@ Nobody updates them.
 | MOD-I34 | Logging | uPortal uses SLF4J 2.0.20, which Logback needs. Its jars for other logging APIs, `jcl-over-slf4j`, `jul-to-slf4j` and `log4j-over-slf4j`, have the same version as `slf4j-api`. Before, Gradle raised only `slf4j-api` to 2.0.20 for newer libraries, and it logged through Logback. The build checks that the jars in the WAR fit together (issue #3077). |
 | MOD-I35 | Tomcat | Support for Tomcat 9.0 ends in 2027. uPortal 6 runs on Tomcat 11, and uPortal-start keeps Tomcat 9 for uPortal 5 only. |
 | MOD-I36 | Sign-in | Current CAS servers cannot share a Tomcat with a `javax` portal, and CAS 3.6 is past its end of life. uPortal-start signs users in with the portal's own form and offers CAS as an option on a server of its own. |
-| MOD-I37 | Search | Lucene 10 needs the search index to be built again. uPortal stays on Lucene 8.11 for now. |
+| MOD-I37 | Search | Lucene 10 needs the search index to be built again, so uPortal first stayed on Lucene 8.11. MOD-I1030 is the update. |
 | MOD-I38 | Libraries | Some libraries have few or no releases. jasypt and commons-fileupload are gone from uPortal. person-directory stays as a library at 1.8.16, and uPortal has its own copies of five of its classes in `org.apereo.portal.persondir.support`. |
 | MOD-I39 | Caching | Ehcache 3 has no JGroups replication, and Infinispan was the first candidate for clusters. uPortal uses Caffeine with its own channel for removals over JGroups. |
 | MOD-I40 | Portlets | Spring Web Flow has had no portlet support since version 2.5. uPortal has a copy of that code for Web Flow 4.0, and most admin flows were replaced by admin pages. |
@@ -948,6 +948,8 @@ Nobody updates them.
 | MOD-I1011 | Web components | `<up-html-editor>` edits the HTML of a form's text box, with a formatted view and an HTML view. It is built on Tiptap and CodeMirror. It writes a fixed list of elements and shows what stored content has besides. |
 | MOD-I1012 | Web components | The HTML editor has no upload and no file browser. An image is added by its address. |
 | MOD-I1013 | Portlets | The window with a portlet's settings runs the module scripts of the form. A form that loads the HTML editor with a module script can use it there. |
+| MOD-I1030 | Search | The portlet search uses Lucene 10.6. The indexer deletes an index of Lucene 8, which Lucene 10 can't open, and writes it again from the database. |
+| MOD-I1031 | Search | Lucene 10 counts each word of a search once for each field. uPortal raises the limit, so a search can have about 1,000 words as before. |
 
 ## Questions and their answers
 

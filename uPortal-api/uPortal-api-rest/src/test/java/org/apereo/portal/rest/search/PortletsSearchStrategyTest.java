@@ -28,6 +28,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
 import org.apereo.portal.index.PortalSearchIndexer;
@@ -119,6 +120,10 @@ public class PortletsSearchStrategyTest {
         for (String query : List.of("TCP/IP", "tcp/ip ", "/tcp", "settings (tcp", "NOT) tcp/")) {
             assertEquals(List.of("network"), search(query), query);
         }
+        // Between two slashes is a regular expression, and these are none
+        for (String query : List.of("C:/temp\\net/tcp ", "/tcp\\m/ ", "/(tcp/ ")) {
+            assertEquals(List.of("network"), search(query), query);
+        }
         for (String query : List.of("\"campus lunch", "lunch\"", "*lunch", "lun[", "AND lunch")) {
             assertEquals(List.of("menu"), search(query), query);
         }
@@ -155,6 +160,58 @@ public class PortletsSearchStrategyTest {
         when(registry.getPortletDefinitionByFname("deleted")).thenReturn(null);
 
         assertEquals(List.of("menu"), search("lunch"));
+    }
+
+    @Test
+    public void findsWordsWithMarksAndOtherScripts() {
+        publish("mail", "E-mail & Wi-Fi", "It's in O'Reilly's C++ v2.0 for 1,000 users");
+        publish("accents", "Caf\u00e9 \u00dcbersicht", null);
+        publish(
+                "library",
+                "\u56fe\u4e66\u9986 \ud55c\uad6d\uc5b4 \u0645\u0643\u062a\u0628\u0629",
+                null);
+        publish("pizza", "\ud83c\udf55 day", null);
+        index();
+
+        for (String query :
+                List.of(
+                        "e-mail ",
+                        "E-MAIL ",
+                        "mail",
+                        "wi-fi ",
+                        "it's",
+                        "o'reilly",
+                        "c++ ",
+                        "v2.0")) {
+            assertEquals(List.of("mail"), search(query), query);
+        }
+        for (String query : List.of("1,000", "wi/fi", "C++ ", "(wi", "mail:", "wi & fi")) {
+            assertEquals(List.of("mail"), search(query), query);
+        }
+        // Accents count, and upper case doesn't
+        for (String query : List.of("caf\u00e9", "CAF\u00c9", "\u00fcber", "\u00dcBERSICHT ")) {
+            assertEquals(List.of("accents"), search(query), query);
+        }
+        assertEquals(List.of(), search("cafe "));
+        for (String query :
+                List.of(
+                        "\u56fe\u4e66 ",
+                        "\u9986",
+                        "\ud55c\uad6d",
+                        "\u0645\u0643\u062a\u0628\u0629 ")) {
+            assertEquals(List.of("library"), search(query), query);
+        }
+        assertEquals(List.of("pizza"), search("\ud83c\udf55"));
+    }
+
+    @Test
+    public void findsAWordOfALongText() {
+        publish("menu", "Campus lunch menu", null);
+        index();
+        final String words =
+                IntStream.range(0, 1000).mapToObj(i -> "word" + i).collect(Collectors.joining(" "));
+
+        assertEquals(List.of("menu"), search(words + " lunch"));
     }
 
     private void publish(String fname, String title, String description) {
