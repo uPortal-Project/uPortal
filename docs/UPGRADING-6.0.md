@@ -2328,7 +2328,7 @@ library in your own build.
 | `checker-qual` 3.33.0 | The annotations of the Checker Framework. Came with Guava |
 | `commons-lang` 2.6 | `org.apache.commons.lang`. Use `commons-lang3`, which stays, or declare `commons-lang:commons-lang:2.6` |
 | `cernunnos` 1.4.0 | Ran the `.crn` scripts. See [Your own `.crn` scripts](#your-own-crn-scripts) |
-| `commons-dbcp` 1.2.2, `commons-jexl` 1.1, `commons-pool` 1.3, `ezmorph` 1.0.6, `jdom` 1.0, `json-lib` 2.2.3, `junit` 3.8.1 and `nekohtml` 1.9.6.2 | Came with `cernunnos` |
+| `commons-dbcp` 1.2.2, `commons-jexl` 1.1, `commons-pool` 1.3, `ezmorph` 1.0.6, `jdom` 1.0, `json-lib` 2.2.3, `junit` 3.8.1 and `nekohtml` 1.9.6.2 | Came with `cernunnos`. The `ldapContext.xml` of 5.17 [needs `commons-pool`](#a-directory-that-doesnt-answer-is-given-up) |
 
 Guava goes from 32.0.0-android to 33.8.0-jre.
 
@@ -2654,9 +2654,18 @@ for the answer to the portal's own login (bind). Without it, a silent directory 
 of your own needs both timeouts in its `baseEnvironmentProperties`.
 
 `defaultLdapContext` is now a `PooledContextSource` from `org.springframework.ldap.pool2`. The other
-`ldap.defaultLdapContext.pool` properties keep their names and defaults. If your overlay has its own
-`ldapContext.xml`, it keeps the old pool and no limits until you copy these beans. Copy the pool as well
-as the limits. With the limits alone, the last of the 20 users in the test would wait 147 seconds.
+`ldap.defaultLdapContext.pool` properties keep their names and defaults.
+
+**If your overlay has its own copy of the `ldapContext.xml` of 5.17, change it before you upgrade.** Its pool,
+`org.springframework.ldap.pool`, needs `commons-pool` 1, which the web application no longer has. Copy these beans
+of 6.0, the pool as well as the limits. With the limits alone, the last of the 20 users in the test would wait 147
+seconds. If you have to keep the old pool, declare `commons-pool:commons-pool:1.6` in your overlay. Otherwise the
+portal can't create the bean `defaultLdapContext`, and the log has this error:
+
+```text
+Failed to instantiate [org.springframework.ldap.pool.factory.PoolingContextSource]: No default constructor found
+Caused by: java.lang.NoClassDefFoundError: org/apache/commons/pool/KeyedPoolableObjectFactory
+```
 
 ## Your own attribute sources have a fixed order
 
@@ -3422,6 +3431,11 @@ SmartLDAP groups. You don't have to change your data files. The path of a script
 attribute is only the name of the format now, and all formats that 5.17 could import still work. You can
 skip this section if your overlay has no `.crn` files and no bean of the class `CernunnosDataImporter` or
 `CernunnosDataExporter`.
+
+In every case, check whether your overlay has its own copy of the `ldapContext.xml` of 5.17. Its LDAP pool needs
+`commons-pool` 1, which left together with Cernunnos. Take [the pool of
+6.0](#a-directory-that-doesnt-answer-is-given-up) or declare `commons-pool:commons-pool:1.6`. Without either, the
+portal can't create the pool: `NoClassDefFoundError: org/apache/commons/pool/KeyedPoolableObjectFactory`.
 
 * **A changed copy of one of uPortal's scripts** has no effect any more, and nothing warns about it.
   Remove it, and declare the bean of `importExportContext.xml` with a class of your own instead.

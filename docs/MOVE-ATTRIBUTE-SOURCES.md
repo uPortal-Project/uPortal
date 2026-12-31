@@ -204,8 +204,9 @@ If everybody found has a `displayName`, the portal checks at most 260 of them, i
 whom the user may see. That is ten times `org.apereo.portal.portlets.lookup.PersonLookup.maxResults` + 1. The page
 can be empty although the user may see somebody further down. A longer search term finds them.
 
-An `ldapContext.xml` of your own with a `PoolingContextSource` from `org.springframework.ldap.pool` works, but
-without pages. For pages, [copy the pool of 6.0](UPGRADING-6.0.md#a-directory-that-doesnt-answer-is-given-up).
+If your own `ldapContext.xml` has a `PoolingContextSource` from `org.springframework.ldap.pool`, [copy the pool of
+6.0](UPGRADING-6.0.md#a-directory-that-doesnt-answer-is-given-up). The old one works only if your overlay adds
+`commons-pool:commons-pool:1.6`, and it searches without pages.
 
 ## Your own Java source
 
