@@ -1,5 +1,9 @@
 package org.apereo.portal.persondir;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -106,6 +110,56 @@ public class PortalRootPersonAttributeDaoTest extends PortalRootPersonAttributeD
         Assertions.assertEquals(
                 FIRST_NAME + " " + LAST_NAME,
                 result.getAttributeValue(ILocalAccountPerson.ATTR_DISPLAY_NAME));
+    }
+
+    @Test
+    public void attributesWithoutAValueAreLeftOut() {
+        final PersonAttributeSource sources = mock(PersonAttributeSource.class);
+        when(sources.getPerson(USERNAME))
+                .thenReturn(
+                        new SimplePersonAttributes(
+                                USERNAME,
+                                Map.of(
+                                        CUSTOMARY_FIRST_NAME_ATTRIBUTE,
+                                        List.of(),
+                                        CUSTOMARY_LAST_NAME_ATTRIBUTE,
+                                        Collections.singletonList(null),
+                                        "username",
+                                        List.of(),
+                                        "role",
+                                        Arrays.asList(null, "staff"))));
+        final PortalRootPersonAttributeDao root = new PortalRootPersonAttributeDao(sources);
+
+        Assertions.assertEquals(
+                Map.of(
+                        "role",
+                        List.of("staff"),
+                        "username",
+                        List.of(USERNAME),
+                        ILocalAccountPerson.ATTR_DISPLAY_NAME,
+                        List.of(USERNAME)),
+                root.getPerson(USERNAME).getAttributes());
+    }
+
+    /** A class of a site can have null in place of the list. */
+    @Test
+    public void noListIsNoValue() {
+        final Map<String, List<Object>> attributes = new HashMap<>();
+        attributes.put("mail", null);
+        final PersonAttributes person = mock(PersonAttributes.class);
+        when(person.getName()).thenReturn(USERNAME);
+        when(person.getAttributes()).thenReturn(attributes);
+        final PersonAttributeSource source = mock(PersonAttributeSource.class);
+        when(source.getPerson(USERNAME)).thenReturn(person);
+
+        Assertions.assertFalse(
+                new PortalRootPersonAttributeDao(source)
+                        .getPerson(USERNAME)
+                        .getAttributes()
+                        .containsKey("mail"));
+        Assertions.assertEquals(
+                List.of(),
+                new SimplePersonAttributes(USERNAME, attributes).getAttributeValues("mail"));
     }
 
     /** A session that is stored outside of Tomcat only gets the attributes that are set. */

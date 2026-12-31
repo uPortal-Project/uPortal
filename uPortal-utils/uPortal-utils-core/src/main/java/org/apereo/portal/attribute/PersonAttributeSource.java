@@ -26,7 +26,8 @@ import org.springframework.core.annotation.OrderUtils;
  *
  * <p>The portal finds each Spring bean of this type and asks them in the order of {@link
  * #getOrder()}, then of their definition. If two sources have the same attribute of a person, the
- * first one decides its value.
+ * first one decides its value. An empty list says that the person has no value for it, whatever the
+ * later sources have. The portal then leaves the attribute out.
  *
  * <p>A source that can't answer has to throw an exception. The portal then goes on without it, and
  * keeps what it has stored about the person. An empty answer means that the person isn't known.

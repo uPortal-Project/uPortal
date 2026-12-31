@@ -34,15 +34,19 @@ public final class SimplePersonAttributes implements PersonAttributes {
     private final String name;
     private final Map<String, List<Object>> attributes;
 
+    /**
+     * @param attributes null in place of the values is the same as an empty list
+     */
     public SimplePersonAttributes(String name, Map<String, ? extends List<?>> attributes) {
         this.name = Objects.requireNonNull(name, "A person needs a name");
         final Map<String, List<Object>> copy = new LinkedHashMap<>();
         attributes.forEach(
-                (attribute, values) -> {
-                    if (values != null) {
-                        copy.put(attribute, Collections.unmodifiableList(new ArrayList<>(values)));
-                    }
-                });
+                (attribute, values) ->
+                        copy.put(
+                                attribute,
+                                values == null
+                                        ? Collections.emptyList()
+                                        : Collections.unmodifiableList(new ArrayList<>(values))));
         this.attributes = Collections.unmodifiableMap(copy);
     }
 

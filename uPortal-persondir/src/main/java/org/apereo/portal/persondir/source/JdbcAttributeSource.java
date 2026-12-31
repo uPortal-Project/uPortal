@@ -82,7 +82,6 @@ public class JdbcAttributeSource extends MappedAttributeSource {
     protected List<Entry> entries(List<Map<String, List<Object>>> rows, @Nullable String username) {
         final List<Entry> entries = new ArrayList<>();
         for (final Map<String, List<Object>> row : rows) {
-            row.values().removeIf(List::isEmpty);
             entries.add(new Entry(null, row));
         }
         return entries;

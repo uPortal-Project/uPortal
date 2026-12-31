@@ -148,8 +148,8 @@ public class MergingAttributeSource implements PersonAttributeSource {
     }
 
     private PersonAttributes merge(PersonAttributes first, PersonAttributes second) {
-        final Map<String, List<Object>> attributes = new LinkedHashMap<>(first.getAttributes());
-        second.getAttributes()
+        final Map<String, List<Object>> attributes = new LinkedHashMap<>(attributesOf(first));
+        attributesOf(second)
                 .forEach(
                         (name, values) -> {
                             switch (sameAttribute) {
@@ -160,6 +160,11 @@ public class MergingAttributeSource implements PersonAttributeSource {
                             }
                         });
         return new SimplePersonAttributes(first.getName(), attributes);
+    }
+
+    /** A site's own class can have null in place of an empty list. */
+    private static Map<String, List<Object>> attributesOf(PersonAttributes person) {
+        return new SimplePersonAttributes(person.getName(), person.getAttributes()).getAttributes();
     }
 
     private static List<Object> all(List<Object> first, List<Object> second) {

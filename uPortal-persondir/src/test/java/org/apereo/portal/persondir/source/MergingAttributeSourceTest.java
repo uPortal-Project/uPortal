@@ -25,6 +25,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -93,6 +94,29 @@ public class MergingAttributeSourceTest {
         assertEquals(
                 List.of("zoe@ldap.edu", "zoe@example.org"),
                 merging.getPerson("zoe").getAttributeValues("mail"));
+    }
+
+    /** An empty list says that the person has no value, and so does null from a site's class. */
+    @Test
+    public void anAttributeWithoutAValueCountsLikeAnyOther() {
+        for (final List<Object> noValue : Arrays.asList(List.<Object>of(), null)) {
+            final PersonAttributes zoe = mock(PersonAttributes.class);
+            when(zoe.getName()).thenReturn("zoe");
+            when(zoe.getAttributes()).thenReturn(Collections.singletonMap("mail", noValue));
+            when(ldap.getPerson("zoe")).thenReturn(zoe);
+
+            merging.setSources(List.of(ldap, local));
+            merging.setSameAttribute(SameAttribute.FIRST_COUNTS);
+            assertEquals(List.of(), merging.getPerson("zoe").getAttributeValues("mail"));
+            merging.setSameAttribute(SameAttribute.LAST_COUNTS);
+            assertEquals("zoe@example.org", merging.getPerson("zoe").getAttributeValue("mail"));
+            merging.setSources(List.of(local, ldap));
+            assertEquals(List.of(), merging.getPerson("zoe").getAttributeValues("mail"));
+            merging.setSameAttribute(SameAttribute.ALL_COUNT);
+            assertEquals(
+                    List.of("zoe@example.org"),
+                    merging.getPerson("zoe").getAttributeValues("mail"));
+        }
     }
 
     @Test

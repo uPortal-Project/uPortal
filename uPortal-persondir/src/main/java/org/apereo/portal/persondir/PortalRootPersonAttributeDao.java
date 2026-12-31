@@ -14,11 +14,13 @@
  */
 package org.apereo.portal.persondir;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.lang3.StringUtils;
@@ -162,6 +164,8 @@ public class PortalRootPersonAttributeDao implements PersonAttributeSource {
         PersonAttributes result =
                 applyOverridesIfPresent(person); // default -- won't normally need to do anything
 
+        result = withoutEmptyAttributes(result);
+
         /*
          * And secondly there are two attributes in uPortal that cause havoc if they're missing:
          *
@@ -179,6 +183,30 @@ public class PortalRootPersonAttributeDao implements PersonAttributeSource {
                 result);
 
         return result;
+    }
+
+    /**
+     * Leaves out the attributes that have no value. The sources before this one tell each other
+     * with them that a later source doesn't count.
+     */
+    private static PersonAttributes withoutEmptyAttributes(PersonAttributes person) {
+        final Map<String, List<Object>> attributes = new LinkedHashMap<>();
+        person.getAttributes()
+                .forEach(
+                        (name, values) -> {
+                            // A source of a site can have null in place of the list
+                            final List<Object> known = new ArrayList<>();
+                            if (values != null) {
+                                known.addAll(values);
+                                known.removeIf(Objects::isNull);
+                            }
+                            if (!known.isEmpty()) {
+                                attributes.put(name, known);
+                            }
+                        });
+        return attributes.equals(person.getAttributes())
+                ? person
+                : new SimplePersonAttributes(person.getName(), attributes);
     }
 
     protected PersonAttributes applyOverridesIfPresent(PersonAttributes person) {

@@ -15,15 +15,22 @@
 package org.apereo.portal.persondir.source;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
+import org.apereo.portal.persondir.PortalRootPersonAttributeDao;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,9 +80,10 @@ public class JdbcAttributeSourceTest {
                 Map.of(
                         "username", List.of("amy"),
                         "sn", List.of("Smith"),
+                        "phone", List.of(),
                         "roles", List.of("a", "b")),
                 amy.getAttributes(),
-                "Without the column that has no value");
+                "A column without a value is an empty list");
         assertNull(people().getPerson("nobody"));
         assertNull(people().getPerson("a%"));
         assertNull(people().getPerson("am*"));
@@ -125,6 +133,63 @@ public class JdbcAttributeSourceTest {
 
         source.setNameValueColumnMappings(Map.of("ATTR", "MISSING"));
         assertThrows(IllegalStateException.class, () -> source.getPerson("amy"));
+    }
+
+    /** As in uPortal 5: the first source that has the column decides, also without a value. */
+    @Test
+    public void aLaterSourceDoesNotFillAColumnWithoutAValue() {
+        assertNoPhone(people());
+    }
+
+    @Test
+    public void aLaterSourceDoesNotFillARowWithoutAValue() {
+        new JdbcTemplate(database).execute("INSERT INTO DETAILS VALUES ('ben', 'phone', NULL)");
+        final NameValueJdbcAttributeSource source = details();
+        final PersonAttributes ben = portal(source, laterSource("ben")).getPerson("ben");
+        assertEquals("From another source", ben.getAttributeValue("mail"));
+        assertFalse(ben.getAttributes().containsKey("phone"));
+    }
+
+    private static void assertNoPhone(PersonAttributeSource source) {
+        final PersonAttributes amy = portal(source, laterSource("amy")).getPerson("amy");
+        assertEquals("From another source", amy.getAttributeValue("mail"));
+        assertFalse(amy.getAttributes().containsKey("phone"));
+        assertEquals(
+                Set.of(false),
+                portal(source, laterSource("amy"))
+                        .search(Map.of("username", List.of("amy")))
+                        .people()
+                        .stream()
+                        .map(person -> person.getAttributes().containsKey("phone"))
+                        .collect(Collectors.toSet()));
+    }
+
+    private static PersonAttributeSource laterSource(String username) {
+        final PersonAttributes person =
+                new SimplePersonAttributes(
+                        username,
+                        Map.of(
+                                "phone", List.of("From another source"),
+                                "mail", List.of("From another source")));
+        final PersonAttributeSource source = mock(PersonAttributeSource.class);
+        when(source.getPerson(username)).thenReturn(person);
+        when(source.search(any())).thenReturn(PeopleFound.all(Set.of(person)));
+        return source;
+    }
+
+    /** The source that the rest of the portal asks. */
+    private static PersonAttributeSource portal(PersonAttributeSource... sources) {
+        final MergingAttributeSource merging = new MergingAttributeSource();
+        merging.setSources(List.of(sources));
+        return new PortalRootPersonAttributeDao(merging);
+    }
+
+    private NameValueJdbcAttributeSource details() {
+        final NameValueJdbcAttributeSource source =
+                new NameValueJdbcAttributeSource(database, "SELECT * FROM DETAILS WHERE {0}");
+        source.setQueryAttributeMapping(Map.of("username", "NETID", "value", "VAL"));
+        source.setNameValueColumnMappings(Map.of("ATTR", "VAL"));
+        return source;
     }
 
     @Test

@@ -952,6 +952,7 @@ Nobody updates them.
 | MOD-I945 | User attributes | A search in an LDAP directory reads pages, up to 1000 people. If more people match than a page shows, the Directory portlet and the user lookup say so. |
 | MOD-I946 | User attributes | A lookup by user name takes a `*` as an ordinary character. Only a search takes it for any text. |
 | MOD-I947 | Groups | SmartLDAP works with a connection pool from `org.springframework.ldap.pool`, which 5.17 has. It then asks for all groups at once, without pages. |
+| MOD-I948 | User attributes | If a source has an attribute without a value, such as a column that is `NULL`, the later sources don't fill it, as in uPortal 5. The portal leaves the attribute out. Before, the REST API had `[null]` for such a column. |
 | MOD-I949 | User attributes | A database source puts the condition for `{0}` in parentheses. |
 | MOD-I980 | Build | The tests of all modules run on the JUnit Platform. CI fails when a module executes fewer tests than `config/test-counts.txt` says. |
 | MOD-I981 | Build | The tests are JUnit Jupiter 6. JUnit 4 is left in `uPortal-pluto` and `uPortal-spring-portlet` only, and a JUnit 4 import in another module doesn't compile. |

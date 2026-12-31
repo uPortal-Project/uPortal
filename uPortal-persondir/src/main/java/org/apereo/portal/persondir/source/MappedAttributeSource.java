@@ -98,7 +98,7 @@ public abstract class MappedAttributeSource implements PersonAttributeSource {
     }
 
     /**
-     * What a source knows about a person.
+     * What a source knows about a person. An attribute without a value has an empty list.
      *
      * @param username null if the source hasn't found it out
      */

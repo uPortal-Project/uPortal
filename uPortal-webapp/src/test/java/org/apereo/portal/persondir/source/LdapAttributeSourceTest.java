@@ -32,6 +32,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.naming.SizeLimitExceededException;
+import javax.naming.directory.BasicAttribute;
+import javax.naming.directory.BasicAttributes;
 import javax.naming.directory.DirContext;
 import javax.naming.directory.SearchControls;
 import javax.naming.ldap.LdapContext;
@@ -43,7 +45,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
+import org.springframework.ldap.core.AttributesMapper;
 import org.springframework.ldap.core.ContextSource;
+import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.ldap.core.support.LdapContextSource;
 import org.springframework.ldap.core.support.SingleContextSource;
 
@@ -77,6 +81,25 @@ public class LdapAttributeSourceTest {
         connections.setBase("dc=example,dc=edu");
         connections.setAnonymousReadOnly(true);
         connections.afterPropertiesSet();
+    }
+
+    @Test
+    public void anAttributeWithoutValuesIsAnEmptyList() throws Exception {
+        final BasicAttributes found = new BasicAttributes("uid", "amy", true);
+        found.put(new BasicAttribute("role"));
+        final LdapTemplate template = mock(LdapTemplate.class);
+        when(template.search(anyString(), anyString(), any(SearchControls.class), anyMapper()))
+                .thenAnswer(
+                        call ->
+                                List.of(
+                                        call.<AttributesMapper<?>>getArgument(3)
+                                                .mapFromAttributes(found)));
+        source.setLdapTemplate(template);
+        assertEquals(List.of(), source.getPerson("amy").getAttributeValues("role"));
+    }
+
+    private static AttributesMapper<Object> anyMapper() {
+        return any();
     }
 
     private static void person(String unit, String uid, String first, String last, String... roles)

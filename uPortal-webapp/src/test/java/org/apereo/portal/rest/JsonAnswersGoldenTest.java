@@ -48,6 +48,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.UserPreferencesManager;
 import org.apereo.portal.UserProfile;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.events.IPortalEventFactory;
@@ -65,6 +66,7 @@ import org.apereo.portal.permission.target.IPermissionTarget;
 import org.apereo.portal.permission.target.IPermissionTargetProvider;
 import org.apereo.portal.permission.target.IPermissionTargetProviderRegistry;
 import org.apereo.portal.permission.target.PermissionTargetImpl;
+import org.apereo.portal.persondir.PortalRootPersonAttributeDao;
 import org.apereo.portal.portlet.dao.IMarketplaceRatingDao;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.marketplace.IMarketplaceRating;
@@ -496,7 +498,11 @@ public class JsonAnswersGoldenTest {
         attributes.put("username", new ArrayList<>(List.of("jdoe")));
         attributes.put("displayName", new ArrayList<>(List.of("Jäne \"J\" <Doe> 日本")));
         attributes.put("groups", new ArrayList<>());
-        final PersonAttributes found = new SimplePersonAttributes("jdoe", attributes);
+        attributes.put("mail", null);
+        final PersonAttributeSource source = mock(PersonAttributeSource.class);
+        when(source.getPerson("jdoe")).thenReturn(new SimplePersonAttributes("jdoe", attributes));
+        // Without groups and mail, which have no value
+        final PersonAttributes found = new PortalRootPersonAttributeDao(source).getPerson("jdoe");
         final PersonLookupHelperImpl lookup = mock(PersonLookupHelperImpl.class);
         when(lookup.searchForPeople(any(), anyMap())).thenReturn(List.of(found));
         when(lookup.findPerson(any(), eq("jdoe"))).thenReturn(found);

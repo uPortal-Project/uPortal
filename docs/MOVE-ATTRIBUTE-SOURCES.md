@@ -157,8 +157,9 @@ The portal puts the condition in the place of `{0}`, in parentheses.
 
 You don't need a merging bean to combine your sources. The portal finds each source and merges them: its own
 accounts first, then yours in the order of their definition or of their property `order`. The first source that
-has an attribute decides its value. All of these take the place of an attribute that came with the sign-in, such
-as from CAS.
+has an attribute decides its value. If that source has the attribute without a value, such as a column that is
+`NULL`, the later ones don't fill it, and the portal leaves the attribute out. All of these take the place of
+an attribute that came with the sign-in, such as from CAS.
 
 If you have a merging bean for another reason, `personAttributeDaos` becomes `sources`, and `merger` becomes
 `sameAttribute`:

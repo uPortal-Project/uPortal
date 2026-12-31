@@ -1696,7 +1696,9 @@ The library Person Directory isn't part of uPortal any more. [Move your user att
   `AbstractDefaultAttributePersonAttributeDao`. Code that asks for attributes uses `PersonAttributeSource`.
 * The other sources are gone, such as REST, scripts, Grouper attributes, cascading and Microsoft Graph.
 * A search for people in an LDAP directory reads at most 1000 of them. If more match, the Directory portlet and
-  the user lookup of the administrators say so.
+  the user lookup of the administrators say so when they show somebody.
+* An attribute without a value, such as a column that is `NULL`, isn't in the answers of `/api/people.json`,
+  `/api/people/{username}.json` and `/api/v5-0/people` any more. Before, such a column was `[null]`.
 * `CachingPersonAttributeDaoImpl` is gone, and so are spring-modules-cache, HttpClient 4, ldaptive, Retrofit, Moshi
   and OkHttp. If your overlay's code needs one of these libraries, add it to your overlay.
 * The beans `currentUserProvider` and `userAttributeCacheKeyGenerator` are no extension points any more. The cache
