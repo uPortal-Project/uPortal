@@ -10,6 +10,8 @@ dependencies {
         exclude group: 'org.glassfish.jaxb', module: 'jaxb-runtime'
     }
     api "org.dom4j:dom4j:${dom4jVersion}"
+    // dom4j needs it for XPath, and declares it as optional
+    runtimeOnly "jaxen:jaxen:${jaxenVersion}"
     // Hibernate 5.6 builds its lazy-loading proxies with Byte Buddy. The 1.12 it asks for knows
     // class files up to Java 20, and the portal runs on newer JDKs. This is the version the
     // tests already run with, through Mockito.

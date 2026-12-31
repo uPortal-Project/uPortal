@@ -8,7 +8,6 @@ dependencies {
     api project(':uPortal-security:uPortal-security-permissions')
 
     implementation "com.fasterxml.staxmate:staxmate:${staxmateVersion}"
-    api project(':uPortal-io:uPortal-io-cernunnos')
 
     compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
 }

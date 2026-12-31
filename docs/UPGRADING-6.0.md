@@ -2103,8 +2103,8 @@ If you customized any of the following, adapt it before you upgrade:
   doesn't use dom4j any more.
 * **XML files with an external DTD that dom4j reads.** `new SAXReader()` in dom4j 2 doesn't load
   an external DTD. An entity from that DTD becomes empty text, an attribute doesn't get its default
-  value, and dom4j doesn't report an error. Cernunnos reads the documents of `.crn` scripts this way, and
-  uPortal reads the tenant template files this way. uPortal's own files for them don't use a DTD.
+  value, and dom4j doesn't report an error. uPortal reads the tenant template files this way. Its own don't use a
+  DTD.
   In your files, declare the entities inside the document (`<!DOCTYPE a [<!ENTITY ...>]>`), which
   still works. Your own code can turn the DTD on again, for files that you trust:
   `reader.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", true)`.
@@ -2117,8 +2117,7 @@ If you customized any of the following, adapt it before you upgrade:
 * **A data source of your own with a pool older than JDBC 4**, such as commons-dbcp 1.2 or 1.3.
   Hibernate calls `Statement.isClosed()` on batched statements, and those pools fail with
   `IllegalAccessError`. uPortal's own data sources use the Tomcat JDBC pool and are not
-  affected. The commons-dbcp 1.2.2 jar is still in the web application, because
-  `uPortal-io-cernunnos` declares it.
+  affected.
 * **Javassist.** Hibernate builds its proxies with Byte Buddy now, and the portal no longer adds
   `org.javassist:javassist`. An overlay that uses Javassist itself needs to declare it.
 * **The JPA API.** The web application contains `jakarta.persistence:jakarta.persistence-api` 3.2
@@ -2329,8 +2328,8 @@ library in your own build.
 | `jsr305` 3.0.2 | `@Nullable` and other annotations in `javax.annotation`. Came with Guava |
 | `checker-qual` 3.33.0 | The annotations of the Checker Framework. Came with Guava |
 | `commons-lang` 2.6 | `org.apache.commons.lang`. Use `commons-lang3`, which stays, or declare `commons-lang:commons-lang:2.6` |
-| `json-lib` 2.2.3 and `ezmorph` 1.0.6 | The JSON tasks and phrases of Cernunnos. Came with it, and need `commons-lang` 2.6 |
-| `cernunnos` 1.4.0 | The same classes are in `uPortal-io-cernunnos`. If your overlay declares `com.googlecode.cernunnos:cernunnos`, remove it |
+| `cernunnos` 1.4.0 | Ran the `.crn` scripts. See [Your own `.crn` scripts](#your-own-crn-scripts) |
+| `commons-dbcp` 1.2.2, `commons-jexl` 1.1, `commons-pool` 1.3, `ezmorph` 1.0.6, `jdom` 1.0, `json-lib` 2.2.3, `junit` 3.8.1 and `nekohtml` 1.9.6.2 | Came with `cernunnos` |
 
 If you use person-directory's `MicrosoftGraphPersonAttributeDao`, declare
 `commons-lang:commons-lang:2.6` too, because it calls that library.
@@ -3372,6 +3371,29 @@ as in the membership of a PAGS group, the old attributes can count for about 20 
 
 Tenant Manager imports the contact's account from `tenant-admin.user.xml` when you add a tenant and when you
 update one. If the contact already has an account, attributes that this file doesn't have go too.
+
+## Your own `.crn` scripts
+
+uPortal no longer runs Cernunnos scripts (`.crn`). Java classes import and export the same data, and read
+SmartLDAP groups. You don't have to change your data files. The path of a script in their `script`
+attribute is only the name of the format now, and all formats that 5.17 could import still work. You can
+skip this section if your overlay has no `.crn` files and no bean of the class `CernunnosDataImporter` or
+`CernunnosDataExporter`.
+
+* **A changed copy of one of uPortal's scripts** has no effect any more, and nothing warns about it.
+  Remove it, and declare the bean of `importExportContext.xml` with a class of your own instead.
+* **An importer or exporter of your own data** keeps its data type and its data keys. Extend
+  `AbstractDom4jImporter` or `AbstractDom4jExporter` of `org.apereo.portal.io.xml.crn` in place of the
+  script. Both work with the dom4j `Element` that was `${Attributes.NODE}` in the script.
+  `EntityTypeImporter` and `EntityTypeExporter` are short examples.
+* **A script for another task**, which you start yourself, needs Cernunnos in your own project. Don't add
+  it to the web application, because it brings `commons-lang` 2.6 and other old libraries back.
+
+The phrases and tasks of `org.apereo.portal.io`, such as `GetMemberKeyPhrase`, are gone too. Portlets with
+a Cernunnos of their own, such as Calendar and News Reader, are not affected.
+
+A `<permission>` file of uPortal 2.6 needs the principal type of uPortal 5 in
+5.17. In 6.0 it also works with the older name that 2.6 wrote, such as `org.jasig.portal.groups.IEntityGroup`.
 
 ## The data tools don't run the portal's scheduled tasks
 

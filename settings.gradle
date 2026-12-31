@@ -37,7 +37,6 @@ include 'uPortal-groups:uPortal-groups-smartldap'
 
 include 'uPortal-index'
 
-include 'uPortal-io:uPortal-io-cernunnos'
 include 'uPortal-io:uPortal-io-core'
 include 'uPortal-io:uPortal-io-jaxb'
 include 'uPortal-io:uPortal-io-types'

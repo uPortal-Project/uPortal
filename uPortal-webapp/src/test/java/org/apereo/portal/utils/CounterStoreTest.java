@@ -22,7 +22,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
-import org.apache.commons.dbcp.BasicDataSource;
 import org.apereo.portal.ICounterStore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -179,7 +178,8 @@ public class CounterStoreTest {
      */
     @Test
     public void testBlockTakenBetweenReadAndWrite() throws Exception {
-        final BasicDataSource dataSource = new BasicDataSource();
+        final org.apache.tomcat.jdbc.pool.DataSource dataSource =
+                new org.apache.tomcat.jdbc.pool.DataSource();
         dataSource.setDriverClassName("org.hsqldb.jdbcDriver");
         dataSource.setUrl("jdbc:hsqldb:mem:counterStoreRace;hsqldb.tx=mvcc");
         dataSource.setUsername("sa");

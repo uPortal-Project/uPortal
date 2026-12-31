@@ -54,10 +54,6 @@ This project includes:
  configuration schema from the same project in the uPortal-io-jaxb module
  https://github.com/uPortal-Project/resource-server
 
- Class files from Cernunnos 1.4.0, under the Apache License, Version 2.0,
- changed to use Commons Lang 3, in the uPortal-io-cernunnos module
- https://github.com/drewwills/cernunnos
-
   A Hibernate O/RM Module under GNU Lesser General Public License
   An open source csv parser for Java. under The Apache Software License, Version 2.0
   Antlr 3 Runtime under BSD License
@@ -92,15 +88,12 @@ This project includes:
   c3p0:JDBC DataSources/Resource Pools under GNU LESSER GENERAL PUBLIC LICENSE
   Caffeine cache under Apache License, Version 2.0
   CC/PP API under Sun Microsystems, Inc. Binary Code License Agreement
-  Cernunnos - Core under Apache 2
   cglib under Apache License, Version 2.0
   commonmark-java core under BSD-2-Clause
   commonmark-java extension for strikethrough under BSD-2-Clause
   commonmark-java extension for tables under BSD-2-Clause
   Commons CLI under The Apache Software License, Version 2.0
-  Commons DBCP under The Apache Software License, Version 2.0
   Commons IO under The Apache Software License, Version 2.0
-  Commons JEXL under The Apache Software License, Version 2.0
   Commons Math under The Apache Software License, Version 2.0
   Commons Pool under The Apache Software License, Version 2.0
   commons-beanutils under Apache License, Version 2.0
@@ -134,7 +127,6 @@ This project includes:
   jaxen under Apache style license
   JBoss Logging 3 under GNU Lesser General Public License, version 2.1
   JCL 1.1.1 implemented over SLF4J under MIT License
-  jdom under Apache style license
   JGroups under GNU Lesser General Public License 2.1
   JLine under The BSD License
   JPA 2.0 API under Sun Binary Code License
@@ -151,7 +143,6 @@ This project includes:
   Mockito under The MIT License
   Mozilla Rhino under Mozilla Public License, Version 2.0
   MXP1: Xml Pull Parser 3rd Edition (XPP3) under Indiana University Extreme! Lab Software License, vesion 1.1.1 or Public Domain
-  Neko HTML under The Apache Software License, Version 2.0
   OAuth Core under The Apache Software License, Version 2.0
   Objenesis under Apache 2
   Official LESS CSS Compiler for Java under The Apache Software License, Version 2.0

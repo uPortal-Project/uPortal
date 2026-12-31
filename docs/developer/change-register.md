@@ -473,7 +473,7 @@ Nobody updates them.
 | MOD-I456 | Housekeeping | The 6.0 code includes the upstream commits made to `master`. Where both had the same fix, upstream's code was kept with the extra tests of 6.0. |
 | MOD-I457 | Libraries | uPortal stays on person-directory 1.8.16, which works with Spring 7. Version 3 changes `IPersonAttributeDao` and drops the LDAP source that the documentation recommends. |
 | MOD-I458 | Libraries | `uPortal-persondir` has copies of five classes that person-directory 3 no longer has. One of them is `RequestAttributeSourceFilter`, which reads request attributes and uses the Jakarta names in uPortal's copy. |
-| MOD-I459 | Libraries | uPortal still uses Cernunnos 1.4.0, which runs the import and export scripts, after the move to Jakarta. Its servlet and portlet classes have the old names, and uPortal's scripts don't use them. |
+| MOD-I459 | Libraries | Cernunnos 1.4.0 ran the import and export scripts, also after the move to Jakarta. It is gone (MOD-I999). |
 | MOD-I460 | Resource server | The page cache for aggregated scripts and styles mainly compressed them and told browsers to check them on each use. Files compressed by the build are as fast, so the page cache was removed (MOD-I543). |
 | MOD-I461 | Resource server | The resource-server libraries need the old JAXB, and uPortal used only some of their classes and never their tag library. uPortal now has its own copy of the classes it uses (MOD-I541). |
 | MOD-I462 | Import and export | On Oracle, which returns empty values as null, the export of PAGS groups writes an empty element for them. |
@@ -608,13 +608,13 @@ Nobody updates them.
 | MOD-I591 | Spring | `TransactionManagerCachingTransactionInterceptor`, uPortal's own cache of transaction managers, is gone. Spring caches them itself and does it faster. |
 | MOD-I592 | Spring | Spring 6.2 matches the type arguments of injection points, and the DAOs of the statistics didn't match. Their types are corrected, and `GenericInjectionPointsTest` fails on a new mismatch. |
 | MOD-I593 | Logging | Since Spring 6 the message of a Spring exception leaves out its cause, so some log lines lost it. They now have the root cause or the stack trace. The answer of the PAGS API to an unexpected error (500) is a fixed text. |
-| MOD-I594 | Build | Cernunnos brought in the old JavaMail 1.4.1. The build now excludes it. |
+| MOD-I594 | Build | Cernunnos brought in the old JavaMail 1.4.1. The build excluded it until Cernunnos was gone (MOD-I999). |
 | MOD-I595 | Portlets | A web flow can be opened after an attribute swap, because the user in the session can be serialized. |
 | MOD-I596 | Groups | After a change of a group's members, the caches drop the member's old groups at once, so the new category of a portlet shows without a wait. |
 | MOD-I597 | Groups | The group store's caches of parent groups send their removals to the other servers. |
 | MOD-I598 | REST API | The paths of `/api` answer in JSON only, also when a name in the address ends in `.xml`. In 5.17 some of these gave XML through XStream, which is gone. |
 | MOD-I599 | Build | `spring-ldap-core-tiger`, `webjars-locator-core` and the `javax.mail` of uPortal-tenants were declared and unused. They are gone. |
-| MOD-I600 | Build | uPortal uses dom4j 2.2.0 in place of 1.6.1, and the build excludes the old artifact. |
+| MOD-I600 | Build | uPortal uses dom4j 2.2.0 in place of 1.6.1, and the build fails when the old jar is in the WAR. |
 | MOD-I601 | Portlets | Web components replaced the portlets Favorites, Popular Portlets, Reset My Layout, Self-Edit Account, Session Timeout, User Locale and Background Preference. These portlets are gone, with three of their flows. |
 | MOD-I602 | Portlets | The `update-password` flow has no caller, and it creates a class that doesn't exist. It can be deleted together with the package `portlets.account.selfedit`. |
 | MOD-I603 | REST API | `FavoritesService` and `UserLocaleHelper` change the layout without the lock that the layout actions of `UpdatePreferencesServlet` share. A layout action that fails at the same moment can drop their unsaved change. |
@@ -943,10 +943,11 @@ Nobody updates them.
 | MOD-I982 | Import and export | `PortletDefinitionImporterExporterTest`, which checks the lifecycle dates and permissions of an imported portlet definition with mocks, is ignored. Gradle never found it before the move to the JUnit Platform. `RootContextImportExportTest` imports, updates and exports a definition with a database. |
 | MOD-I983 | Events | With the Spring profile `stub-events` the portal doesn't record events, to find out whether they cause a problem. A test refuses new uses of the internals of the events outside `org.apereo.portal.events`. |
 | MOD-I990 | Libraries | uPortal's code uses Commons Lang 3 only. The argument checks that used Commons Lang 2 still throw `IllegalArgumentException` for null, now through Spring's `Assert`. Those that already used `Validate` of Commons Lang 3 are unchanged and throw `NullPointerException`. The error portlet finds the root cause through `getCause()` and the next exception of an `SQLException`. It no longer tries getters such as `getLinkedException()`. |
-| MOD-I991 | Import and export | The module `uPortal-io-cernunnos` has the classes of Cernunnos 1.4.0 with Commons Lang 3 in place of Commons Lang 2. json-lib and ezmorph are gone, and the build fails when one of them or the original Cernunnos jar is in the WAR. |
+| MOD-I991 | Libraries | json-lib, ezmorph and Commons Lang 2 are gone, and the build fails when Commons Lang 2 is in the WAR again. |
 | MOD-I995 | Groups | SmartLDAP reads the groups of the directory in Java. The Cernunnos script `init.crn` is gone, and the groups, folders and searches are the same. |
 | MOD-I996 | Import and export | Permission sets, group memberships, entity types and profiles are exported by Java classes. The files are the same, except that permission sets and profiles with parameters have no blank lines in them any more, and that a file without some of its members has no attribute `cancel`. |
 | MOD-I997 | Import and export | Java classes import permission sets, group memberships, entity types and profiles, in the formats of uPortal 5 and of the versions before it. This includes PAGS groups, and the files of uPortal 2.6 for single permissions and memberships. Entity type names from before uPortal 5 work in all of them. |
+| MOD-I999 | Import and export | The portal doesn't run `.crn` scripts any more, because Cernunnos and the libraries that only it used are gone. The build fails when one of these libraries is in the WAR again. jaxen, which dom4j needs for XPath, moves from 1.1.1 to 2.1.0. |
 | MOD-I1010 | Web components | The web components are built and tested with Vite+ 1.12.0, Vitest 5.1.2 and Playwright 1.66.1. The unit tests of the theme use the same Vitest. |
 | MOD-I1011 | Web components | `<up-html-editor>` edits the HTML of a form's text box, with a formatted view and an HTML view. It is built on Tiptap and CodeMirror. It writes a fixed list of elements and shows what stored content has besides. |
 | MOD-I1012 | Web components | The HTML editor has no upload and no file browser. An image is added by its address. |

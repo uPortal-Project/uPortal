@@ -25,8 +25,8 @@ import org.w3c.dom.Node;
 /** Describes the type and version of a portal data XML file. */
 public class PortalDataKey {
     /**
-     * The XML Attribute on the root element that contains the cernunnos script that denotes the
-     * file version. Used for data files from 3.2 and earlier.
+     * The XML Attribute on the root element with the name of the format, which looks like the path
+     * of a script. Used for data files from 3.2 and earlier.
      */
     public static final QName SCRIPT_ATTRIBUTE_NAME = new QName("script");
 

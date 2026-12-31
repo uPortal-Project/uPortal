@@ -40,7 +40,7 @@
 
     <!--
      | The Tomcat JDBC pool, as in properties/contexts/datasourceContext.xml. Hibernate 5.6 asks
-     | each batched statement whether it is closed, and commons-dbcp 1.2 (which cernunnos brings)
+     | each batched statement whether it is closed, and commons-dbcp 1.2
      | predates JDBC 4: its Statement.isClosed() is protected.
      |
      | The settings keep the connection use of that commons-dbcp pool: no connection is opened

@@ -509,27 +509,29 @@ def checkWarSpringJars = tasks.register('checkWarSpringJars') {
 tasks.named('check') { dependsOn checkWarSpringJars }
 
 /*
- * uPortal's code uses Commons Lang 3. A library that asks for Commons Lang 2 needs another version
- * or a replacement (docs/developer/internals/library-upgrades.md). json-lib and ezmorph need
- * Commons Lang 2, and the classes of Cernunnos are in uPortal-io-cernunnos.
+ * Libraries that uPortal doesn't use any more, mostly Cernunnos and what it needed. If one is back,
+ * a dependency brings it, and it needs another version or a replacement
+ * (docs/developer/internals/library-upgrades.md).
  */
-def checkWarCommonsLang = tasks.register('checkWarCommonsLang') {
-    description = 'Fails if WEB-INF/lib holds Commons Lang 2 or a library that needs it.'
+def checkWarRemovedLibraries = tasks.register('checkWarRemovedLibraries') {
+    description = 'Fails if WEB-INF/lib holds a library that uPortal no longer uses.'
     group = 'verification'
     def warFile = tasks.named('war').flatMap { it.archiveFile }
     inputs.file(warFile)
+    // A digit follows the name, so commons-lang3 and commons-pool2 pass. dom4j 1 has the packages of dom4j 2
+    def removed = ['cernunnos', 'commons-dbcp', 'commons-fileupload', 'commons-jexl', 'commons-lang',
+                   'commons-pool', 'dom4j-1', 'ezmorph', 'jdom', 'json-lib', 'junit', 'nekohtml', 'xercesImpl', 'xml-apis', 'xom']
     doLast {
         def jars = zipTree(warFile.get().asFile).matching {
-            ['commons-lang', 'json-lib', 'ezmorph', 'cernunnos'].each { include "WEB-INF/lib/${it}-*.jar" }
-        }*.name
+            include 'WEB-INF/lib/*.jar'
+        }*.name.findAll { jar -> removed.any { jar ==~ /${it}[-.]\d.*/ } }
         if (!jars.isEmpty()) {
-            throw new GradleException("The WAR holds ${jars.join(', ')}. To see what brings it, run " +
-                    './gradlew :uPortal-webapp:dependencyInsight --configuration runtimeClasspath ' +
-                    '--dependency <name of the jar without its version>')
+            throw new GradleException("The WAR holds ${jars.sort().join(', ')}. To see what brings a library, run " +
+                    './gradlew :uPortal-webapp:dependencyInsight --configuration runtimeClasspath --dependency <name>')
         }
     }
 }
-tasks.named('check') { dependsOn checkWarCommonsLang }
+tasks.named('check') { dependsOn checkWarRemovedLibraries }
 
 // Publish the WAR in place of the disabled jar, with war packaging. The POM dependencies
 // still come from components.java (configured in the root build.gradle), as they did

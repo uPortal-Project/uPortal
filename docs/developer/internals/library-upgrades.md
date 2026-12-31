@@ -97,20 +97,6 @@ classes](../../UPGRADING-6.0.md#the-request-attribute-classes-moved-into-uportal
 `org.apereo.portal.persondir.support`. `CopiedPersonDirectoryClassesTest` compares them with the
 originals. When uPortal leaves 1.8.x, delete the comparisons and keep the expected values.
 
-### Cernunnos stays on 1.4.0
-
-The import and export scripts (`.crn`) run on it. It has no Jakarta release and doesn't need one.
-Only the package `org.danann.cernunnos.runtime.web` and `mail.SendEmailTask` name `javax.servlet`,
-`javax.portlet` or `javax.mail`. Cernunnos loads the class of an element when a script first uses
-it, and uPortal's scripts use none of these. A new script with a web or mail element, such as
-`request-dispatcher`, fails with `NoClassDefFoundError`.
-
-The module `uPortal-io-cernunnos` has its classes with Commons Lang 3 in place of Commons Lang 2. It
-leaves out json-lib, so a script can't use the JSON tasks and phrases.
-
-After a change, run `dataInit` and `dataExport` in uPortal-start with `-Xlog:class+load`. No class
-of `runtime.web` may appear.
-
 ## Libraries that were replaced
 
 * **resource-server.** Its classes are now part of uPortal ([upgrade
@@ -118,7 +104,10 @@ of `runtime.web` may appear.
   and [`.gz` files](theme-and-skins.md#why-there-are-gz-files) took the place of its page cache. The
   build still uses `resource-server-core` to aggregate the skin files, and that is why it needs JAXB
   2.
-* **Commons Lang 2.** uPortal uses Commons Lang 3, and `checkWarCommonsLang` fails when a library
+* **Commons Lang 2.** uPortal uses Commons Lang 3, and `checkWarRemovedLibraries` fails when a library
   brings version 2 back. For a check of an argument, use Spring's `Assert`, which throws an
   `IllegalArgumentException` for null. `Validate` of Commons Lang 3 throws a `NullPointerException`.
+* **Cernunnos.** It ran the import and export scripts, and read the SmartLDAP groups. Java classes do
+  both now. It brought several old libraries, and `checkWarRemovedLibraries` has the list. jaxen stays,
+  because dom4j needs it for XPath.
 * **jasypt.** See [Passwords and encryption](passwords-and-encryption.md).
