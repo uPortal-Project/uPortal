@@ -36,13 +36,11 @@ import {
 
 /**
  * The emitted event types of a machine, mapped to the DOM event names to dispatch. (It is `{}`
- * for a machine that emits nothing, which the lint rule below cannot tell from a mistake.)
+ * for a machine that emits nothing.)
  */
-/* oxlint-disable typescript/no-generated-empty-object-type */
 export type EmittedEventNames<TMachine extends AnyStateMachine> = Partial<
     Record<EmittedFrom<TMachine>['type'], string>
 >;
-/* oxlint-enable typescript/no-generated-empty-object-type */
 
 export interface ActorControllerOptions<TMachine extends AnyStateMachine, TSelected> {
     /** The actor's input, read from the host when the actor is first created. */
@@ -52,7 +50,6 @@ export interface ActorControllerOptions<TMachine extends AnyStateMachine, TSelec
     /** Whether two selected values are the same; defaults to `Object.is`. */
     compare?: (previous: TSelected, next: TSelected) => boolean;
     /** Emitted events to dispatch on the host, by emitted type. */
-    // oxlint-disable-next-line typescript/no-generated-empty-object-type
     events?: EmittedEventNames<TMachine>;
     /** Options of the dispatched events; defaults to bubbling and composed. */
     eventInit?: Omit<CustomEventInit, 'detail'>;
