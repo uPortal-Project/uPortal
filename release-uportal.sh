@@ -33,8 +33,8 @@ usage() {
 Usage: release-uportal.sh --release X.Y.Z --next X.Y.Z+1-SNAPSHOT [options]
 
 Required:
-  --release VER       version to cut, e.g. 5.17.9
-  --next VER          next snapshot, e.g. 5.17.10-SNAPSHOT
+  --release VER       version to cut, e.g. 6.0.0
+  --next VER          next snapshot, e.g. 6.0.1-SNAPSHOT
 
 Options:
   --branch NAME       branch to release from (default: master)

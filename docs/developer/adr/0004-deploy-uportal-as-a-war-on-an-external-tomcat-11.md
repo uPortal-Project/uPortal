@@ -103,7 +103,7 @@ against it, on Tomcat 11 with JDK 21.
   web applications.
 * Spring Boot for the whole portal becomes realistic once uPortal no longer hosts portlet WARs.
 * Tomcat 9.0 support ends on 31 March 2027. A 9.1 branch without APR gets releases until the end
-  of 2030. uPortal-start installs Tomcat 11 for uPortal 6, and Tomcat 9 for a released uPortal 5. Its
+  of 2030. uPortal-start installs Tomcat 11 for uPortal 6, and Tomcat 9 for uPortal 5. Its
   `server.xml` sets `maxParameterCount=10000` and `maxPartCount=50` explicitly.
 * [Tomcat 11 context configuration](https://tomcat.apache.org/tomcat-11.0-doc/config/context.html),
   [Spring Boot traditional deployment](https://docs.spring.io/spring-boot/how-to/deployment/traditional-deployment.html)

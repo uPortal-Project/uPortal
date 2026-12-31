@@ -32,7 +32,7 @@ Default local accounts (username = password): `admin` (superuser), `faculty`, `s
 
 To test local changes against a running portal:
 ```bash
-# In uPortal: build + publish the version in gradle.properties (5.17.10-SNAPSHOT) to ~/.m2
+# In uPortal: build + publish the version in gradle.properties (6.0.0-SNAPSHOT) to ~/.m2
 ./gradlew install
 # In uPortal-start: set uPortalVersion to that version in gradle.properties, then
 ./gradlew tomcatStop tomcatDeploy tomcatStart

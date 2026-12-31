@@ -889,10 +889,9 @@ Stop all servers of uPortal 5 before you update them, also with sessions in Redi
 
 ### Which Tomcat for which uPortal
 
-`uPortalVersion` decides which Tomcat you get. With a released uPortal 5, uPortal-start installs Tomcat 9
-and leaves the WARs as they are. It does the same for your own build of one up to 5.17.9, such as
-`5.17.9-uni1`. If you build a later version of your own from uPortal 5, such as `5.17.10-uni1`, put
-`jakartaTransform=false` in `gradle.properties`.
+`uPortalVersion` decides which Tomcat you get. For uPortal 6 and later, uPortal-start installs
+Tomcat 11 and transforms the portlet WARs. For uPortal 5, it installs Tomcat 9 and leaves the WARs as
+they are, also for your own build with a version such as `5.17.10-uni1`.
 
 If you keep your own `gradle.properties`, copy three lines from `gradle.properties.example`:
 
@@ -932,8 +931,8 @@ A site that fills `shared/lib` itself, such as in its own container image, repla
 Apache jars with uPortal's (`org.jasig.portal:uPortal-pluto-*` in Maven Central, the same version
 as uPortal) to get this. Keep only one of each pair, because Apache's and uPortal's jars hold the
 same classes. `tomcatConfig` removes the Pluto jars an earlier run put in `shared/lib` before it
-copies the new ones. uPortal-start still uses Apache's jars for a released uPortal 5.17, which
-doesn't publish uPortal's. uPortal 6 needs uPortal's jars, so don't set `-PsharedPluto=apache` with it.
+copies the new ones. uPortal-start still uses Apache's jars for uPortal 5, which doesn't
+publish uPortal's. uPortal 6 needs uPortal's jars, so don't set `-PsharedPluto=apache` with it.
 
 ## Portlet WARs are transformed from javax to jakarta
 
