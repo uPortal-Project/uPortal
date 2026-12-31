@@ -25,7 +25,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.LongSupplier;
 import javax.sql.DataSource;
 import org.apache.tomcat.jdbc.pool.PoolExhaustedException;
-import org.jasig.portlet.utils.jdbc.TomcatDataSourceFactory;
+import org.apereo.portal.jdbc.TomcatDataSourceFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;

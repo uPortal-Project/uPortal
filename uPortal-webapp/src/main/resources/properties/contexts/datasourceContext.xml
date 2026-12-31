@@ -30,7 +30,7 @@
      +-->
      
     <!--  base pooled datasource with common configuration -->
-    <bean id="basePooledDataSource" class="org.jasig.portlet.utils.jdbc.TomcatDataSourceFactory" abstract="true">
+    <bean id="basePooledDataSource" class="org.apereo.portal.jdbc.TomcatDataSourceFactory" abstract="true">
     	<property name="baseObjectName" value="uPortal:section=DataSource,name=" />
         <property name="mBeanServer" ref="mbeanServer" />
 
@@ -39,10 +39,11 @@
         <property name="removeAbandonedTimeout" value="${tomcat.jdbc.pool.basePooledDataSource.removeAbandonedTimeout:300}" />
         <property name="logAbandoned" value="${tomcat.jdbc.pool.basePooledDataSource.logAbandoned:false}"/>
         
-        <property name="jdbcInterceptors" value="${tomcat.jdbc.pool.basePooledDataSource.jdbcInterceptors:ConnectionState(useEquals=true);StatementFinalizer(trace=true);ResetAbandonedTimer;SlowQueryReport}"/>
+        <property name="jdbcInterceptors" value="${tomcat.jdbc.pool.basePooledDataSource.jdbcInterceptors:ConnectionState(useEquals=true);StatementFinalizer;ResetAbandonedTimer;SlowQueryReport(logFailed=true)}"/>
 
         <property name="testWhileIdle" value="${tomcat.jdbc.pool.basePooledDataSource.testWhileIdle:true}" />
         <property name="testOnBorrow" value="${tomcat.jdbc.pool.basePooledDataSource.testOnBorrow:true}" />
+        <property name="validationInterval" value="${tomcat.jdbc.pool.basePooledDataSource.validationInterval:30000}" /> <!-- 30 seconds -->
     </bean>
 
     <bean id="PortalDb" parent="basePooledDataSource">

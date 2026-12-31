@@ -3217,6 +3217,28 @@ The key isn't stored. A script or skin that builds a key itself from a group or 
 that compares keys it saved from 5.x, must use the new form. Code that only passes on the key the
 API returned keeps working.
 
+## The connection pool is Tomcat JDBC 11
+
+The pools `PortalDb`, `RawEventsDb` and `AggrEventsDb` use Tomcat JDBC 11.0.30 in place of 7.0.37. All
+`tomcat.jdbc.pool.*` settings and the names in JMX stay. What is different:
+
+* The next user of a connection gets it with its transaction rolled back, and with the auto-commit,
+  isolation, read-only and catalog that it had when it was new. Before, they got what the user before them
+  left, with any uncommitted changes. The interceptor `ConnectionState` does this, so keep it if you set
+  `tomcat.jdbc.pool.basePooledDataSource.jdbcInterceptors` yourself. Until then, the connection waits
+  in the pool with its open transaction and the locks of it. Code that takes a connection from the pool itself has to commit or roll back
+  before it closes it.
+* `StatementFinalizer(trace=true)` now works. It records a stack trace for each statement and logs the
+  ones that weren't closed. uPortal's default no longer has `trace=true`. If you set
+  the interceptors yourself, take it out unless you look for such statements, and write `SlowQueryReport(logFailed=true)` to keep the log lines of failed queries.
+
+If your own Spring XML has the class `org.jasig.portlet.utils.jdbc.TomcatDataSourceFactory`, use
+`org.apereo.portal.jdbc.TomcatDataSourceFactory`. The old name still works and logs a
+warning, but not with the property `delayedValidationQueryResolver`. Java code that asks for a bean of the
+old class doesn't get uPortal's own pools, which have the new one. Use `javax.sql.DataSource` there.
+
+JMX has more beans than before: two for each open connection, besides the one of each pool.
+
 ## Size the database's connection limit
 
 uPortal's three pools (`PortalDb`, `RawEventsDb`, `AggrEventsDb`) can each open 100 connections,

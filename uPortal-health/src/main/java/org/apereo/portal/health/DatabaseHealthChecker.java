@@ -13,7 +13,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.apache.tomcat.jdbc.pool.DataSource;
-import org.jasig.portlet.utils.jdbc.TomcatDataSourceFactory;
+import org.apereo.portal.jdbc.TomcatDataSourceFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

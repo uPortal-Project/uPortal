@@ -54,6 +54,7 @@ import javax.naming.Name;
 import javax.xml.namespace.QName;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.stream.StreamSource;
+import org.apache.tomcat.jdbc.pool.PoolConfiguration;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.InvalidInputException;
@@ -275,6 +276,17 @@ public class RootContextImportExportTest {
         } else {
             System.setProperty("portal.home", portalHomeBefore);
         }
+    }
+
+    /** Other than the defaults of the pool, which changed after Tomcat 7. */
+    @Test
+    public void thePoolValidatesEvery30SecondsAndLogsFailedQueries() {
+        final PoolConfiguration pool = context.getBean("PortalDb", PoolConfiguration.class);
+        assertEquals(30_000, pool.getValidationInterval());
+        assertTrue(
+                pool.getJdbcInterceptors().contains("SlowQueryReport(logFailed=true)"),
+                pool.getJdbcInterceptors());
+        assertFalse(pool.getJdbcInterceptors().contains("trace"));
     }
 
     @Test
