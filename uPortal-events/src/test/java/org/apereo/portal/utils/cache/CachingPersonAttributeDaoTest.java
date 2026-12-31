@@ -120,6 +120,24 @@ public class CachingPersonAttributeDaoTest {
         assertEquals(1, cache.getNativeCache().asMap().size());
     }
 
+    @Test
+    public void aSignInForgetsThePersonAndTheSearchForTheName() {
+        final Map<String, List<Object>> query = Map.of("username", List.of("student"));
+        when(delegate.search(any())).thenReturn(PeopleFound.nobody());
+        dao.getPerson("student");
+        dao.search(query);
+        dao.getPerson("staff");
+
+        dao.removeUserAttributes("student");
+
+        dao.getPerson("student");
+        dao.search(query);
+        dao.getPerson("staff");
+        verify(delegate, times(2)).getPerson("student");
+        verify(delegate, times(2)).search(query);
+        verify(delegate, times(1)).getPerson("staff");
+    }
+
     /** In a cache with a shorter time to live, and each hit says that a source is missing. */
     @Test
     public void resultWithoutAFailedSourceIsCachedApart() {

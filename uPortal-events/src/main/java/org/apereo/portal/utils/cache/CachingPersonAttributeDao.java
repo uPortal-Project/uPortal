@@ -239,13 +239,14 @@ public class CachingPersonAttributeDao implements PersonAttributeSource, IAuthen
         this.removeUserAttributes(user.getUserName());
     }
 
-    /** Forgets the attributes of the user. */
+    /** Forgets the attributes of the user, and the search for this username. */
     public void removeUserAttributes(String username) {
-        final Object key = keyOf(username);
+        final List<Object> keys =
+                List.of(keyOf(username), keyOf(Map.of(USERNAME, List.of(username))));
         // First, so that a reader with the old answer doesn't store it
-        this.readings.remove(key);
+        keys.forEach(this.readings::remove);
         ReadAhead.changed();
-        this.cache.evict(key);
+        keys.forEach(this.cache::evict);
     }
 
     @Override
