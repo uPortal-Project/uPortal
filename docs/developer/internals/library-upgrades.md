@@ -105,4 +105,9 @@ in.
 * **person-directory.** [ADR 0019](../adr/0019-read-user-attributes-with-uportals-own-interface.md) says why.
   `uPortal-persondir` has thin classes with its names, for the XML files of sites. The build excludes the library, so
   that no other one brings it back and the names exist once.
+* **Commons Math 3.** The classes in `org.apereo.portal.events.aggr.stat` compute the statistics. Rows in
+  the database go on from their columns, so the formulas can't change. `JpaStatisticalSummaryTest`
+  compares them with Commons Math 3, which only the test uses.
+* **net.oauth.core:oauth.** `ZeroLeggedOAuthInterceptor` signs with the `Mac` of the JDK. Its test has the
+  example of RFC 5849 and compares with the old library.
 * **jasypt.** See [Passwords and encryption](passwords-and-encryption.md).
