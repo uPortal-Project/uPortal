@@ -15,7 +15,9 @@
 package org.apereo.portal.events;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.util.Map;
+import java.util.UUID;
 import javax.xml.namespace.QName;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.portlet.rendering.worker.IPortletExecutionWorker;
@@ -24,6 +26,7 @@ import org.apereo.portal.tenants.ITenant;
 import org.apereo.portal.url.IPortalRequestInfo;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.WebUtils;
 
 /**
  * A silent implementation of {@link IPortalEventFactory}: every publish method does nothing, so no
@@ -42,9 +45,8 @@ import org.springframework.stereotype.Service;
  * <p>Not for production. Analytics aggregation, the usage reports built on it, and anything else
  * reading the <code>UP_EVENT*</code> tables see no new data while this profile is active.
  *
- * <p>Caveat: {@link #getPortalEventSessionId} returns a constant rather than a per-session value,
- * because no event session is established. Callers that use it only to stamp events are unaffected.
- * A caller using it to tell sessions apart would be, and that would itself be worth knowing.
+ * <p>{@link #getPortalEventSessionId} still returns an id of its own for each session. The key of
+ * the page cache contains it, and <code>/api/session.json</code> returns it.
  *
  * @see EventsSubsystemBoundaryTest for the rule that keeps this substitution meaningful
  */
@@ -53,10 +55,23 @@ import org.springframework.stereotype.Service;
 public class NoOpPortalEventFactory implements IPortalEventFactory {
 
     private static final String STUB_EVENT_SESSION_ID = "stub-events-no-session";
+    private static final String SESSION_ID_ATTR = NoOpPortalEventFactory.class.getName() + ".ID";
 
+    /** An id for the session of the request, or a constant without a request. */
     @Override
     public String getPortalEventSessionId(HttpServletRequest request, IPerson person) {
-        return STUB_EVENT_SESSION_ID;
+        if (request == null) {
+            return STUB_EVENT_SESSION_ID;
+        }
+        final HttpSession session = request.getSession();
+        synchronized (WebUtils.getSessionMutex(session)) {
+            String id = (String) session.getAttribute(SESSION_ID_ATTR);
+            if (id == null) {
+                id = UUID.randomUUID().toString();
+                session.setAttribute(SESSION_ID_ATTR, id);
+            }
+            return id;
+        }
     }
 
     @Override
