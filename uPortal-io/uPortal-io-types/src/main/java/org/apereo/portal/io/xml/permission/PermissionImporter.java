@@ -14,17 +14,32 @@
  */
 package org.apereo.portal.io.xml.permission;
 
-import org.apereo.portal.io.xml.crn.CernunnosDataImporter;
+import javax.sql.DataSource;
+import org.apereo.portal.io.GroupOrLiteral;
+import org.apereo.portal.io.xml.crn.AbstractDom4jImporter;
+import org.apereo.portal.io.xml.entitytype.EntityTypeIds;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.utils.Tuple;
 import org.dom4j.Element;
+import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Runs an import script that writes to UP_PERMISSION in its own transaction. After the script, also
- * when it failed, the authorization service forgets its cached permission sets and answers.
- */
-public class PermissionImporter extends CernunnosDataImporter {
+/** Imports a file with one permission, as uPortal 2.6 wrote them. */
+public class PermissionImporter extends AbstractDom4jImporter {
+
+    private JdbcTemplate jdbc;
+    private TransactionTemplate transaction;
     private IAuthorizationService authorizationService;
+
+    public void setDataSource(DataSource dataSource) {
+        this.jdbc = new JdbcTemplate(dataSource);
+    }
+
+    public void setTransactionManager(PlatformTransactionManager transactionManager) {
+        this.transaction = new TransactionTemplate(transactionManager);
+    }
 
     public void setAuthorizationService(IAuthorizationService authorizationService) {
         this.authorizationService = authorizationService;
@@ -32,10 +47,59 @@ public class PermissionImporter extends CernunnosDataImporter {
 
     @Override
     protected void importDataElement(Tuple<String, Element> data) {
+        final Element permission = data.second;
         try {
-            super.importDataElement(data);
+            final int principalType =
+                    EntityTypeIds.find(jdbc, permission.valueOf("principal-type"));
+            final String principal =
+                    GroupOrLiteral.keyOf((Element) permission.selectSingleNode("principal/*"));
+            final String target =
+                    GroupOrLiteral.keyOf((Element) permission.selectSingleNode("target/*"));
+            transaction.executeWithoutResult(
+                    status ->
+                            store(
+                                    jdbc,
+                                    permission.valueOf("permission-type"),
+                                    permission.valueOf("owner"),
+                                    principalType,
+                                    principal,
+                                    permission.valueOf("activity"),
+                                    target));
         } finally {
-            this.authorizationService.forgetPermissionDecisions();
+            authorizationService.forgetPermissionDecisions();
+        }
+    }
+
+    /** Changes the permission for the target, or adds it. */
+    static void store(
+            JdbcOperations jdbc,
+            String type,
+            String owner,
+            int principalType,
+            String principal,
+            String activity,
+            String target) {
+        final int updated =
+                jdbc.update(
+                        "UPDATE up_permission SET permission_type = ? WHERE owner = ?"
+                                + " AND principal_type = ? AND principal_key = ? AND activity = ?"
+                                + " AND target = ?",
+                        type,
+                        owner,
+                        principalType,
+                        principal,
+                        activity,
+                        target);
+        if (updated == 0) {
+            jdbc.update(
+                    "INSERT INTO up_permission(permission_type, owner, principal_type,"
+                            + " principal_key, activity, target) VALUES(?, ?, ?, ?, ?, ?)",
+                    type,
+                    owner,
+                    principalType,
+                    principal,
+                    activity,
+                    target);
         }
     }
 }

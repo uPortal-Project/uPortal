@@ -29,6 +29,8 @@ import jakarta.servlet.Filter;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -588,6 +590,146 @@ public class RootContextImportExportTest {
                             + "<desc-name>IPerson</desc-name></entity-type>");
         }
         assertEquals(types, count("UP_ENTITY_TYPE"));
+    }
+
+    /** Files of new tenants still have the format of uPortal 2.6. */
+    @Test
+    public void aMembershipFileAddsMembers() throws Exception {
+        importData(group("Acme Administrators", "tenant", ""));
+        importData(group("Tenant Administrators", "all", "<literal>amy</literal>"));
+        final String file = "membership/Administrators__Tenant_Administrators.membership.xml";
+        importData(tenantFile(file));
+        importData(
+                "<membership script=\"classpath://org/jasig/portal/io/import-membership_v2-6.crn\">"
+                        + "<parent>Tenant Administrators</parent>"
+                        + "<child><literal>bob</literal></child></membership>");
+
+        final String tenantGroup;
+        try (Statement statement = database.createStatement();
+                ResultSet rows =
+                        statement.executeQuery(
+                                "SELECT GROUP_ID FROM UP_GROUP"
+                                        + " WHERE GROUP_NAME = 'Acme Administrators'")) {
+            assertTrue(rows.next());
+            tenantGroup = rows.getString(1);
+        }
+        assertEquals(
+                Collections.singletonList(
+                        "Tenant Administrators all "
+                                + new TreeSet<>(Arrays.asList("amy", "bob", tenantGroup))),
+                groups("tenant administrators"));
+
+        final Throwable refused =
+                assertThrows(
+                        RuntimeException.class,
+                        () ->
+                                importData(
+                                        tenantFile(file)
+                                                .replace("Tenant Administrators", "No group")));
+        assertEquals(
+                "Unable to find group with name No group",
+                NestedExceptionUtils.getMostSpecificCause(refused).getMessage());
+    }
+
+    /** uPortal 2.6 wrote a file for each permission. */
+    @Test
+    public void aPermissionFileAddsOrChangesOnePermission() throws Exception {
+        importData(group("Old Permission", "old", ""));
+        final String file =
+                "<permission script=\"classpath://org/jasig/portal/io/import-permission_v2-6.crn\">"
+                        + "<owner>UP_OLD_26</owner>"
+                        + "<principal-type>org.jasig.portal.groups.IEntityGroup</principal-type>"
+                        + "<principal><group>Old Permission</group></principal>"
+                        + "<activity>VIEW</activity><target><literal>a &amp; 'b'</literal></target>"
+                        + "<permission-type>GRANT</permission-type></permission>";
+        importData(file);
+        assertEquals(
+                Collections.singletonList("VIEW a & 'b' GRANT Old Permission"), permissionsOf26());
+
+        importData(file.replace("GRANT", "DENY"));
+        assertEquals(
+                Collections.singletonList("VIEW a & 'b' DENY Old Permission"), permissionsOf26());
+    }
+
+    private static List<String> permissionsOf26() throws SQLException {
+        final List<String> permissions = new ArrayList<>();
+        try (Statement statement = database.createStatement();
+                ResultSet rows =
+                        statement.executeQuery(
+                                "SELECT ACTIVITY, TARGET, PERMISSION_TYPE, PRINCIPAL_KEY, GROUP_ID,"
+                                        + " GROUP_NAME FROM UP_PERMISSION, UP_GROUP"
+                                        + " WHERE OWNER = 'UP_OLD_26'"
+                                        + " AND GROUP_NAME = 'Old Permission'"
+                                        + " AND PRINCIPAL_TYPE = 3")) {
+            while (rows.next()) {
+                assertEquals("local." + rows.getString(5), rows.getString(4));
+                permissions.add(
+                        rows.getString(1)
+                                + " "
+                                + rows.getString(2)
+                                + " "
+                                + rows.getString(3)
+                                + " "
+                                + rows.getString(6));
+            }
+        }
+        return permissions;
+    }
+
+    /** The texts of the file can have any characters. */
+    @Test
+    public void aPagsFileIsImported() throws Exception {
+        importData(
+                tenantFile("pags-group/Members.pags-group.xml")
+                        .replace("Acme Members", "Child $1 \"q\""));
+        importData(
+                tenantFile("pags-group/Members.pags-group.xml")
+                        .replace("<test-value>", "<test-value>a \\ \"b\" $c &lt;d&gt; ")
+                        .replace(
+                                "</pags-group>",
+                                "<members><member-name>Child $1 \"q\"</member-name></members>"
+                                        + "</pags-group>"));
+        try (Statement statement = database.createStatement()) {
+            try (ResultSet tests =
+                    statement.executeQuery(
+                            "SELECT T.ATTRIBUTE_NAME, T.TESTER_CLASS, T.TEST_VALUE"
+                                    + " FROM UP_PAGS_TEST T"
+                                    + " JOIN UP_PAGS_TEST_GROUP TG"
+                                    + " ON T.PAGS_TEST_GROUP_ID = TG.PAGS_TEST_GROUP_ID"
+                                    + " JOIN UP_PAGS_GROUP G ON TG.PAGS_GROUP_ID = G.PAGS_GROUP_ID"
+                                    + " WHERE G.NAME = 'Acme Members'")) {
+                assertTrue(tests.next());
+                assertEquals("tenantOrg", tests.getString(1));
+                assertEquals(
+                        "org.apereo.portal.groups.pags.testers.StringEqualsIgnoreCaseTester",
+                        tests.getString(2));
+                assertEquals("a \\ \"b\" $c <d> Acme", tests.getString(3));
+                assertFalse(tests.next());
+            }
+            try (ResultSet members =
+                    statement.executeQuery(
+                            "SELECT C.NAME FROM UP_PAGS_GROUP G"
+                                    + " JOIN UP_PAGS_GROUP_MEMBERS M"
+                                    + " ON M.PAGS_GROUP_ID = G.PAGS_GROUP_ID"
+                                    + " JOIN UP_PAGS_GROUP C"
+                                    + " ON M.PAGS_GROUP_MEMBER_ID = C.PAGS_GROUP_ID"
+                                    + " WHERE G.NAME = 'Acme Members'")) {
+                assertTrue(members.next());
+                assertEquals("Child $1 \"q\"", members.getString(1));
+                assertFalse(members.next());
+            }
+        }
+    }
+
+    /** A file that the portal imports for each new tenant */
+    private static String tenantFile(String name) throws IOException {
+        try (InputStream file =
+                RootContextImportExportTest.class.getResourceAsStream(
+                        "/org/apereo/portal/tenants/sampledata/" + name)) {
+            return new String(file.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("${tenant.name}", "Acme")
+                    .replace("${tenant.attributesMap['tenantOrg']}", "Acme");
+        }
     }
 
     private static int count(String table) throws SQLException {

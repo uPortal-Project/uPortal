@@ -15,7 +15,7 @@
 package org.apereo.portal.io.xml.permission;
 
 import javax.sql.DataSource;
-import org.apereo.portal.io.GroupKeyOrLiteralPhrase;
+import org.apereo.portal.io.GroupOrLiteral;
 import org.apereo.portal.io.xml.crn.AbstractDom4jImporter;
 import org.apereo.portal.io.xml.entitytype.EntityTypeIds;
 import org.apereo.portal.security.IAuthorizationService;
@@ -52,7 +52,7 @@ public class PermissionSetImporter extends AbstractDom4jImporter {
         final String activity = set.valueOf("activity");
         try {
             final String principal =
-                    GroupKeyOrLiteralPhrase.keyOf((Element) set.selectSingleNode("principal/*"));
+                    GroupOrLiteral.keyOf((Element) set.selectSingleNode("principal/*"));
             final int principalType = EntityTypeIds.find(jdbc, set.valueOf("principal-type"));
             transaction.executeWithoutResult(
                     status -> {
@@ -63,8 +63,7 @@ public class PermissionSetImporter extends AbstractDom4jImporter {
                                     principalType,
                                     principal,
                                     activity,
-                                    GroupKeyOrLiteralPhrase.keyOf(
-                                            (Element) target.selectSingleNode("*")));
+                                    GroupOrLiteral.keyOf((Element) target.selectSingleNode("*")));
                         }
                     });
         } finally {
@@ -81,9 +80,8 @@ public class PermissionSetImporter extends AbstractDom4jImporter {
             String target) {
         // A principal has one MAX_INACTIVE, whose target is the time. The others have a permission
         // for each target
-        final int updated =
-                activity.equals("MAX_INACTIVE")
-                        ? jdbc.update(
+        if (activity.equals("MAX_INACTIVE")
+                && jdbc.update(
                                 "UPDATE up_permission SET permission_type = ?, target = ?"
                                         + " WHERE owner = ? AND principal_type = ?"
                                         + " AND principal_key = ? AND activity = ?",
@@ -93,26 +91,9 @@ public class PermissionSetImporter extends AbstractDom4jImporter {
                                 principalType,
                                 principal,
                                 activity)
-                        : jdbc.update(
-                                "UPDATE up_permission SET permission_type = ?"
-                                        + " WHERE owner = ? AND principal_type = ?"
-                                        + " AND principal_key = ? AND activity = ? AND target = ?",
-                                type,
-                                owner,
-                                principalType,
-                                principal,
-                                activity,
-                                target);
-        if (updated == 0) {
-            jdbc.update(
-                    "INSERT INTO up_permission(permission_type, owner, principal_type,"
-                            + " principal_key, activity, target) VALUES(?, ?, ?, ?, ?, ?)",
-                    type,
-                    owner,
-                    principalType,
-                    principal,
-                    activity,
-                    target);
+                        > 0) {
+            return;
         }
+        PermissionImporter.store(jdbc, type, owner, principalType, principal, activity, target);
     }
 }

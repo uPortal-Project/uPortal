@@ -17,7 +17,7 @@ package org.apereo.portal.io.xml.permission;
 import java.util.function.Function;
 import javax.sql.DataSource;
 import org.apereo.portal.groups.IEntityGroup;
-import org.apereo.portal.io.GroupKeyOrLiteralPhrase;
+import org.apereo.portal.io.GroupOrLiteral;
 import org.apereo.portal.io.MissingGroup;
 import org.apereo.portal.io.xml.crn.AbstractDom4jExporter;
 import org.apereo.portal.security.IPerson;
@@ -117,9 +117,7 @@ public class PermissionSetExporter extends AbstractDom4jExporter {
                         activity);
                 return false;
             }
-            set.addElement("principal")
-                    .addElement("group")
-                    .setText(GroupKeyOrLiteralPhrase.textFor(group));
+            set.addElement("principal").addElement("group").setText(GroupOrLiteral.textFor(group));
             return true;
         }
         if (IPerson.class.getName().equals(type) && !userIncluded.apply(key)) {
@@ -140,7 +138,7 @@ public class PermissionSetExporter extends AbstractDom4jExporter {
         final Element element = set.addElement("target");
         element.addAttribute("permission-type", permissionType);
         if (group != null) {
-            element.addElement("group").setText(GroupKeyOrLiteralPhrase.textFor(group));
+            element.addElement("group").setText(GroupOrLiteral.textFor(group));
         } else {
             element.addElement("literal").setText(target);
         }

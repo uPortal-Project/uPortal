@@ -28,7 +28,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.util.Assert;
 
 /**
- * Simple Function for use in {@link CernunnosDataExporter#setPortalDataRetriever(Function)} that
+ * Simple Function for use in {@link AbstractDom4jExporter#setPortalDataRetriever(Function)} that
  * uses a parameter-less sql query to build a list of IPortalData objects
  */
 public class SqlPortalDataFunction

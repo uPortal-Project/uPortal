@@ -192,26 +192,30 @@
             <util:constant static-field="org.apereo.portal.io.xml.group.GroupMembershipPortalDataType.IMPORT_MEMBERS_50_DATA_KEY"/>
         </property>
     </bean>
-    <bean id="pagsGroupMembershipGroup41Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="pagsImportHelper" class="org.apereo.portal.io.xml.pags.PersonAttributesGroupImportHelper">
+        <constructor-arg ref="personAttributesGroupDefinitionDao" />
+        <constructor-arg ref="personAttributesGroupTestDefinitionDao" />
+        <constructor-arg ref="personAttributesGroupTestGroupDefinitionDao" />
+    </bean>
+    <bean id="pagsGroupMembershipGroup41Importer" class="org.apereo.portal.io.xml.pags.PagsGroupImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.pags.PersonAttributesGroupStorePortalDataType.IMPORT_PAGS_GROUP_41_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-pags-group_v4-1-GROUP" />
+        <constructor-arg ref="pagsImportHelper" />
     </bean>
-    <bean id="pagsGroupMembershipMembers41Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="pagsGroupMembershipMembers41Importer" class="org.apereo.portal.io.xml.pags.PagsGroupMembersImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.pags.PersonAttributesGroupStorePortalDataType.IMPORT_PAGS_MEMBERS_41_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-pags-group_v4-1-MEMBERS" />
+        <constructor-arg ref="pagsImportHelper" />
     </bean>
 
-    <bean id="membership26Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="membership26Importer" class="org.apereo.portal.io.xml.group.MembershipImporter">
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.MembershipPortalDataType.IMPORT_26_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-membership_v2-6" />
     </bean>
     <bean id="permissionSet31Importer" class="org.apereo.portal.io.xml.permission.PermissionSetImporter">
         <property name="authorizationService" ref="authorizationService" />
@@ -236,7 +240,8 @@
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.permission.PermissionPortalDataType.IMPORT_26_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-permission_v2-6" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
     </bean>
     <bean id="fragmentDefinition31Importer" class="org.apereo.portal.io.xml.dlm.FragmentDefinitionImporter" />
 
@@ -387,55 +392,6 @@
     <bean id="fragmentDefinitionExporter" class="org.apereo.portal.io.xml.dlm.FragmentDefinitionExporter">
         <property name="portalDataType" ref="fragmentDefinitionPortalDataType"/>
         <property name="portalDataRetriever" ref="fragmentDefinitionDataFunction" />
-    </bean>
-
-    <!--
-     | Cernunnos Import Tasks
-     +-->
-    <bean id="import-membership_v2-6" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-membership_v2-6.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-pags-group_v4-1-GROUP" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-pags-group_v4-1.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="GROUP" />
-                <entry key="jpaPersonAttributesGroupDefinitionDao" value-ref="personAttributesGroupDefinitionDao" />
-                <entry key="jpaPersonAttributesGroupTestDefinitionDao" value-ref="personAttributesGroupTestDefinitionDao" />
-                <entry key="jpaPersonAttributesGroupTestGroupDefinitionDao" value-ref="personAttributesGroupTestGroupDefinitionDao" />
-            </util:map>
-        </property>
-    </bean>
-    <bean id="import-pags-group_v4-1-MEMBERS" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-pags-group_v4-1.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="MEMBERS" />
-                <entry key="jpaPersonAttributesGroupDefinitionDao" value-ref="personAttributesGroupDefinitionDao" />
-                <entry key="jpaPersonAttributesGroupTestDefinitionDao" value-ref="personAttributesGroupTestDefinitionDao" />
-                <entry key="jpaPersonAttributesGroupTestGroupDefinitionDao" value-ref="personAttributesGroupTestGroupDefinitionDao" />
-            </util:map>
-        </property>
-    </bean>
-    <bean id="import-permission_v2-6" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-permission_v2-6.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
     </bean>
 
     <!--

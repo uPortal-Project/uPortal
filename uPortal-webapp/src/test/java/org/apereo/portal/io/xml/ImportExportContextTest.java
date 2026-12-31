@@ -119,11 +119,9 @@ public class ImportExportContextTest {
             "classpath:/properties/contexts/importExportContext.xml";
 
     /**
-     * The data key that each exporter in importExportContext.xml writes. The Cernunnos exporters
-     * take it from the {@code script} attribute of their export script, the PAGS and fragment
-     * definition exporters from their code, the layout exporters from {@code
-     * RDBMDistributedLayoutStore}, and the JAXB exporters from the fixed {@code version} of their
-     * schema.
+     * The data key that each exporter in importExportContext.xml writes. The layout exporters take
+     * it from {@code RDBMDistributedLayoutStore}, the JAXB exporters from the fixed {@code version}
+     * of their schema, and the others from their code.
      */
     private static final Map<String, PortalDataKey> EXPORTED_DATA_KEYS = new LinkedHashMap<>();
 
@@ -157,10 +155,6 @@ public class ImportExportContextTest {
         EXPORTED_DATA_KEYS.put(
                 "fragmentDefinitionExporter", FragmentDefinitionPortalDataType.IMPORT_31_DATA_KEY);
     }
-
-    /** Beans that importExportContext.xml passes to Cernunnos scripts this test doesn't run. */
-    private static final List<String> UNUSED_SCRIPT_ATTRIBUTES =
-            Arrays.asList("fragmentDefinitionDao");
 
     private static final String GROUP_ENTITY_TYPE = "org.apereo.portal.groups.IEntityGroup";
 
@@ -206,14 +200,11 @@ public class ImportExportContextTest {
         beanFactory.registerSingleton("entityTypes", mock(EntityTypes.class));
         beanFactory.registerSingleton("counterStore", mock(ICounterStore.class));
         beanFactory.registerSingleton("authorizationService", mock(IAuthorizationService.class));
-        for (final String name : UNUSED_SCRIPT_ATTRIBUTES) {
-            beanFactory.registerSingleton(name, new Object());
-        }
         beanFactory.registerSingleton(
                 "stylesheetDescriptorDao", mock(IStylesheetDescriptorDao.class));
         beanFactory.registerSingleton(
                 "stylesheetUserPreferencesDao", mock(IStylesheetUserPreferencesDao.class));
-        // The PAGS import script's DAOs
+        // The DAOs of the PAGS importers
         pagsGroupDao = mock(IPersonAttributesGroupDefinitionDao.class);
         pagsTestGroupDao = mock(IPersonAttributesGroupTestGroupDefinitionDao.class);
         pagsTestDao = mock(IPersonAttributesGroupTestDefinitionDao.class);

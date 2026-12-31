@@ -28,7 +28,6 @@ import org.apereo.portal.events.tincan.converters.PortletExecutionEventConverter
 import org.apereo.portal.events.tincan.providers.BatchTinCanAPIProvider;
 import org.apereo.portal.events.tincan.providers.DefaultTinCanAPIProvider;
 import org.apereo.portal.io.xml.IPortalDataType;
-import org.apereo.portal.io.xml.crn.CernunnosDataExporter;
 import org.apereo.portal.io.xml.crn.SqlPortalDataFunction;
 import org.apereo.portal.io.xml.layout.LayoutExporter;
 import org.apereo.portal.io.xml.layout.ProfilesDataFunction;
@@ -51,7 +50,6 @@ import org.apereo.portal.spring.web.client.interceptors.ZeroLeggedOAuthIntercept
 import org.apereo.portal.tools.dbloader.DataSourceSchemaExport;
 import org.apereo.portal.url.CasLoginRefUrlEncoder;
 import org.apereo.portal.url.UrlMultiServerNameCustomizer;
-import org.danann.cernunnos.Task;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.BeanCreationException;
@@ -123,35 +121,10 @@ public class RequiredPropertiesTest {
 
     @Test
     public void exportBeans() {
-        final Task task = Mockito.mock(Task.class);
         assertRequires(
                 LayoutExporter.class, "portalDataType", Map.of("portalDataRetriever", RETRIEVER));
         assertRequires(
                 LayoutExporter.class, "portalDataRetriever", Map.of("portalDataType", DATA_TYPE));
-        assertRequires(
-                CernunnosDataExporter.class,
-                "portalDataType",
-                Map.of("portalDataRetriever", RETRIEVER, "idAttributeName", "ID", "task", task));
-        assertRequires(
-                CernunnosDataExporter.class,
-                "idAttributeName",
-                Map.of(
-                        "portalDataType",
-                        DATA_TYPE,
-                        "portalDataRetriever",
-                        RETRIEVER,
-                        "task",
-                        task));
-        assertRequires(
-                CernunnosDataExporter.class,
-                "task",
-                Map.of(
-                        "portalDataType",
-                        DATA_TYPE,
-                        "portalDataRetriever",
-                        RETRIEVER,
-                        "idAttributeName",
-                        "ID"));
         assertRequires(SqlPortalDataFunction.class, "query", Map.of());
         assertRequires(SqlPortalDataFunction.class, "dataSource", Map.of("query", "SELECT 1"));
     }

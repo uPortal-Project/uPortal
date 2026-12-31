@@ -19,9 +19,7 @@ import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.io.ExactGroupName;
-import org.apereo.portal.io.GetMemberIsGroupPhrase;
-import org.apereo.portal.io.GetMemberKeyPhrase;
-import org.apereo.portal.io.GetMemberServicePhrase;
+import org.apereo.portal.io.GroupMemberElement;
 import org.apereo.portal.io.xml.crn.AbstractDom4jImporter;
 import org.apereo.portal.io.xml.entitytype.EntityTypeIds;
 import org.apereo.portal.services.GroupService;
@@ -60,17 +58,8 @@ public class GroupMembersImporter extends AbstractDom4jImporter {
             group.removeChild(member);
         }
         for (final Node member : members) {
-            group.addChild(find(member.getName(), member.getText(), group.getLeafType(), type));
+            group.addChild(GroupMemberElement.find(member, type, group.getLeafType()));
         }
         group.updateMembers();
-    }
-
-    private static IGroupMember find(
-            String element, String text, Class<?> leafType, Class<?> entityType) {
-        final String key = GetMemberKeyPhrase.getPhrase(element, text, leafType);
-        return GetMemberIsGroupPhrase.phraseIsGroup(element)
-                ? GroupService.findGroup(
-                        GetMemberServicePhrase.getPhrase(element, text, leafType) + '.' + key)
-                : GroupService.getGroupMember(key, entityType);
     }
 }
