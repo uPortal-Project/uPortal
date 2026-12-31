@@ -142,7 +142,7 @@
     },
     {
       "groupName": "Groovy",
-      "matchPackageNames": ["/^org.codehaus.groovy/"]
+      "matchPackageNames": ["/^org.apache.groovy/"]
     },
     {
       "groupName": "JSON Web Token",

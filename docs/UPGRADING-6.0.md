@@ -3419,6 +3419,33 @@ class instead: `org.apereo.portal.io.xml` or `org.apereo.portal.groups.smartldap
 The phrases and tasks of `org.apereo.portal.io`, such as `GetMemberKeyPhrase`, are gone too. Portlets with
 a Cernunnos of their own, such as Calendar and News Reader, are not affected.
 
+## Groovy 5
+
+The web application has Groovy 5.1 in place of 3.0. uPortal itself uses it only in `PortalShell`, which
+runs the scripts of uPortal-start's data tools. You can skip this section if you have no Groovy script
+that runs in `PortalShell` or in the web application, such as a `<lang:groovy>` bean.
+
+Most scripts run as before. Check yours for these differences:
+
+* A `File` in a condition is true only if the file exists. Before, every `File` that wasn't null was true.
+  So `file ? a : b` can choose the other branch. Write `file != null` for the old meaning.
+* A `main` method can't use the portal's beans or `logger`. A `static void main(String[] args)` that uses
+  them doesn't compile, and neither does one next to statements outside of methods. If a script has only
+  methods, Groovy now also runs a `main()` that isn't static, which it ignored before. Write the
+  statements straight into the script, without a `main` method.
+* One simple name can stand for only one class in a script, whether it is imported or declared there. The
+  same is true for the name of a static import. Give one of them another name with `as`.
+* `object.x` no longer calls a method `isX()` that returns `Boolean`. Call the method. A method that
+  returns `boolean` still works.
+
+If your overlay declares Groovy modules, or has classes that were compiled with Groovy:
+
+* The group is `org.apache.groovy` in place of `org.codehaus.groovy`. The packages in your imports stay
+  the same. Use the version of uPortal for every module.
+* Compile the classes again with Groovy 5.1.
+
+Groovy's [release notes](https://groovy-lang.org/releases.html) for 4.0, 5.0 and 5.1 have the full list.
+
 ## The data tools don't run the portal's scheduled tasks
 
 `dataImport`, `dataExport` and the other tools start most of the portal, but not its scheduled tasks:

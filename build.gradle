@@ -119,17 +119,6 @@ allprojects {
         toolVersion = codenarcVersion
         reportFormat = 'console'
     }
-    // CodeNarc 3.7.0 brings Groovy 4.0.24, whose ASM cannot read the class files of a JDK 25
-    // ("Unsupported class file major version 69"). On JDK 25 the first rule that needed a file's
-    // syntax tree then threw, CodeNarc printed a stack trace and skipped every other rule for
-    // that file, yet the build passed. Run CodeNarc on the Groovy 4 that compiles the tests.
-    configurations.matching { it.name == 'codenarc' }.configureEach {
-        resolutionStrategy.eachDependency { details ->
-            if (details.requested.group == 'org.apache.groovy') {
-                details.useVersion groovyTestVersion
-            }
-        }
-    }
     // CodeNarc's "enhanced" rules (CloneWithoutCloneable, JUnitAssertEqualsConstantActualValue,
     // MissingOverrideAnnotation, UnsafeImplementationAsMap) need the classes that the Groovy
     // sources use. Without them every file printed "unable to resolve class" for each import

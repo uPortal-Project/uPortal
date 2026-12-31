@@ -53,19 +53,6 @@ configurations {
     webcomponents
 }
 
-// The Groovy/Spock tests compile and run on Groovy 4 (groovyTestVersion), while the war
-// keeps the Groovy 3 runtime (groovyVersion) that uPortal-tools and groovy-jsr223 bring in.
-// Both declare the org.codehaus.groovy:groovy capability, so align the test classpaths on
-// Groovy 4; the runtime classpath (and therefore the war) is untouched.
-configurations.matching { it.name.startsWith('test') }.configureEach {
-    resolutionStrategy.dependencySubstitution {
-        ['groovy', 'groovy-jsr223'].each { name ->
-            substitute(module("org.codehaus.groovy:${name}"))
-                    .using(module("org.apache.groovy:${name}:${groovyTestVersion}"))
-        }
-    }
-}
-
 dependencies {
     api project(':uPortal-admin-pages')
     api project(':uPortal-groups:uPortal-groups-filesystem')
@@ -110,7 +97,7 @@ dependencies {
 
     runtimeOnly "ch.qos.logback:logback-classic:${logbackVersion}"
     runtimeOnly "org.aspectj:aspectjweaver:${aspectjVersion}"
-    runtimeOnly "org.codehaus.groovy:groovy-jsr223:${groovyVersion}"
+    runtimeOnly "org.apache.groovy:groovy-jsr223:${groovyVersion}"
     runtimeOnly "org.apache.logging.log4j:log4j-to-slf4j:${log4j2Version}"
     runtimeOnly "org.slf4j:jul-to-slf4j:${slf4jVersion}"
     runtimeOnly "org.slf4j:log4j-over-slf4j:${slf4jVersion}"

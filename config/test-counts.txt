@@ -42,7 +42,7 @@ uPortal-soffit/uPortal-soffit-renderer 18
 uPortal-spring 63
 uPortal-spring-portlet 16
 uPortal-tenants 14
-uPortal-tools 10
+uPortal-tools 13
 uPortal-url 36
 uPortal-utils/uPortal-utils-cache 72
 uPortal-utils/uPortal-utils-core 100

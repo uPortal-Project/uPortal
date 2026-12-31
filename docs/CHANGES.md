@@ -27,7 +27,7 @@
   `duplicate-dependency-class` rule is no longer run),
   `net.ltgt.errorprone` 4.4.0 → 5.1.1 with Error Prone 2.50.0,
   `com.github.spotbugs` 4.8.0 → 6.5.12, `net.researchgate.release` 3.1.0 →
-  3.2.0, CodeNarc 3.7.0-groovy-4.0, JaCoCo 0.8.15.
+  3.2.0, CodeNarc 4.0.0, JaCoCo 0.8.15.
 - **Artifacts are published with `maven-publish`** instead of the
   legacy `maven` plugin (removed in Gradle 7). `./gradlew install` and
   `./gradlew release` work as before, and the `ossrhUsername`,
@@ -52,9 +52,10 @@
   skips the reformat.
 - **Test libraries:** Mockito 4.11 → 5.24 (loaded as a `-javaagent` by
   the test tasks; `mockito-inline` is no longer needed), and the Groovy
-  tests in `uPortal-webapp` now compile and run on Groovy 4.0 with Spock
-  2.4 (`groovyTestVersion`). The Groovy shipped in the war and used by
-  `uPortal-tools` stays at 3.0 (`groovyVersion`).
+  tests in `uPortal-webapp` now compile and run with Spock 2.5.
+- **Groovy 3.0 → 5.1**, one version (`groovyVersion`) for the war,
+  `uPortal-tools` and the tests. See `UPGRADING-6.0.md` for scripts of
+  your own.
 - **The portal runs on JDK 24 and newer without a JVM option for XSLT.**
   Since JDK 24 the JDK's default `jaxp.properties` disables XSLT
   extension functions, which uPortal's theme, security helper and
