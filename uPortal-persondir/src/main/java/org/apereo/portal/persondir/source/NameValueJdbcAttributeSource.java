@@ -45,9 +45,13 @@ public class NameValueJdbcAttributeSource extends JdbcAttributeSource {
     protected List<Entry> entries(List<Map<String, List<Object>>> rows, @Nullable String username) {
         final Map<String, Map<String, List<Object>>> people = new LinkedHashMap<>();
         for (final Map<String, List<Object>> row : rows) {
+            final String person = usernameIn(row, username);
+            if (person == null) {
+                logger.debug("A row without a username is left out");
+                continue;
+            }
             final Map<String, List<Object>> attributes =
-                    people.computeIfAbsent(
-                            usernameIn(row, username), name -> Entry.attributesInAnyCase());
+                    people.computeIfAbsent(person, name -> Entry.attributesInAnyCase());
             nameValueColumnMappings.forEach(
                     (nameColumn, valueColumns) -> {
                         for (final Object name : column(row, nameColumn)) {
@@ -63,12 +67,12 @@ public class NameValueJdbcAttributeSource extends JdbcAttributeSource {
         return entries;
     }
 
-    private String usernameIn(Map<String, List<Object>> row, @Nullable String asked) {
+    private @Nullable String usernameIn(Map<String, List<Object>> row, @Nullable String asked) {
         final String configured = getUnmappedUsernameAttribute();
         if (configured != null && row.containsKey(configured)) {
-            return String.valueOf(column(row, configured).get(0));
+            return firstOf(column(row, configured));
         }
-        return asked != null ? asked : String.valueOf(column(row, USERNAME).get(0));
+        return asked != null ? asked : firstOf(column(row, USERNAME));
     }
 
     private static List<Object> column(Map<String, List<Object>> row, String name) {

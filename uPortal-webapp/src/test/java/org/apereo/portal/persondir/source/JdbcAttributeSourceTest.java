@@ -208,6 +208,14 @@ public class JdbcAttributeSourceTest {
                 names(source.search(Map.of("username", List.of("a*"), "sn", List.of("Jones")))));
     }
 
+    @Test
+    public void aRowWithoutAUsernameIsLeftOut() {
+        new JdbcTemplate(database).execute("INSERT INTO DETAILS VALUES (NULL, 'phone', '0105')");
+        final NameValueJdbcAttributeSource source = details();
+        source.setUnmappedUsernameAttribute("NETID");
+        assertEquals(Set.of("amy", "zoe"), names(source.search(Map.of("value", List.of("01*")))));
+    }
+
     private static Set<String> names(PeopleFound found) {
         return found.people().stream().map(PersonAttributes::getName).collect(Collectors.toSet());
     }

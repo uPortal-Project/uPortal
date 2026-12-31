@@ -215,7 +215,7 @@ public abstract class MappedAttributeSource implements PersonAttributeSource {
         return name != null ? name : firstOf(attributes.get(USERNAME));
     }
 
-    private static @Nullable String firstOf(@Nullable List<Object> values) {
+    static @Nullable String firstOf(@Nullable List<Object> values) {
         return values == null || values.isEmpty() || values.get(0) == null
                 ? null
                 : values.get(0).toString();
