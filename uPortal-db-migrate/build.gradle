@@ -120,8 +120,9 @@ sourceSets.main.output.dir(generatedResourcesDir, builtBy: generateGeneratorCata
  * Cross-vendor integration tests (Testcontainers), with property tests and fault injection
  * (MOD-D29). They need Docker, so they are not part of `check`; the "DB copy tool" workflow runs
  * them. -PdbMigrateVendors picks the servers (postgres, mariadb, mysql, sqlserver, oracle; default
- * postgres,mariadb; HSQLDB in memory always takes part), and each starts once per run. The images
- * are pinned in src/integrationTest/resources/db-images.properties.
+ * postgres,mariadb; HSQLDB in memory always takes part, and hsqldb alone adds no other), and each
+ * starts once per run. An unknown name or an empty list fails the tests. The images are pinned in
+ * src/integrationTest/resources/db-images.properties.
  *
  *   ./gradlew :uPortal-db-migrate:integrationTest -PdbMigrateVendors=postgres,mysql
  *

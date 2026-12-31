@@ -35,7 +35,7 @@ pinned by digest in
 
 | Property | Default | Effect |
 | --- | --- | --- |
-| `-PdbMigrateVendors` | `postgres,mariadb` | The servers; every ordered pair of them is tested (same vendor: PostgreSQL only) |
+| `-PdbMigrateVendors` | `postgres,mariadb` | The servers; every ordered pair of them is tested (same vendor: PostgreSQL only). An unknown name or an empty list fails the tests; `hsqldb` alone adds no server to HSQLDB, but `CrossVendorCopyIT` always starts its own |
 | `-PdbMigrateSeed` | `20261010` | The property tests' random seed. `random` picks a new one each run. A failing property prints its seed: pass it here to repeat the run |
 | `-PdbMigrateTriesFactor` | `1` | Multiplies every property's tries (nightly: 10) |
 | `-PdbMigrateMaxLob` | `20000` | Largest generated CLOB/BLOB value, in characters or bytes (nightly: 1,000,000) |

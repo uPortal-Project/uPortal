@@ -24,13 +24,16 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import org.apereo.portal.dbmigrate.Vendor;
 import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.mariadb.MariaDBContainer;
@@ -47,9 +50,9 @@ import org.testcontainers.utility.DockerImageName;
  * never see each other's tables.
  *
  * <p>The servers a run uses come from the system property {@code dbmigrate.it.vendors} (a comma
- * separated list of {@link Kind} names, default {@code postgres,mariadb}); HSQLDB is always there.
- * Shared servers are started on first use and stopped when the JVM exits (Testcontainers' Ryuk
- * removes them even if it crashes).
+ * separated list of {@link Kind} names, default {@code postgres,mariadb}); HSQLDB is always there,
+ * and its name alone adds no other server. Shared servers are started on first use and stopped when
+ * the JVM exits (Testcontainers' Ryuk removes them even if it crashes).
  */
 public final class DbServer {
 
@@ -105,17 +108,33 @@ public final class DbServer {
 
     /** The server kinds this run tests, in a stable order; HSQLDB first. */
     public static List<Kind> enabled() {
-        String value = System.getProperty("dbmigrate.it.vendors", "postgres,mariadb");
-        List<Kind> kinds = new ArrayList<>();
-        kinds.add(Kind.HSQLDB);
-        for (Kind k : Kind.values()) {
-            for (String v : value.split(",")) {
-                if (k != Kind.HSQLDB && k.id().equals(v.trim().toLowerCase(Locale.ROOT))) {
-                    kinds.add(k);
-                }
-            }
+        return enabled(System.getProperty("dbmigrate.it.vendors", "postgres,mariadb"));
+    }
+
+    /** Refuses a name it doesn't know, so that no run passes without a server it should test. */
+    static List<Kind> enabled(String names) {
+        EnumSet<Kind> kinds = EnumSet.of(Kind.HSQLDB);
+        for (String name : names.split(",", -1)) {
+            String id = name.trim().toLowerCase(Locale.ROOT);
+            kinds.add(
+                    Arrays.stream(Kind.values())
+                            .filter(k -> k.id().equals(id))
+                            .findFirst()
+                            .orElseThrow(() -> unknown(id, names)));
         }
-        return kinds;
+        return List.copyOf(kinds);
+    }
+
+    private static IllegalArgumentException unknown(String id, String names) {
+        return new IllegalArgumentException(
+                "No server '"
+                        + id
+                        + "' (from -PdbMigrateVendors="
+                        + names
+                        + "); choose from "
+                        + Arrays.stream(Kind.values())
+                                .map(Kind::id)
+                                .collect(Collectors.joining(", ")));
     }
 
     public static boolean isEnabled(Kind k) {
