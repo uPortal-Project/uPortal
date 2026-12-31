@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.rest.popular;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -40,8 +38,8 @@ import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 public class PopularPortletsServiceTest {
@@ -54,7 +52,7 @@ public class PopularPortletsServiceTest {
     private List<PortletLayoutAggregation> aggregations;
     private PopularPortletsService service;
 
-    @Before
+    @BeforeEach
     @SuppressWarnings("unchecked")
     public void setUp() {
         portletLayoutDao = mock(PortletLayoutAggregationDao.class);

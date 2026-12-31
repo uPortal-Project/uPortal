@@ -14,12 +14,14 @@
  */
 package org.apereo.portal.rest.layout;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.io.StringReader;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
@@ -28,14 +30,14 @@ public class TabListOfNodesTest {
 
     TabListOfNodes nodes;
 
-    @Before
+    @BeforeEach
     public void setup() {
         nodes = new TabListOfNodes();
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testAddAllChannelsNull() {
-        nodes.addAllChannels(null);
+        assertThrows(NullPointerException.class, () -> nodes.addAllChannels(null));
     }
 
     @Test
@@ -75,6 +77,6 @@ public class TabListOfNodesTest {
 
         NodeList bookstores = document.getElementsByTagName("bookstore");
         nodes.addAllChannels(bookstores);
-        Assert.assertEquals(4, nodes.getLength());
+        Assertions.assertEquals(4, nodes.getLength());
     }
 }

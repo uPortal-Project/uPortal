@@ -22,8 +22,8 @@ import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.AM
 import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.LEE;
 import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.URL;
 import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.USER;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -52,8 +52,8 @@ import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPerson;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 public class UserControllerTest {
@@ -64,7 +64,7 @@ public class UserControllerTest {
 
     private UserManagerTestSupport users;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         users = new UserManagerTestSupport();
         when(users.accounts.groupPersonAttributes(any(), any()))

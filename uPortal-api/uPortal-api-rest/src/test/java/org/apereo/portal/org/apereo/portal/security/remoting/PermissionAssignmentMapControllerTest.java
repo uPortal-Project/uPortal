@@ -23,9 +23,9 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.security.remoting.PermissionAssignmentMapController;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -51,7 +51,7 @@ public class PermissionAssignmentMapControllerTest {
 
     @Mock private MockHttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() {
         permissionAssignmentMapController = new PermissionAssignmentMapController();
         MockitoAnnotations.initMocks(this);
@@ -73,8 +73,8 @@ public class PermissionAssignmentMapControllerTest {
                 permissionAssignmentMapController.updatePermission(
                         "principal", "assignment1", str, "owner", "activity1", "target", req, res);
 
-        Assert.assertNull(modelAndView);
-        Assert.assertEquals(401L, res.getStatus());
+        Assertions.assertNull(modelAndView);
+        Assertions.assertEquals(401L, res.getStatus());
     }
 
     @Test
@@ -91,8 +91,8 @@ public class PermissionAssignmentMapControllerTest {
                 permissionAssignmentMapController.updatePermission(
                         "principal", "assignment1", str, "owner", "activity1", "target", req, res);
 
-        Assert.assertNull(modelAndView);
-        Assert.assertEquals(401L, res.getStatus());
+        Assertions.assertNull(modelAndView);
+        Assertions.assertEquals(401L, res.getStatus());
     }
 
     private JsonEntityBean buildJsonEntityBean() {
@@ -119,7 +119,7 @@ public class PermissionAssignmentMapControllerTest {
                 permissionAssignmentMapController.updatePermission(
                         "principal", "assignment1", str, "owner", "activity1", "target", req, res);
 
-        Assert.assertNull(modelAndView);
+        Assertions.assertNull(modelAndView);
     }
 
     @Test
@@ -160,7 +160,7 @@ public class PermissionAssignmentMapControllerTest {
         permissionAssignmentMapController.deletePermission(
                 "principal", "owner", "activity1", "target", req, res);
 
-        Assert.assertEquals(401L, res.getStatus());
+        Assertions.assertEquals(401L, res.getStatus());
     }
 
     @Test
@@ -176,7 +176,7 @@ public class PermissionAssignmentMapControllerTest {
         permissionAssignmentMapController.deletePermission(
                 "principal", "owner", "activity1", "target", req, res);
 
-        Assert.assertEquals(401L, res.getStatus());
+        Assertions.assertEquals(401L, res.getStatus());
     }
 
     @Test
@@ -194,7 +194,7 @@ public class PermissionAssignmentMapControllerTest {
         permissionAssignmentMapController.deletePermission(
                 "principal", "owner", "activity1", "target", req, res);
 
-        Assert.assertEquals(200L, res.getStatus());
+        Assertions.assertEquals(200L, res.getStatus());
     }
 
     @Test
@@ -211,7 +211,7 @@ public class PermissionAssignmentMapControllerTest {
                 permissionAssignmentMapController.getOwners(
                         str, "owner", "activity1", "target", req, res);
 
-        Assert.assertEquals(401L, res.getStatus());
+        Assertions.assertEquals(401L, res.getStatus());
     }
 
     @Test
@@ -228,7 +228,7 @@ public class PermissionAssignmentMapControllerTest {
                 permissionAssignmentMapController.getOwners(
                         str, "owner", "activity1", "target", req, res);
 
-        Assert.assertEquals(401L, res.getStatus());
+        Assertions.assertEquals(401L, res.getStatus());
     }
 
     @Test
@@ -248,6 +248,6 @@ public class PermissionAssignmentMapControllerTest {
                         str, "owner", "activity1", "target", req, res);
         List<Assignment> model = (List<Assignment>) modelAndView.getModel().get("assignments");
 
-        Assert.assertTrue(model.isEmpty());
+        Assertions.assertTrue(model.isEmpty());
     }
 }

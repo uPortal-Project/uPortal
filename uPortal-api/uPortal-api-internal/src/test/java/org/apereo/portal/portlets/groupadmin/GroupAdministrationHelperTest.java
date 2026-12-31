@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlets.groupadmin;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -49,9 +46,9 @@ import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -74,7 +71,7 @@ public class GroupAdministrationHelperTest {
     private IEntityGroup staff;
     private IEntityGroup guests;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final ApplicationContext context = mock(ApplicationContext.class);
         when(context.getBean(CacheManager.class)).thenReturn(new ConcurrentMapCacheManager());
@@ -110,7 +107,7 @@ public class GroupAdministrationHelperTest {
         staff.addChild(person("steven"));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         statics.forEach(MockedStatic::close);
     }

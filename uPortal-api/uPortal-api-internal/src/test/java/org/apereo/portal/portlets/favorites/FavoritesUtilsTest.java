@@ -2,18 +2,21 @@ package org.apereo.portal.portlets.favorites;
 
 import java.util.ArrayList;
 import java.util.List;
-import junit.framework.TestCase;
 import org.apereo.portal.layout.node.IUserLayoutChannelDescription;
 import org.apereo.portal.layout.node.IUserLayoutNodeDescription;
 import org.apereo.portal.layout.node.UserLayoutChannelDescription;
-import org.junit.Assert;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-public class FavoritesUtilsTest extends TestCase {
+public class FavoritesUtilsTest {
 
     private List<IUserLayoutChannelDescription> favArrayWithDuplicate = new ArrayList<>();
     private List<IUserLayoutChannelDescription> favArray = new ArrayList<>();
     private List<IUserLayoutChannelDescription> emptyArray = new ArrayList<>();
 
+    @Test
     public void testFilterChannelFavoritesToUnique() {
 
         List<IUserLayoutChannelDescription> uniqueFavorites =
@@ -23,27 +26,28 @@ public class FavoritesUtilsTest extends TestCase {
         List<IUserLayoutChannelDescription> emptyFavoritesListReturnedFromFavoritesFilter =
                 FavoritesUtils.filterChannelFavoritesToUnique(emptyArray);
 
-        Assert.assertEquals(3, favArray.size());
+        Assertions.assertEquals(3, favArray.size());
 
         // Confirms a list which is already unique will return the same list
-        Assert.assertEquals(3, favoritesReturnedFromUniqueFavoritesFilter.size());
+        Assertions.assertEquals(3, favoritesReturnedFromUniqueFavoritesFilter.size());
 
         // Confirms duplicate array contains 4 items, first two items being duplicates.
-        Assert.assertEquals(4, favArrayWithDuplicate.size());
+        Assertions.assertEquals(4, favArrayWithDuplicate.size());
 
         // Confirms the new count of 3 after passing duplicate favorite list to
         // filterFavoritesToUnique method
-        Assert.assertEquals(3, uniqueFavorites.size());
+        Assertions.assertEquals(3, uniqueFavorites.size());
 
         // Gets id of second element in duplicate array which before
         // removing duplicate was "n18" and after it should be "n28"
         String ObjectIdOfSecondItem = uniqueFavorites.get(1).getId();
-        Assert.assertEquals("n28", ObjectIdOfSecondItem);
+        Assertions.assertEquals("n28", ObjectIdOfSecondItem);
 
-        Assert.assertEquals(0, emptyArray.size());
-        Assert.assertEquals(0, emptyFavoritesListReturnedFromFavoritesFilter.size());
+        Assertions.assertEquals(0, emptyArray.size());
+        Assertions.assertEquals(0, emptyFavoritesListReturnedFromFavoritesFilter.size());
     }
 
+    @Test
     public void testCastListChannelDescriptionToListNodeDescription() {
 
         List<IUserLayoutNodeDescription> castFavArray =
@@ -55,20 +59,22 @@ public class FavoritesUtilsTest extends TestCase {
                 FavoritesUtils.castListChannelDescriptionToListNodeDescription(emptyArray);
 
         // Confirms 3 items in list which is already unique are returned
-        Assert.assertEquals(3, castFavArray.size());
+        Assertions.assertEquals(3, castFavArray.size());
 
         // Confirms all 4 items in Duplicate list are return
         // its not the responsibility of this method to create a unique list, only to cast
-        Assert.assertEquals(4, castFavArrayWithDuplicate.size());
+        Assertions.assertEquals(4, castFavArrayWithDuplicate.size());
 
         // Confirms if an empty list is sent it will return an empty list of the needed type
-        Assert.assertEquals(0, castEmptyArray.size());
+        Assertions.assertEquals(0, castEmptyArray.size());
 
         // Confirms the correct type is returned
-        Assert.assertTrue(castFavArray.get(0) instanceof IUserLayoutNodeDescription);
-        Assert.assertTrue(castFavArrayWithDuplicate.get(0) instanceof IUserLayoutNodeDescription);
+        Assertions.assertTrue(castFavArray.get(0) instanceof IUserLayoutNodeDescription);
+        Assertions.assertTrue(
+                castFavArrayWithDuplicate.get(0) instanceof IUserLayoutNodeDescription);
     }
 
+    @Test
     public void testGetDuplicateFavoritesByFNameToDelete() {
 
         List<IUserLayoutNodeDescription> emptyNodeArray = new ArrayList<>();
@@ -94,36 +100,37 @@ public class FavoritesUtilsTest extends TestCase {
 
         // Confirms a list of Favorite nodes which has a duplicate node FName will return a list of
         // both nodes
-        Assert.assertEquals(findTwoNodes.size(), 2);
+        Assertions.assertEquals(findTwoNodes.size(), 2);
 
         // Confirms a list of Favorite nodes which only has one node matching the provided FName
         // will return a list of 1
-        Assert.assertEquals(findOneNode.size(), 1);
+        Assertions.assertEquals(findOneNode.size(), 1);
 
         // Confirms a list of favorites with an FName not provided will return 0
-        Assert.assertEquals(findNodesNoFname.size(), 0);
+        Assertions.assertEquals(findNodesNoFname.size(), 0);
 
         // Confirm an empty list of favorites will return 0 when queried for an FName
-        Assert.assertEquals(findNodeEmptyFavList.size(), 0);
+        Assertions.assertEquals(findNodeEmptyFavList.size(), 0);
 
         // Confirms an empty list of favorites when queried for an empty string FName will also
         // return 0
-        Assert.assertEquals(findNodeEmptyFavListEmptyFname.size(), 0);
+        Assertions.assertEquals(findNodeEmptyFavListEmptyFname.size(), 0);
     }
 
+    @Test
     public void testGetDuplicateFavoritesByFNameToDeleteComparesNamesByValue() {
         // The fname of the portlet to remove does not come from the layout, so it is a different
         // String instance with the same value
         final String fname = new StringBuilder("cache-").append("manager").toString();
 
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 1,
                 FavoritesUtils.getDuplicateFavoritesByFNameToDelete(
                                 FavoritesUtils.castListChannelDescriptionToListNodeDescription(
                                         favArray),
                                 fname)
                         .size());
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 2,
                 FavoritesUtils.getDuplicateFavoritesByFNameToDelete(
                                 FavoritesUtils.castListChannelDescriptionToListNodeDescription(
@@ -132,14 +139,14 @@ public class FavoritesUtilsTest extends TestCase {
                         .size());
     }
 
-    @Override
+    @AfterEach
     public void tearDown() throws Exception {
         favArrayWithDuplicate = null;
         favArray = null;
         emptyArray = null;
     }
 
-    @Override
+    @BeforeEach
     public void setUp() throws Exception {
 
         UserLayoutChannelDescription node1 = new UserLayoutChannelDescription();

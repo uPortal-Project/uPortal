@@ -30,8 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -66,7 +66,7 @@ public class BackgroundPreferenceRESTControllerTest {
     private MockHttpSession session;
     private CsrfToken csrfToken;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         service = mock(BackgroundPreferenceService.class);
         final HttpSessionCsrfTokenRepository tokenRepository = new HttpSessionCsrfTokenRepository();

@@ -14,13 +14,15 @@
  */
 package org.apereo.portal.portlets.permissionsadmin;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.util.Arrays;
 import java.util.stream.Collectors;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class AssignmentTest {
 
@@ -36,7 +38,7 @@ public class AssignmentTest {
         return groupBean;
     }
 
-    @Before
+    @BeforeEach
     public void setup() {
         String principal = "principal";
         JsonEntityBean principalBean = buildJsonGroupEntityBean();
@@ -48,7 +50,7 @@ public class AssignmentTest {
         String principal = "principal1";
         JsonEntityBean principalBean = buildJsonGroupEntityBean();
         Assignment newAssignment = assignment.addChild(new Assignment(principal, principalBean));
-        Assert.assertEquals(1L, newAssignment.getChildren().size());
+        Assertions.assertEquals(1L, newAssignment.getChildren().size());
     }
 
     @Test
@@ -58,27 +60,29 @@ public class AssignmentTest {
             bean.setId(id);
             assignment.addChild(new Assignment("3." + id, bean));
         }
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 Arrays.asList("3.group1", "3.group2"),
                 assignment.getChildren().stream()
                         .map(Assignment::getPrincipalId)
                         .collect(Collectors.toList()));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testAddChildNull() {
-        Assignment newAssignment = assignment.addChild(null);
+        assertThrows(IllegalArgumentException.class, () -> assignment.addChild(null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testFindDescendantOrSelfIfExistsForNull() {
-        Assignment assignment = this.assignment.findDescendantOrSelfIfExists(null);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> this.assignment.findDescendantOrSelfIfExists(null));
     }
 
     @Test
     public void testFindDescendantOrSelfIfExists() {
         JsonEntityBean bean = buildJsonGroupEntityBean();
         Assignment newAssignment = this.assignment.findDescendantOrSelfIfExists(bean);
-        Assert.assertNotNull(newAssignment);
+        Assertions.assertNotNull(newAssignment);
     }
 }

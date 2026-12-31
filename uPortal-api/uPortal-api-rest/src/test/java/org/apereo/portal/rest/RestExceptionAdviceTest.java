@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.rest;
 
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.apereo.portal.AuthorizationException;
 import org.apereo.portal.InvalidInputException;
 import org.apereo.portal.security.RuntimeAuthorizationException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.stereotype.Controller;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -60,8 +60,8 @@ public class RestExceptionAdviceTest {
             }
         }
         assertTrue(
-                "a wrapped AuthorizationException must not become 403",
-                wrapsAuthorizationException);
+                wrapsAuthorizationException,
+                "a wrapped AuthorizationException must not become 403");
     }
 
     @Test

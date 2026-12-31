@@ -49,10 +49,10 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -87,7 +87,7 @@ public class MarketplaceRESTControllerTest {
 
     private MockMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         marketplaceRESTController = new MarketplaceRESTController();
         req = new MockHttpServletRequest();
@@ -102,12 +102,12 @@ public class MarketplaceRESTControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(marketplaceRESTController).build();
     }
 
-    @After
+    @AfterEach
     public void closePrincipals() {
         principals.close();
     }
 
-    @After
+    @AfterEach
     public void restoreTheGuestUserNames() {
         guestUserNames("guest");
     }
@@ -315,7 +315,7 @@ public class MarketplaceRESTControllerTest {
 
         ResponseEntity<Map<String, ?>> answer =
                 marketplaceRESTController.marketplaceEntriesFeed(req);
-        Assert.assertNull(answer.getBody().get("portlets"));
+        Assertions.assertNull(answer.getBody().get("portlets"));
     }
 
     @Test
@@ -338,7 +338,7 @@ public class MarketplaceRESTControllerTest {
 
         Set<MarketplaceEntry> returnEntries =
                 (Set<MarketplaceEntry>) answer.getBody().get("portlets");
-        Assert.assertEquals(1L, entries.size());
+        Assertions.assertEquals(1L, entries.size());
     }
 
     @Test
@@ -357,7 +357,7 @@ public class MarketplaceRESTControllerTest {
 
         Set<MarketplaceEntry> returnEntries =
                 (Set<MarketplaceEntry>) answer.getBody().get("portlets");
-        Assert.assertNull(returnEntries);
+        Assertions.assertNull(returnEntries);
     }
 
     private static RequestPostProcessor remoteUser(String name) {

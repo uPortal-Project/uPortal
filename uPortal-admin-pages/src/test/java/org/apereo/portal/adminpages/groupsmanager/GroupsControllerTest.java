@@ -21,8 +21,8 @@ import static org.apereo.portal.adminpages.AdminPagesMvc.STUDENT;
 import static org.apereo.portal.adminpages.groupsmanager.GroupsManagerTestSupport.EVERYONE;
 import static org.apereo.portal.adminpages.groupsmanager.GroupsManagerTestSupport.STAFF;
 import static org.apereo.portal.adminpages.groupsmanager.GroupsManagerTestSupport.URL;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -39,8 +39,8 @@ import java.util.Set;
 import org.apereo.portal.portlets.groupadmin.GroupForm;
 import org.apereo.portal.rest.permissions.JsonPermission;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 public class GroupsControllerTest {
@@ -49,7 +49,7 @@ public class GroupsControllerTest {
 
     private GroupsManagerTestSupport groups;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         groups = new GroupsManagerTestSupport();
     }

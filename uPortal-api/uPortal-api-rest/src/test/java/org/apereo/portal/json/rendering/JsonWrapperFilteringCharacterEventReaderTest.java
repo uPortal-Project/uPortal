@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.json.rendering;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
 import java.util.NoSuchElementException;
@@ -27,7 +23,7 @@ import org.apereo.portal.character.stream.CharacterEventReader;
 import org.apereo.portal.character.stream.events.CharacterDataEventImpl;
 import org.apereo.portal.character.stream.events.CharacterEvent;
 import org.apereo.portal.character.stream.events.CharacterEventTypes;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** */
 public class JsonWrapperFilteringCharacterEventReaderTest {

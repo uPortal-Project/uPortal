@@ -5,8 +5,7 @@ import static org.apereo.portal.rest.PortletsRESTController.PortletPermissionTyp
 import static org.apereo.portal.rest.PortletsRESTController.PortletPermissionType.MANAGE;
 import static org.apereo.portal.rest.PortletsRESTController.PortletPermissionType.RENDER;
 import static org.apereo.portal.rest.PortletsRESTController.PortletPermissionType.SUBSCRIBE;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.given;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,16 +34,19 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class PortletsRESTControllerTest {
 
     @InjectMocks private PortletsRESTController portletsRESTController;
@@ -79,7 +81,7 @@ public class PortletsRESTControllerTest {
             new PortletDefinitionId(portletDefinitionId3Long);
     private List<IPortletDefinition> portletsFromRegistry;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         this.portletsFromRegistry = new ArrayList<>();
         this.userEntityIdentifier = new EntityIdentifier(entityIdentifierKey, IPerson.class);
@@ -101,10 +103,12 @@ public class PortletsRESTControllerTest {
                 this.portletDefinition1, this.portletDefinition2, this.portletDefinition3);
     }
 
-    @Test(expected = org.apereo.portal.InvalidInputException.class)
+    @Test
     public void getPortletsRejectsAnUnknownRequiredPermissionType() {
         given(this.request.getParameter("requiredPermissionType")).willReturn("bogus");
-        this.portletsRESTController.getPortlets(this.request);
+        assertThrows(
+                org.apereo.portal.InvalidInputException.class,
+                () -> this.portletsRESTController.getPortlets(this.request));
     }
 
     @Test

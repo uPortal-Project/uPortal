@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.adminpages.tenantmanager;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** A tenant name in any script gets an fname made of a-z, 0-9 and _ (MOD-I233). */
 public class TenantFnamesTest {

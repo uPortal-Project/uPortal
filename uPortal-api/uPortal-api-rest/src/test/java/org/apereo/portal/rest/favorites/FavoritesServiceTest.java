@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.rest.favorites;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -59,9 +55,9 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.function.ThrowingRunnable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.mockito.InOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -82,7 +78,7 @@ public class FavoritesServiceTest {
     private final List<IUserLayoutNodeDescription> collections = new ArrayList<>();
     private final List<IUserLayoutNodeDescription> favoriteNodes = new ArrayList<>();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         request = new MockHttpServletRequest();
         request.setContextPath("/uPortal");
@@ -187,12 +183,12 @@ public class FavoritesServiceTest {
         definition("weather", "7");
         when(layoutManager.isFragmentMissing()).thenReturn(true);
 
-        final ThrowingRunnable[] changes = {
+        final Executable[] changes = {
             () -> service.addFavorite(request, "weather"),
             () -> service.removeFavorite(request, "n1"),
             () -> service.moveFavorite(request, "n1", "n2", null)
         };
-        for (final ThrowingRunnable change : changes) {
+        for (final Executable change : changes) {
             final FavoritesException refused = assertThrows(FavoritesException.class, change);
             assertEquals(HttpStatus.CONFLICT, refused.getStatus());
         }
@@ -209,12 +205,12 @@ public class FavoritesServiceTest {
         when(layoutManager.isFragmentMissing()).thenReturn(true);
         definition("weather", "7");
 
-        final ThrowingRunnable[] changes = {
+        final Executable[] changes = {
             () -> service.addFavorite(request, "weather"),
             () -> service.removeFavorite(request, "n1"),
             () -> service.moveFavorite(request, "n1", "n2", null)
         };
-        for (final ThrowingRunnable change : changes) {
+        for (final Executable change : changes) {
             clearInvocations(layoutManager, kept);
             assertThrows(FavoritesException.class, change);
             final InOrder order = inOrder(layoutManager, kept);

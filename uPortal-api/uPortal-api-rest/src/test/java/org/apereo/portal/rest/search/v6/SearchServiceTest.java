@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.rest.search.v6;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
@@ -31,8 +27,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.apereo.portal.rest.search.ISearchStrategy;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -82,7 +78,7 @@ public class SearchServiceTest {
     private SearchService service;
     private final HttpServletRequest request = new MockHttpServletRequest();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final Map<String, List<Object>> steven = new LinkedHashMap<>();
         steven.put("uid", Collections.singletonList("student"));

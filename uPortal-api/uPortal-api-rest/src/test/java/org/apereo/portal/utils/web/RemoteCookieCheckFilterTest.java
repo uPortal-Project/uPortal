@@ -19,9 +19,9 @@ import jakarta.servlet.http.Cookie;
 import java.io.IOException;
 import java.util.Set;
 import org.apereo.portal.rest.RemoteCookieCheckController;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -33,7 +33,7 @@ public class RemoteCookieCheckFilterTest {
     private MockHttpServletRequest req;
     private MockHttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() {
         res = new MockHttpServletResponse();
         req = new MockHttpServletRequest();
@@ -46,8 +46,8 @@ public class RemoteCookieCheckFilterTest {
         MockFilterChain chain = new MockFilterChain();
         req.setCookies(new Cookie[] {new Cookie("JSESSIONID", "test5")});
         remoteCookieCheckFilter.doFilter(req, res, chain);
-        Assert.assertNull(res.getRedirectedUrl());
-        Assert.assertNotNull(chain.getRequest());
+        Assertions.assertNull(res.getRedirectedUrl());
+        Assertions.assertNotNull(chain.getRequest());
     }
 
     /** Its user name and password must not get into an address */
@@ -61,8 +61,8 @@ public class RemoteCookieCheckFilterTest {
 
         remoteCookieCheckFilter.doFilter(req, res, chain);
 
-        Assert.assertNotNull(chain.getRequest());
-        Assert.assertNull(res.getRedirectedUrl());
+        Assertions.assertNotNull(chain.getRequest());
+        Assertions.assertNull(res.getRedirectedUrl());
     }
 
     @Test
@@ -72,7 +72,7 @@ public class RemoteCookieCheckFilterTest {
 
         remoteCookieCheckFilter.doFilter(req, res, new MockFilterChain());
 
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 "/uPortal/api/cookiecheck?refUrl=%2FuPortal%2Fp%2Fcalendar",
                 res.getRedirectedUrl());
     }
@@ -84,7 +84,7 @@ public class RemoteCookieCheckFilterTest {
         login(query);
         remoteCookieCheckFilter.doFilter(req, res, new MockFilterChain());
 
-        Assert.assertEquals("/uPortal/Login?" + query, check(res.getRedirectedUrl()));
+        Assertions.assertEquals("/uPortal/Login?" + query, check(res.getRedirectedUrl()));
     }
 
     @Test
@@ -92,7 +92,7 @@ public class RemoteCookieCheckFilterTest {
         login(null);
         remoteCookieCheckFilter.doFilter(req, res, new MockFilterChain());
 
-        Assert.assertEquals("/uPortal/Login", check(res.getRedirectedUrl()));
+        Assertions.assertEquals("/uPortal/Login", check(res.getRedirectedUrl()));
     }
 
     @Test
@@ -105,7 +105,7 @@ public class RemoteCookieCheckFilterTest {
                     "@elsewhere.example/",
                     "\\\\elsewhere.example"
                 }) {
-            Assert.assertEquals(
+            Assertions.assertEquals(
                     "/uPortal/Login?" + query, check("/uPortal/api/cookiecheck?" + query));
         }
     }
@@ -116,8 +116,8 @@ public class RemoteCookieCheckFilterTest {
                 new RemoteCookieCheckController()
                         .verifyCookiesEnabled(new MockHttpServletRequest(), res);
 
-        Assert.assertEquals("/jsp/PortletError/cookies", page.getViewName());
-        Assert.assertNull(res.getRedirectedUrl());
+        Assertions.assertEquals("/jsp/PortletError/cookies", page.getViewName());
+        Assertions.assertNull(res.getRedirectedUrl());
     }
 
     private void login(String query) {
@@ -136,7 +136,7 @@ public class RemoteCookieCheckFilterTest {
         request.setCookies(new Cookie("JSESSIONID", "another"));
         final MockHttpServletResponse response = new MockHttpServletResponse();
 
-        Assert.assertNull(
+        Assertions.assertNull(
                 new RemoteCookieCheckController().verifyCookiesEnabled(request, response));
         return response.getRedirectedUrl();
     }
@@ -154,11 +154,11 @@ public class RemoteCookieCheckFilterTest {
 
         new RemoteCookieCheckFilter().doFilter(request, response, chain);
 
-        Assert.assertNull(response.getRedirectedUrl());
-        Assert.assertSame(request, chain.getRequest());
+        Assertions.assertNull(response.getRedirectedUrl());
+        Assertions.assertSame(request, chain.getRequest());
 
         // The page that the check sends the browser to
         new RemoteCookieCheckController().verifyCookiesEnabled(request, response);
-        Assert.assertEquals("/uPortal/Login?a=b", response.getRedirectedUrl());
+        Assertions.assertEquals("/uPortal/Login?a=b", response.getRedirectedUrl());
     }
 }

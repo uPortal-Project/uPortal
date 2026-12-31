@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.adminpages.portletadministration;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -30,9 +27,9 @@ import java.util.TimeZone;
 import java.util.stream.Collectors;
 import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.apereo.portal.portlets.portletadmin.PortletDefinitionForm;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.Errors;
 
@@ -46,7 +43,7 @@ public class PortletDetailsTest {
     private PortletDetails stored;
     private PortletDetails details;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"));
         form.setTitle("News");
@@ -55,7 +52,7 @@ public class PortletDetailsTest {
         open();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         TimeZone.setDefault(zone);
     }

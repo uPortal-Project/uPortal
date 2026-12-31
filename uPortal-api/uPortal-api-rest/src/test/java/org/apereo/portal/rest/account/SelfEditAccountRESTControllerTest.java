@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.rest.account;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -31,8 +31,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.Arrays;
 import java.util.Collections;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -80,7 +80,7 @@ public class SelfEditAccountRESTControllerTest {
     private MockHttpSession session;
     private CsrfToken csrfToken;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         service = mock(SelfEditAccountService.class);
         tokenRepository = new HttpSessionCsrfTokenRepository();

@@ -18,8 +18,8 @@ import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
 import static org.apereo.portal.adminpages.AdminPagesMvc.GUEST;
 import static org.apereo.portal.adminpages.AdminPagesMvc.LOGIN_URL;
 import static org.apereo.portal.adminpages.AdminPagesMvc.STUDENT;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,8 +34,8 @@ import javax.portlet.PortletPreferences;
 import org.apereo.portal.adminpages.AdminPagesMvc;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class PortalAdministrationControllerTest {
 
@@ -56,7 +56,7 @@ public class PortalAdministrationControllerTest {
 
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         mvc = new AdminPagesMvc("portal-administration");
     }

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.rest;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -32,9 +32,9 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.services.AuthorizationServiceFacade;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -51,7 +51,7 @@ public class ImportExportControllerTest {
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private MockedStatic<AuthorizationServiceFacade> authorization;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPerson admin = new PersonImpl();
         admin.setUserName("admin");
@@ -74,7 +74,7 @@ public class ImportExportControllerTest {
         authorization.when(AuthorizationServiceFacade::instance).thenReturn(facade);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         authorization.close();
     }

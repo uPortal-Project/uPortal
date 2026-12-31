@@ -14,12 +14,13 @@
  */
 package org.apereo.portal.json.rendering;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import jakarta.servlet.ServletException;
 import java.io.IOException;
-import junit.framework.Assert;
 import org.apereo.portal.rest.layout.LayoutJsonV1RenderingController;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -31,7 +32,7 @@ public class LayoutJsonV1RedirectControllerTest {
     MockHttpServletResponse res;
     MockHttpServletRequest req;
 
-    @Before
+    @BeforeEach
     public void setup() {
         layoutJsonV1RedirectController = new LayoutJsonV1RedirectController();
         res = new MockHttpServletResponse();
@@ -43,6 +44,6 @@ public class LayoutJsonV1RedirectControllerTest {
     public void testV1RenderRequest() throws ServletException, IOException {
         String str = "redirect:/api" + LayoutJsonV1RenderingController.URL;
         String returnStr = layoutJsonV1RedirectController.v1RenderRequest(req, res);
-        Assert.assertEquals(str, returnStr);
+        assertEquals(str, returnStr);
     }
 }

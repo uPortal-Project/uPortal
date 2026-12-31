@@ -23,10 +23,7 @@ import static org.apereo.portal.adminpages.portletadministration.PortletAdminist
 import static org.apereo.portal.adminpages.portletadministration.PortletAdministrationTestSupport.NEWS;
 import static org.apereo.portal.adminpages.portletadministration.PortletAdministrationTestSupport.PORTLET;
 import static org.apereo.portal.adminpages.portletadministration.PortletAdministrationTestSupport.URL;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -44,8 +41,8 @@ import org.apereo.portal.portlets.StringListAttribute;
 import org.apereo.portal.portlets.portletadmin.PortletDefinitionForm;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 public class PortletDraftControllerTest {
@@ -55,7 +52,7 @@ public class PortletDraftControllerTest {
 
     private PortletAdministrationTestSupport portlets;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         portlets = new PortletAdministrationTestSupport();
     }
@@ -99,7 +96,7 @@ public class PortletDraftControllerTest {
     @Test
     public void savesAnUnchangedPortletAsItWas() throws Exception {
         final String url = portlets.edit();
-        assertTrue(url, url.matches(URL + "/draft/[0-9a-f-]{36}"));
+        assertTrue(url.matches(URL + "/draft/[0-9a-f-]{36}"), url);
         final Document page = portlets.show(url);
         assertEquals("Edit Portlet", page.select("h3").text());
         assertEquals("News <i>", page.select("#title").val());
@@ -183,7 +180,7 @@ public class PortletDraftControllerTest {
         final String choose =
                 portlets.post(
                         post(URL + "/portlet/new").param("typeId", Integer.toString(PORTLET)));
-        assertTrue(choose, choose.endsWith("/portlet"));
+        assertTrue(choose.endsWith("/portlet"), choose);
         final String url = choose.replaceFirst("/portlet$", "");
         assertEquals(choose, portlets.follow(get(url)));
         assertEquals(

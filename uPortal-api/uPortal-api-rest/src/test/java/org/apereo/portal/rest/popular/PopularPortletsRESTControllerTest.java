@@ -33,8 +33,8 @@ import java.util.Locale;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -58,7 +58,7 @@ public class PopularPortletsRESTControllerTest {
     private MockHttpSession session;
     private CsrfToken csrfToken;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         service = mock(PopularPortletsService.class);
         person = mock(IPerson.class);

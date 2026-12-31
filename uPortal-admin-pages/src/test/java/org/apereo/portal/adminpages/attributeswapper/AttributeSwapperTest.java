@@ -16,8 +16,8 @@ package org.apereo.portal.adminpages.attributeswapper;
 
 import static org.apereo.portal.adminpages.attributeswapper.AttributeSwapper.ATTRIBUTES;
 import static org.apereo.portal.adminpages.attributeswapper.AttributeSwapper.EXCLUDED_ATTRIBUTES;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -35,8 +35,8 @@ import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** With the portal's own attribute DAO, whose stored attributes come from a mock. */
 public class AttributeSwapperTest {
@@ -47,7 +47,7 @@ public class AttributeSwapperTest {
     private final PortalRootPersonAttributeDao dao = new PortalRootPersonAttributeDao(stored);
     private AttributeSwapper swapper;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final Map<String, List<Object>> attributes =
                 Map.of(

@@ -18,11 +18,7 @@
  */
 package org.apereo.portal.portlets.account;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -71,8 +67,8 @@ import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.services.GroupService;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
@@ -143,7 +139,7 @@ public class UserAccountHelperTest {
                         new ArrayList<>(Arrays.asList(new String[] {"attr_value_0"})));
     }
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         // First, so that it does not replace the mocks the helper is given below
         MockitoAnnotations.initMocks(this);
@@ -279,9 +275,9 @@ public class UserAccountHelperTest {
             withPermissions(
                     () ->
                             assertEquals(
-                                    username,
                                     problem,
-                                    userAccountHelper.getNewUsernameProblem(username)));
+                                    userAccountHelper.getNewUsernameProblem(username),
+                                    username));
         }
     }
 
@@ -455,9 +451,9 @@ public class UserAccountHelperTest {
         assertEquals(expectedAttributeKeys, actualAttributeKeys);
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testGetFormWithNullUserName() {
-        PersonForm personForm = userAccountHelper.getForm(null);
+        assertThrows(NullPointerException.class, () -> userAccountHelper.getForm(null));
     }
 
     @Test
@@ -475,19 +471,23 @@ public class UserAccountHelperTest {
         assertFalse(isTokenValid2);
     }
 
-    @Test(expected = RuntimeException.class)
+    @Test
     public void testCreatePasswordIncorrectMatch() {
         PersonForm personForm = userAccountHelper.getForm(TEST_USER_NAME);
         personForm.setPassword(TEST_USER_PASSWORD);
         personForm.setConfirmPassword("REPEAT_PASSWORD_INCORRECT");
-        userAccountHelper.createPassword(personForm, TEST_USER_LOGIN_TOKEN);
+        assertThrows(
+                RuntimeException.class,
+                () -> userAccountHelper.createPassword(personForm, TEST_USER_LOGIN_TOKEN));
     }
 
-    @Test(expected = RuntimeException.class)
+    @Test
     public void testBlankPassword() {
         PersonForm personForm = userAccountHelper.getForm(TEST_USER_NAME);
         personForm.setPassword("");
-        userAccountHelper.createPassword(personForm, TEST_USER_LOGIN_TOKEN);
+        assertThrows(
+                RuntimeException.class,
+                () -> userAccountHelper.createPassword(personForm, TEST_USER_LOGIN_TOKEN));
     }
 
     @Test
@@ -544,9 +544,9 @@ public class UserAccountHelperTest {
         assertEquals(2, appender.list.size());
         for (ILoggingEvent event : appender.list) {
             final String message = event.getFormattedMessage();
-            assertTrue(message, message.contains(TEST_USER_NAME));
-            assertFalse(message, message.contains(TEST_USER_LOGIN_TOKEN));
-            assertFalse(message, message.contains(submitted));
+            assertTrue(message.contains(TEST_USER_NAME), message);
+            assertFalse(message.contains(TEST_USER_LOGIN_TOKEN), message);
+            assertFalse(message.contains(submitted), message);
         }
     }
 
@@ -582,9 +582,11 @@ public class UserAccountHelperTest {
         assertTrue(userAccountHelper.validateLoginToken(TEST_USER_NAME, TEST_USER_LOGIN_TOKEN));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testResetTokenLifetimeMustBePositive() {
-        userAccountHelper.setResetTokenLifetime("PT0S");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> userAccountHelper.setResetTokenLifetime("PT0S"));
     }
 
     @Test
@@ -606,14 +608,16 @@ public class UserAccountHelperTest {
         assertFalse(userAccountHelper.isLoginTokenExpired("nobody", TEST_USER_LOGIN_TOKEN));
     }
 
-    @Test(expected = RuntimeException.class)
+    @Test
     public void testCreatePasswordRefusesAnExpiredToken() {
         when(accountPerson.getAttributeValue("loginTokenIssued"))
                 .thenReturn("2026-10-11T09:00:00Z");
         final PersonForm personForm = userAccountHelper.getForm(TEST_USER_NAME);
         personForm.setPassword(TEST_USER_PASSWORD);
         personForm.setConfirmPassword(TEST_USER_PASSWORD);
-        userAccountHelper.createPassword(personForm, TEST_USER_LOGIN_TOKEN);
+        assertThrows(
+                RuntimeException.class,
+                () -> userAccountHelper.createPassword(personForm, TEST_USER_LOGIN_TOKEN));
     }
 
     @Test

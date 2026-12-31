@@ -18,8 +18,8 @@
  */
 package org.apereo.portal.rest;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -30,9 +30,9 @@ import java.util.Map;
 import java.util.Set;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -52,14 +52,14 @@ public class EntitiesRESTControllerTest {
 
     @Mock private PermissionEvaluator permissionEvaluator;
 
-    @Before
+    @BeforeEach
     public void setup() {
         entitiesRESTController = new EntitiesRESTController();
         MockitoAnnotations.initMocks(this);
         SecurityContextHolder.getContext().setAuthentication(user);
     }
 
-    @After
+    @AfterEach
     public void signOut() {
         SecurityContextHolder.clearContext();
     }

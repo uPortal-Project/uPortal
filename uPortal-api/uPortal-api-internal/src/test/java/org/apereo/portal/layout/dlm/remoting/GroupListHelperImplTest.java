@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.layout.dlm.remoting;
 
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
 import org.apereo.portal.EntityTypes;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 public class GroupListHelperImplTest {

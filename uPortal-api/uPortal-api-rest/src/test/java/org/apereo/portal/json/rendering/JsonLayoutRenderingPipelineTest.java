@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.json.rendering;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.ServletException;
@@ -23,8 +23,8 @@ import java.io.IOException;
 import org.apereo.portal.events.IPortletExecutionEventFactory;
 import org.apereo.portal.rendering.CharacterPipelineComponent;
 import org.apereo.portal.url.IUrlSyntaxProvider;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -40,7 +40,7 @@ public class JsonLayoutRenderingPipelineTest {
     @Mock private IUrlSyntaxProvider urlSyntaxProvider;
     @Mock private IPortletExecutionEventFactory portalEventFactory;
 
-    @Before
+    @BeforeEach
     public void setup() {
         jsonLayoutRenderingPipeline = new JsonLayoutRenderingPipeline();
         res = new MockHttpServletResponse();
@@ -48,12 +48,13 @@ public class JsonLayoutRenderingPipelineTest {
         MockitoAnnotations.initMocks(this);
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testRenderStateNull() throws ServletException, IOException {
         pipeline = mock(CharacterPipelineComponent.class);
         jsonLayoutRenderingPipeline.setPipeline(pipeline);
         when(pipeline.getEventReader(req, res)).thenReturn(null);
-        jsonLayoutRenderingPipeline.renderState(req, res);
-        verify(urlSyntaxProvider).getPortalRequestInfo(req);
+        assertThrows(
+                IllegalStateException.class,
+                () -> jsonLayoutRenderingPipeline.renderState(req, res));
     }
 }

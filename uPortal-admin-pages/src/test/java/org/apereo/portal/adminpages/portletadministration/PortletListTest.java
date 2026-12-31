@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.adminpages.portletadministration;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -40,8 +38,8 @@ import org.apereo.portal.portlets.portletadmin.PortletAdministrationHelper;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 
 public class PortletListTest {
@@ -54,7 +52,7 @@ public class PortletListTest {
     private final PortletQuery query = new PortletQuery();
     private PortletList list;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortletDefinitionRegistry definitions = mock(IPortletDefinitionRegistry.class);
         when(definitions.getAllPortletDefinitions()).thenReturn(all);

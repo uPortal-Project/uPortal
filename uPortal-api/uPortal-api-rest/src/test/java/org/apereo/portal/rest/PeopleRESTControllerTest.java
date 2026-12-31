@@ -28,9 +28,9 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -52,7 +52,7 @@ public class PeopleRESTControllerTest {
 
     @Mock private HttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         peopleRESTController = new PeopleRESTController();
         MockitoAnnotations.initMocks(this);
@@ -68,7 +68,7 @@ public class PeopleRESTControllerTest {
         ResponseEntity<Map<String, ?>> answer =
                 peopleRESTController.getPeople(searchTerms, req, res);
 
-        Assert.assertEquals(null, answer);
+        Assertions.assertEquals(null, answer);
     }
 
     @Test
@@ -85,10 +85,10 @@ public class PeopleRESTControllerTest {
         ResponseEntity<Map<String, ?>> answer =
                 peopleRESTController.getPeople(searchTerms, req, res);
 
-        Assert.assertEquals(HttpStatus.OK, answer.getStatusCode());
+        Assertions.assertEquals(HttpStatus.OK, answer.getStatusCode());
         List<IPersonAttributes> persons = (List<IPersonAttributes>) answer.getBody().get("people");
 
-        Assert.assertTrue(persons.isEmpty());
+        Assertions.assertTrue(persons.isEmpty());
     }
 
     @Test
@@ -109,10 +109,10 @@ public class PeopleRESTControllerTest {
         ResponseEntity<Map<String, ?>> answer =
                 peopleRESTController.getPeople(searchTerms, req, res);
 
-        Assert.assertEquals(HttpStatus.OK, answer.getStatusCode());
+        Assertions.assertEquals(HttpStatus.OK, answer.getStatusCode());
         List<IPersonAttributes> persons = (List<IPersonAttributes>) answer.getBody().get("people");
 
-        Assert.assertEquals(1L, persons.size());
+        Assertions.assertEquals(1L, persons.size());
     }
 
     private List<IPersonAttributes> getIPersonAttributes() {
@@ -133,7 +133,7 @@ public class PeopleRESTControllerTest {
         Mockito.when(personManager.getPerson(req)).thenReturn(null);
         ResponseEntity<Map<String, ?>> answer = peopleRESTController.getPerson(USER_NAME, req, res);
 
-        Assert.assertEquals(null, answer);
+        Assertions.assertEquals(null, answer);
     }
 
     @Test
@@ -146,8 +146,8 @@ public class PeopleRESTControllerTest {
         ResponseEntity<Map<String, ?>> answer = peopleRESTController.getPerson(USER_NAME, req, res);
         IPersonAttributes returnperson = (IPersonAttributes) answer.getBody().get("person");
 
-        Assert.assertEquals(HttpStatus.OK, answer.getStatusCode());
-        Assert.assertNotNull(returnperson);
-        Assert.assertEquals(2L, returnperson.getAttributes().get("school").size());
+        Assertions.assertEquals(HttpStatus.OK, answer.getStatusCode());
+        Assertions.assertNotNull(returnperson);
+        Assertions.assertEquals(2L, returnperson.getAttributes().get("school").size());
     }
 }

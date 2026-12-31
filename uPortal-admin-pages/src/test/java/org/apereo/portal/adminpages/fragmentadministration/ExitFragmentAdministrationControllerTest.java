@@ -18,8 +18,8 @@ import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
 import static org.apereo.portal.adminpages.AdminPagesMvc.GUEST;
 import static org.apereo.portal.adminpages.AdminPagesMvc.LOGIN_URL;
 import static org.apereo.portal.adminpages.AdminPagesMvc.STUDENT;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -31,8 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.apereo.portal.adminpages.AdminPagesMvc;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** {@code ADMIN} is the fragment's owner here, the user that the administrator acts as. */
 public class ExitFragmentAdministrationControllerTest {
@@ -42,7 +42,7 @@ public class ExitFragmentAdministrationControllerTest {
     private final IdentitySwapperManager swapper = mock(IdentitySwapperManager.class);
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         mvc =
                 new AdminPagesMvc("exit-fragment-administration")

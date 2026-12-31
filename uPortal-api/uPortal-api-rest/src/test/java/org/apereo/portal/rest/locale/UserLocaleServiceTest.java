@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.rest.locale;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -38,8 +36,8 @@ import org.apereo.portal.portlets.localization.UserLocaleHelper;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -55,7 +53,7 @@ public class UserLocaleServiceTest {
     private IUserLayoutManager layoutManager;
     private UserLocaleService service;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final LocaleManagerFactory factory = new LocaleManagerFactory();
         ReflectionTestUtils.setField(factory, "portalLocalesProperty", "en_US,fr_FR,ja_JP");

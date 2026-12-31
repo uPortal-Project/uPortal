@@ -15,9 +15,7 @@
 package org.apereo.portal.adminpagestest;
 
 import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -49,8 +47,8 @@ import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.services.GroupService;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -74,7 +72,7 @@ public class CustomGroupControllerTest {
     private final IGroupListHelper groups = mock(IGroupListHelper.class);
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final JsonEntityBean everyone = group(EVERYONE, "Everyone");
         everyone.addChild(group(STAFF, "Staff <b>"));

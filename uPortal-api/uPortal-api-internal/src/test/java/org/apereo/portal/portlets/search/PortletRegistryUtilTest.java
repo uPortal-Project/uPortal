@@ -14,20 +14,20 @@
  */
 package org.apereo.portal.portlets.search;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Locale;
 import org.apereo.portal.portlet.om.IPortletDefinition;
-import org.junit.After;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 /** Search terms match whatever the server's default locale (MOD-I277) */
 public class PortletRegistryUtilTest {
     private final Locale defaultLocale = Locale.getDefault();
 
-    @After
+    @AfterEach
     public void restoreLocale() {
         Locale.setDefault(defaultLocale);
     }

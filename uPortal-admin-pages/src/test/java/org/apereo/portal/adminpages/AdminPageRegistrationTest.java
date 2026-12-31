@@ -14,15 +14,13 @@
  */
 package org.apereo.portal.adminpages;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.util.TreeSet;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.portlet.rendering.adminpage.AdminPageRegistry;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
@@ -66,7 +64,7 @@ public class AdminPageRegistrationTest {
                     page = text(param, "value");
                 }
             }
-            assertEquals(text(portlet, "portlet-name"), adminPageClass, page != null);
+            assertEquals(adminPageClass, page != null, text(portlet, "portlet-name"));
             if (page != null) {
                 pages.add(page);
             }
@@ -87,7 +85,7 @@ public class AdminPageRegistrationTest {
                                             ClassUtils.resolveClassName(
                                                     candidate.getBeanClassName(), null),
                                             AdminPage.class);
-                            assertNotNull(candidate.getBeanClassName(), page);
+                            assertNotNull(page, candidate.getBeanClassName());
                             pages.add(page.value());
                         });
         return pages;

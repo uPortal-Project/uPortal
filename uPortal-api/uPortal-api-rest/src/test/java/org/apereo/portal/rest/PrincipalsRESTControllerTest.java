@@ -24,9 +24,9 @@ import java.util.Set;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -43,7 +43,7 @@ public class PrincipalsRESTControllerTest {
 
     @Mock private IGroupListHelper groupListHelper;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         principalsRESTController = new PrincipalsRESTController();
         MockitoAnnotations.initMocks(this);
@@ -84,8 +84,8 @@ public class PrincipalsRESTControllerTest {
         List<JsonEntityBean> returnGroupEntities =
                 (List<JsonEntityBean>) answer.getBody().get("groups");
 
-        Assert.assertTrue(returnPersonEntities.isEmpty());
-        Assert.assertTrue(returnGroupEntities.isEmpty());
+        Assertions.assertTrue(returnPersonEntities.isEmpty());
+        Assertions.assertTrue(returnGroupEntities.isEmpty());
     }
 
     @Test
@@ -106,8 +106,8 @@ public class PrincipalsRESTControllerTest {
         List<JsonEntityBean> returnGroupEntities =
                 (List<JsonEntityBean>) answer.getBody().get("groups");
 
-        Assert.assertFalse(returnPersonEntities.isEmpty());
-        Assert.assertTrue(returnGroupEntities.isEmpty());
+        Assertions.assertFalse(returnPersonEntities.isEmpty());
+        Assertions.assertTrue(returnGroupEntities.isEmpty());
     }
 
     @Test
@@ -127,7 +127,7 @@ public class PrincipalsRESTControllerTest {
         List<JsonEntityBean> returnGroupEntities =
                 (List<JsonEntityBean>) answer.getBody().get("groups");
 
-        Assert.assertTrue(returnPersonEntities.isEmpty());
-        Assert.assertFalse(returnGroupEntities.isEmpty());
+        Assertions.assertTrue(returnPersonEntities.isEmpty());
+        Assertions.assertFalse(returnGroupEntities.isEmpty());
     }
 }

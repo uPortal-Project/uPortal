@@ -16,8 +16,8 @@ package org.apereo.portal.adminpages.usermanager;
 
 import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.AMY;
 import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.USER;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -30,7 +30,7 @@ import org.apereo.portal.portletpublishing.xml.TextDisplay;
 import org.apereo.portal.portlets.account.PersonForm;
 import org.apereo.portal.portlets.account.PreferenceInputFactory;
 import org.jsoup.nodes.Document;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
 /** The inputs that a site can give an attribute in {@code userContext.xml}. */

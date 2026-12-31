@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.portlets.permissionsadmin;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -23,9 +25,9 @@ import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.security.IPermissionStore;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -35,7 +37,7 @@ public class PermissionAdministrationHelperTest {
     @Mock private IGroupListHelper groupListHelper;
     @Mock private IPermissionStore permissionStore;
 
-    @Before
+    @BeforeEach
     public void setup() {
         permissionAdministrationHelper = new PermissionAdministrationHelper();
         MockitoAnnotations.initMocks(this);
@@ -47,14 +49,14 @@ public class PermissionAdministrationHelperTest {
         Set<JsonEntityBean> beans =
                 permissionAdministrationHelper.getEntitiesForPrincipals(Arrays.asList(principals));
 
-        Assert.assertEquals(1L, beans.size());
+        Assertions.assertEquals(1L, beans.size());
     }
 
     @Test
     public void testGetPrincipalsForEntitiesEmpty() {
         Set<JsonEntityBean> beans =
                 permissionAdministrationHelper.getEntitiesForPrincipals(Collections.emptyList());
-        Assert.assertTrue(beans.isEmpty());
+        Assertions.assertTrue(beans.isEmpty());
     }
 
     private JsonEntityBean buildJsonGroupEntityBean() {
@@ -67,17 +69,20 @@ public class PermissionAdministrationHelperTest {
         return groupBean;
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testGetPrincipalsForEntities() {
         JsonEntityBean bean = buildJsonGroupEntityBean();
         List<JsonEntityBean> beans = new ArrayList<JsonEntityBean>();
         beans.add(bean);
-        Set<JsonEntityBean> returnBeans =
-                permissionAdministrationHelper.getEntitiesForPrincipals(null);
+        assertThrows(
+                NullPointerException.class,
+                () -> permissionAdministrationHelper.getEntitiesForPrincipals(null));
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testGetCurrentPrincipals() {
-        Set<String> strs = permissionAdministrationHelper.getCurrentPrincipals(null, null, null);
+        assertThrows(
+                NullPointerException.class,
+                () -> permissionAdministrationHelper.getCurrentPrincipals(null, null, null));
     }
 }

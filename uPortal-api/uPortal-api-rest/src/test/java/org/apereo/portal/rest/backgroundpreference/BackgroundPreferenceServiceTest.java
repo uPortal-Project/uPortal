@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.rest.backgroundpreference;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -45,8 +41,8 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.spring.spel.IPortalSpELService;
 import org.apereo.portal.spring.spel.PortalSpELServiceImpl;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -124,7 +120,7 @@ public class BackgroundPreferenceServiceTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         personManager = mock(IPersonManager.class);
         definitionRegistry = mock(IPortletDefinitionRegistry.class);

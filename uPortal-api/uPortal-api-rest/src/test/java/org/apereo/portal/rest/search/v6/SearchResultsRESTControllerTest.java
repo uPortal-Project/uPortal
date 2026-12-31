@@ -39,8 +39,8 @@ import java.util.List;
 import java.util.Map;
 import org.apereo.portal.events.IPortalSearchEventFactory;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -64,7 +64,7 @@ public class SearchResultsRESTControllerTest {
     private MockMvc mockMvc;
     private final MockHttpSession session = new MockHttpSession();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         service = mock(SearchService.class);
         events = mock(IPortalSearchEventFactory.class);

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.security.remoting;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -42,8 +42,8 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -55,7 +55,7 @@ public class PermissionsListControllerTest {
     private final IGroupListHelper groupListHelper = mock(IGroupListHelper.class);
     private final PermissionsListController controller = new PermissionsListController();
 
-    @Before
+    @BeforeEach
     public void signInAnAdministrator() {
         final ISecurityContext securityContext = mock(ISecurityContext.class);
         when(securityContext.isAuthenticated()).thenReturn(true);

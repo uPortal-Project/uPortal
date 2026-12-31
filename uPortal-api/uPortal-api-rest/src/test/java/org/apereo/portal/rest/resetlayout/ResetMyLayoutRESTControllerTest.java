@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.rest.resetlayout;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -35,8 +35,8 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
 import org.apereo.services.persondir.IPersonAttributes;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -65,7 +65,7 @@ public class ResetMyLayoutRESTControllerTest {
     private MockHttpSession session;
     private CsrfToken csrfToken;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         personManager = mock(IPersonManager.class);
         userLayoutHelper = mock(IUserLayoutHelper.class);

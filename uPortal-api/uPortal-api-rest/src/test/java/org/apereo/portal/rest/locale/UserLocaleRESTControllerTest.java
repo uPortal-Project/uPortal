@@ -29,8 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Arrays;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -71,7 +71,7 @@ public class UserLocaleRESTControllerTest {
     private MockHttpSession session;
     private CsrfToken csrfToken;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         service = mock(UserLocaleService.class);
         final HttpSessionCsrfTokenRepository tokenRepository = new HttpSessionCsrfTokenRepository();

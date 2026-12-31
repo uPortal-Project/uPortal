@@ -1,7 +1,6 @@
 package org.apereo.portal.portlets.layout.dlm.remoting;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,9 +24,9 @@ import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.services.EntityNameFinderService;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.utils.ReadAhead;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -39,7 +38,7 @@ public class GroupListHelperImplTest {
 
     @Mock private IGroupMember groupMember;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         entityGroup = Mockito.mock(IEntityGroup.class);
         groupMember = Mockito.mock(IGroupMember.class);
@@ -103,22 +102,26 @@ public class GroupListHelperImplTest {
         assertTrue(res.contains(EntityEnum.PORTLET.toString()));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetEntityTypesForGroupTypePerson() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-        Set<String> res = helper.getEntityTypesForGroupType(EntityEnum.PERSON.name());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> helper.getEntityTypesForGroupType(EntityEnum.PERSON.name()));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetEntityTypesForGroupTypePortlet() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-        Set<String> res = helper.getEntityTypesForGroupType(EntityEnum.PORTLET.name());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> helper.getEntityTypesForGroupType(EntityEnum.PORTLET.name()));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetEntityForPrincipalNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-        helper.getEntityForPrincipal(null);
+        assertThrows(IllegalArgumentException.class, () -> helper.getEntityForPrincipal(null));
     }
 
     @Test
@@ -126,42 +129,46 @@ public class GroupListHelperImplTest {
         GroupListHelperImpl helper = new GroupListHelperImpl();
         for (String principal :
                 new String[] {"", "ALL", "student", "x.student", "2.", "99999999999.x"}) {
-            Assert.assertNull(principal, helper.getEntityForPrincipal(principal));
+            Assertions.assertNull(helper.getEntityForPrincipal(principal), principal);
         }
     }
 
-    @Test(expected = InvalidInputException.class)
+    @Test
     public void testGetEntityOfAnUnknownType() {
-        new GroupListHelperImpl().getEntity("unknown", "x", false);
+        assertThrows(
+                InvalidInputException.class,
+                () -> new GroupListHelperImpl().getEntity("unknown", "x", false));
     }
 
-    @Test(expected = InvalidInputException.class)
+    @Test
     public void testSearchForAnUnknownType() {
-        new GroupListHelperImpl().search("unknown", "x");
+        assertThrows(
+                InvalidInputException.class,
+                () -> new GroupListHelperImpl().search("unknown", "x"));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetPrincipalForEntityNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-        helper.getPrincipalForEntity(null);
+        assertThrows(IllegalArgumentException.class, () -> helper.getPrincipalForEntity(null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testSearchEntityNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-        helper.search(null, "asdf");
+        assertThrows(IllegalArgumentException.class, () -> helper.search(null, "asdf"));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetEntityNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-        helper.getEntity(null, "asdf", true);
+        assertThrows(IllegalArgumentException.class, () -> helper.getEntity(null, "asdf", true));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetEntityTypeNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-        helper.getEntityType(null);
+        assertThrows(IllegalArgumentException.class, () -> helper.getEntityType(null));
     }
 
     @Test
@@ -183,7 +190,7 @@ public class GroupListHelperImplTest {
         assertEquals("category", ee.toString());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetPrincipalForEntityTypeIsNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
 
@@ -195,17 +202,16 @@ public class GroupListHelperImplTest {
         JsonEntityBean jeb = new JsonEntityBean(entityGroup, EntityEnum.PORTLET);
         EntityEnum ee = null;
         jeb.setEntityType(ee);
-        helper.getPrincipalForEntity(jeb);
+        assertThrows(IllegalArgumentException.class, () -> helper.getPrincipalForEntity(jeb));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testLookupEntityNameNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-
-        helper.lookupEntityName(null);
+        assertThrows(IllegalArgumentException.class, () -> helper.lookupEntityName(null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testLookupEntityNameTypeIsNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
 
@@ -217,21 +223,19 @@ public class GroupListHelperImplTest {
         JsonEntityBean jeb = new JsonEntityBean(entityGroup, EntityEnum.PORTLET);
         EntityEnum ee = null;
         jeb.setEntityType(ee);
-        helper.lookupEntityName(jeb);
+        assertThrows(IllegalArgumentException.class, () -> helper.lookupEntityName(jeb));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testPopulateChildrenBeanNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-
-        helper.lookupEntityName(null);
+        assertThrows(IllegalArgumentException.class, () -> helper.lookupEntityName(null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetEntityByGroupMemberNull() {
         GroupListHelperImpl helper = new GroupListHelperImpl();
-
-        helper.getEntity(null);
+        assertThrows(IllegalArgumentException.class, () -> helper.getEntity(null));
     }
 
     @Test

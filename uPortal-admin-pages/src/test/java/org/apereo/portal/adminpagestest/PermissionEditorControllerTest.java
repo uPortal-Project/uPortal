@@ -15,9 +15,7 @@
 package org.apereo.portal.adminpagestest;
 
 import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -59,8 +57,8 @@ import org.apereo.portal.portlets.permissionsadmin.Assignment;
 import org.apereo.portal.portlets.permissionsadmin.IPermissionAdministrationHelper;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.util.UriUtils;
@@ -85,7 +83,7 @@ public class PermissionEditorControllerTest {
     private final IGroupListHelper groups = mock(IGroupListHelper.class);
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final IPermissionOwner owner = mock(IPermissionOwner.class);
         final IPermissionActivity activity = mock(IPermissionActivity.class);
@@ -267,14 +265,14 @@ public class PermissionEditorControllerTest {
 
         final String url = redirect(form(URL).param("change", changes));
 
-        assertTrue(url, url.length() < 300);
+        assertTrue(url.length() < 300, url);
         show(url);
         assertShown(principals.toArray(new String[0]));
         final String picker =
                 redirect(form(URL + "/principals").param("shown", url.replaceAll(".*shown=", "")));
         assertEquals(1001, show(picker).select(".selection-basket li").size());
         final String chosen = redirect(post(picker).param("next", ""));
-        assertTrue(chosen, chosen.length() < 300);
+        assertTrue(chosen.length() < 300, chosen);
         show(chosen);
         assertShown(principals.toArray(new String[0]));
     }
@@ -328,7 +326,7 @@ public class PermissionEditorControllerTest {
     @Test
     public void choosesMorePeopleAndGroups() throws Exception {
         final String url = redirect(form(URL + "/principals"));
-        assertTrue(url, url.startsWith(URL + "/principals/"));
+        assertTrue(url.startsWith(URL + "/principals/"), url);
         final Document picker = show(url);
         assertEquals("Students Remove Students", picker.select(".selection-basket").text());
         assertEquals(
@@ -395,7 +393,7 @@ public class PermissionEditorControllerTest {
                                     + UriUtils.encode(back, StandardCharsets.UTF_8));
 
             assertEquals(
-                    back, "/uPortal/admin/demo-page", page.select("a:contains(Back)").attr("href"));
+                    "/uPortal/admin/demo-page", page.select("a:contains(Back)").attr("href"), back);
         }
     }
 }

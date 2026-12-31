@@ -18,7 +18,7 @@ import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
 import static org.apereo.portal.adminpages.AdminPagesMvc.GUEST;
 import static org.apereo.portal.adminpages.AdminPagesMvc.LOGIN_URL;
 import static org.apereo.portal.adminpages.AdminPagesMvc.STUDENT;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -36,8 +36,8 @@ import org.apereo.portal.adminpages.AdminPagesMvc;
 import org.apereo.portal.web.skin.ResourcesAggregationHelper;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class ToggleResourcesAggregationControllerTest {
 
@@ -46,7 +46,7 @@ public class ToggleResourcesAggregationControllerTest {
     private ResourcesAggregationHelper helper;
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         helper = mock(ResourcesAggregationHelper.class);
         mvc =

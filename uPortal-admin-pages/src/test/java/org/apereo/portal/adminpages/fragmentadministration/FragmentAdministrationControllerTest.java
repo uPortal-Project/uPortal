@@ -18,8 +18,8 @@ import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
 import static org.apereo.portal.adminpages.AdminPagesMvc.GUEST;
 import static org.apereo.portal.adminpages.AdminPagesMvc.LOGIN_URL;
 import static org.apereo.portal.adminpages.AdminPagesMvc.STUDENT;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -41,8 +41,8 @@ import org.apereo.portal.layout.dlm.FragmentDefinition;
 import org.apereo.portal.portlets.fragmentadmin.FragmentAdministrationHelper;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
 public class FragmentAdministrationControllerTest {
@@ -53,7 +53,7 @@ public class FragmentAdministrationControllerTest {
     private final IdentitySwapperManager swapper = mock(IdentitySwapperManager.class);
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final List<FragmentDefinition> fragments =
                 List.of(

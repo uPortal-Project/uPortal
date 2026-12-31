@@ -17,8 +17,8 @@ package org.apereo.portal.adminpages.translator;
 import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
 import static org.apereo.portal.adminpages.AdminPagesMvc.GUEST;
 import static org.apereo.portal.adminpages.AdminPagesMvc.STUDENT;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -50,8 +50,8 @@ import org.apereo.portal.portlets.localization.LocaleBean;
 import org.apereo.portal.portlets.localization.UserLocaleHelper;
 import org.apereo.portal.security.IPermission;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -76,7 +76,7 @@ public class TranslatorControllerTest {
     private final UserLocaleHelper locales = mock(UserLocaleHelper.class);
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         when(portlets.getPortletDefinitions()).thenReturn(List.of(news, calendar));
         when(portlets.getPortletDefinitionByFname("calendar")).thenReturn(calendar);
@@ -157,7 +157,7 @@ public class TranslatorControllerTest {
         mvc.grant(DEVELOPER, principal -> {});
 
         final Document page = show(DEVELOPER, get(URL));
-        assertTrue(page.text(), page.text().contains("you have no right to manage a portlet"));
+        assertTrue(page.text().contains("you have no right to manage a portlet"), page.text());
         assertTrue(page.select("li").isEmpty());
     }
 

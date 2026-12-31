@@ -19,8 +19,8 @@ import static org.apereo.portal.adminpages.groupsmanager.GroupsManagerTestSuppor
 import static org.apereo.portal.adminpages.groupsmanager.GroupsManagerTestSupport.STAFF;
 import static org.apereo.portal.adminpages.groupsmanager.GroupsManagerTestSupport.URL;
 import static org.apereo.portal.adminpages.groupsmanager.GroupsManagerTestSupport.keys;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -37,8 +37,8 @@ import org.apereo.portal.portlets.groupadmin.GroupForm;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.security.RuntimeAuthorizationException;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 public class GroupDraftControllerTest {
@@ -47,7 +47,7 @@ public class GroupDraftControllerTest {
 
     private GroupsManagerTestSupport groups;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         groups = new GroupsManagerTestSupport();
     }
@@ -59,7 +59,7 @@ public class GroupDraftControllerTest {
         // Details, members, review. Nothing is saved on the way
         final String members =
                 groups.post(post(NEW).param("name", "Clubs").param("description", "Student clubs"));
-        assertTrue(members, members.matches(URL + "/draft/[0-9a-f-]{36}/members"));
+        assertTrue(members.matches(URL + "/draft/[0-9a-f-]{36}/members"), members);
         assertEquals("Next", groups.show(members).select("button[name=next]").text());
         when(groups.groupListHelper.search("person", "amy")).thenReturn(Set.of(groups.amy));
         assertEquals(

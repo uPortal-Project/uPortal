@@ -18,8 +18,8 @@ import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
 import static org.apereo.portal.adminpages.AdminPagesMvc.GUEST;
 import static org.apereo.portal.adminpages.AdminPagesMvc.LOGIN_URL;
 import static org.apereo.portal.adminpages.AdminPagesMvc.STUDENT;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -49,8 +49,8 @@ import org.apereo.portal.tenants.TenantOperationResponse;
 import org.apereo.portal.tenants.TenantOperationResponse.Result;
 import org.apereo.portal.tenants.TenantService;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -67,7 +67,7 @@ public class TenantManagerControllerTest {
     private final ITenantOperationsListener listener = mock(ITenantOperationsListener.class);
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         when(tenant.getName()).thenReturn("Physics & Co");
         when(tenant.getFname()).thenReturn("physics");
@@ -123,7 +123,7 @@ public class TenantManagerControllerTest {
         when(service.getTenantsList()).thenReturn(List.of());
 
         final Document page = show(get(URL));
-        assertTrue(page.text(), page.text().contains("No tenants configured."));
+        assertTrue(page.text().contains("No tenants configured."), page.text());
         assertTrue(page.select("table").isEmpty());
     }
 
@@ -243,8 +243,8 @@ public class TenantManagerControllerTest {
                                         .param("tenantOrg", ANY_TEXT)
                                         .param("adminContactUsername", " ")));
         assertTrue(
-                question.text(),
-                question.text().contains("Do you want to update tenant Physics & Co?"));
+                question.text().contains("Do you want to update tenant Physics & Co?"),
+                question.text());
         assertEquals(PHYSICS + "/update", question.select("form").attr("action"));
         assertEquals(mvc.csrfToken(), question.select("form input[name=_csrf]").val());
         assertEquals(ANY_TEXT, question.select("form input[name=tenantOrg]").val());
@@ -303,9 +303,9 @@ public class TenantManagerControllerTest {
             send(add("New Name", "")).andExpect(redirectedUrl(URL + "/report"));
 
             assertEquals(
-                    result.name(),
                     result != Result.ABORT,
-                    show(get(URL + "/report")).text().contains("Wait five minutes"));
+                    show(get(URL + "/report")).text().contains("Wait five minutes"),
+                    result.name());
         }
     }
 

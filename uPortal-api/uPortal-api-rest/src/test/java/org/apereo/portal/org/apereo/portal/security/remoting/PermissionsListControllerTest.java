@@ -14,7 +14,9 @@
  */
 package org.apereo.portal.org.apereo.portal.security.remoting;
 
-import junit.framework.Assert;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
@@ -25,8 +27,8 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.security.remoting.PermissionsListController;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -48,7 +50,7 @@ public class PermissionsListControllerTest {
 
     @Mock private IPortletDefinitionRegistry portletDefinitionRegistry;
 
-    @Before
+    @BeforeEach
     public void setup() {
         permissionsListController = new PermissionsListController();
         MockitoAnnotations.initMocks(this);
@@ -67,7 +69,7 @@ public class PermissionsListControllerTest {
                 permissionsListController.getAssignments(
                         "owner", "principal", "activity", "target", req, res);
 
-        Assert.assertNull(modelAndView);
+        assertNull(modelAndView);
     }
 
     /** An authorized caller who asks about a principal the store can't read gets 404, not 500. */
@@ -94,7 +96,7 @@ public class PermissionsListControllerTest {
         final ModelAndView modelAndView =
                 permissionsListController.getAssignments(null, "e2e-no-such", null, null, req, res);
 
-        Assert.assertNull(modelAndView);
-        Assert.assertEquals(404, res.getStatus());
+        assertNull(modelAndView);
+        assertEquals(404, res.getStatus());
     }
 }

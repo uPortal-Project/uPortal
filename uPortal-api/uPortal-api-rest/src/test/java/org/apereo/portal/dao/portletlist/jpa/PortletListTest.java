@@ -14,15 +14,13 @@
  */
 package org.apereo.portal.dao.portletlist.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
 import org.apereo.portal.security.IPerson;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * A portlet list's name is text in any script (MOD-D49); its owner and item ids stay identifiers.
@@ -99,8 +97,8 @@ public class PortletListTest {
                 fail("Accepted the owner \"" + owner + "\"");
             } catch (IllegalArgumentException expected) {
                 assertTrue(
-                        expected.getMessage(),
-                        expected.getMessage().contains("1 to 100 characters and no spaces"));
+                        expected.getMessage().contains("1 to 100 characters and no spaces"),
+                        expected.getMessage());
             }
         }
     }

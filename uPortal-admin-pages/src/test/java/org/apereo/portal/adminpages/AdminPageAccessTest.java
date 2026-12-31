@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.adminpages;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -31,8 +28,8 @@ import org.apereo.portal.portlet.rendering.adminpage.AdminPageRegistry;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class AdminPageAccessTest {
 
@@ -44,7 +41,7 @@ public class AdminPageAccessTest {
     private final IPerson person = mock(IPerson.class);
     private AdminPageAccess access;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         when(person.getEntityIdentifier()).thenReturn(new EntityIdentifier("amy", IPerson.class));
         final IAuthorizationService authorizationService = mock(IAuthorizationService.class);

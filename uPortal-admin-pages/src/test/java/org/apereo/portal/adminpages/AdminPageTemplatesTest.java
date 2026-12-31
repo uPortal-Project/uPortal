@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.adminpages;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -39,13 +37,13 @@ import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.TextNode;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** The rules for every template of the admin pages. A new page is checked without a change here. */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("templates")
 public class AdminPageTemplatesTest {
 
     private static final Path TEMPLATES = Path.of("src/main/resources/admin-pages");
@@ -86,7 +84,6 @@ public class AdminPageTemplatesTest {
 
     private static final Pattern LETTERS = Pattern.compile("\\p{L}{2,}");
 
-    @Parameters(name = "{0}")
     public static Collection<Path> templates() throws IOException {
         try (Stream<Path> files = Files.walk(TEMPLATES)) {
             final List<Path> result =
@@ -94,7 +91,7 @@ public class AdminPageTemplatesTest {
                             .map(TEMPLATES::relativize)
                             .sorted()
                             .collect(Collectors.toList());
-            assertFalse("No templates in " + TEMPLATES.toAbsolutePath(), result.isEmpty());
+            assertFalse(result.isEmpty(), "No templates in " + TEMPLATES.toAbsolutePath());
             return result;
         }
     }
@@ -113,13 +110,13 @@ public class AdminPageTemplatesTest {
     @Test
     public void hidesNothingInACommentThatIsRendered() {
         assertFalse(
-                "<!--/*/ ... /*/--> isn't a comment for Thymeleaf", fullSource.contains("<!--/*/"));
+                fullSource.contains("<!--/*/"), "<!--/*/ ... /*/--> isn't a comment for Thymeleaf");
     }
 
     @Test
     public void escapesEveryValue() {
-        assertFalse("[(...)] doesn't escape", source.contains("[("));
-        assertFalse("__...__ runs a value as an expression", source.contains("__"));
+        assertFalse(source.contains("[("), "[(...)] doesn't escape");
+        assertFalse(source.contains("__"), "__...__ runs a value as an expression");
         assertEquals(List.of(), attributes((name, value) -> name.equals("utext")));
     }
 
@@ -127,7 +124,7 @@ public class AdminPageTemplatesTest {
     @Test
     public void hasNoInlineScriptsOrStyles() {
         for (final Element element : template.select("script, style")) {
-            assertTrue(element.outerHtml(), element.hasAttr("th:src"));
+            assertTrue(element.hasAttr("th:src"), element.outerHtml());
         }
         assertEquals(
                 List.of(),

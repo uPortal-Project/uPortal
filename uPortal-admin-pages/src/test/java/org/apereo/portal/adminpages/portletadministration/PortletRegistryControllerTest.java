@@ -20,7 +20,7 @@ import static org.apereo.portal.adminpages.AdminPagesMvc.STUDENT;
 import static org.apereo.portal.adminpages.portletadministration.PortletAdministrationTestSupport.LIBRARY;
 import static org.apereo.portal.adminpages.portletadministration.PortletAdministrationTestSupport.NEWS;
 import static org.apereo.portal.adminpages.portletadministration.PortletAdministrationTestSupport.URL;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
@@ -32,8 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** The list and the removal. {@link PortletListTest} has the filters. */
@@ -43,7 +43,7 @@ public class PortletRegistryControllerTest {
 
     private PortletAdministrationTestSupport portlets;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         portlets = new PortletAdministrationTestSupport();
         doNothing().when(portlets.helper).removePortletRegistration(any(), any());

@@ -16,8 +16,8 @@ package org.apereo.portal.adminpagestest;
 
 import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
 import static org.apereo.portal.adminpages.AdminPagesMvc.GHOST;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -49,8 +49,8 @@ import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.portlets.lookup.IPersonLookupHelper;
 import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.ui.Model;
@@ -184,7 +184,7 @@ public class PickersTest {
     private final IPersonLookupHelper people = mock(IPersonLookupHelper.class);
     private AdminPagesMvc mvc;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final JsonEntityBean everyone = group("local.0", "Everyone");
         final JsonEntityBean students = group("local.1", "Students <b>");

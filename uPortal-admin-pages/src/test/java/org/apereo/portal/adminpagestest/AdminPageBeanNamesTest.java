@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.adminpagestest;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.apereo.portal.adminpages.AdminPage;
 import org.apereo.portal.adminpages.AdminPagesConfiguration;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
 import org.springframework.context.annotation.ComponentScan;

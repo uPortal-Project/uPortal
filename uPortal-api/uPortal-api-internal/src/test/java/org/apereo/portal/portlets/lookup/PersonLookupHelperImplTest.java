@@ -1,6 +1,7 @@
 package org.apereo.portal.portlets.lookup;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 import java.util.Arrays;
@@ -10,8 +11,8 @@ import java.util.Set;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPermission;
 import org.apereo.services.persondir.IPersonAttributeDao;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests for {@link PersonLookupHelperImpl}.
@@ -36,7 +37,7 @@ public class PersonLookupHelperImplTest extends PersonLookupHelperImpl {
 
     private IAuthorizationPrincipal principal;
 
-    @Before
+    @BeforeEach
     public void init() {
 
         // Must make the superclass use our collection of attribute names

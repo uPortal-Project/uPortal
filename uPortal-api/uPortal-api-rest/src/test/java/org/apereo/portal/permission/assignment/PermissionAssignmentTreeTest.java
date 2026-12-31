@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.permission.assignment;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -45,9 +43,9 @@ import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPermissionStore;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.GroupService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -66,7 +64,7 @@ public class PermissionAssignmentTreeTest {
     private MockedStatic<GroupService> groupService;
     private PermissionAssignmentTree tree;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         groupService = mockStatic(GroupService.class);
         groupService.when(GroupService::getCompositeGroupService).thenReturn(groups);
@@ -80,7 +78,7 @@ public class PermissionAssignmentTreeTest {
         tree = new PermissionAssignmentTree(groupListHelper, permissionStore, authorizationService);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         groupService.close();
     }

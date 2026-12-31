@@ -27,9 +27,9 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.services.GroupService;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -63,7 +63,7 @@ public class PagsRESTControllerTest {
 
     @Mock private ObjectMapper mapper;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         pagsRESTController = new PagsRESTController();
 
@@ -97,8 +97,8 @@ public class PagsRESTControllerTest {
 
             final String response = pagsRESTController.createPagsGroup(req, res, name, "{}");
 
-            Assert.assertEquals(400, res.getStatus());
-            Assert.assertEquals(
+            Assertions.assertEquals(400, res.getStatus());
+            Assertions.assertEquals(
                     "Parent group does not exist: " + name,
                     new ObjectMapper().readTree(response).path("error").asText());
         }
@@ -116,8 +116,8 @@ public class PagsRESTControllerTest {
         String response = pagsRESTController.findPagsGroup(req, res, "groupname");
         String expectedResponse = "{\"error\":\"Not Found\"}";
 
-        Assert.assertEquals(expectedResponse, response);
-        org.junit.Assert.assertEquals(404, res.getStatus());
+        Assertions.assertEquals(expectedResponse, response);
+        Assertions.assertEquals(404, res.getStatus());
     }
 
     @Test
@@ -141,8 +141,8 @@ public class PagsRESTControllerTest {
         String response = pagsRESTController.updatePagsGroup(req, res, "groupName", null);
         String expectedResponse = "{\"error\":\"Not found\"}";
 
-        Assert.assertEquals(expectedResponse, response);
-        org.junit.Assert.assertEquals(404, res.getStatus());
+        Assertions.assertEquals(expectedResponse, response);
+        Assertions.assertEquals(404, res.getStatus());
     }
 
     /** web.xml sends an exception that leaves the controller to the static 500.html */
@@ -150,11 +150,11 @@ public class PagsRESTControllerTest {
     public void testFailedFindLeavesTheAnswerToTheErrorPage() throws Exception {
         Mockito.when(pagsService.getPagsDefinitionByName(null, "groupname")).thenThrow(FAILURE);
 
-        Assert.assertThrows(
+        Assertions.assertThrows(
                 DataIntegrityViolationException.class,
                 () -> pagsRESTController.findPagsGroup(req, res, "groupname"));
 
-        Assert.assertEquals("", res.getContentAsString());
+        Assertions.assertEquals("", res.getContentAsString());
     }
 
     @Test
@@ -212,12 +212,13 @@ public class PagsRESTControllerTest {
                 .thenThrow(FAILURE);
         final String expected = "{\"error\":\"The JSON of the group could not be read\"}";
 
-        Assert.assertEquals(expected, pagsRESTController.createPagsGroup(req, res, "parent", "{}"));
-        Assert.assertEquals(400, res.getStatus());
+        Assertions.assertEquals(
+                expected, pagsRESTController.createPagsGroup(req, res, "parent", "{}"));
+        Assertions.assertEquals(400, res.getStatus());
         res = new MockHttpServletResponse();
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 expected, pagsRESTController.updatePagsGroup(req, res, "groupname", "{}"));
-        Assert.assertEquals(400, res.getStatus());
+        Assertions.assertEquals(400, res.getStatus());
     }
 
     @Test
@@ -227,11 +228,11 @@ public class PagsRESTControllerTest {
 
         pagsRESTController.updatePagsGroup(req, res, "groupname", "{}");
 
-        Assert.assertEquals(400, res.getStatus());
+        Assertions.assertEquals(400, res.getStatus());
     }
 
     private void assertServerError(String expected, String response) {
-        Assert.assertEquals(expected, response);
-        Assert.assertEquals(500, res.getStatus());
+        Assertions.assertEquals(expected, response);
+        Assertions.assertEquals(500, res.getStatus());
     }
 }

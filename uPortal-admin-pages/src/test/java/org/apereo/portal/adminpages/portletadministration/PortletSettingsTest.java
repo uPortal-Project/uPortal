@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.adminpages.portletadministration;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.xml.bind.JAXBContext;
 import java.io.InputStream;
@@ -28,8 +26,8 @@ import org.apereo.portal.portlets.Attribute;
 import org.apereo.portal.portlets.BooleanAttribute;
 import org.apereo.portal.portlets.StringListAttribute;
 import org.apereo.portal.portlets.portletadmin.PortletDefinitionForm;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.validation.BeanPropertyBindingResult;
@@ -52,7 +50,7 @@ public class PortletSettingsTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         type = everyField();
         form.setChannelPublishingDefinition(type);

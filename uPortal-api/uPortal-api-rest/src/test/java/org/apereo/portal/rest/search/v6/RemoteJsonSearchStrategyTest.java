@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.rest.search.v6;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
@@ -35,9 +32,9 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 
@@ -67,14 +64,14 @@ public class RemoteJsonSearchStrategyTest {
     private final Exchange exchange = new Exchange();
     private final List<String> requests = Collections.synchronizedList(new ArrayList<>());
 
-    @Before
+    @BeforeEach
     public void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", this::answer);
         server.start();
     }
 
-    @After
+    @AfterEach
     public void stopServer() {
         server.stop(0);
     }
@@ -166,7 +163,7 @@ public class RemoteJsonSearchStrategyTest {
 
         // Encoded once as UTF-8: decoding once gives the query back, and no %25 (an encoded %)
         final String sent = exchange.query.substring(exchange.query.indexOf("&q=") + 3);
-        assertFalse(sent, sent.contains("%25"));
+        assertFalse(sent.contains("%25"), sent);
         assertEquals(query, URLDecoder.decode(sent, StandardCharsets.UTF_8));
         assertEquals(query, ((Map<?, ?>) results.get(0)).get("title"));
         assertEquals("\u674e", ((Map<?, ?>) results.get(0)).get("description"));
@@ -184,7 +181,7 @@ public class RemoteJsonSearchStrategyTest {
         assertFalse(exchange.headers.containsKey("Authorization"));
         for (List<String> values : exchange.headers.values()) {
             for (String value : values) {
-                assertFalse(value, value.contains("secret-session"));
+                assertFalse(value.contains("secret-session"), value);
             }
         }
     }
@@ -274,12 +271,12 @@ public class RemoteJsonSearchStrategyTest {
             strategy(headers, Duration.ofMillis(200)).search("x", userRequest());
             fail("No timeout");
         } catch (RemoteSearchException e) {
-            assertTrue(e.getMessage(), e.getMessage().startsWith("web: "));
+            assertTrue(e.getMessage().startsWith("web: "), e.getMessage());
             assertKeepsSecrets(e);
         }
         assertTrue(
-                "took " + (System.nanoTime() - start) / 1_000_000 + " ms",
-                System.nanoTime() - start < 2_000_000_000L);
+                System.nanoTime() - start < 2_000_000_000L,
+                "took " + (System.nanoTime() - start) / 1_000_000 + " ms");
     }
 
     @Test
@@ -290,7 +287,7 @@ public class RemoteJsonSearchStrategyTest {
             strategy().search("x", userRequest());
             fail("Searched without a server");
         } catch (RemoteSearchException e) {
-            assertTrue(e.getMessage(), e.getMessage().startsWith("web: "));
+            assertTrue(e.getMessage().startsWith("web: "), e.getMessage());
             assertKeepsSecrets(e);
         }
     }
@@ -301,7 +298,7 @@ public class RemoteJsonSearchStrategyTest {
                     .search("x", userRequest());
             fail("Expected a failure with " + message);
         } catch (RemoteSearchException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains(message));
+            assertTrue(e.getMessage().contains(message), e.getMessage());
             assertKeepsSecrets(e);
         }
     }
@@ -310,9 +307,9 @@ public class RemoteJsonSearchStrategyTest {
     private static void assertKeepsSecrets(Throwable error) {
         for (Throwable e = error; e != null; e = e.getCause()) {
             final String text = String.valueOf(e.getMessage());
-            assertFalse(text, text.contains("key=k1"));
-            assertFalse(text, text.contains("secret-key"));
-            assertFalse(text, text.contains("127.0.0.1"));
+            assertFalse(text.contains("key=k1"), text);
+            assertFalse(text.contains("secret-key"), text);
+            assertFalse(text.contains("127.0.0.1"), text);
         }
     }
 }

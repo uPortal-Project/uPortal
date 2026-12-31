@@ -17,9 +17,9 @@ package org.apereo.portal.utils.web;
 import jakarta.servlet.ServletOutputStream;
 import java.io.IOException;
 import org.apereo.portal.portlet.container.cache.CacheControlImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -29,7 +29,7 @@ public class PortletMimeHttpServletResponseWrapperTest {
     private MockHttpServletRequest req;
     private MockHttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() {
         res = new MockHttpServletResponse();
         req = new MockHttpServletRequest();
@@ -40,6 +40,6 @@ public class PortletMimeHttpServletResponseWrapperTest {
         portletMimeHttpServletResponseWrapper =
                 new PortletMimeHttpServletResponseWrapper(res, null, null, new CacheControlImpl());
         ServletOutputStream stream = portletMimeHttpServletResponseWrapper.getOutputStream();
-        Assert.assertNotNull(stream);
+        Assertions.assertNotNull(stream);
     }
 }

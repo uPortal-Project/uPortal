@@ -26,9 +26,9 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
 import org.apereo.portal.utils.personalize.PersonalizerImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -41,7 +41,7 @@ public class PersonalizationFilterTest {
     private MockHttpServletRequest req;
     private MockHttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() {
         res = new MockHttpServletResponse();
         req = new MockHttpServletRequest();
@@ -57,7 +57,7 @@ public class PersonalizationFilterTest {
         ReflectionTestUtils.setField(personalizationFilter, "enableFilter", true);
         FilterChain chain = new MockFilterChain();
         personalizationFilter.doFilter(req, res, chain);
-        Assert.assertEquals(0, res.getContentLength());
+        Assertions.assertEquals(0, res.getContentLength());
     }
 
     @Test
@@ -66,7 +66,7 @@ public class PersonalizationFilterTest {
         ReflectionTestUtils.setField(personalizationFilter, "enableFilter", false);
         FilterChain chain = new MockFilterChain();
         personalizationFilter.doFilter(req, res, chain);
-        Assert.assertEquals(0, res.getContentLength());
+        Assertions.assertEquals(0, res.getContentLength());
     }
 
     /** What the client gets for this answer of the API. */
@@ -87,39 +87,39 @@ public class PersonalizationFilterTest {
 
     @Test
     public void jsonGetsTheAttributesOfTheUser() throws Exception {
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 "{\"title\":\"Mail of user1\"}",
                 answer(
                         true,
                         "GET",
                         "application/json;charset=UTF-8",
                         "{\"title\":\"Mail of {{apereo.username}}\"}"));
-        Assert.assertEquals(res.getContentAsByteArray().length, res.getContentLength());
+        Assertions.assertEquals(res.getContentAsByteArray().length, res.getContentLength());
     }
 
     @Test
     public void anUnknownAttributeStaysAsItIsWritten() throws Exception {
         final String json = "{\"title\":\"{{apereo.none}} {{other}}\"}";
-        Assert.assertEquals(json, answer(true, "GET", "application/json", json));
+        Assertions.assertEquals(json, answer(true, "GET", "application/json", json));
     }
 
     @Test
     public void nothingIsReplacedIfTheFilterIsOff() throws Exception {
         final String json = "{\"title\":\"{{apereo.username}}\"}";
-        Assert.assertEquals(json, answer(false, "GET", "application/json", json));
+        Assertions.assertEquals(json, answer(false, "GET", "application/json", json));
     }
 
     @Test
     public void theAnswerToAPostIsLeftAlone() throws Exception {
         final String json = "{\"title\":\"{{apereo.username}}\"}";
-        Assert.assertEquals(json, answer(true, "POST", "application/json", json));
+        Assertions.assertEquals(json, answer(true, "POST", "application/json", json));
     }
 
     @Test
     public void withoutAPersonTheJsonIsSentAsItIs() throws Exception {
         personalizationFilter.setPersonManager(mockPersonManager(req, null));
         final String json = "{\"title\":\"{{apereo.username}}\"}";
-        Assert.assertEquals(json, answer(true, "GET", "application/json", json));
+        Assertions.assertEquals(json, answer(true, "GET", "application/json", json));
     }
 
     /** GET /api/entity/... writes XML without a type. */
@@ -127,23 +127,23 @@ public class PersonalizationFilterTest {
     public void anAnswerThatIsNotJsonIsSentAsItIs() throws Exception {
         res.setCharacterEncoding("UTF-8");
         final String xml = "<title>{{apereo.username}} \u00f1\u20ac</title>";
-        Assert.assertEquals(xml, answer(true, "GET", "application/xml", xml));
-        Assert.assertEquals("application/xml;charset=UTF-8", res.getContentType());
+        Assertions.assertEquals(xml, answer(true, "GET", "application/xml", xml));
+        Assertions.assertEquals("application/xml;charset=UTF-8", res.getContentType());
     }
 
     @Test
     public void anAnswerWithoutATypeIsSentAsItIs() throws Exception {
-        Assert.assertEquals("<title/>", answer(true, "GET", null, "<title/>"));
+        Assertions.assertEquals("<title/>", answer(true, "GET", null, "<title/>"));
     }
 
     @Test
     public void theLengthOfJsonIsItsNumberOfBytes() throws Exception {
         res.setCharacterEncoding("UTF-8");
         final String json = "{\"title\":\"\u00f1\u20ac {{apereo.username}}\"}";
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 "{\"title\":\"\u00f1\u20ac user1\"}",
                 answer(true, "GET", "application/json;charset=UTF-8", json));
-        Assert.assertEquals(res.getContentAsByteArray().length, res.getContentLength());
+        Assertions.assertEquals(res.getContentAsByteArray().length, res.getContentLength());
     }
 
     /** Spring's converters write to the stream, which the filter doesn't change. */
@@ -163,8 +163,8 @@ public class PersonalizationFilterTest {
                         response.setContentLength(bytes.length);
                         response.getOutputStream().write(bytes);
                     });
-            Assert.assertArrayEquals(bytes, res.getContentAsByteArray());
-            Assert.assertEquals(bytes.length, res.getContentLength());
+            Assertions.assertArrayEquals(bytes, res.getContentAsByteArray());
+            Assertions.assertEquals(bytes.length, res.getContentLength());
         }
     }
 

@@ -18,9 +18,9 @@
  */
 package org.apereo.portal.rest.group;
 
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Tests {@link EntityService}'s handling of entities it can't look up a name for (MOD-I100). */
 public class EntityServiceTest {

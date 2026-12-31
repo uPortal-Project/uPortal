@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.permission.assignment;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -34,8 +34,8 @@ import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPermissionStore;
 import org.apereo.portal.utils.ReadAhead;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class PermissionAssignmentsTest {
 
@@ -47,7 +47,7 @@ public class PermissionAssignmentsTest {
     private final IAuthorizationPrincipal target = mock(IAuthorizationPrincipal.class);
     private PermissionAssignments assignments;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IAuthorizationService authorizationService = mock(IAuthorizationService.class);
         when(authorizationService.newPrincipal("local.1", IEntityGroup.class)).thenReturn(target);

@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.layout.dlm.remoting;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -62,9 +60,9 @@ import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -129,7 +127,7 @@ public class UpdatePreferencesServletTest {
     private final String userLayoutRootId = "1";
     private FavoritesUtils favoritesUtils;
 
-    @Before
+    @BeforeEach
     public void setup() {
         updatePreferencesServlet = new UpdatePreferencesServlet();
         res = new MockHttpServletResponse();
@@ -220,24 +218,27 @@ public class UpdatePreferencesServletTest {
         when(newFavoritedPortletChannelDescription.getId()).thenReturn(idForPortletBeingFavorited);
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testRemoveElement() throws IOException {
         when(userInstanceManager.getUserInstance(req)).thenReturn(null);
-        updatePreferencesServlet.removeElement(req, res);
+        assertThrows(
+                NullPointerException.class, () -> updatePreferencesServlet.removeElement(req, res));
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         closeable.close();
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testRemoveByFNameNullForUserInstanceNotFound() throws IOException {
         when(userInstanceManager.getUserInstance(req)).thenReturn(null);
-        updatePreferencesServlet.removeByFName(req, res, "fname");
+        assertThrows(
+                NullPointerException.class,
+                () -> updatePreferencesServlet.removeByFName(req, res, "fname"));
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testRemoveByFName() throws IOException {
         IPerson person = new PersonImpl();
         person.setUserName("jDoe");
@@ -245,7 +246,9 @@ public class UpdatePreferencesServletTest {
         IUserInstance userInstance = new UserInstance(person, null, null);
 
         when(userInstanceManager.getUserInstance(req)).thenReturn(userInstance);
-        updatePreferencesServlet.removeByFName(req, res, "fname");
+        assertThrows(
+                NullPointerException.class,
+                () -> updatePreferencesServlet.removeByFName(req, res, "fname"));
     }
 
     /** The layout manager here has no nodes, so the node to move is missing */
@@ -261,19 +264,25 @@ public class UpdatePreferencesServletTest {
                 view.getModel());
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testMoveElement() throws IOException {
         req.setLocalName("en-US");
         when(userInstanceManager.getUserInstance(req)).thenReturn(null);
-        updatePreferencesServlet.moveElement(req, res, "sourceId", "get", "elementId");
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        updatePreferencesServlet.moveElement(
+                                req, res, "sourceId", "get", "elementId"));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testAddFavoriteWithNullPortletId() throws IOException {
         updatePreferencesServlet.setPortletDefinitionRegistry(new PortletDefinitionRegistryImpl());
         updatePreferencesServlet.setPersonEntityService(
                 this.createPersonEntityService(personEntity));
-        updatePreferencesServlet.addFavorite(null, req, res);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> updatePreferencesServlet.addFavorite(null, req, res));
     }
 
     @Test
@@ -327,7 +336,7 @@ public class UpdatePreferencesServletTest {
         verify(messageSource).getMessage(eq("success.remove.portlet"), any(), any(), any());
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testRemoveFavorite() throws IOException {
         req.setLocalName("en-US");
         IPerson person = new PersonImpl();
@@ -335,15 +344,19 @@ public class UpdatePreferencesServletTest {
         person.setFullName("john doe");
         IUserInstance userInstance = new UserInstance(person, null, null);
         when(userInstanceManager.getUserInstance(req)).thenReturn(userInstance);
-        updatePreferencesServlet.removeFavorite("channelId", req, res);
+        assertThrows(
+                NullPointerException.class,
+                () -> updatePreferencesServlet.removeFavorite("channelId", req, res));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testRemoveFavoriteWithNullPortletId() throws IOException {
         updatePreferencesServlet.setPortletDefinitionRegistry(new PortletDefinitionRegistryImpl());
         updatePreferencesServlet.setPersonEntityService(
                 this.createPersonEntityService(personEntity));
-        updatePreferencesServlet.removeFavorite(null, req, res);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> updatePreferencesServlet.removeFavorite(null, req, res));
     }
 
     @Test

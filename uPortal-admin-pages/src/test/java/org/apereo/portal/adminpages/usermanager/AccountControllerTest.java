@@ -20,9 +20,7 @@ import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.DE
 import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.MAIL;
 import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.URL;
 import static org.apereo.portal.adminpages.usermanager.UserManagerTestSupport.USER;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -39,8 +37,8 @@ import java.util.Map;
 import org.apereo.portal.portlets.account.NewUsernameException;
 import org.apereo.portal.portlets.account.PersonForm;
 import org.jsoup.nodes.Document;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -51,7 +49,7 @@ public class AccountControllerTest {
 
     private UserManagerTestSupport users;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         users = new UserManagerTestSupport();
     }
@@ -200,7 +198,7 @@ public class AccountControllerTest {
 
         for (final Document page : List.of(newPage, editPage)) {
             assertEquals("Passwords must match", page.select("#password-error").text());
-            assertFalse(page.outerHtml(), page.outerHtml().contains("-Pass"));
+            assertFalse(page.outerHtml().contains("-Pass"), page.outerHtml());
         }
         assertEquals("new", newPage.select("#username").val());
         verify(users.accounts, never()).createAccount(any(), any());

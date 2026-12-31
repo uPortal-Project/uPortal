@@ -14,16 +14,13 @@
  */
 package org.apereo.portal.rest.search.v6;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
 public class RemoteJsonSearchSettingsTest {
@@ -134,10 +131,10 @@ public class RemoteJsonSearchSettingsTest {
             RemoteJsonSearchSettings.fromProperties(properties, "google");
             fail("Accepted settings without " + message);
         } catch (IllegalArgumentException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains(message));
+            assertTrue(e.getMessage().contains(message), e.getMessage());
             // The URL can hold an API key: errors never quote it
-            assertFalse(e.getMessage(), e.getMessage().contains("SECRET"));
-            assertFalse(e.getMessage(), e.getMessage().contains("key=K"));
+            assertFalse(e.getMessage().contains("SECRET"), e.getMessage());
+            assertFalse(e.getMessage().contains("key=K"), e.getMessage());
         }
     }
 }

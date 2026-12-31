@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.layout.dlm.remoting;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -25,13 +26,13 @@ import org.apereo.portal.layout.dlm.FragmentOverview;
 import org.apereo.portal.security.AdminEvaluator;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 public class FragmentListControllerTest {
 
-    @Test(expected = InvalidInputException.class)
+    @Test
     public void rejectsAnUnknownSort() throws Exception {
         final IPersonManager personManager = mock(IPersonManager.class);
         when(personManager.getPerson(any())).thenReturn(mock(IPerson.class));
@@ -44,7 +45,9 @@ public class FragmentListControllerTest {
 
         try (MockedStatic<AdminEvaluator> admin = mockStatic(AdminEvaluator.class)) {
             admin.when(() -> AdminEvaluator.isAdmin(any(IPerson.class))).thenReturn(true);
-            controller.listFragments(new MockHttpServletRequest(), "nonsense");
+            assertThrows(
+                    InvalidInputException.class,
+                    () -> controller.listFragments(new MockHttpServletRequest(), "nonsense"));
         }
     }
 }

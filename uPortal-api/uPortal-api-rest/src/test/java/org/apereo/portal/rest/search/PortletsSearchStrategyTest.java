@@ -14,11 +14,12 @@
  */
 package org.apereo.portal.rest.search;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -33,18 +34,17 @@ import org.apereo.portal.index.PortalSearchIndexer;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.portlets.search.PortletRegistryUtil;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** Searches an index on disk that {@link PortalSearchIndexer} wrote. */
 public class PortletsSearchStrategyTest {
 
-    @Rule public TemporaryFolder folder = new TemporaryFolder();
+    @TempDir public File folder;
 
     private final IPortletDefinitionRegistry registry = mock(IPortletDefinitionRegistry.class);
 
@@ -54,9 +54,9 @@ public class PortletsSearchStrategyTest {
 
     private Directory directory;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-        directory = FSDirectory.open(folder.getRoot().toPath());
+        directory = FSDirectory.open(folder.toPath());
         when(registry.getAllPortletDefinitions()).thenReturn(portlets);
 
         final PortletRegistryUtil util = mock(PortletRegistryUtil.class);
@@ -70,7 +70,7 @@ public class PortletsSearchStrategyTest {
         ReflectionTestUtils.setField(strategy, "portletRegistryUtil", util);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         directory.close();
     }
@@ -117,10 +117,10 @@ public class PortletsSearchStrategyTest {
         index();
 
         for (String query : List.of("TCP/IP", "tcp/ip ", "/tcp", "settings (tcp", "NOT) tcp/")) {
-            assertEquals(query, List.of("network"), search(query));
+            assertEquals(List.of("network"), search(query), query);
         }
         for (String query : List.of("\"campus lunch", "lunch\"", "*lunch", "lun[", "AND lunch")) {
-            assertEquals(query, List.of("menu"), search(query));
+            assertEquals(List.of("menu"), search(query), query);
         }
     }
 
@@ -130,7 +130,7 @@ public class PortletsSearchStrategyTest {
         index();
 
         for (String query : List.of("\"", "/", "(", "/ ")) {
-            assertEquals(query, List.of(), search(query));
+            assertEquals(List.of(), search(query), query);
         }
     }
 

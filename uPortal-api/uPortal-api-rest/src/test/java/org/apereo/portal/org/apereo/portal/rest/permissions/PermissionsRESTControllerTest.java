@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.org.apereo.portal.rest.permissions;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -31,9 +33,9 @@ import org.apereo.portal.permission.target.IPermissionTargetProviderRegistry;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.rest.permissions.PermissionsRESTController;
 import org.apereo.portal.security.IAuthorizationService;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -54,7 +56,7 @@ public class PermissionsRESTControllerTest {
 
     private MockHttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() {
         permissionsRESTController = new PermissionsRESTController();
         permissionOwnerDao = Mockito.mock(JpaPermissionOwnerDao.class);
@@ -68,7 +70,7 @@ public class PermissionsRESTControllerTest {
         Mockito.when(permissionOwnerDao.getAllPermissionOwners()).thenReturn(null);
         ResponseEntity<Map<String, ?>> answer = permissionsRESTController.getOwners();
 
-        Assert.assertNull(answer.getBody().get("owners"));
+        Assertions.assertNull(answer.getBody().get("owners"));
     }
 
     @Test
@@ -78,7 +80,7 @@ public class PermissionsRESTControllerTest {
         ResponseEntity<Map<String, ?>> answer = permissionsRESTController.getOwners();
         List<IPermissionOwner> owners = (List<IPermissionOwner>) answer.getBody().get("owners");
 
-        Assert.assertTrue(owners.isEmpty());
+        Assertions.assertTrue(owners.isEmpty());
     }
 
     @Test
@@ -94,8 +96,8 @@ public class PermissionsRESTControllerTest {
                 permissionsRESTController.getOwners(ownerParam, res);
         IPermissionOwner returnOwner = (IPermissionOwner) answer.getBody().get("owner");
 
-        Assert.assertEquals(owner.getId(), returnOwner.getId());
-        Assert.assertEquals(200, res.getStatus());
+        Assertions.assertEquals(owner.getId(), returnOwner.getId());
+        Assertions.assertEquals(200, res.getStatus());
     }
 
     @Test
@@ -115,27 +117,28 @@ public class PermissionsRESTControllerTest {
 
         IPermissionOwner returnOwner = (IPermissionOwner) answer.getBody().get("owner");
 
-        Assert.assertEquals(owner.getId(), returnOwner.getId());
-        Assert.assertEquals(200, res.getStatus());
+        Assertions.assertEquals(owner.getId(), returnOwner.getId());
+        Assertions.assertEquals(200, res.getStatus());
     }
 
     @Test
     public void testAssignmentsOfAnUnknownEntityAreNotFound() {
-        Assert.assertNull(permissionsRESTController.getAssignmentsForPrincipal("x", false, res));
-        Assert.assertEquals(404, res.getStatus());
+        Assertions.assertNull(
+                permissionsRESTController.getAssignmentsForPrincipal("x", false, res));
+        Assertions.assertEquals(404, res.getStatus());
 
         res = new MockHttpServletResponse();
-        Assert.assertNull(permissionsRESTController.getAssignmentsForUser("x", false, res));
-        Assert.assertEquals(404, res.getStatus());
+        Assertions.assertNull(permissionsRESTController.getAssignmentsForUser("x", false, res));
+        Assertions.assertEquals(404, res.getStatus());
 
         res = new MockHttpServletResponse();
-        Assert.assertNull(
+        Assertions.assertNull(
                 permissionsRESTController.getAssignmentsForEntity("person", "x", false, res));
-        Assert.assertEquals(404, res.getStatus());
+        Assertions.assertEquals(404, res.getStatus());
 
         res = new MockHttpServletResponse();
-        Assert.assertNull(permissionsRESTController.getAssignmentsOnTarget("ALL", false, res));
-        Assert.assertEquals(404, res.getStatus());
+        Assertions.assertNull(permissionsRESTController.getAssignmentsOnTarget("ALL", false, res));
+        Assertions.assertEquals(404, res.getStatus());
     }
 
     @Test
@@ -148,8 +151,8 @@ public class PermissionsRESTControllerTest {
         List<IPermissionActivity> activities =
                 (List<IPermissionActivity>) answer.getBody().get("activities");
 
-        Assert.assertTrue(activities.isEmpty());
-        Assert.assertEquals(200, res.getStatus());
+        Assertions.assertTrue(activities.isEmpty());
+        Assertions.assertEquals(200, res.getStatus());
     }
 
     @Test
@@ -172,7 +175,7 @@ public class PermissionsRESTControllerTest {
         List<IPermissionActivity> activities =
                 (List<IPermissionActivity>) answer.getBody().get("activities");
 
-        Assert.assertEquals(200, res.getStatus());
+        Assertions.assertEquals(200, res.getStatus());
     }
 
     @Test
@@ -197,9 +200,9 @@ public class PermissionsRESTControllerTest {
         Collection<IPermissionTarget> targets =
                 (Collection<IPermissionTarget>) answer.getBody().get("targets");
 
-        Assert.assertEquals(200, res.getStatus());
+        Assertions.assertEquals(200, res.getStatus());
 
-        Assert.assertTrue(targets.isEmpty());
+        Assertions.assertTrue(targets.isEmpty());
     }
 
     @Test
@@ -223,10 +226,10 @@ public class PermissionsRESTControllerTest {
                 permissionsRESTController.getTargets(activityId, query);
         Collection<IPermissionTarget> targets =
                 (Collection<IPermissionTarget>) answer.getBody().get("targets");
-        Assert.assertTrue(targets.isEmpty());
+        Assertions.assertTrue(targets.isEmpty());
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testGetgetAssignmentsForPrincipalNullPrincipal() {
         String principal = "principal";
         boolean includeInherited = true;
@@ -236,11 +239,11 @@ public class PermissionsRESTControllerTest {
                         this.authorizationService.newPrincipal(
                                 entity.getId(), entity.getEntityType().getClazz()))
                 .thenReturn(null);
-        ResponseEntity<Map<String, ?>> answer =
-                permissionsRESTController.getAssignmentsForPrincipal(
-                        principal, includeInherited, res);
-        Collection<IPermissionTarget> targets =
-                (Collection<IPermissionTarget>) answer.getBody().get("assignments");
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        permissionsRESTController.getAssignmentsForPrincipal(
+                                principal, includeInherited, res));
     }
 
     private JsonEntityBean buildJsonPersonEntityBean() {

@@ -27,8 +27,8 @@ import java.util.Locale;
 import org.apereo.portal.i18n.LocaleManager;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,7 +41,7 @@ public class MessagesRESTControllerTest {
     private MockMvc mockMvc;
     private LocaleManager localeManager;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         // Configured like the portal's message source (mvcContext.xml)
         final StaticMessageSource messageSource = new StaticMessageSource();

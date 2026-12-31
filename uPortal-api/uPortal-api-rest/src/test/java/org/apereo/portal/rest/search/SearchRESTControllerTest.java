@@ -23,9 +23,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -53,7 +53,7 @@ public class SearchRESTControllerTest {
 
     public SearchRESTControllerTest() {}
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         res = new MockHttpServletResponse();
         res.setOutputStreamAccessAllowed(true);
@@ -98,12 +98,12 @@ public class SearchRESTControllerTest {
                                     .param("q", "bar")
                                     .param("type", "portlets,person"));
             MvcResult mvcResult = resultActions.andReturn();
-            Assert.assertEquals(200, mvcResult.getResponse().getStatus());
-            Assert.assertEquals(
+            Assertions.assertEquals(200, mvcResult.getResponse().getStatus());
+            Assertions.assertEquals(
                     "{\"person\":[\"test person data\"],\"portlets\":[\"test portlets data\"]}",
                     mvcResult.getResponse().getContentAsString());
         } catch (Exception e) {
-            Assert.fail("Exception occurred:  " + e.getMessage());
+            Assertions.fail("Exception occurred:  " + e.getMessage());
         }
     }
 
@@ -116,12 +116,12 @@ public class SearchRESTControllerTest {
                                     .param("q", "bar")
                                     .param("type", "person,portlets,frameworks"));
             MvcResult mvcResult = resultActions.andReturn();
-            Assert.assertEquals(200, mvcResult.getResponse().getStatus());
-            Assert.assertEquals(
+            Assertions.assertEquals(200, mvcResult.getResponse().getStatus());
+            Assertions.assertEquals(
                     "{\"person\":[\"test person data\"],\"portlets\":[\"test portlets data\"]}",
                     mvcResult.getResponse().getContentAsString());
         } catch (Exception e) {
-            Assert.fail("Exception occurred:  " + e.getMessage());
+            Assertions.fail("Exception occurred:  " + e.getMessage());
         }
     }
 
@@ -134,12 +134,12 @@ public class SearchRESTControllerTest {
                                     .param("q", "bar")
                                     .param("type", "portlets,person"));
             MvcResult mvcResult = resultActions.andReturn();
-            Assert.assertEquals(200, mvcResult.getResponse().getStatus());
-            Assert.assertEquals(
+            Assertions.assertEquals(200, mvcResult.getResponse().getStatus());
+            Assertions.assertEquals(
                     "{\"person\":[\"test person data\"],\"portlets\":[\"test portlets data\"]}",
                     mvcResult.getResponse().getContentAsString());
         } catch (Exception e) {
-            Assert.fail("Exception occurred:  " + e.getMessage());
+            Assertions.fail("Exception occurred:  " + e.getMessage());
         }
     }
 
@@ -152,9 +152,9 @@ public class SearchRESTControllerTest {
                                     .param("q", "bar")
                                     .param("type", "a,b,c"));
             MvcResult mvcResult = resultActions.andReturn();
-            Assert.assertEquals(404, mvcResult.getResponse().getStatus());
+            Assertions.assertEquals(404, mvcResult.getResponse().getStatus());
         } catch (Exception e) {
-            Assert.fail("Exception occurred:  " + e.getMessage());
+            Assertions.fail("Exception occurred:  " + e.getMessage());
         }
     }
 
@@ -167,12 +167,12 @@ public class SearchRESTControllerTest {
                                     .param("q", "bar")
                                     .param("type", "a,b,c,"));
             MvcResult mvcResult = resultActions.andReturn();
-            Assert.assertEquals(200, mvcResult.getResponse().getStatus());
-            Assert.assertEquals(
+            Assertions.assertEquals(200, mvcResult.getResponse().getStatus());
+            Assertions.assertEquals(
                     "{\"person\":[\"test person data\"],\"portlets\":[\"test portlets data\"]}",
                     mvcResult.getResponse().getContentAsString());
         } catch (Exception e) {
-            Assert.fail("Exception occurred:  " + e.getMessage());
+            Assertions.fail("Exception occurred:  " + e.getMessage());
         }
     }
 
@@ -183,12 +183,12 @@ public class SearchRESTControllerTest {
                     mockMvc.perform(
                             MockMvcRequestBuilders.get("/v5-0/portal/search").param("q", "bar"));
             MvcResult mvcResult = resultActions.andReturn();
-            Assert.assertEquals(200, mvcResult.getResponse().getStatus());
-            Assert.assertEquals(
+            Assertions.assertEquals(200, mvcResult.getResponse().getStatus());
+            Assertions.assertEquals(
                     "{\"person\":[\"test person data\"],\"portlets\":[\"test portlets data\"]}",
                     mvcResult.getResponse().getContentAsString());
         } catch (Exception e) {
-            Assert.fail("Exception occurred:  " + e.getMessage());
+            Assertions.fail("Exception occurred:  " + e.getMessage());
         }
     }
 
@@ -201,12 +201,12 @@ public class SearchRESTControllerTest {
                                     .param("q", "bar")
                                     .param("type", ""));
             MvcResult mvcResult = resultActions.andReturn();
-            Assert.assertEquals(200, mvcResult.getResponse().getStatus());
-            Assert.assertEquals(
+            Assertions.assertEquals(200, mvcResult.getResponse().getStatus());
+            Assertions.assertEquals(
                     "{\"person\":[\"test person data\"],\"portlets\":[\"test portlets data\"]}",
                     mvcResult.getResponse().getContentAsString());
         } catch (Exception e) {
-            Assert.fail("Exception occurred:  " + e.getMessage());
+            Assertions.fail("Exception occurred:  " + e.getMessage());
         }
     }
 
@@ -216,9 +216,9 @@ public class SearchRESTControllerTest {
             ResultActions resultActions =
                     mockMvc.perform(MockMvcRequestBuilders.get("/v5-0/portal/search"));
             MvcResult mvcResult = resultActions.andReturn();
-            Assert.assertEquals(400, mvcResult.getResponse().getStatus());
+            Assertions.assertEquals(400, mvcResult.getResponse().getStatus());
         } catch (Exception e) {
-            Assert.fail("Exception occurred:  " + e.getMessage());
+            Assertions.fail("Exception occurred:  " + e.getMessage());
         }
     }
 }

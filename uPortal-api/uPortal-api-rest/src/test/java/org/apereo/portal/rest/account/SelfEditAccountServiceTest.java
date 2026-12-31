@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.rest.account;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -49,8 +45,8 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.IPortalPasswordService;
 import org.jspecify.annotations.Nullable;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
@@ -83,7 +79,7 @@ public class SelfEditAccountServiceTest {
         return preference;
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         personManager = mock(IPersonManager.class);
         helper = mock(UserAccountHelper.class);

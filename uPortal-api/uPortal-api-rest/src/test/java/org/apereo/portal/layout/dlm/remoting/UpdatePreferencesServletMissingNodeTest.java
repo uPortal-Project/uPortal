@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.layout.dlm.remoting;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -55,8 +53,8 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.context.MessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -91,7 +89,7 @@ public class UpdatePreferencesServletMissingNodeTest {
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IUserInstanceManager userInstanceManager = mock(IUserInstanceManager.class);
         final IUserInstance userInstance = mock(IUserInstance.class);
@@ -340,16 +338,23 @@ public class UpdatePreferencesServletMissingNodeTest {
      * acceptor and the other columns still there is thrown as before, not answered as a missing
      * node
      */
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void changeColumnsFailureAfterItsOwnDelete() throws Exception {
         when(ulm.getChildIds(TAB)).thenReturn(enumeration(COLUMN, "s41", "s42"));
         when(ulm.getChildIds("s41")).thenReturn(Collections.emptyEnumeration());
         when(ulm.deleteNode("s41")).thenReturn(true);
         when(ulm.getNode("s41")).thenThrow(new PortalException("deleted by this request"));
         when(ulm.getChildIds("s42")).thenThrow(new IllegalStateException("not a missing node"));
-
-        servlet.changeColumns(
-                request, response, TAB, new String[] {"100"}, new String[] {"s41", "s42"}, COLUMN);
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        servlet.changeColumns(
+                                request,
+                                response,
+                                TAB,
+                                new String[] {"100"},
+                                new String[] {"s41", "s42"},
+                                COLUMN));
     }
 
     // ------------------------------------------- what a failed action changed doesn't stay behind
@@ -621,7 +626,7 @@ public class UpdatePreferencesServletMissingNodeTest {
         try {
             final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
             while (second.getState() != Thread.State.BLOCKED && second.isAlive()) {
-                assertTrue("the second request waits", System.nanoTime() < end);
+                assertTrue(System.nanoTime() < end, "the second request waits");
                 Thread.sleep(10);
             }
         } finally {
@@ -641,15 +646,14 @@ public class UpdatePreferencesServletMissingNodeTest {
     }
 
     /** A failure while every node is still there is not a missing node: it is thrown as before */
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void otherFailuresAreThrownAsBefore() throws Exception {
         when(ulm.canUpdateNode(any())).thenReturn(true);
         when(ulm.updateNode(any())).thenThrow(new IllegalStateException("not a missing node"));
         when(folder.getId()).thenReturn(TAB);
         request.setParameter("tabId", TAB);
         request.setParameter("tabName", "Renamed");
-
-        servlet.renameTab(request, response);
+        assertThrows(IllegalStateException.class, () -> servlet.renameTab(request, response));
     }
 
     private void assertGoneAfterTheCheck(ModelAndView view) {

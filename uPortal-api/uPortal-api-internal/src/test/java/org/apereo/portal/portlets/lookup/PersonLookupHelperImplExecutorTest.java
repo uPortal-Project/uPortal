@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlets.lookup;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
@@ -33,9 +31,9 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
@@ -47,7 +45,7 @@ public class PersonLookupHelperImplExecutorTest {
     private AnnotationConfigApplicationContext context;
     private ThreadRecordingPersonLookupHelper helper;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final Set<IPersonAttributes> people = new HashSet<>();
         for (int i = 0; i < SEARCH_RESULTS; i++) {
@@ -75,7 +73,7 @@ public class PersonLookupHelperImplExecutorTest {
         assertFalse(helper.workerThreads.isEmpty());
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         context.close();
     }
@@ -86,14 +84,14 @@ public class PersonLookupHelperImplExecutorTest {
 
         for (Thread thread : helper.workerThreads) {
             thread.join(5000);
-            assertFalse(thread.getName() + " is still running", thread.isAlive());
+            assertFalse(thread.isAlive(), thread.getName() + " is still running");
         }
     }
 
     @Test
     public void testSearchThreadsHaveMeaningfulNames() {
         for (Thread thread : helper.workerThreads) {
-            assertTrue(thread.getName(), thread.getName().startsWith("uP-PersonLookup-"));
+            assertTrue(thread.getName().startsWith("uP-PersonLookup-"), thread.getName());
         }
     }
 

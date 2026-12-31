@@ -15,7 +15,7 @@
 package org.apereo.portal.adminpages.groupsmanager;
 
 import static org.apereo.portal.adminpages.AdminPagesMvc.ADMIN;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -41,9 +41,9 @@ import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy;
 import org.apereo.portal.services.GroupService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -65,7 +65,7 @@ public class GroupsRightsTest {
     private GroupsManagerTestSupport groups;
     private MockedStatic<GroupService> groupService;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         groups = new GroupsManagerTestSupport();
         final JsonEntityBean category =
@@ -94,7 +94,7 @@ public class GroupsRightsTest {
                 .thenAnswer(call -> isGranted("CREATE_GROUP", call.getArgument(1)));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         groupService.close();
     }
@@ -139,11 +139,11 @@ public class GroupsRightsTest {
     private void assertStatus(int shown, int changed, String key) throws Exception {
         for (final String step :
                 List.of("?key=", "/details?key=", "/delete?key=", "/new?parent=")) {
-            assertEquals(step, shown, status(get(URL + step + key)));
+            assertEquals(shown, status(get(URL + step + key)), step);
         }
         assertEquals(changed, status(get(URL + "/members?key=" + key)));
         for (final String step : List.of("/details?key=", "/new?parent=", "/delete?key=")) {
-            assertEquals(step, changed, status(post(URL + step + key).param("name", "Name")));
+            assertEquals(changed, status(post(URL + step + key).param("name", "Name")), step);
         }
     }
 
