@@ -1304,6 +1304,21 @@ public class RootContextImportExportTest {
         return xml.append("</portlet-definition>").toString();
     }
 
+    /** A channel of uPortal 3 that is no portlet doesn't stop the import. */
+    @Test
+    public void aChannelThatIsNoPortletIsLeftOut() throws Exception {
+        importData(portletType("RTLayoutPortletType", "https://example.org/rt-layout-type"));
+        importData(
+                layoutPortlet("old-channel")
+                        .replace(
+                                "<up:webAppName>/rt-layout</up:webAppName><up:portletName>old-channel",
+                                "<up:isFramework>true</up:isFramework>"
+                                        + "<up:portletName>UPGRADED_CHANNEL_IS_NOT_A_PORTLET"));
+        assertNull(
+                context.getBean(IPortletDefinitionDao.class)
+                        .getPortletDefinitionByFname("old-channel"));
+    }
+
     /**
      * A profile goes in for a user naming one theme and is exported, a second import names another
      * theme, and the first file imported again puts the first theme back. The user and the three

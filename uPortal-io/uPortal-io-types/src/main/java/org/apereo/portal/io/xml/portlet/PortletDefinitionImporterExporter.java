@@ -117,6 +117,9 @@ public class PortletDefinitionImporterExporter
     public void importData(ExternalPortletDefinition portletRep) {
 
         final IPortletDefinition def = portletDefinitionUnmarshaller.unmarshall(portletRep);
+        if (def == null) {
+            return; // A channel that is no portlet
+        }
 
         final List<PortletCategory> categories = new ArrayList<>();
         for (String categoryName : portletRep.getCategories()) {
