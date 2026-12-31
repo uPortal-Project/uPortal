@@ -10,6 +10,9 @@ dependencies {
     annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}"
     compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
+    // Spring LDAP's pool classes have JSpecify annotations on its types, which javac has to resolve
+    compileOnly "org.apache.commons:commons-pool2:${commonsPoolVersion}"
+    compileOnly "com.github.spotbugs:spotbugs-annotations:${spotbugsVersion}"
 
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"
