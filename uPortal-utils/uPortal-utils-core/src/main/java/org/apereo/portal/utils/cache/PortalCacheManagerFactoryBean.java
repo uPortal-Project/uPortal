@@ -16,12 +16,16 @@ package org.apereo.portal.utils.cache;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.Map;
+import javax.sql.DataSource;
 import org.apereo.portal.cache.invalidation.CacheRegionList;
+import org.apereo.portal.cache.invalidation.DatabaseInvalidationTransport;
 import org.apereo.portal.cache.invalidation.EvictionListener;
 import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.cache.invalidation.InvalidationChannel;
+import org.apereo.portal.cache.invalidation.InvalidationTransport;
 import org.apereo.portal.cache.invalidation.JGroupsInvalidationTransport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +53,11 @@ public class PortalCacheManagerFactoryBean
     /** The start of the properties that change or add a cache. The cache's name follows. */
     public static final String REGION_PROPERTY_PREFIX = "org.apereo.portal.cache.region.";
 
+    /** Values of {@link #setTransport}. */
+    private static final String JGROUPS = "jgroups";
+
+    private static final String DATABASE = "database";
+
     private static final Logger logger =
             LoggerFactory.getLogger(PortalCacheManagerFactoryBean.class);
 
@@ -57,6 +66,9 @@ public class PortalCacheManagerFactoryBean
     private boolean clusterEnabled = true;
     private boolean clearOnMerge = true;
     private String jgroupsConfiguration = "properties/jgroups.xml";
+    private String transport = JGROUPS;
+    private DataSource dataSource;
+    private long pollMillis = DatabaseInvalidationTransport.DEFAULT_POLL_INTERVAL.toMillis();
     private String formerEhcacheFile = "";
     private final FullCacheListener fullCacheListener = new FullCacheListener();
     private InvalidatingCacheManager cacheManager;
@@ -90,6 +102,27 @@ public class PortalCacheManagerFactoryBean
     /** The class path location of the JGroups stack. */
     public void setJgroupsConfiguration(String jgroupsConfiguration) {
         this.jgroupsConfiguration = jgroupsConfiguration;
+    }
+
+    /**
+     * How the servers of a cluster send each other their cache removals: jgroups or database
+     * (org.apereo.portal.cache.cluster.transport, default jgroups).
+     */
+    public void setTransport(String transport) {
+        this.transport = transport;
+    }
+
+    /** The database of the database transport. */
+    public void setDataSource(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
+    /**
+     * The milliseconds between two reads of the database transport
+     * (org.apereo.portal.cache.cluster.database.pollInterval, default 500).
+     */
+    public void setPollMillis(long pollMillis) {
+        this.pollMillis = pollMillis;
     }
 
     /**
@@ -158,10 +191,25 @@ public class PortalCacheManagerFactoryBean
     }
 
     private InvalidationChannel channel() throws Exception {
-        return new InvalidationChannel(
-                new JGroupsInvalidationTransport(
-                        jgroupsConfiguration, JGroupsInvalidationTransport.DEFAULT_CLUSTER_NAME),
-                clearOnMerge);
+        return new InvalidationChannel(transport(), clearOnMerge);
+    }
+
+    private InvalidationTransport transport() throws Exception {
+        switch (transport) {
+            case JGROUPS:
+                return new JGroupsInvalidationTransport(
+                        jgroupsConfiguration, JGroupsInvalidationTransport.DEFAULT_CLUSTER_NAME);
+            case DATABASE:
+                return new DatabaseInvalidationTransport(
+                        dataSource,
+                        Duration.ofMillis(pollMillis),
+                        DatabaseInvalidationTransport.DEFAULT_KEEP);
+            default:
+                throw new IllegalStateException(
+                        "org.apereo.portal.cache.cluster.transport is "
+                                + transport
+                                + ", and has to be jgroups or database");
+        }
     }
 
     @Override

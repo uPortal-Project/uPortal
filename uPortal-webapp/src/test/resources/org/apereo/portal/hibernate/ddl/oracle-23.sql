@@ -370,6 +370,8 @@ create index UPPERM_IDX__PRKEY on UP_PERMISSION (PRINCIPAL_KEY)
 create index UPPERM_IDX__PRTYPE on UP_PERMISSION (PRINCIPAL_TYPE)
 create index UPPERM_IDX__TARGET on UP_PERMISSION (TARGET)
 create table JGROUPSPING (own_addr varchar2(200 char) not null, cluster_name varchar2(200 char) not null, ping_data long raw, primary key (own_addr, cluster_name))
+create table UP_CACHE_BATCH (SERVER_ID varchar2(36 char) not null, BATCH number(10,0) not null, PART number(10,0) not null, DATA long raw not null, primary key (SERVER_ID, BATCH, PART))
+create table UP_CACHE_SERVER (SERVER_ID varchar2(36 char) not null, LAST_BATCH number(10,0) not null, HEARTBEAT number(10,0) not null, primary key (SERVER_ID))
 create table UP_ENTITY_CACHE_INVALIDATION (ENTITY_TYPE_ID number(10,0) not null, ENTITY_KEY varchar2(240 char) not null, INVALIDATION_TIME timestamp(6) not null, ENTITY_CACHE_ID number(10,0) not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY))
 create table UP_ENTITY_LOCK (ENTITY_TYPE_ID number(10,0) not null, ENTITY_KEY varchar2(240 char) not null, LOCK_TYPE number(10,0) not null, EXPIRATION_TIME timestamp(6) not null, LOCK_OWNER varchar2(240 char) not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY, LOCK_OWNER, EXPIRATION_TIME))
 create table UP_ENTITY_TYPE (ENTITY_TYPE_ID number(10,0) not null, ENTITY_TYPE_NAME varchar2(255 char), DESCRIPTIVE_NAME varchar2(255 char), primary key (ENTITY_TYPE_ID), constraint UPET_NAME_UNQ unique (ENTITY_TYPE_NAME))
@@ -385,6 +387,8 @@ create table UP_USER_LOCALE (USER_ID number(10,0) not null, LOCALE varchar2(64 c
 create table UP_USER_PROFILE (USER_ID number(10,0) not null, PROFILE_ID number(10,0) not null, PROFILE_FNAME varchar2(50 char) not null, PROFILE_NAME varchar2(50 char), DESCRIPTION varchar2(100 char), LAYOUT_ID number(10,0), STRUCTURE_SS_ID number(10,0), THEME_SS_ID number(10,0), primary key (USER_ID, PROFILE_ID))
 -- tables.xml drop
 drop table if exists JGROUPSPING cascade constraints
+drop table if exists UP_CACHE_BATCH cascade constraints
+drop table if exists UP_CACHE_SERVER cascade constraints
 drop table if exists UP_ENTITY_CACHE_INVALIDATION cascade constraints
 drop table if exists UP_ENTITY_LOCK cascade constraints
 drop table if exists UP_ENTITY_TYPE cascade constraints

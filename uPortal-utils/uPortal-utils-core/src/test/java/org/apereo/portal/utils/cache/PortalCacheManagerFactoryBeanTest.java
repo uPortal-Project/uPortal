@@ -84,6 +84,18 @@ public class PortalCacheManagerFactoryBeanTest {
                 e.getMessage());
     }
 
+    @Test
+    public void anUnknownTransportStopsTheStart() throws Exception {
+        build("a = size=5, ttl=60, cluster=local\n", Collections.emptyMap());
+        factory.setClusterEnabled(true);
+        factory.setTransport("carrier-pigeon");
+        final IllegalStateException e =
+                assertThrows(IllegalStateException.class, factory::afterPropertiesSet);
+        assertTrue(
+                e.getMessage().contains("org.apereo.portal.cache.cluster.transport"),
+                e.getMessage());
+    }
+
     /** A cache too small for its contents is in the health report, by name. */
     @Test
     public void aFullCacheIsReportedOnceThePortalIsUp() throws Exception {

@@ -34,12 +34,16 @@
      | regions (persistenceContext.xml, eventPersistenceContext.xml). cache-regions.properties lists
      | them, and a site's properties change or add some. On a cluster, the servers send each other
      | their cache removals over the JGroups stack in jgroups.xml, which reads the system properties
-     | that systemPropertySetter sets and the table that authDao creates.
+     | that systemPropertySetter sets and the table that authDao creates. With
+     | org.apereo.portal.cache.cluster.transport=database they go through the portal's database.
      +-->
     <bean id="cacheManager" class="org.apereo.portal.utils.cache.PortalCacheManagerFactoryBean"
           depends-on="systemPropertySetter, authDao"
           p:regions="classpath:/properties/cache-regions.properties"
           p:clusterEnabled="${org.apereo.portal.cache.cluster.enabled:true}"
+          p:transport="${org.apereo.portal.cache.cluster.transport:jgroups}"
+          p:dataSource-ref="PortalDb"
+          p:pollMillis="${org.apereo.portal.cache.cluster.database.pollInterval:500}"
           p:clearOnMerge="${org.apereo.portal.cache.clearCachesOnMerge:true}"
           p:formerEhcacheFile="${org.apereo.portal.ehcache.filename:}">
         <property name="siteRegions">

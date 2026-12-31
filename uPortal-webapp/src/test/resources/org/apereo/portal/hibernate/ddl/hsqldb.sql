@@ -370,6 +370,8 @@ create index UPPERM_IDX__PRKEY on UP_PERMISSION (PRINCIPAL_KEY)
 create index UPPERM_IDX__PRTYPE on UP_PERMISSION (PRINCIPAL_TYPE)
 create index UPPERM_IDX__TARGET on UP_PERMISSION (TARGET)
 create table JGROUPSPING (own_addr varchar(200) not null, cluster_name varchar(200) not null, ping_data varbinary(5000), primary key (own_addr, cluster_name))
+create table UP_CACHE_BATCH (SERVER_ID varchar(36) not null, BATCH integer not null, PART integer not null, DATA varbinary(30000) not null, primary key (SERVER_ID, BATCH, PART))
+create table UP_CACHE_SERVER (SERVER_ID varchar(36) not null, LAST_BATCH integer not null, HEARTBEAT integer not null, primary key (SERVER_ID))
 create table UP_ENTITY_CACHE_INVALIDATION (ENTITY_TYPE_ID integer not null, ENTITY_KEY varchar(240) not null, INVALIDATION_TIME timestamp(6) not null, ENTITY_CACHE_ID integer not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY))
 create table UP_ENTITY_LOCK (ENTITY_TYPE_ID integer not null, ENTITY_KEY varchar(240) not null, LOCK_TYPE integer not null, EXPIRATION_TIME timestamp(6) not null, LOCK_OWNER varchar(240) not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY, LOCK_OWNER, EXPIRATION_TIME))
 create table UP_ENTITY_TYPE (ENTITY_TYPE_ID integer not null, ENTITY_TYPE_NAME varchar(255), DESCRIPTIVE_NAME varchar(255), primary key (ENTITY_TYPE_ID), constraint UPET_NAME_UNQ unique (ENTITY_TYPE_NAME))
@@ -385,6 +387,8 @@ create table UP_USER_LOCALE (USER_ID integer not null, LOCALE varchar(64) not nu
 create table UP_USER_PROFILE (USER_ID integer not null, PROFILE_ID integer not null, PROFILE_FNAME varchar(50) not null, PROFILE_NAME varchar(50), DESCRIPTION varchar(100), LAYOUT_ID integer, STRUCTURE_SS_ID integer, THEME_SS_ID integer, primary key (USER_ID, PROFILE_ID))
 -- tables.xml drop
 drop table if exists JGROUPSPING cascade
+drop table if exists UP_CACHE_BATCH cascade
+drop table if exists UP_CACHE_SERVER cascade
 drop table if exists UP_ENTITY_CACHE_INVALIDATION cascade
 drop table if exists UP_ENTITY_LOCK cascade
 drop table if exists UP_ENTITY_TYPE cascade

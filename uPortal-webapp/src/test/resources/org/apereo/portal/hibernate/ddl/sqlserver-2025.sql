@@ -488,6 +488,8 @@ create index UPPERM_IDX__PRKEY on UP_PERMISSION (PRINCIPAL_KEY)
 create index UPPERM_IDX__PRTYPE on UP_PERMISSION (PRINCIPAL_TYPE)
 create index UPPERM_IDX__TARGET on UP_PERMISSION (TARGET)
 create table JGROUPSPING (own_addr nvarchar(200) not null, cluster_name nvarchar(200) not null, ping_data varbinary(5000), primary key (own_addr, cluster_name))
+create table UP_CACHE_BATCH (SERVER_ID nvarchar(36) not null, BATCH int not null, PART int not null, DATA varbinary(MAX) not null, primary key (SERVER_ID, BATCH, PART))
+create table UP_CACHE_SERVER (SERVER_ID nvarchar(36) not null, LAST_BATCH int not null, HEARTBEAT int not null, primary key (SERVER_ID))
 create table UP_ENTITY_CACHE_INVALIDATION (ENTITY_TYPE_ID int not null, ENTITY_KEY nvarchar(240) not null, INVALIDATION_TIME datetime2(6) not null, ENTITY_CACHE_ID int not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY))
 create table UP_ENTITY_LOCK (ENTITY_TYPE_ID int not null, ENTITY_KEY nvarchar(240) not null, LOCK_TYPE int not null, EXPIRATION_TIME datetime2(6) not null, LOCK_OWNER nvarchar(240) not null, primary key nonclustered (ENTITY_TYPE_ID, ENTITY_KEY, LOCK_OWNER, EXPIRATION_TIME))
 create table UP_ENTITY_TYPE (ENTITY_TYPE_ID int not null, ENTITY_TYPE_NAME nvarchar(255), DESCRIPTIVE_NAME nvarchar(255), primary key (ENTITY_TYPE_ID))
@@ -503,6 +505,8 @@ create table UP_USER_LOCALE (USER_ID int not null, LOCALE nvarchar(64) not null,
 create table UP_USER_PROFILE (USER_ID int not null, PROFILE_ID int not null, PROFILE_FNAME nvarchar(50) not null, PROFILE_NAME nvarchar(50), DESCRIPTION nvarchar(100), LAYOUT_ID int, STRUCTURE_SS_ID int, THEME_SS_ID int, primary key (USER_ID, PROFILE_ID))
 -- tables.xml drop
 drop table if exists JGROUPSPING
+drop table if exists UP_CACHE_BATCH
+drop table if exists UP_CACHE_SERVER
 drop table if exists UP_ENTITY_CACHE_INVALIDATION
 drop table if exists UP_ENTITY_LOCK
 drop table if exists UP_ENTITY_TYPE

@@ -421,6 +421,28 @@ public class HsqldbCopyTest {
         assertEquals(20, count(target, "UP_THING"));
     }
 
+    /** 5.17 has no such tables, and what the servers of 6.0 left in them is none of the copy's. */
+    @Test
+    public void theTablesOfTheCacheRemovalsNeedNoSource() throws Exception {
+        try (Statement st = target.createStatement()) {
+            st.execute(
+                    "CREATE TABLE UP_CACHE_SERVER (SERVER_ID VARCHAR(36) NOT NULL, LAST_BATCH"
+                            + " INTEGER NOT NULL, HEARTBEAT INTEGER NOT NULL, PRIMARY KEY"
+                            + " (SERVER_ID))");
+            st.execute(
+                    "CREATE TABLE UP_CACHE_BATCH (SERVER_ID VARCHAR(36) NOT NULL, BATCH INTEGER NOT"
+                            + " NULL, PART INTEGER NOT NULL, DATA VARBINARY(30000) NOT NULL,"
+                            + " PRIMARY KEY (SERVER_ID, BATCH, PART))");
+            st.execute("INSERT INTO UP_CACHE_SERVER VALUES ('a server', 1, 2)");
+        }
+        assertEquals(0, run(), output);
+        assertEquals(20, count(target, "UP_THING"));
+        assertEquals(1, count(target, "UP_CACHE_SERVER"));
+        String json = new String(Files.readAllBytes(report), StandardCharsets.UTF_8);
+        assertTrue(json.contains("\"result\": \"SUCCESS\""), json);
+        assertTrue(json.contains("UP_CACHE_BATCH"), json);
+    }
+
     /** The report's entry of a table, as text. */
     private String reported(String table) throws Exception {
         String json = new String(Files.readAllBytes(report), StandardCharsets.UTF_8);

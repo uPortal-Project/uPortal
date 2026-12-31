@@ -448,6 +448,53 @@
     <not-null>cluster_name</not-null>
   </table>
 
+  <!-- Used by DatabaseInvalidationTransport -->
+  <table sinceMajor="6" sinceMinor="0">
+    <name>UP_CACHE_SERVER</name>
+    <desc>Each row is a running server that sends its cache removals through the database.</desc>
+    <columns>
+      <column> <name>SERVER_ID</name>       <type>VARCHAR</type>     <param>36</param>
+        <desc>Random, new at each start of the server</desc>
+      </column>
+      <column> <name>LAST_BATCH</name>       <type>INTEGER</type>
+        <desc>The number of the last batch in UP_CACHE_BATCH that the server sent</desc>
+      </column>
+      <column> <name>HEARTBEAT</name>       <type>INTEGER</type>
+        <desc>A counter that shows that the server runs, -1 after an orderly end, or -2 if not all was sent</desc>
+      </column>
+    </columns>
+    <primary-key>SERVER_ID</primary-key>
+    <not-null>SERVER_ID</not-null>
+    <not-null>LAST_BATCH</not-null>
+    <not-null>HEARTBEAT</not-null>
+  </table>
+
+  <table sinceMajor="6" sinceMinor="0">
+    <name>UP_CACHE_BATCH</name>
+    <desc>The cache removals of the last minute, until each server has read them.</desc>
+    <columns>
+      <column> <name>SERVER_ID</name>       <type>VARCHAR</type>     <param>36</param>
+        <desc>The server that sent the batch</desc>
+      </column>
+      <column> <name>BATCH</name>       <type>INTEGER</type>
+        <desc>Counts from 1 for each server</desc>
+      </column>
+      <column> <name>PART</name>       <type>INTEGER</type>
+        <desc>Counts the rows of a batch that is too long for one, from 0</desc>
+      </column>
+      <column> <name>DATA</name>       <type>VARBINARY</type>     <param>30000</param>
+        <desc>The batch, as InvalidationBatch writes it</desc>
+      </column>
+    </columns>
+    <primary-key>SERVER_ID</primary-key>
+    <primary-key>BATCH</primary-key>
+    <primary-key>PART</primary-key>
+    <not-null>SERVER_ID</not-null>
+    <not-null>BATCH</not-null>
+    <not-null>PART</not-null>
+    <not-null>DATA</not-null>
+  </table>
+
 </tables>
 
 
