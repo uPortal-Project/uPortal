@@ -83,6 +83,22 @@ public class LdapAttributeSourceTest {
         connections.afterPropertiesSet();
     }
 
+    /** The attribute with the user name doesn't have to be in the result mapping. */
+    @Test
+    public void theUsernameAttributeIsAskedForToo() {
+        source.setResultAttributeMapping(Map.of("sn", "sn"));
+        source.setUnmappedUsernameAttribute("uid");
+        source.afterPropertiesSet();
+        assertEquals(Set.of("amy"), search("firstName", "Amy"));
+        assertEquals(
+                Map.of("sn", List.of("Smith")),
+                source.search(Map.of("firstName", List.of("Amy")))
+                        .people()
+                        .iterator()
+                        .next()
+                        .getAttributes());
+    }
+
     @Test
     public void anAttributeWithoutValuesIsAnEmptyList() throws Exception {
         final BasicAttributes found = new BasicAttributes("uid", "amy", true);

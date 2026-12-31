@@ -284,7 +284,14 @@ public abstract class MappedAttributeSource implements PersonAttributeSource {
 
     /** The names of the attributes to read from the source, or null for all. */
     protected final @Nullable Set<String> getWantedAttributes() {
-        return resultAttributeMapping == null ? null : resultAttributeMapping.keySet();
+        if (resultAttributeMapping == null) {
+            return null;
+        }
+        final Set<String> wanted = new LinkedHashSet<>(resultAttributeMapping.keySet());
+        if (unmappedUsernameAttribute != null) {
+            wanted.add(unmappedUsernameAttribute);
+        }
+        return wanted;
     }
 
     /**
