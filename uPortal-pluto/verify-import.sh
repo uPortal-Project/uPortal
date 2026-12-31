@@ -43,12 +43,11 @@ uPortal-pluto-taglib|org/apache/portals/pluto/pluto-taglib/2.1.0-M3/pluto-taglib
 while IFS='|' read -r module path sha256; do
     [ -n "$module" ] || continue
     fetch_sources "$path" "$sha256" "$work/upstream/$module"
-    mkdir -p "$work/uPortal/$module"
-    cp -R "$here/$module/src/main/java/." "$here/$module/src/main/resources/." "$work/uPortal/$module/"
+    for file in MANIFEST.MF DEPENDENCIES NOTICE.vm; do
+        rm -f "$work/upstream/$module/META-INF/$file"
+    done
+    copy_sources "$work/uPortal/$module" "$here/$module/src/main/java" "$here/$module/src/main/resources"
 done <<< "$artifacts"
 
-# diff gives 1 for differences, and more for an error. The first sed takes the options out of the
-# line above each file.
-(cd "$work" && diff -r -x MANIFEST.MF -x DEPENDENCIES -x NOTICE.vm upstream uPortal > raw) || [ $? -eq 1 ]
-sed 's/^diff -r .* upstream/diff upstream/' "$work/raw" > "$work/differences"
+compare > "$work/differences"
 finish

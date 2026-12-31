@@ -44,4 +44,6 @@ that file. The workflow `Vendored sources` runs it when this module changes.
 1. Change it only for what uPortal needs, such as a new version of Spring or of the Servlet API, or a
    bug or security fix.
 2. Keep the upstream formatting. Spotless skips `src/vendored`.
-3. Run `./verify-import.sh --update` and commit `expected-import.diff` with the change.
+3. Keep the license header, and add a comment below it that says that uPortal changed the file. The
+   Apache License 2.0 (section 4(b)) asks for a notice in each changed file.
+4. Run `./verify-import.sh --update` and commit `expected-import.diff` with the change.

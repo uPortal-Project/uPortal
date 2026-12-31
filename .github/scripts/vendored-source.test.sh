@@ -12,7 +12,7 @@ trap 'rm -rf "$WORK"' EXIT
 failures=0
 cases=0
 
-mkdir -p "$WORK/repository" "$WORK/jar" "$WORK/module/src"
+mkdir -p "$WORK/repository" "$WORK/jar" "$WORK/module/src" "$WORK/module/resources"
 printf 'one\ntwo\n' > "$WORK/jar/A.java"
 (cd "$WORK/jar" && zip -q "$WORK/repository/a-sources.jar" A.java)
 SHA256=$(sha256sum < "$WORK/repository/a-sources.jar" | cut -d ' ' -f 1)
@@ -22,7 +22,8 @@ set -euo pipefail
 . "$LIBRARY"
 parse_arguments "\$@"
 fetch_sources "\${JAR:-a-sources.jar}" "\${EXPECTED:-$SHA256}" "\$work/upstream"
-diff -r "\$work/upstream" "\$here/src" | sed 's/^diff .*/diff/' > "\$work/differences" || true
+copy_sources "\$work/uPortal" "\$here/src" "\$here/resources"
+compare > "\$work/differences"
 finish
 EOF
 chmod +x "$WORK/module/verify-import.sh"
@@ -62,8 +63,16 @@ row "no differences" 0 "Wrote" --update
 row "an empty record" 0 "are the recorded ones"
 
 echo new > "$WORK/module/src/B.java"
-row "a new file" 1 "B.java"
+row "a new file" 1 "+> new"
+row "a new file in the record" 0 "Wrote" --update
+echo newer > "$WORK/module/src/B.java"
+row "a change to a file that only uPortal has" 1 "+> newer"
 rm "$WORK/module/src/B.java"
+row "no new file in the record" 0 "Wrote" --update
+
+echo hidden > "$WORK/module/resources/A.java"
+row "the same path in two source directories" 1 "A.java is in two source directories"
+rm "$WORK/module/resources/A.java"
 
 export JAR=missing-sources.jar
 row "a failed download" 2 "missing-sources.jar failed. Nothing was compared."

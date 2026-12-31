@@ -45,6 +45,18 @@
       "description": "Spring Framework 7.2 is to remove its support for Jackson 2, which uPortal uses. Raise this after the move to Jackson 3 (docs/developer/internals/library-upgrades.md)."
     },
     {
+      "matchPackageNames": [
+        "/^org.springframework.security:/",
+        "/^org.springframework.session:/",
+        "/^org.springframework.data:/",
+        "/^org.springframework.ldap:/",
+        "/^org.springframework.webflow:/"
+      ],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false,
+      "description": "The next minor version of each of these can need Spring Framework 7.2. Raise them together with it, by hand."
+    },
+    {
       "groupName": "Hibernate",
       "matchPackageNames": ["/^org.hibernate.orm:/"],
       "allowedVersions": "< 7.5",

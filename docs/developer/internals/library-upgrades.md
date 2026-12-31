@@ -9,9 +9,10 @@ October 2026 and in part again in December 2026. Plans change, so check the curr
 before you act on one.
 
 `renovate.json` keeps Spring Framework below 7.2, until uPortal uses Jackson 3, and Hibernate ORM below
-7.5, because Spring 7.1 supports 7.1 to 7.4. Raise these limits when you do the upgrade. Renovate offers
-the projects of Spring as one update, and a new major version of any library only after an approval in
-its dashboard.
+7.5, because Spring 7.1 supports 7.1 to 7.4. Of Spring Security, Session, Data, LDAP and Web Flow, it
+offers patch versions only, because their next minor version can need Spring Framework 7.2. Raise these
+limits when you do the upgrade. Renovate offers the projects of Spring as one update, and a new major
+version of any other library only after an approval in its dashboard.
 
 ## Spring
 

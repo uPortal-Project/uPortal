@@ -77,8 +77,8 @@ while IFS='|' read -r name path sha256; do
     fetch_sources "$path" "$sha256" "$work/jars/$name"
 done <<< "$artifacts"
 
-mkdir "$work/upstream" "$work/uPortal"
-cp -R "$here/src/vendored/java/." "$here/src/vendored/resources/." "$work/uPortal/"
+mkdir "$work/upstream"
+copy_sources "$work/uPortal" "$here/src/vendored/java" "$here/src/vendored/resources"
 : > "$work/origins"
 while IFS= read -r file; do
     origin=$(find_upstream "$file")
@@ -92,8 +92,6 @@ done < <(cd "$work/uPortal" && find . -type f | sed 's|^\./||' | sort)
     sort "$work/origins" | uniq -c | while read -r count name; do
         echo "$count files from ${name:-no upstream jar}"
     done
-    # diff gives 1 for differences, and more for an error
-    (cd "$work" && diff -r upstream uPortal > raw) || [ $? -eq 1 ]
-    sed 's/^diff -r upstream/diff upstream/' "$work/raw"
+    compare
 } > "$work/differences"
 finish

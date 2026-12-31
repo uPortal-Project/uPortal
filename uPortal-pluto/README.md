@@ -49,14 +49,15 @@ PGP signatures verify against the
 `pluto-portal-driver-2.1.0-M3-sources.jar`, which Central has no signature for
 (its binary jar's signature verifies).
 
-[`expected-import.diff`](expected-import.diff) has every difference
-between those jars and this tree, so it lists uPortal's changes.
+[`expected-import.diff`](expected-import.diff) has every difference between
+those jars and `src/main/java` and `src/main/resources` of the six modules, so
+it lists uPortal's changes. It doesn't cover the build files and `src/test`.
 `./verify-import.sh` downloads the six jars again, checks their SHA-256, and
 compares the differences with that file. The workflow `Vendored sources` runs it
 when this module changes. It fails with status 1 when the differences aren't the
 recorded ones. A failed download gives 2, a wrong checksum 3 and a `diff` that
-isn't GNU diff 4, and then nothing was compared. `--print` shows the differences, and `--update` records
-them.
+isn't GNU diff 4, and then nothing was compared. `--print` shows the
+differences, and `--update` records them.
 
 ## How it is built
 

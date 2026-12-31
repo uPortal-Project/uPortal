@@ -104,7 +104,7 @@ State of December 2026:
   line ended in December 2020. So a fix has to be made here. Nobody is named to watch for reports yet.
   Renovate and scanners that go by Maven coordinates don't see the copies either, because they are
   published as uPortal's own artifacts. SpotBugs with FindSecBugs checks both modules in CI.
-* **Size.** The copy of Pluto was imported with about 42,500 lines in 336 files, and that of Spring
+* **Size.** The copy of Pluto was imported with about 42,200 lines in 330 files, and that of Spring
   with about 13,900 lines in 87 files.
 * **Servlet steps, Pluto.** Servlet 3.1 needed new methods in three classes of the container. The rename
   to `jakarta` changed 126 files, with the names only. Servlet 6 took methods out of two wrappers, and

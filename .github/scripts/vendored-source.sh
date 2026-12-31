@@ -23,8 +23,8 @@
 # differences there are now. So a change to the copied code has to change the file in the same
 # commit, where a reviewer sees it.
 #
-# The module's script calls parse_arguments "$@", fetch_sources for each jar, writes the differences
-# to $work/differences, and calls finish.
+# The module's script calls parse_arguments "$@", fetch_sources for each jar and copy_sources for the
+# copy, writes the output of compare to $work/differences, and calls finish.
 #
 # usage of the module's script: verify-import.sh [--print | --update] [maven repository URL]
 #   (no option)  compares the differences with expected-import.diff
@@ -75,6 +75,27 @@ fetch_sources() {  # fetch_sources <path in the repository> <SHA-256> <directory
         problem 3 "$1 has the SHA-256 $actual, and not the recorded $2. Nothing was compared."
     mkdir -p "$3"
     unzip -qo "$jar" -d "$3"
+}
+
+copy_sources() {  # copy_sources <directory> <source directory>...: copy all of them into one directory
+    local to="$1" from file
+    shift
+    mkdir -p "$to"
+    for from in "$@"; do
+        while IFS= read -r file; do
+            # The later copy would hide the earlier one, and with it a change to that file
+            [ ! -e "$to/$file" ] || problem 1 "$file is in two source directories of the module. Keep one."
+        done < <(cd "$from" && find . -type f)
+        cp -R "$from/." "$to/"
+    done
+}
+
+compare() {  # compare: print the differences between $work/upstream and $work/uPortal
+    # A file that only uPortal has is shown in full, so that a later change to it shows too. diff
+    # gives 1 for differences, and more for an error. sed takes the options out of the line above
+    # each file.
+    (cd "$work" && diff -r --unidirectional-new-file upstream uPortal > raw) || [ $? -eq 1 ]
+    sed 's/^diff -r .* upstream/diff upstream/' "$work/raw"
 }
 
 finish() {
