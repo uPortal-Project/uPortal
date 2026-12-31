@@ -20,17 +20,20 @@ import java.util.Map;
 import java.util.UUID;
 import javax.xml.namespace.QName;
 import org.apereo.portal.portlet.om.IPortletWindowId;
+import org.apereo.portal.portlet.rendering.worker.HungWorkerCounter;
 import org.apereo.portal.portlet.rendering.worker.IPortletExecutionWorker;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.tenants.ITenant;
 import org.apereo.portal.url.IPortalRequestInfo;
+import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.WebUtils;
 
 /**
- * A silent implementation of {@link IPortalEventFactory}: every publish method does nothing, so no
- * portal events are created and nothing downstream of event capture runs.
+ * A silent implementation of {@link IPortalEventFactory}: no publish method creates a portal event,
+ * so no listener of these events runs.
  *
  * <p>Activate with the <code>stub-events</code> Spring profile, which deactivates {@link
  * PortalEventFactoryImpl}. Both register under the bean name <code>portalEventFactory</code> and
@@ -45,6 +48,10 @@ import org.springframework.web.util.WebUtils;
  * <p>Not for production. Analytics aggregation, the usage reports built on it, and anything else
  * reading the <code>UP_EVENT*</code> tables see no new data while this profile is active.
  *
+ * <p>Two things that the portal does when it gets an event happen here too: the cached data of a
+ * user is purged at the sign-out, and portlets that hang are counted. The marketplace doesn't load
+ * its list ahead at a sign-in.
+ *
  * <p>{@link #getPortalEventSessionId} still returns an id of its own for each session. The key of
  * the page cache contains it, and <code>/api/session.json</code> returns it.
  *
@@ -56,6 +63,19 @@ public class NoOpPortalEventFactory implements IPortalEventFactory {
 
     private static final String STUB_EVENT_SESSION_ID = "stub-events-no-session";
     private static final String SESSION_ID_ATTR = NoOpPortalEventFactory.class.getName() + ".ID";
+
+    private UsernameTaggedCacheEntryPurger usernameTaggedCacheEntryPurger;
+    private HungWorkerCounter hungWorkerCounter;
+
+    @Autowired
+    public void setUsernameTaggedCacheEntryPurger(UsernameTaggedCacheEntryPurger purger) {
+        this.usernameTaggedCacheEntryPurger = purger;
+    }
+
+    @Autowired
+    public void setHungWorkerCounter(HungWorkerCounter hungWorkerCounter) {
+        this.hungWorkerCounter = hungWorkerCounter;
+    }
 
     /** An id for the session of the request, or a constant without a request. */
     @Override
@@ -77,8 +97,11 @@ public class NoOpPortalEventFactory implements IPortalEventFactory {
     @Override
     public void publishLoginEvent(HttpServletRequest request, Object source, IPerson person) {}
 
+    /** Purges the cached data of the user, as the listener of the event does. */
     @Override
-    public void publishLogoutEvent(HttpServletRequest request, Object source, IPerson person) {}
+    public void publishLogoutEvent(HttpServletRequest request, Object source, IPerson person) {
+        usernameTaggedCacheEntryPurger.purgeTaggedCacheEntries(person.getUserName());
+    }
 
     @Override
     public void publishPortletAddedToLayoutPortalEvent(
@@ -183,10 +206,14 @@ public class NoOpPortalEventFactory implements IPortalEventFactory {
 
     @Override
     public void publishPortletHungEvent(
-            HttpServletRequest request, Object source, IPortletExecutionWorker<?> worker) {}
+            HttpServletRequest request, Object source, IPortletExecutionWorker<?> worker) {
+        hungWorkerCounter.countHungWorker(worker);
+    }
 
     @Override
-    public void publishPortletHungCompleteEvent(Object source, IPortletExecutionWorker<?> worker) {}
+    public void publishPortletHungCompleteEvent(Object source, IPortletExecutionWorker<?> worker) {
+        hungWorkerCounter.countHungCompleteWorker(worker);
+    }
 
     @Override
     public void publishPortletActionExecutionEvent(

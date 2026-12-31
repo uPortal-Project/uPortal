@@ -20,20 +20,26 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadPoolExecutor;
 import org.apereo.portal.context.rendering.RenderingPipelineConfiguration;
+import org.apereo.portal.portlet.rendering.worker.HungWorkerAnalyzer;
+import org.apereo.portal.portlet.rendering.worker.IPortletExecutionWorker;
 import org.apereo.portal.rendering.xslt.StaticTransformerConfigurationSource;
 import org.apereo.portal.rest.SessionRESTController;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.spring.spel.IPortalSpELService;
+import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
@@ -131,6 +137,46 @@ public class StubbedEventsTest {
         assertNotEquals(
                 theme.getCacheKey(requestIn(session), response),
                 theme.getCacheKey(requestIn(new MockHttpSession()), response));
+    }
+
+    @Test
+    public void theCachedDataOfAUserIsPurgedAtTheSignOut() {
+        final UsernameTaggedCacheEntryPurger purger = mock(UsernameTaggedCacheEntryPurger.class);
+        final IPerson person = mock(IPerson.class);
+        when(person.getUserName()).thenReturn("zoe");
+
+        withSpring(purger, new HungWorkerAnalyzer())
+                .publishLogoutEvent(new MockHttpServletRequest(), this, person);
+
+        verify(purger).purgeTaggedCacheEntries("zoe");
+    }
+
+    @Test
+    public void portletsThatHangAreCounted() {
+        final HungWorkerAnalyzer analyzer = new HungWorkerAnalyzer();
+        analyzer.setPortletThreadPool(mock(ThreadPoolExecutor.class));
+        final IPortalEventFactory factory =
+                withSpring(mock(UsernameTaggedCacheEntryPurger.class), analyzer);
+        final IPortletExecutionWorker<?> worker = mock(IPortletExecutionWorker.class);
+        when(worker.getPortletFname()).thenReturn("slow");
+
+        factory.publishPortletHungEvent(new MockHttpServletRequest(), this, worker);
+        assertEquals(Map.of("slow", 1), analyzer.getHungPortletCounts());
+
+        factory.publishPortletHungCompleteEvent(this, worker);
+        assertEquals(Map.of("slow", 0), analyzer.getHungPortletCounts());
+    }
+
+    /** The factory of the profile, with these beans injected by Spring. */
+    private static IPortalEventFactory withSpring(
+            UsernameTaggedCacheEntryPurger purger, HungWorkerAnalyzer analyzer) {
+        final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+        context.getEnvironment().setActiveProfiles("stub-events");
+        context.getBeanFactory().registerSingleton("purger", purger);
+        context.getBeanFactory().registerSingleton("analyzer", analyzer);
+        context.register(NoOpPortalEventFactory.class);
+        context.refresh();
+        return context.getBean(IPortalEventFactory.class);
     }
 
     @Test

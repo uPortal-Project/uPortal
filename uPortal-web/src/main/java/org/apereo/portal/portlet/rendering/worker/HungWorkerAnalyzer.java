@@ -48,6 +48,7 @@ public class HungWorkerAnalyzer
         implements ApplicationListener<PortalEvent>,
                 InitializingBean,
                 IPortletExecutionInterceptor,
+                HungWorkerCounter,
                 HungWorkerAnalyzerMXBean {
     protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -137,7 +138,8 @@ public class HungWorkerAnalyzer
         }
     }
 
-    protected void countHungWorker(IPortletExecutionWorker<?> worker) {
+    @Override
+    public void countHungWorker(IPortletExecutionWorker<?> worker) {
         final String portletFname = worker.getPortletFname();
         AtomicInteger count = this.hungPortletCounts.get(portletFname);
         if (count == null) {
@@ -151,7 +153,8 @@ public class HungWorkerAnalyzer
         logState(portletFname, hungWorkerCount);
     }
 
-    protected void countHungCompleteWorker(IPortletExecutionWorker<?> worker) {
+    @Override
+    public void countHungCompleteWorker(IPortletExecutionWorker<?> worker) {
         final String portletFname = worker.getPortletFname();
         final AtomicInteger count = this.hungPortletCounts.get(portletFname);
         if (count != null) {
