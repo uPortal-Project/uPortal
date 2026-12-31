@@ -20,6 +20,7 @@ import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.UserProfile;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
@@ -28,7 +29,6 @@ import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -106,7 +106,7 @@ public class UserLayoutHelperImpl implements IUserLayoutHelper {
      */
     @BasePortalJpaDao.PortalTransactional
     @Override
-    public void resetUserLayoutAllProfiles(final IPersonAttributes personAttributes) {
+    public void resetUserLayoutAllProfiles(final PersonAttributes personAttributes) {
         final IPerson person = PersonFactory.createRestrictedPerson();
         person.setAttributes(personAttributes.getAttributes());
         // get the integer uid into the person object without creating any new person data
@@ -123,11 +123,11 @@ public class UserLayoutHelperImpl implements IUserLayoutHelper {
     /**
      * @param personAttributes
      * @see
-     *     org.apereo.portal.layout.IUserLayoutHelper#resetUserLayout(org.apereo.services.persondir.IPersonAttributes)
+     *     org.apereo.portal.layout.IUserLayoutHelper#resetUserLayout(org.apereo.portal.attribute.PersonAttributes)
      */
     @BasePortalJpaDao.PortalTransactional
     @Override
-    public void resetUserLayout(final IPersonAttributes personAttributes) {
+    public void resetUserLayout(final PersonAttributes personAttributes) {
         // Create an empty RestrictedPerson object
         final IPerson person = PersonFactory.createRestrictedPerson();
 

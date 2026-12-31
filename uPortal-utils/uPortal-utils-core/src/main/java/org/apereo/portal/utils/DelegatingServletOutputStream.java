@@ -14,7 +14,6 @@
  */
 package org.apereo.portal.utils;
 
-import com.sun.istack.NotNull;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.WriteListener;
 import java.io.IOException;
@@ -35,12 +34,12 @@ public class DelegatingServletOutputStream extends ServletOutputStream {
     }
 
     @Override
-    public void write(@NotNull byte[] b) throws IOException {
+    public void write(byte[] b) throws IOException {
         outputStream.write(b);
     }
 
     @Override
-    public void write(@NotNull byte[] b, int off, int len) throws IOException {
+    public void write(byte[] b, int off, int len) throws IOException {
         outputStream.write(b, off, len);
     }
 

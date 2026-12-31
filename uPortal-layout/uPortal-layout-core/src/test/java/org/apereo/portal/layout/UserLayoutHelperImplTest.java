@@ -27,11 +27,11 @@ import java.util.Hashtable;
 import java.util.List;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ public class UserLayoutHelperImplTest {
     private UserLayoutHelperImpl helper;
     private IUserLayoutStore userLayoutStore;
     private UsernameTaggedCacheEntryPurger purger;
-    private IPersonAttributes student;
+    private PersonAttributes student;
 
     @BeforeEach
     public void setUp() {
@@ -68,7 +68,7 @@ public class UserLayoutHelperImplTest {
         helper.setStylesheetUserPreferencesDao(mock(IStylesheetUserPreferencesDao.class));
         helper.setUsernameTaggedCacheEntryPurger(purger);
 
-        student = mock(IPersonAttributes.class);
+        student = mock(PersonAttributes.class);
         when(student.getName()).thenReturn("student");
         when(student.getAttributes())
                 .thenReturn(Collections.singletonMap("username", List.<Object>of("student")));

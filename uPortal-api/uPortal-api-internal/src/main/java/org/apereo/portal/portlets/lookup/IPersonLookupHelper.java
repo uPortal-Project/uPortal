@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.portlet.PortletPreferences;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.security.IPerson;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.webflow.context.ExternalContext;
 
 public interface IPersonLookupHelper {
@@ -79,12 +79,12 @@ public interface IPersonLookupHelper {
     public Set<String> getDisplayAttributes(ExternalContext externalContext);
 
     /**
-     * Obtain the person ({@link IPersonAttributes}) representing oneself.
+     * Obtain the person ({@link PersonAttributes}) representing oneself.
      *
      * @param externalContext The {@link ExternalContext} to get the flows's configuration from
-     * @return The {@link IPersonAttributes} for the current user
+     * @return The {@link PersonAttributes} for the current user
      */
-    public IPersonAttributes getSelf(ExternalContext externalContext);
+    public PersonAttributes getSelf(ExternalContext externalContext);
 
     /**
      * Search for people matching the specified query, limited to the permissions of the searching
@@ -95,8 +95,24 @@ public interface IPersonLookupHelper {
      * @param query
      * @return
      */
-    public List<IPersonAttributes> searchForPeople(
-            final IPerson searcher, final Map<String, Object> query);
+    default List<PersonAttributes> searchForPeople(
+            final IPerson searcher, final Map<String, Object> query) {
+        return findPeople(searcher, query).people();
+    }
+
+    /**
+     * As {@link #searchForPeople(IPerson, Map)}, and says whether more people match.
+     *
+     * @since 6.0
+     */
+    PeopleShown findPeople(IPerson searcher, Map<String, Object> query);
+
+    /**
+     * What to show of a search.
+     *
+     * @param more whether more people match than the page or their source allows
+     */
+    record PeopleShown(List<PersonAttributes> people, boolean more) {}
 
     /**
      * Find an individual person matching the provided username. The returned result (if any), will
@@ -106,5 +122,5 @@ public interface IPersonLookupHelper {
      * @param username
      * @return
      */
-    public IPersonAttributes findPerson(final IPerson searcher, final String username);
+    public PersonAttributes findPerson(final IPerson searcher, final String username);
 }

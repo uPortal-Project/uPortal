@@ -69,7 +69,6 @@ dependencies {
     api project(':uPortal-utils:uPortal-utils-jmx')
     api project(':uPortal-utils:uPortal-utils-url')
 
-    compileOnly "org.apereo.service.persondir:person-directory-api:${personDirectoryVersion}"
     compileOnly "${servletApiDependency}"
 
     // EmailPasswordResetNotificationImplTest reads the message that the portal sends
@@ -105,13 +104,6 @@ dependencies {
     runtimeOnly "org.slf4j:log4j-over-slf4j:${slf4jVersion}"
     runtimeOnly "org.springframework.security:spring-security-config:${springSecurityVersion}"
 
-    constraints {
-        // uPortal itself uses HttpClient 5. person-directory 1.8.16 asks for HttpClient 4.5.10,
-        // which lacks the fix for CVE-2020-13956, so keep the 4.x releases uPortal shipped before
-        runtimeOnly "org.apache.httpcomponents:httpclient:${httpclientVersion}"
-        runtimeOnly "org.apache.httpcomponents:httpcore:${httpcomponentsVersion}"
-    }
-
     /*
      * The HSQL driver jar should always be provided by uPortal-start;
      * that way, it has complete control over the version in the deployment.
@@ -127,6 +119,8 @@ dependencies {
     testRuntimeOnly "com.oracle.database.jdbc:ojdbc11:${ojdbcVersion}"
     testRuntimeOnly "org.mariadb.jdbc:mariadb-java-client:${mariadbJdbcVersion}"
     testRuntimeOnly "org.postgresql:postgresql:${postgresqlJdbcVersion}"
+    // The older pool of Spring LDAP needs it. A site can have that pool in its own ldapContext.xml
+    testRuntimeOnly "commons-pool:commons-pool:${commonsPool1Version}"
 
     webjars "org.jasig.resourceserver:resource-server-content:${resourceServerVersion}"
     webjars "org.webjars.npm:bootstrap:${bootstrapVersion}"

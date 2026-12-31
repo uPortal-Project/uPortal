@@ -29,12 +29,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Base64;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.soffit.service.AbstractJwtService;
 import org.apereo.portal.soffit.service.JwtSignatureAlgorithmFactory;
 import org.apereo.portal.url.IAuthUrlCustomizer;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -69,9 +69,8 @@ public class IdTokenFactoryTest {
                 JwtSignatureAlgorithmFactory.SIGNATURE_ALGORITHM_DEFAULT);
         algorithmFactory.init();
 
-        final IPersonAttributeDao personAttributeDao = mock(IPersonAttributeDao.class);
-        when(personAttributeDao.getPerson(anyString(), any()))
-                .thenReturn(mock(IPersonAttributes.class));
+        final PersonAttributeSource personAttributeDao = mock(PersonAttributeSource.class);
+        when(personAttributeDao.getPerson(anyString())).thenReturn(mock(PersonAttributes.class));
         final IAuthUrlCustomizer issuerUrlCustomizer = mock(IAuthUrlCustomizer.class);
         when(issuerUrlCustomizer.customizeUrl(any(), anyString()))
                 .thenAnswer(invocation -> invocation.getArgument(1));

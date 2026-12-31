@@ -79,8 +79,7 @@ org.apereo.portal.layout.dlm.Pathref new(String,String,String) 0,1
 org.apereo.portal.layout.profile.UserAgentProfileMapper setUserAgentHeader(String) 0
 org.apereo.portal.logging.AppendableLogger new(Logger,LogLevel) 0
 org.apereo.portal.logging.LoggingWriter new(Logger,LogLevel) 0,1
-org.apereo.portal.persondir.LocalAccountPersonAttributeDao getPeopleWithMultivaluedAttributes(Map,IPersonAttributeDaoFilter) 0
-org.apereo.portal.persondir.PortalRootPersonAttributeDao new(IPersonAttributeDao) 0
+org.apereo.portal.persondir.PortalRootPersonAttributeDao new(PersonAttributeSource) 0
 org.apereo.portal.persondir.PortalRootPersonAttributeDao setAttributeOverridesMap(Map) 0
 org.apereo.portal.persondir.dao.jpa.JpaLocalAccountDaoImpl deleteAccount(ILocalAccountPerson) 0
 org.apereo.portal.persondir.dao.jpa.JpaLocalAccountDaoImpl updateAccount(ILocalAccountPerson) 0

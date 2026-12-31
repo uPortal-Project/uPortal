@@ -22,14 +22,14 @@ import java.util.Map;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.UserAttribute;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.portlet.rendering.IPortletRenderer;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -41,12 +41,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class RequestAttributeServiceImpl implements RequestAttributeService {
 
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private IPortletWindowRegistry portletWindowRegistry;
     private IPortletDefinitionRegistry portletDefinitionRegistry;
 
     @Autowired
-    public void setPersonAttributeDao(IPersonAttributeDao personAttributeDao) {
+    public void setPersonAttributeDao(PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
@@ -97,8 +97,7 @@ public class RequestAttributeServiceImpl implements RequestAttributeService {
      */
     protected Map<String, List<Object>> getMultiValuedUserInfoMap(
             String remoteUser, List<? extends UserAttribute> expectedUserAttributes) {
-        final IPersonAttributes personAttributes =
-                this.personAttributeDao.getPerson(remoteUser, null);
+        final PersonAttributes personAttributes = this.personAttributeDao.getPerson(remoteUser);
         if (personAttributes == null) {
             return Collections.emptyMap();
         }

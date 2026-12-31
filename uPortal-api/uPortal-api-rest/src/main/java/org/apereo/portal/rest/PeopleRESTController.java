@@ -20,11 +20,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
 import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -71,7 +71,7 @@ public class PeopleRESTController {
             }
         }
 
-        List<IPersonAttributes> people = lookupHelper.searchForPeople(person, query);
+        List<PersonAttributes> people = lookupHelper.searchForPeople(person, query);
 
         return JsonAnswer.of("people", people);
     }
@@ -88,7 +88,7 @@ public class PeopleRESTController {
             return null;
         }
 
-        final IPersonAttributes person = lookupHelper.findPerson(searcher, username);
+        final PersonAttributes person = lookupHelper.findPerson(searcher, username);
 
         return JsonAnswer.of("person", person);
     }

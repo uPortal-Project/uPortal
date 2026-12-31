@@ -19,16 +19,17 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributeDaoFilter;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.AbstractDefaultAttributePersonAttributeDao;
-import org.apereo.services.persondir.support.CaseInsensitiveNamedPersonImpl;
-import org.apereo.services.persondir.support.IUsernameAttributeProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -39,10 +40,11 @@ import org.springframework.web.context.request.RequestContextHolder;
  * and none without a request. The answer belongs to the session, so it must not go through a cache
  * that other requests read.
  */
-public class ImpersonationStatusPersonAttributeDao
-        extends AbstractDefaultAttributePersonAttributeDao {
+public class ImpersonationStatusPersonAttributeDao implements PersonAttributeSource {
 
     private static final String IMPERSONATING_ATTRIBUTE_NAME = "impersonating";
+
+    private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Autowired() private IPortalRequestUtils portalRequestUtils;
 
@@ -52,37 +54,13 @@ public class ImpersonationStatusPersonAttributeDao
     // source
     @Autowired() @Lazy private IdentitySwapperManager identitySwapperManager;
 
-    /**
-     * Returns an empty <code>Set</code>, per the API documentation, because we don't use any
-     * attributes in queries.
-     */
     @Override
-    public Set<String> getAvailableQueryAttributes(IPersonAttributeDaoFilter filter) {
-        final IUsernameAttributeProvider usernameAttributeProvider =
-                super.getUsernameAttributeProvider();
-        return Collections.singleton(usernameAttributeProvider.getUsernameAttribute());
-    }
-
-    @Override
-    public Set<IPersonAttributes> getPeopleWithMultivaluedAttributes(
-            Map<String, List<Object>> query, IPersonAttributeDaoFilter filter) {
-
-        if (this.logger.isDebugEnabled()) {
-            this.logger.debug("invoking getPeopleWithMultivaluedAttributes(" + query + ")");
-        }
-
-        final IUsernameAttributeProvider usernameAttributeProvider =
-                super.getUsernameAttributeProvider();
-        final String queryUid = usernameAttributeProvider.getUsernameFromQuery(query);
-        if (queryUid == null) {
-            this.logger.debug("No username attribute found in query, returning null");
-            return null;
-        }
+    public PersonAttributes getPerson(String username) {
         try {
-            return getStatus(queryUid);
+            return getStatus(username);
         } catch (RuntimeException e) {
             if (RequestContextHolder.getRequestAttributes() == null) {
-                this.logger.debug("No request, so there is no current user, returning null");
+                logger.debug("No request, so there is no current user");
                 return null;
             }
             // The other sources are asked without this one. Nobody may cache what follows from that
@@ -91,36 +69,33 @@ public class ImpersonationStatusPersonAttributeDao
         }
     }
 
-    private Set<IPersonAttributes> getStatus(String queryUid) {
+    private PersonAttributes getStatus(String username) {
         final HttpServletRequest req = portalRequestUtils.getCurrentPortalRequest();
         final IPerson person = personManager.getPerson(req);
         if (person == null) {
             throw new IllegalStateException("The request has no user");
         }
-        final String currentUid = person.getUserName();
-        if (!queryUid.equals(currentUid)) {
+        if (!username.equals(person.getUserName())) {
             return null;
         }
         final String value = identitySwapperManager.isImpersonating(req) ? "true" : "false";
-        if (this.logger.isDebugEnabled()) {
-            this.logger.debug(
-                    "Gathering attributes for the current user ["
-                            + currentUid
-                            + "];  impersonating="
-                            + value);
-        }
-        final List<Object> values = Collections.singletonList((Object) value);
-        final Map<String, List<Object>> attrs =
-                Collections.singletonMap(IMPERSONATING_ATTRIBUTE_NAME, values);
-        return Collections.singleton(new CaseInsensitiveNamedPersonImpl(currentUid, attrs));
+        logger.debug("The current user '{}' has impersonating={}", username, value);
+        return new SimplePersonAttributes(
+                username, Map.of(IMPERSONATING_ATTRIBUTE_NAME, List.of(value)));
     }
 
-    /**
-     * Returns <code>null</code>, per the API documentation, because we don't know what attributes
-     * may be available.
-     */
     @Override
-    public Set<String> getPossibleUserAttributeNames(IPersonAttributeDaoFilter filter) {
-        return null;
+    public PeopleFound search(Map<String, List<Object>> query) {
+        return PeopleFound.nobody();
+    }
+
+    @Override
+    public Set<String> getAttributeNames() {
+        return Collections.emptySet();
+    }
+
+    @Override
+    public Set<String> getSearchableNames() {
+        return Collections.emptySet();
     }
 }

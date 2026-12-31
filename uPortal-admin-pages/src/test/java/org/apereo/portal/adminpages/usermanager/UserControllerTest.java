@@ -44,13 +44,14 @@ import java.util.Map;
 import java.util.Set;
 import javax.portlet.PortletPreferences;
 import org.apereo.portal.IUserProfile;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlets.account.GroupedPersonAttribute;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
+import org.apereo.portal.portlets.lookup.IPersonLookupHelper.PeopleShown;
 import org.apereo.portal.rest.permissions.JsonPermission;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPerson;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -209,10 +210,11 @@ public class UserControllerTest {
 
     @Test
     public void findsAUser() throws Exception {
-        final IPersonAttributes lee = users.lookup.findPerson(mock(IPerson.class), LEE);
+        final PersonAttributes lee = users.lookup.findPerson(mock(IPerson.class), LEE);
         when(users.lookup.getQueryAttributes(any(PortletPreferences.class)))
                 .thenReturn(Set.of("sn"));
-        when(users.lookup.searchForPeople(any(), eq(Map.of("sn", "co")))).thenReturn(List.of(lee));
+        when(users.lookup.findPeople(any(), eq(Map.of("sn", "co"))))
+                .thenReturn(new PeopleShown(List.of(lee), false));
 
         final Document page = users.show(get(URL + "/find").param("q", "co"));
 
@@ -260,8 +262,8 @@ public class UserControllerTest {
     public void showsOnlyTheAttributesThatItShould() throws Exception {
         users.show(USER, AMY);
 
-        final ArgumentCaptor<IPersonAttributes> shown =
-                ArgumentCaptor.forClass(IPersonAttributes.class);
+        final ArgumentCaptor<PersonAttributes> shown =
+                ArgumentCaptor.forClass(PersonAttributes.class);
         verify(users.accounts).groupPersonAttributes(shown.capture(), any());
         assertEquals(Set.of("mail"), shown.getValue().getAttributes().keySet());
     }
@@ -300,8 +302,8 @@ public class UserControllerTest {
         final String next = users.post(post(USER + "/layout").param("username", LEE));
         assertEquals(USER + "?username=lee+%26+co", next);
 
-        final ArgumentCaptor<IPersonAttributes> person =
-                ArgumentCaptor.forClass(IPersonAttributes.class);
+        final ArgumentCaptor<PersonAttributes> person =
+                ArgumentCaptor.forClass(PersonAttributes.class);
         verify(users.userLayoutHelper).resetUserLayoutAllProfiles(person.capture());
         assertEquals(LEE, person.getValue().getName());
         assertEquals(LEE, person.getValue().getAttributeValue(IPerson.USERNAME));

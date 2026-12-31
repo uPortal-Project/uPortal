@@ -24,19 +24,19 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.portlets.swapper.IdentitySwapperSecurityContext;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPrincipal;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class SignInAttributesTest {
 
-    private final IPersonAttributeDao dao = mock(IPersonAttributeDao.class);
+    private final PersonAttributeSource dao = mock(PersonAttributeSource.class);
     private final SignInAttributes signInAttributes = new SignInAttributes(dao);
     private final IPerson zoe = new PersonImpl();
     private boolean ldapAnswers;
@@ -44,7 +44,7 @@ public class SignInAttributesTest {
     @BeforeEach
     public void setUp() {
         zoe.setUserName("zoe");
-        when(dao.getPerson("zoe", null))
+        when(dao.getPerson("zoe"))
                 .thenAnswer(
                         i -> {
                             final Map<String, List<Object>> attributes = new HashMap<>();
@@ -55,7 +55,7 @@ public class SignInAttributesTest {
                             } else {
                                 SourceFailures.add("ldap", new IllegalStateException("refused"));
                             }
-                            return new NamedPersonImpl("zoe", attributes);
+                            return new SimplePersonAttributes("zoe", attributes);
                         });
     }
 
@@ -86,11 +86,11 @@ public class SignInAttributesTest {
         ldapAnswers = true;
         signInAttributes.set(zoe);
         assertEquals("staff", zoe.getAttribute("role"));
-        final IPersonAttributeDao unused = mock(IPersonAttributeDao.class);
+        final PersonAttributeSource unused = mock(PersonAttributeSource.class);
 
         new SignInAttributes(unused).complete(zoe);
 
-        verify(unused, never()).getPerson("zoe", null);
+        verify(unused, never()).getPerson("zoe");
     }
 
     /** The session of an administrator who acts as zoe stays as it was at the start. */

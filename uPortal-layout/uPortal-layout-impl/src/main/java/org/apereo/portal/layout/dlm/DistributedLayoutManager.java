@@ -38,6 +38,7 @@ import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.PortalException;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.events.IPortalLayoutEventFactory;
 import org.apereo.portal.layout.IUserLayout;
 import org.apereo.portal.layout.IUserLayoutHelper;
@@ -62,7 +63,6 @@ import org.apereo.portal.spring.locator.PortletDefinitionRegistryLocator;
 import org.apereo.portal.xml.XmlUtilities;
 import org.apereo.portal.xml.stream.XMLEventBufferReader;
 import org.apereo.portal.xml.xpath.XPathOperations;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.w3c.dom.Document;
@@ -1650,7 +1650,7 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
         try {
             // Only the layout. The user's account, permissions and groups have to stay.
             userLayoutHelper.resetUserLayoutAllProfiles(
-                    new NamedPersonImpl(userName, person.getAttributeMap()));
+                    new SimplePersonAttributes(userName, person.getAttributeMap()));
 
             // see if the current user was the one to reset their layout and if
             // so we need to refresh our local copy of their layout

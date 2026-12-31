@@ -27,9 +27,9 @@ import org.apereo.portal.adminpages.AdminPage;
 import org.apereo.portal.adminpages.AdminPageFrame;
 import org.apereo.portal.adminpages.Notice;
 import org.apereo.portal.adminpages.personlookup.PersonLookup;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -65,7 +65,7 @@ public class AttributeSwapperController {
             HttpServletRequest request,
             Model model) {
         final IPerson user = getUser(request);
-        final IPersonAttributes other = find(username, user);
+        final PersonAttributes other = find(username, user);
         final Map<String, List<Object>> stored = swapper.getStoredValues(user);
         final Map<String, List<Object>> current = swapper.getCurrentValues(user);
         final List<Row> rows = new ArrayList<>();
@@ -114,7 +114,7 @@ public class AttributeSwapperController {
                         values.put(name.substring(FIELD.length()), value);
                     }
                 });
-        final IPersonAttributes other = find(username, user);
+        final PersonAttributes other = find(username, user);
         if (copy != null && other != null) {
             for (final String name : copy) {
                 values.put(name, AttributeSwapper.first(other.getAttributes(), name));
@@ -146,7 +146,7 @@ public class AttributeSwapperController {
         return "redirect:" + page.getPath();
     }
 
-    private @Nullable IPersonAttributes find(@Nullable String username, IPerson user) {
+    private @Nullable PersonAttributes find(@Nullable String username, IPerson user) {
         return username != null && !username.isEmpty() ? personLookup.find(username, user) : null;
     }
 

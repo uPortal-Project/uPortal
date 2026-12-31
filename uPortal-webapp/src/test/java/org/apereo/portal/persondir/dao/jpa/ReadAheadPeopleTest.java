@@ -30,6 +30,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import javax.sql.DataSource;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
@@ -38,19 +41,13 @@ import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.persondir.LocalAccountPersonAttributeDao;
 import org.apereo.portal.persondir.UserTablePersonAttributeDao;
-import org.apereo.portal.persondir.support.FailureNotingMergingPersonAttributeDao;
+import org.apereo.portal.persondir.source.MergingAttributeSource;
 import org.apereo.portal.portlets.groupadmin.GroupAdministrationHelper;
 import org.apereo.portal.portlets.groupadmin.GroupForm;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.utils.ReadAhead;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
-import org.apereo.services.persondir.support.StubPersonAttributeDao;
-import org.apereo.services.persondir.support.jdbc.SingleRowJdbcPersonAttributeDao;
-import org.apereo.services.persondir.support.merger.NoncollidingAttributeAdder;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
@@ -81,7 +78,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
 
     private JdbcTemplate jdbc;
     private Statistics statistics;
-    private IPersonAttributeDao people;
+    private PersonAttributeSource people;
     private int otherSourceAsked;
 
     @BeforeEach
@@ -213,8 +210,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
                             bean.setId(key);
                             bean.setName(
                                     (String)
-                                            people.getPerson(key, null)
-                                                    .getAttributeValue("displayName"));
+                                            people.getPerson(key).getAttributeValue("displayName"));
                             return bean;
                         });
         final GroupAdministrationHelper helper = new GroupAdministrationHelper();
@@ -291,7 +287,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
                     final ReadAhead readAhead = ahead ? ReadAhead.of(names) : null;
                     try {
                         for (final String name : names) {
-                            final IPersonAttributes person = people.getPerson(name, null);
+                            final PersonAttributes person = people.getPerson(name);
                             result.put(
                                     name,
                                     person == null
@@ -323,7 +319,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
                     final ReadAhead readAhead =
                             ahead ? ReadAhead.of(List.of("both", "names")) : null;
                     try {
-                        people.getPerson("both", null);
+                        people.getPerson("both");
                         final Thread other =
                                 new Thread(
                                         () ->
@@ -332,7 +328,7 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
                         other.start();
                         other.join();
                         ReadAhead.changed();
-                        return people.getPerson("names", null).getAttributeValue("sn");
+                        return people.getPerson("names").getAttributeValue("sn");
                     } finally {
                         if (readAhead != null) {
                             readAhead.close();
@@ -359,47 +355,28 @@ public class ReadAheadPeopleTest extends BasePortalJpaDaoTest {
     /**
      * The sources of PersonDirectoryConfiguration, and one that answers for one person at a time
      */
-    private IPersonAttributeDao people() {
-        final SimpleUsernameAttributeProvider usernames = new SimpleUsernameAttributeProvider();
-        usernames.setUsernameAttribute("username");
-
+    private PersonAttributeSource people() {
         final LocalAccountPersonAttributeDao accounts = new LocalAccountPersonAttributeDao();
         accounts.setLocalAccountDao(localAccountDao);
-        accounts.setUsernameAttributeProvider(usernames);
-        accounts.setQueryAttributeMapping(Map.of("username", "username"));
         accounts.setResultAttributeMapping(Map.of("username", USERNAME_ATTRIBUTES));
 
-        final SingleRowJdbcPersonAttributeDao table =
-                new SingleRowJdbcPersonAttributeDao(
-                        dataSource, "SELECT USER_NAME FROM UP_USER WHERE {0}");
-        table.setUsernameAttributeProvider(usernames);
-        table.setQueryAttributeMapping(Map.of("username", "USER_NAME"));
-        table.setResultAttributeMapping(Map.of("USER_NAME", USERNAME_ATTRIBUTES));
-        final UserTablePersonAttributeDao tableAhead =
-                new UserTablePersonAttributeDao(table, dataSource, USERNAME_ATTRIBUTES);
-        tableAhead.setUsernameAttributeProvider(usernames);
+        final PersonAttributeSource table =
+                new UserTablePersonAttributeDao(dataSource, USERNAME_ATTRIBUTES);
 
-        final StubPersonAttributeDao other =
-                new StubPersonAttributeDao() {
-                    @Override
-                    public Set<IPersonAttributes> getPeopleWithMultivaluedAttributes(
-                            Map<String, List<Object>> query,
-                            org.apereo.services.persondir.IPersonAttributeDaoFilter filter) {
-                        otherSourceAsked++;
-                        final boolean known = List.of("otherSource").equals(query.get("username"));
-                        return known
-                                ? super.getPeopleWithMultivaluedAttributes(query, filter)
-                                : null;
-                    }
-                };
-        other.setBackingMap(
-                Map.of("username", List.of("otherSource"), "displayName", List.of("Elsewhere")));
+        final PersonAttributeSource other = mock(PersonAttributeSource.class);
+        when(other.getPerson(any()))
+                .thenAnswer(
+                        call -> {
+                            otherSourceAsked++;
+                            return "otherSource".equals(call.getArgument(0))
+                                    ? new SimplePersonAttributes(
+                                            "otherSource",
+                                            Map.of("displayName", List.of("Elsewhere")))
+                                    : null;
+                        });
 
-        final FailureNotingMergingPersonAttributeDao merging =
-                new FailureNotingMergingPersonAttributeDao();
-        merging.setUsernameAttributeProvider(usernames);
-        merging.setMerger(new NoncollidingAttributeAdder());
-        merging.setPersonAttributeDaos(List.of(accounts, tableAhead, other));
+        final MergingAttributeSource merging = new MergingAttributeSource();
+        merging.setSources(List.of(accounts, table, other));
         return merging;
     }
 }

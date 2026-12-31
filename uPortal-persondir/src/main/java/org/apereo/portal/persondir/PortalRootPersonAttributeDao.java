@@ -22,19 +22,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.lang3.StringUtils;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributeDaoFilter;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.AbstractFlatteningPersonAttributeDao;
-import org.apereo.services.persondir.support.IUsernameAttributeProvider;
-import org.apereo.services.persondir.support.MultivaluedPersonAttributeUtils;
-import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.apereo.services.persondir.support.merger.IAttributeMerger;
-import org.apereo.services.persondir.support.merger.ReplacingAttributeAdder;
+import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.scope.ScopedObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.Assert;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -47,7 +41,7 @@ import org.springframework.web.context.request.RequestContextHolder;
  *
  * @since 5.0
  */
-public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttributeDao {
+public class PortalRootPersonAttributeDao implements PersonAttributeSource {
 
     /** The session-scoped bean sessionAttributesOverridesMap of PersonDirectoryConfiguration. */
     private static final String SESSION_OVERRIDES_ATTRIBUTE =
@@ -56,19 +50,16 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
     protected static final String CUSTOMARY_FIRST_NAME_ATTRIBUTE = "givenName";
     protected static final String CUSTOMARY_LAST_NAME_ATTRIBUTE = "sn";
 
-    private final IAttributeMerger attributeMerger = new ReplacingAttributeAdder();
     private Map<String, Map<String, List<Object>>> overridesMap = new ConcurrentHashMap<>();
 
-    private final IPersonAttributeDao delegatePersonAttributeDao;
-
-    private IUsernameAttributeProvider usernameAttributeProvider;
+    private final PersonAttributeSource delegatePersonAttributeDao;
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
     /**
      * @param delegatePersonAttributeDao the DAO whose results the overrides apply to
      */
-    public PortalRootPersonAttributeDao(IPersonAttributeDao delegatePersonAttributeDao) {
+    public PortalRootPersonAttributeDao(PersonAttributeSource delegatePersonAttributeDao) {
         Assert.notNull(delegatePersonAttributeDao, "delegatePersonAttributeDao can not be null");
         this.delegatePersonAttributeDao = delegatePersonAttributeDao;
     }
@@ -76,13 +67,8 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
     /**
      * @return the delegatePersonAttributeDao
      */
-    public IPersonAttributeDao getDelegatePersonAttributeDao() {
+    public PersonAttributeSource getDelegatePersonAttributeDao() {
         return delegatePersonAttributeDao;
-    }
-
-    @Autowired
-    public void setUsernameAttributeProvider(IUsernameAttributeProvider usernameAttributeProvider) {
-        this.usernameAttributeProvider = usernameAttributeProvider;
     }
 
     /**
@@ -101,12 +87,9 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
     }
 
     public void setUserAttributeOverride(String uid, Map<String, Object> attributes) {
-        // Not really a seed but the function still works
-        final Map<String, List<Object>> multivaluedAttributes =
-                MultivaluedPersonAttributeUtils.toMultivaluedMap(attributes);
-
-        // Update the overrides map
-        overridesMap.put(uid, multivaluedAttributes);
+        final Map<String, List<Object>> overrides = new LinkedHashMap<>();
+        attributes.forEach((name, value) -> overrides.put(name, Collections.singletonList(value)));
+        overridesMap.put(uid, overrides);
         storeOverridesMap();
     }
 
@@ -139,52 +122,30 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
      *     is unknown
      */
     @Override
-    public IPersonAttributes getPerson(String uid, IPersonAttributeDaoFilter filter) {
-
-        final IPersonAttributes result = delegatePersonAttributeDao.getPerson(uid, null);
-        if (result == null) {
-            // Nothing we can do with that
-            return null;
-        }
-
-        return postProcessPerson(result, uid);
+    public PersonAttributes getPerson(String uid) {
+        final PersonAttributes result = delegatePersonAttributeDao.getPerson(uid);
+        return result == null ? null : postProcessPerson(result);
     }
 
-    /**
-     * This method is for matching a search query. Each matching item will subsequently be passed to
-     * <code>getPerson(uid)</code> for "filling."
-     */
+    /** Finds people. Each of them has the overrides and the attributes that may not be absent. */
     @Override
-    public Set<IPersonAttributes> getPeopleWithMultivaluedAttributes(
-            Map<String, List<Object>> query, IPersonAttributeDaoFilter filter) {
-        final Set<IPersonAttributes> people =
-                delegatePersonAttributeDao.getPeopleWithMultivaluedAttributes(query, filter);
-        if (people == null) {
-            return null;
+    public PeopleFound search(Map<String, List<Object>> query) {
+        final PeopleFound found = delegatePersonAttributeDao.search(query);
+        final Set<PersonAttributes> people = new LinkedHashSet<>();
+        for (final PersonAttributes person : found.people()) {
+            people.add(postProcessPerson(person));
         }
-
-        final Set<IPersonAttributes> modifiedPeople = new LinkedHashSet<>();
-
-        for (final IPersonAttributes person : people) {
-            /*
-             * WARNING:  Not safe to pass uidInQuery in this scenario;  results will be "filled" by
-             * getPerson(uid) subsequently.
-             */
-            final IPersonAttributes mergedPerson = postProcessPerson(person, null);
-            modifiedPeople.add(mergedPerson);
-        }
-
-        return modifiedPeople;
+        return new PeopleFound(people, found.complete());
     }
 
     @Override
-    public Set<String> getPossibleUserAttributeNames(IPersonAttributeDaoFilter filter) {
-        return delegatePersonAttributeDao.getPossibleUserAttributeNames(filter);
+    public Set<String> getAttributeNames() {
+        return delegatePersonAttributeDao.getAttributeNames();
     }
 
     @Override
-    public Set<String> getAvailableQueryAttributes(IPersonAttributeDaoFilter filter) {
-        return delegatePersonAttributeDao.getAvailableQueryAttributes(filter);
+    public Set<String> getSearchableNames() {
+        return delegatePersonAttributeDao.getSearchableNames();
     }
 
     /**
@@ -193,20 +154,12 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
      * other data sources.
      *
      * @param person The user
-     * @param uidInQuery The username specified in the PersonDirectory query, if certain
      * @return The user, possibly with modifications
      */
-    private IPersonAttributes postProcessPerson(IPersonAttributes person, String uidInQuery) {
-
-        // Verify the person has a name
-        final String name = person.getName();
-        if (name == null) {
-            logger.warn("IPerson '{}' has no name and therefore cannot be post-processed", person);
-            return person;
-        }
+    private PersonAttributes postProcessPerson(PersonAttributes person) {
 
         // First apply specified overrides
-        IPersonAttributes result =
+        PersonAttributes result =
                 applyOverridesIfPresent(person); // default -- won't normally need to do anything
 
         /*
@@ -228,9 +181,9 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
         return result;
     }
 
-    protected IPersonAttributes applyOverridesIfPresent(IPersonAttributes person) {
+    protected PersonAttributes applyOverridesIfPresent(PersonAttributes person) {
 
-        IPersonAttributes result = person; // default -- won't normally need to do anything
+        PersonAttributes result = person; // default -- won't normally need to do anything
 
         // Check for & process overrides
         final Map<String, List<Object>> overrides = overridesMap.get(person.getName());
@@ -239,36 +192,34 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
                     "Overriding the following collection of attributes for user '{}':  {}",
                     person.getName(),
                     overrides);
-            final Map<String, List<Object>> attributes = person.getAttributes();
-            final Map<String, List<Object>> mutableMap = new LinkedHashMap<>(attributes);
-            final Map<String, List<Object>> mergedAttributes =
-                    attributeMerger.mergeAttributes(mutableMap, overrides);
-            result = new NamedPersonImpl(person.getName(), mergedAttributes);
+            final Map<String, List<Object>> attributes =
+                    new LinkedHashMap<>(person.getAttributes());
+            attributes.putAll(overrides);
+            result = new SimplePersonAttributes(person.getName(), attributes);
         }
 
         return result;
     }
 
-    protected IPersonAttributes selectUsernameIfAbsent(IPersonAttributes person) {
+    protected PersonAttributes selectUsernameIfAbsent(PersonAttributes person) {
 
-        IPersonAttributes result = person; // default -- won't normally need to do anything
+        PersonAttributes result = person; // default -- won't normally need to do anything
 
-        final String usernameAttribute = usernameAttributeProvider.getUsernameAttribute();
-        if (!result.getAttributes().containsKey(usernameAttribute) && person.getName() != null) {
+        if (!result.getAttributes().containsKey(USERNAME)) {
             // Alias the person.name property as the username attribute
             logger.debug("Adding attribute username='{}' for person:  ", person.getName(), person);
             final Map<String, List<Object>> attributes = person.getAttributes();
             final Map<String, List<Object>> mutableMap = new LinkedHashMap<>(attributes);
-            mutableMap.put(usernameAttribute, Collections.singletonList(person.getName()));
-            result = new NamedPersonImpl(person.getName(), mutableMap);
+            mutableMap.put(USERNAME, Collections.singletonList(person.getName()));
+            result = new SimplePersonAttributes(person.getName(), mutableMap);
         }
 
         return result;
     }
 
-    protected IPersonAttributes selectDisplayNameIfAbsent(IPersonAttributes person) {
+    protected PersonAttributes selectDisplayNameIfAbsent(PersonAttributes person) {
 
-        IPersonAttributes result = person; // default -- won't normally need to do anything
+        PersonAttributes result = person; // default -- won't normally need to do anything
 
         if (!result.getAttributes().containsKey(ILocalAccountPerson.ATTR_DISPLAY_NAME)) {
 
@@ -292,9 +243,8 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
                 displayName.append(firstName).append(" ").append(lastName);
             } else {
                 // But fall back on username (if present)
-                final String usernameAttribute = usernameAttributeProvider.getUsernameAttribute();
-                if (attributes.containsKey(usernameAttribute)) {
-                    final List<Object> username = attributes.get(usernameAttribute);
+                if (attributes.containsKey(USERNAME)) {
+                    final List<Object> username = attributes.get(USERNAME);
                     if (username.size() > 0 && StringUtils.isNotBlank(username.get(0).toString())) {
                         displayName.append(username.get(0).toString());
                     }
@@ -310,7 +260,7 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
                 mutableMap.put(
                         ILocalAccountPerson.ATTR_DISPLAY_NAME,
                         Collections.singletonList(displayName.toString()));
-                result = new NamedPersonImpl(person.getName(), mutableMap);
+                result = new SimplePersonAttributes(person.getName(), mutableMap);
             }
         }
 

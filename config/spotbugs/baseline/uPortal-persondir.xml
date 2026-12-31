@@ -6,8 +6,6 @@
   Shrink it by fixing findings and rerunning that task (or deleting their entries).
 -->
 <FindBugsFilter>
-    <Match><Class name="org.apereo.portal.persondir.LocalAccountPersonAttributeDao"/><Method name="getPeopleWithMultivaluedAttributes"/><Bug pattern="DLS_DEAD_LOCAL_STORE"/></Match>
-    <Match><Class name="org.apereo.portal.persondir.LocalAccountPersonAttributeDao"/><Method name="getPeopleWithMultivaluedAttributes"/><Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/></Match>
     <Match><Class name="org.apereo.portal.persondir.dao.jpa.LocalAccountPersonAttributeImpl_"/><Field name="name"/><Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/></Match>
     <Match><Class name="org.apereo.portal.persondir.dao.jpa.LocalAccountPersonAttributeImpl_"/><Field name="values"/><Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/></Match>
     <Match><Class name="org.apereo.portal.persondir.dao.jpa.LocalAccountPersonImpl_"/><Field name="attributes"/><Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/></Match>

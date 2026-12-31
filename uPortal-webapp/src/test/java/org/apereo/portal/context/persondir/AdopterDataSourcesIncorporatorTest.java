@@ -17,16 +17,20 @@ package org.apereo.portal.context.persondir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
-import org.apereo.portal.persondir.support.FailureNotingMergingPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.StubPersonAttributeDao;
+import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.persondir.source.MergingAttributeSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.support.AbstractBeanDefinition;
 import org.springframework.beans.factory.support.AutowireCandidateQualifier;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.annotation.Order;
 
 /**
  * The first source that has an attribute decides its value, so the order has to be the same always.
@@ -56,11 +60,18 @@ public class AdopterDataSourcesIncorporatorTest {
         assertEquals(List.of("portal", "early", "usual", "late"), sources());
     }
 
+    @Test
+    public void testTheAnnotationOfASourceCounts() {
+        addSource("usual", 0);
+        context.registerBean("annotated", First.class);
+        assertEquals(List.of("portal", "first", "usual"), sources());
+    }
+
     private void addSource(String name, int order) {
         context.registerBeanDefinition(
                 name,
-                BeanDefinitionBuilder.genericBeanDefinition(StubPersonAttributeDao.class)
-                        .addPropertyValue("id", name)
+                BeanDefinitionBuilder.genericBeanDefinition(Source.class)
+                        .addPropertyValue("name", name)
                         .addPropertyValue("order", order)
                         .getBeanDefinition());
     }
@@ -76,8 +87,7 @@ public class AdopterDataSourcesIncorporatorTest {
         for (String name : List.of("mergingPersonAttributeDao", "personAttributeDao")) {
             context.registerBeanDefinition(
                     name,
-                    BeanDefinitionBuilder.genericBeanDefinition(
-                                    FailureNotingMergingPersonAttributeDao.class)
+                    BeanDefinitionBuilder.genericBeanDefinition(MergingAttributeSource.class)
                             .getBeanDefinition());
         }
         internal("mergingPersonAttributeDao");
@@ -85,13 +95,10 @@ public class AdopterDataSourcesIncorporatorTest {
         context.refresh();
         try {
             return context
-                    .getBean(
-                            "mergingPersonAttributeDao",
-                            FailureNotingMergingPersonAttributeDao.class)
-                    .getPersonAttributeDaos()
+                    .getBean("mergingPersonAttributeDao", MergingAttributeSource.class)
+                    .getSources()
                     .stream()
-                    .map(IPersonAttributeDao::getId)
-                    .map(id -> String.join(",", id))
+                    .map(source -> source.getAttributeNames().iterator().next())
                     .collect(Collectors.toList());
         } finally {
             context.close();
@@ -101,5 +108,67 @@ public class AdopterDataSourcesIncorporatorTest {
     private void internal(String name) {
         ((AbstractBeanDefinition) context.getBeanDefinition(name))
                 .addQualifier(new AutowireCandidateQualifier(Qualifier.class, "uPortalInternal"));
+    }
+
+    /** Its only attribute is its name. */
+    public static class Source implements PersonAttributeSource {
+        private String name;
+        private int order;
+
+        public void setName(String name) {
+            this.name = name;
+        }
+
+        public void setOrder(int order) {
+            this.order = order;
+        }
+
+        @Override
+        public int getOrder() {
+            return order;
+        }
+
+        @Override
+        public PersonAttributes getPerson(String username) {
+            return null;
+        }
+
+        @Override
+        public PeopleFound search(Map<String, List<Object>> query) {
+            return PeopleFound.nobody();
+        }
+
+        @Override
+        public Set<String> getAttributeNames() {
+            return Set.of(name);
+        }
+
+        @Override
+        public Set<String> getSearchableNames() {
+            return Set.of();
+        }
+    }
+
+    @Order(-1)
+    static class First implements PersonAttributeSource {
+        @Override
+        public PersonAttributes getPerson(String username) {
+            return null;
+        }
+
+        @Override
+        public PeopleFound search(Map<String, List<Object>> query) {
+            return PeopleFound.nobody();
+        }
+
+        @Override
+        public Set<String> getAttributeNames() {
+            return Set.of("first");
+        }
+
+        @Override
+        public Set<String> getSearchableNames() {
+            return Set.of();
+        }
     }
 }

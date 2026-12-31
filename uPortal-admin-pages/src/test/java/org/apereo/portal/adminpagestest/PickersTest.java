@@ -43,11 +43,12 @@ import org.apereo.portal.adminpages.Drafts;
 import org.apereo.portal.adminpages.entityselector.EntitySelection;
 import org.apereo.portal.adminpages.entityselector.EntitySelector;
 import org.apereo.portal.adminpages.personlookup.PersonLookup;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.portlets.lookup.IPersonLookupHelper;
-import org.apereo.services.persondir.support.NamedPersonImpl;
+import org.apereo.portal.portlets.lookup.IPersonLookupHelper.PeopleShown;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -334,13 +335,17 @@ public class PickersTest {
 
     @Test
     public void searchesAllAttributesOrOne() throws Exception {
-        when(people.searchForPeople(any(), eq(Map.of("sn", "李 & é", "x-id", "李 & é"))))
+        when(people.findPeople(any(), eq(Map.of("sn", "李 & é", "x-id", "李 & é"))))
                 .thenReturn(
-                        List.of(
-                                new NamedPersonImpl(
-                                        "k&lee", Map.of("displayName", List.of("Kim <Lee>"))),
-                                new NamedPersonImpl("noname", Map.of())));
-        when(people.searchForPeople(any(), eq(Map.of("sn", "x")))).thenReturn(List.of());
+                        new PeopleShown(
+                                List.of(
+                                        new SimplePersonAttributes(
+                                                "k&lee",
+                                                Map.of("displayName", List.of("Kim <Lee>"))),
+                                        new SimplePersonAttributes("noname", Map.of())),
+                                true));
+        when(people.findPeople(any(), eq(Map.of("sn", "x"))))
+                .thenReturn(new PeopleShown(List.of(), false));
 
         Document page = mvc.content(search("", " 李 & é "));
 
@@ -351,6 +356,7 @@ public class PickersTest {
         assertEquals("Search for Users", page.selectFirst("form[role=search]").attr("aria-label"));
         assertEquals(List.of("Kim <Lee>", "noname"), page.select("tbody a").eachText());
         assertEquals(URL + "/user?username=k%26lee", page.selectFirst("tbody a").attr("href"));
+        assertTrue(page.select("[role=status]").text().startsWith("More people match"));
         page = mvc.content(search("sn", "x"));
         assertEquals("No Results", page.select("[role=status]").text());
         assertEquals("Last Name", page.select("option[selected]").text());
@@ -365,15 +371,19 @@ public class PickersTest {
     @Test
     public void linksTheUserNameWhenTheDisplayNameShowsNothing() throws Exception {
         final List<String> blanks = List.of("", " ", "\u00a0");
-        when(people.searchForPeople(any(), any()))
+        when(people.findPeople(any(), any()))
                 .thenReturn(
-                        blanks.stream()
-                                .map(
-                                        blank ->
-                                                new NamedPersonImpl(
-                                                        "kim",
-                                                        Map.of("displayName", List.of(blank))))
-                                .collect(Collectors.toList()));
+                        new PeopleShown(
+                                blanks.stream()
+                                        .map(
+                                                blank ->
+                                                        new SimplePersonAttributes(
+                                                                "kim",
+                                                                Map.of(
+                                                                        "displayName",
+                                                                        List.of(blank))))
+                                        .collect(Collectors.toList()),
+                                false));
 
         assertEquals(
                 List.of("kim", "kim", "kim"),
@@ -389,7 +399,8 @@ public class PickersTest {
 
     @Test
     public void saysNothingAboutAPersonWhomTheUserMayNotView() throws Exception {
-        when(people.findPerson(any(), eq("kim"))).thenReturn(new NamedPersonImpl("kim", Map.of()));
+        when(people.findPerson(any(), eq("kim")))
+                .thenReturn(new SimplePersonAttributes("kim", Map.of()));
 
         mvc.perform(ADMIN, get(URL + "/user?username=kim")).andExpect(status().isOk());
         mvc.perform(ADMIN, get(URL + "/user?username=hidden")).andExpect(status().isNotFound());
@@ -400,7 +411,7 @@ public class PickersTest {
         // The person directory takes a * for any text
         when(people.findPerson(any(), eq("*"))).thenThrow(new IllegalStateException("7 people"));
         when(people.findPerson(any(), eq("facult*")))
-                .thenReturn(new NamedPersonImpl("faculty", Map.of()));
+                .thenReturn(new SimplePersonAttributes("faculty", Map.of()));
 
         for (final String username : List.of("*", "facult*")) {
             mvc.perform(ADMIN, get(URL + "/user").param("username", username))

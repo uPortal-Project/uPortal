@@ -30,6 +30,8 @@ import org.apereo.portal.adminpages.AdminPageFrame;
 import org.apereo.portal.adminpages.Notice;
 import org.apereo.portal.adminpages.entityselector.EntitySelector;
 import org.apereo.portal.adminpages.personlookup.PersonLookup;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.layout.IUserLayoutHelper;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
@@ -45,8 +47,6 @@ import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPermissionStore;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IdentitySwapperManager;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
@@ -135,7 +135,7 @@ public class UserController {
             HttpServletRequest request,
             Model model) {
         final IPerson admin = page.getPerson();
-        final IPersonAttributes user = personLookup.find(username, admin);
+        final PersonAttributes user = personLookup.find(username, admin);
         final String name = user.getName();
         model.addAttribute("username", name);
         model.addAttribute(
@@ -197,7 +197,7 @@ public class UserController {
             Notice.warning(redirectAttributes, "admin.user-manager.no-layout", name);
         } else {
             userLayoutHelper.resetUserLayoutAllProfiles(
-                    new NamedPersonImpl(name, Map.of(IPerson.USERNAME, List.of(name))));
+                    new SimplePersonAttributes(name, Map.of(IPerson.USERNAME, List.of(name))));
             Notice.success(redirectAttributes, "layout.for.name.has.been.reset", name);
         }
         return redirectToUser(page, redirectAttributes, name);
@@ -300,10 +300,10 @@ public class UserController {
                                 LinkedHashMap::new));
     }
 
-    private static IPersonAttributes withoutInternalAttributes(IPersonAttributes user) {
+    private static PersonAttributes withoutInternalAttributes(PersonAttributes user) {
         final Map<String, List<Object>> attributes = new HashMap<>(user.getAttributes());
         attributes.keySet().removeAll(UserAccountHelper.INTERNAL_ATTRIBUTES);
-        return new NamedPersonImpl(user.getName(), attributes);
+        return new SimplePersonAttributes(user.getName(), attributes);
     }
 
     static void require(boolean allowed) {

@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
-import org.apereo.services.persondir.support.MultivaluedPersonAttributeUtils;
+import org.apereo.portal.persondir.source.AttributeMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.filter.GenericFilterBean;
@@ -53,10 +53,7 @@ import org.springframework.web.filter.GenericFilterBean;
  *   <li>additionalDescriptors
  * </ul>
  *
- * <p>Copied from person-directory 1.8.16 ({@code
- * org.apereo.services.persondir.support.web.RequestAttributeSourceFilter}): person-directory 3.x
- * dropped it, and 1.8.16's request attribute filter uses {@code jakarta.servlet}. Its
- * {@code @since} tags give person-directory versions.
+ * <p>From person-directory 1.8.16 of the Apereo Foundation.
  *
  * @author Eric Dalquist
  */
@@ -239,10 +236,10 @@ public class RequestAttributeSourceFilter extends GenericFilterBean {
      * @param cookieAttributeMapping {@link Map} from cookie names to attribute names, may not be
      *     null.
      * @throws IllegalArgumentException If the {@link Map} doesn't follow the rules stated above.
-     * @see MultivaluedPersonAttributeUtils#parseAttributeToAttributeMapping(Map)
+     * @see AttributeMapping#parse(Map)
      */
     public void setCookieAttributeMapping(final Map<String, ?> cookieAttributeMapping) {
-        this.cookieAttributeMapping = makeMapValueSetOfStrings(cookieAttributeMapping);
+        this.cookieAttributeMapping = AttributeMapping.parse(cookieAttributeMapping);
     }
 
     public Map<String, Set<String>> getCookieAttributeMapping() {
@@ -263,10 +260,10 @@ public class RequestAttributeSourceFilter extends GenericFilterBean {
      * @param headerAttributeMapping {@link Map} from header names to attribute names, may not be
      *     null.
      * @throws IllegalArgumentException If the {@link Map} doesn't follow the rules stated above.
-     * @see MultivaluedPersonAttributeUtils#parseAttributeToAttributeMapping(Map)
+     * @see AttributeMapping#parse(Map)
      */
     public void setHeaderAttributeMapping(final Map<String, ?> headerAttributeMapping) {
-        this.headerAttributeMapping = makeMapValueSetOfStrings(headerAttributeMapping);
+        this.headerAttributeMapping = AttributeMapping.parse(headerAttributeMapping);
     }
 
     public Map<String, Set<String>> getRequestAttributeMapping() {
@@ -283,10 +280,10 @@ public class RequestAttributeSourceFilter extends GenericFilterBean {
      * @param requestAttributeMapping {@link Map} from request attributes to attribute names, may
      *     not be null.
      * @throws IllegalArgumentException If the {@link Map} doesn't follow the rules stated above.
-     * @see MultivaluedPersonAttributeUtils#parseAttributeToAttributeMapping(Map)
+     * @see AttributeMapping#parse(Map)
      */
     public void setRequestAttributeMapping(final Map<String, ?> requestAttributeMapping) {
-        this.requestAttributeMapping = makeMapValueSetOfStrings(requestAttributeMapping);
+        this.requestAttributeMapping = AttributeMapping.parse(requestAttributeMapping);
     }
 
     public Map<String, Set<String>> getParameterAttributeMapping() {
@@ -303,22 +300,11 @@ public class RequestAttributeSourceFilter extends GenericFilterBean {
      * @param parameterAttributeMapping {@link Map} from parameter names to attribute names, may not
      *     be null.
      * @throws IllegalArgumentException If the {@link Map} doesn't follow the rules stated above.
-     * @see MultivaluedPersonAttributeUtils#parseAttributeToAttributeMapping(Map)
+     * @see AttributeMapping#parse(Map)
      * @since 1.7.1
      */
     public void setParameterAttributeMapping(final Map<String, ?> parameterAttributeMapping) {
-        this.parameterAttributeMapping = makeMapValueSetOfStrings(parameterAttributeMapping);
-    }
-
-    private Map<String, Set<String>> makeMapValueSetOfStrings(Map<String, ?> attributeMapping) {
-        final Map<String, Set<String>> parsedParameterAttributeMapping =
-                MultivaluedPersonAttributeUtils.parseAttributeToAttributeMapping(attributeMapping);
-
-        if (parsedParameterAttributeMapping.containsKey("")) {
-            throw new IllegalArgumentException(
-                    "The map from attribute names to attributes must not have any empty keys.");
-        }
-        return parsedParameterAttributeMapping;
+        this.parameterAttributeMapping = AttributeMapping.parse(parameterAttributeMapping);
     }
 
     public String getReferringParameterName() {

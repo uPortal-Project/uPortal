@@ -35,6 +35,8 @@ import javax.portlet.WindowState;
 import javax.xml.namespace.QName;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.IPortalInfoProvider;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletEntity;
@@ -56,8 +58,6 @@ import org.apereo.portal.utils.IncludeExcludeUtils;
 import org.apereo.portal.utils.RandomTokenGenerator;
 import org.apereo.portal.utils.SerializableObject;
 import org.apereo.portal.utils.validators.InputValidator;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,7 +86,7 @@ public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationE
     private Set<String> groupExcludes = Collections.emptySet();
     private Set<String> attributeIncludes = Collections.emptySet();
     private Set<String> attributeExcludes = Collections.emptySet();
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private IPortalInfoProvider portalInfoProvider;
     private IPortalRequestUtils portalRequestUtils;
     private IPersonManager personManager;
@@ -161,7 +161,7 @@ public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationE
 
     @Autowired
     public void setPersonAttributeDao(
-            @Qualifier("personAttributeDao") IPersonAttributeDao personAttributeDao) {
+            @Qualifier("personAttributeDao") PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
@@ -797,8 +797,8 @@ public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationE
     }
 
     protected Map<String, List<String>> getAttributesForUser(IPerson person) {
-        final IPersonAttributes personAttributes =
-                this.personAttributeDao.getPerson(person.getUserName(), null);
+        final PersonAttributes personAttributes =
+                this.personAttributeDao.getPerson(person.getUserName());
 
         final Map<String, List<String>> attributes = new LinkedHashMap<String, List<String>>();
         if (personAttributes == null) {

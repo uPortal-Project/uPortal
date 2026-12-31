@@ -35,6 +35,8 @@ import java.util.concurrent.TimeUnit;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.EntityTypes;
 import org.apereo.portal.IUserIdentityStore;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.cache.invalidation.TwoLinkedServers;
 import org.apereo.portal.context.persondir.PersonDirectoryConfiguration;
@@ -66,13 +68,9 @@ import org.apereo.portal.services.IAuthenticationListener;
 import org.apereo.portal.services.SignInAttributes;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.cache.CachingPersonAttributeDao;
-import org.apereo.portal.utils.cache.PersonDirectoryCacheKeyGenerator;
 import org.apereo.portal.utils.cache.RegionTaggedCacheEntryPurger;
 import org.apereo.portal.utils.cache.SourceAwareCache;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,7 +79,6 @@ import org.mockito.MockedStatic;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.annotation.Bean;
 import org.springframework.core.annotation.Order;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -100,8 +97,8 @@ public class SignInTest {
     private final AnnotationConfigApplicationContext context =
             new AnnotationConfigApplicationContext();
     private final IEntityGroup payroll = mock(IEntityGroup.class);
-    private final IPersonAttributeDao source = mock(IPersonAttributeDao.class);
-    private IPersonAttributeDao attributes;
+    private final PersonAttributeSource source = mock(PersonAttributeSource.class);
+    private PersonAttributeSource attributes;
     private volatile Set<IEntityGroup> groupsOfAmy = Collections.singleton(payroll);
     private CacheManager caches;
     private EntityTypesLocator typesLocator;
@@ -123,23 +120,6 @@ public class SignInTest {
     static class WithThePagsMemberships extends SiteListener {}
 
     static class WithoutAnOrder extends SiteListener {}
-
-    static class People {
-        @Bean
-        public CachingPersonAttributeDao cachingPersonAttributeDao(CacheManager caches) {
-            final SimpleUsernameAttributeProvider username =
-                    new SimpleUsernameAttributeProvider("username");
-            final PersonDirectoryCacheKeyGenerator keys = new PersonDirectoryCacheKeyGenerator();
-            keys.setUsernameAttributeProvider(username);
-            final CachingPersonAttributeDao dao = new CachingPersonAttributeDao();
-            dao.setUsernameAttributeProvider(username);
-            dao.setCacheKeyGenerator(keys);
-            dao.setUserInfoCache(
-                    SourceAwareCache.require(
-                            caches, "org.apereo.services.persondir.USER_INFO.merged"));
-            return dao;
-        }
-    }
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -163,10 +143,17 @@ public class SignInTest {
                 .when(signInAttributes)
                 .set(any());
         context.getBeanFactory().registerSingleton("signInAttributes", signInAttributes);
+        context.registerBean(
+                CachingPersonAttributeDao.class,
+                () ->
+                        new CachingPersonAttributeDao(
+                                source,
+                                SourceAwareCache.require(
+                                        context.getBean(CacheManager.class),
+                                        "org.apereo.services.persondir.USER_INFO.merged")));
         context.register(
                 LocalGroupsCacheAuthenticationListener.class,
                 PagsMembershipCacheAuthenticationListener.class,
-                People.class,
                 WithoutAnOrder.class,
                 WithThePagsMemberships.class,
                 BeforeThePortal.class,
@@ -177,10 +164,8 @@ public class SignInTest {
         context.refresh();
         caches = context.getBean(CacheManager.class);
         attributes = context.getBean(CachingPersonAttributeDao.class);
-        ((CachingPersonAttributeDao) attributes).setCachedPersonAttributesDao(source);
-        when(source.getPeopleWithMultivaluedAttributes(any(), any()))
-                .thenReturn(
-                        Collections.singleton(new NamedPersonImpl("amy", Collections.emptyMap())));
+        when(source.getPerson(any()))
+                .thenReturn(new SimplePersonAttributes("amy", Collections.emptyMap()));
     }
 
     private void mockBean(Class<?> type) {
@@ -248,18 +233,17 @@ public class SignInTest {
     /** The PAGS memberships are made of them. */
     @Test
     public void theAttributesAreReadAgainBeforeThePagsMembershipsGo() throws Exception {
-        attributes.getPerson("amy", null);
+        attributes.getPerson("amy");
         context.getBean(BeforeThePortal.class).request =
                 () -> {
-                    attributes.getPerson("amy", null);
-                    verify(source, times(1)).getPeopleWithMultivaluedAttributes(any(), any());
+                    attributes.getPerson("amy");
+                    verify(source, times(1)).getPerson(any());
                 };
-        context.getBean(WithThePagsMemberships.class).request =
-                () -> attributes.getPerson("amy", null);
+        context.getBean(WithThePagsMemberships.class).request = () -> attributes.getPerson("amy");
 
         signIn("amy");
 
-        verify(source, times(2)).getPeopleWithMultivaluedAttributes(any(), any());
+        verify(source, times(2)).getPerson(any());
     }
 
     @Test
@@ -278,14 +262,14 @@ public class SignInTest {
         final Object membership = membershipOfAmy();
         caches.getCache(MEMBERSHIPS).put(membership, true);
         caches.getCache(PARENTS).put(AMY, Collections.singleton(payroll));
-        attributes.getPerson("amy", null);
+        attributes.getPerson("amy");
 
         signIn("a.miller");
 
         assertNull(caches.getCache(MEMBERSHIPS).get(membership));
         assertNull(caches.getCache(PARENTS).get(AMY));
-        attributes.getPerson("amy", null);
-        verify(source, times(2)).getPeopleWithMultivaluedAttributes(any(), any());
+        attributes.getPerson("amy");
+        verify(source, times(2)).getPerson(any());
     }
 
     /** The key's class is for its package only. */

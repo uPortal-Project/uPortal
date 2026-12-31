@@ -33,6 +33,7 @@ import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.UserProfile;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.layout.IUserLayoutHelper;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.security.IAuthorizationPrincipal;
@@ -41,7 +42,6 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.xml.xpath.XPathOperations;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -133,8 +133,8 @@ public class DistributedLayoutManagerResetTest {
 
         assertEquals("n-root", manager.getRootFolderId());
         assertEquals(0, profile.getLayoutId(), "the id of the broken layout");
-        final ArgumentCaptor<IPersonAttributes> person =
-                ArgumentCaptor.forClass(IPersonAttributes.class);
+        final ArgumentCaptor<PersonAttributes> person =
+                ArgumentCaptor.forClass(PersonAttributes.class);
         verify(userLayoutHelper).resetUserLayoutAllProfiles(person.capture());
         assertEquals("student", person.getValue().getName());
         assertEquals(

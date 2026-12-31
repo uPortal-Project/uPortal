@@ -17,10 +17,10 @@ package org.apereo.portal.rest.resetlayout;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.layout.IUserLayoutHelper;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -77,7 +77,7 @@ public class ResetMyLayoutRESTController {
             return refuseGuest();
         }
         userLayoutHelper.resetUserLayoutAllProfiles(
-                new NamedPersonImpl(person.getUserName(), person.getAttributeMap()));
+                new SimplePersonAttributes(person.getUserName(), person.getAttributeMap()));
         return answer(person);
     }
 

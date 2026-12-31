@@ -29,7 +29,9 @@ import javax.portlet.WindowState;
 import javax.portlet.WindowStateException;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlet.rendering.IPortletRenderer;
+import org.apereo.portal.portlets.lookup.IPersonLookupHelper.PeopleShown;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
 import org.apereo.portal.portlets.search.DirectoryAttributeType;
 import org.apereo.portal.security.IPerson;
@@ -38,7 +40,6 @@ import org.apereo.portal.spring.web.portlet.ModelAndView;
 import org.apereo.portal.spring.web.portlet.bind.annotation.ActionMapping;
 import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -97,9 +98,10 @@ public class DirectoryPortletController {
 
         // if the query is non-null, perform a search request
         if (query != null) {
-            final List<IPersonAttributes> people = searchDirectory(query, request);
+            final PeopleShown found = searchDirectory(query, request);
             model.put("query", query);
-            model.put("people", people);
+            model.put("people", found.people());
+            model.put("morePeople", found.more());
             model.put("attributeNames", this.displayAttributes);
         }
 
@@ -116,7 +118,7 @@ public class DirectoryPortletController {
         IPerson currentUser = personManager.getPerson(servletRequest);
 
         // get the set of people matching the search query
-        final IPersonAttributes person = this.lookupHelper.findPerson(currentUser, username);
+        final PersonAttributes person = this.lookupHelper.findPerson(currentUser, username);
 
         final boolean isMobile = isMobile(request);
         String viewName = isMobile ? "/jsp/Directory/mobileDirectory" : "/jsp/Directory/directory";
@@ -167,20 +169,20 @@ public class DirectoryPortletController {
      * @param request
      * @return
      */
-    protected List<IPersonAttributes> searchDirectory(String query, PortletRequest request) {
+    protected PeopleShown searchDirectory(String query, PortletRequest request) {
         final Map<String, Object> queryAttributes = new HashMap<>();
         for (String attr : directoryQueryAttributes) {
             queryAttributes.put(attr, query);
         }
 
-        final List<IPersonAttributes> people;
+        final PeopleShown people;
 
         // get an authorization principal for the current requesting user
         HttpServletRequest servletRequest = portalRequestUtils.getPortletHttpRequest(request);
         IPerson currentUser = personManager.getPerson(servletRequest);
 
         // get the set of people matching the search query
-        people = this.lookupHelper.searchForPeople(currentUser, queryAttributes);
+        people = this.lookupHelper.findPeople(currentUser, queryAttributes);
 
         log.debug(
                 "Directory portlet search outcome:\n\tqueryAttributes="

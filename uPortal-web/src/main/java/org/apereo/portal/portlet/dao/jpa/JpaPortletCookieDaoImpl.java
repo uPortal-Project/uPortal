@@ -26,11 +26,11 @@ import jakarta.servlet.http.Cookie;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import org.apache.commons.codec.binary.Base64;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.portlet.dao.IPortletCookieDao;
@@ -118,7 +118,7 @@ public class JpaPortletCookieDaoImpl extends BasePortalJpaDao implements IPortle
     private String generateNewCookieId() {
         final byte[] keyBytes = new byte[30];
         this.secureRandom.nextBytes(keyBytes);
-        return Base64.encodeBase64URLSafeString(keyBytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(keyBytes);
     }
 
     @Override

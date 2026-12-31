@@ -19,11 +19,11 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 
@@ -36,7 +36,7 @@ import org.springframework.context.annotation.Lazy;
 public class UserAttributeSkinMappingTransformerConfigurationSource
         extends SkinMappingTransformerConfigurationSource {
     private IUserInstanceManager userInstanceManager;
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
 
     private String skinAttributeName = "skinOverride";
     private Map<Pattern, String> attributeToSkinMap = Collections.emptyMap();
@@ -49,7 +49,7 @@ public class UserAttributeSkinMappingTransformerConfigurationSource
 
     @Autowired
     @Lazy
-    public void setPersonAttributeDao(IPersonAttributeDao personAttributeDao) {
+    public void setPersonAttributeDao(PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
@@ -69,8 +69,8 @@ public class UserAttributeSkinMappingTransformerConfigurationSource
     protected String getSkinName(HttpServletRequest request) {
         final IUserInstance userInstance = this.userInstanceManager.getUserInstance(request);
         final IPerson person = userInstance.getPerson();
-        final IPersonAttributes personAttrs =
-                this.personAttributeDao.getPerson(person.getUserName(), null);
+        final PersonAttributes personAttrs =
+                this.personAttributeDao.getPerson(person.getUserName());
         if (personAttrs == null) {
             logger.debug(
                     "No user attributes found for {} no skin override will be done",

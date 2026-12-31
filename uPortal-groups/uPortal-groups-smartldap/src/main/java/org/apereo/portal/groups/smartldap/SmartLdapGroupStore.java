@@ -40,6 +40,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.concurrent.ConcurrentException;
 import org.apache.commons.lang3.concurrent.LazyInitializer;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.ComponentGroupServiceDescriptor;
 import org.apereo.portal.groups.EntityGroupImpl;
 import org.apereo.portal.groups.EntityImpl;
@@ -55,8 +57,6 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.utils.SourceFailures;
 import org.apereo.portal.utils.SourceGate;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -332,7 +332,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     private Thread firstBuildWorker;
 
     @Resource(name = "personAttributeDao")
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
 
     private final Logger log = LoggerFactory.getLogger(getClass());
 
@@ -470,7 +470,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     private Object[] getPersonGroupMemberKeys(IGroupMember gm) {
         Object[] keys = null;
         EntityIdentifier ei = gm.getUnderlyingEntityIdentifier();
-        IPersonAttributes attr = personAttributeDao.getPerson(ei.getKey(), null);
+        PersonAttributes attr = personAttributeDao.getPerson(ei.getKey());
         if (attr != null && attr.getAttributes() != null && !attr.getAttributes().isEmpty()) {
             IPerson p = PersonFactory.createPerson();
             p.setAttributes(attr.getAttributes());
@@ -497,7 +497,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
 
     /** The person's DN from the attribute or the directory, or null. */
     private String findPersonDn(String username) {
-        final IPersonAttributes person = personAttributeDao.getPerson(username, null);
+        final PersonAttributes person = personAttributeDao.getPerson(username);
         final List<Object> values =
                 person == null ? null : person.getAttributeValues(personDnAttributeName);
         if (values != null && values.size() == 1 && values.get(0) != null) {

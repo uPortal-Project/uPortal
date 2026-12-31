@@ -67,6 +67,8 @@ import javax.naming.ldap.LdapContext;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.EntityTypes;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.EntityImpl;
 import org.apereo.portal.groups.EntityTestingGroupImpl;
 import org.apereo.portal.groups.IEntityGroup;
@@ -76,8 +78,6 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -126,7 +126,7 @@ public class SmartLdapGroupStoreTest {
     private GenericApplicationContext context;
     private MockedStatic<ApplicationContextLocator> applicationContext;
     private MockedStatic<EntityTypesLocator> entityTypes;
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
 
     @BeforeEach
     public void setUp() {
@@ -143,7 +143,7 @@ public class SmartLdapGroupStoreTest {
         entityTypes = mockStatic(EntityTypesLocator.class);
         entityTypes.when(EntityTypesLocator::getEntityTypes).thenReturn(types);
 
-        personAttributeDao = mock(IPersonAttributeDao.class);
+        personAttributeDao = mock(PersonAttributeSource.class);
     }
 
     @AfterEach
@@ -1315,10 +1315,10 @@ public class SmartLdapGroupStoreTest {
         final Map<String, List<Object>> personAttributes = new HashMap<>();
         personAttributes.put("username", Collections.singletonList(username));
         personAttributes.put(name, Arrays.asList(values));
-        final IPersonAttributes attributes = mock(IPersonAttributes.class);
+        final PersonAttributes attributes = mock(PersonAttributes.class);
         when(attributes.getAttributes()).thenReturn(personAttributes);
         when(attributes.getAttributeValues(name)).thenReturn(personAttributes.get(name));
-        when(personAttributeDao.getPerson(eq(username), any())).thenReturn(attributes);
+        when(personAttributeDao.getPerson(eq(username))).thenReturn(attributes);
     }
 
     private static void useMembers(SmartLdapGroupStore store) {

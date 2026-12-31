@@ -25,9 +25,7 @@ import org.apache.commons.lang3.Validate;
  * set/add/remove operations all delegates are called. For get operations the first delegate to
  * return a non-null/empty result is used.
  *
- * <p>Copied from person-directory 1.8.16 ({@code
- * org.apereo.services.persondir.support.MediatingAdditionalDescriptors}): person-directory 3.x
- * dropped it, and 1.8.16's request attribute filter uses {@code jakarta.servlet}.
+ * <p>From person-directory 1.8.16 of the Apereo Foundation.
  *
  * @author Eric Dalquist
  */

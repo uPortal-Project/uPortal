@@ -85,5 +85,4 @@
     <Match><Class name="org.apereo.portal.events.handlers.db.PersistentPortalEvent_"/><Field name="errorAggregating"/><Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/></Match>
     <Match><Class name="org.apereo.portal.events.handlers.db.PersistentPortalEvent_"/><Field name="timestamp"/><Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/></Match>
     <Match><Class name="org.apereo.portal.events.tincan.om.LrsActor"/><Field name="objectType"/><Bug pattern="SS_SHOULD_BE_STATIC"/></Match>
-    <Match><Class name="org.apereo.portal.utils.cache.PersonDirectoryCacheKeyGenerator"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
 </FindBugsFilter>

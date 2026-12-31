@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
@@ -29,7 +30,6 @@ import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPerson;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
@@ -57,12 +57,12 @@ public class EntitySelector {
 
     private final IGroupListHelper groupListHelper;
     private final IAuthorizationService authorizationService;
-    private final IPersonAttributeDao personAttributeDao;
+    private final PersonAttributeSource personAttributeDao;
 
     public EntitySelector(
             IGroupListHelper groupListHelper,
             IAuthorizationService authorizationService,
-            @Qualifier("personAttributeDao") IPersonAttributeDao personAttributeDao) {
+            @Qualifier("personAttributeDao") PersonAttributeSource personAttributeDao) {
         this.groupListHelper = groupListHelper;
         this.authorizationService = authorizationService;
         this.personAttributeDao = personAttributeDao;
@@ -203,7 +203,7 @@ public class EntitySelector {
      */
     public boolean exists(JsonEntityBean entity) {
         return entity.getEntityType() != EntityEnum.PERSON
-                || personAttributeDao.getPerson(entity.getId(), null) != null;
+                || personAttributeDao.getPerson(entity.getId()) != null;
     }
 
     /**

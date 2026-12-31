@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.adminpages.AdminPagesMvc;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.groups.pags.dao.PagsService;
 import org.apereo.portal.layout.IUserLayoutHelper;
 import org.apereo.portal.layout.IUserLayoutStore;
@@ -53,7 +54,6 @@ import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPermissionStore;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IdentitySwapperManager;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.jsoup.nodes.Document;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -154,7 +154,8 @@ final class UserManagerTestSupport {
         attributes.put("mail", List.of("x@example.org"));
         UserAccountHelper.INTERNAL_ATTRIBUTES.forEach(
                 attribute -> attributes.put(attribute, List.of("internal")));
-        when(lookup.findPerson(any(), eq(name))).thenReturn(new NamedPersonImpl(name, attributes));
+        when(lookup.findPerson(any(), eq(name)))
+                .thenReturn(new SimplePersonAttributes(name, attributes));
     }
 
     static StringListAttribute values(String... values) {

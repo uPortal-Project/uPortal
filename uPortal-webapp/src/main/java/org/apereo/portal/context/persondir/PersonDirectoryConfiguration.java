@@ -18,7 +18,6 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.Filter;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -28,34 +27,28 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ImpersonationStatusPersonAttributeDao;
 import org.apereo.portal.persondir.LocalAccountPersonAttributeDao;
 import org.apereo.portal.persondir.PortalRootPersonAttributeDao;
 import org.apereo.portal.persondir.UserTablePersonAttributeDao;
+import org.apereo.portal.persondir.source.MergingAttributeSource;
+import org.apereo.portal.persondir.source.MergingAttributeSource.SameAttribute;
 import org.apereo.portal.persondir.support.AdditionalDescriptors;
 import org.apereo.portal.persondir.support.AdditionalDescriptorsPersonAttributeDao;
-import org.apereo.portal.persondir.support.FailureNotingMergingPersonAttributeDao;
 import org.apereo.portal.persondir.support.IAdditionalDescriptors;
 import org.apereo.portal.persondir.support.MediatingAdditionalDescriptors;
 import org.apereo.portal.persondir.support.PersonManagerCurrentUserProvider;
 import org.apereo.portal.persondir.support.RequestAttributeSourceFilter;
 import org.apereo.portal.utils.cache.CachingPersonAttributeDao;
-import org.apereo.portal.utils.cache.PersonDirectoryCacheKeyGenerator;
 import org.apereo.portal.utils.cache.SourceAwareCache;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.ICurrentUserProvider;
 import org.apereo.services.persondir.support.IUsernameAttributeProvider;
-import org.apereo.services.persondir.support.MergingPersonAttributeDaoImpl;
 import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
-import org.apereo.services.persondir.support.jdbc.SingleRowJdbcPersonAttributeDao;
-import org.apereo.services.persondir.support.merger.NoncollidingAttributeAdder;
-import org.apereo.services.persondir.support.merger.ReplacingAttributeAdder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
-import org.springframework.cache.interceptor.KeyGenerator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
@@ -81,7 +74,6 @@ public class PersonDirectoryConfiguration {
     private static final String SIR_NAME_ATTRIBUTE = "sn";
     private static final String UID_ATTRIBUTE = "uid";
     private static final String USER_LOGIN_ID_ATTRIBUTE = "user.login.id";
-    private static final String USERNAME_COLUMN_NAME = "USER_NAME";
 
     @Autowired private CacheManager cacheManager;
 
@@ -96,23 +88,19 @@ public class PersonDirectoryConfiguration {
 
     /** Provides user name for the current portal user if the thread is handling a request. */
     @Bean(name = "currentUserProvider")
-    public ICurrentUserProvider getCurrentUserProvider() {
+    public PersonManagerCurrentUserProvider getCurrentUserProvider() {
         return new PersonManagerCurrentUserProvider();
     }
 
-    /** Provides the default username attribute to use to the rest of the DAOs. */
+    /**
+     * The attribute sources of a site can refer to it.
+     *
+     * @deprecated since 6.0. Nothing needs it, so leave out the property usernameAttributeProvider.
+     */
+    @Deprecated
     @Bean(name = "usernameAttributeProvider")
     public IUsernameAttributeProvider getUsernameAttributeProvider() {
-        final SimpleUsernameAttributeProvider result = new SimpleUsernameAttributeProvider();
-        result.setUsernameAttribute(USERNAME_ATTRIBUTE);
-        return result;
-    }
-
-    @Bean(name = "userAttributeCacheKeyGenerator")
-    public KeyGenerator getUserAttributeCacheKeyGenerator() {
-        final PersonDirectoryCacheKeyGenerator result = new PersonDirectoryCacheKeyGenerator();
-        result.setIgnoreEmptyAttributes(true);
-        return result;
+        return new SimpleUsernameAttributeProvider();
     }
 
     @Bean(name = "sessionScopeAdditionalDescriptors")
@@ -187,7 +175,7 @@ public class PersonDirectoryConfiguration {
      */
     @Bean(name = "personAttributeDao")
     @Qualifier("personAttributeDao")
-    public IPersonAttributeDao getPersonAttributeDao() {
+    public PersonAttributeSource getPersonAttributeDao() {
         final PortalRootPersonAttributeDao result =
                 new PortalRootPersonAttributeDao(getRequestAttributeMergingDao());
         result.setAttributeOverridesMap(getSessionAttributesOverridesMap());
@@ -197,17 +185,18 @@ public class PersonDirectoryConfiguration {
     /** Merges attributes from the request with those from other DAOs. */
     @Bean(name = "requestAttributeMergingDao")
     @Qualifier("uPortalInternal")
-    public IPersonAttributeDao getRequestAttributeMergingDao() {
-        final MergingPersonAttributeDaoImpl result = new MergingPersonAttributeDaoImpl();
-        result.setUsernameAttributeProvider(getUsernameAttributeProvider());
-        result.setMerger(new ReplacingAttributeAdder());
-        final List<IPersonAttributeDao> daos = new ArrayList<>();
+    public PersonAttributeSource getRequestAttributeMergingDao() {
+        final MergingAttributeSource result = new MergingAttributeSource();
+        result.setSameAttribute(SameAttribute.LAST_COUNTS);
+        // These are beans of the portal, and the sources behind them have their own pauses
+        result.setPauseAfterFailure(Duration.ZERO);
+        final List<PersonAttributeSource> daos = new ArrayList<>();
         daos.add(getRequestAttributesDao());
         daos.add(getCachingPersonAttributeDao());
         // Last, so that no other source can set it. Not in the cached part, which has one entry for
         // each user, whoever asks
         daos.add(getImpersonationStatusPersonAttributeDao());
-        result.setPersonAttributeDaos(daos);
+        result.setSources(daos);
         return result;
     }
 
@@ -217,11 +206,10 @@ public class PersonDirectoryConfiguration {
      */
     @Bean(name = "requestAttributesDao")
     @Qualifier("uPortalInternal")
-    public IPersonAttributeDao getRequestAttributesDao() {
+    public PersonAttributeSource getRequestAttributesDao() {
         final AdditionalDescriptorsPersonAttributeDao result =
                 new AdditionalDescriptorsPersonAttributeDao();
         result.setDescriptors(getRequestAdditionalDescriptors());
-        result.setUsernameAttributeProvider(getUsernameAttributeProvider());
         result.setCurrentUserProvider(getCurrentUserProvider());
         return result;
     }
@@ -233,22 +221,16 @@ public class PersonDirectoryConfiguration {
     @Bean(name = "cachingPersonAttributeDao")
     @Qualifier("uPortalInternal")
     public CachingPersonAttributeDao getCachingPersonAttributeDao() {
-        final CachingPersonAttributeDao result = new CachingPersonAttributeDao();
-        result.setUsernameAttributeProvider(getUsernameAttributeProvider());
-        result.setCacheNullResults(true);
-        result.setCacheKeyGenerator(getUserAttributeCacheKeyGenerator());
-        result.setUserInfoCache(SourceAwareCache.require(cacheManager, USER_INFO_CACHE_NAME));
-        result.setCachedPersonAttributesDao(getMergingPersonAttributeDao());
-        return result;
+        return new CachingPersonAttributeDao(
+                getMergingPersonAttributeDao(),
+                SourceAwareCache.require(cacheManager, USER_INFO_CACHE_NAME));
     }
 
     @Bean(name = "mergingPersonAttributeDao")
     @Qualifier("uPortalInternal")
-    public IPersonAttributeDao getMergingPersonAttributeDao() {
-        final FailureNotingMergingPersonAttributeDao result =
-                new FailureNotingMergingPersonAttributeDao();
+    public MergingAttributeSource getMergingPersonAttributeDao() {
+        final MergingAttributeSource result = new MergingAttributeSource();
         result.setPauseAfterFailure(Duration.ofSeconds(pauseAfterFailureSeconds));
-        result.setUsernameAttributeProvider(getUsernameAttributeProvider());
 
         /*
          * This is a "first one wins" strategy. I.e. the first value found for any given result
@@ -262,11 +244,11 @@ public class PersonDirectoryConfiguration {
          *   - ReplacingAttributeAdder - "Last one wins" strategy. I.e. the opposite of
          *     NoncollidingAttributeAdder.
          */
-        result.setMerger(new NoncollidingAttributeAdder());
+        result.setSameAttribute(SameAttribute.FIRST_COUNTS);
 
         /*
          * NB:  The beans in the  innerMergedPersonAttributeDaoList -- together with adopter-defined
-         * IPersonAttributeDao beans -- will be added to the mergingPersonAttributeDao by the
+         * PersonAttributeSource beans -- will be added to the mergingPersonAttributeDao by the
          * AdopterDataSourcesIncorporator.
          */
 
@@ -274,12 +256,12 @@ public class PersonDirectoryConfiguration {
     }
 
     /**
-     * IPersonAttributeDao beans defined by implementors will be added to this list when the
+     * PersonAttributeSource beans defined by implementors will be added to this list when the
      * ApplicationContext comes up.
      */
     @Bean(name = "innerMergedPersonAttributeDaoList")
-    public List<IPersonAttributeDao> getInnerMergedPersonAttributeDaoList() {
-        final List<IPersonAttributeDao> result = new ArrayList<>();
+    public List<PersonAttributeSource> getInnerMergedPersonAttributeDaoList() {
+        final List<PersonAttributeSource> result = new ArrayList<>();
         result.add(getUPortalAccountUserSource());
         result.add(getUPortalJdbcUserSource());
         return result;
@@ -291,7 +273,7 @@ public class PersonDirectoryConfiguration {
      */
     @Bean(name = "impersonationStatusPersonAttributeDao")
     @Qualifier("uPortalInternal")
-    public IPersonAttributeDao getImpersonationStatusPersonAttributeDao() {
+    public PersonAttributeSource getImpersonationStatusPersonAttributeDao() {
         return new ImpersonationStatusPersonAttributeDao();
     }
 
@@ -302,16 +284,11 @@ public class PersonDirectoryConfiguration {
      */
     @Bean(name = "uPortalAccountUserSource")
     @Qualifier("uPortalInternal")
-    public IPersonAttributeDao getUPortalAccountUserSource() {
+    public PersonAttributeSource getUPortalAccountUserSource() {
         final LocalAccountPersonAttributeDao result = new LocalAccountPersonAttributeDao();
         result.setLocalAccountDao(localAccountDao);
-        result.setUsernameAttributeProvider(getUsernameAttributeProvider());
-
-        final Map<String, String> queryAttributeMapping = new HashMap<>();
-        queryAttributeMapping.put(USERNAME_ATTRIBUTE, USERNAME_ATTRIBUTE);
-        queryAttributeMapping.put(GIVEN_NAME_ATTRIBUTE, GIVEN_NAME_ATTRIBUTE);
-        queryAttributeMapping.put(SIR_NAME_ATTRIBUTE, SIR_NAME_ATTRIBUTE);
-        result.setQueryAttributeMapping(queryAttributeMapping);
+        result.setSearchableNames(
+                Set.of(USERNAME_ATTRIBUTE, GIVEN_NAME_ATTRIBUTE, SIR_NAME_ATTRIBUTE));
 
         final Map<String, Set<String>> resultAttributeMapping = new HashMap<>();
         resultAttributeMapping.put(
@@ -330,23 +307,8 @@ public class PersonDirectoryConfiguration {
      */
     @Bean(name = "uPortalJdbcUserSource")
     @Qualifier("uPortalInternal")
-    public IPersonAttributeDao getUPortalJdbcUserSource() {
-        final String sql = "SELECT USER_NAME FROM UP_USER WHERE {0}";
-        final SingleRowJdbcPersonAttributeDao result =
-                new SingleRowJdbcPersonAttributeDao(personDb, sql);
-        result.setUsernameAttributeProvider(getUsernameAttributeProvider());
-        result.setQueryAttributeMapping(
-                Collections.singletonMap(USERNAME_ATTRIBUTE, USERNAME_COLUMN_NAME));
-        final Map<String, Set<String>> resultAttributeMapping = new HashMap<>();
-        final Set<String> usernameAttributes =
-                Stream.of(USERNAME_ATTRIBUTE, UID_ATTRIBUTE, USER_LOGIN_ID_ATTRIBUTE)
-                        .collect(Collectors.toSet());
-        resultAttributeMapping.put(USERNAME_COLUMN_NAME, usernameAttributes);
-        result.setResultAttributeMapping(resultAttributeMapping);
-
-        final UserTablePersonAttributeDao readAhead =
-                new UserTablePersonAttributeDao(result, personDb, usernameAttributes);
-        readAhead.setUsernameAttributeProvider(getUsernameAttributeProvider());
-        return readAhead;
+    public PersonAttributeSource getUPortalJdbcUserSource() {
+        return new UserTablePersonAttributeDao(
+                personDb, Set.of(USERNAME_ATTRIBUTE, UID_ATTRIBUTE, USER_LOGIN_ID_ATTRIBUTE));
     }
 }

@@ -21,10 +21,11 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.portlet.PortletPreferences;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlets.lookup.IPersonLookupHelper;
+import org.apereo.portal.portlets.lookup.IPersonLookupHelper.PeopleShown;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.BlankText;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -39,6 +40,8 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @Component
 public class PersonLookup {
+
+    private static final PeopleShown NOBODY = new PeopleShown(List.of(), false);
 
     private final IPersonLookupHelper personLookupHelper;
 
@@ -74,9 +77,9 @@ public class PersonLookup {
      * @throws ResponseStatusException 404 when there is no such person, or the user may not view
      *     them
      */
-    public IPersonAttributes find(String username, IPerson person) {
+    public PersonAttributes find(String username, IPerson person) {
         // The person directory would take a * for any text and find other people
-        final IPersonAttributes found =
+        final PersonAttributes found =
                 username.contains("*") ? null : personLookupHelper.findPerson(person, username);
         if (found == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -84,19 +87,19 @@ public class PersonLookup {
         return found;
     }
 
-    private List<IPersonAttributes> search(
+    private PeopleShown search(
             Collection<String> attributes, @Nullable String query, IPerson person) {
         if (query == null || query.isBlank() || attributes.isEmpty()) {
-            return List.of();
+            return NOBODY;
         }
         final Map<String, Object> terms =
                 attributes.stream()
                         .collect(Collectors.toMap(Function.identity(), name -> query.trim()));
         try {
-            return personLookupHelper.searchForPeople(person, terms);
+            return personLookupHelper.findPeople(person, terms);
         } catch (IllegalArgumentException e) {
             // The user may view none of the attributes, so no search is left
-            return List.of();
+            return NOBODY;
         }
     }
 
@@ -106,13 +109,13 @@ public class PersonLookup {
         private final Set<String> attributes;
         private final @Nullable String attribute;
         private final @Nullable String query;
-        private final List<IPersonAttributes> results;
+        private final PeopleShown results;
 
         private View(
                 Set<String> attributes,
                 @Nullable String attribute,
                 @Nullable String query,
-                List<IPersonAttributes> results) {
+                PeopleShown results) {
             this.attributes = attributes;
             this.attribute = attribute;
             this.query = query == null || query.isBlank() ? null : query;
@@ -133,12 +136,17 @@ public class PersonLookup {
             return query;
         }
 
-        public List<IPersonAttributes> getResults() {
-            return results;
+        public List<PersonAttributes> getResults() {
+            return results.people();
+        }
+
+        /** Whether more people match than the results have. */
+        public boolean isMore() {
+            return results.more();
         }
 
         /** The display name, or the user name of a person whose display name shows nothing. */
-        public String name(IPersonAttributes person) {
+        public String name(PersonAttributes person) {
             final Object name = person.getAttributeValue("displayName");
             return name == null || BlankText.looksBlank(name.toString())
                     ? person.getName()

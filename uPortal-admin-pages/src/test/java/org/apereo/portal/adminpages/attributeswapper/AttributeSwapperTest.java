@@ -18,7 +18,6 @@ import static org.apereo.portal.adminpages.attributeswapper.AttributeSwapper.ATT
 import static org.apereo.portal.adminpages.attributeswapper.AttributeSwapper.EXCLUDED_ATTRIBUTES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -29,12 +28,11 @@ import java.util.Map;
 import java.util.Set;
 import javax.portlet.PortletPreferences;
 import org.apache.commons.lang3.SerializationUtils;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.persondir.PortalRootPersonAttributeDao;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +41,7 @@ public class AttributeSwapperTest {
 
     private final PortletPreferences preferences = mock(PortletPreferences.class);
     private final IPerson person = new PersonImpl();
-    private final IPersonAttributeDao stored = mock(IPersonAttributeDao.class);
+    private final PersonAttributeSource stored = mock(PersonAttributeSource.class);
     private final PortalRootPersonAttributeDao dao = new PortalRootPersonAttributeDao(stored);
     private AttributeSwapper swapper;
 
@@ -54,10 +52,9 @@ public class AttributeSwapperTest {
                         "username", List.of("amy"),
                         "displayName", List.of("Amy"),
                         "department", List.of("Physics", "Chemistry"));
-        when(stored.getPerson(eq("amy"), any())).thenReturn(new NamedPersonImpl("amy", attributes));
-        when(stored.getPossibleUserAttributeNames(any()))
+        when(stored.getPerson(eq("amy"))).thenReturn(new SimplePersonAttributes("amy", attributes));
+        when(stored.getAttributeNames())
                 .thenReturn(Set.of("username", "title", "displayName", "department"));
-        dao.setUsernameAttributeProvider(new SimpleUsernameAttributeProvider("username"));
         person.setAttributes(attributes);
         swapper = new AttributeSwapper(dao);
     }

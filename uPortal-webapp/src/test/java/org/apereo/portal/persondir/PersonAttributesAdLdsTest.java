@@ -29,8 +29,8 @@ import javax.naming.directory.Attributes;
 import javax.naming.directory.BasicAttribute;
 import javax.naming.directory.BasicAttributes;
 import javax.naming.directory.DirContext;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -56,7 +56,7 @@ public class PersonAttributesAdLdsTest {
                 xsi:schemaLocation="http://www.springframework.org/schema/beans
                     http://www.springframework.org/schema/beans/spring-beans.xsd">
               <bean id="source"
-                  class="org.apereo.services.persondir.support.ldap.LdapPersonAttributeDao">
+                  class="org.apereo.portal.persondir.source.LdapAttributeSource">
                 <property name="contextSource" ref="directory"/>
                 <property name="baseDN" value="OU=accounts"/>
                 <property name="queryTemplate" value="(&amp;(objectClass=user){0})"/>
@@ -83,7 +83,7 @@ public class PersonAttributesAdLdsTest {
             """;
 
     private static GenericApplicationContext context;
-    private static IPersonAttributeDao source;
+    private static PersonAttributeSource source;
 
     @BeforeAll
     public static void createPeople() throws NamingException {
@@ -110,7 +110,7 @@ public class PersonAttributesAdLdsTest {
                 .loadBeanDefinitions(
                         new ByteArrayResource(SOURCE.getBytes(StandardCharsets.UTF_8)));
         context.refresh();
-        source = context.getBean(IPersonAttributeDao.class);
+        source = context.getBean(PersonAttributeSource.class);
     }
 
     @AfterAll
@@ -152,14 +152,14 @@ public class PersonAttributesAdLdsTest {
 
     @Test
     public void testAPersonHasTheMappedAttributes() {
-        final IPersonAttributes person = source.getPerson("ada@example.edu", null);
+        final PersonAttributes person = source.getPerson("ada@example.edu");
         assertEquals("ada@example.edu", person.getName());
         assertEquals(List.of("ada@example.edu"), person.getAttributeValues("user.login.id"));
         assertEquals("Lovell, Ada", person.getAttributeValue("displayName"));
         assertEquals(
                 Set.of("555 0101", "555 0102"),
                 Set.copyOf(person.getAttributeValues("telephoneNumber")));
-        assertNull(source.getPerson("nobody@example.edu", null));
+        assertNull(source.getPerson("nobody@example.edu"));
     }
 
     @Test
@@ -172,8 +172,8 @@ public class PersonAttributesAdLdsTest {
     }
 
     private Set<String> search(String attribute, String value) {
-        return source.getPeople(Map.of(attribute, value), null).stream()
-                .map(IPersonAttributes::getName)
+        return source.search(Map.of(attribute, List.of(value))).people().stream()
+                .map(PersonAttributes::getName)
                 .collect(Collectors.toSet());
     }
 }

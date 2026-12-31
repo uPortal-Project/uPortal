@@ -38,10 +38,11 @@ import java.util.Set;
 import java.util.TreeSet;
 import javax.portlet.PortletPreferences;
 import org.apereo.portal.adminpages.AdminPagesMvc;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.persondir.PortalRootPersonAttributeDao;
 import org.apereo.portal.portlets.lookup.IPersonLookupHelper;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.NamedPersonImpl;
+import org.apereo.portal.portlets.lookup.IPersonLookupHelper.PeopleShown;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,24 +60,27 @@ public class AttributeSwapperControllerTest {
 
     @BeforeEach
     public void setUp() throws Exception {
-        final IPersonAttributeDao stored = mock(IPersonAttributeDao.class);
+        final PersonAttributeSource stored = mock(PersonAttributeSource.class);
         when(dao.getDelegatePersonAttributeDao()).thenReturn(stored);
-        when(dao.getPossibleUserAttributeNames(any()))
-                .thenReturn(Set.of("department", "nick name", "title"));
-        when(stored.getPerson(eq(ADMIN), any()))
-                .thenReturn(new NamedPersonImpl(ADMIN, Map.of("department", List.of("Physics"))));
-        when(dao.getPerson(eq(ADMIN), any()))
-                .thenReturn(new NamedPersonImpl(ADMIN, Map.of("department", List.of(ANY_TEXT))));
+        when(dao.getAttributeNames()).thenReturn(Set.of("department", "nick name", "title"));
+        when(stored.getPerson(eq(ADMIN)))
+                .thenReturn(
+                        new SimplePersonAttributes(
+                                ADMIN, Map.of("department", List.of("Physics"))));
+        when(dao.getPerson(eq(ADMIN)))
+                .thenReturn(
+                        new SimplePersonAttributes(ADMIN, Map.of("department", List.of(ANY_TEXT))));
 
         when(lookup.getQueryAttributes(any(PortletPreferences.class)))
                 .thenReturn(new TreeSet<>(Set.of("department", "username")));
-        final NamedPersonImpl other =
-                new NamedPersonImpl(
+        final SimplePersonAttributes other =
+                new SimplePersonAttributes(
                         "o'da&",
                         Map.of("displayName", List.of("Oda"), "department", List.of(ANY_TEXT)));
         when(lookup.findPerson(any(), eq("o'da&"))).thenReturn(other);
-        when(lookup.searchForPeople(any(), eq(Map.of("department", ANY_TEXT))))
-                .thenReturn(List.of(other));
+        when(lookup.findPeople(any(), any())).thenReturn(new PeopleShown(List.of(), false));
+        when(lookup.findPeople(any(), eq(Map.of("department", ANY_TEXT))))
+                .thenReturn(new PeopleShown(List.of(other), false));
 
         mvc =
                 new AdminPagesMvc("attribute-swapper")
@@ -210,7 +214,7 @@ public class AttributeSwapperControllerTest {
                 show(get(URL + "/person").param("attribute", "").param("q", "x"))
                         .select("[role=status]")
                         .text());
-        verify(lookup).searchForPeople(any(), eq(Map.of("department", "x", "username", "x")));
+        verify(lookup).findPeople(any(), eq(Map.of("department", "x", "username", "x")));
     }
 
     @Test
@@ -255,7 +259,7 @@ public class AttributeSwapperControllerTest {
     private void verifyNothingChanged() {
         verify(dao, never()).setUserAttributeOverride(any(), any());
         verify(dao, never()).removeUserAttributeOverride(any());
-        verify(lookup, never()).searchForPeople(any(), any());
+        verify(lookup, never()).findPeople(any(), any());
     }
 
     private Document show(MockHttpServletRequestBuilder request) throws Exception {

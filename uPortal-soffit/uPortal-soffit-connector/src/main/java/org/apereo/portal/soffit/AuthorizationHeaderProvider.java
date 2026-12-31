@@ -26,6 +26,8 @@ import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.message.BasicHeader;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.security.IPerson;
@@ -34,8 +36,6 @@ import org.apereo.portal.soffit.connector.AbstractHeaderProvider;
 import org.apereo.portal.soffit.connector.SoffitConnectorController;
 import org.apereo.portal.soffit.model.v1_0.Bearer;
 import org.apereo.portal.soffit.service.BearerService;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
@@ -49,7 +49,7 @@ public class AuthorizationHeaderProvider extends AbstractHeaderProvider {
     public static final String INCLUDE_PREFERENCE =
             SoffitConnectorController.class.getName() + ".includeAuthorization";
 
-    @Autowired private IPersonAttributeDao personAttributeDao;
+    @Autowired private PersonAttributeSource personAttributeDao;
 
     @Autowired private BearerService bearerService;
 
@@ -66,7 +66,7 @@ public class AuthorizationHeaderProvider extends AbstractHeaderProvider {
 
         // Attributes
         final Map<String, List<String>> attributes = new HashMap<>();
-        final IPersonAttributes person = personAttributeDao.getPerson(username, null);
+        final PersonAttributes person = personAttributeDao.getPerson(username);
         if (person != null) {
             for (Entry<String, List<Object>> y : person.getAttributes().entrySet()) {
                 final List<String> values = new ArrayList<>();

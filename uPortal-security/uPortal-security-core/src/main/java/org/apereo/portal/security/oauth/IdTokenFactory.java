@@ -27,10 +27,13 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.crypto.SecretKey;
 import org.apache.commons.lang3.StringUtils;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.security.IPerson;
@@ -40,8 +43,6 @@ import org.apereo.portal.soffit.service.AbstractJwtService;
 import org.apereo.portal.soffit.service.JwtEncryptor;
 import org.apereo.portal.soffit.service.JwtSignatureAlgorithmFactory;
 import org.apereo.portal.url.IAuthUrlCustomizer;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,7 +69,7 @@ public class IdTokenFactory {
     @Value("${portal.protocol.server.context}")
     private String issuer;
 
-    @Autowired private IPersonAttributeDao personAttributeDao;
+    @Autowired private PersonAttributeSource personAttributeDao;
 
     @Value(
             "${"
@@ -300,7 +301,10 @@ public class IdTokenFactory {
                         .expiration(expires)
                         .issuedAt(now);
 
-        final IPersonAttributes person = personAttributeDao.getPerson(username, null);
+        final PersonAttributes person =
+                Objects.requireNonNull(
+                        personAttributeDao.getPerson(username),
+                        "No source of attributes knows the user of the token");
 
         // Attribute mappings
         mappings.stream()
@@ -502,9 +506,9 @@ public class IdTokenFactory {
     private static final class CustomClaim {
 
         private final String claimName;
-        private final Object claimValue;
+        private final @Nullable Object claimValue;
 
-        public CustomClaim(String claimName, Object claimValue) {
+        public CustomClaim(String claimName, @Nullable Object claimValue) {
             this.claimName = claimName;
             this.claimValue = claimValue;
         }
@@ -513,7 +517,7 @@ public class IdTokenFactory {
             return claimName;
         }
 
-        public Object getClaimValue() {
+        public @Nullable Object getClaimValue() {
             return claimValue;
         }
     }

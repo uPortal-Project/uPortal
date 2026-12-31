@@ -6,7 +6,7 @@ uPortal-content/uPortal-content-portlet 12
 uPortal-content/uPortal-content-publishing 2
 uPortal-core 91
 uPortal-db-migrate 238
-uPortal-events 40
+uPortal-events 38
 uPortal-groups/uPortal-groups-core 34
 uPortal-groups/uPortal-groups-filesystem 17
 uPortal-groups/uPortal-groups-grouper 20
@@ -22,7 +22,7 @@ uPortal-io/uPortal-io-types 27
 uPortal-layout/uPortal-layout-core 49
 uPortal-layout/uPortal-layout-impl 63
 uPortal-marketplace 8
-uPortal-persondir 28
+uPortal-persondir 30
 uPortal-pluto/uPortal-pluto-container 29
 uPortal-pluto/uPortal-pluto-container-driver-api 7
 uPortal-pluto/uPortal-pluto-portal-driver 19
@@ -48,4 +48,4 @@ uPortal-url 36
 uPortal-utils/uPortal-utils-cache 72
 uPortal-utils/uPortal-utils-core 100
 uPortal-web 131
-uPortal-webapp 1269
+uPortal-webapp 1302

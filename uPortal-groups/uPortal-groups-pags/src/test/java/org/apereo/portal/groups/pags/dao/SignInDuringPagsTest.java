@@ -37,6 +37,8 @@ import java.util.stream.Stream;
 import javax.naming.CompositeName;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.EntityTypes;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.cache.invalidation.CacheRegion;
 import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.groups.EntityImpl;
@@ -56,8 +58,6 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.spring.locator.PersonAttributeDaoLocator;
 import org.apereo.portal.utils.cache.RegionTaggedCacheEntryPurger;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.AttributeNamedPersonImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -139,8 +139,8 @@ public class SignInDuringPagsTest {
         when(types.getEntityIDFromType(any())).thenReturn(1);
         typesLocator = new EntityTypesLocator(types);
         typesLocator.afterPropertiesSet();
-        final IPersonAttributeDao people = mock(IPersonAttributeDao.class);
-        when(people.getPerson(any(), any()))
+        final PersonAttributeSource people = mock(PersonAttributeSource.class);
+        when(people.getPerson(any()))
                 .thenAnswer(
                         call -> {
                             final List<Object> found = Collections.singletonList(department);
@@ -152,7 +152,7 @@ public class SignInDuringPagsTest {
                             final Map<String, List<Object>> attributes = new HashMap<>();
                             attributes.put("username", Collections.singletonList("amy"));
                             attributes.put("dept", found);
-                            return new AttributeNamedPersonImpl("username", attributes);
+                            return new SimplePersonAttributes("amy", attributes);
                         });
         peopleLocator = new PersonAttributeDaoLocator(people);
         peopleLocator.afterPropertiesSet();

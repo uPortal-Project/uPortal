@@ -15,14 +15,16 @@
 package org.apereo.portal.groups;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.security.IPerson;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.ComplexStubPersonAttributeDao;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,7 +32,7 @@ import org.junit.jupiter.api.Test;
 /** Testcase for PersonDirNameFinder */
 public class PersonDirNameFinderTest {
 
-    /** Test PersonDirNameFinder instance backed by a stub IPersonAttributeDao. */
+    /** Test PersonDirNameFinder instance backed by a stub PersonAttributeSource. */
     PersonDirNameFinder finder;
 
     @BeforeEach
@@ -58,13 +60,22 @@ public class PersonDirNameFinderTest {
         daoBackingMap.put("userWithEmptyDisplayName", userWithEmptyDisplayNameAttributes);
         daoBackingMap.put("userWithoutDisplayName", userWithoutDisplayNameAttributes);
 
-        IPersonAttributeDao paDao = new ComplexStubPersonAttributeDao(daoBackingMap);
+        PersonAttributeSource paDao = sourceOf(daoBackingMap);
 
         this.finder = new PersonDirNameFinder(paDao);
     }
 
     @AfterEach
     public void tearDown() throws Exception {}
+
+    private static PersonAttributeSource sourceOf(Map<String, Map<String, List<Object>>> people) {
+        final PersonAttributeSource source = mock(PersonAttributeSource.class);
+        people.forEach(
+                (name, attributes) ->
+                        when(source.getPerson(name))
+                                .thenReturn(new SimplePersonAttributes(name, attributes)));
+        return source;
+    }
 
     /** Test getting the display name for a user. */
     @Test
@@ -84,10 +95,7 @@ public class PersonDirNameFinderTest {
             attributes.put("displayName", Arrays.asList((Object) blank));
             final Map<String, Map<String, List<Object>>> people = new HashMap<>();
             people.put("kim", attributes);
-            assertEquals(
-                    "kim",
-                    new PersonDirNameFinder(new ComplexStubPersonAttributeDao(people))
-                            .getName("kim"));
+            assertEquals("kim", new PersonDirNameFinder(sourceOf(people)).getName("kim"));
         }
     }
 

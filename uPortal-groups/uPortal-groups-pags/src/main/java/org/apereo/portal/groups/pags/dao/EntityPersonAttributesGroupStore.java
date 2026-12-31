@@ -24,6 +24,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.EntityImpl;
 import org.apereo.portal.groups.EntityTestingGroupImpl;
 import org.apereo.portal.groups.GroupsException;
@@ -47,8 +49,6 @@ import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.spring.locator.PersonAttributeDaoLocator;
 import org.apereo.portal.utils.SourceFailures;
 import org.apereo.portal.utils.cache.CacheLookup;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.Cache;
@@ -188,8 +188,8 @@ public class EntityPersonAttributesGroupStore
     }
 
     private static boolean passesTests(PagsGroup groupDef, IGroupMember member) {
-        final IPersonAttributeDao pa = PersonAttributeDaoLocator.getPersonAttributeDao();
-        final IPersonAttributes personAttributes = pa.getPerson(member.getKey(), null);
+        final PersonAttributeSource pa = PersonAttributeDaoLocator.getPersonAttributeDao();
+        final PersonAttributes personAttributes = pa.getPerson(member.getKey());
         if (personAttributes == null) {
             return false;
         }

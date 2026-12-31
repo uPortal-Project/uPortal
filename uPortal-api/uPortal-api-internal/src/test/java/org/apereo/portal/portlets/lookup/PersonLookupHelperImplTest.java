@@ -8,9 +8,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPermission;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +41,8 @@ public class PersonLookupHelperImplTest extends PersonLookupHelperImpl {
     public void init() {
 
         // Must make the superclass use our collection of attribute names
-        IPersonAttributeDao personAttributeDao = mock(IPersonAttributeDao.class);
-        when(personAttributeDao.getPossibleUserAttributeNames(null)).thenReturn(ALL_ATTRIBUTES);
+        PersonAttributeSource personAttributeDao = mock(PersonAttributeSource.class);
+        when(personAttributeDao.getAttributeNames()).thenReturn(ALL_ATTRIBUTES);
         setPersonAttributeDao(personAttributeDao);
 
         principal = mock(IAuthorizationPrincipal.class);

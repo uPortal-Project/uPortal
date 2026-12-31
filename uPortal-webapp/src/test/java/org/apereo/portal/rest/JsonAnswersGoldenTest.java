@@ -48,6 +48,8 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.UserPreferencesManager;
 import org.apereo.portal.UserProfile;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.events.IPortalEventFactory;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
@@ -92,8 +94,6 @@ import org.apereo.portal.test.golden.DatabaseVendor;
 import org.apereo.portal.test.golden.GoldenFiles;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -433,8 +433,9 @@ public class JsonAnswersGoldenTest {
                                 .parse(
                                         new InputSource(
                                                 new StringReader(
-                                                        "<layout><folder name='Empty'/><folder name='Home'>"
-                                                                + "<channel ID='n1' fname='news'/>"
+                                                        "<layout><folder name='Empty'/><folder"
+                                                                + " name='Home'><channel ID='n1'"
+                                                                + " fname='news'/>"
                                                                 + "</folder></layout>"))));
         final IUserLayoutStore store = mock(IUserLayoutStore.class);
         when(store.getUserLayout(any(), any())).thenReturn(userLayout);
@@ -494,9 +495,8 @@ public class JsonAnswersGoldenTest {
         final Map<String, List<Object>> attributes = new LinkedHashMap<>();
         attributes.put("username", new ArrayList<>(List.of("jdoe")));
         attributes.put("displayName", new ArrayList<>(List.of("Jäne \"J\" <Doe> 日本")));
-        attributes.put("mail", null);
         attributes.put("groups", new ArrayList<>());
-        final IPersonAttributes found = new NamedPersonImpl("jdoe", attributes);
+        final PersonAttributes found = new SimplePersonAttributes("jdoe", attributes);
         final PersonLookupHelperImpl lookup = mock(PersonLookupHelperImpl.class);
         when(lookup.searchForPeople(any(), anyMap())).thenReturn(List.of(found));
         when(lookup.findPerson(any(), eq("jdoe"))).thenReturn(found);

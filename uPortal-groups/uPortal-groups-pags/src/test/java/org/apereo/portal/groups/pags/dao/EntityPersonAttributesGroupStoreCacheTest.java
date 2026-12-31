@@ -29,6 +29,7 @@ import java.util.Set;
 import javax.naming.Name;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.EntityTypes;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.groups.EntityImpl;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
@@ -38,7 +39,6 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.spring.locator.PersonAttributeDaoLocator;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -132,8 +132,8 @@ public class EntityPersonAttributesGroupStoreCacheTest {
         when(zoe.getKey()).thenReturn("zoe");
         when(zoe.getUnderlyingEntityIdentifier())
                 .thenReturn(new EntityIdentifier("zoe", IPerson.class));
-        final IPersonAttributeDao people = mock(IPersonAttributeDao.class);
-        when(people.getPerson("zoe", null))
+        final PersonAttributeSource people = mock(PersonAttributeSource.class);
+        when(people.getPerson("zoe"))
                 .thenAnswer(
                         i -> {
                             SourceFailures.add("ldap", new IllegalStateException("refused"));
@@ -169,7 +169,7 @@ public class EntityPersonAttributesGroupStoreCacheTest {
         when(dao.getPersonAttributesGroupDefinitions()).thenReturn(definitions);
         final EntityTypes types = mock(EntityTypes.class);
         when(types.getEntityIDFromType(any())).thenReturn(1);
-        final IPersonAttributeDao people = mock(IPersonAttributeDao.class);
+        final PersonAttributeSource people = mock(PersonAttributeSource.class);
 
         try (MockedStatic<EntityTypesLocator> typesLocator = mockStatic(EntityTypesLocator.class);
                 MockedStatic<PersonAttributeDaoLocator> locator =
@@ -179,7 +179,7 @@ public class EntityPersonAttributesGroupStoreCacheTest {
             store.findParentGroups(new EntityImpl("zoe", IPerson.class));
         }
 
-        verify(people, times(100)).getPerson("zoe", null);
+        verify(people, times(100)).getPerson("zoe");
         verify(dao, times(1)).getPersonAttributesGroupDefinitions();
         verify(dao, never()).getPersonAttributesGroupDefinitionByName(any());
     }

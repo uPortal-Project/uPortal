@@ -16,14 +16,14 @@ package org.apereo.portal.portlets.search;
 
 import java.io.Serializable;
 import java.util.Comparator;
-import org.apereo.services.persondir.IPersonAttributes;
+import org.apereo.portal.attribute.PersonAttributes;
 
 /** DisplayNameComparator allows the sorting of people by display name. */
-public class DisplayNameComparator implements Comparator<IPersonAttributes>, Serializable {
+public class DisplayNameComparator implements Comparator<PersonAttributes>, Serializable {
     private static final long serialVersionUID = 1L;
 
     @Override
-    public int compare(IPersonAttributes o1, IPersonAttributes o2) {
+    public int compare(PersonAttributes o1, PersonAttributes o2) {
         Object name1 = o1.getAttributeValue("displayName");
         Object name2 = o2.getAttributeValue("displayName");
         if (name1 == null && name2 == null) {

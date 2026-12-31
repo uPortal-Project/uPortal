@@ -63,6 +63,9 @@
                         <c:if test="${ fn:length(people) == 0 }">
                             <spring:message code="no.results"/>
                         </c:if>
+                        <c:if test="${ morePeople }">
+                            <p role="status"><spring:message code="more.people.match"/></p>
+                        </c:if>
                         <c:forEach items="${ people }" var="person">
                             <div class="person-search-result">
                                 <h3><a class="person-link" href="#">${fn:escapeXml(person.attributes.displayName[0])}</a></h3>

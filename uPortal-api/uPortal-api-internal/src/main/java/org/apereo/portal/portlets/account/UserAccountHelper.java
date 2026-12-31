@@ -39,6 +39,8 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserIdentityStore;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.i18n.ILocaleStore;
@@ -63,8 +65,6 @@ import org.apereo.portal.url.IPortalUrlProvider;
 import org.apereo.portal.url.IPortletUrlBuilder;
 import org.apereo.portal.url.UrlType;
 import org.apereo.portal.utils.BlankText;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
@@ -104,7 +104,7 @@ public class UserAccountHelper {
     private IPersonManager personManager;
     private IGroupListHelper groupListHelper;
     private IPasswordResetNotification passwordResetNotification;
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private IUserIdentityStore userIdentityStore;
     private IPermissionStore permissionStore;
     private String loginPortletFolderName = "welcome";
@@ -162,7 +162,7 @@ public class UserAccountHelper {
     }
 
     @Resource(name = "personAttributeDao")
-    public void setPersonAttributeDao(IPersonAttributeDao personAttributeDao) {
+    public void setPersonAttributeDao(PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
@@ -327,12 +327,12 @@ public class UserAccountHelper {
         if (userIdentityStore.getPortalUserId(username) != null) {
             return true;
         }
-        if (personAttributeDao.getPerson(username, null) == null) {
+        if (personAttributeDao.getPerson(username) == null) {
             return false;
         }
         // An attribute source of a site can answer for every name, also for a random one. Then
         // only the portal's own users count.
-        return personAttributeDao.getPerson(UUID.randomUUID().toString(), null) == null;
+        return personAttributeDao.getPerson(UUID.randomUUID().toString()) == null;
     }
 
     /** Whether the user may create a local account with this user name. */
@@ -370,7 +370,7 @@ public class UserAccountHelper {
     }
 
     public List<GroupedPersonAttribute> groupPersonAttributes(
-            final IPersonAttributes user, final HttpServletRequest request) {
+            final PersonAttributes user, final HttpServletRequest request) {
 
         // get the locale for the current user
         final Locale locale = getCurrentUserLocale(request);

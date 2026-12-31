@@ -16,20 +16,14 @@ dependencies {
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
     api "com.google.guava:guava:${guavaVersion}"
     api "commons-collections:commons-collections:${commonsCollectionsVersion}"
+    api "commons-io:commons-io:${commonsIoVersion}"
     api "org.apache.ant:ant:${antVersion}"
     api "org.apache.commons:commons-lang3:${commonsLang3Version}"
     api "org.aspectj:aspectjrt:${aspectjVersion}"
     api "com.fasterxml.woodstox:woodstox-core:${woodstoxVersion}"
-    api("org.apereo.service.persondir:person-directory-impl:${personDirectoryVersion}") {
-        exclude group: 'com.google.guava', module: 'guava'
-        exclude group: 'org.springframework', module: 'spring-beans'
-        exclude group: 'org.springframework', module: 'spring-context'
-        exclude group: 'org.springframework', module: 'spring-core'
-        exclude group: 'org.springframework', module: 'spring-tx'
-    }
     api "org.jgroups:jgroups:${jgroupsVersion}"
     // The JAXB runtime that resource-server-api brought, which reads skin.xml and the import
-    // and export files. Without it, person-directory's older 2.2.7 would be chosen.
+    // and export files.
     runtimeOnly "com.sun.xml.bind:jaxb-impl:${jaxbImplVersion}"
     api("org.jvnet.jaxb:jaxb-plugins-runtime:${jaxb2basicsVersion}") {
         // One JAXB runtime in the web application, com.sun.xml.bind:jaxb-impl. This artifact holds the
@@ -50,9 +44,6 @@ dependencies {
     constraints {
         // spring-ldap-core brings it. The version is the one that the rest of Spring asks for
         runtimeOnly "io.micrometer:micrometer-core:${micrometerVersion}"
-        // For the Microsoft Graph source of person-directory, which asks for an older one
-        runtimeOnly "com.squareup.okhttp3:logging-interceptor:${okhttpVersion}"
-        runtimeOnly "com.squareup.okhttp3:okhttp:${okhttpVersion}"
     }
     compileOnly "org.projectlombok:lombok:${lombokVersion}"
     annotationProcessor "org.projectlombok:lombok:${lombokVersion}"

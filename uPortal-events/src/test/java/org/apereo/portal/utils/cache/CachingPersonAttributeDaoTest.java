@@ -17,18 +17,14 @@ package org.apereo.portal.utils.cache;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,42 +36,38 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.cache.invalidation.CacheRegion;
 import org.apereo.portal.cache.invalidation.InvalidatingCache;
 import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.ReadAhead;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributeDaoFilter;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.cache.Cache;
 
 /**
- * Behaviour of the user attribute cache: hits and misses, key equality, cached null results,
- * eviction by seed and purging by username tag. Runs on the portal's own cache with the tags, as
+ * Behavior of the user attribute cache: hits and misses, people whom nobody knows, searches,
+ * eviction of a user and purging by username tag. Runs on the portal's own cache with the tags, as
  * configured in cache-regions.properties.
  */
 public class CachingPersonAttributeDaoTest {
 
     private static final String CACHE_NAME = "org.apereo.services.persondir.USER_INFO.merged";
 
-    @Mock private IPersonAttributeDao delegate;
-    @Mock private IPersonAttributeDaoFilter filter;
+    @Mock private PersonAttributeSource delegate;
 
     private final ExecutorService threads = Executors.newCachedThreadPool();
     private InvalidatingCacheManager cacheManager;
     private InvalidatingCache cache;
     private final RegionTaggedCacheEntryPurger purger = new RegionTaggedCacheEntryPurger();
-    private PersonDirectoryCacheKeyGenerator keyGenerator;
     private CachingPersonAttributeDao dao;
 
     @BeforeEach
@@ -88,34 +80,20 @@ public class CachingPersonAttributeDaoTest {
         cache = cacheManager.getCache(CACHE_NAME);
         purger.setCacheManager(cacheManager);
 
-        final SimpleUsernameAttributeProvider usernameAttributeProvider =
-                new SimpleUsernameAttributeProvider("username");
-        keyGenerator = new PersonDirectoryCacheKeyGenerator();
-        keyGenerator.setUsernameAttributeProvider(usernameAttributeProvider);
-        keyGenerator.setIgnoreEmptyAttributes(true);
+        dao =
+                new CachingPersonAttributeDao(
+                        delegate, SourceAwareCache.require(cacheManager, CACHE_NAME));
 
-        dao = new CachingPersonAttributeDao();
-        dao.setUsernameAttributeProvider(usernameAttributeProvider);
-        dao.setCacheNullResults(true);
-        dao.setCacheKeyGenerator(keyGenerator);
-        dao.setUserInfoCache(SourceAwareCache.require(cacheManager, CACHE_NAME));
-        dao.setCachedPersonAttributesDao(delegate);
-
-        when(delegate.getPeopleWithMultivaluedAttributes(any(), any()))
+        when(delegate.getPerson(any()))
                 .thenAnswer(
                         invocation -> {
-                            final Map<String, List<Object>> seed = invocation.getArgument(0);
-                            final List<Object> username = seed.get("username");
-                            if (username == null || username.isEmpty()) {
-                                return null;
-                            }
-                            final String name = (String) username.get(0);
-                            if (name.startsWith("unknown")) {
-                                return null;
-                            }
-                            return Collections.singleton(
-                                    new NamedPersonImpl(name, Collections.emptyMap()));
+                            final String name = invocation.getArgument(0);
+                            return name.startsWith("unknown") ? null : person(name);
                         });
+    }
+
+    private static PersonAttributes person(String name) {
+        return new SimplePersonAttributes(name, Collections.emptyMap());
     }
 
     private static CacheRegion region(String name) {
@@ -131,22 +109,14 @@ public class CachingPersonAttributeDaoTest {
         cacheManager.close();
     }
 
-    private static Map<String, List<Object>> seed(String username) {
-        final Map<String, List<Object>> seed = new HashMap<>();
-        seed.put("username", Collections.singletonList(username));
-        return seed;
-    }
-
     @Test
     public void missThenHitForEqualSeeds() {
-        final Set<IPersonAttributes> first =
-                dao.getPeopleWithMultivaluedAttributes(seed("student"), filter);
-        final Set<IPersonAttributes> second =
-                dao.getPeopleWithMultivaluedAttributes(seed("student"), filter);
+        final PersonAttributes first = dao.getPerson("student");
+        final PersonAttributes second = dao.getPerson("student");
 
-        assertEquals("student", first.iterator().next().getName());
+        assertEquals("student", first.getName());
         assertSame(first, second);
-        verify(delegate, times(1)).getPeopleWithMultivaluedAttributes(any(), any());
+        verify(delegate, times(1)).getPerson(any());
         assertEquals(1, cache.getNativeCache().asMap().size());
     }
 
@@ -159,15 +129,15 @@ public class CachingPersonAttributeDaoTest {
                             return null;
                         })
                 .when(delegate)
-                .getPeopleWithMultivaluedAttributes(any(), any());
+                .getPerson(any());
         for (int i = 0; i < 2; i++) {
             try (SourceFailures.Recorder failures = SourceFailures.record()) {
-                assertNull(dao.getPeopleWithMultivaluedAttributes(seed("student"), filter));
+                assertNull(dao.getPerson("student"));
                 assertEquals(Collections.singleton("ldap"), failures.getSources());
             }
         }
 
-        verify(delegate, times(1)).getPeopleWithMultivaluedAttributes(any(), any());
+        verify(delegate, times(1)).getPerson(any());
         assertEquals(0, cache.getNativeCache().asMap().size());
         assertEquals(
                 1,
@@ -183,11 +153,10 @@ public class CachingPersonAttributeDaoTest {
                         i -> {
                             awaitOtherCallers(3);
                             SourceFailures.add("ldap", new IllegalStateException("refused"));
-                            return Collections.singleton(
-                                    new NamedPersonImpl("student", Collections.emptyMap()));
+                            return person("student");
                         })
                 .when(delegate)
-                .getPeopleWithMultivaluedAttributes(any(), any());
+                .getPerson(any());
 
         final Set<Object> answers = Collections.newSetFromMap(new IdentityHashMap<>());
         for (final Future<Object> call : callAtOnce(4)) {
@@ -195,7 +164,7 @@ public class CachingPersonAttributeDaoTest {
         }
 
         assertEquals(1, answers.size(), "the same object for all");
-        verify(delegate, times(1)).getPeopleWithMultivaluedAttributes(any(), any());
+        verify(delegate, times(1)).getPerson(any());
     }
 
     @Test
@@ -208,9 +177,9 @@ public class CachingPersonAttributeDaoTest {
                             SourceFailures.add("ldap", failure);
                             throw failure;
                         })
-                .doReturn(Collections.emptySet())
+                .doReturn(null)
                 .when(delegate)
-                .getPeopleWithMultivaluedAttributes(any(), any());
+                .getPerson(any());
 
         final List<Future<Set<String>>> calls = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
@@ -222,9 +191,7 @@ public class CachingPersonAttributeDaoTest {
                                             failure,
                                             assertThrows(
                                                     IllegalStateException.class,
-                                                    () ->
-                                                            dao.getPeopleWithMultivaluedAttributes(
-                                                                    seed("student"), filter)));
+                                                    () -> dao.getPerson("student")));
                                     return notes.getSources();
                                 }
                             }));
@@ -233,19 +200,15 @@ public class CachingPersonAttributeDaoTest {
             assertEquals(Collections.singleton("ldap"), call.get());
         }
 
-        verify(delegate, times(1)).getPeopleWithMultivaluedAttributes(any(), any());
-        assertEquals(
-                Collections.emptySet(),
-                dao.getPeopleWithMultivaluedAttributes(seed("student"), filter));
+        verify(delegate, times(1)).getPerson(any());
+        assertNull(dao.getPerson("student"));
     }
 
     @Test
     @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void anAnswerFromBeforeARemovalIsNotGivenToLaterCallers() throws Exception {
-        final Set<IPersonAttributes> old =
-                Collections.singleton(new NamedPersonImpl("old", Collections.emptyMap()));
-        final Set<IPersonAttributes> current =
-                Collections.singleton(new NamedPersonImpl("new", Collections.emptyMap()));
+        final PersonAttributes old = person("old");
+        final PersonAttributes current = person("new");
         final CountDownLatch reading = new CountDownLatch(1);
         final CountDownLatch goOn = new CountDownLatch(1);
         doAnswer(
@@ -256,31 +219,28 @@ public class CachingPersonAttributeDaoTest {
                         })
                 .doReturn(current)
                 .when(delegate)
-                .getPeopleWithMultivaluedAttributes(any(), any());
+                .getPerson(any());
 
         final Future<Object> before = callAtOnce(1).get(0);
         reading.await();
         dao.removeUserAttributes("student");
-        assertSame(current, dao.getPeopleWithMultivaluedAttributes(seed("student"), filter));
+        assertSame(current, dao.getPerson("student"));
         goOn.countDown();
 
         assertSame(old, before.get());
-        assertSame(current, dao.getPeopleWithMultivaluedAttributes(seed("student"), filter));
-        verify(delegate, times(2)).getPeopleWithMultivaluedAttributes(any(), any());
+        assertSame(current, dao.getPerson("student"));
+        verify(delegate, times(2)).getPerson(any());
     }
 
     /** A source that asks for the same person would wait for itself. */
     @Test
     @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aSourceCanAskForTheSamePersonAgain() {
-        final Set<IPersonAttributes> inner = Collections.emptySet();
-        doAnswer(i -> dao.getPeopleWithMultivaluedAttributes(seed("student"), filter))
-                .doReturn(inner)
-                .when(delegate)
-                .getPeopleWithMultivaluedAttributes(any(), any());
+        final PersonAttributes inner = person("student");
+        doAnswer(i -> dao.getPerson("student")).doReturn(inner).when(delegate).getPerson(any());
 
-        assertSame(inner, dao.getPeopleWithMultivaluedAttributes(seed("student"), filter));
-        verify(delegate, times(2)).getPeopleWithMultivaluedAttributes(any(), any());
+        assertSame(inner, dao.getPerson("student"));
+        verify(delegate, times(2)).getPerson(any());
     }
 
     /** As when two sources ask for each other's person. */
@@ -292,28 +252,26 @@ public class CachingPersonAttributeDaoTest {
         doAnswer(
                         i -> {
                             secondHasAsked.await();
-                            return Collections.emptySet();
+                            return null;
                         })
                 .doAnswer(
                         i -> {
                             secondHasAsked.countDown();
-                            return Collections.emptySet();
+                            return null;
                         })
                 .when(delegate)
-                .getPeopleWithMultivaluedAttributes(any(), any());
+                .getPerson(any());
 
         for (final Future<Object> call : callAtOnce(2)) {
-            assertEquals(Collections.emptySet(), call.get());
+            assertNull(call.get());
         }
-        verify(delegate, times(2)).getPeopleWithMultivaluedAttributes(any(), any());
+        verify(delegate, times(2)).getPerson(any());
     }
 
     private List<Future<Object>> callAtOnce(int callers) {
         final List<Future<Object>> calls = new ArrayList<>();
         for (int i = 0; i < callers; i++) {
-            calls.add(
-                    threads.submit(
-                            () -> dao.getPeopleWithMultivaluedAttributes(seed("student"), filter)));
+            calls.add(threads.submit(() -> dao.getPerson("student")));
         }
         return calls;
     }
@@ -339,65 +297,63 @@ public class CachingPersonAttributeDaoTest {
 
     @Test
     public void differentUsersAreCachedSeparately() {
-        dao.getPeopleWithMultivaluedAttributes(seed("student"), filter);
-        dao.getPeopleWithMultivaluedAttributes(seed("staff"), filter);
-        dao.getPeopleWithMultivaluedAttributes(seed("staff"), filter);
+        dao.getPerson("student");
+        dao.getPerson("staff");
+        dao.getPerson("staff");
 
-        verify(delegate, times(2)).getPeopleWithMultivaluedAttributes(any(), any());
+        verify(delegate, times(2)).getPerson(any());
         assertEquals(2, cache.getNativeCache().asMap().size());
     }
 
     @Test
     public void nullResultsAreCachedAsMarker() {
-        assertNull(dao.getPeopleWithMultivaluedAttributes(seed("unknown1"), filter));
-        assertNull(dao.getPeopleWithMultivaluedAttributes(seed("unknown1"), filter));
+        assertNull(dao.getPerson("unknown1"));
+        assertNull(dao.getPerson("unknown1"));
 
-        verify(delegate, times(1)).getPeopleWithMultivaluedAttributes(any(), any());
+        verify(delegate, times(1)).getPerson(any());
         assertEquals(1, cache.getNativeCache().asMap().size());
     }
 
+    /** Nobody found is an answer of a search too. */
     @Test
-    public void nullResultsAreNotCachedWhenDisabled() {
-        dao.setCacheNullResults(false);
-        assertNull(dao.getPeopleWithMultivaluedAttributes(seed("unknown1"), filter));
-        assertNull(dao.getPeopleWithMultivaluedAttributes(seed("unknown1"), filter));
+    public void searchesAreCachedByTheirValues() {
+        final PeopleFound smiths = new PeopleFound(Set.of(person("amy"), person("zoe")), false);
+        when(delegate.search(Map.of("sn", List.of("Smith")))).thenReturn(smiths);
+        when(delegate.search(Map.of("sn", List.of("Jones")))).thenReturn(PeopleFound.nobody());
 
-        verify(delegate, times(2)).getPeopleWithMultivaluedAttributes(any(), any());
-        assertEquals(0, cache.getNativeCache().asMap().size());
+        for (int i = 0; i < 2; i++) {
+            assertEquals(smiths, dao.search(Map.of("sn", List.of("Smith"))));
+            assertEquals(PeopleFound.nobody(), dao.search(Map.of("sn", List.of("Jones"))));
+        }
+        verify(delegate, times(2)).search(any());
     }
 
+    /** They can come from other sources, and the values are the ones that somebody typed. */
     @Test
-    public void seedWithoutKeyAttributesIsNotCached() {
-        dao.getPeopleWithMultivaluedAttributes(new HashMap<>(), filter);
-        dao.getPeopleWithMultivaluedAttributes(new HashMap<>(), filter);
+    public void aPersonAndASearchForTheNameAreCachedApart() {
+        final Map<String, List<Object>> byName = Map.of("username", List.of("student"));
+        when(delegate.search(byName)).thenReturn(PeopleFound.nobody());
 
-        verify(delegate, times(2)).getPeopleWithMultivaluedAttributes(any(), any());
-        assertEquals(0, cache.getNativeCache().asMap().size());
-    }
-
-    /** uPortal's cache ignores a null key, but another one can refuse it. */
-    @Test
-    public void anAnswerWithoutAKeyNeverGetsToTheCache() {
-        final Cache strict = mock(Cache.class);
-        dao.setUserInfoCache(new SourceAwareCache(strict, strict));
-        final Set<IPersonAttributes> people = Collections.emptySet();
-        doReturn(people).when(delegate).getPeopleWithMultivaluedAttributes(any(), any());
-
-        assertSame(people, dao.getPeopleWithMultivaluedAttributes(new HashMap<>(), filter));
-        verifyNoInteractions(strict);
+        assertEquals("student", dao.getPerson("student").getName());
+        assertEquals(PeopleFound.nobody(), dao.search(byName));
+        assertEquals(
+                2,
+                purger.purgeCacheEntries(
+                        UsernameTaggedCacheEntryPurger.createCacheEntryTag("student")),
+                "Logging out forgets both");
     }
 
     @Test
     public void removeUserAttributesEvictsTheUser() {
-        dao.getPeopleWithMultivaluedAttributes(seed("student"), filter);
-        dao.getPeopleWithMultivaluedAttributes(seed("staff"), filter);
+        dao.getPerson("student");
+        dao.getPerson("staff");
 
         dao.removeUserAttributes("student");
-        dao.getPeopleWithMultivaluedAttributes(seed("student"), filter);
-        dao.getPeopleWithMultivaluedAttributes(seed("staff"), filter);
+        dao.getPerson("student");
+        dao.getPerson("staff");
 
         // student was loaded twice, staff once
-        verify(delegate, times(3)).getPeopleWithMultivaluedAttributes(any(), any());
+        verify(delegate, times(3)).getPerson(any());
     }
 
     @Test
@@ -418,8 +374,8 @@ public class CachingPersonAttributeDaoTest {
 
     @Test
     public void usernameTagPurgeEvictsOnlyThatUser() {
-        dao.getPeopleWithMultivaluedAttributes(seed("student"), filter);
-        dao.getPeopleWithMultivaluedAttributes(seed("staff"), filter);
+        dao.getPerson("student");
+        dao.getPerson("staff");
 
         final int purged =
                 purger.purgeCacheEntries(
@@ -427,31 +383,9 @@ public class CachingPersonAttributeDaoTest {
 
         assertEquals(1, purged);
         assertEquals(1, cache.getNativeCache().asMap().size());
-        dao.getPeopleWithMultivaluedAttributes(seed("student"), filter);
-        dao.getPeopleWithMultivaluedAttributes(seed("staff"), filter);
-        verify(delegate, times(3)).getPeopleWithMultivaluedAttributes(any(), any());
-    }
-
-    @Test
-    public void keysAreEqualForEqualSeedsAndIgnoreEmptyAttributes() throws Exception {
-        final Method method =
-                IPersonAttributeDao.class.getMethod(
-                        "getPeopleWithMultivaluedAttributes",
-                        Map.class,
-                        IPersonAttributeDaoFilter.class);
-        final Map<String, List<Object>> withEmpty = seed("student");
-        withEmpty.put("mail", Collections.emptyList());
-
-        final Object key = keyGenerator.generate(dao, method, seed("student"));
-        assertEquals(key, keyGenerator.generate(dao, method, seed("student")));
-        assertEquals(
-                key.hashCode(), keyGenerator.generate(dao, method, seed("student")).hashCode());
-        assertEquals(key, keyGenerator.generate(dao, method, withEmpty));
-        assertNotEquals(key, keyGenerator.generate(dao, method, seed("staff")));
-        assertEquals(
-                Collections.singleton(
-                        UsernameTaggedCacheEntryPurger.createCacheEntryTag("student")),
-                ((CacheKey) key).getTags());
+        dao.getPerson("student");
+        dao.getPerson("staff");
+        verify(delegate, times(3)).getPerson(any());
     }
 
     /** It doesn't wait for a read that is under way, and that one isn't stored. */
@@ -467,36 +401,24 @@ public class CachingPersonAttributeDaoTest {
                                 asked.countDown();
                                 answer.await(30, TimeUnit.SECONDS);
                             }
-                            return Collections.singleton(
-                                    new NamedPersonImpl(
-                                            question == 1 ? "before" : "after",
-                                            Collections.emptyMap()));
+                            return person(question == 1 ? "before" : "after");
                         })
                 .when(delegate)
-                .getPeopleWithMultivaluedAttributes(any(), any());
-        final Future<Set<IPersonAttributes>> old =
-                threads.submit(
-                        () -> dao.getPeopleWithMultivaluedAttributes(seed("student"), filter));
+                .getPerson(any());
+        final Future<PersonAttributes> old = threads.submit(() -> dao.getPerson("student"));
         assertTrue(asked.await(30, TimeUnit.SECONDS));
         final IPerson student = mock(IPerson.class);
         when(student.getUserName()).thenReturn("student");
         purger.purgeCacheEntries(UsernameTaggedCacheEntryPurger.createCacheEntryTag("student"));
         dao.userAuthenticated(student);
 
-        final Future<Set<IPersonAttributes>> signIn =
-                threads.submit(
-                        () -> dao.getPeopleWithMultivaluedAttributes(seed("student"), filter));
+        final Future<PersonAttributes> signIn = threads.submit(() -> dao.getPerson("student"));
         try {
-            assertEquals("after", signIn.get(25, TimeUnit.SECONDS).iterator().next().getName());
+            assertEquals("after", signIn.get(25, TimeUnit.SECONDS).getName());
         } finally {
             answer.countDown();
         }
         old.get();
-        assertEquals(
-                "after",
-                dao.getPeopleWithMultivaluedAttributes(seed("student"), filter)
-                        .iterator()
-                        .next()
-                        .getName());
+        assertEquals("after", dao.getPerson("student").getName());
     }
 }

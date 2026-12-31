@@ -22,12 +22,12 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,7 +86,7 @@ public class PeopleRESTControllerTest {
                 peopleRESTController.getPeople(searchTerms, req, res);
 
         Assertions.assertEquals(HttpStatus.OK, answer.getStatusCode());
-        List<IPersonAttributes> persons = (List<IPersonAttributes>) answer.getBody().get("people");
+        List<PersonAttributes> persons = (List<PersonAttributes>) answer.getBody().get("people");
 
         Assertions.assertTrue(persons.isEmpty());
     }
@@ -101,7 +101,7 @@ public class PeopleRESTControllerTest {
         person.setUserName(USER_NAME);
         person.setFullName("john doe");
 
-        List<IPersonAttributes> personAttributes = getIPersonAttributes();
+        List<PersonAttributes> personAttributes = getIPersonAttributes();
 
         Mockito.when(personManager.getPerson(req)).thenReturn(person);
         Mockito.when(lookupHelper.searchForPeople(Mockito.any(), Mockito.anyMap()))
@@ -110,22 +110,22 @@ public class PeopleRESTControllerTest {
                 peopleRESTController.getPeople(searchTerms, req, res);
 
         Assertions.assertEquals(HttpStatus.OK, answer.getStatusCode());
-        List<IPersonAttributes> persons = (List<IPersonAttributes>) answer.getBody().get("people");
+        List<PersonAttributes> persons = (List<PersonAttributes>) answer.getBody().get("people");
 
         Assertions.assertEquals(1L, persons.size());
     }
 
-    private List<IPersonAttributes> getIPersonAttributes() {
-        List<IPersonAttributes> personAttributes = new ArrayList();
+    private List<PersonAttributes> getIPersonAttributes() {
+        List<PersonAttributes> personAttributes = new ArrayList();
         personAttributes.add(getNamedPerson());
         return personAttributes;
     }
 
-    private NamedPersonImpl getNamedPerson() {
+    private SimplePersonAttributes getNamedPerson() {
         final Map<String, List<Object>> mappedAttributes =
                 new LinkedHashMap<String, List<Object>>();
         mappedAttributes.put("school", Arrays.asList("ASU", "Standford"));
-        return new NamedPersonImpl(USER_NAME, mappedAttributes);
+        return new SimplePersonAttributes(USER_NAME, mappedAttributes);
     }
 
     @Test
@@ -144,7 +144,7 @@ public class PeopleRESTControllerTest {
         Mockito.when(personManager.getPerson(req)).thenReturn(person);
         Mockito.when(lookupHelper.findPerson(person, USER_NAME)).thenReturn(getNamedPerson());
         ResponseEntity<Map<String, ?>> answer = peopleRESTController.getPerson(USER_NAME, req, res);
-        IPersonAttributes returnperson = (IPersonAttributes) answer.getBody().get("person");
+        PersonAttributes returnperson = (PersonAttributes) answer.getBody().get("person");
 
         Assertions.assertEquals(HttpStatus.OK, answer.getStatusCode());
         Assertions.assertNotNull(returnperson);

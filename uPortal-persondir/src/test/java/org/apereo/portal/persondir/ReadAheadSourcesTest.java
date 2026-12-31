@@ -15,29 +15,21 @@
 package org.apereo.portal.persondir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import javax.sql.DataSource;
+import org.apereo.portal.attribute.PeopleFound;
 import org.apereo.portal.utils.ReadAhead;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
 import org.junit.jupiter.api.Test;
 
 /** What was read ahead answers only the question for a name, and nothing that asks for more. */
 public class ReadAheadSourcesTest {
 
-    private static final Map<String, List<Object>> BY_NAME = Map.of("username", List.of("ann"));
     private static final Map<String, List<Object>> BY_NAME_AND_MORE =
             Map.of("username", List.of("ann"), "sn", List.of("Other"));
 
@@ -49,33 +41,14 @@ public class ReadAheadSourcesTest {
         when(accounts.getPeopleByName(anyCollection())).thenReturn(List.of(ann));
         final LocalAccountPersonAttributeDao source = new LocalAccountPersonAttributeDao();
         source.setLocalAccountDao(accounts);
-        source.setUsernameAttributeProvider(new SimpleUsernameAttributeProvider("username"));
-        source.setQueryAttributeMapping(Map.of("username", "username", "sn", "sn"));
         source.setResultAttributeMapping(Map.of("username", "username"));
 
         try (ReadAhead ahead = ReadAhead.of(List.of("ann"))) {
-            assertEquals(
-                    Set.of(), source.getPeopleWithMultivaluedAttributes(BY_NAME_AND_MORE, null));
+            assertEquals(PeopleFound.nobody(), source.search(BY_NAME_AND_MORE));
             verify(accounts, never()).getPeopleByName(anyCollection());
 
-            assertEquals(1, source.getPeopleWithMultivaluedAttributes(BY_NAME, null).size());
+            assertEquals("ann", source.getPerson("ann").getName());
             verify(accounts).getPeopleByName(List.of("ann"));
         }
-    }
-
-    @Test
-    public void theUserTableByNameAndAttributeIsNotReadAhead() {
-        final Set<IPersonAttributes> answer = Set.of(new NamedPersonImpl("other", Map.of()));
-        final IPersonAttributeDao delegate = mock(IPersonAttributeDao.class);
-        when(delegate.getPeopleWithMultivaluedAttributes(any(), any())).thenReturn(answer);
-        final DataSource dataSource = mock(DataSource.class);
-        final UserTablePersonAttributeDao source =
-                new UserTablePersonAttributeDao(delegate, dataSource, Set.of("username"));
-        source.setUsernameAttributeProvider(new SimpleUsernameAttributeProvider("username"));
-
-        try (ReadAhead ahead = ReadAhead.of(List.of("ann"))) {
-            assertEquals(answer, source.getPeopleWithMultivaluedAttributes(BY_NAME_AND_MORE, null));
-        }
-        verifyNoInteractions(dataSource);
     }
 }

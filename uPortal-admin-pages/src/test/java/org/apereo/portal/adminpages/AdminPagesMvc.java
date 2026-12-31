@@ -32,6 +32,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import javax.portlet.PortletPreferences;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManager;
 import org.apereo.portal.portlet.container.services.PortletPreferencesFactory;
@@ -51,8 +53,6 @@ import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
 import org.apereo.portal.url.LoginRefUrlEncoder;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.springframework.context.MessageSource;
@@ -142,14 +142,15 @@ public final class AdminPagesMvc {
         withBean("adminPageRegistry", AdminPageRegistry.class, adminPageRegistry);
         withBean("definitionRegistry", IPortletDefinitionRegistry.class, definitionRegistry);
         withBean("preferencesFactory", PortletPreferencesFactory.class, preferencesFactory);
-        final IPersonAttributeDao personAttributeDao = mock(IPersonAttributeDao.class);
-        when(personAttributeDao.getPerson(anyString(), any()))
+        final PersonAttributeSource personAttributeDao = mock(PersonAttributeSource.class);
+        when(personAttributeDao.getPerson(anyString()))
                 .thenAnswer(
                         call ->
                                 GHOST.equals(call.getArgument(0))
                                         ? null
-                                        : new NamedPersonImpl(call.getArgument(0), Map.of()));
-        withBean("personAttributeDao", IPersonAttributeDao.class, personAttributeDao);
+                                        : new SimplePersonAttributes(
+                                                call.getArgument(0), Map.of()));
+        withBean("personAttributeDao", PersonAttributeSource.class, personAttributeDao);
         // Nobody has the permission to do everything. A test can put its own store in its place
         final IPermissionStore permissionStore = mock(IPermissionStore.class);
         when(permissionStore.select(any(), any(), any(), any(), any()))

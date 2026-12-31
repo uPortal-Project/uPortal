@@ -14,209 +14,65 @@
  */
 package org.apereo.portal.persondir.support;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributeDaoFilter;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.AbstractDefaultAttributePersonAttributeDao;
-import org.apereo.services.persondir.support.AbstractQueryPersonAttributeDao;
-import org.apereo.services.persondir.support.CaseInsensitiveNamedPersonImpl;
-import org.apereo.services.persondir.support.ICurrentUserProvider;
-import org.apereo.services.persondir.support.IUsernameAttributeProvider;
-import org.apereo.services.persondir.util.CaseCanonicalizationMode;
+import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * Implementation of {@link IPersonAttributeDao} that allows other subsystems and components to
- * <i>push</i> attributes to the <code>IPersonAttributeDao</code> stack. The collection of pushed
- * attributes is represented by the <code>descriptors</code> property and backed by an instance of
- * {@link AdditionalDescriptors}. In most cases this property should be configured as a
- * Session-Scoped Proxy Bean. <br>
- * <br>
- * Configuration:
- *
- * <table border="1" summary="">
- *     <tr>
- *         <th align="left">Property</th>
- *         <th align="left">Description</th>
- *         <th align="left">Required</th>
- *         <th align="left">Default</th>
- *     </tr>
- *     <tr>
- *         <td align="right" valign="top">descriptors</td>
- *         <td>
- *             The {@link IPersonAttributes} object that models the collection
- *             of pushed attributes.  In most cases this property should be configured
- *             as a Session-Scoped Proxy Bean.
- *         </td>
- *         <td valign="top">Yes</td>
- *         <td valign="top">null</td>
- *     </tr>
- * </table>
- *
- * <p>Copied from person-directory 1.8.16 ({@code
- * org.apereo.services.persondir.support.AdditionalDescriptorsPersonAttributeDao}): person-directory
- * 3.x dropped it, and 1.8.16's request attribute filter uses {@code jakarta.servlet}. Its
- * {@code @since} tags give person-directory versions.
- *
- * @author awills
+ * The attributes that came with the request or the sign-in, such as those from CAS. They are known
+ * for the current user only, and nobody can search by them.
  */
-public class AdditionalDescriptorsPersonAttributeDao
-        extends AbstractDefaultAttributePersonAttributeDao {
-    // Instance Members.
-    private IPersonAttributes descriptors;
-    private ICurrentUserProvider currentUserProvider;
-    private CaseCanonicalizationMode usernameCaseCanonicalizationMode =
-            AbstractQueryPersonAttributeDao.DEFAULT_USERNAME_CASE_CANONICALIZATION_MODE;
-    private Locale usernameCaseCanonicalizationLocale = Locale.getDefault();
-    private Set<String> possibleUserAttributeNames = null; // default
+public class AdditionalDescriptorsPersonAttributeDao implements PersonAttributeSource {
 
-    /*
-     * Public API.
-     */
+    private final Logger logger = LoggerFactory.getLogger(getClass());
 
-    /**
-     * Called by Spring DI to inject the collection of additional descriptors. Descriptors are user
-     * specific, and (therefore) the <code>Map</code> must be a session-scoped bean.
-     *
-     * @param descriptors Additional descriptors
-     */
-    public void setDescriptors(final IPersonAttributes descriptors) {
+    private IAdditionalDescriptors descriptors;
+    private PersonManagerCurrentUserProvider currentUserProvider;
 
-        // Assertions.
-        if (descriptors == null) {
-            final String msg = "Argument 'descriptors' cannot be null";
-            throw new IllegalArgumentException(msg);
-        }
-
+    /** The attributes. This is a session-scoped bean in most cases. */
+    public void setDescriptors(IAdditionalDescriptors descriptors) {
         this.descriptors = descriptors;
-
-        if (this.logger.isDebugEnabled()) {
-            this.logger.debug("invoking setDescriptors(" + descriptors + ")");
-        }
     }
 
-    public ICurrentUserProvider getCurrentUserProvider() {
-        return currentUserProvider;
-    }
-
-    /**
-     * Sets the {@link ICurrentUserProvider} to use when determining if the additional attributes
-     * should be returned.
-     *
-     * @param currentUserProvider current user provider
-     */
-    public void setCurrentUserProvider(final ICurrentUserProvider currentUserProvider) {
+    /** Knows whose attributes these are, if the descriptors have no name. */
+    public void setCurrentUserProvider(PersonManagerCurrentUserProvider currentUserProvider) {
         this.currentUserProvider = currentUserProvider;
     }
 
-    /** Returns a <code>Set</code> containing only the configured username attribute. */
     @Override
-    @JsonIgnore
-    public Set<String> getAvailableQueryAttributes(final IPersonAttributeDaoFilter filter) {
-        final IUsernameAttributeProvider usernameAttributeProvider =
-                super.getUsernameAttributeProvider();
-        return Collections.singleton(usernameAttributeProvider.getUsernameAttribute());
-    }
-
-    @Override
-    @JsonIgnore
-    public Set<IPersonAttributes> getPeopleWithMultivaluedAttributes(
-            final Map<String, List<Object>> query, final IPersonAttributeDaoFilter filter) {
-        if (this.logger.isDebugEnabled()) {
-            this.logger.debug("invoking getPeopleWithMultivaluedAttributes(" + query + ")");
+    public PersonAttributes getPerson(String username) {
+        String owner = descriptors.getName();
+        if (owner == null && currentUserProvider != null) {
+            owner = currentUserProvider.getCurrentUserName();
         }
-
-        final IUsernameAttributeProvider usernameAttributeProvider =
-                super.getUsernameAttributeProvider();
-        String uid = usernameAttributeProvider.getUsernameFromQuery(query);
-        if (uid == null) {
-            if (this.logger.isDebugEnabled()) {
-                this.logger.debug("No username attribute found in query, returning null");
-            }
-
+        if (owner == null) {
+            logger.warn("Nobody knows whose attributes these are: {}", descriptors);
             return null;
         }
-        uid =
-                usernameCaseCanonicalizationMode.canonicalize(
-                        uid, usernameCaseCanonicalizationLocale);
-
-        String targetName = this.descriptors.getName();
-        if (targetName == null) {
-            if (this.currentUserProvider != null) {
-                targetName = this.currentUserProvider.getCurrentUserName();
-            }
-
-            if (targetName == null) {
-                this.logger.warn(
-                        "AdditionalDescriptors has a null name and a null name was returned by the currentUserProvider, returning null. "
-                                + this.descriptors);
-                return null;
-            }
-        }
-
-        targetName =
-                usernameCaseCanonicalizationMode.canonicalize(
-                        targetName, usernameCaseCanonicalizationLocale);
-        if (uid.equals(targetName)) {
-            if (this.logger.isDebugEnabled()) {
-                this.logger.debug("Adding additional descriptors " + this.descriptors);
-            }
-
-            final IPersonAttributes personAttributes =
-                    new CaseInsensitiveNamedPersonImpl(
-                            targetName, this.descriptors.getAttributes());
-            return Collections.singleton(personAttributes);
-        }
-
-        return null;
+        return owner.equals(username.trim())
+                ? new SimplePersonAttributes(owner, descriptors.getAttributes())
+                : null;
     }
 
     @Override
-    public Set<String> getPossibleUserAttributeNames(final IPersonAttributeDaoFilter filter) {
-        return possibleUserAttributeNames;
+    public PeopleFound search(Map<String, List<Object>> query) {
+        return PeopleFound.nobody();
     }
 
-    /**
-     * Allows the developer to configure the set of possible attribute names in the Spring
-     * application context. Some downstream clients of person-directory need to know what attributes
-     * _may_ be present. The only way for this bean to know that is to tell it in config.
-     *
-     * @param possibleUserAttributeNames Set of possible attribute names.
-     * @since 1.6.2
-     */
-    public void setPossibleUserAttributeNames(final Set<String> possibleUserAttributeNames) {
-        this.possibleUserAttributeNames = possibleUserAttributeNames;
+    @Override
+    public Set<String> getAttributeNames() {
+        return Collections.emptySet();
     }
 
-    public CaseCanonicalizationMode getUsernameCaseCanonicalizationMode() {
-        return usernameCaseCanonicalizationMode;
-    }
-
-    public void setUsernameCaseCanonicalizationMode(
-            final CaseCanonicalizationMode usernameCaseCanonicalizationMode) {
-        if (usernameCaseCanonicalizationMode == null) {
-            this.usernameCaseCanonicalizationMode =
-                    AbstractQueryPersonAttributeDao.DEFAULT_USERNAME_CASE_CANONICALIZATION_MODE;
-        } else {
-            this.usernameCaseCanonicalizationMode = usernameCaseCanonicalizationMode;
-        }
-    }
-
-    public Locale getUsernameCaseCanonicalizationLocale() {
-        return usernameCaseCanonicalizationLocale;
-    }
-
-    public void setUsernameCaseCanonicalizationLocale(
-            final Locale usernameCaseCanonicalizationLocale) {
-        if (usernameCaseCanonicalizationLocale == null) {
-            this.usernameCaseCanonicalizationLocale = Locale.getDefault();
-        } else {
-            this.usernameCaseCanonicalizationLocale = usernameCaseCanonicalizationLocale;
-        }
+    @Override
+    public Set<String> getSearchableNames() {
+        return Collections.emptySet();
     }
 }

@@ -23,9 +23,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import javax.portlet.PortletPreferences;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.persondir.PortalRootPersonAttributeDao;
 import org.apereo.portal.security.IPerson;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,7 +64,7 @@ public class AttributeSwapper {
         if (configured != null) {
             result = new LinkedHashSet<>(Arrays.asList(configured));
         } else {
-            final Set<String> possible = personAttributeDao.getPossibleUserAttributeNames(null);
+            final Set<String> possible = personAttributeDao.getAttributeNames();
             result = new TreeSet<>(possible != null ? possible : getStoredValues(person).keySet());
         }
         final String[] excluded = preferences.getValues(EXCLUDED_ATTRIBUTES, null);
@@ -79,14 +79,12 @@ public class AttributeSwapper {
     /** The user's attributes without the values that this page has set. */
     public Map<String, List<Object>> getStoredValues(IPerson person) {
         return getAttributes(
-                personAttributeDao
-                        .getDelegatePersonAttributeDao()
-                        .getPerson(person.getUserName(), null));
+                personAttributeDao.getDelegatePersonAttributeDao().getPerson(person.getUserName()));
     }
 
     /** The user's attributes as the portal sees them now. */
     public Map<String, List<Object>> getCurrentValues(IPerson person) {
-        return getAttributes(personAttributeDao.getPerson(person.getUserName(), null));
+        return getAttributes(personAttributeDao.getPerson(person.getUserName()));
     }
 
     /**
@@ -138,7 +136,7 @@ public class AttributeSwapper {
                 overridden.isEmpty() ? null : (Object) new HashSet<>(overridden));
     }
 
-    private static Map<String, List<Object>> getAttributes(@Nullable IPersonAttributes person) {
+    private static Map<String, List<Object>> getAttributes(@Nullable PersonAttributes person) {
         return person != null ? person.getAttributes() : Map.of();
     }
 }

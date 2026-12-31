@@ -23,12 +23,12 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -109,17 +109,17 @@ public class PeopleRESTControllerV50Test {
         Assertions.assertNotNull(res.getOutputStream());
     }
 
-    private List<IPersonAttributes> getIPersonAttributes() {
-        List<IPersonAttributes> personAttributes = new ArrayList();
+    private List<PersonAttributes> getIPersonAttributes() {
+        List<PersonAttributes> personAttributes = new ArrayList();
         personAttributes.add(getNamedPerson());
         return personAttributes;
     }
 
-    private NamedPersonImpl getNamedPerson() {
+    private SimplePersonAttributes getNamedPerson() {
         final Map<String, List<Object>> mappedAttributes =
                 new LinkedHashMap<String, List<Object>>();
         mappedAttributes.put("school", Arrays.asList("ASU", "Standford"));
-        return new NamedPersonImpl(USER_NAME, mappedAttributes);
+        return new SimplePersonAttributes(USER_NAME, mappedAttributes);
     }
 
     @Test

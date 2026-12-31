@@ -16,18 +16,16 @@ package org.apereo.portal.persondir.support;
 
 import java.util.List;
 import java.util.Map;
-import org.apereo.services.persondir.IPersonAttributes;
+import org.apereo.portal.attribute.PersonAttributes;
 
 /**
- * Interface that describes what is essentially a mutable {@link IPersonAttributes} object
+ * Interface that describes what is essentially a mutable {@link PersonAttributes} object
  *
- * <p>Copied from person-directory 1.8.16 ({@code
- * org.apereo.services.persondir.support.IAdditionalDescriptors}): person-directory 3.x dropped it,
- * and 1.8.16's request attribute filter uses {@code jakarta.servlet}.
+ * <p>From person-directory 1.8.16 of the Apereo Foundation.
  *
  * @author Eric Dalquist
  */
-public interface IAdditionalDescriptors extends IPersonAttributes {
+public interface IAdditionalDescriptors extends PersonAttributes {
 
     /**
      * @param name The user name for the attributes

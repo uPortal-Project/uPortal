@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.events.tincan;
 
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.events.tincan.om.LrsActor;
 import org.apereo.portal.utils.cache.CacheLookup;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.Cache;
@@ -29,14 +29,14 @@ import org.springframework.stereotype.Service;
 public class LrsActorService implements ILrsActorService {
     static final String LRS_ACTOR_CACHE_NAME = "org.apereo.portal.events.tincan.LrsActorCache";
 
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private Cache lrsActorCache;
 
     private String emailAttributeName = "mail";
     private String displayNameAttributeName = "displayName";
 
     @Autowired
-    public void setPersonAttributeDao(IPersonAttributeDao personAttributeDao) {
+    public void setPersonAttributeDao(PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
@@ -69,7 +69,7 @@ public class LrsActorService implements ILrsActorService {
 
         final String email;
         final String name;
-        final IPersonAttributes person = personAttributeDao.getPerson(userName, null);
+        final PersonAttributes person = personAttributeDao.getPerson(userName);
         if (person == null) {
             email = userName;
             name = userName + "@example.com";
@@ -83,7 +83,7 @@ public class LrsActorService implements ILrsActorService {
         return lrsActor;
     }
 
-    protected String getEmail(IPersonAttributes person) {
+    protected String getEmail(PersonAttributes person) {
         final Object email = person.getAttributeValue(emailAttributeName);
         if (email != null) {
             return email.toString();
@@ -92,7 +92,7 @@ public class LrsActorService implements ILrsActorService {
         return person.getName() + "@example.com";
     }
 
-    protected String getName(IPersonAttributes person) {
+    protected String getName(PersonAttributes person) {
         final Object displayName = person.getAttributeValue(displayNameAttributeName);
         if (displayName != null) {
             return displayName.toString();

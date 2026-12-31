@@ -20,52 +20,50 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.sql.DataSource;
+import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
+import org.apereo.portal.persondir.source.JdbcAttributeSource;
 import org.apereo.portal.utils.ReadAhead;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributeDaoFilter;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.AbstractDefaultAttributePersonAttributeDao;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
  * The people in UP_USER. It has no attributes of theirs but the username. For the people of a
- * {@link ReadAhead} it reads the names together, and it leaves each other question to the DAO that
- * it wraps.
+ * {@link ReadAhead} it reads the names together.
  *
  * @since 6.0
  */
-public class UserTablePersonAttributeDao extends AbstractDefaultAttributePersonAttributeDao {
+public class UserTablePersonAttributeDao implements PersonAttributeSource {
 
-    private final IPersonAttributeDao delegate;
+    private final JdbcAttributeSource table;
     private final NamedParameterJdbcOperations jdbcOperations;
     private final Set<String> usernameAttributes;
 
     /**
-     * @param delegate reads UP_USER for one person
-     * @param usernameAttributes the attributes that the delegate gives the username to
+     * @param usernameAttributes the attributes that get the username
      */
-    public UserTablePersonAttributeDao(
-            IPersonAttributeDao delegate, DataSource dataSource, Set<String> usernameAttributes) {
-        this.delegate = delegate;
+    public UserTablePersonAttributeDao(DataSource dataSource, Set<String> usernameAttributes) {
+        this.table = new JdbcAttributeSource(dataSource, "SELECT USER_NAME FROM UP_USER WHERE {0}");
+        table.setQueryAttributeMapping(Map.of(USERNAME, "USER_NAME"));
+        table.setResultAttributeMapping(Map.of("USER_NAME", usernameAttributes));
         this.jdbcOperations = new NamedParameterJdbcTemplate(dataSource);
         this.usernameAttributes = usernameAttributes;
     }
 
     @Override
-    public Set<IPersonAttributes> getPeopleWithMultivaluedAttributes(
-            Map<String, List<Object>> query, IPersonAttributeDaoFilter filter) {
-        final String username = getUsernameAttributeProvider().getUsernameFromQuery(query);
-        if (username != null && query.size() == 1) {
-            final List<String> rows = ReadAhead.find(this, username, this::readUsernames);
-            if (rows != null) {
-                return rows.isEmpty()
-                        ? Collections.emptySet()
-                        : Collections.singleton(person(username));
-            }
+    public PersonAttributes getPerson(String username) {
+        final List<String> rows = ReadAhead.find(this, username, this::readUsernames);
+        if (rows != null) {
+            return rows.isEmpty() ? null : person(username);
         }
-        return delegate.getPeopleWithMultivaluedAttributes(query, filter);
+        return table.getPerson(username);
+    }
+
+    @Override
+    public PeopleFound search(Map<String, List<Object>> query) {
+        return table.search(query);
     }
 
     private Map<String, List<String>> readUsernames(List<String> usernames) {
@@ -79,26 +77,21 @@ public class UserTablePersonAttributeDao extends AbstractDefaultAttributePersonA
         return rows;
     }
 
-    private IPersonAttributes person(String username) {
+    private PersonAttributes person(String username) {
         final Map<String, List<Object>> attributes = new HashMap<>();
         for (final String attribute : usernameAttributes) {
             attributes.put(attribute, Collections.singletonList(username));
         }
-        return new NamedPersonImpl(username, attributes);
+        return new SimplePersonAttributes(username, attributes);
     }
 
     @Override
-    public Set<String> getPossibleUserAttributeNames(IPersonAttributeDaoFilter filter) {
-        return delegate.getPossibleUserAttributeNames(filter);
+    public Set<String> getAttributeNames() {
+        return table.getAttributeNames();
     }
 
     @Override
-    public Set<String> getAvailableQueryAttributes(IPersonAttributeDaoFilter filter) {
-        return delegate.getAvailableQueryAttributes(filter);
-    }
-
-    @Override
-    public String[] getId() {
-        return delegate.getId();
+    public Set<String> getSearchableNames() {
+        return table.getSearchableNames();
     }
 }

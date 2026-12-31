@@ -9,6 +9,7 @@ dependencies {
         // For the asynchronous clients only. The dynamic skin stores its files with S3Client
         exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
     }
+    implementation "commons-codec:commons-codec:${commonsCodecVersion}"
     implementation "org.eclipse.angus:angus-mail:${angusMailVersion}"
     api "org.antlr:ST4:${stringtemplateVersion}"
     api("org.lesscss:lesscss:${lesscssVersion}") {

@@ -42,6 +42,7 @@
     <th:block th:if="${lookup.query}">
         <h4 th:text="#{admin.entity-selector.results(${lookup.query})}">Results for “lee”</h4>
         <p th:if="${lookup.results.isEmpty()}" class="alert theme-info" role="status" th:text="#{no.results}">No Results</p>
+        <p th:if="${lookup.more}" class="alert theme-info" role="status" th:text="#{more.people.match}">More people match than are shown.</p>
         <table th:unless="${lookup.results.isEmpty()}" class="table person-list">
             <thead>
                 <tr>

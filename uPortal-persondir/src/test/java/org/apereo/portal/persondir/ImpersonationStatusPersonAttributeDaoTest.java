@@ -19,17 +19,14 @@ import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.IUsernameAttributeProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -45,8 +42,6 @@ public class ImpersonationStatusPersonAttributeDaoTest {
 
     @Mock private IPersonManager personManager;
 
-    @Mock private IUsernameAttributeProvider usernameAttributeProvider;
-
     @Mock private IPerson person;
 
     @Mock private IdentitySwapperManager identitySwapperManager;
@@ -54,8 +49,6 @@ public class ImpersonationStatusPersonAttributeDaoTest {
     @Mock private IPortalRequestUtils portalRequestUtils;
 
     @Mock private HttpServletRequest httpServletRequest;
-
-    private Map<String, List<Object>> query = new HashMap<>();
 
     private String queryUid = "UserId";
 
@@ -67,37 +60,15 @@ public class ImpersonationStatusPersonAttributeDaoTest {
         when(person.getFullName()).thenReturn("John Doe");
         when(person.getUserName()).thenReturn(queryUid);
         when(personManager.getPerson(httpServletRequest)).thenReturn(person);
-        when(usernameAttributeProvider.getUsernameAttribute()).thenReturn("attrs");
-        impersonationStatusPersonAttributeDao.setUsernameAttributeProvider(
-                usernameAttributeProvider);
-        when(usernameAttributeProvider.getUsernameFromQuery(query)).thenReturn(queryUid);
         when(identitySwapperManager.isImpersonating(httpServletRequest)).thenReturn(true);
     }
 
     @Test
-    public void testGetAvailableQueryAttributes() {
-        Set<String> attributes =
-                impersonationStatusPersonAttributeDao.getAvailableQueryAttributes(null);
-        assertNotNull(attributes);
-        String attribute = attributes.iterator().next();
-        assertEquals(attribute, "attrs");
-    }
-
-    @Test
-    public void testGetPeopleWithMultivaluedAttributes() {
-        Set<IPersonAttributes> attributes =
-                impersonationStatusPersonAttributeDao.getPeopleWithMultivaluedAttributes(
-                        query, null);
-        assertNotNull(attributes);
-        IPersonAttributes personAttributes = attributes.iterator().next();
-        String uname = personAttributes.getName();
-        Map<String, List<Object>> arg1 = personAttributes.getAttributes();
-        assertNotNull(uname);
-        assertEquals(uname, "UserId");
-        // check user attributes map
-        assertTrue(arg1.containsKey("impersonating"));
-        List<Object> attrs = arg1.get("impersonating");
-        assertEquals(attrs.get(0), "true");
+    public void theCurrentUserHasTheStatus() {
+        final PersonAttributes person = impersonationStatusPersonAttributeDao.getPerson(queryUid);
+        assertEquals(queryUid, person.getName());
+        assertEquals(Map.of("impersonating", List.of("true")), person.getAttributes());
+        assertNull(impersonationStatusPersonAttributeDao.getPerson("somebody.else"));
     }
 
     /** For example at the end of a session, or in a background job */
@@ -107,9 +78,7 @@ public class ImpersonationStatusPersonAttributeDaoTest {
                 .thenThrow(new IllegalStateException("No request"));
 
         try (SourceFailures.Recorder failures = SourceFailures.record()) {
-            assertNull(
-                    impersonationStatusPersonAttributeDao.getPeopleWithMultivaluedAttributes(
-                            query, null));
+            assertNull(impersonationStatusPersonAttributeDao.getPerson(queryUid));
             // What follows from the answer is cached only if there are none
             assertEquals(Collections.emptySet(), failures.getSources());
         }
@@ -125,9 +94,7 @@ public class ImpersonationStatusPersonAttributeDaoTest {
                     fault,
                     assertThrows(
                             IllegalStateException.class,
-                            () ->
-                                    impersonationStatusPersonAttributeDao
-                                            .getPeopleWithMultivaluedAttributes(query, null)));
+                            () -> impersonationStatusPersonAttributeDao.getPerson(queryUid)));
             assertEquals(Collections.singleton("impersonating"), failures.getSources());
         } finally {
             RequestContextHolder.resetRequestAttributes();

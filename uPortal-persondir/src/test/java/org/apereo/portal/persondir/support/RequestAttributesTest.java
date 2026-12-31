@@ -15,35 +15,27 @@
 package org.apereo.portal.persondir.support;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.Cookie;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.apereo.services.persondir.IPersonAttributeDaoFilter;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
- * The classes copied from person-directory 1.8.16 behave as the originals. The tests of the
- * descriptors and the DAO run the same steps on the copy and on the original from the
- * person-directory jar and compare the results. The original filter needs the older servlet API, so
- * the tests of the filter compare with the values it gave. The originals go away when uPortal stops
- * depending on person-directory 1.8.x. Delete the comparison then and keep the expected values.
+ * The attributes of the request, from the filter to the source that has them for the current user.
  */
-public class CopiedPersonDirectoryClassesTest {
+public class RequestAttributesTest {
 
-    private static final IPersonAttributeDaoFilter ALL = IPersonAttributeDaoFilter.alwaysChoose();
-
-    /** What the original filter made of {@link #request()}. */
+    /** What the filter makes of {@link #request()}. */
     private static final Map<String, List<Object>> ATTRIBUTES = new HashMap<>();
 
     static {
@@ -133,93 +125,50 @@ public class CopiedPersonDirectoryClassesTest {
 
     /**
      * The chain uPortal builds: a session-scoped and a request-scoped descriptor behind a mediating
-     * one, read by the DAO for the current user only.
+     * one, read for the current user only.
      */
     @Test
-    public void daoReturnsTheSameAttributesAsTheOriginal() {
-        final MediatingAdditionalDescriptors copy = new MediatingAdditionalDescriptors();
-        final AdditionalDescriptors copySession = new AdditionalDescriptors();
-        final AdditionalDescriptors copyRequest = new AdditionalDescriptors();
-        copy.setDelegateDescriptors(
-                Arrays.<IAdditionalDescriptors>asList(copySession, copyRequest));
-        final AdditionalDescriptorsPersonAttributeDao copyDao =
+    public void onlyTheCurrentUserHasTheAttributes() {
+        final MediatingAdditionalDescriptors descriptors = new MediatingAdditionalDescriptors();
+        final AdditionalDescriptors ofSession = new AdditionalDescriptors();
+        final AdditionalDescriptors ofRequest = new AdditionalDescriptors();
+        descriptors.setDelegateDescriptors(List.of(ofSession, ofRequest));
+        final PersonManagerCurrentUserProvider currentUser =
+                mock(PersonManagerCurrentUserProvider.class);
+        when(currentUser.getCurrentUserName()).thenReturn("student");
+        final AdditionalDescriptorsPersonAttributeDao source =
                 new AdditionalDescriptorsPersonAttributeDao();
-        copyDao.setDescriptors(copy);
-        copyDao.setUsernameAttributeProvider(new SimpleUsernameAttributeProvider("username"));
-        copyDao.setCurrentUserProvider(() -> "student");
+        source.setDescriptors(descriptors);
+        source.setCurrentUserProvider(currentUser);
+        final Map<String, List<Object>> attributes =
+                Map.of(
+                        "agentDevice", List.of("Mozilla/5.0"),
+                        "affiliation", List.of("member", "student"));
+        descriptors.addAttributes(attributes);
 
-        final org.apereo.services.persondir.support.MediatingAdditionalDescriptors original =
-                new org.apereo.services.persondir.support.MediatingAdditionalDescriptors();
-        final org.apereo.services.persondir.support.AdditionalDescriptors originalSession =
-                new org.apereo.services.persondir.support.AdditionalDescriptors();
-        original.setDelegateDescriptors(
-                Arrays.<org.apereo.services.persondir.support.IAdditionalDescriptors>asList(
-                        originalSession,
-                        new org.apereo.services.persondir.support.AdditionalDescriptors()));
-        final org.apereo.services.persondir.support.AdditionalDescriptorsPersonAttributeDao
-                originalDao =
-                        new org.apereo.services.persondir.support
-                                .AdditionalDescriptorsPersonAttributeDao();
-        originalDao.setDescriptors(original);
-        originalDao.setUsernameAttributeProvider(new SimpleUsernameAttributeProvider("username"));
-        originalDao.setCurrentUserProvider(() -> "student");
+        // Without a name of their own, the attributes are those of the current user
+        assertEquals("student", source.getPerson("student").getName());
+        assertEquals(attributes, source.getPerson("student").getAttributes());
+        assertNull(source.getPerson("staff"));
 
-        final Map<String, List<Object>> attributes = new HashMap<>();
-        attributes.put("agentDevice", Collections.<Object>singletonList("Mozilla/5.0"));
-        attributes.put("affiliation", Arrays.<Object>asList("member", "student"));
-        copy.addAttributes(attributes);
-        original.addAttributes(attributes);
+        // Clearing the request-scoped bean keeps what the session-scoped one holds
+        ofRequest.setAttributes(new HashMap<>());
+        assertEquals(attributes, source.getPerson("student").getAttributes());
 
-        // No name set: the DAO falls back to the current user.
-        final IPersonAttributes person = copyDao.getPerson("student", ALL);
-        assertEquals("student", person.getName());
-        assertEquals("Mozilla/5.0", person.getAttributeValue("agentDevice"));
-        assertEquals(originalDao.getPerson("student", ALL), person);
-        assertEquals(originalDao.getPerson("student", ALL).getAttributes(), person.getAttributes());
-
-        // Another user gets nothing from this session.
-        assertNull(copyDao.getPerson("staff", ALL));
-        assertNull(originalDao.getPerson("staff", ALL));
-
-        // Clearing the request-scoped bean keeps what the session-scoped one holds.
-        copyRequest.setAttributes(new HashMap<>());
-        assertEquals(
-                "Mozilla/5.0", copyDao.getPerson("student", ALL).getAttributeValue("agentDevice"));
-        assertEquals(originalSession.getAttributes(), copySession.getAttributes());
-
-        assertEquals(
-                originalDao.getAvailableQueryAttributes(ALL),
-                copyDao.getAvailableQueryAttributes(ALL));
-        assertEquals(
-                new HashSet<>(Collections.singleton("username")),
-                copyDao.getAvailableQueryAttributes(ALL));
+        descriptors.setName("staff");
+        assertNull(source.getPerson("student"));
     }
 
     @Test
-    public void descriptorsEditLikeTheOriginal() {
-        final AdditionalDescriptors copy = new AdditionalDescriptors();
-        final org.apereo.services.persondir.support.AdditionalDescriptors original =
-                new org.apereo.services.persondir.support.AdditionalDescriptors();
-        final List<Object> values = Arrays.<Object>asList("a", "b");
-
-        assertSame(null, copy.setAttributeValues("x", values));
-        original.setAttributeValues("x", values);
-        assertEquals(values, copy.setAttributeValues("x", Collections.<Object>singletonList("c")));
-        original.setAttributeValues("x", Collections.<Object>singletonList("c"));
-        copy.setName("n");
-        original.setName("n");
-        assertEquals(original.getAttributes(), copy.getAttributes());
-        assertEquals(original.removeAttribute("x"), copy.removeAttribute("x"));
-        assertEquals(original.getAttributes(), copy.getAttributes());
-        assertEquals(
-                original.toString().replace("org.apereo.services.persondir.support.", ""),
-                copy.toString().replace("org.apereo.portal.persondir.support.", ""));
+    public void valuesCanBeReplacedAndRemoved() {
+        final AdditionalDescriptors descriptors = new AdditionalDescriptors();
+        assertNull(descriptors.setAttributeValues("x", List.of("a", "b")));
+        assertEquals(List.of("a", "b"), descriptors.setAttributeValues("x", List.of("c")));
+        assertEquals(Map.of("x", List.of("c")), descriptors.getAttributes());
+        assertEquals(List.of("c"), descriptors.removeAttribute("x"));
+        assertEquals(Map.of(), descriptors.getAttributes());
     }
 
-    /**
-     * The one intended difference: a null list of values removes the attribute. The original put
-     * the null into a ConcurrentHashMap and threw.
-     */
     @Test
     public void nullValuesRemoveTheAttribute() {
         final AdditionalDescriptors copy = new AdditionalDescriptors();
@@ -230,9 +179,5 @@ public class CopiedPersonDirectoryClassesTest {
         assertEquals(Collections.emptyMap(), copy.getAttributes());
         copy.setAttributes(Collections.<String, List<Object>>singletonMap("z", null));
         assertEquals(Collections.emptyMap(), copy.getAttributes());
-
-        final org.apereo.services.persondir.support.AdditionalDescriptors original =
-                new org.apereo.services.persondir.support.AdditionalDescriptors();
-        assertThrows(NullPointerException.class, () -> original.setAttributeValues("x", null));
     }
 }

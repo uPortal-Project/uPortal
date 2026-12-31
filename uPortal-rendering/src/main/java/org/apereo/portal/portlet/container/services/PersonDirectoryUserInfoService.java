@@ -25,6 +25,8 @@ import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.UserInfoService;
 import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.UserAttribute;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletWindow;
@@ -32,13 +34,11 @@ import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.portlet.registry.IPortletEntityRegistry;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** Ties the IPersonAttributeDao to the Pluto UserInfoService */
+/** Ties the PersonAttributeSource to the Pluto UserInfoService */
 public class PersonDirectoryUserInfoService implements UserInfoService {
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private IPortletWindowRegistry portletWindowRegistry;
     private IPortletEntityRegistry portletEntityRegistry;
     private IPortletDefinitionRegistry portletDefinitionRegistry;
@@ -70,7 +70,7 @@ public class PersonDirectoryUserInfoService implements UserInfoService {
     /**
      * @return the personAttributeDao
      */
-    public IPersonAttributeDao getPersonAttributeDao() {
+    public PersonAttributeSource getPersonAttributeDao() {
         return this.personAttributeDao;
     }
 
@@ -78,7 +78,7 @@ public class PersonDirectoryUserInfoService implements UserInfoService {
      * @param personAttributeDao the personAttributeDao to set
      */
     @Autowired
-    public void setPersonAttributeDao(IPersonAttributeDao personAttributeDao) {
+    public void setPersonAttributeDao(PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
@@ -146,8 +146,7 @@ public class PersonDirectoryUserInfoService implements UserInfoService {
             String remoteUser, HttpServletRequest httpServletRequest, IPortletWindow portletWindow)
             throws PortletContainerException {
         // Get the list of user attributes the portal knows about the user
-        final IPersonAttributes personAttributes =
-                this.personAttributeDao.getPerson(remoteUser, null);
+        final PersonAttributes personAttributes = this.personAttributeDao.getPerson(remoteUser);
         if (personAttributes == null) {
             return Collections.emptyMap();
         }
@@ -168,7 +167,7 @@ public class PersonDirectoryUserInfoService implements UserInfoService {
      * @return The Map to use for the USER_INFO attribute
      */
     protected Map<String, String> generateUserInfo(
-            final IPersonAttributes personAttributes,
+            final PersonAttributes personAttributes,
             final List<? extends UserAttribute> expectedUserAttributes,
             HttpServletRequest httpServletRequest) {
         final Map<String, String> portletUserAttributes =

@@ -21,11 +21,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
 import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -76,7 +76,7 @@ public final class PeopleRESTControllerV50 {
             return;
         }
 
-        List<IPersonAttributes> people = lookupHelper.searchForPeople(user, query);
+        List<PersonAttributes> people = lookupHelper.searchForPeople(user, query);
 
         if (people == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
@@ -85,7 +85,7 @@ public final class PeopleRESTControllerV50 {
 
         // Unwrap attributes
         List<Object> results = new ArrayList<>();
-        for (IPersonAttributes p : people) {
+        for (PersonAttributes p : people) {
             results.add(p.getAttributes());
         }
 
@@ -105,7 +105,7 @@ public final class PeopleRESTControllerV50 {
             return null;
         }
 
-        final IPersonAttributes person = lookupHelper.findPerson(searcher, username);
+        final PersonAttributes person = lookupHelper.findPerson(searcher, username);
         if (person == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return null;
@@ -125,7 +125,7 @@ public final class PeopleRESTControllerV50 {
             return null;
         }
 
-        final IPersonAttributes person = lookupHelper.findPerson(me, me.getUserName());
+        final PersonAttributes person = lookupHelper.findPerson(me, me.getUserName());
         if (person == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return null;

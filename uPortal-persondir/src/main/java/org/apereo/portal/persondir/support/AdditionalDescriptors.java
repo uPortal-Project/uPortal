@@ -15,6 +15,7 @@
 package org.apereo.portal.persondir.support;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,19 +24,16 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.util.CollectionsUtil;
+import org.apereo.portal.attribute.PersonAttributes;
 
 /**
- * Implementation of {@link IPersonAttributes} for use with {@link
+ * Implementation of {@link PersonAttributes} for use with {@link
  * AdditionalDescriptorsPersonAttributeDao}. Unlike most other implementations, <code>
  * AdditionalDescriptors</code> is mutable. An instance of this class typically lives for the
  * duration of a session or application, and external components are expected to add attributes to
  * the collection after creation.
  *
- * <p>Copied from person-directory 1.8.16 ({@code
- * org.apereo.services.persondir.support.AdditionalDescriptors}): person-directory 3.x dropped it,
- * and 1.8.16's request attribute filter uses {@code jakarta.servlet}.
+ * <p>From person-directory 1.8.16 of the Apereo Foundation.
  *
  * @author awills
  */
@@ -64,12 +62,12 @@ public class AdditionalDescriptors implements IAdditionalDescriptors {
         if (values == null) {
             return null;
         }
-        return CollectionsUtil.safelyWrapAsUnmodifiableList(values);
+        return Collections.unmodifiableList(values);
     }
 
     @Override
     public Map<String, List<Object>> getAttributes() {
-        return CollectionsUtil.safelyWrapAsUnmodifiableMap(this.attributes);
+        return Collections.unmodifiableMap(this.attributes);
     }
 
     @Override
@@ -144,10 +142,10 @@ public class AdditionalDescriptors implements IAdditionalDescriptors {
         if (object == this) {
             return true;
         }
-        if (!(object instanceof IPersonAttributes)) {
+        if (!(object instanceof PersonAttributes)) {
             return false;
         }
-        final IPersonAttributes rhs = (IPersonAttributes) object;
+        final PersonAttributes rhs = (PersonAttributes) object;
         return new EqualsBuilder().append(this.name, rhs.getName()).isEquals();
     }
 

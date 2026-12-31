@@ -52,6 +52,9 @@
                 <c:if test="${ fn:length(people) == 0 }">
                     <spring:message code="no.results"/>
                 </c:if>
+                <c:if test="${ morePeople }">
+                    <p role="status"><spring:message code="more.people.match"/></p>
+                </c:if>
                 
                 <ul data-role="listview" class="person-search-results">
                     <c:forEach items="${ people }" var="person" varStatus="status">

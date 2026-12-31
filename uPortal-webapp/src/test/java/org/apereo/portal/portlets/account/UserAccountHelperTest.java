@@ -26,7 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.apereo.services.persondir.IPersonAttributes;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -71,7 +71,7 @@ public class UserAccountHelperTest {
 
     @Test
     public void testMatchingDisplayAttributes() {
-        final IPersonAttributes person = mock(IPersonAttributes.class);
+        final PersonAttributes person = mock(PersonAttributes.class);
 
         final Map<String, List<Object>> attributes = new HashMap<String, List<Object>>();
         attributes.put("username", Collections.<Object>singletonList("user1"));
@@ -86,7 +86,7 @@ public class UserAccountHelperTest {
 
     @Test
     public void testDifferentValueDisplayAttributes() {
-        final IPersonAttributes person = mock(IPersonAttributes.class);
+        final PersonAttributes person = mock(PersonAttributes.class);
 
         final Map<String, List<Object>> attributes = new HashMap<String, List<Object>>();
         attributes.put("username", Collections.<Object>singletonList("user1"));
@@ -100,7 +100,7 @@ public class UserAccountHelperTest {
 
     @Test
     public void testDifferentNameDisplayAttributes() {
-        final IPersonAttributes person = mock(IPersonAttributes.class);
+        final PersonAttributes person = mock(PersonAttributes.class);
 
         final Map<String, List<Object>> attributes = new HashMap<String, List<Object>>();
         attributes.put("username", Collections.<Object>singletonList("user1"));

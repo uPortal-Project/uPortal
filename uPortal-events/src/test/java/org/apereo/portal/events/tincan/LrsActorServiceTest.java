@@ -19,8 +19,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.events.tincan.om.LrsActor;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -28,12 +28,12 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 /** The LRS actor of a user is resolved once and then served from the cache. */
 public class LrsActorServiceTest {
 
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private LrsActorService service;
 
     @BeforeEach
     public void setUp() {
-        personAttributeDao = mock(IPersonAttributeDao.class);
+        personAttributeDao = mock(PersonAttributeSource.class);
         service = new LrsActorService();
         service.setPersonAttributeDao(personAttributeDao);
         service.setCacheManager(
@@ -47,8 +47,8 @@ public class LrsActorServiceTest {
         assertSame(first, service.getLrsActor("student"));
         assertEquals("mailto:student", first.getMbox());
         service.getLrsActor("staff");
-        verify(personAttributeDao, times(1)).getPerson("student", null);
-        verify(personAttributeDao, times(1)).getPerson("staff", null);
+        verify(personAttributeDao, times(1)).getPerson("student");
+        verify(personAttributeDao, times(1)).getPerson("staff");
     }
 
     @Test

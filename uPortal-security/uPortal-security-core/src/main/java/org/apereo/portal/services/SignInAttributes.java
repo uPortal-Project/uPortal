@@ -19,11 +19,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlets.swapper.IdentitySwapperSecurityContext;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.stereotype.Service;
 
@@ -41,21 +41,20 @@ public class SignInAttributes {
     static final String FAILED_SOURCES = SignInAttributes.class.getName() + ".failedSources";
 
     @Resource(name = "personAttributeDao")
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
 
     // Has no @Nullable: Spring sets the DAO
     @SuppressWarnings("NullAway.Init")
     public SignInAttributes() {}
 
-    SignInAttributes(IPersonAttributeDao personAttributeDao) {
+    SignInAttributes(PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
     /** Gives the person the attributes of all sources that answer. */
     public void set(IPerson person) {
         try (SourceFailures.Recorder failures = SourceFailures.record()) {
-            final IPersonAttributes attributes =
-                    personAttributeDao.getPerson(person.getUserName(), null);
+            final PersonAttributes attributes = personAttributeDao.getPerson(person.getUserName());
             // Null if no source knows the person, and an empty map if one does and has no
             // attributes
             if (attributes != null) {
@@ -88,8 +87,7 @@ public class SignInAttributes {
             return;
         }
         try (SourceFailures.Recorder failures = SourceFailures.record()) {
-            final IPersonAttributes attributes =
-                    personAttributeDao.getPerson(person.getUserName(), null);
+            final PersonAttributes attributes = personAttributeDao.getPerson(person.getUserName());
             if (!failures.isEmpty()) {
                 return;
             }

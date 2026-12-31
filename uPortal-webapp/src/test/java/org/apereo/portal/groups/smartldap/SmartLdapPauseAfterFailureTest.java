@@ -26,12 +26,12 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apereo.portal.EntityTypes;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +57,7 @@ public class SmartLdapPauseAfterFailureTest {
     private GenericApplicationContext applicationContext;
     private ApplicationContextLocator applicationContextLocator;
     private EntityTypesLocator entityTypesLocator;
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private InMemoryDirectoryServer directory;
     private final AtomicLong clock = new AtomicLong(0);
 
@@ -79,7 +79,7 @@ public class SmartLdapPauseAfterFailureTest {
         entityTypesLocator = new EntityTypesLocator(types);
         entityTypesLocator.afterPropertiesSet();
 
-        personAttributeDao = mock(IPersonAttributeDao.class);
+        personAttributeDao = mock(PersonAttributeSource.class);
     }
 
     @AfterEach

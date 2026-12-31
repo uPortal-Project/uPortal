@@ -15,10 +15,11 @@
 package org.apereo.portal.services;
 
 import jakarta.annotation.Resource;
+import java.util.Objects;
 import org.apereo.portal.IUserIdentityStore;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -34,14 +35,18 @@ public class PersonService {
     @Autowired private IUserIdentityStore userIdentityStore;
 
     @Resource(name = "personAttributeDao")
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
 
     /** Obtain the fully-constructed {@link IPerson} associated witth the specified username. */
     public IPerson getPerson(String username) {
         final IPerson result = new PersonImpl();
         result.setAttribute(IPerson.USERNAME, username);
         result.setID(userIdentityStore.getPortalUserId(username));
-        result.setAttributes(personAttributeDao.getPerson(username, null).getAttributes());
+        result.setAttributes(
+                Objects.requireNonNull(
+                                personAttributeDao.getPerson(username),
+                                "No source of attributes knows the user")
+                        .getAttributes());
         return result;
     }
 }

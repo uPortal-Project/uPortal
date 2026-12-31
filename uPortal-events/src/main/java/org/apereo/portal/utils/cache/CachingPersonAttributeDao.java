@@ -15,11 +15,8 @@
 package org.apereo.portal.utils.cache;
 
 import java.io.Serializable;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,29 +28,22 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import org.apache.commons.lang3.Validate;
+import java.util.function.Supplier;
+import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.IAuthenticationListener;
 import org.apereo.portal.utils.ReadAhead;
 import org.apereo.portal.utils.SourceFailures;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributeDaoFilter;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.AbstractDefaultAttributePersonAttributeDao;
-import org.apereo.services.persondir.support.BasePersonImpl;
-import org.apereo.services.persondir.support.MultivaluedPersonAttributeUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.cache.Cache;
-import org.springframework.cache.interceptor.KeyGenerator;
 import org.springframework.core.annotation.Order;
 
 /**
- * Caches the results of a wrapped {@link IPersonAttributeDao} in a Spring {@link Cache}.
- *
- * <p>Replaces Person Directory's {@code CachingPersonAttributeDaoImpl}, which needs the
- * spring-modules-cache {@code CacheKeyGenerator}. It behaves the same: every query is answered by
- * {@link #getPeopleWithMultivaluedAttributes(Map, IPersonAttributeDaoFilter)}, keys come from the
- * {@link KeyGenerator} for that method with the seed as the only argument, a {@code null} key skips
- * the cache, and {@code null} results are cached as a marker when {@code cacheNullResults} is set.
+ * Keeps the answers of another {@link PersonAttributeSource} in a Spring {@link Cache}. It keeps
+ * the answer that nobody was found too.
  *
  * <p>A result that lacks a source, because the source didn't answer, is cached for a shorter time.
  *
@@ -63,55 +53,24 @@ import org.springframework.core.annotation.Order;
  * @since 6.0
  */
 @Order(-1)
-public class CachingPersonAttributeDao extends AbstractDefaultAttributePersonAttributeDao
-        implements IAuthenticationListener {
+public class CachingPersonAttributeDao implements PersonAttributeSource, IAuthenticationListener {
 
-    /** Stored in the cache in place of a {@code null} result. */
-    static final Set<IPersonAttributes> NULL_RESULTS_OBJECT =
-            Collections.singleton(new NullResultsPerson());
+    /** Stored in the cache in place of a person whom nobody knows. */
+    static final String NOBODY = "nobody";
 
-    private static final Method GET_PEOPLE_WITH_MULTIVALUED_ATTRIBUTES;
+    private final Logger logger = LoggerFactory.getLogger(getClass());
 
-    static {
-        try {
-            GET_PEOPLE_WITH_MULTIVALUED_ATTRIBUTES =
-                    IPersonAttributeDao.class.getMethod(
-                            "getPeopleWithMultivaluedAttributes",
-                            Map.class,
-                            IPersonAttributeDaoFilter.class);
-        } catch (NoSuchMethodException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    private IPersonAttributeDao cachedPersonAttributesDao;
-    private KeyGenerator cacheKeyGenerator;
-    private SourceAwareCache userInfoCache;
-    private boolean cacheNullResults = false;
+    private final PersonAttributeSource source;
+    private final SourceAwareCache cache;
 
     /** The questions that a thread is reading the answer to, by cache key. */
     private final ConcurrentMap<Object, Reading> readings = new ConcurrentHashMap<>();
 
     private long maxWaitMillis = 10_000;
 
-    public void setCachedPersonAttributesDao(IPersonAttributeDao cachedPersonAttributesDao) {
-        Validate.notNull(cachedPersonAttributesDao, "cachedPersonAttributesDao may not be null");
-        this.cachedPersonAttributesDao = cachedPersonAttributesDao;
-    }
-
-    public void setCacheKeyGenerator(KeyGenerator cacheKeyGenerator) {
-        Validate.notNull(cacheKeyGenerator, "cacheKeyGenerator may not be null");
-        this.cacheKeyGenerator = cacheKeyGenerator;
-    }
-
-    public void setUserInfoCache(SourceAwareCache userInfoCache) {
-        Validate.notNull(userInfoCache, "userInfoCache may not be null");
-        this.userInfoCache = userInfoCache;
-    }
-
-    /** If null results should be cached to avoid repeating failed lookups. Defaults to false. */
-    public void setCacheNullResults(boolean cacheNullResults) {
-        this.cacheNullResults = cacheNullResults;
+    public CachingPersonAttributeDao(PersonAttributeSource source, SourceAwareCache cache) {
+        this.source = source;
+        this.cache = cache;
     }
 
     /** How long a caller waits for another one's answer before it asks the sources by itself. */
@@ -120,21 +79,46 @@ public class CachingPersonAttributeDao extends AbstractDefaultAttributePersonAtt
     }
 
     @Override
-    public Set<IPersonAttributes> getPeopleWithMultivaluedAttributes(
-            Map<String, List<Object>> seed, IPersonAttributeDaoFilter filter) {
-        Validate.notNull(seed, "The query seed Map cannot be null.");
-        Validate.validState(
-                this.cachedPersonAttributesDao != null,
-                "No 'cachedPersonAttributesDao' has been specified.");
-        Validate.validState(this.userInfoCache != null, "No 'userInfoCache' has been specified.");
+    public PersonAttributes getPerson(String username) {
+        final Object answer =
+                cached(
+                        keyOf(username),
+                        () -> {
+                            final PersonAttributes person = source.getPerson(username);
+                            return person == null ? NOBODY : person;
+                        });
+        return answer instanceof PersonAttributes person ? person : null;
+    }
 
-        final Object cacheKey = this.generateKey(seed).orElse(null);
-        if (cacheKey == null) {
-            return this.read(null, null, seed, filter).get();
+    @Override
+    public PeopleFound search(Map<String, List<Object>> query) {
+        return (PeopleFound) cached(keyOf(query), () -> source.search(query));
+    }
+
+    /** Logging out purges the entries with the tag of the user. */
+    private static Object keyOf(String username) {
+        return CacheKey.builder("getPerson")
+                .add(username)
+                .addTag(UsernameTaggedCacheEntryPurger.createCacheEntryTag(username))
+                .build();
+    }
+
+    private static Object keyOf(Map<String, List<Object>> query) {
+        final CacheKey.CacheKeyBuilder<String, Serializable> key = CacheKey.builder("search");
+        query.forEach((name, values) -> key.put(name, new ArrayList<>(values)));
+        final Collection<Object> usernames = query.get(USERNAME);
+        if (usernames != null && usernames.size() == 1) {
+            key.addTag(
+                    UsernameTaggedCacheEntryPurger.createCacheEntryTag(
+                            String.valueOf(usernames.iterator().next())));
         }
-        final Optional<Answer> cached = this.fromCache(cacheKey);
-        if (cached.isPresent()) {
-            return cached.get().get();
+        return key.build();
+    }
+
+    private Object cached(Object cacheKey, Supplier<Object> question) {
+        final Optional<Answer> known = this.fromCache(cacheKey);
+        if (known.isPresent()) {
+            return known.get().get();
         }
 
         // The portlets of a page ask for the same user at the same time
@@ -146,14 +130,14 @@ public class CachingPersonAttributeDao extends AbstractDefaultAttributePersonAtt
                 SourceFailures.repeat(answer.get().failedSources);
                 return answer.get().get();
             }
-            return this.read(cacheKey, other, seed, filter).get();
+            return this.read(cacheKey, other, question).get();
         }
         Answer answer = null;
         try {
             // Another thread can have stored it since the look into the cache
             answer = this.fromCache(cacheKey).orElse(null);
             if (answer == null) {
-                answer = this.read(cacheKey, own, seed, filter);
+                answer = this.read(cacheKey, own, question);
             }
             return answer.get();
         } finally {
@@ -163,76 +147,57 @@ public class CachingPersonAttributeDao extends AbstractDefaultAttributePersonAtt
         }
     }
 
-    @SuppressWarnings("unchecked")
     private Optional<Answer> fromCache(Object cacheKey) {
         try (SourceFailures.Recorder failures = SourceFailures.record()) {
-            final Cache.ValueWrapper cached = this.userInfoCache.get(cacheKey);
+            final Cache.ValueWrapper cached = this.cache.get(cacheKey);
             if (cached == null || cached.get() == null) {
                 return Optional.empty();
             }
-            final Set<IPersonAttributes> people = (Set<IPersonAttributes>) cached.get();
             logger.debug("Retrieved query from cache. key='{}'", cacheKey);
-            return Optional.of(
-                    new Answer(
-                            NULL_RESULTS_OBJECT.equals(people) ? null : people,
-                            failures.getSources(),
-                            null));
+            return Optional.of(new Answer(cached.get(), failures.getSources(), null));
         }
     }
 
     /**
-     * @param reading the answer is stored only as long as this one is current. Null if there is no
-     *     key to store it with
+     * @param reading the answer is stored only as long as this one is current
      */
-    private Answer read(
-            Object cacheKey,
-            Reading reading,
-            Map<String, List<Object>> seed,
-            IPersonAttributeDaoFilter filter) {
+    private Answer read(Object cacheKey, Reading reading, Supplier<Object> question) {
         try (SourceFailures.Recorder failures = SourceFailures.record()) {
             try {
-                final Set<IPersonAttributes> queryResults =
-                        this.cachedPersonAttributesDao.getPeopleWithMultivaluedAttributes(
-                                seed, filter);
-                if (reading != null && (queryResults != null || this.cacheNullResults)) {
-                    final Object value = queryResults != null ? queryResults : NULL_RESULTS_OBJECT;
-                    this.readings.computeIfPresent(
-                            cacheKey,
-                            (key, current) -> {
-                                if (current == reading) {
-                                    this.userInfoCache.put(key, value, failures);
-                                    logger.debug("Stored query results in cache. key='{}'", key);
-                                }
-                                return current;
-                            });
-                }
-                return new Answer(queryResults, failures.getSources(), null);
+                final Object value = question.get();
+                this.readings.computeIfPresent(
+                        cacheKey,
+                        (key, current) -> {
+                            if (current == reading) {
+                                this.cache.put(key, value, failures);
+                                logger.debug("Stored query results in cache. key='{}'", key);
+                            }
+                            return current;
+                        });
+                return new Answer(value, failures.getSources(), null);
             } catch (RuntimeException e) {
                 return new Answer(null, failures.getSources(), e);
             }
         }
     }
 
-    /** The people, or the exception, and the sources that failed meanwhile. */
+    /** The answer, or the exception, and the sources that failed meanwhile. */
     private static final class Answer {
-        private final Set<IPersonAttributes> people;
+        private final Object value;
         private final Set<String> failedSources;
         private final RuntimeException failure;
 
-        private Answer(
-                Set<IPersonAttributes> people,
-                Set<String> failedSources,
-                RuntimeException failure) {
-            this.people = people;
+        private Answer(Object value, Set<String> failedSources, RuntimeException failure) {
+            this.value = value;
             this.failedSources = failedSources;
             this.failure = failure;
         }
 
-        private Set<IPersonAttributes> get() {
+        private Object get() {
             if (failure != null) {
                 throw failure;
             }
-            return people;
+            return value;
         }
     }
 
@@ -274,67 +239,22 @@ public class CachingPersonAttributeDao extends AbstractDefaultAttributePersonAtt
         this.removeUserAttributes(user.getUserName());
     }
 
-    /** Evicts the cached attributes of the user with the given uid. */
-    public void removeUserAttributes(String uid) {
-        Validate.notNull(uid, "uid may not be null.");
-        this.removeUserAttributesMultivaluedSeed(this.toSeedMap(uid));
-    }
-
-    /** Evicts the cached result for the given seed. */
-    public void removeUserAttributes(Map<String, Object> seed) {
-        this.removeUserAttributesMultivaluedSeed(
-                MultivaluedPersonAttributeUtils.toMultivaluedMap(seed));
-    }
-
-    /** Evicts the cached result for the given multivalued seed. */
-    public void removeUserAttributesMultivaluedSeed(Map<String, List<Object>> seed) {
-        this.generateKey(seed)
-                .ifPresent(
-                        key -> {
-                            // First, so that a reader with the old answer doesn't store it
-                            this.readings.remove(key);
-                            ReadAhead.changed();
-                            this.userInfoCache.evict(key);
-                        });
-    }
-
-    /**
-     * @return empty if the seed has nothing that a key can be made of
-     */
-    private Optional<Object> generateKey(Map<String, List<Object>> seed) {
-        return Optional.ofNullable(
-                this.cacheKeyGenerator.generate(
-                        this, GET_PEOPLE_WITH_MULTIVALUED_ATTRIBUTES, seed));
+    /** Forgets the attributes of the user. */
+    public void removeUserAttributes(String username) {
+        final Object key = keyOf(username);
+        // First, so that a reader with the old answer doesn't store it
+        this.readings.remove(key);
+        ReadAhead.changed();
+        this.cache.evict(key);
     }
 
     @Override
-    public String[] getId() {
-        final List<String> ids = new ArrayList<>();
-        ids.add(this.getClass().getSimpleName());
-        ids.addAll(Arrays.asList(this.cachedPersonAttributesDao.getId()));
-        return ids.toArray(new String[0]);
+    public Set<String> getAttributeNames() {
+        return source.getAttributeNames();
     }
 
     @Override
-    public Set<String> getPossibleUserAttributeNames(IPersonAttributeDaoFilter filter) {
-        return this.cachedPersonAttributesDao.getPossibleUserAttributeNames(filter);
-    }
-
-    @Override
-    public Set<String> getAvailableQueryAttributes(IPersonAttributeDaoFilter filter) {
-        return this.cachedPersonAttributesDao.getAvailableQueryAttributes(filter);
-    }
-
-    private static final class NullResultsPerson extends BasePersonImpl implements Serializable {
-        private static final long serialVersionUID = 1L;
-
-        NullResultsPerson() {
-            super(new HashMap<>());
-        }
-
-        @Override
-        public String getName() {
-            return CachingPersonAttributeDao.class.getName() + "UNIQUE_NULL_RESULTS";
-        }
+    public Set<String> getSearchableNames() {
+        return source.getSearchableNames();
     }
 }

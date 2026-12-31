@@ -25,7 +25,7 @@ import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.commons.io.IOUtils;
-import org.apereo.services.persondir.IPersonAttributeDao;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.GenericXmlApplicationContext;
@@ -187,7 +187,7 @@ public class SmartLdapSettingsTest {
         context = new GenericXmlApplicationContext();
         context.getBeanFactory().registerSingleton("defaultLdapContext", defaultLdapContext);
         context.getBeanFactory()
-                .registerSingleton("personAttributeDao", mock(IPersonAttributeDao.class));
+                .registerSingleton("personAttributeDao", mock(PersonAttributeSource.class));
         final PropertySourcesPlaceholderConfigurer configurer =
                 new PropertySourcesPlaceholderConfigurer();
         configurer.setProperties(properties);

@@ -75,6 +75,9 @@ import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.UserPreferencesManager;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.events.IPortalLayoutEventFactory;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.io.xml.layout.LayoutExporter;
@@ -126,9 +129,6 @@ import org.apereo.portal.utils.Tuple;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
 import org.apereo.portal.xml.XmlUtilities;
 import org.apereo.portal.xml.xpath.XPathOperations;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.dom4j.io.SAXReader;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -264,7 +264,7 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
     /** Whether the permission for the forbidden ones depends on a source that doesn't answer */
     private boolean sourceFails;
 
-    @Autowired private IPersonAttributeDao personAttributeDao;
+    @Autowired private PersonAttributeSource personAttributeDao;
 
     @Autowired private SignInAttributes signInAttributes;
 
@@ -572,7 +572,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
     private int storedOverrides() {
         return jdbc.queryForObject(
-                "SELECT COUNT(*) FROM UP_LAYOUT_PARAM WHERE USER_ID = ? AND STRUCT_PARM_NM = 'empty'",
+                "SELECT COUNT(*) FROM UP_LAYOUT_PARAM WHERE USER_ID = ? AND STRUCT_PARM_NM ="
+                        + " 'empty'",
                 Integer.class,
                 ZOE);
     }
@@ -716,8 +717,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                         + " WHERE USER_ID = ? AND PROFILE_FNAME = 'respondr'",
                 NEWBIE);
 
-        for (final BiConsumer<IUserLayoutHelper, IPersonAttributes> reset :
-                List.<BiConsumer<IUserLayoutHelper, IPersonAttributes>>of(
+        for (final BiConsumer<IUserLayoutHelper, PersonAttributes> reset :
+                List.<BiConsumer<IUserLayoutHelper, PersonAttributes>>of(
                         IUserLayoutHelper::resetUserLayout,
                         IUserLayoutHelper::resetUserLayoutAllProfiles)) {
             reset(reset);
@@ -776,12 +777,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         return Collections.frequency(tabNames(signInAsNewbie(profile).getUserLayoutDOM()), name);
     }
 
-    private void reset(BiConsumer<IUserLayoutHelper, IPersonAttributes> reset) {
+    private void reset(BiConsumer<IUserLayoutHelper, PersonAttributes> reset) {
         final Map<String, List<Object>> attributes =
                 Collections.singletonMap(IPerson.USERNAME, Collections.singletonList("newbie"));
         transaction.execute(
                 status -> {
-                    reset.accept(userLayoutHelper(), new NamedPersonImpl("newbie", attributes));
+                    reset.accept(
+                            userLayoutHelper(), new SimplePersonAttributes("newbie", attributes));
                     return null;
                 });
     }
@@ -1318,13 +1320,13 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                                 new AttributeEvaluator("role", "equals", "staff"))));
         final Map<String, List<Object>> attributes = new HashMap<>();
         attributes.put(IPerson.USERNAME, Collections.singletonList("fixture-zoe"));
-        when(personAttributeDao.getPerson("fixture-zoe", null))
+        when(personAttributeDao.getPerson("fixture-zoe"))
                 .thenAnswer(
                         i -> {
                             if (!attributes.containsKey("role")) {
                                 failedSource();
                             }
-                            return new NamedPersonImpl("fixture-zoe", attributes);
+                            return new SimplePersonAttributes("fixture-zoe", attributes);
                         });
         final IPerson zoe = person("fixture-zoe", ZOE);
         signInAttributes.set(zoe);
@@ -1370,7 +1372,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         final org.dom4j.Element positions =
                 (org.dom4j.Element)
                         file.selectSingleNode(
-                                "//*[local-name()='positionSet'][../@name='Column'][../../@name[starts-with(., 'Mine')]]");
+                                "//*[local-name()='positionSet'][../@name='Column'][../../@name[starts-with(.,"
+                                        + " 'Mine')]]");
         final org.dom4j.Element column = positions.getParent();
         final org.dom4j.Element before =
                 (org.dom4j.Element) column.selectSingleNode("preceding-sibling::folder");
@@ -2402,7 +2405,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         // And the save writes each flag back to its own column
         jdbc.update(
-                "UPDATE UP_LAYOUT_STRUCT SET HIDDEN = NULL, IMMUTABLE = NULL, UNREMOVABLE = NULL WHERE USER_ID = ?",
+                "UPDATE UP_LAYOUT_STRUCT SET HIDDEN = NULL, IMMUTABLE = NULL, UNREMOVABLE = NULL"
+                        + " WHERE USER_ID = ?",
                 ZOE);
         store.setUserLayout(zoe, profile, RDBMDistributedLayoutStore.getPLF(zoe), false);
         assertEquals("YNN", storedFlags(11));
@@ -2583,8 +2587,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
         assertEquals(
                 List.of(nodeId, "u" + FIXTURE_LO + "l1n10"),
                 jdbc.queryForList(
-                        "SELECT NAME FROM UP_LAYOUT_STRUCT WHERE USER_ID = ?"
-                                + " AND TYPE = 'dlm:position' AND NAME LIKE '%n%' ORDER BY STRUCT_ID",
+                        "SELECT NAME FROM UP_LAYOUT_STRUCT WHERE USER_ID = ? AND TYPE ="
+                                + " 'dlm:position' AND NAME LIKE '%n%' ORDER BY STRUCT_ID",
                         String.class, ZOE));
     }
 
@@ -2659,9 +2663,9 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                 String.join("\n", outline(layout)));
         assertEquals(
                 List.of(
-                        "The import of the layout of user 'fixture-zoe' drops a change to the portlet"
-                                + " fixture-lo:/layout/folder/folder[3]/folder/channel[4], because"
-                                + " the file can mean another portlet: fixtureParameter"),
+                        "The import of the layout of user 'fixture-zoe' drops a change to the"
+                                + " portlet fixture-lo:/layout/folder/folder[3]/folder/channel[4],"
+                                + " because the file can mean another portlet: fixtureParameter"),
                 warnings);
     }
 
@@ -2692,7 +2696,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
 
         assertEquals(
                 List.of(
-                        "The import of the layout of user 'fixture-zoe' drops a change to the portlet "
+                        "The import of the layout of user 'fixture-zoe' drops a change to the"
+                                + " portlet "
                                 + target
                                 + ", because the file can mean another portlet: fixtureParameter"),
                 warnings);
@@ -5109,8 +5114,8 @@ public class RDBMDistributedLayoutStoreCharacterizationTest {
                         userId));
         lines.addAll(
                 jdbc.query(
-                        "SELECT USER_ID, LAYOUT_ID, LAYOUT_TITLE, INIT_STRUCT_ID FROM UP_USER_LAYOUT"
-                                + " WHERE USER_ID = ? ORDER BY LAYOUT_ID",
+                        "SELECT USER_ID, LAYOUT_ID, LAYOUT_TITLE, INIT_STRUCT_ID FROM"
+                                + " UP_USER_LAYOUT WHERE USER_ID = ? ORDER BY LAYOUT_ID",
                         (rs, n) ->
                                 "UP_USER_LAYOUT "
                                         + rs.getInt(1)

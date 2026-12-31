@@ -59,6 +59,7 @@ import org.apache.tomcat.jdbc.pool.PoolConfiguration;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.InvalidInputException;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.groups.ComponentGroupServiceDescriptor;
 import org.apereo.portal.groups.CompositeEntityIdentifier;
 import org.apereo.portal.groups.EntityGroupImpl;
@@ -93,7 +94,6 @@ import org.apereo.portal.services.IAuthenticationListener;
 import org.apereo.portal.tenants.ITenant;
 import org.apereo.portal.tenants.TemplateDataTenantOperationsListener;
 import org.apereo.portal.tenants.TenantOperationResponse;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -1987,8 +1987,8 @@ public class RootContextImportExportTest {
     }
 
     private static Object impersonating(String username) {
-        return context.getBean("personAttributeDao", IPersonAttributeDao.class)
-                .getPerson(username, null)
+        return context.getBean("personAttributeDao", PersonAttributeSource.class)
+                .getPerson(username)
                 .getAttributeValue("impersonating");
     }
 

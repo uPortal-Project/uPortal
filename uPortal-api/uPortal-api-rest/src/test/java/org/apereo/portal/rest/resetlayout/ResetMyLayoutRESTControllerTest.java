@@ -30,11 +30,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.layout.IUserLayoutHelper;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.csrf.PortalCsrfSecurityRequestMatcher;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -123,8 +123,8 @@ public class ResetMyLayoutRESTControllerTest {
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(content().json("{\"userName\":\"student\"}", true));
 
-        final ArgumentCaptor<IPersonAttributes> reset =
-                ArgumentCaptor.forClass(IPersonAttributes.class);
+        final ArgumentCaptor<PersonAttributes> reset =
+                ArgumentCaptor.forClass(PersonAttributes.class);
         verify(userLayoutHelper).resetUserLayoutAllProfiles(reset.capture());
         assertEquals("student", reset.getValue().getName());
         assertEquals("student", reset.getValue().getAttributeValue(IPerson.USERNAME));
@@ -140,8 +140,8 @@ public class ResetMyLayoutRESTControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json("{\"userName\":\"student\"}", true));
 
-        final ArgumentCaptor<IPersonAttributes> reset =
-                ArgumentCaptor.forClass(IPersonAttributes.class);
+        final ArgumentCaptor<PersonAttributes> reset =
+                ArgumentCaptor.forClass(PersonAttributes.class);
         verify(userLayoutHelper).resetUserLayoutAllProfiles(reset.capture());
         assertEquals("student", reset.getValue().getName());
     }
@@ -175,7 +175,8 @@ public class ResetMyLayoutRESTControllerTest {
                 .andExpect(
                         content()
                                 .json(
-                                        "{\"status\":401,\"message\":\"Sign in to reset your layout\"}",
+                                        "{\"status\":401,\"message\":\"Sign in to reset your"
+                                                + " layout\"}",
                                         true));
         mockMvc.perform(withCsrf(post("/uPortal" + URI))).andExpect(status().isUnauthorized());
 

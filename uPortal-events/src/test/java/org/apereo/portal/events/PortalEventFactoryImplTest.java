@@ -19,8 +19,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.security.IPerson;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.junit.jupiter.api.Test;
 
 public class PortalEventFactoryImplTest {
@@ -31,7 +31,7 @@ public class PortalEventFactoryImplTest {
         final IPerson person = mock(IPerson.class);
         when(person.getUserName()).thenReturn("ldapuser");
         final PortalEventFactoryImpl factory = new PortalEventFactoryImpl();
-        factory.setPersonAttributeDao(mock(IPersonAttributeDao.class));
+        factory.setPersonAttributeDao(mock(PersonAttributeSource.class));
 
         assertEquals(Collections.emptyMap(), factory.getAttributesForUser(person));
     }

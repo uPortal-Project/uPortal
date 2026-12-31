@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.groups;
 
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.spring.locator.PersonAttributeDaoLocator;
-import org.apereo.services.persondir.IPersonAttributeDao;
 
 /**
  * Factory for creating and obtaining reference to a static singleton <code>PersonDirNameFinder
@@ -24,7 +24,7 @@ import org.apereo.services.persondir.IPersonAttributeDao;
 public class PersonDirNameFinderFactory implements IEntityNameFinderFactory {
 
     /**
-     * Lazily initialized static singleton PersonDirNameFinder backed by the IPersonAttributeDao
+     * Lazily initialized static singleton PersonDirNameFinder backed by the PersonAttributeSource
      * provided by the PersonDirectory static service.
      */
     private static PersonDirNameFinder PERSON_DIR_NAME_FINDER_INSTANCE;
@@ -58,7 +58,7 @@ public class PersonDirNameFinderFactory implements IEntityNameFinderFactory {
         // set since we decided to invoke this method but before we acquired
         // the lock on this object
         if (PERSON_DIR_NAME_FINDER_INSTANCE == null) {
-            IPersonAttributeDao personAttributeDao =
+            PersonAttributeSource personAttributeDao =
                     PersonAttributeDaoLocator.getPersonAttributeDao();
             PERSON_DIR_NAME_FINDER_INSTANCE = new PersonDirNameFinder(personAttributeDao);
         }

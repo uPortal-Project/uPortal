@@ -103,6 +103,9 @@ allprojects {
         exclude group: 'log4j', module: 'log4j'
         exclude group: 'org.apache.logging.log4j', module: 'log4j-core'
         exclude group: 'org.hamcrest', module: 'hamcrest-core'
+        // uPortal has classes with the names of this library, for the XML files of sites
+        exclude group: 'org.apereo.service.persondir'
+        exclude group: 'org.jasig.service.persondir'
     }
 
     dependencies {

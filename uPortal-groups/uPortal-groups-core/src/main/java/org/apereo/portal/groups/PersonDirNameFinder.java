@@ -16,30 +16,30 @@ package org.apereo.portal.groups;
 
 import java.util.Map;
 import org.apache.commons.collections.map.ReferenceMap;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.BlankText;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 
 /**
  * Implementation of <code>IEntityNameFinder</code> for <code>IPersons</code> by looking up
- * displayName from an <code>IPersonAttributeDao</code>.
+ * displayName from an <code>PersonAttributeSource</code>.
  */
 public class PersonDirNameFinder implements IEntityNameFinder {
 
     /** Data Access Object backing this name finder. */
-    private IPersonAttributeDao paDao;
+    private PersonAttributeSource paDao;
 
     /** Our cache of entity names: */
     private Map<String, String> names =
             new ReferenceMap(ReferenceMap.HARD, ReferenceMap.SOFT, true);
 
     /**
-     * Instantiate a PersonDirNameFinder backed by the given IPersonAttributeDao.
+     * Instantiate a PersonDirNameFinder backed by the given PersonAttributeSource.
      *
      * @param pa DAO to back this PersonDirNameFinder
      */
-    PersonDirNameFinder(IPersonAttributeDao pa) {
+    PersonDirNameFinder(PersonAttributeSource pa) {
         this.paDao = pa;
     }
 
@@ -62,14 +62,14 @@ public class PersonDirNameFinder implements IEntityNameFinder {
     }
 
     /**
-     * Actually lookup a user name using the underlying IPersonAttributeDao.
+     * Actually lookup a user name using the underlying PersonAttributeSource.
      *
      * @param key - entity key which in this case is a unique identifier for a user
      * @return the display name for the identified user
      */
     private String primGetName(String key) {
         String name = key;
-        final IPersonAttributes personAttributes = this.paDao.getPerson(name, null);
+        final PersonAttributes personAttributes = this.paDao.getPerson(name);
         if (personAttributes != null) {
             Object displayName = personAttributes.getAttributeValue("displayName");
             String displayNameStr = "";

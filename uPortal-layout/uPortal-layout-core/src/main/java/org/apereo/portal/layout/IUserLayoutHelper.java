@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout;
 
-import org.apereo.services.persondir.IPersonAttributes;
+import org.apereo.portal.attribute.PersonAttributes;
 
 /**
  * Defines operations to assist in administering user layouts. This bean is used in the
@@ -23,17 +23,17 @@ import org.apereo.services.persondir.IPersonAttributes;
 public interface IUserLayoutHelper {
 
     /**
-     * Reset the user layout for the {@link IPersonAttributes} argument, and the preferences of the
+     * Reset the user layout for the {@link PersonAttributes} argument, and the preferences of the
      * "default" profile. The profiles share one layout, so it is reset for all of them.
      *
      * @param person
      */
-    void resetUserLayout(IPersonAttributes person);
+    void resetUserLayout(PersonAttributes person);
 
     /**
      * Reset the user layout and the preferences in all profiles of the user.
      *
      * @param person
      */
-    void resetUserLayoutAllProfiles(IPersonAttributes person);
+    void resetUserLayoutAllProfiles(PersonAttributes person);
 }
