@@ -3429,10 +3429,9 @@ Most scripts run as before. Check yours for these differences:
 
 * A `File` in a condition is true only if the file exists. Before, every `File` that wasn't null was true.
   So `file ? a : b` can choose the other branch. Write `file != null` for the old meaning.
-* A `main` method can't use the portal's beans or `logger`. A `static void main(String[] args)` that uses
-  them doesn't compile, and neither does one next to statements outside of methods. If a script has only
-  methods, Groovy now also runs a `main()` that isn't static, which it ignored before. Write the
-  statements straight into the script, without a `main` method.
+* A `main` method can't use the portal's beans or `logger`. Groovy can also refuse a script that has one,
+  leave out the statements outside of it, or run a `main()` that it ignored before. Write the statements
+  straight into the script, without a `main` method.
 * One simple name can stand for only one class in a script, whether it is imported or declared there. The
   same is true for the name of a static import. Give one of them another name with `as`.
 * `object.x` no longer calls a method `isX()` that returns `Boolean`. Call the method. A method that
@@ -3440,8 +3439,10 @@ Most scripts run as before. Check yours for these differences:
 
 If your overlay declares Groovy modules, or has classes that were compiled with Groovy:
 
-* The group is `org.apache.groovy` in place of `org.codehaus.groovy`. The packages in your imports stay
-  the same. Use the version of uPortal for every module.
+* The group is `org.apache.groovy` in place of `org.codehaus.groovy`. Use the version of uPortal for
+  every module.
+* Most packages in your imports stay the same. `XmlSlurper` and `XmlParser` are only in `groovy.xml` now
+  and need an import.
 * Compile the classes again with Groovy 5.1.
 
 Groovy's [release notes](https://groovy-lang.org/releases.html) for 4.0, 5.0 and 5.1 have the full list.
