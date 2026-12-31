@@ -119,7 +119,7 @@ public abstract class PortletApplicationContextUtils {
 			PortletContextScope appScope = new PortletContextScope(pc);
 			bf.registerScope(WebApplicationContext.SCOPE_APPLICATION, appScope);
 			// Register as PortletContext attribute, for ContextCleanupListener to detect it.
-			pc.setAttribute(PortletContextScope.class.getName(), appScope);
+			pc.setAttribute("org.springframework.web.portlet.context.PortletContextScope", appScope);
 		}
 
 		bf.registerResolvableDependency(PortletRequest.class, new RequestObjectFactory());

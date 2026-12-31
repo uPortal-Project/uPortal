@@ -353,7 +353,10 @@ public abstract class FrameworkPortlet extends GenericPortletBean
 		pac.setPortletContext(getPortletContext());
 		pac.setPortletConfig(getPortletConfig());
 		pac.setNamespace(getNamespace());
-		pac.setConfigLocation(getContextConfigLocation());
+		// Since Spring 5, null here is no location at all, in place of the default one
+		if (getContextConfigLocation() != null) {
+			pac.setConfigLocation(getContextConfigLocation());
+		}
 		pac.addApplicationListener(new SourceFilteringListener(pac, this));
 
 		// The wac environment's #initPropertySources will be called in any case when the context

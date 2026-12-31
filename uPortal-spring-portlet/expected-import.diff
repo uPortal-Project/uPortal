@@ -81,6 +81,14 @@ diff upstream/org/apereo/portal/spring/web/portlet/DispatcherPortlet.java uPorta
 < 	 * {@link org.springframework.web.servlet.ViewRendererServlet}.
 ---
 > 	 * {@link org.apereo.portal.spring.web.servlet.ViewRendererServlet}.
+diff upstream/org/apereo/portal/spring/web/portlet/FrameworkPortlet.java uPortal/org/apereo/portal/spring/web/portlet/FrameworkPortlet.java
+356c356,359
+< 		pac.setConfigLocation(getContextConfigLocation());
+---
+> 		// Since Spring 5, null here is no location at all, in place of the default one
+> 		if (getContextConfigLocation() != null) {
+> 			pac.setConfigLocation(getContextConfigLocation());
+> 		}
 diff upstream/org/apereo/portal/spring/web/portlet/HandlerInterceptor.java uPortal/org/apereo/portal/spring/web/portlet/HandlerInterceptor.java
 52c52
 <  * {@link javax.servlet.Filter}, but in contrast to the latter it allows
@@ -114,6 +122,10 @@ diff upstream/org/apereo/portal/spring/web/portlet/context/PortletApplicationCon
 ---
 > 		bf.registerScope(WebApplicationContext.SCOPE_SESSION, new PortletSessionScope(false));
 > 		bf.registerScope(ConfigurablePortletApplicationContext.SCOPE_GLOBAL_SESSION, new PortletSessionScope(true));
+123c122
+< 			pc.setAttribute(PortletContextScope.class.getName(), appScope);
+---
+> 			pc.setAttribute("org.springframework.web.portlet.context.PortletContextScope", appScope);
 diff upstream/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributes.java uPortal/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributes.java
 47c47
 <  * @see RequestAttributes#SCOPE_GLOBAL_SESSION
