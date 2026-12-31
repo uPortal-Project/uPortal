@@ -22,8 +22,8 @@ class ModernConfigLightbox {
         };
 
         this.modal = null;
-        // The link of the form that was opened last
-        this.opened = null;
+        // Counts up each time the window opens or closes
+        this.opening = 0;
         // The elements behind the open window, which it made inert
         this.behind = [];
         this.init();
@@ -55,12 +55,19 @@ class ModernConfigLightbox {
     async openLightbox(link) {
         const url = link.dataset.lightboxUrl;
         const title = link.dataset.lightboxTitle;
-        this.opened = link;
 
         if (!url) {
             console.error('No lightbox URL found');
             return;
         }
+
+        if (!this.isOwn(url)) {
+            this.follow(link);
+            return;
+        }
+
+        this.opening += 1;
+        const {opening} = this;
 
         // Set title if provided
         if (title) {
@@ -98,8 +105,8 @@ class ModernConfigLightbox {
 
         try {
             const content = await this.loadContent(url);
-            // Another form was opened meanwhile
-            if (this.opened !== link) return;
+            // The window was closed or opened again meanwhile
+            if (this.opening !== opening) return;
             this.processContent(content);
 
             // Hide loading, show content
@@ -121,9 +128,10 @@ class ModernConfigLightbox {
                 }, 50);
             }
         } catch (error) {
+            if (this.opening !== opening) return;
             console.error('Error loading lightbox content:', error);
             // Fallback to classic inline method
-            window.location.href = link.href;
+            this.follow(link);
         }
     }
 
@@ -153,6 +161,7 @@ class ModernConfigLightbox {
         lightboxElement.addEventListener(
             'hidden.bs.modal',
             () => {
+                this.opening += 1;
                 for (const edge of edges) edge.remove();
                 this.enableBehind();
                 this.returnFocus(path);
@@ -227,7 +236,23 @@ class ModernConfigLightbox {
             throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
 
+        const type = response.headers.get('Content-Type') ?? '';
+        if (!this.isOwn(response.url) || !/^text\/html\b/i.test(type)) {
+            throw new Error('The answer is not a page of the portal');
+        }
+
         return await response.text();
+    }
+
+    /** Whether the address is one of this site. */
+    isOwn(url) {
+        return (
+            new URL(url, window.location.href).origin === window.location.origin
+        );
+    }
+
+    follow(link) {
+        window.location.href = link.href;
     }
 
     processContent(content) {
@@ -278,8 +303,10 @@ class ModernConfigLightbox {
 
     /**
      * Runs the module scripts of the form, such as the one that puts the HTML editor in. A script
-     * runs only when it is created in the page, so each one is created again. Other scripts don't
-     * run, because they can change things outside the form.
+     * runs only when it is created in the page, so each one is created again.
+     *
+     * Only module scripts are run. They have the same access to the page as any other script.
+     * Classic scripts stay off, as before; forms that need them don't work in this window.
      */
     runModules(container) {
         for (const script of container.querySelectorAll(
@@ -287,8 +314,14 @@ class ModernConfigLightbox {
         )) {
             const copy = document.createElement('script');
             for (const {name, value} of script.attributes) {
-                copy.setAttribute(name, value);
+                try {
+                    copy.setAttribute(name, value);
+                } catch {
+                    // A name that only the parser accepts, such as a stray quotation mark
+                }
             }
+            // The attribute is empty once the script is in the page
+            copy.nonce = script.nonce;
             // Those that aren't async run in their order, as in a page
             copy.async = script.hasAttribute('async');
             copy.textContent = script.textContent;

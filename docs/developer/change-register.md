@@ -945,7 +945,7 @@ Nobody updates them.
 | MOD-I1010 | Web components | The web components are built and tested with Vite+ 1.12.0, Vitest 5.1.2 and Playwright 1.66.1. The unit tests of the theme use the same Vitest. |
 | MOD-I1011 | Web components | `<up-html-editor>` edits the HTML of a form's text box, with a formatted view and an HTML view. It is built on Tiptap and CodeMirror. It writes a fixed list of elements and shows what stored content has besides. |
 | MOD-I1012 | Web components | The HTML editor has no upload and no file browser. An image is added by its address. |
-| MOD-I1013 | Portlets | The window with a portlet's settings runs the module scripts of the form. The HTML editor works there. |
+| MOD-I1013 | Portlets | The window with a portlet's settings runs the module scripts of the form. A form that loads the HTML editor with a module script can use it there. |
 
 ## Questions and their answers
 

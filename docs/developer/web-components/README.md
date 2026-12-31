@@ -920,8 +920,9 @@ a `dialog` for a link, an image or a caption, or the HTML `source`, which is `lo
 and whether the notice is shown. The text itself is Tiptap's state and not in the machine.
 
 The toolbar is one stop for Tab. The arrow keys, Home and End move in it. Alt+F10 goes from the
-text to the toolbar, and Escape goes back. The editor keeps Escape to itself, so it
-doesn't close a window around the editor. In a table, Tab goes from cell to cell and leaves the
-text after the last one. In a list, Tab indents an item where that is possible. A page can style the parts `toolbar`, `text`, `source`,
-`dialog` and `notice`, and set `--up-html-editor-border`, `--up-html-editor-toolbar-bg`,
-`--up-html-editor-pressed-bg`, `--up-html-editor-min-size` and `--up-html-editor-max-size`.
+text to the toolbar, and Escape goes back. The editor keeps Escape to itself. To close a window
+around it, leave the editor with Tab and press Escape then. In a table, Tab goes from cell to cell
+and leaves the text after the last one. In a list, Tab indents an item where that is possible. A
+page can style the parts `toolbar`, `text`, `source`, `dialog` and `notice`, and set
+`--up-html-editor-border`, `--up-html-editor-toolbar-bg`, `--up-html-editor-pressed-bg`,
+`--up-html-editor-min-size` and `--up-html-editor-max-size`.

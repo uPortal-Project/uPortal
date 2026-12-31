@@ -83,6 +83,17 @@ async function fill(element: UpHtmlEditor, values: Record<string, string>): Prom
     await element.updateComplete;
 }
 
+/** Counts the Escapes that reach the target. */
+const escapes = (target: EventTarget | null | undefined) => {
+    const seen = vi.fn();
+    target?.addEventListener('keydown', (event) => {
+        if ((event as KeyboardEvent).key === 'Escape') {
+            seen();
+        }
+    });
+    return seen;
+};
+
 /** The editor in a form, and what the form sent. */
 async function inForm(content: string) {
     const element = await open(content);
@@ -901,21 +912,21 @@ describe('the toolbar and the keyboard', () => {
 
     it('keeps Escape from a window around it', async () => {
         const element = await open('<p>a</p>');
-        const outside = vi.fn();
-        element.parentElement?.addEventListener('keydown', outside);
+        const inside = escapes(element.shadowRoot);
+        const outside = escapes(element.parentElement);
         await userEvent.click(text(element));
         await userEvent.keyboard('{Escape}');
+        expect(inside).toHaveBeenCalledTimes(1);
         await press(element, 'link');
         await userEvent.keyboard('{Escape}');
+        expect(inside).toHaveBeenCalledTimes(2);
         tool(element, 'bold').focus();
         await userEvent.keyboard('{Escape}');
+        expect(inside).toHaveBeenCalledTimes(3);
         await showSource(element);
         await userEvent.keyboard('{Shift>}{End}{/Shift}{Escape}');
-        // Only the other keys
-        expect(outside.mock.calls.map(([event]) => (event as KeyboardEvent).key)).not.toContain(
-            'Escape',
-        );
-        expect(outside).toHaveBeenCalled();
+        expect(inside).toHaveBeenCalledTimes(4);
+        expect(outside).not.toHaveBeenCalled();
     });
 
     it('goes from one dialog to another', async () => {
