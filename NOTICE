@@ -85,7 +85,6 @@ This project includes:
   ASM Util under BSD
   AspectJ runtime under Eclipse Public License - v 1.0
   AspectJ weaver under Eclipse Public License - v 1.0
-  c3p0:JDBC DataSources/Resource Pools under GNU LESSER GENERAL PUBLIC LICENSE
   Caffeine cache under Apache License, Version 2.0
   CC/PP API under Sun Microsystems, Inc. Binary Code License Agreement
   cglib under Apache License, Version 2.0
@@ -149,7 +148,6 @@ This project includes:
   oro under Apache License, Version 2.0
   Person Directory API under Apache License Version 2.0
   Person Directory Implementations under Apache License Version 2.0
-  Portlet JDBC Utilities under Apache License Version 2.0
   Portlet Web Service Utilities under Apache License Version 2.0
   quartz under The Apache Software License, Version 2.0
   Resource Server Core under Apache License Version 2.0

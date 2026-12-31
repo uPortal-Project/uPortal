@@ -456,8 +456,8 @@ tasks.named('test') {
 
 /*
  * Every Spring jar in WEB-INF/lib comes from the Spring 7.1 bloc at the versions in
- * gradle.properties. Third-party jars (Pluto 2.1's POMs,
- * portlet-jdbc-util) declare Spring 2.0 to 4.3; a module that nothing newer
+ * gradle.properties. Third-party jars, such as those with
+ * Pluto 2.1's POMs, declare older versions; a module that nothing newer
  * requests would otherwise keep that old version.
  */
 def checkWarSpringJars = tasks.register('checkWarSpringJars') {

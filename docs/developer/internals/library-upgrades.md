@@ -112,7 +112,7 @@ originals. When uPortal leaves 1.8.x, delete the comparisons and keep the expect
   because dom4j needs it for XPath. Version 2.1.0 finds the same nodes as 1.1.1 for the XPath
   expressions of uPortal. It only returns the attributes of an element in another order.
 * **portlet-jdbc-util.** `org.apereo.portal.jdbc.TomcatDataSourceFactory` took its place. It extends the
-  pool's own `PoolProperties`, so it has the new settings of Tomcat JDBC too. `tomcatEmbedVersion` has
+  pool's own `PoolProperties`, so it has the new settings of Tomcat JDBC too. `tomcatJdbcVersion` has
   the version of the pool. Before you raise it, compare the defaults: from 7 to 11, `validationInterval`
   went from 30 to 3 seconds and `SlowQueryReport` stopped logging failed queries. `datasourceContext.xml`
   sets both.
