@@ -8,36 +8,38 @@
 10 files from spring-webmvc-portlet/src/main of v4.3.30.RELEASE (test)
 63 files from spring-webmvc-portlet/src/test of v4.3.30.RELEASE (test)
 diff upstream/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodInvoker.java uPortal/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodInvoker.java
-33a34
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+33a35
 > import java.util.Objects;
-92c93
+92c94
 <  * and {@link org.apereo.portal.spring.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter}.
 ---
 >  * and {@link org.springframework.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter}.
-162c163,166
+162c164,167
 < 				String attrName = AnnotationUtils.findAnnotation(attributeMethod, ModelAttribute.class).value();
 ---
 > 				// getModelAttributeMethods holds only methods with @ModelAttribute (MOD-I225)
 > 				String attrName = Objects.requireNonNull(
 > 						AnnotationUtils.findAnnotation(attributeMethod, ModelAttribute.class),
 > 						"No @ModelAttribute on " + attributeMethod).value();
-393c397
+393c398
 < 			this.bindingInitializer.initBinder(binder, webRequest);
 ---
 > 			this.bindingInitializer.initBinder(binder);
-401c405,408
+401c406,409
 < 					String[] targetNames = AnnotationUtils.findAnnotation(initBinderMethod, InitBinder.class).value();
 ---
 > 					// getInitBinderMethods holds only methods with @InitBinder (MOD-I225)
 > 					String[] targetNames = Objects.requireNonNull(
 > 							AnnotationUtils.findAnnotation(initBinderMethod, InitBinder.class),
 > 							"No @InitBinder on " + initBinderMethod).value();
-553a561,564
+553a562,565
 > 		// Before the check for a Map, which HttpHeaders is no more in Spring 7
 > 		if (HttpHeaders.class.isAssignableFrom(paramType)) {
 > 			return resolveHttpHeaders(webRequest);
 > 		}
-578a590,602
+578a591,603
 > 	private HttpHeaders resolveHttpHeaders(NativeWebRequest webRequest) {
 > 		HttpHeaders result = new HttpHeaders();
 > 		for (Iterator<String> iterator = webRequest.getHeaderNames(); iterator.hasNext();) {
@@ -51,7 +53,7 @@ diff upstream/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethod
 > 		return result;
 > 	}
 > 
-581,587c605
+581,587c606
 < 			MultiValueMap<String, String> result;
 < 			if (HttpHeaders.class.isAssignableFrom(mapType)) {
 < 				result = new HttpHeaders();
@@ -61,32 +63,38 @@ diff upstream/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethod
 < 			}
 ---
 > 			MultiValueMap<String, String> result = new LinkedMultiValueMap<String, String>();
-590c608,610
+590c609,611
 < 				for (String headerValue : webRequest.getHeaderValues(headerName)) {
 ---
 > 				// The name comes from getHeaderNames, so it has values (MOD-I225)
 > 				for (String headerValue : Objects.requireNonNull(webRequest.getHeaderValues(headerName),
 > 						"No values for header " + headerName)) {
 diff upstream/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodResolver.java uPortal/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodResolver.java
-43c43
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+43c44
 <  * and {@link org.apereo.portal.spring.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter}.
 ---
 >  * and {@link org.springframework.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter}.
 diff upstream/org/apereo/portal/spring/web/portlet/DispatcherPortlet.java uPortal/org/apereo/portal/spring/web/portlet/DispatcherPortlet.java
-61c61
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+61c62
 < import org.springframework.web.servlet.ViewRendererServlet;
 ---
 > import org.apereo.portal.spring.web.servlet.ViewRendererServlet;
-130c130
+130c131
 <  * @see org.springframework.web.servlet.ViewRendererServlet
 ---
 >  * @see org.apereo.portal.spring.web.servlet.ViewRendererServlet
-1155c1155
+1155c1156
 < 	 * {@link org.springframework.web.servlet.ViewRendererServlet}.
 ---
 > 	 * {@link org.apereo.portal.spring.web.servlet.ViewRendererServlet}.
 diff upstream/org/apereo/portal/spring/web/portlet/FrameworkPortlet.java uPortal/org/apereo/portal/spring/web/portlet/FrameworkPortlet.java
-356c356,359
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+356c357,360
 < 		pac.setConfigLocation(getContextConfigLocation());
 ---
 > 		// Since Spring 5, null here is no location at all, in place of the default one
@@ -94,48 +102,58 @@ diff upstream/org/apereo/portal/spring/web/portlet/FrameworkPortlet.java uPortal
 > 			pac.setConfigLocation(getContextConfigLocation());
 > 		}
 diff upstream/org/apereo/portal/spring/web/portlet/HandlerInterceptor.java uPortal/org/apereo/portal/spring/web/portlet/HandlerInterceptor.java
-52c52
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+52c53
 <  * {@link javax.servlet.Filter}, but in contrast to the latter it allows
 ---
 >  * {@link jakarta.servlet.Filter}, but in contrast to the latter it allows
 diff upstream/org/apereo/portal/spring/web/portlet/context/AbstractRefreshablePortletApplicationContext.java uPortal/org/apereo/portal/spring/web/portlet/context/AbstractRefreshablePortletApplicationContext.java
-18a19
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+18a20
 > import jakarta.servlet.ServletContext;
-21d21
+21d22
 < import javax.servlet.ServletContext;
 diff upstream/org/apereo/portal/spring/web/portlet/context/ConfigurablePortletApplicationContext.java uPortal/org/apereo/portal/spring/web/portlet/context/ConfigurablePortletApplicationContext.java
-51a52,59
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+49a51,58
+> 
+> 	/**
 > 	 * Scope identifier for global session scope: "globalSession".
 > 	 * Supported in addition to the standard scopes "singleton" and "prototype".
 > 	 * <p>uPortal: from PortletMVC4Spring 5.3.4, because Spring Framework 5
 > 	 * removed {@code WebApplicationContext.SCOPE_GLOBAL_SESSION}.
 > 	 */
 > 	String SCOPE_GLOBAL_SESSION = "globalSession";
-> 
-> 	/**
 diff upstream/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextUtils.java uPortal/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextUtils.java
-18a19
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+18a20
 > import jakarta.servlet.ServletContext;
-29d29
+29d30
 < import javax.servlet.ServletContext;
-40d39
+40d40
 < import org.springframework.web.context.request.SessionScope;
-117,118c116,117
+117,118c117,118
 < 		bf.registerScope(WebApplicationContext.SCOPE_SESSION, new SessionScope(false));
 < 		bf.registerScope(WebApplicationContext.SCOPE_GLOBAL_SESSION, new SessionScope(true));
 ---
 > 		bf.registerScope(WebApplicationContext.SCOPE_SESSION, new PortletSessionScope(false));
 > 		bf.registerScope(ConfigurablePortletApplicationContext.SCOPE_GLOBAL_SESSION, new PortletSessionScope(true));
-123c122
+123c123
 < 			pc.setAttribute(PortletContextScope.class.getName(), appScope);
 ---
 > 			pc.setAttribute("org.springframework.web.portlet.context.PortletContextScope", appScope);
 diff upstream/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributes.java uPortal/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributes.java
-47c47
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+47c48
 <  * @see RequestAttributes#SCOPE_GLOBAL_SESSION
 ---
 >  * @see #SCOPE_GLOBAL_SESSION
-56a57,66
+56a58,67
 > 
 > 	/**
 > 	 * Constant that indicates global session scope.
@@ -147,7 +165,9 @@ diff upstream/org/apereo/portal/spring/web/portlet/context/PortletRequestAttribu
 > 	 */
 > 	public static final int SCOPE_GLOBAL_SESSION = 2;
 diff upstream/org/apereo/portal/spring/web/portlet/context/PortletSessionScope.java uPortal/org/apereo/portal/spring/web/portlet/context/PortletSessionScope.java
-22a23,30
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+22a24,31
 >  * Session scope for portlets, with a distinction between the portlet session's
 >  * "portlet scope" and its "application scope" (the global session).
 >  *
@@ -157,25 +177,31 @@ diff upstream/org/apereo/portal/spring/web/portlet/context/PortletSessionScope.j
 >  * portlet contexts used for this.
 >  *
 diff upstream/org/apereo/portal/spring/web/portlet/context/StandardPortletEnvironment.java uPortal/org/apereo/portal/spring/web/portlet/context/StandardPortletEnvironment.java
-18a19
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+18a20
 > import jakarta.servlet.ServletContext;
-21d21
+21d22
 < import javax.servlet.ServletContext;
 diff upstream/org/apereo/portal/spring/web/portlet/handler/AbstractHandlerMapping.java uPortal/org/apereo/portal/spring/web/portlet/handler/AbstractHandlerMapping.java
-21a22
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+21a23
 > import java.util.Objects;
-217c218,220
+217c219,221
 < 			handler = getApplicationContext().getBean(handlerName);
 ---
 > 			// Spring sets the context before the mapping handles a request (MOD-I225)
 > 			handler = Objects.requireNonNull(getApplicationContext(), "Handler mapping has no ApplicationContext")
 > 					.getBean(handlerName);
 diff upstream/org/apereo/portal/spring/web/portlet/handler/AbstractMapBasedHandlerMapping.java uPortal/org/apereo/portal/spring/web/portlet/handler/AbstractMapBasedHandlerMapping.java
-24a25
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+24a26
 > import java.util.Objects;
-28a30
+28a31
 > import org.springframework.context.ApplicationContext;
-150,151c152,156
+150,151c153,157
 < 			if (getApplicationContext().isSingleton(handlerName)) {
 < 				resolvedHandler = getApplicationContext().getBean(handlerName);
 ---
@@ -185,208 +211,262 @@ diff upstream/org/apereo/portal/spring/web/portlet/handler/AbstractMapBasedHandl
 > 			if (context.isSingleton(handlerName)) {
 > 				resolvedHandler = context.getBean(handlerName);
 diff upstream/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerAdapter.java uPortal/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerAdapter.java
-18a19
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+18a20
 > import jakarta.servlet.http.Cookie;
-53d53
+53d54
 < import javax.servlet.http.Cookie;
 diff upstream/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerExceptionResolver.java uPortal/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerExceptionResolver.java
-18a19,21
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+18a20,22
 > import jakarta.servlet.ServletRequest;
 > import jakarta.servlet.ServletResponse;
 > import jakarta.servlet.http.HttpSession;
-44,46d46
+44,46d47
 < import javax.servlet.ServletRequest;
 < import javax.servlet.ServletResponse;
 < import javax.servlet.http.HttpSession;
 diff upstream/org/apereo/portal/spring/web/portlet/mvc/annotation/DefaultAnnotationHandlerMapping.java uPortal/org/apereo/portal/spring/web/portlet/mvc/annotation/DefaultAnnotationHandlerMapping.java
-23a24
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+23a25
 > import java.util.Objects;
-109c110,112
+109c111,113
 < 		ApplicationContext context = getApplicationContext();
 ---
 > 		// Spring sets the context before handlers are detected (MOD-I225)
 > 		ApplicationContext context = Objects.requireNonNull(getApplicationContext(),
 > 				"Handler mapping has no ApplicationContext");
 diff upstream/org/apereo/portal/spring/web/portlet/util/PortletUtils.java uPortal/org/apereo/portal/spring/web/portlet/util/PortletUtils.java
-18a19
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+18a20
 > import jakarta.servlet.http.Cookie;
-38d38
+38d39
 < import javax.servlet.http.Cookie;
 diff upstream/org/apereo/portal/spring/web/servlet/ViewRendererServlet.java uPortal/org/apereo/portal/spring/web/servlet/ViewRendererServlet.java
-18a19,22
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+18a20,23
 > import jakarta.servlet.ServletException;
 > import jakarta.servlet.http.HttpServlet;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-21,24d24
+21,24d25
 < import javax.servlet.ServletException;
 < import javax.servlet.http.HttpServlet;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
-26c26,27
+26c27,28
 < import org.springframework.web.util.NestedServletException;
 ---
 > import org.springframework.web.servlet.DispatcherServlet;
 > import org.springframework.web.servlet.View;
-95c96
+95c97
 < 			throw new NestedServletException("View rendering failed", ex);
 ---
 > 			throw new ServletException("View rendering failed", ex);
 diff upstream/org/apereo/portal/spring/webflow/mvc/portlet/PortletMvcView.java uPortal/org/apereo/portal/spring/webflow/mvc/portlet/PortletMvcView.java
-26c26
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+26c27
 < import org.springframework.web.servlet.ViewRendererServlet;
 ---
 > import org.apereo.portal.spring.web.servlet.ViewRendererServlet;
 diff upstream/test/org/apereo/portal/spring/context/ACATester.java uPortal/test/org/apereo/portal/spring/context/ACATester.java
-18a19,23
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+17a19,23
+> 
 > import org.springframework.context.ApplicationContext;
 > import org.springframework.context.ApplicationContextAware;
 > import org.springframework.context.ApplicationContextException;
 > import org.springframework.context.NoSuchMessageException;
-> 
 diff upstream/test/org/apereo/portal/spring/context/AbstractApplicationContextTests.java uPortal/test/org/apereo/portal/spring/context/AbstractApplicationContextTests.java
-26a27,30
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+26a28,31
 > import org.springframework.context.ApplicationContext;
 > import org.springframework.context.ApplicationEvent;
 > import org.springframework.context.ConfigurableApplicationContext;
 > import org.springframework.context.NoSuchMessageException;
 diff upstream/test/org/apereo/portal/spring/context/BeanThatBroadcasts.java uPortal/test/org/apereo/portal/spring/context/BeanThatBroadcasts.java
-18a19,21
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+17a19,21
+> 
 > import org.springframework.context.ApplicationContext;
 > import org.springframework.context.ApplicationContextAware;
-> 
 diff upstream/test/org/apereo/portal/spring/context/BeanThatListens.java uPortal/test/org/apereo/portal/spring/context/BeanThatListens.java
-18a19,21
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+17a19,21
+> 
 > import org.springframework.context.ApplicationEvent;
 > import org.springframework.context.ApplicationListener;
-> 
 diff upstream/test/org/apereo/portal/spring/context/LifecycleContextBean.java uPortal/test/org/apereo/portal/spring/context/LifecycleContextBean.java
-3a4,5
+0a1
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+3a5,6
 > import org.springframework.context.ApplicationContext;
 > import org.springframework.context.ApplicationContextAware;
 diff upstream/test/org/apereo/portal/spring/context/TestListener.java uPortal/test/org/apereo/portal/spring/context/TestListener.java
-18a19,21
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+17a19,21
+> 
 > import org.springframework.context.ApplicationEvent;
 > import org.springframework.context.ApplicationListener;
-> 
 diff upstream/test/org/apereo/portal/spring/mock/web/portlet/MockPortletRequest.java uPortal/test/org/apereo/portal/spring/mock/web/portlet/MockPortletRequest.java
-36c36
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+36c37
 < import javax.servlet.http.Cookie;
 ---
 > import jakarta.servlet.http.Cookie;
 diff upstream/test/org/apereo/portal/spring/mock/web/portlet/MockPortletResponse.java uPortal/test/org/apereo/portal/spring/mock/web/portlet/MockPortletResponse.java
-26c26
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+26c27
 < import javax.servlet.http.Cookie;
 ---
 > import jakarta.servlet.http.Cookie;
 diff upstream/test/org/apereo/portal/spring/mock/web/portlet/MockPortletSession.java uPortal/test/org/apereo/portal/spring/mock/web/portlet/MockPortletSession.java
-26,27c26,27
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+26,27c27,28
 < import javax.servlet.http.HttpSessionBindingEvent;
 < import javax.servlet.http.HttpSessionBindingListener;
 ---
 > import jakarta.servlet.http.HttpSessionBindingEvent;
 > import jakarta.servlet.http.HttpSessionBindingListener;
-29c29
+29c30
 < import org.springframework.mock.web.test.MockHttpSession;
 ---
 > import org.springframework.mock.web.MockHttpSession;
 diff upstream/test/org/apereo/portal/spring/mock/web/portlet/ServletWrappingPortletContext.java uPortal/test/org/apereo/portal/spring/mock/web/portlet/ServletWrappingPortletContext.java
-27c27
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+27c28
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
-33c33
+33c34
 <  * wrapping an underlying {@link javax.servlet.ServletContext}.
 ---
 >  * wrapping an underlying {@link jakarta.servlet.ServletContext}.
 diff upstream/test/org/apereo/portal/spring/web/portlet/ComplexPortletApplicationContext.java uPortal/test/org/apereo/portal/spring/web/portlet/ComplexPortletApplicationContext.java
-53c53
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+53c54
 < import org.springframework.mock.web.test.MockMultipartFile;
 ---
 > import org.springframework.mock.web.MockMultipartFile;
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/AbstractXmlWebApplicationContextTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/AbstractXmlWebApplicationContextTests.java
-19c19
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+19c20
 < import javax.servlet.ServletException;
 ---
 > import jakarta.servlet.ServletException;
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextScopeTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextScopeTests.java
-21c21
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+21c22
 < import javax.servlet.ServletContextEvent;
 ---
 > import jakarta.servlet.ServletContextEvent;
-28c28
+28c29
 < import org.springframework.mock.web.test.MockServletContext;
 ---
 > import org.springframework.mock.web.MockServletContext;
-101c101
+101c102
 < 		WebApplicationContext ac = initApplicationContext(WebApplicationContext.SCOPE_GLOBAL_SESSION);
 ---
 > 		WebApplicationContext ac = initApplicationContext(ConfigurablePortletApplicationContext.SCOPE_GLOBAL_SESSION);
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributesTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributesTests.java
-118c118
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+118c119
 < 		attrs.setAttribute(KEY, VALUE, RequestAttributes.SCOPE_GLOBAL_SESSION);
 ---
 > 		attrs.setAttribute(KEY, VALUE, PortletRequestAttributes.SCOPE_GLOBAL_SESSION);
-129c129
+129c130
 < 		assertSame(VALUE, attrs.getAttribute(KEY, RequestAttributes.SCOPE_GLOBAL_SESSION));
 ---
 > 		assertSame(VALUE, attrs.getAttribute(KEY, PortletRequestAttributes.SCOPE_GLOBAL_SESSION));
-132c132
+132c133
 < 		attrs.setAttribute(KEY, VALUE, RequestAttributes.SCOPE_GLOBAL_SESSION);
 ---
 > 		attrs.setAttribute(KEY, VALUE, PortletRequestAttributes.SCOPE_GLOBAL_SESSION);
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/StaticPortletApplicationContext.java uPortal/test/org/apereo/portal/spring/web/portlet/context/StaticPortletApplicationContext.java
-21c21
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+21c22
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/applicationContext.xml uPortal/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/applicationContext.xml
-10d9
+1a2
+> <!-- Changed by uPortal (see uPortal-spring-portlet/README.md) -->
+10d10
 < 	<import resource="/resources/../resources/themeSource.xml"/>
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/empty-portlet.xml uPortal/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/empty-portlet.xml
-6c6
+1a2
+> <!-- Changed by uPortal (see uPortal-spring-portlet/README.md) -->
+6c7
 < 	<bean id="portletMultipartResolver" class="org.apereo.portal.spring.web.portlet.multipart.CommonsPortletMultipartResolver"/>
 ---
 > 	<bean id="portletMultipartResolver" class="org.apereo.portal.spring.web.portlet.ComplexPortletApplicationContext$MockMultipartResolver"/>
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/test-servlet.xml uPortal/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/test-servlet.xml
-10,13d9
+1a2
+> <!-- Changed by uPortal (see uPortal-spring-portlet/README.md) -->
+10,13d10
 < 	<bean id="themeSource" class="org.springframework.ui.context.support.ResourceBundleThemeSource">
 < 		<property name="basenamePrefix"><value>org/springframework/web/context/WEB-INF/test-</value></property>
 < 	</bean>
 < 
-36c32
+36c33
 < 		<property name="spouse"><ref local="rod"/></property>
 ---
 > 		<property name="spouse"><ref bean="rod"/></property>
-42c38
+42c39
 < 		<property name="spouse"><ref local="rod"/></property>
 ---
 > 		<property name="spouse"><ref bean="rod"/></property>
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/XmlPortletApplicationContextTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/XmlPortletApplicationContextTests.java
-135,136c135,136
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+135,136c136,137
 < 		assertTrue("should have 16 beans, not "+ this.applicationContext.getBeanDefinitionCount(),
 < 				this.applicationContext.getBeanDefinitionCount() == 16);
 ---
 > 		assertTrue("should have 15 beans, not "+ this.applicationContext.getBeanDefinitionCount(),
 > 				this.applicationContext.getBeanDefinitionCount() == 15);
 diff upstream/test/org/apereo/portal/spring/web/portlet/mvc/annotation/Portlet20AnnotationControllerTests.java uPortal/test/org/apereo/portal/spring/web/portlet/mvc/annotation/Portlet20AnnotationControllerTests.java
-40c40
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+40c41
 < import javax.servlet.http.Cookie;
 ---
 > import jakarta.servlet.http.Cookie;
-1064,1065c1064
+1064,1065c1065
 < 		public void initBinder(WebDataBinder binder, WebRequest request) {
 < 			assertNotNull(request.getLocale());
 ---
 > 		public void initBinder(WebDataBinder binder) {
 diff upstream/test/org/apereo/portal/spring/web/portlet/mvc/annotation/PortletAnnotationControllerTests.java uPortal/test/org/apereo/portal/spring/web/portlet/mvc/annotation/PortletAnnotationControllerTests.java
-35,36c35,36
+15a16
+> // Changed by uPortal (see uPortal-spring-portlet/README.md)
+35,36c36,37
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 ---
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-721,722c721
+721,722c722
 < 		public void initBinder(WebDataBinder binder, WebRequest request) {
 < 			assertNotNull(request.getLocale());
 ---

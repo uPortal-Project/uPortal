@@ -1,7 +1,9 @@
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/HttpServletPortletRequestWrapper.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/HttpServletPortletRequestWrapper.java
-21a22
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21a23
 > import java.nio.charset.Charset;
-34a36,42
+34a37,43
 > import jakarta.servlet.RequestDispatcher;
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.ServletInputStream;
@@ -9,7 +11,7 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/HttpServle
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletRequestWrapper;
 > import jakarta.servlet.http.HttpSession;
-37,43d44
+37,43d45
 < import javax.servlet.RequestDispatcher;
 < import javax.servlet.ServletContext;
 < import javax.servlet.ServletInputStream;
@@ -17,7 +19,7 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/HttpServle
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletRequestWrapper;
 < import javax.servlet.http.HttpSession;
-58,67c59,68
+58,67c60,69
 <     protected static final String INCLUDE_CONTEXT_PATH = "javax.servlet.include.context_path";
 <     protected static final String INCLUDE_PATH_INFO = "javax.servlet.include.path_info";
 <     protected static final String INCLUDE_QUERY_STRING = "javax.servlet.include.query_string";
@@ -39,33 +41,33 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/HttpServle
 >     protected static final String FORWARD_QUERY_STRING = "jakarta.servlet.forward.query_string";
 >     protected static final String FORWARD_REQUEST_URI = "jakarta.servlet.forward.request_uri";
 >     protected static final String FORWARD_SERVLET_PATH = "jakarta.servlet.forward.servlet_path";
-685c686
+685c687
 <      *          - use javax.servlet.include.* request attribute values as derived path method values (PLT.19.3.8)
 ---
 >      *          - use jakarta.servlet.include.* request attribute values as derived path method values (PLT.19.3.8)
-692,693c693,694
+692,693c694,695
 <      *       - current javax.servlet.include.* request attribute values are OK
 <      *       - "hide" possible javax.servlet.forward.* request attribute values
 ---
 >      *       - current jakarta.servlet.include.* request attribute values are OK
 >      *       - "hide" possible jakarta.servlet.forward.* request attribute values
-695c696
+695c697
 <      *       - use initial path method values for javax.servlet.forward.* request attribute values
 ---
 >      *       - use initial path method values for jakarta.servlet.forward.* request attribute values
-697,698c698,699
+697,698c699,700
 <      *       - use current path method values for javax.servlet.forward.* request attribute values (PLT.19.4.2)
 <      *       - "hide" possible javax.servlet.include.* request attribute values
 ---
 >      *       - use current path method values for jakarta.servlet.forward.* request attribute values (PLT.19.4.2)
 >      *       - "hide" possible jakarta.servlet.include.* request attribute values
-700,701c701,702
+700,701c702,703
 <      *       - remap javax.servlet.include.* request attribute values to javax.servlet.forward.* values
 <      *       - "hide" javax.servlet.include.* request attribute values
 ---
 >      *       - remap jakarta.servlet.include.* request attribute values to jakarta.servlet.forward.* values
 >      *       - "hide" jakarta.servlet.include.* request attribute values
-1356a1358,1370
+1356a1359,1371
 > 
 >     @Override
 >     public void setCharacterEncoding(Charset encoding)
@@ -79,7 +81,7 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/HttpServle
 >             throw new IllegalStateException(e); // Java has the charset
 >         }
 >     }
-1416,1421d1429
+1416,1421d1430
 <     }
 < 
 <     @Override
@@ -179,14 +181,16 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/HttpServle
 >         {
 >             setContentLength((int)len);
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletAppDescriptorServiceImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/PortletAppDescriptorServiceImpl.java
-25a26,31
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+25a27,32
 > import jakarta.xml.bind.JAXBContext;
 > import jakarta.xml.bind.JAXBElement;
 > import jakarta.xml.bind.JAXBException;
 > import jakarta.xml.bind.Marshaller;
 > import jakarta.xml.bind.Unmarshaller;
 > import jakarta.xml.bind.helpers.DefaultValidationEventHandler;
-27,32d32
+27,32d33
 < import javax.xml.bind.JAXBContext;
 < import javax.xml.bind.JAXBElement;
 < import javax.xml.bind.JAXBException;
@@ -194,24 +198,32 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletApp
 < import javax.xml.bind.Unmarshaller;
 < import javax.xml.bind.helpers.DefaultValidationEventHandler;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletContainerImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/PortletContainerImpl.java
-21a22,23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21a23,24
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-33,34d34
+33,34d35
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletContextImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/PortletContextImpl.java
-26a27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+26a28
 > import jakarta.servlet.ServletContext;
-29d29
+29d30
 < import javax.servlet.ServletContext;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletEnvironmentServiceImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/PortletEnvironmentServiceImpl.java
-18a19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+18a20
 > import jakarta.servlet.http.HttpSession;
-30d30
+30d31
 < import javax.servlet.http.HttpSession;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletRequestDispatcherImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/PortletRequestDispatcherImpl.java
-21a22,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21a23,29
 > import jakarta.servlet.RequestDispatcher;
 > import jakarta.servlet.ServletException;
 > import jakarta.servlet.ServletRequest;
@@ -219,7 +231,7 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletReq
 > import jakarta.servlet.http.HttpServletRequestWrapper;
 > import jakarta.servlet.http.HttpServletResponseWrapper;
 > import jakarta.servlet.http.HttpSession;
-30,36d36
+30,36d37
 < import javax.servlet.RequestDispatcher;
 < import javax.servlet.ServletException;
 < import javax.servlet.ServletRequest;
@@ -228,20 +240,22 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletReq
 < import javax.servlet.http.HttpServletResponseWrapper;
 < import javax.servlet.http.HttpSession;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletRequestImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/PortletRequestImpl.java
-29c29,31
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+29c30,32
 < import javax.ccpp.Profile;
 ---
 > import jakarta.servlet.http.Cookie;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpSession;
-39,41d40
+39,41d41
 < import javax.servlet.http.Cookie;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpSession;
-101,102d99
+101,102d100
 <     private Profile ccppProfile;
 < 
-259,263c256,257
+259,263c257,258
 <             if (ccppProfile == null)
 <             {
 <                 ccppProfile = getPortletContainer().getContainerServices().getCCPPProfileService().getCCPPProfile(getServletRequest());
@@ -250,26 +264,32 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletReq
 ---
 >             // uPortal has no CC/PP support: the API has no Jakarta release
 >             return null;
-399c393
+399c394
 <         //   javax.servlet.http.HttpSession!
 ---
 >         //   jakarta.servlet.http.HttpSession!
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletResponseImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/PortletResponseImpl.java
-20a21,23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,24
 > import jakarta.servlet.http.Cookie;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-24,26d26
+24,26d27
 < import javax.servlet.http.Cookie;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/PortletSessionImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/PortletSessionImpl.java
-25a26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+25a27
 > import jakarta.servlet.http.HttpSession;
-29d29
+29d30
 < import javax.servlet.http.HttpSession;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/RequestDispatcherServiceImpl.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/RequestDispatcherServiceImpl.java
-18a19,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+18a20,26
 > import jakarta.servlet.RequestDispatcher;
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.http.HttpServletRequest;
@@ -277,7 +297,7 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/RequestDis
 > import jakarta.servlet.http.HttpServletResponse;
 > import jakarta.servlet.http.HttpServletResponseWrapper;
 > import jakarta.servlet.http.HttpSession;
-22,28d28
+22,28d29
 < import javax.servlet.RequestDispatcher;
 < import javax.servlet.ServletContext;
 < import javax.servlet.http.HttpServletRequest;
@@ -286,14 +306,18 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/RequestDis
 < import javax.servlet.http.HttpServletResponseWrapper;
 < import javax.servlet.http.HttpSession;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/impl/ServletPortletSessionProxy.java uPortal/uPortal-pluto-container/org/apache/pluto/container/impl/ServletPortletSessionProxy.java
-28,29c28,29
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+28,29c29,30
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpSession;
 ---
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpSession;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/ContainerRuntimeOptionType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/ContainerRuntimeOptionType.java
-22,27c22,27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,27c23,28
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -308,7 +332,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/CustomPortletModeType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/CustomPortletModeType.java
-23,28c23,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,28c24,29
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -323,7 +349,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/CustomWindowStateType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/CustomWindowStateType.java
-23,28c23,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,28c24,29
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -338,7 +366,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/DescriptionType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/DescriptionType.java
-21,28c21,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,28c22,29
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlAttribute;
@@ -357,7 +387,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/DisplayNameType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/DisplayNameType.java
-21,28c21,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,28c22,29
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlAttribute;
@@ -376,7 +408,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/EventDefinitionReferenceType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/EventDefinitionReferenceType.java
-19,24c19,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,24c20,25
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlSchemaType;
@@ -391,7 +425,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/EventDefinitionType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/EventDefinitionType.java
-23,29c23,29
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,29c24,30
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -408,7 +444,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/FilterMappingType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/FilterMappingType.java
-22,27c22,27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,27c23,28
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -423,7 +461,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/FilterType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/FilterType.java
-23,26c23,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,26c24,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -434,7 +474,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.XmlElement;
 > import jakarta.xml.bind.annotation.XmlType;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/InitParamType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/InitParamType.java
-23,28c23,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,28c24,29
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -449,7 +491,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/ListenerType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/ListenerType.java
-23,26c23,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,26c24,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -460,7 +504,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.XmlElement;
 > import jakarta.xml.bind.annotation.XmlType;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/ObjectFactory.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/ObjectFactory.java
-19,21c19,21
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,21c20,22
 < import javax.xml.bind.JAXBElement;
 < import javax.xml.bind.annotation.XmlElementDecl;
 < import javax.xml.bind.annotation.XmlRegistry;
@@ -469,7 +515,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.XmlElementDecl;
 > import jakarta.xml.bind.annotation.XmlRegistry;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletAppType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletAppType.java
-24a25,34
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+24a26,35
 > import jakarta.xml.bind.annotation.XmlAccessType;
 > import jakarta.xml.bind.annotation.XmlAccessorType;
 > import jakarta.xml.bind.annotation.XmlAttribute;
@@ -480,7 +528,7 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.XmlType;
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
-26,35d35
+26,35d36
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlAttribute;
@@ -492,7 +540,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 < import javax.xml.bind.annotation.adapters.CollapsedStringAdapter;
 < import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletCollectionType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletCollectionType.java
-22,27c22,27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,27c23,28
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -507,7 +557,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletInfoType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletInfoType.java
-19,24c19,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,24c20,25
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -522,7 +574,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletPreferencesType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletPreferencesType.java
-22,25c22,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,25c23,26
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -533,7 +587,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.XmlElement;
 > import jakarta.xml.bind.annotation.XmlType;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PortletType.java
-23,30c23,30
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,30c24,31
 < import javax.xml.bind.Unmarshaller;
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
@@ -552,7 +608,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PreferenceType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PreferenceType.java
-22,27c22,27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,27c23,28
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -567,7 +625,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PublicRenderParameterType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/PublicRenderParameterType.java
-23,29c23,29
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,29c24,30
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -584,7 +644,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/SecurityConstraintType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/SecurityConstraintType.java
-23,26c23,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,26c24,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -595,7 +657,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.XmlElement;
 > import jakarta.xml.bind.annotation.XmlType;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/SecurityRoleRefType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/SecurityRoleRefType.java
-23,28c23,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,28c24,29
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -610,7 +674,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/SupportsType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/SupportsType.java
-22,27c22,27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,27c23,28
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -625,7 +691,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/UserAttributeType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/UserAttributeType.java
-23,28c23,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,28c24,29
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -640,7 +708,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/UserDataConstraintType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/UserDataConstraintType.java
-23,28c23,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,28c24,29
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -655,12 +725,15 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/package-info.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet/impl/package-info.java
-19c19
+19c19,20
 < @javax.xml.bind.annotation.XmlSchema(namespace = "http://java.sun.com/xml/ns/portlet/portlet-app_2_0.xsd", elementFormDefault = javax.xml.bind.annotation.XmlNsForm.QUALIFIED)
 ---
+> // Changed by uPortal (see uPortal-pluto/README.md)
 > @jakarta.xml.bind.annotation.XmlSchema(namespace = "http://java.sun.com/xml/ns/portlet/portlet-app_2_0.xsd", elementFormDefault = jakarta.xml.bind.annotation.XmlNsForm.QUALIFIED)
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/ContainerRuntimeOptionType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/ContainerRuntimeOptionType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -675,7 +748,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/CustomPortletModeType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/CustomPortletModeType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -690,7 +765,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/CustomWindowStateType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/CustomWindowStateType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -705,7 +782,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/DescriptionType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/DescriptionType.java
-19,25c19,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,25c20,26
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlAttribute;
@@ -722,7 +801,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/DisplayNameType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/DisplayNameType.java
-19,25c19,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,25c20,26
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlAttribute;
@@ -739,7 +820,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/InitParamType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/InitParamType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -754,7 +837,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/ObjectFactory.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/ObjectFactory.java
-19,21c19,21
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,21c20,22
 < import javax.xml.bind.JAXBElement;
 < import javax.xml.bind.annotation.XmlElementDecl;
 < import javax.xml.bind.annotation.XmlRegistry;
@@ -763,7 +848,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.XmlElementDecl;
 > import jakarta.xml.bind.annotation.XmlRegistry;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletAppType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletAppType.java
-22,27c22,27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,27c23,28
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlAttribute;
@@ -778,7 +865,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.XmlRootElement;
 > import jakarta.xml.bind.annotation.XmlType;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletCollectionType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletCollectionType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -793,7 +882,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletInfoType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletInfoType.java
-19,24c19,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,24c20,25
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -808,7 +899,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletPreferencesType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletPreferencesType.java
-21,24c21,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,24c22,25
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -819,7 +912,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.XmlElement;
 > import jakarta.xml.bind.annotation.XmlType;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PortletType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -834,7 +929,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PreferenceType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/PreferenceType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -849,7 +946,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/SecurityConstraintType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/SecurityConstraintType.java
-21,24c21,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,24c22,25
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -860,7 +959,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.XmlElement;
 > import jakarta.xml.bind.annotation.XmlType;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/SecurityRoleRefType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/SecurityRoleRefType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -875,7 +976,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/SupportsType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/SupportsType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -890,7 +993,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/UserAttributeType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/UserAttributeType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -905,7 +1010,9 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/UserDataConstraintType.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/UserDataConstraintType.java
-21,26c21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,26c22,27
 < import javax.xml.bind.annotation.XmlAccessType;
 < import javax.xml.bind.annotation.XmlAccessorType;
 < import javax.xml.bind.annotation.XmlElement;
@@ -920,9 +1027,10 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/im
 > import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 > import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/package-info.java uPortal/uPortal-pluto-container/org/apache/pluto/container/om/portlet10/impl/package-info.java
-19c19
+19c19,20
 < @javax.xml.bind.annotation.XmlSchema(namespace = "http://java.sun.com/xml/ns/portlet/portlet-app_1_0.xsd", elementFormDefault = javax.xml.bind.annotation.XmlNsForm.QUALIFIED)
 ---
+> // Changed by uPortal (see uPortal-pluto/README.md)
 > @jakarta.xml.bind.annotation.XmlSchema(namespace = "http://java.sun.com/xml/ns/portlet/portlet-app_1_0.xsd", elementFormDefault = jakarta.xml.bind.annotation.XmlNsForm.QUALIFIED)
 diff upstream/uPortal-pluto-container/org/apache/pluto/container/util/DummyServletOutputStream.java uPortal/uPortal-pluto-container/org/apache/pluto/container/util/DummyServletOutputStream.java
 16a17,20
@@ -974,87 +1082,103 @@ diff upstream/uPortal-pluto-container/org/apache/pluto/container/util/PrintWrite
 >         throw new IllegalStateException("A portlet response doesn't support non-blocking output");
 Only in upstream/uPortal-pluto-container-api/org/apache/pluto/container: CCPPProfileService.java
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/ContainerServices.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/ContainerServices.java
-91,96d90
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+90,95d90
+<     /**
 <      * Returns the CC/PP profile service implementation
 <      * @return a CCPPProfileServiceImplementation
 <      */
 <     CCPPProfileService getCCPPProfileService();
 <     
-<     /**
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/EventCoordinationService.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/EventCoordinationService.java
-20a21,22
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,23
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-22,23d23
+22,23d24
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/PortletContainer.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/PortletContainer.java
-20a21,22
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,23
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-23,24d24
+23,24d25
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
-37c37
+37c38
 <  * javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)}</TD>
 ---
 >  * jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)}</TD>
-42c42
+42c43
 <  * javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)}</TD>
 ---
 >  * jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)}</TD>
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/PortletEnvironmentService.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/PortletEnvironmentService.java
-18a19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+18a20
 > import jakarta.servlet.http.HttpSession;
-30d30
+30d31
 < import javax.servlet.http.HttpSession;
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/PortletInvokerService.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/PortletInvokerService.java
-76c76
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+76c77
 <      * javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)}
 ---
 >      * jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)}
-84c84
+84c85
 <      * javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)}
 ---
 >      * jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)}
-92c92
+92c93
 <      * javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)}
 ---
 >      * jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)}
-100c100
+100c101
 <      *  javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)}
 ---
 >      *  jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)}
-108c108
+108c109
 <      * javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, javax.portlet.Event)}
 ---
 >      * jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, javax.portlet.Event)}
-115c115
+115c116
 <      * are requested through a call to the {@link PortletContainer#doAdmin(PortletWindow, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)}
 ---
 >      * are requested through a call to the {@link PortletContainer#doAdmin(PortletWindow, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)}
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/PortletRequestContext.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/PortletRequestContext.java
-22a23,27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22a24,28
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.ServletRequest;
 > import jakarta.servlet.http.Cookie;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-24,28d28
+24,28d29
 < import javax.servlet.ServletContext;
 < import javax.servlet.ServletRequest;
 < import javax.servlet.http.Cookie;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/PortletRequestContextService.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/PortletRequestContextService.java
-19,20c19,20
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,20c20,21
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 ---
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/PortletResponseContext.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/PortletResponseContext.java
-19,21c19,21
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,21c20,22
 < import javax.servlet.http.Cookie;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
@@ -1063,14 +1187,16 @@ diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/PortletResp
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/RequestDispatcherService.java uPortal/uPortal-pluto-container-api/org/apache/pluto/container/RequestDispatcherService.java
-18a19,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+18a20,25
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletRequestWrapper;
 > import jakarta.servlet.http.HttpServletResponse;
 > import jakarta.servlet.http.HttpServletResponseWrapper;
 > import jakarta.servlet.http.HttpSession;
-22,27d27
+22,27d28
 < import javax.servlet.ServletContext;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletRequestWrapper;
@@ -1078,14 +1204,18 @@ diff upstream/uPortal-pluto-container-api/org/apache/pluto/container/RequestDisp
 < import javax.servlet.http.HttpServletResponseWrapper;
 < import javax.servlet.http.HttpSession;
 diff upstream/uPortal-pluto-container-driver-api/org/apache/pluto/container/driver/DriverPortletContext.java uPortal/uPortal-pluto-container-driver-api/org/apache/pluto/container/driver/DriverPortletContext.java
-18a19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+18a20
 > import jakarta.servlet.ServletContext;
-20d20
+20d21
 < import javax.servlet.ServletContext;
 diff upstream/uPortal-pluto-container-driver-api/org/apache/pluto/container/driver/OptionalContainerServices.java uPortal/uPortal-pluto-container-driver-api/org/apache/pluto/container/driver/OptionalContainerServices.java
-19d18
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19d19
 < import org.apache.pluto.container.CCPPProfileService;
-78,83d76
+78,83d77
 < 
 <     /**
 <      * Returns the CC/PP profile service implementation
@@ -1093,16 +1223,20 @@ diff upstream/uPortal-pluto-container-driver-api/org/apache/pluto/container/driv
 <      */
 <     CCPPProfileService getCCPPProfileService();
 diff upstream/uPortal-pluto-container-driver-api/org/apache/pluto/container/driver/PlutoServices.java uPortal/uPortal-pluto-container-driver-api/org/apache/pluto/container/driver/PlutoServices.java
-21d20
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21d21
 < import org.apache.pluto.container.CCPPProfileService;
-51,55d49
+51,55d50
 <     public CCPPProfileService getCCPPProfileService()
 <     {
 <         return driverServices.getCCPPProfileService();
 <     }
 < 
 diff upstream/uPortal-pluto-container-driver-api/org/apache/pluto/container/driver/PortletContextService.java uPortal/uPortal-pluto-container-driver-api/org/apache/pluto/container/driver/PortletContextService.java
-21c21
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21c22
 < import javax.servlet.ServletConfig;
 ---
 > import jakarta.servlet.ServletConfig;
@@ -1273,7 +1407,9 @@ diff upstream/uPortal-pluto-container-test/container/util/PlutoTestCase.java uPo
 ---
 > public abstract class PlutoTestCase extends TestCase {
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverFilter.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverFilter.java
-29,37c29,37
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+29,37c30,38
 < import javax.servlet.Filter;
 < import javax.servlet.FilterChain;
 < import javax.servlet.FilterConfig;
@@ -1293,16 +1429,18 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverFi
 > import jakarta.servlet.ServletResponse;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-98c98
+98c99
 <      * @throws javax.servlet.ServletException if an internal error occurs.
 ---
 >      * @throws jakarta.servlet.ServletException if an internal error occurs.
-139c139
+139c140
 <      * @throws javax.servlet.ServletException if a servlet exception occurs
 ---
 >      * @throws jakarta.servlet.ServletException if a servlet exception occurs
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverLogoutServlet.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverLogoutServlet.java
-21,25c21,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,25c22,26
 < import javax.servlet.ServletException;
 < import javax.servlet.http.HttpServlet;
 < import javax.servlet.http.HttpServletRequest;
@@ -1314,19 +1452,21 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverLo
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
 > import jakarta.servlet.http.HttpSession;
-38c38
+38c39
 < 	 * @see javax.servlet.http.HttpServlet#doGet(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
 ---
 > 	 * @see jakarta.servlet.http.HttpServlet#doGet(jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverServlet.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverServlet.java
-20a21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,27
 > import jakarta.servlet.RequestDispatcher;
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.ServletException;
 > import jakarta.servlet.http.HttpServlet;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-22,27d27
+22,27d28
 < import javax.servlet.RequestDispatcher;
 < import javax.servlet.ServletContext;
 < import javax.servlet.ServletException;
@@ -1334,7 +1474,9 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverSe
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalStartupListener.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalStartupListener.java
-19,21c19,21
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,21c20,22
 < import javax.servlet.ServletContext;
 < import javax.servlet.ServletContextEvent;
 < import javax.servlet.ServletContextListener;
@@ -1342,7 +1484,7 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalStartupL
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.ServletContextEvent;
 > import jakarta.servlet.ServletContextListener;
-135,142c135,137
+135,142c136,138
 <         if (adminConfiguration != null)
 <         {
 <             LOG.debug(" [2b] Registering Optional AdminConfiguration");
@@ -1356,7 +1498,9 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalStartupL
 >         LOG.debug(" [2b] Registering Optional AdminConfiguration");
 >         servletContext.setAttribute(ADMIN_CONFIG_KEY, adminConfiguration);
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PublishServlet.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/PublishServlet.java
-21,24c21,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,24c22,25
 < import javax.servlet.ServletException;
 < import javax.servlet.http.HttpServlet;
 < import javax.servlet.http.HttpServletRequest;
@@ -1367,7 +1511,9 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PublishServlet
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/TCKDriverServlet.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/TCKDriverServlet.java
-22,25c22,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,25c23,26
 < import javax.servlet.ServletContext;
 < import javax.servlet.ServletException;
 < import javax.servlet.http.HttpServletRequest;
@@ -1378,110 +1524,134 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/TCKDriverServl
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/config/AdminConfiguration.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/config/AdminConfiguration.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/ApplicationIdResolver.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/ApplicationIdResolver.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/AttributeApplicationIdResolver.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/AttributeApplicationIdResolver.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/DefaultApplicationIdResolver.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/DefaultApplicationIdResolver.java
-22c22
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22c23
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/DefaultOptionalContainerServices.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/DefaultOptionalContainerServices.java
-19d18
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19d19
 < import org.apache.pluto.container.CCPPProfileService;
-53d51
+53d52
 <     private CCPPProfileService ccppProfileService;
-71d68
+71d69
 <         ccppProfileService = new DummyCCPPProfileServiceImpl();
-122,126d118
+122,126d119
 <         
 <         if (root.getCCPPProfileService() != null)
 <         {
 <             ccppProfileService = root.getCCPPProfileService();
 <         }
-168,172d159
+168,172d160
 <     }
 < 
 <     public CCPPProfileService getCCPPProfileService()
 <     {
 <         return ccppProfileService;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/DefaultPortletInvokerService.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/DefaultPortletInvokerService.java
-20a21,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,25
 > import jakarta.servlet.RequestDispatcher;
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
-32,35d35
+32,35d36
 < import javax.servlet.RequestDispatcher;
 < import javax.servlet.ServletContext;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
-237c237
+237c238
 <             } catch (javax.servlet.UnavailableException ex) {
 ---
 >             } catch (jakarta.servlet.UnavailableException ex) {
-249c249
+249c250
 <             } catch (javax.servlet.ServletException ex) {
 ---
 >             } catch (jakarta.servlet.ServletException ex) {
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/DriverPortletContextImpl.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/DriverPortletContextImpl.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
 Only in upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container: DummyCCPPProfileServiceImpl.java
 Only in upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container: DummyProfile.java
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/InitParameterApplicationIdResolver.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/InitParameterApplicationIdResolver.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/PortalDriverServicesImpl.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/PortalDriverServicesImpl.java
-21d20
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21d21
 < import org.apache.pluto.container.CCPPProfileService;
-51d49
+51d50
 <     private CCPPProfileService ccppProfileService;
-138d135
+138d136
 <             ccppProfileService = optionalServices.getCCPPProfileService();
-172d168
+172d169
 <         ccppProfileService = ccppProfileService == null ? new DummyCCPPProfileServiceImpl() : ccppProfileService;
-226,230d221
+226,230d222
 <     public CCPPProfileService getCCPPProfileService() 
 <     {
 <         return ccppProfileService;
 <     }
 < 
-244,248d234
+244,248d235
 <     }
 < 
 <     public CCPPProfileService getCcppProfileService()
 <     {
 <         return ccppProfileService;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/PortletContextManager.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/PortletContextManager.java
-28,29c28,29
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+28,29c29,30
 < import javax.servlet.ServletConfig;
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletConfig;
 > import jakarta.servlet.ServletContext;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/PortletDescriptorRegistry.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/container/PortletDescriptorRegistry.java
-23c23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23c24
 < import javax.servlet.ServletContext;
 ---
 > import jakarta.servlet.ServletContext;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/core/PortalRequestContext.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/core/PortalRequestContext.java
-19,21c19,21
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,21c20,22
 < import javax.servlet.ServletContext;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
@@ -1490,42 +1660,52 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/core/PortalReq
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/core/PortalServletResponse.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/core/PortalServletResponse.java
-23c23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23c24
 < import javax.servlet.http.HttpServletResponse;
 ---
 > import jakarta.servlet.http.HttpServletResponse;
-26c26
+26c27
 <     extends javax.servlet.http.HttpServletResponseWrapper {
 ---
 >     extends jakarta.servlet.http.HttpServletResponseWrapper {
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/core/ResourceURLProviderImpl.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/core/ResourceURLProviderImpl.java
-22c22
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22c23
 < import javax.servlet.http.HttpServletRequest;
 ---
 > import jakarta.servlet.http.HttpServletRequest;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/services/portal/admin/DriverAdministrationException.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/services/portal/admin/DriverAdministrationException.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.ServletException;
 ---
 > import jakarta.servlet.ServletException;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/IsMaximizedTag.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/IsMaximizedTag.java
-21a22,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21a23,25
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.tagext.TagSupport;
-23,25d25
+23,25d26
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.tagext.TagSupport;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletModeAnchorTag.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletModeAnchorTag.java
-20a21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,27
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.JspWriter;
 > import jakarta.servlet.jsp.tagext.BodyTagSupport;
 > import jakarta.servlet.jsp.tagext.TagSupport;
-22,27d27
+22,27d28
 < import javax.servlet.ServletContext;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.jsp.JspException;
@@ -1533,7 +1713,9 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletMo
 < import javax.servlet.jsp.tagext.BodyTagSupport;
 < import javax.servlet.jsp.tagext.TagSupport;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletModeDropDownTag.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletModeDropDownTag.java
-24a25,31
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+24a26,32
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.ServletRequest;
 > import jakarta.servlet.http.HttpServletRequest;
@@ -1541,7 +1723,7 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletMo
 > import jakarta.servlet.jsp.JspWriter;
 > import jakarta.servlet.jsp.tagext.BodyTagSupport;
 > import jakarta.servlet.jsp.tagext.TagSupport;
-27,33d33
+27,33d34
 < import javax.servlet.ServletContext;
 < import javax.servlet.ServletRequest;
 < import javax.servlet.http.HttpServletRequest;
@@ -1550,40 +1732,48 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletMo
 < import javax.servlet.jsp.tagext.BodyTagSupport;
 < import javax.servlet.jsp.tagext.TagSupport;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletPortalURLTag.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletPortalURLTag.java
-20a21,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,26
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.tagext.BodyTagSupport;
 > import jakarta.servlet.jsp.tagext.TagSupport;
-23,27d27
+23,27d28
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.tagext.BodyTagSupport;
 < import javax.servlet.jsp.tagext.TagSupport;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletRenderTag.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletRenderTag.java
-22,23c22,23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,23c23,24
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.tagext.TagSupport;
 ---
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.tagext.TagSupport;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletTag.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletTag.java
-22a23,27
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22a24,28
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.tagext.BodyTagSupport;
-24,28d28
+24,28d29
 < import javax.servlet.ServletContext;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.http.HttpServletResponse;
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.tagext.BodyTagSupport;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletTitleTag.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletTitleTag.java
-21,23c21,23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21,23c22,24
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.tagext.TagSupport;
@@ -1592,14 +1782,16 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletTi
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.tagext.TagSupport;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletWindowStateAnchorTag.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletWindowStateAnchorTag.java
-20a21,26
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,27
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.JspWriter;
 > import jakarta.servlet.jsp.tagext.BodyTagSupport;
 > import jakarta.servlet.jsp.tagext.TagSupport;
-22,27d27
+22,27d28
 < import javax.servlet.ServletContext;
 < import javax.servlet.http.HttpServletRequest;
 < import javax.servlet.jsp.JspException;
@@ -1607,12 +1799,16 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/tags/PortletWi
 < import javax.servlet.jsp.tagext.BodyTagSupport;
 < import javax.servlet.jsp.tagext.TagSupport;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/url/PortalURL.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/url/PortalURL.java
-21a22
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21a23
 > import jakarta.servlet.ServletContext;
-24d24
+24d25
 < import javax.servlet.ServletContext;
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/url/PortalURLParser.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/url/PortalURLParser.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.http.HttpServletRequest;
 ---
 > import jakarta.servlet.http.HttpServletRequest;
@@ -1629,32 +1825,44 @@ diff upstream/uPortal-pluto-portal-driver-test/driver/container/PlutoTestCase.ja
 ---
 > public abstract class PlutoTestCase extends TestCase {
 diff upstream/uPortal-pluto-portlet-api/javax/portlet/PortletRequest.java uPortal/uPortal-pluto-portlet-api/javax/portlet/PortletRequest.java
-902c902
+17a18
+> // Changed by uPortal (see uPortal-pluto/README.md)
+902c903
 <   public javax.servlet.http.Cookie[] getCookies();
 ---
 >   public jakarta.servlet.http.Cookie[] getCookies();
 diff upstream/uPortal-pluto-portlet-api/javax/portlet/PortletResponse.java uPortal/uPortal-pluto-portlet-api/javax/portlet/PortletResponse.java
-152c152
+17a18
+> // Changed by uPortal (see uPortal-pluto/README.md)
+152c153
 <     public void addProperty(javax.servlet.http.Cookie cookie);
 ---
 >     public void addProperty(jakarta.servlet.http.Cookie cookie);
 diff upstream/uPortal-pluto-portlet-api/javax/portlet/filter/PortletRequestWrapper.java uPortal/uPortal-pluto-portlet-api/javax/portlet/filter/PortletRequestWrapper.java
-31a32
+17a18
+> // Changed by uPortal (see uPortal-pluto/README.md)
+31a33
 > import jakarta.servlet.http.Cookie;
-38d38
+38d39
 < import javax.servlet.http.Cookie;
 diff upstream/uPortal-pluto-portlet-api/javax/portlet/filter/PortletResponseWrapper.java uPortal/uPortal-pluto-portlet-api/javax/portlet/filter/PortletResponseWrapper.java
-26a27
+17a18
+> // Changed by uPortal (see uPortal-pluto/README.md)
+26a28
 > import jakarta.servlet.http.Cookie;
-28d28
+28d29
 < import javax.servlet.http.Cookie;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/ActionURLTag286.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/ActionURLTag286.java
-18a19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+18a20
 > import jakarta.servlet.jsp.JspException;
-23d23
+23d24
 < import javax.servlet.jsp.JspException;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/BaseURLTag.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/BaseURLTag.java
-25a26,33
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+25a27,34
 > import jakarta.servlet.http.HttpServletResponse;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.JspWriter;
@@ -1663,7 +1871,7 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/BaseURLTag.java uPortal
 > import jakarta.servlet.jsp.tagext.TagExtraInfo;
 > import jakarta.servlet.jsp.tagext.TagSupport;
 > import jakarta.servlet.jsp.tagext.VariableInfo;
-28,35d35
+28,35d36
 < import javax.servlet.http.HttpServletResponse;
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.JspWriter;
@@ -1672,20 +1880,22 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/BaseURLTag.java uPortal
 < import javax.servlet.jsp.tagext.TagExtraInfo;
 < import javax.servlet.jsp.tagext.TagSupport;
 < import javax.servlet.jsp.tagext.VariableInfo;
-67c67
+67c68
 < 	 * @see javax.servlet.jsp.tagext.TagSupport#doStartTag()
 ---
 > 	 * @see jakarta.servlet.jsp.tagext.TagSupport#doStartTag()
-95c95
+95c96
 < 	 * @see javax.servlet.jsp.tagext.TagSupport#doEndTag()
 ---
 > 	 * @see jakarta.servlet.jsp.tagext.TagSupport#doEndTag()
-147c147
+147c148
 < 	 * @see javax.servlet.jsp.tagext.TagSupport#release()
 ---
 > 	 * @see jakarta.servlet.jsp.tagext.TagSupport#release()
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/DefineObjectsTag168.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/DefineObjectsTag168.java
-18a19,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+18a20,26
 > import jakarta.servlet.ServletRequest;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.PageContext;
@@ -1693,7 +1903,7 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/DefineObjectsTag168.jav
 > import jakarta.servlet.jsp.tagext.TagExtraInfo;
 > import jakarta.servlet.jsp.tagext.TagSupport;
 > import jakarta.servlet.jsp.tagext.VariableInfo;
-24,30d30
+24,30d31
 < import javax.servlet.ServletRequest;
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.PageContext;
@@ -1702,7 +1912,9 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/DefineObjectsTag168.jav
 < import javax.servlet.jsp.tagext.TagSupport;
 < import javax.servlet.jsp.tagext.VariableInfo;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/DefineObjectsTag286.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/DefineObjectsTag286.java
-21a22,28
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21a23,29
 > import jakarta.servlet.ServletRequest;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.PageContext;
@@ -1710,7 +1922,7 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/DefineObjectsTag286.jav
 > import jakarta.servlet.jsp.tagext.TagExtraInfo;
 > import jakarta.servlet.jsp.tagext.TagSupport;
 > import jakarta.servlet.jsp.tagext.VariableInfo;
-35,41d41
+35,41d42
 < import javax.servlet.ServletRequest;
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.PageContext;
@@ -1719,41 +1931,51 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/DefineObjectsTag286.jav
 < import javax.servlet.jsp.tagext.TagSupport;
 < import javax.servlet.jsp.tagext.VariableInfo;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/NamespaceTag.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/NamespaceTag.java
-20a21,23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,24
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.JspWriter;
 > import jakarta.servlet.jsp.tagext.TagSupport;
-22,24d24
+22,24d25
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.JspWriter;
 < import javax.servlet.jsp.tagext.TagSupport;
-40c40
+40c41
 <      * @see javax.servlet.jsp.tagext.Tag#doStartTag()
 ---
 >      * @see jakarta.servlet.jsp.tagext.Tag#doStartTag()
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/ParamTag.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/ParamTag.java
-19,20c19,20
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,20c20,21
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.tagext.TagSupport;
 ---
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.tagext.TagSupport;
-45c45
+45c46
 <      * @see javax.servlet.jsp.tagext.TagSupport#doStartTag()
 ---
 >      * @see jakarta.servlet.jsp.tagext.TagSupport#doStartTag()
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/PortletURLTag168.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/PortletURLTag168.java
-21a22
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21a23
 > import jakarta.servlet.jsp.JspException;
-29d29
+29d30
 < import javax.servlet.jsp.JspException;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/PortletURLTag286.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/PortletURLTag286.java
-21a22
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+21a23
 > import jakarta.servlet.jsp.JspException;
-24d24
+24d25
 < import javax.servlet.jsp.JspException;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/PropertyTag.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/PropertyTag.java
-19,20c19,20
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19,20c20,21
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.tagext.TagSupport;
 ---
@@ -1777,32 +1999,40 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/ResourceURLTag286.java 
 > 	public void setCacheability(String cacheability) {
 > 		setCachability(cacheability);
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/ApacheTaglibStandardExpressionEvaluatorProxy.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/el/ApacheTaglibStandardExpressionEvaluatorProxy.java
-22,23c22,23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,23c23,24
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.PageContext;
 ---
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.PageContext;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/ExpressionEvaluatorProxy.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/el/ExpressionEvaluatorProxy.java
-24,25c24,25
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+24,25c25,26
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.PageContext;
 ---
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.PageContext;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/JSP20ExpressionEvaluatorProxy.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/el/JSP20ExpressionEvaluatorProxy.java
-22,23c22,23
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,23c23,24
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.PageContext;
 ---
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.PageContext;
-40c40
+40c41
 <                 new Class[]{String.class, Class.class, variableResolverGetter.getReturnType(), Class.forName("javax.servlet.jsp.el.FunctionMapper")});
 ---
 >                 new Class[]{String.class, Class.class, variableResolverGetter.getReturnType(), Class.forName("jakarta.servlet.jsp.el.FunctionMapper")});
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/JSP21ExpressionEvaluatorProxy.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/el/JSP21ExpressionEvaluatorProxy.java
-22,24c22,24
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22,24c23,25
 < import javax.servlet.ServletContext;
 < import javax.servlet.jsp.JspException;
 < import javax.servlet.jsp.PageContext;
@@ -1810,19 +2040,19 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/JSP21ExpressionEvalu
 > import jakarta.servlet.ServletContext;
 > import jakarta.servlet.jsp.JspException;
 > import jakarta.servlet.jsp.PageContext;
-42c42
+42c43
 <             jspFactory = Class.forName("javax.servlet.jsp.JspFactory")
 ---
 >             jspFactory = Class.forName("jakarta.servlet.jsp.JspFactory")
-48c48
+48c49
 <                 Class.forName("javax.servlet.jsp.JspApplicationContext")
 ---
 >                 Class.forName("jakarta.servlet.jsp.JspApplicationContext")
-53c53
+53c54
 <                 Class.forName("javax.el.ExpressionFactory").getMethod(
 ---
 >                 Class.forName("jakarta.el.ExpressionFactory").getMethod(
-55,57c55,57
+55,57c56,58
 <                     { Class.forName("javax.el.ELContext"), String.class, Class.class });
 <             evalMethod = Class.forName("javax.el.ValueExpression").getMethod(
 <                     "getValue", new Class[] { Class.forName("javax.el.ELContext") });
@@ -1831,12 +2061,16 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/JSP21ExpressionEvalu
 >             evalMethod = Class.forName("jakarta.el.ValueExpression").getMethod(
 >                     "getValue", new Class[] { Class.forName("jakarta.el.ELContext") });
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/ParamTag.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/el/ParamTag.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.jsp.JspException;
 ---
 > import jakarta.servlet.jsp.JspException;
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/PropertyTag.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/el/PropertyTag.java
-19c19
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+19c20
 < import javax.servlet.jsp.JspException;
 ---
 > import jakarta.servlet.jsp.JspException;

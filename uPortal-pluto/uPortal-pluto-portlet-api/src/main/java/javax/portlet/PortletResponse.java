@@ -15,6 +15,7 @@
  *  specific language governing permissions and limitations
  *  under the License.
  */
+// Changed by uPortal (see uPortal-pluto/README.md)
 
 /*
  * This source code implements specifications defined by the Java

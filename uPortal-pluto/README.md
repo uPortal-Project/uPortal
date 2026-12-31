@@ -124,7 +124,9 @@ Changes follow these rules:
    WARs and uPortal-start's `shared/lib` rely on them.
 3. Keep the Apache license headers. The Apache License 2.0 (section 4(b))
    requires a prominent notice in each modified file that it was
-   changed, so add a comment below the header saying uPortal changed it.
+   changed. So a changed file has the comment
+   `Changed by uPortal (see uPortal-pluto/README.md)` below the header.
+   `verify-import.sh` fails for a changed file without it.
 4. Keep the upstream formatting, so `expected-import.diff` has only the
    real changes.
 5. Run `./verify-import.sh --update`, and commit `expected-import.diff` with

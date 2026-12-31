@@ -24,7 +24,8 @@
 # change to the copied code has to change the file in the same commit, where a reviewer sees it.
 #
 # The module's script calls parse_arguments "$@", fetch_sources for each jar, fetch_commit for a commit
-# and copy_sources for the copy, writes the output of compare to $work/differences, and calls finish.
+# and copy_sources for the copy, writes the output of compare to $work/differences, and calls
+# require_notices and finish.
 #
 # usage of the module's script: verify-import.sh [--print | --update] [maven repository URL]
 #   (no option)  compares the differences with expected-import.diff
@@ -32,7 +33,7 @@
 #   --update     writes them to expected-import.diff
 #
 # exit status: 0 the differences are the recorded ones
-#              1 they are not: update the file, or take the change back
+#              1 they are not: update the file, or take the change back. Or a changed file has no notice
 #              2 a jar or a commit could not be downloaded, so nothing was compared
 #              3 a jar has another SHA-256, or a tag another commit, than the recorded one, so
 #                nothing was compared
@@ -110,6 +111,22 @@ compare() {  # compare: print the differences between $work/upstream and $work/u
     # each file.
     (cd "$work" && diff -r --unidirectional-new-file upstream uPortal > raw) || [ $? -eq 1 ]
     sed 's/^diff -r .* upstream/diff upstream/' "$work/raw"
+}
+
+require_notices() {  # require_notices: each file that differs says that it was changed
+    # The Apache License 2.0, section 4(b), asks for it. The differences are those between
+    # $work/upstream and $work/uPortal. A file that uPortal removed has no notice, and
+    # neither has one that only uPortal has.
+    local notice file missing=0
+    notice="Changed by uPortal (see $(basename "$here")/README.md)"
+    while IFS= read -r file; do
+        [ -f "$work/upstream/$file" ] || continue
+        if ! grep -qF -- "$notice" "$work/uPortal/$file"; then
+            echo "$file" >&2
+            missing=$((missing + 1))
+        fi
+    done < <(sed -n 's|^diff upstream/.* uPortal/||p' "$work/differences")
+    [ "$missing" -eq 0 ] || problem 1 "$missing changed files don't say \"$notice\"."
 }
 
 finish() {

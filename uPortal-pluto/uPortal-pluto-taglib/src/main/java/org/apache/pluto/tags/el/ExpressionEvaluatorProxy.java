@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Changed by uPortal (see uPortal-pluto/README.md)
 package org.apache.pluto.tags.el;
 
 import java.lang.reflect.Method;

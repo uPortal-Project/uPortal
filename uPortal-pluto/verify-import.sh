@@ -61,4 +61,5 @@ for module in pluto-container pluto-portal-driver; do
 done
 
 compare > "$work/differences"
+require_notices
 finish

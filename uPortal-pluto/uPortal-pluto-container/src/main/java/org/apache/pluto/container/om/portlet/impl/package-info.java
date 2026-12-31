@@ -16,6 +16,7 @@
  * 
  * @version $Id$
  */
+// Changed by uPortal (see uPortal-pluto/README.md)
 @jakarta.xml.bind.annotation.XmlSchema(namespace = "http://java.sun.com/xml/ns/portlet/portlet-app_2_0.xsd", elementFormDefault = jakarta.xml.bind.annotation.XmlNsForm.QUALIFIED)
 package org.apache.pluto.container.om.portlet.impl;
 

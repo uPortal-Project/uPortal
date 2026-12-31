@@ -144,4 +144,5 @@ done < <(cd "$work/uPortal/test" && find . -type f | sed 's|^\./||' | sort)
     done
     compare
 } > "$work/differences"
+require_notices
 finish

@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Changed by uPortal (see uPortal-pluto/README.md)
 package org.apache.pluto.container.om.portlet10.impl;
 
 import java.util.List;

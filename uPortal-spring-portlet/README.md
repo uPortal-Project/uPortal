@@ -62,6 +62,7 @@ jars and the commit of the tag, and compares the differences with that file. The
 1. Change it only for what uPortal needs, such as a new version of Spring or of the Servlet API, or a
    bug or security fix.
 2. Keep the upstream formatting. Spotless skips `src/vendored` and `src/vendoredTest`.
-3. Keep the license header, and add a comment below it that says that uPortal changed the file. The
-   Apache License 2.0 (section 4(b)) asks for a notice in each changed file.
+3. Have the comment `Changed by uPortal (see uPortal-spring-portlet/README.md)` below the license
+   header of each changed file, also of a test. The Apache License 2.0 (section 4(b)) asks for a
+   notice, and `verify-import.sh` fails without it.
 4. Run `./verify-import.sh --update` and commit `expected-import.diff` with the change.
