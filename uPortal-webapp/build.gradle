@@ -464,7 +464,7 @@ tasks.named('test') {
 
 /*
  * Every Spring jar in WEB-INF/lib comes from the Spring 7.1 bloc at the versions in
- * gradle.properties. Third-party jars (cernunnos, Pluto 2.1's POMs,
+ * gradle.properties. Third-party jars (Pluto 2.1's POMs,
  * portlet-jdbc-util) declare Spring 2.0 to 4.3; a module that nothing newer
  * requests would otherwise keep that old version.
  */
@@ -507,6 +507,29 @@ def checkWarSpringJars = tasks.register('checkWarSpringJars') {
     }
 }
 tasks.named('check') { dependsOn checkWarSpringJars }
+
+/*
+ * uPortal's code uses Commons Lang 3. A library that asks for Commons Lang 2 needs another version
+ * or a replacement (docs/developer/internals/library-upgrades.md). json-lib and ezmorph need
+ * Commons Lang 2, and the classes of Cernunnos are in uPortal-io-cernunnos.
+ */
+def checkWarCommonsLang = tasks.register('checkWarCommonsLang') {
+    description = 'Fails if WEB-INF/lib holds Commons Lang 2 or a library that needs it.'
+    group = 'verification'
+    def warFile = tasks.named('war').flatMap { it.archiveFile }
+    inputs.file(warFile)
+    doLast {
+        def jars = zipTree(warFile.get().asFile).matching {
+            ['commons-lang', 'json-lib', 'ezmorph', 'cernunnos'].each { include "WEB-INF/lib/${it}-*.jar" }
+        }*.name
+        if (!jars.isEmpty()) {
+            throw new GradleException("The WAR holds ${jars.join(', ')}. To see what brings it, run " +
+                    './gradlew :uPortal-webapp:dependencyInsight --configuration runtimeClasspath ' +
+                    '--dependency <name of the jar without its version>')
+        }
+    }
+}
+tasks.named('check') { dependsOn checkWarCommonsLang }
 
 // Publish the WAR in place of the disabled jar, with war packaging. The POM dependencies
 // still come from components.java (configured in the root build.gradle), as they did

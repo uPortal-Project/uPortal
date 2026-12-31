@@ -1,0 +1,7 @@
+Apereo uPortal Cernunnos on Commons Lang 3
+
+This jar has the files of Cernunnos 1.4.0, which is under the Apache License, Version 2.0.
+https://github.com/drewwills/cernunnos
+
+uPortal changed the class files. Where they named the package org.apache.commons.lang of Commons
+Lang 2, they name org.apache.commons.lang3 of Commons Lang 3.
