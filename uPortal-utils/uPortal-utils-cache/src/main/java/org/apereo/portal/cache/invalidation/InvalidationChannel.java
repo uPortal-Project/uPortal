@@ -114,6 +114,11 @@ public final class InvalidationChannel implements AutoCloseable {
     // Guarded by lock
     private final ArrayDeque<Invalidation> pending = new ArrayDeque<>();
     private boolean running;
+
+    /** Whether close() has waited for the sender. A send that fails after that is the last one. */
+    private volatile boolean closed;
+
+    // Guarded by lock
     private @Nullable Thread sender;
 
     private volatile @Nullable InvalidationTarget target;
@@ -191,6 +196,11 @@ public final class InvalidationChannel implements AutoCloseable {
                     public void membersMerged() {
                         InvalidationChannel.this.membersMerged();
                     }
+
+                    @Override
+                    public void batchesMissed() {
+                        emptyCaches("Cache invalidations of another server may be lost");
+                    }
                 });
         logger.info("Cache invalidation channel {} started", origin);
     }
@@ -246,7 +256,7 @@ public final class InvalidationChannel implements AutoCloseable {
         return gaps.get();
     }
 
-    /** Whether this node is in the cluster and sends its invalidations to the others. */
+    /** Whether this node is in the cluster and gets the invalidations of the others. */
     public boolean isConnected() {
         synchronized (lock) {
             if (!running) {
@@ -271,6 +281,7 @@ public final class InvalidationChannel implements AutoCloseable {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            closed = true;
             thread.interrupt();
         }
         mergeClearer.shutdownNow();
@@ -360,6 +371,9 @@ public final class InvalidationChannel implements AutoCloseable {
                         "Failed to send {} cache invalidations, will send a clear",
                         entries.size(),
                         e);
+                if (closed) {
+                    return;
+                }
                 synchronized (lock) {
                     pending.addFirst(Invalidation.CLEAR_ALL);
                 }
@@ -510,20 +524,23 @@ public final class InvalidationChannel implements AutoCloseable {
     }
 
     private void membersMerged() {
-        final InvalidationTarget local = target;
-        if (local == null) {
-            return;
-        }
         if (!clearOnMerge) {
             logger.info("The cluster merged after a split: keeping the caches, as configured");
             heardSinceMerge = ConcurrentHashMap.newKeySet();
             return;
         }
+        emptyCaches("The cluster merged after a split");
+    }
+
+    private void emptyCaches(String reason) {
+        final InvalidationTarget local = target;
+        if (local == null) {
+            return;
+        }
         // Off the transport's thread, which must not wait for the caches
         mergeClearer.execute(
                 () -> {
-                    logger.info(
-                            "The cluster merged after a split: emptying the caches on this node");
+                    logger.info("{}: emptying the caches on this node", reason);
                     local.clearAll();
                 });
     }

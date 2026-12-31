@@ -141,6 +141,11 @@ public final class TwoServersOverJGroups implements AutoCloseable {
                         }
 
                         @Override
+                        public void batchesMissed() {
+                            receiver.batchesMissed();
+                        }
+
+                        @Override
                         public void membersMerged() {
                             receiver.membersMerged();
                         }

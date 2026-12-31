@@ -31,6 +31,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -353,6 +354,58 @@ public class InvalidationChannelTest {
                 Arrays.asList("remove r a", "remove r b", "clearAll", "remove r c"),
                 target.calls,
                 "a later gap is a loss of its own");
+    }
+
+    /** In a portal that is undeployed, a sender that went on would open the closed pool again. */
+    @Test
+    public void theSenderEndsAfterACloseAlsoWhenItsSendsFail() throws Exception {
+        channel.close();
+        final AtomicInteger sendsAfterTheClose = new AtomicInteger();
+        final AtomicBoolean closed = new AtomicBoolean();
+        final AtomicBoolean first = new AtomicBoolean(true);
+        final InvalidationTransport failing =
+                new InvalidationTransport() {
+                    @Override
+                    public void start(Receiver receiver) {}
+
+                    @Override
+                    public void send(byte[] batch) throws IOException {
+                        if (closed.get()) {
+                            sendsAfterTheClose.incrementAndGet();
+                        }
+                        try {
+                            // The first one hangs until the channel interrupts it. As some
+                            // connection pools do, this takes the interrupt away.
+                            Thread.sleep(first.getAndSet(false) ? 20_000 : 0);
+                        } catch (InterruptedException e) {
+                            // Taken away
+                        }
+                        throw new IOException("The test lets every send fail");
+                    }
+
+                    @Override
+                    public void close() {
+                        closed.set(true);
+                    }
+                };
+        channel = new InvalidationChannel(failing);
+        channel.start(target);
+        channel.publishClear("r");
+        channel.close();
+        Thread.sleep(2_000);
+        assertTrue(sendsAfterTheClose.get() <= 1, "Sends: " + sendsAfterTheClose);
+    }
+
+    /** The site's option is for a split that healed. */
+    @Test
+    public void missedBatchesEmptyTheCachesAlsoWhenAMergeKeepsThem() throws Exception {
+        channel.close();
+        channel = new InvalidationChannel(transport, false);
+        channel.start(target);
+        transport.receiver().batchesMissed();
+        await(
+                "the caches were emptied",
+                () -> target.calls.equals(Collections.singletonList("clearAll")));
     }
 
     @Test

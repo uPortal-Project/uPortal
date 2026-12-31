@@ -16,10 +16,12 @@ package org.apereo.portal.cache.invalidation;
 
 /**
  * Carries the invalidation batches of {@link InvalidationChannel} between the nodes of a cluster.
- * {@link JGroupsInvalidationTransport} is the one uPortal has. Another transport has to deliver
- * each node's batches to every other node, and call {@link Receiver#membersMerged()} when nodes
- * that couldn't reach each other can again. It doesn't have to deliver a node's own batches back to
- * it. The channel detects a lost or repeated batch from its sequence number.
+ * uPortal has {@link JGroupsInvalidationTransport} and {@link DatabaseInvalidationTransport}. A
+ * transport has to deliver each node's batches to every other node. When nodes that couldn't reach
+ * each other can again, it has to call {@link Receiver#membersMerged()} or {@link
+ * Receiver#batchesMissed()}. It has to call {@code batchesMissed()} when batches were lost or may
+ * have been. It doesn't have to deliver a node's own batches back to it. The channel detects a lost
+ * or repeated batch from its sequence number.
  */
 public interface InvalidationTransport extends AutoCloseable {
 
@@ -29,12 +31,12 @@ public interface InvalidationTransport extends AutoCloseable {
     /** Sends a batch to the other nodes. The channel calls it from one thread only. */
     void send(byte[] batch) throws Exception;
 
-    /** Whether this node is in the cluster now: it has joined and hasn't left. */
+    /** Whether this node is in the cluster now, as far as the transport can tell. */
     default boolean isConnected() {
         return true;
     }
 
-    /** Leaves the cluster. */
+    /** Leaves the cluster. It is also called after a {@link #start} that failed. */
     @Override
     void close();
 
@@ -48,5 +50,11 @@ public interface InvalidationTransport extends AutoCloseable {
          * meanwhile may not have arrived.
          */
         void membersMerged();
+
+        /**
+         * Batches of another node were lost, or may have been. This always empties the caches. A
+         * site can turn that off for {@link #membersMerged()}, which is for a split that healed.
+         */
+        void batchesMissed();
     }
 }

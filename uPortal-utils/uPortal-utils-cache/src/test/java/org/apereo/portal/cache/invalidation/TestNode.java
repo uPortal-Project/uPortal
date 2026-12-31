@@ -258,6 +258,11 @@ final class TestNode implements AutoCloseable {
                         }
 
                         @Override
+                        public void batchesMissed() {
+                            receiver.batchesMissed();
+                        }
+
+                        @Override
                         public void membersMerged() {
                             merges.incrementAndGet();
                             receiver.membersMerged();
