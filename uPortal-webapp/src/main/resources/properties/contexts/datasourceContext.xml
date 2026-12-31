@@ -44,6 +44,7 @@
         <property name="testWhileIdle" value="${tomcat.jdbc.pool.basePooledDataSource.testWhileIdle:true}" />
         <property name="testOnBorrow" value="${tomcat.jdbc.pool.basePooledDataSource.testOnBorrow:true}" />
         <property name="validationInterval" value="${tomcat.jdbc.pool.basePooledDataSource.validationInterval:30000}" /> <!-- 30 seconds -->
+        <property name="rollbackOnReturn" value="${tomcat.jdbc.pool.basePooledDataSource.rollbackOnReturn:true}" />
     </bean>
 
     <bean id="PortalDb" parent="basePooledDataSource">

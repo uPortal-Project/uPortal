@@ -54,6 +54,7 @@ import javax.naming.Name;
 import javax.xml.namespace.QName;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.stream.StreamSource;
+import org.apache.tomcat.jdbc.pool.DataSource;
 import org.apache.tomcat.jdbc.pool.PoolConfiguration;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserIdentityStore;
@@ -283,10 +284,44 @@ public class RootContextImportExportTest {
     public void thePoolValidatesEvery30SecondsAndLogsFailedQueries() {
         final PoolConfiguration pool = context.getBean("PortalDb", PoolConfiguration.class);
         assertEquals(30_000, pool.getValidationInterval());
+        assertTrue(pool.getRollbackOnReturn());
         assertTrue(
                 pool.getJdbcInterceptors().contains("SlowQueryReport(logFailed=true)"),
                 pool.getJdbcInterceptors());
         assertFalse(pool.getJdbcInterceptors().contains("trace"));
+    }
+
+    /** Also when nobody commits or rolls back, the locks are gone once the connection is back. */
+    @Test
+    public void aReturnedConnectionHasNoTransaction() throws Exception {
+        final DataSource pool = context.getBean("PortalDb", DataSource.class);
+        final Connection physical;
+        try (Connection connection = pool.getConnection();
+                Statement statement = connection.createStatement()) {
+            physical = physical(connection);
+            connection.setAutoCommit(false);
+            statement.execute("INSERT INTO UP_USER (USER_ID, USER_NAME) VALUES (8820, 'unsaved')");
+        }
+        final String unsaved = "SELECT USER_NAME FROM UP_USER WHERE USER_ID = 8820";
+        assertEquals(List.of(), column(unsaved));
+
+        final List<Connection> held = new ArrayList<>();
+        try {
+            do {
+                held.add(pool.getConnection());
+            } while (physical(held.get(held.size() - 1)) != physical);
+            assertTrue(held.get(held.size() - 1).getAutoCommit());
+        } finally {
+            for (final Connection connection : held) {
+                connection.close();
+            }
+        }
+        assertEquals(List.of(), column(unsaved));
+    }
+
+    /** The connection of the JDBC driver, which is the same each time the pool gives it out. */
+    private static Connection physical(Connection connection) throws SQLException {
+        return connection.unwrap(database.getClass());
     }
 
     @Test

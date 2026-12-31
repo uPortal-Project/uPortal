@@ -3222,15 +3222,26 @@ API returned keeps working.
 The pools `PortalDb`, `RawEventsDb` and `AggrEventsDb` use Tomcat JDBC 11.0.30 in place of 7.0.37. All
 `tomcat.jdbc.pool.*` settings and the names in JMX stay. What is different:
 
-* The next user of a connection gets it with its transaction rolled back, and with the auto-commit,
-  isolation, read-only and catalog that it had when it was new. Before, they got what the user before them
-  left, with any uncommitted changes. The interceptor `ConnectionState` does this, so keep it if you set
-  `tomcat.jdbc.pool.basePooledDataSource.jdbcInterceptors` yourself. Until then, the connection waits
-  in the pool with its open transaction and the locks of it. Code that takes a connection from the pool itself has to commit or roll back
-  before it closes it.
+* A returned connection has its transaction rolled back, because uPortal sets `rollbackOnReturn` to true.
+  The next user gets it with the auto-commit, isolation, read-only and catalog that it had when it was new.
+  Before, they got what the user before them left, with any uncommitted changes. Code that takes a
+  connection from the pool itself has to commit before it closes it.
+* The interceptor `ConnectionState` restores the settings. Keep it if you set
+  `tomcat.jdbc.pool.basePooledDataSource.jdbcInterceptors` yourself.
 * `StatementFinalizer(trace=true)` now works. It records a stack trace for each statement and logs the
-  ones that weren't closed. uPortal's default no longer has `trace=true`. If you set
-  the interceptors yourself, take it out unless you look for such statements, and write `SlowQueryReport(logFailed=true)` to keep the log lines of failed queries.
+  ones that weren't closed. uPortal's default no longer has `trace=true`. If you set the interceptors
+  yourself, take it out unless you look for such statements, and write `SlowQueryReport(logFailed=true)` to
+  keep the log lines of failed queries.
+* A connection older than `maxAge`, one hour in uPortal's settings, is replaced by a new one when it is
+  returned, while it is idle, and before somebody gets it. Version 7 only closed it when it was returned.
+  So a call that takes or closes a connection can sometimes take as long as a login to the database.
+* A `ResultSet` from the pool is a proxy, as a `Statement` was before. Code that needs the class of the
+  JDBC driver calls `unwrap` in place of a cast.
+
+The library's own default of `validationInterval` went from 30 seconds to 3. uPortal sets 30 seconds, and
+the settings above, in `datasourceContext.xml`. If you have a copy of that file, or pools of your own that
+test their connections, set `validationInterval` to `30000` and `rollbackOnReturn` to `true` there, and
+use the `jdbcInterceptors` of uPortal's file.
 
 If your own Spring XML has the class `org.jasig.portlet.utils.jdbc.TomcatDataSourceFactory`, use
 `org.apereo.portal.jdbc.TomcatDataSourceFactory`. The old name still works and logs a
