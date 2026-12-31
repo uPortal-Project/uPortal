@@ -131,7 +131,7 @@ Nobody updates them.
 | MOD-I31 | JSON | Spring 7 prefers Jackson 3 and will drop Jackson 2 in version 7.2. uPortal still uses Jackson 2, and a move has to keep the JSON that is stored in the database unchanged. |
 | MOD-I32 | Sessions | Sessions that 5.17 stored in Redis cannot be read by 6.0. Everyone is signed out once at the upgrade. |
 | MOD-I33 | CI | A newer `actions/setup-java` dropped the Java distribution that CI used. CI now uses Temurin. Zulu and Corretto run only when somebody starts `CI` by hand with `nightly` ticked, because that workflow has no schedule. |
-| MOD-I34 | Logging | uPortal uses SLF4J 2.0.20, which Logback needs. Its jars for other logging APIs, `jcl-over-slf4j`, `jul-to-slf4j` and `log4j-over-slf4j`, have the same version as `slf4j-api`. |
+| MOD-I34 | Logging | uPortal uses SLF4J 2.0.20, which Logback needs. Its jars for other logging APIs, `jcl-over-slf4j`, `jul-to-slf4j` and `log4j-over-slf4j`, have the same version as `slf4j-api`. Before, Gradle raised only `slf4j-api` to 2.0.20 for newer libraries, and it logged through Logback. The build checks that the jars in the WAR fit together (issue #3077). |
 | MOD-I35 | Tomcat | Support for Tomcat 9.0 ends in 2027. uPortal 6 runs on Tomcat 11, and uPortal-start keeps Tomcat 9 for uPortal 5 only. |
 | MOD-I36 | Sign-in | Current CAS servers cannot share a Tomcat with a `javax` portal, and CAS 3.6 is past its end of life. uPortal-start signs users in with the portal's own form and offers CAS as an option on a server of its own. |
 | MOD-I37 | Search | Lucene 10 needs the search index to be built again. uPortal stays on Lucene 8.11 for now. |

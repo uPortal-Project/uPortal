@@ -450,6 +450,13 @@ war {
 }
 
 
+// WarLoggingJarsTest looks for jars of SLF4J and Logback in WEB-INF/lib that don't fit together
+tasks.named('test') {
+    FileCollection warJars = war.classpath
+    inputs.files(warJars).withPropertyName('warJars').withNormalizer(ClasspathNormalizer)
+    jvmArgumentProviders.add({ ["-Dorg.apereo.portal.warJars=${warJars.asPath}".toString()] } as CommandLineArgumentProvider)
+}
+
 /*
  * Every Spring jar in WEB-INF/lib comes from the Spring 7.1 bloc at the versions in
  * gradle.properties. Third-party jars (cernunnos, Pluto 2.1's POMs,
