@@ -1,8 +1,12 @@
 1 files from portletmvc4spring
+14 files from spring-beans/src/test of v4.3.30.RELEASE (test)
+1 files from spring-context/src/test of v4.3.30.RELEASE (test)
 4 files from spring-web
 13 files from spring-webflow
 1 files from spring-webmvc
 68 files from spring-webmvc-portlet
+10 files from spring-webmvc-portlet/src/main of v4.3.30.RELEASE (test)
+63 files from spring-webmvc-portlet/src/test of v4.3.30.RELEASE (test)
 diff upstream/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodInvoker.java uPortal/org/apereo/portal/spring/web/bind/annotation/support/HandlerMethodInvoker.java
 33a34
 > import java.util.Objects;
@@ -233,3 +237,157 @@ diff upstream/org/apereo/portal/spring/webflow/mvc/portlet/PortletMvcView.java u
 < import org.springframework.web.servlet.ViewRendererServlet;
 ---
 > import org.apereo.portal.spring.web.servlet.ViewRendererServlet;
+diff upstream/test/org/apereo/portal/spring/context/ACATester.java uPortal/test/org/apereo/portal/spring/context/ACATester.java
+18a19,23
+> import org.springframework.context.ApplicationContext;
+> import org.springframework.context.ApplicationContextAware;
+> import org.springframework.context.ApplicationContextException;
+> import org.springframework.context.NoSuchMessageException;
+> 
+diff upstream/test/org/apereo/portal/spring/context/AbstractApplicationContextTests.java uPortal/test/org/apereo/portal/spring/context/AbstractApplicationContextTests.java
+26a27,30
+> import org.springframework.context.ApplicationContext;
+> import org.springframework.context.ApplicationEvent;
+> import org.springframework.context.ConfigurableApplicationContext;
+> import org.springframework.context.NoSuchMessageException;
+diff upstream/test/org/apereo/portal/spring/context/BeanThatBroadcasts.java uPortal/test/org/apereo/portal/spring/context/BeanThatBroadcasts.java
+18a19,21
+> import org.springframework.context.ApplicationContext;
+> import org.springframework.context.ApplicationContextAware;
+> 
+diff upstream/test/org/apereo/portal/spring/context/BeanThatListens.java uPortal/test/org/apereo/portal/spring/context/BeanThatListens.java
+18a19,21
+> import org.springframework.context.ApplicationEvent;
+> import org.springframework.context.ApplicationListener;
+> 
+diff upstream/test/org/apereo/portal/spring/context/LifecycleContextBean.java uPortal/test/org/apereo/portal/spring/context/LifecycleContextBean.java
+3a4,5
+> import org.springframework.context.ApplicationContext;
+> import org.springframework.context.ApplicationContextAware;
+diff upstream/test/org/apereo/portal/spring/context/TestListener.java uPortal/test/org/apereo/portal/spring/context/TestListener.java
+18a19,21
+> import org.springframework.context.ApplicationEvent;
+> import org.springframework.context.ApplicationListener;
+> 
+diff upstream/test/org/apereo/portal/spring/mock/web/portlet/MockPortletRequest.java uPortal/test/org/apereo/portal/spring/mock/web/portlet/MockPortletRequest.java
+36c36
+< import javax.servlet.http.Cookie;
+---
+> import jakarta.servlet.http.Cookie;
+diff upstream/test/org/apereo/portal/spring/mock/web/portlet/MockPortletResponse.java uPortal/test/org/apereo/portal/spring/mock/web/portlet/MockPortletResponse.java
+26c26
+< import javax.servlet.http.Cookie;
+---
+> import jakarta.servlet.http.Cookie;
+diff upstream/test/org/apereo/portal/spring/mock/web/portlet/MockPortletSession.java uPortal/test/org/apereo/portal/spring/mock/web/portlet/MockPortletSession.java
+26,27c26,27
+< import javax.servlet.http.HttpSessionBindingEvent;
+< import javax.servlet.http.HttpSessionBindingListener;
+---
+> import jakarta.servlet.http.HttpSessionBindingEvent;
+> import jakarta.servlet.http.HttpSessionBindingListener;
+29c29
+< import org.springframework.mock.web.test.MockHttpSession;
+---
+> import org.springframework.mock.web.MockHttpSession;
+diff upstream/test/org/apereo/portal/spring/mock/web/portlet/ServletWrappingPortletContext.java uPortal/test/org/apereo/portal/spring/mock/web/portlet/ServletWrappingPortletContext.java
+27c27
+< import javax.servlet.ServletContext;
+---
+> import jakarta.servlet.ServletContext;
+33c33
+<  * wrapping an underlying {@link javax.servlet.ServletContext}.
+---
+>  * wrapping an underlying {@link jakarta.servlet.ServletContext}.
+diff upstream/test/org/apereo/portal/spring/web/portlet/ComplexPortletApplicationContext.java uPortal/test/org/apereo/portal/spring/web/portlet/ComplexPortletApplicationContext.java
+53c53
+< import org.springframework.mock.web.test.MockMultipartFile;
+---
+> import org.springframework.mock.web.MockMultipartFile;
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/AbstractXmlWebApplicationContextTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/AbstractXmlWebApplicationContextTests.java
+19c19
+< import javax.servlet.ServletException;
+---
+> import jakarta.servlet.ServletException;
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextScopeTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextScopeTests.java
+21c21
+< import javax.servlet.ServletContextEvent;
+---
+> import jakarta.servlet.ServletContextEvent;
+28c28
+< import org.springframework.mock.web.test.MockServletContext;
+---
+> import org.springframework.mock.web.MockServletContext;
+101c101
+< 		WebApplicationContext ac = initApplicationContext(WebApplicationContext.SCOPE_GLOBAL_SESSION);
+---
+> 		WebApplicationContext ac = initApplicationContext(ConfigurablePortletApplicationContext.SCOPE_GLOBAL_SESSION);
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributesTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributesTests.java
+118c118
+< 		attrs.setAttribute(KEY, VALUE, RequestAttributes.SCOPE_GLOBAL_SESSION);
+---
+> 		attrs.setAttribute(KEY, VALUE, PortletRequestAttributes.SCOPE_GLOBAL_SESSION);
+129c129
+< 		assertSame(VALUE, attrs.getAttribute(KEY, RequestAttributes.SCOPE_GLOBAL_SESSION));
+---
+> 		assertSame(VALUE, attrs.getAttribute(KEY, PortletRequestAttributes.SCOPE_GLOBAL_SESSION));
+132c132
+< 		attrs.setAttribute(KEY, VALUE, RequestAttributes.SCOPE_GLOBAL_SESSION);
+---
+> 		attrs.setAttribute(KEY, VALUE, PortletRequestAttributes.SCOPE_GLOBAL_SESSION);
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/StaticPortletApplicationContext.java uPortal/test/org/apereo/portal/spring/web/portlet/context/StaticPortletApplicationContext.java
+21c21
+< import javax.servlet.ServletContext;
+---
+> import jakarta.servlet.ServletContext;
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/applicationContext.xml uPortal/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/applicationContext.xml
+10d9
+< 	<import resource="/resources/../resources/themeSource.xml"/>
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/empty-portlet.xml uPortal/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/empty-portlet.xml
+6c6
+< 	<bean id="portletMultipartResolver" class="org.apereo.portal.spring.web.portlet.multipart.CommonsPortletMultipartResolver"/>
+---
+> 	<bean id="portletMultipartResolver" class="org.apereo.portal.spring.web.portlet.ComplexPortletApplicationContext$MockMultipartResolver"/>
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/test-servlet.xml uPortal/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/test-servlet.xml
+10,13d9
+< 	<bean id="themeSource" class="org.springframework.ui.context.support.ResourceBundleThemeSource">
+< 		<property name="basenamePrefix"><value>org/springframework/web/context/WEB-INF/test-</value></property>
+< 	</bean>
+< 
+36c32
+< 		<property name="spouse"><ref local="rod"/></property>
+---
+> 		<property name="spouse"><ref bean="rod"/></property>
+42c38
+< 		<property name="spouse"><ref local="rod"/></property>
+---
+> 		<property name="spouse"><ref bean="rod"/></property>
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/XmlPortletApplicationContextTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/XmlPortletApplicationContextTests.java
+135,136c135,136
+< 		assertTrue("should have 16 beans, not "+ this.applicationContext.getBeanDefinitionCount(),
+< 				this.applicationContext.getBeanDefinitionCount() == 16);
+---
+> 		assertTrue("should have 15 beans, not "+ this.applicationContext.getBeanDefinitionCount(),
+> 				this.applicationContext.getBeanDefinitionCount() == 15);
+diff upstream/test/org/apereo/portal/spring/web/portlet/mvc/annotation/Portlet20AnnotationControllerTests.java uPortal/test/org/apereo/portal/spring/web/portlet/mvc/annotation/Portlet20AnnotationControllerTests.java
+40c40
+< import javax.servlet.http.Cookie;
+---
+> import jakarta.servlet.http.Cookie;
+1064,1065c1064
+< 		public void initBinder(WebDataBinder binder, WebRequest request) {
+< 			assertNotNull(request.getLocale());
+---
+> 		public void initBinder(WebDataBinder binder) {
+diff upstream/test/org/apereo/portal/spring/web/portlet/mvc/annotation/PortletAnnotationControllerTests.java uPortal/test/org/apereo/portal/spring/web/portlet/mvc/annotation/PortletAnnotationControllerTests.java
+35,36c35,36
+< import javax.servlet.http.HttpServletRequest;
+< import javax.servlet.http.HttpServletResponse;
+---
+> import jakarta.servlet.http.HttpServletRequest;
+> import jakarta.servlet.http.HttpServletResponse;
+721,722c721
+< 		public void initBinder(WebDataBinder binder, WebRequest request) {
+< 			assertNotNull(request.getLocale());
+---
+> 		public void initBinder(WebDataBinder binder) {

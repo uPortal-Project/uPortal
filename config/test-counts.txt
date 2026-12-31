@@ -23,9 +23,9 @@ uPortal-layout/uPortal-layout-core 49
 uPortal-layout/uPortal-layout-impl 63
 uPortal-marketplace 8
 uPortal-persondir 28
-uPortal-pluto/uPortal-pluto-container 12
+uPortal-pluto/uPortal-pluto-container 23
 uPortal-pluto/uPortal-pluto-container-driver-api 4
-uPortal-pluto/uPortal-pluto-portal-driver 2
+uPortal-pluto/uPortal-pluto-portal-driver 14
 uPortal-portlets 82
 uPortal-rdbm 29
 uPortal-rendering 150
@@ -40,7 +40,7 @@ uPortal-soffit/uPortal-soffit-connector 10
 uPortal-soffit/uPortal-soffit-core 28
 uPortal-soffit/uPortal-soffit-renderer 18
 uPortal-spring 63
-uPortal-spring-portlet 16
+uPortal-spring-portlet 251
 uPortal-tenants 14
 uPortal-tools 13
 uPortal-url 36

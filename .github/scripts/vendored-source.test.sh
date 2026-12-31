@@ -93,6 +93,38 @@ PATH=$OLD_PATH
 row "the record is still there" 0 "are the recorded ones"
 row "an unknown option" 64 "usage: verify-import.sh" --all
 
+# The same module with its source from a tag of a repository
+upstream="$WORK/upstream"
+git init -q "$upstream"
+mkdir "$upstream/src" "$upstream/other"
+printf 'one\ntwo\n' > "$upstream/src/A.java"
+echo other > "$upstream/other/B.java"
+git -C "$upstream" config uploadpack.allowFilter true
+git -C "$upstream" add .
+git -C "$upstream" -c user.name=test -c user.email=test@example.org commit -q -m test
+git -C "$upstream" tag v1
+COMMIT=$(git -C "$upstream" rev-parse HEAD)
+cat > "$WORK/module/verify-import.sh" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+. "$LIBRARY"
+parse_arguments "\$@"
+fetch_commit "file://$upstream" "\${TAG:-v1}" "\${EXPECTED:-$COMMIT}" "\$work/upstream" /src/
+[ ! -e "\$work/upstream/other" ]
+diff -r "\$work/upstream/src" "\$here/src" | sed 's/^diff .*/diff/' > "\$work/differences" || true
+finish
+EOF
+row "a commit without differences" 0 "are the recorded ones"
+printf 'one\n2\n' > "$WORK/module/src/A.java"
+row "a commit with a difference" 1 "+> 2"
+printf 'one\ntwo\n' > "$WORK/module/src/A.java"
+export TAG=v2
+row "a tag that isn't there" 2 "Nothing was compared."
+unset TAG
+export EXPECTED=0000
+row "another commit" 3 "and not the recorded 0000. Nothing was compared."
+unset EXPECTED
+
 cases=$((cases + 1))
 if [ -f "$record" ] && [ ! -s "$record" ]; then
     echo "ok   the record is empty after all rows"

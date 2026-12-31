@@ -1259,6 +1259,19 @@ diff upstream/uPortal-pluto-container-driver-api/org/apache/pluto/container/driv
 <     private void initializeResourceServingPortlet()
 ---
 >     private void initializeResourceServingPortlet(Portlet portlet)
+Only in upstream/uPortal-pluto-container-test/container/impl: PortletRequestImplTest.java
+diff upstream/uPortal-pluto-container-test/container/util/PlutoTestCase.java uPortal/uPortal-pluto-container-test/container/util/PlutoTestCase.java
+22c22
+< import org.jmock.MockObjectTestCase;
+---
+> import junit.framework.TestCase;
+26a27,28
+>  * Changed by uPortal (see uPortal-pluto/README.md): extends JUnit's TestCase instead of jMock's.
+>  *
+30c32
+< public abstract class PlutoTestCase extends MockObjectTestCase {
+---
+> public abstract class PlutoTestCase extends TestCase {
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverFilter.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverFilter.java
 29,37c29,37
 < import javax.servlet.Filter;
@@ -1603,6 +1616,18 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/url/PortalURLP
 < import javax.servlet.http.HttpServletRequest;
 ---
 > import jakarta.servlet.http.HttpServletRequest;
+diff upstream/uPortal-pluto-portal-driver-test/driver/container/PlutoTestCase.java uPortal/uPortal-pluto-portal-driver-test/driver/container/PlutoTestCase.java
+22c22
+< import org.jmock.MockObjectTestCase;
+---
+> import junit.framework.TestCase;
+26a27,28
+>  * Changed by uPortal (see uPortal-pluto/README.md): extends JUnit's TestCase instead of jMock's.
+>  *
+30c32
+< public abstract class PlutoTestCase extends MockObjectTestCase {
+---
+> public abstract class PlutoTestCase extends TestCase {
 diff upstream/uPortal-pluto-portlet-api/javax/portlet/PortletRequest.java uPortal/uPortal-pluto-portlet-api/javax/portlet/PortletRequest.java
 902c902
 <   public javax.servlet.http.Cookie[] getCookies();

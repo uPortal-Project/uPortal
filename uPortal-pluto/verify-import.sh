@@ -20,7 +20,8 @@
 # Checks uPortal-pluto against the -sources jars it was imported from (see README.md). The
 # differences are those between each jar and the module's src/main/java and src/main/resources,
 # apart from the Maven build files that the import leaves out (META-INF/MANIFEST.MF,
-# META-INF/DEPENDENCIES and portlet-api's META-INF/NOTICE.vm).
+# META-INF/DEPENDENCIES and portlet-api's META-INF/NOTICE.vm). The tests in src/test/java/org/apache
+# are compared with those in Pluto's source release.
 #
 # usage: uPortal-pluto/verify-import.sh [--print | --update] [maven repository URL]
 # .github/scripts/vendored-source.sh describes the options and the exit status.
@@ -48,6 +49,16 @@ while IFS='|' read -r module path sha256; do
     done
     copy_sources "$work/uPortal/$module" "$here/$module/src/main/java" "$here/$module/src/main/resources"
 done <<< "$artifacts"
+
+# The tests come from Pluto's source release, because the -sources jars don't have them
+tests=org/apache/portals/pluto/pluto/2.1.0-M3/pluto-2.1.0-M3-source-release.zip
+tests_sha256=21f8605a265e2558d1efe295b513ffc3de77b6293fbc86ebaf345458971f834f
+fetch_sources "$tests" "$tests_sha256" "$work/release"
+for module in pluto-container pluto-portal-driver; do
+    test=src/test/java/org/apache/pluto
+    copy_sources "$work/upstream/uPortal-$module-test" "$work/release/pluto-2.1.0-M3/$module/$test"
+    copy_sources "$work/uPortal/uPortal-$module-test" "$here/uPortal-$module/$test"
+done
 
 compare > "$work/differences"
 finish

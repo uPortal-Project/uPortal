@@ -18,13 +18,13 @@
 # under the License.
 #
 # Shared by the verify-import.sh of each module with source copied from another project. A module
-# has a list of the official -sources jars with their SHA-256, and a file with every difference
-# between those jars and its copy, expected-import.diff. The check compares that file with the
-# differences there are now. So a change to the copied code has to change the file in the same
-# commit, where a reviewer sees it.
+# has a list of the official -sources jars with their SHA-256, or a commit of the upstream repository
+# for files that no jar has, and a file with every difference between them and its copy,
+# expected-import.diff. The check compares that file with the differences there are now. So a
+# change to the copied code has to change the file in the same commit, where a reviewer sees it.
 #
-# The module's script calls parse_arguments "$@", fetch_sources for each jar and copy_sources for the
-# copy, writes the output of compare to $work/differences, and calls finish.
+# The module's script calls parse_arguments "$@", fetch_sources for each jar, fetch_commit for a commit
+# and copy_sources for the copy, writes the output of compare to $work/differences, and calls finish.
 #
 # usage of the module's script: verify-import.sh [--print | --update] [maven repository URL]
 #   (no option)  compares the differences with expected-import.diff
@@ -33,8 +33,9 @@
 #
 # exit status: 0 the differences are the recorded ones
 #              1 they are not: update the file, or take the change back
-#              2 a jar could not be downloaded, so nothing was compared
-#              3 a jar has another SHA-256 than the recorded one, so nothing was compared
+#              2 a jar or a commit could not be downloaded, so nothing was compared
+#              3 a jar has another SHA-256, or a tag another commit, than the recorded one, so
+#                nothing was compared
 #              4 diff isn't GNU diff, so nothing was compared
 #              64 wrong usage
 
@@ -75,6 +76,19 @@ fetch_sources() {  # fetch_sources <path in the repository> <SHA-256> <directory
         problem 3 "$1 has the SHA-256 $actual, and not the recorded $2. Nothing was compared."
     mkdir -p "$3"
     unzip -qo "$jar" -d "$3"
+}
+
+fetch_commit() {  # fetch_commit <git URL> <tag> <commit> <directory> <path>...: check out the paths of a commit
+    local url="$1" tag="$2" commit="$3" directory="$4" actual
+    shift 4
+    git -c advice.detachedHead=false clone -q --no-checkout --depth 1 --filter=blob:none --branch "$tag" \
+        "$url" "$directory" ||
+        problem 2 "The download of $tag from $url failed. Nothing was compared."
+    actual=$(git -C "$directory" rev-parse HEAD)
+    [ "$actual" = "$commit" ] ||
+        problem 3 "$tag of $url is the commit $actual, and not the recorded $commit. Nothing was compared."
+    { git -C "$directory" sparse-checkout set --no-cone "$@" && git -C "$directory" checkout -q; } ||
+        problem 2 "The download of the files of $tag from $url failed. Nothing was compared."
 }
 
 copy_sources() {  # copy_sources <directory> <source directory>...: copy all of them into one directory

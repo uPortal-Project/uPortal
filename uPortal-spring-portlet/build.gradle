@@ -25,6 +25,8 @@ description = "Apereo uPortal Spring Portlet MVC"
  *     with the package changed from com.liferay.portletmvc4spring.context, and with it the
  *     SCOPE_GLOBAL_SESSION constants that Spring 5 removed.
  *   - src/main: uPortal's own extensions of the vendored classes.
+ *   - src/vendoredTest: Spring's own tests of these classes, copied from the same tag, with the
+ *     mocks and helper classes that they need. src/test has uPortal's own tests.
  */
 dependencies {
     // The compile-scope dependencies of spring-webmvc-portlet 4.3.30.RELEASE
@@ -58,10 +60,23 @@ sourceSets {
             srcDir 'src/vendored/resources'
         }
     }
+    test {
+        java {
+            srcDir 'src/vendoredTest/java'
+        }
+        resources {
+            srcDir 'src/vendoredTest/resources'
+        }
+    }
 }
 
 spotless {
     java {
-        targetExclude '**/generated-sources/**', '**/build/**', 'src/vendored/**'
+        targetExclude '**/generated-sources/**', '**/build/**', 'src/vendored/**', 'src/vendoredTest/**'
     }
+}
+
+// Upstream's tests aren't changed for Error Prone
+tasks.named('compileTestJava') {
+    options.errorprone.excludedPaths = '.*/src/vendoredTest/.*'
 }

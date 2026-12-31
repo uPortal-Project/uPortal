@@ -105,7 +105,8 @@ State of December 2026:
   Renovate and scanners that go by Maven coordinates don't see the copies either, because they are
   published as uPortal's own artifacts. SpotBugs with FindSecBugs checks both modules in CI.
 * **Size.** The copy of Pluto was imported with about 42,200 lines in 330 files, and that of Spring
-  with about 13,900 lines in 87 files.
+  with about 13,900 lines in 87 files. Their tests came later, with about 1,000 lines for Pluto and
+  13,500 for Spring.
 * **Servlet steps, Pluto.** Servlet 3.1 needed new methods in three classes of the container. The rename
   to `jakarta` changed 126 files, with the names only. Servlet 6 took methods out of two wrappers, and
   Servlet 6.1 added five methods to them that have to follow the portlet rules.
@@ -115,7 +116,7 @@ State of December 2026:
 * **Drift.** `expected-import.diff` in each module has every difference from the official
   `-sources` jars. CI compares it with the source (`verify-import.sh`), so a change to a copy can't go
   in without a change to that file. 126 files of Pluto differ, 3 of them because uPortal removed them,
-  and 18 of Spring.
+  and 19 of Spring.
 * **The end.** The copy of Spring Portlet MVC can go when the last built-in portlet on it is replaced.
   ADR 0012 lists 16 that are left, among them the Soffit connector. The copy of Pluto stays as long as
   uPortal runs portlet WARs, whether bundled or an adopter's. No decision ends that.
@@ -128,6 +129,8 @@ State of December 2026:
 * When Spring Portlet MVC moved into uPortal, 1069 unit tests passed (10 of them new), all 37
   portlets rendered as before with unchanged logs, and every admin and portlet-options spec passed.
   The copied files were then identical to Spring's apart from the package rename.
+* The unit tests that Pluto and Spring have for the copied classes run in uPortal's build: 23 of Pluto
+  and 235 of Spring. They found two differences in the copy of Portlet MVC (MOD-I925).
 
 ## Pros and Cons of the Options
 

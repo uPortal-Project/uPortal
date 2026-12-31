@@ -75,6 +75,8 @@ still be diffed against the original:
 * Spotless skips `uPortal-spring-portlet/src/vendored` (Spring Portlet MVC
   and the portlet classes of Spring Web Flow). Error Prone and SpotBugs run as for the rest
   of the module.
+* Spotless and Error Prone skip `uPortal-spring-portlet/src/vendoredTest`, the
+  tests that Spring has for these classes.
 * Spotless and Error Prone (with NullAway) skip `uPortal-pluto` (Apache Pluto
   2.1.0-M3 and the portlet API, see its `README.md`). SpotBugs runs, with one
   baseline per module like everywhere else.

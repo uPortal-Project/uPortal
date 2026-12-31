@@ -49,11 +49,23 @@ PGP signatures verify against the
 `pluto-portal-driver-2.1.0-M3-sources.jar`, which Central has no signature for
 (its binary jar's signature verifies).
 
+The tests in `src/test/java/org/apache/pluto` of the container and the portal
+driver come from Pluto's source release on Maven Central,
+`org.apache.portals.pluto:pluto:2.1.0-M3` (`source-release.zip`), because the
+`-sources` jars have no tests. Its SHA-1 is
+`2bf71a47e21905c3acfbc5edf3827b910edb228d` and its SHA-256
+`21f8605a265e2558d1efe295b513ffc3de77b6293fbc86ebaf345458971f834f`. Its PGP
+signature verifies too. The other four modules have no tests upstream.
+`PortletRequestImplTest` is left out: its only real test is switched off
+upstream. Tests in `org.apereo.portal.pluto`, and
+`PortletServletRegistrationTest`, are uPortal's own.
+
 [`expected-import.diff`](expected-import.diff) has every difference between
-those jars and `src/main/java` and `src/main/resources` of the six modules, so
-it lists uPortal's changes. It doesn't cover the build files and `src/test`.
-`./verify-import.sh` downloads the six jars again, checks their SHA-256, and
-compares the differences with that file. The workflow `Vendored sources` runs it
+those files and `src/main/java` and `src/main/resources` of the six modules and
+the imported tests, so it lists uPortal's changes. It doesn't cover the build
+files and uPortal's own tests. `./verify-import.sh` downloads the six jars and
+the source release again, checks their SHA-256, and compares the differences
+with that file. The workflow `Vendored sources` runs it
 when this module changes. It fails with status 1 when the differences aren't the
 recorded ones. A failed download gives 2, a wrong checksum 3 and a `diff` that
 isn't GNU diff 4, and then nothing was compared. `--print` shows the

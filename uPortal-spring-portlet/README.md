@@ -9,6 +9,7 @@ they can go.
 
 * `src/vendored` has the copied classes.
 * `src/main` has uPortal's own extensions of them.
+* `src/vendoredTest` has Spring's tests of the copied classes, and `src/test` has uPortal's own.
 
 ## Provenance
 
@@ -34,16 +35,33 @@ projects have the Apache License 2.0 (see [NOTICE](../NOTICE)).
 The SHA-1 values match the `.sha1` files on Maven Central. The SHA-256 values were recorded in
 December 2026, after the copy was made. The PGP signatures weren't checked.
 
+### The tests
+
+Maven Central has no tests of Spring Framework. The files in `src/vendoredTest` come from the tag
+`v4.3.30.RELEASE` of [its repository](https://github.com/spring-projects/spring-framework), which is the
+commit `8e0d8f99e258cb4a2dd8bc2632c9881c51ed02bb`. Their packages are renamed too.
+
+* 14 of the 24 test classes of `spring-webmvc-portlet` are here. The other 10 test classes that aren't
+  copied.
+* The mocks of the portlet API and some beans and base classes that the tests use are here as well.
+* 10 classes of `spring-webmvc-portlet` itself are here only for the tests, such as
+  `StaticPortletApplicationContext`. uPortal doesn't run them.
+* The changes are for `jakarta.servlet`, for APIs that Spring removed after 4.3 (themes, the scope of
+  the global session, a parameter of `WebBindingInitializer`) and for `CommonsPortletMultipartResolver`,
+  which isn't copied.
+
+### The check
+
 [`expected-import.diff`](expected-import.diff) has every difference between the upstream
-files, with their packages renamed, and `src/vendored`. The first lines count the files from each jar.
-`./verify-import.sh` downloads the jars, checks their SHA-256 and compares the differences with
-that file. The workflow `Vendored sources` runs it when this module changes.
+files, with their packages renamed, and `src/vendored` and `src/vendoredTest`. The first lines count the
+files from each source. `./verify-import.sh` downloads the jars and the tag, checks the SHA-256 of the
+jars and the commit of the tag, and compares the differences with that file. The workflow `Vendored sources` runs it when this module changes.
 
 ## Changing a copied class
 
 1. Change it only for what uPortal needs, such as a new version of Spring or of the Servlet API, or a
    bug or security fix.
-2. Keep the upstream formatting. Spotless skips `src/vendored`.
+2. Keep the upstream formatting. Spotless skips `src/vendored` and `src/vendoredTest`.
 3. Keep the license header, and add a comment below it that says that uPortal changed the file. The
    Apache License 2.0 (section 4(b)) asks for a notice in each changed file.
 4. Run `./verify-import.sh --update` and commit `expected-import.diff` with the change.
