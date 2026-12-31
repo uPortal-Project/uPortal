@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinition;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinitionDao;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
@@ -29,6 +30,9 @@ import org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestDefinit
 import org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestGroupDefinitionDao;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.CacheRace;
+import org.apereo.portal.utils.Tuple;
+import org.dom4j.DocumentHelper;
+import org.dom4j.Element;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,8 +44,8 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
- * Imports a PAGS group as {@code import-pags-group_v4-1.crn} does: each call of the helper has an
- * entity manager of its own. The caches start empty, because each import has a JVM of its own.
+ * Imports a PAGS group as {@code PagsGroupImporter} does: each call of the helper has an entity
+ * manager of its own. The caches start empty, because each import has a JVM of its own.
  */
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalCacheRaceTestContext.xml")
@@ -81,6 +85,57 @@ public class PersonAttributesGroupImportHelperTest extends BasePortalJpaDaoTest 
         assertEquals(Set.of("student"), storedTestValues());
         assertEquals(1L, count("PersonAttributesGroupTestGroupDefinitionImpl"), "test groups");
         assertEquals(1L, count("PersonAttributesGroupTestDefinitionImpl"), "tests");
+    }
+
+    @Test
+    public void aChangedFileReplacesTheTestsAndMembers() throws Exception {
+        importFile("first-member", "x", "");
+        importFile("second-member", "x", "");
+        importFile(GROUP, "old", "first-member");
+        assertEquals(Set.of("old"), storedTestValues());
+        assertEquals(Set.of("first-member"), storedMembers());
+
+        importFile(GROUP, "new", "second-member");
+        assertEquals(Set.of("new"), storedTestValues());
+        assertEquals(Set.of("second-member"), storedMembers());
+    }
+
+    private void importFile(String name, String testValue, String member) throws Exception {
+        final Element file =
+                DocumentHelper.parseText(
+                                "<pags-group><name>"
+                                        + name
+                                        + "</name><description>a group from a file</description>"
+                                        + "<selection-test><test-group><test>"
+                                        + "<attribute-name>affiliation</attribute-name><tester-class>"
+                                        + TESTER
+                                        + "</tester-class><test-value>"
+                                        + testValue
+                                        + "</test-value></test></test-group></selection-test><members>"
+                                        + (member.isEmpty()
+                                                ? ""
+                                                : "<member-name>" + member + "</member-name>")
+                                        + "</members></pags-group>")
+                        .getRootElement();
+        final Tuple<String, Element> data = new Tuple<>("test.xml", file);
+        evictCaches();
+        new PagsGroupImporter(helper).importDataElement(data);
+        evictCaches();
+        new PagsGroupMembersImporter(helper).importDataElement(data);
+    }
+
+    private Set<String> storedMembers() {
+        evictCaches();
+        return execute(
+                () ->
+                        groupDao
+                                .getPersonAttributesGroupDefinitionByName(GROUP)
+                                .iterator()
+                                .next()
+                                .getMembers()
+                                .stream()
+                                .map(IPersonAttributesGroupDefinition::getName)
+                                .collect(Collectors.toSet()));
     }
 
     private void importGroup(String... testValues) {

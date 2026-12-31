@@ -19,19 +19,26 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.google.common.base.Function;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import javax.sql.DataSource;
 import org.apereo.portal.events.tincan.converters.PortletExecutionEventConverter;
 import org.apereo.portal.events.tincan.providers.BatchTinCanAPIProvider;
 import org.apereo.portal.events.tincan.providers.DefaultTinCanAPIProvider;
 import org.apereo.portal.io.xml.IPortalDataType;
 import org.apereo.portal.io.xml.crn.SqlPortalDataFunction;
+import org.apereo.portal.io.xml.entitytype.EntityTypeExporter;
+import org.apereo.portal.io.xml.group.GroupMembershipExporter;
 import org.apereo.portal.io.xml.layout.LayoutExporter;
+import org.apereo.portal.io.xml.layout.ProfileExporter;
 import org.apereo.portal.io.xml.layout.ProfilesDataFunction;
+import org.apereo.portal.io.xml.permission.PermissionSetExporter;
 import org.apereo.portal.io.xml.permission.PermissionSetsDataFunction;
+import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.profile.ServerProfileMapperImpl;
 import org.apereo.portal.layout.profile.StickyProfileMapperImpl;
 import org.apereo.portal.portlets.login.LoginPortletHelper;
@@ -76,6 +83,9 @@ public class RequiredPropertiesTest {
             Mockito.mock(IPortalRenderingPipeline.class);
     private static final Function<?, ?> RETRIEVER = type -> null;
     private static final IPortalDataType DATA_TYPE = Mockito.mock(IPortalDataType.class);
+    private static final DataSource DATA_SOURCE = Mockito.mock(DataSource.class);
+    private static final Map<String, Object> EXPORTER =
+            Map.of("portalDataType", DATA_TYPE, "portalDataRetriever", RETRIEVER);
 
     @Test
     public void tinCanBeans() {
@@ -125,8 +135,30 @@ public class RequiredPropertiesTest {
                 LayoutExporter.class, "portalDataType", Map.of("portalDataRetriever", RETRIEVER));
         assertRequires(
                 LayoutExporter.class, "portalDataRetriever", Map.of("portalDataType", DATA_TYPE));
+        assertRequires(EntityTypeExporter.class, "dataSource", EXPORTER);
+        for (final Class<?> type :
+                List.of(GroupMembershipExporter.class, PermissionSetExporter.class)) {
+            assertRequires(type, "dataSource", EXPORTER);
+            assertRequires(type, "userIncluded", with(EXPORTER, "dataSource", DATA_SOURCE));
+        }
+        assertRequires(ProfileExporter.class, "dataSource", EXPORTER);
+        final Map<String, Object> profiles = with(EXPORTER, "dataSource", DATA_SOURCE);
+        assertRequires(ProfileExporter.class, "stylesheetDescriptorDao", profiles);
+        assertRequires(
+                ProfileExporter.class,
+                "stylesheetUserPreferencesDao",
+                with(
+                        profiles,
+                        "stylesheetDescriptorDao",
+                        Mockito.mock(IStylesheetDescriptorDao.class)));
         assertRequires(SqlPortalDataFunction.class, "query", Map.of());
         assertRequires(SqlPortalDataFunction.class, "dataSource", Map.of("query", "SELECT 1"));
+    }
+
+    private static Map<String, Object> with(Map<String, ?> properties, String name, Object value) {
+        final Map<String, Object> more = new HashMap<>(properties);
+        more.put(name, value);
+        return more;
     }
 
     /** A bean with every property set is created. */
