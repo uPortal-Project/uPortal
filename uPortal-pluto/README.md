@@ -106,6 +106,10 @@ differences, and `--update` records them.
   modules. The code keeps its upstream formatting and stays diffable. SpotBugs
   runs with one baseline per module in `config/spotbugs/baseline/`, as for the
   rest of uPortal, so changes can't add findings.
+* **Bugs of Pluto fixed here:** the ones that `MOD-I350` in the
+  [change register](../docs/developer/change-register.md) names, and the
+  attribute `cacheability` of `<portlet:resourceURL>`. Pluto's tag had only a
+  misspelled setter for it, so a JSP that used it didn't compile.
 * **Published as** `org.jasig.portal:uPortal-pluto-*` with uPortal's version.
   uPortal's own POMs depend on these instead of the Apache artifacts.
 

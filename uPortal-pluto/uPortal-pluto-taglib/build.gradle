@@ -6,3 +6,13 @@ dependencies {
     compileOnly "${servletApiDependency}"
     compileOnly "jakarta.servlet.jsp:jakarta.servlet.jsp-api:${jspApiVersion}"
 }
+
+// TaglibJspTest runs the tags in JSPs on Tomcat
+dependencies {
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-core:${tomcatEmbedVersion}"
+    testRuntimeOnly "org.apache.tomcat.embed:tomcat-embed-jasper:${tomcatEmbedVersion}"
+}
+tasks.named('compileTestJava') {
+    options.release = 21
+}

@@ -33,6 +33,8 @@ import javax.portlet.ResourceURL;
  * Creates a url that points to the current Portlet and triggers a 
  * resource request with the supplied parameters.
  * 
+ * Changed by uPortal (see uPortal-pluto/README.md): has the setter for the attribute cacheability.
+ * 
  * @version 2.0
  */
 
@@ -130,6 +132,14 @@ public class ResourceURLTag286 extends BaseURLTag {
 	 */
 	public void setCachability(String cachability) {
 		this.cachability = cachability;
+	}
+
+	/**
+	 * uPortal: the setter for the attribute of the tag. Apache Pluto had only the misspelled one, so a
+	 * JSP with the attribute cacheability didn't compile.
+	 */
+	public void setCacheability(String cacheability) {
+		setCachability(cacheability);
 	}
 	
 
