@@ -20,9 +20,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.url.UrlState;
 import org.apereo.portal.url.UrlType;
+import org.springframework.util.Assert;
 
 /** Constructor assumes that Map passed in is completely immutable */
 public final class PortalRenderEvent extends PortalEvent {
@@ -64,9 +64,9 @@ public final class PortalRenderEvent extends PortalEvent {
             Map<String, List<String>> parameters,
             String targetedLayoutNodeId) {
         super(eventBuilder);
-        Validate.notNull(urlState, "urlType");
-        Validate.notNull(urlType, "urlType");
-        Validate.notNull(parameters, "parameters");
+        Assert.notNull(urlState, "urlType");
+        Assert.notNull(urlType, "urlType");
+        Assert.notNull(parameters, "parameters");
 
         this.requestPathInfo = requestPathInfo;
         this.urlState = urlState;

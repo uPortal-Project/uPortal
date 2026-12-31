@@ -20,9 +20,9 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.cache.invalidation.InvalidatingCache;
 import org.springframework.cache.Cache;
+import org.springframework.util.Assert;
 
 /**
  * Hides one of the portal's caches behind the {@link Map} interface. Only the following methods are
@@ -47,7 +47,7 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
      * @param cache The cache to expose as a Map.
      */
     public MapCacheProvider(InvalidatingCache cache) {
-        Validate.notNull(cache, "cache can not be null");
+        Assert.notNull(cache, "cache can not be null");
 
         this.cache = cache;
     }

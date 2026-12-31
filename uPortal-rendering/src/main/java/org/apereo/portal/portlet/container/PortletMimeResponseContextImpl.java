@@ -21,7 +21,6 @@ import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.util.Locale;
 import javax.portlet.CacheControl;
-import org.apache.commons.lang.Validate;
 import org.apache.pluto.container.PortletContainer;
 import org.apache.pluto.container.PortletMimeResponseContext;
 import org.apache.pluto.container.PortletURLProvider;
@@ -37,6 +36,7 @@ import org.apereo.portal.url.IPortalUrlBuilder;
 import org.apereo.portal.url.IPortalUrlProvider;
 import org.apereo.portal.url.IPortletUrlBuilder;
 import org.apereo.portal.url.UrlType;
+import org.springframework.util.Assert;
 
 /** */
 public abstract class PortletMimeResponseContextImpl extends PortletResponseContextImpl
@@ -63,14 +63,14 @@ public abstract class PortletMimeResponseContextImpl extends PortletResponseCont
                 requestPropertiesManager,
                 portletCookieService);
 
-        Validate.notNull(portalUrlProvider, "portalUrlProvider can not be null");
+        Assert.notNull(portalUrlProvider, "portalUrlProvider can not be null");
         this.portalUrlProvider = portalUrlProvider;
 
         this.portletOutputHandler =
                 (PortletOutputHandler)
                         containerRequest.getAttribute(
                                 IPortletRenderer.ATTRIBUTE__PORTLET_OUTPUT_HANDLER);
-        Validate.notNull(
+        Assert.notNull(
                 portletOutputHandler,
                 "No "
                         + IPortletRenderer.ATTRIBUTE__PORTLET_OUTPUT_HANDLER
@@ -80,7 +80,7 @@ public abstract class PortletMimeResponseContextImpl extends PortletResponseCont
                 (CacheControl)
                         containerRequest.getAttribute(
                                 IPortletRenderer.ATTRIBUTE__PORTLET_CACHE_CONTROL);
-        Validate.notNull(
+        Assert.notNull(
                 cacheControl,
                 "No "
                         + IPortletRenderer.ATTRIBUTE__PORTLET_OUTPUT_HANDLER

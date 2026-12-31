@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.portlet.om;
 
-import org.apache.commons.lang.Validate;
-import org.apache.commons.lang.builder.EqualsBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.springframework.util.Assert;
 
 /** */
 public abstract class AbstractObjectId implements IObjectId {
@@ -25,7 +25,7 @@ public abstract class AbstractObjectId implements IObjectId {
     private final String objectId;
 
     public AbstractObjectId(String objectId) {
-        Validate.notNull(objectId, "objectId can not be null");
+        Assert.notNull(objectId, "objectId can not be null");
 
         this.objectId = objectId;
     }

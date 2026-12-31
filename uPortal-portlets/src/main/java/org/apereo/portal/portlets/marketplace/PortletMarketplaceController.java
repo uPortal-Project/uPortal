@@ -37,7 +37,6 @@ import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpression;
 import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.UserPreferencesManager;
 import org.apereo.portal.groups.IGroupConstants;
@@ -79,6 +78,7 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.context.request.WebRequest;
@@ -293,8 +293,8 @@ public class PortletMarketplaceController {
             @RequestParam String rating,
             @RequestParam(required = false) String review) {
 
-        Validate.notNull(rating, "Please supply a rating - should not be null");
-        Validate.notNull(portletFName, "Please supply a portlet to rate - should not be null");
+        Assert.notNull(rating, "Please supply a rating - should not be null");
+        Assert.notNull(portletFName, "Please supply a portlet to rate - should not be null");
 
         final IPortletDefinition portletDefinition = findVisiblePortlet(request, portletFName);
         if (portletDefinition == null) {
@@ -338,7 +338,7 @@ public class PortletMarketplaceController {
             @RequestParam String portletFName,
             PortletRequest portletRequest,
             Model model) {
-        Validate.notNull(
+        Assert.notNull(
                 portletFName, "Please supply a portlet to get rating for - should not be null");
         final IPortletDefinition portletDefinition = findVisiblePortlet(request, portletFName);
         if (portletDefinition == null) {
@@ -390,7 +390,7 @@ public class PortletMarketplaceController {
     public String getLayoutInfo(
             ResourceRequest request, @RequestParam String portletFName, Model model)
             throws TransformerException {
-        Validate.notNull(portletFName, "Please supply a portlet fname");
+        Assert.notNull(portletFName, "Please supply a portlet fname");
 
         final HttpServletRequest servletRequest =
                 this.portalRequestUtils.getPortletHttpRequest(request);

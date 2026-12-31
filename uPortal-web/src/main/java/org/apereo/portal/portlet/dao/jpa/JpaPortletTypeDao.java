@@ -21,12 +21,12 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import java.util.ArrayList;
 import java.util.List;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.portlet.dao.IPortletTypeDao;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 /**
  * JPA/Hibernate implementation of IChannelTypeDao. This DAO handles channel types and is not yet
@@ -54,7 +54,7 @@ public class JpaPortletTypeDao extends BasePortalJpaDao implements IPortletTypeD
     @Override
     @PortalTransactional
     public void deletePortletType(IPortletType type) {
-        Validate.notNull(type, "definition can not be null");
+        Assert.notNull(type, "definition can not be null");
 
         final IPortletType persistentChanneltype;
         final EntityManager entityManager = this.getEntityManager();
@@ -69,8 +69,8 @@ public class JpaPortletTypeDao extends BasePortalJpaDao implements IPortletTypeD
     @Override
     @PortalTransactional
     public IPortletType createPortletType(String name, String cpdUri) {
-        Validate.notEmpty(name, "name can not be null");
-        Validate.notEmpty(cpdUri, "cpdUri can not be null");
+        Assert.hasLength(name, "name can not be null");
+        Assert.hasLength(cpdUri, "cpdUri can not be null");
 
         final PortletTypeImpl channelType = new PortletTypeImpl(name, cpdUri);
 
@@ -103,7 +103,7 @@ public class JpaPortletTypeDao extends BasePortalJpaDao implements IPortletTypeD
     @Override
     @PortalTransactional
     public IPortletType updatePortletType(IPortletType type) {
-        Validate.notNull(type, "type can not be null");
+        Assert.notNull(type, "type can not be null");
 
         this.getEntityManager().persist(type);
 

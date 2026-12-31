@@ -16,9 +16,9 @@ package org.apereo.portal.logging;
 
 import java.io.IOException;
 import java.io.Writer;
-import org.apache.commons.lang.Validate;
 import org.slf4j.Logger;
 import org.slf4j.Marker;
+import org.springframework.util.Assert;
 
 /**
  * Wraps an SLF4J Logger adding in the Appendable interface. Requires the log level to use when
@@ -30,7 +30,7 @@ public class AppendableLogger implements Appendable, Logger {
     private final Logger logger;
 
     public AppendableLogger(Logger logger, LogLevel appendLevel) {
-        Validate.notNull(logger);
+        Assert.notNull(logger, "logger must not be null");
 
         this.logger = logger;
         this.loggingWriter = new LoggingWriter(logger, appendLevel);

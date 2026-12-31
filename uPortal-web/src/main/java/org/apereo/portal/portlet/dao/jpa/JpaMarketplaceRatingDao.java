@@ -27,7 +27,6 @@ import jakarta.persistence.criteria.Root;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.IUserDataRemover;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
@@ -40,6 +39,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository("marketplaceRatingDAO")
 @Qualifier("persistence")
@@ -88,7 +88,7 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao
     @PortalTransactional
     public IMarketplaceRating createOrUpdateRating(
             IMarketplaceRating marketplaceRatingImplementation) {
-        Validate.notNull(marketplaceRatingImplementation, "MarketplaceRatingImpl must not be null");
+        Assert.notNull(marketplaceRatingImplementation, "MarketplaceRatingImpl must not be null");
         final EntityManager entityManager = this.getEntityManager();
         IMarketplaceRating temp =
                 this.getRating(marketplaceRatingImplementation.getMarketplaceRatingPK());
@@ -226,7 +226,7 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao
     @Override
     @PortalTransactional
     public void deleteRating(IMarketplaceRating marketplaceRatingImplementation) {
-        Validate.notNull(
+        Assert.notNull(
                 marketplaceRatingImplementation, "marketplaceRatingImplementation can not be null");
         final IMarketplaceRating persistentMarketplaceRatingImpl;
         final EntityManager entityManager = this.getEntityManager();
@@ -241,7 +241,7 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao
     @Override
     @PortalTransactional
     public void clearRatingsForPortlet(IPortletDefinition portletDefinition) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
         final EntityManager em = getEntityManager();
         final Query query = em.createQuery(CLEAR_RATINGS_JPQL);
         query.setParameter("portletDefinition", portletDefinition);

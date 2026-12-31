@@ -23,7 +23,6 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.io.Serializable;
 import java.time.Instant;
-import org.apache.commons.lang.Validate;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
 import org.springframework.util.Assert;
@@ -79,7 +78,7 @@ public class ClusterMutex implements Serializable {
     }
 
     ClusterMutex(String name) {
-        Validate.notNull(name, "name");
+        Assert.notNull(name, "name");
 
         this.id = -1;
         this.entityVersion = -1;

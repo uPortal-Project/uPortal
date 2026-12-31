@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.portlet.PortletRequest;
-import org.apache.commons.lang.Validate;
 import org.apache.pluto.container.PortletContainerException;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.UserInfoService;
@@ -44,6 +43,7 @@ import org.apereo.portal.user.IUserInstanceManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.Assert;
 
 public class CachedPasswordUserInfoService implements UserInfoService {
 
@@ -61,7 +61,7 @@ public class CachedPasswordUserInfoService implements UserInfoService {
      */
     @Autowired(required = true)
     public void setPortalRequestUtils(IPortalRequestUtils portalRequestUtils) {
-        Validate.notNull(portalRequestUtils);
+        Assert.notNull(portalRequestUtils, "portalRequestUtils must not be null");
         this.portalRequestUtils = portalRequestUtils;
     }
 

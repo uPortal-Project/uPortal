@@ -15,12 +15,12 @@
 package org.apereo.portal.groups.pags.dao.jpa;
 
 import jakarta.persistence.EntityManager;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinition;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestGroupDefinition;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestGroupDefinitionDao;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository("personAttributesGroupTestGroupDefinitionDao")
 public class JpaPersonAttributesGroupTestGroupDefinitionDao extends BasePortalJpaDao
@@ -30,7 +30,7 @@ public class JpaPersonAttributesGroupTestGroupDefinitionDao extends BasePortalJp
     @Override
     public IPersonAttributesGroupTestGroupDefinition updatePersonAttributesGroupTestGroupDefinition(
             IPersonAttributesGroupTestGroupDefinition personAttributesGroupTestGroupDefinition) {
-        Validate.notNull(
+        Assert.notNull(
                 personAttributesGroupTestGroupDefinition,
                 "personAttributesGroupTestGroupDefinition can not be null");
 
@@ -50,7 +50,7 @@ public class JpaPersonAttributesGroupTestGroupDefinitionDao extends BasePortalJp
     @Override
     public void deletePersonAttributesGroupTestGroupDefinition(
             IPersonAttributesGroupTestGroupDefinition definition) {
-        Validate.notNull(definition, "definition can not be null");
+        Assert.notNull(definition, "definition can not be null");
 
         final IPersonAttributesGroupTestGroupDefinition persistentDefinition;
         final EntityManager entityManager = this.getEntityManager();

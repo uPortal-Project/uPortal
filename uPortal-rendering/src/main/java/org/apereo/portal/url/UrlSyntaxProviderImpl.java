@@ -29,8 +29,7 @@ import java.util.regex.Pattern;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
 import javax.xml.xpath.XPathExpression;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.layout.IUserLayout;
@@ -51,6 +50,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
 import org.springframework.web.util.UrlPathHelper;
 
 /**
@@ -1114,8 +1114,8 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
 
     @Override
     public String generateUrl(HttpServletRequest request, IPortalUrlBuilder portalUrlBuilder) {
-        Validate.notNull(request, "HttpServletRequest was null");
-        Validate.notNull(portalUrlBuilder, "IPortalPortletUrl was null");
+        Assert.notNull(request, "HttpServletRequest was null");
+        Assert.notNull(portalUrlBuilder, "IPortalPortletUrl was null");
 
         // Convert the callback request to the portal request
         request = this.portalRequestUtils.getOriginalPortalRequest(request);

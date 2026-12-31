@@ -15,7 +15,6 @@
 package org.apereo.portal.spring.spel;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.security.IPerson;
@@ -39,6 +38,7 @@ import org.springframework.expression.ParserContext;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.web.context.request.WebRequest;
 
 /** PortalSpELServiceImpl provides the default implementation of IPortalSpELService. */
@@ -65,7 +65,7 @@ public class PortalSpELServiceImpl implements IPortalSpELService, BeanFactoryAwa
     }
 
     public void setExpressionParser(ExpressionParser expressionParser) {
-        Validate.notNull(expressionParser);
+        Assert.notNull(expressionParser, "expressionParser must not be null");
         this.expressionParser = expressionParser;
     }
 

@@ -16,7 +16,6 @@ package org.apereo.portal.portlet;
 
 import java.util.Map;
 import javax.portlet.PortletRequest;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.spring.web.portlet.context.PortletWebRequest;
@@ -37,6 +36,7 @@ import org.springframework.expression.ParserContext;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.web.context.request.WebRequest;
 
 /**
@@ -55,7 +55,7 @@ public class PortletSpELServiceImpl implements BeanFactoryAware, IPortletSpELSer
     private BeanResolver beanResolver;
 
     public void setExpressionParser(ExpressionParser expressionParser) {
-        Validate.notNull(expressionParser);
+        Assert.notNull(expressionParser, "expressionParser must not be null");
         this.expressionParser = expressionParser;
     }
 

@@ -22,9 +22,9 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Collection;
 import java.util.Locale;
-import org.apache.commons.lang.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /**
  * A custom HttpServletResponse wrapper that does NOT extend {@link HttpServletResponseWrapper} to
@@ -37,7 +37,7 @@ public abstract class AbstractHttpServletResponseWrapper implements HttpServletR
     private final HttpServletResponse httpServletResponse;
 
     public AbstractHttpServletResponseWrapper(HttpServletResponse httpServletResponse) {
-        Validate.notNull(httpServletResponse, "request can not be null");
+        Assert.notNull(httpServletResponse, "request can not be null");
         this.httpServletResponse = httpServletResponse;
     }
 

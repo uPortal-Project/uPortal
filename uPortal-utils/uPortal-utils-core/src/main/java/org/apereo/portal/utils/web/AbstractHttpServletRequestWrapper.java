@@ -39,7 +39,7 @@ import java.util.Collection;
 import java.util.Enumeration;
 import java.util.Locale;
 import java.util.Map;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /**
  * A custom HttpServletRequest wrapper that does NOT extend {@link HttpServletRequestWrapper} to
@@ -51,7 +51,7 @@ public abstract class AbstractHttpServletRequestWrapper implements HttpServletRe
     private final HttpServletRequest httpServletRequest;
 
     public AbstractHttpServletRequestWrapper(HttpServletRequest httpServletRequest) {
-        Validate.notNull(httpServletRequest, "request can not be null");
+        Assert.notNull(httpServletRequest, "request can not be null");
         this.httpServletRequest = httpServletRequest;
     }
 

@@ -3,7 +3,6 @@ description = "Apereo uPortal Import/Export Core"
 dependencies {
     implementation project(':uPortal-utils:uPortal-utils-core')
 
-    implementation "commons-lang:commons-lang:${commonsLangVersion}"
     implementation "org.apache.commons:commons-compress:${commonsCompressVersion}"
     implementation "org.apache.tika:tika-core:${tikaVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"

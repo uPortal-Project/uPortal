@@ -26,7 +26,6 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.io.Serializable;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.BaseAggregationImpl;
 import org.apereo.portal.events.aggr.DateDimension;
@@ -36,6 +35,7 @@ import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
+import org.springframework.util.Assert;
 
 @Entity
 @Table(
@@ -96,7 +96,7 @@ public final class SearchRequestAggregationImpl
             String searchTerm) {
         super(timeDimension, dateDimension, interval, aggregatedGroup);
 
-        Validate.notNull(searchTerm);
+        Assert.notNull(searchTerm, "searchTerm must not be null");
 
         this.id = -1;
         this.searchTerm = SearchRequestAggregationUtil.normalizeSearchTerm(searchTerm);

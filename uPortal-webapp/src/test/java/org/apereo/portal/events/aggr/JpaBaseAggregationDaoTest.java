@@ -37,8 +37,8 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import javax.naming.CompositeName;
-import org.apache.commons.lang.mutable.MutableInt;
-import org.apache.commons.lang.mutable.MutableObject;
+import org.apache.commons.lang3.mutable.MutableInt;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.concurrency.FunctionWithoutResult;
 import org.apereo.portal.events.aggr.dao.DateDimensionDao;
@@ -361,8 +361,8 @@ public abstract class JpaBaseAggregationDaoTest<
         final ZonedDateTime end = start.plusDays(2);
         final AggregationInterval interval = AggregationInterval.FIVE_MINUTE;
 
-        final MutableObject startObj = new MutableObject();
-        final MutableObject endObj = new MutableObject();
+        final MutableObject<ZonedDateTime> startObj = new MutableObject<>();
+        final MutableObject<ZonedDateTime> endObj = new MutableObject<>();
 
         this.executeInTransaction(
                 new CallableWithoutResult() {
@@ -670,8 +670,8 @@ public abstract class JpaBaseAggregationDaoTest<
         final ZonedDateTime end = start.plusMinutes(10);
         final AggregationInterval interval = AggregationInterval.FIVE_MINUTE;
 
-        final MutableObject startObj = new MutableObject();
-        final MutableObject endObj = new MutableObject();
+        final MutableObject<ZonedDateTime> startObj = new MutableObject<>();
+        final MutableObject<ZonedDateTime> endObj = new MutableObject<>();
 
         this.executeInTransaction(
                 new CallableWithoutResult() {
@@ -783,8 +783,8 @@ public abstract class JpaBaseAggregationDaoTest<
         final ZonedDateTime end = start.plusMinutes(10);
         final AggregationInterval interval = AggregationInterval.FIVE_MINUTE;
 
-        final MutableObject startObj = new MutableObject();
-        final MutableObject endObj = new MutableObject();
+        final MutableObject<ZonedDateTime> startObj = new MutableObject<>();
+        final MutableObject<ZonedDateTime> endObj = new MutableObject<>();
 
         this.executeInTransaction(
                 new CallableWithoutResult() {

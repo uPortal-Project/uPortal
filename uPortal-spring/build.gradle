@@ -7,7 +7,6 @@ dependencies {
     api project(':uPortal-tools')
 
     implementation "commons-codec:commons-codec:${commonsCodecVersion}"
-    implementation "commons-lang:commons-lang:${commonsLangVersion}"
     implementation "net.oauth.core:oauth:${oauthVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
     implementation "org.springframework:spring-web:${springVersion}"

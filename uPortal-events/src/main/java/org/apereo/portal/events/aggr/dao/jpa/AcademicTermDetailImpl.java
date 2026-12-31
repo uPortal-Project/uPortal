@@ -31,13 +31,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.AcademicTermDetail;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.EventDateTimeUtils;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.NaturalId;
+import org.springframework.util.Assert;
 
 /** */
 @Entity
@@ -85,7 +85,7 @@ public class AcademicTermDetailImpl implements AcademicTermDetail, Serializable 
     }
 
     private static ZonedDateTime startOfDayInJvmZone(LocalDate date) {
-        Validate.notNull(date);
+        Assert.notNull(date, "date must not be null");
         return date.atStartOfDay(ZoneId.systemDefault());
     }
 
@@ -95,9 +95,9 @@ public class AcademicTermDetailImpl implements AcademicTermDetail, Serializable 
      * DateMidnight did.
      */
     public AcademicTermDetailImpl(ZonedDateTime start, ZonedDateTime end, String termName) {
-        Validate.notNull(start);
-        Validate.notNull(end);
-        Validate.notNull(termName);
+        Assert.notNull(start, "start must not be null");
+        Assert.notNull(end, "end must not be null");
+        Assert.notNull(termName, "termName must not be null");
         if (!start.isBefore(end)) {
             throw new IllegalArgumentException("end cannot be before or equal to start");
         }
@@ -128,7 +128,7 @@ public class AcademicTermDetailImpl implements AcademicTermDetail, Serializable 
 
     @Override
     public void setTermName(String termName) {
-        Validate.notNull(termName);
+        Assert.notNull(termName, "termName must not be null");
         this.termName = termName;
     }
 

@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.IPersonAttributeDaoFilter;
@@ -36,6 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.scope.ScopedObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.Assert;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
@@ -69,7 +69,7 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
      * @param delegatePersonAttributeDao the DAO whose results the overrides apply to
      */
     public PortalRootPersonAttributeDao(IPersonAttributeDao delegatePersonAttributeDao) {
-        Validate.notNull(delegatePersonAttributeDao, "delegatePersonAttributeDao can not be null");
+        Assert.notNull(delegatePersonAttributeDao, "delegatePersonAttributeDao can not be null");
         this.delegatePersonAttributeDao = delegatePersonAttributeDao;
     }
 
@@ -96,7 +96,7 @@ public class PortalRootPersonAttributeDao extends AbstractFlatteningPersonAttrib
      * @param overridesMap the overridesMap to set
      */
     public void setAttributeOverridesMap(Map<String, Map<String, List<Object>>> overridesMap) {
-        Validate.notNull(overridesMap, "overridesMap can not be null");
+        Assert.notNull(overridesMap, "overridesMap can not be null");
         this.overridesMap = overridesMap;
     }
 

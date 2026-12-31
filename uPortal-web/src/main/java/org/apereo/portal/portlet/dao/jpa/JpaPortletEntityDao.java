@@ -24,9 +24,8 @@ import jakarta.persistence.criteria.ParameterExpression;
 import jakarta.persistence.criteria.Root;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
@@ -39,6 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository
 @Qualifier("persistence")
@@ -116,8 +116,8 @@ public class JpaPortletEntityDao extends BasePortalJpaDao implements IPortletEnt
     @PortalTransactional
     public IPortletEntity createPortletEntity(
             IPortletDefinitionId portletDefinitionId, String layoutNodeId, int userId) {
-        Validate.notNull(portletDefinitionId, "portletDefinitionId can not be null");
-        Validate.notEmpty(layoutNodeId, "layoutNodeId can not be null");
+        Assert.notNull(portletDefinitionId, "portletDefinitionId can not be null");
+        Assert.hasLength(layoutNodeId, "layoutNodeId can not be null");
 
         final IPortletDefinition portletDefinition =
                 this.portletDefinitionDao.getPortletDefinition(portletDefinitionId);
@@ -139,7 +139,7 @@ public class JpaPortletEntityDao extends BasePortalJpaDao implements IPortletEnt
     @Override
     @PortalTransactional
     public void deletePortletEntity(IPortletEntity portletEntity) {
-        Validate.notNull(portletEntity, "portletEntity can not be null");
+        Assert.notNull(portletEntity, "portletEntity can not be null");
 
         final IPortletEntity persistentPortletEntity;
         final EntityManager entityManager = this.getEntityManager();
@@ -158,7 +158,7 @@ public class JpaPortletEntityDao extends BasePortalJpaDao implements IPortletEnt
     @Override
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public IPortletEntity getPortletEntity(IPortletEntityId portletEntityId) {
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
         final long internalPortletEntityId = getNativePortletEntityId(portletEntityId);
         final PortletEntityImpl portletEntity =
@@ -169,7 +169,7 @@ public class JpaPortletEntityDao extends BasePortalJpaDao implements IPortletEnt
     @Override
     @PortalTransactionalRequiresNew
     public boolean portletEntityExists(IPortletEntityId portletEntityId) {
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
         final EntityManager entityManager = this.getEntityManager();
         entityManager.clear();
@@ -183,14 +183,14 @@ public class JpaPortletEntityDao extends BasePortalJpaDao implements IPortletEnt
     @Override
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public IPortletEntity getPortletEntity(String layoutNodeId, int userId) {
-        Validate.notNull(layoutNodeId, "portletEntity can not be null");
+        Assert.notNull(layoutNodeId, "portletEntity can not be null");
 
         /* Since portal entities mostly are retrieved in batches (for each "channel" element in user's layout), it is
          * faster to retrieve all portlet entities, so that persistence framework can place them in 2nd level cache, and
          * iterate over them manually instead of retrieving single portlet entity one by one. */
         Set<IPortletEntity> entities = getPortletEntitiesForUser(userId);
         for (IPortletEntity entity : entities) {
-            if (StringUtils.equals(entity.getLayoutNodeId(), layoutNodeId)) {
+            if (Objects.equals(entity.getLayoutNodeId(), layoutNodeId)) {
                 return entity;
             }
         }
@@ -201,7 +201,7 @@ public class JpaPortletEntityDao extends BasePortalJpaDao implements IPortletEnt
     @Override
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public Set<IPortletEntity> getPortletEntities(IPortletDefinitionId portletDefinitionId) {
-        Validate.notNull(portletDefinitionId, "portletEntity can not be null");
+        Assert.notNull(portletDefinitionId, "portletEntity can not be null");
 
         final IPortletDefinition portletDefinition =
                 this.portletDefinitionDao.getPortletDefinition(portletDefinitionId);
@@ -229,7 +229,7 @@ public class JpaPortletEntityDao extends BasePortalJpaDao implements IPortletEnt
     @Override
     @PortalTransactional
     public void updatePortletEntity(IPortletEntity portletEntity) {
-        Validate.notNull(portletEntity, "portletEntity can not be null");
+        Assert.notNull(portletEntity, "portletEntity can not be null");
 
         this.getEntityManager().persist(portletEntity);
     }

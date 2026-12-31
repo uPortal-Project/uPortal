@@ -20,7 +20,6 @@ import java.util.Collections;
 import java.util.Map;
 import javax.portlet.PortletRequest;
 import javax.portlet.PortletSession;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.layout.profile.SessionAttributeProfileMapperImpl;
 import org.apereo.portal.url.IPortalRequestUtils;
@@ -28,6 +27,7 @@ import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 
 /** Helper methods for the login portlet webflow. */
 @Service
@@ -37,7 +37,7 @@ public class LoginPortletHelper {
 
     @Autowired(required = true)
     public void setUserInstanceManager(IUserInstanceManager userInstanceManager) {
-        Validate.notNull(userInstanceManager);
+        Assert.notNull(userInstanceManager, "userInstanceManager must not be null");
         this.userInstanceManager = userInstanceManager;
     }
 
@@ -48,7 +48,7 @@ public class LoginPortletHelper {
      */
     @Autowired(required = true)
     public void setPortalRequestUtils(IPortalRequestUtils portalRequestUtils) {
-        Validate.notNull(portalRequestUtils);
+        Assert.notNull(portalRequestUtils, "portalRequestUtils must not be null");
         this.portalRequestUtils = portalRequestUtils;
     }
 
@@ -56,7 +56,7 @@ public class LoginPortletHelper {
 
     @Resource(name = "profileKeyMappings")
     public void setProfileMappings(Map<String, String> mappings) {
-        Validate.notNull(mappings);
+        Assert.notNull(mappings, "mappings must not be null");
         this.mappings = mappings;
     }
 

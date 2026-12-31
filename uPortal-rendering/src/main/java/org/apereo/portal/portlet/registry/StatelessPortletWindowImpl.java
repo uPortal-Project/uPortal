@@ -17,7 +17,6 @@ package org.apereo.portal.portlet.registry;
 import java.util.Map;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.PortletWindowID;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
@@ -25,6 +24,7 @@ import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.portlet.om.IPortletWindowId;
+import org.springframework.util.Assert;
 
 /**
  * Implementation of the {@link IPortletWindow} interface that tracks the current state of the
@@ -48,9 +48,9 @@ class StatelessPortletWindowImpl implements IPortletWindow, PortletWindow {
             PortletWindowData portletWindowData,
             IPortletEntity portletEntity,
             PortletDefinition portletDefinition) {
-        Validate.notNull(portletWindowData, "portletWindowData can not be null");
-        Validate.notNull(portletEntity, "portletEntity can not be null");
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(portletWindowData, "portletWindowData can not be null");
+        Assert.notNull(portletEntity, "portletEntity can not be null");
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
 
         this.portletWindowData = portletWindowData;
         this.portletEntity = portletEntity;

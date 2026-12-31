@@ -18,7 +18,6 @@ import java.util.Collections;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.xml.xpath.XPathConstants;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.IUserIdentityStore;
@@ -28,6 +27,7 @@ import org.apereo.portal.xml.XmlUtilities;
 import org.apereo.portal.xml.xpath.XPathOperations;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
@@ -76,8 +76,8 @@ public final class NodeReferenceFactory {
             boolean isStructRef,
             org.dom4j.Element layoutElement) {
 
-        Validate.notNull(layoutOwner, "Argument 'layoutOwner' cannot be null.");
-        Validate.notNull(pathref, "Argument 'pathref' cannot be null.");
+        Assert.notNull(layoutOwner, "Argument 'layoutOwner' cannot be null.");
+        Assert.notNull(pathref, "Argument 'pathref' cannot be null.");
 
         if (log.isTraceEnabled()) {
             StringBuilder msg = new StringBuilder();
@@ -237,8 +237,8 @@ public final class NodeReferenceFactory {
     public Pathref getPathrefFromNoderef(
             String layoutOwnerUsername, String dlmNoderef, org.dom4j.Element layout) {
 
-        Validate.notNull(layoutOwnerUsername, "Argument 'layoutOwnerUsername' cannot be null.");
-        Validate.notNull(dlmNoderef, "Argument 'dlmNoderef' cannot be null.");
+        Assert.notNull(layoutOwnerUsername, "Argument 'layoutOwnerUsername' cannot be null.");
+        Assert.notNull(dlmNoderef, "Argument 'dlmNoderef' cannot be null.");
 
         if (log.isTraceEnabled()) {
             StringBuilder msg = new StringBuilder();

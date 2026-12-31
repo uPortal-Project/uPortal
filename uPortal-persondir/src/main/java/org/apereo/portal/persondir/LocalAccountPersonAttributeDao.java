@@ -24,8 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.utils.ReadAhead;
 import org.apereo.services.persondir.IPersonAttributeDaoFilter;
 import org.apereo.services.persondir.IPersonAttributes;
@@ -34,6 +33,7 @@ import org.apereo.services.persondir.support.AttributeNamedPersonImpl;
 import org.apereo.services.persondir.support.IUsernameAttributeProvider;
 import org.apereo.services.persondir.support.MultivaluedPersonAttributeUtils;
 import org.apereo.services.persondir.support.NamedPersonImpl;
+import org.springframework.util.Assert;
 
 /**
  * LocalAccountPersonAttributeDao provides a person directory implementation that uses uPortal's
@@ -167,7 +167,7 @@ public class LocalAccountPersonAttributeDao extends AbstractDefaultAttributePers
     @Override
     public final Set<IPersonAttributes> getPeopleWithMultivaluedAttributes(
             Map<String, List<Object>> query, IPersonAttributeDaoFilter filter) {
-        Validate.notNull(query, "query may not be null.");
+        Assert.notNull(query, "query may not be null.");
 
         // Generate the query to pass to the subclass
         final LocalAccountQuery queryBuilder = this.generateQuery(query);

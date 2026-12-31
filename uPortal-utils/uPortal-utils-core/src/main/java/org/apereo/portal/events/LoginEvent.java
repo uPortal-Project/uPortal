@@ -22,8 +22,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.Assert;
 
 /**
  * @since 2.6
@@ -53,8 +53,8 @@ public final class LoginEvent extends PortalEvent {
             Set<String> groups,
             Map<String, List<String>> attributes) {
         super(eventBuilder);
-        Validate.notNull(groups, "groups");
-        Validate.notNull(attributes, "attributes");
+        Assert.notNull(groups, "groups");
+        Assert.notNull(attributes, "attributes");
 
         this.groups = ImmutableSet.copyOf(groups);
 

@@ -15,7 +15,7 @@
 package org.apereo.portal.events.aggr.action;
 
 import java.util.List;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.events.PortletActionExecutionEvent;
 import org.apereo.portal.events.SearchRequestEvent;

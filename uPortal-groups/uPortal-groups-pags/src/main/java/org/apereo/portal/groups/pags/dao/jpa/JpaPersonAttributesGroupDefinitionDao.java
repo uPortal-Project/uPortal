@@ -24,13 +24,13 @@ import jakarta.persistence.criteria.ParameterExpression;
 import jakarta.persistence.criteria.Root;
 import java.util.HashSet;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinition;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinitionDao;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository("personAttributesGroupDefinitionDao")
 public class JpaPersonAttributesGroupDefinitionDao extends BasePortalJpaDao
@@ -122,7 +122,7 @@ public class JpaPersonAttributesGroupDefinitionDao extends BasePortalJpaDao
     @Override
     public IPersonAttributesGroupDefinition updatePersonAttributesGroupDefinition(
             IPersonAttributesGroupDefinition personAttributesGroupDefinition) {
-        Validate.notNull(
+        Assert.notNull(
                 personAttributesGroupDefinition, "personAttributesGroupDefinition can not be null");
 
         final IPersonAttributesGroupDefinition persistentDefinition;
@@ -140,7 +140,7 @@ public class JpaPersonAttributesGroupDefinitionDao extends BasePortalJpaDao
     @PortalTransactional
     @Override
     public void deletePersonAttributesGroupDefinition(IPersonAttributesGroupDefinition definition) {
-        Validate.notNull(definition, "definition can not be null");
+        Assert.notNull(definition, "definition can not be null");
 
         final IPersonAttributesGroupDefinition persistentDefinition;
         final EntityManager entityManager = this.getEntityManager();

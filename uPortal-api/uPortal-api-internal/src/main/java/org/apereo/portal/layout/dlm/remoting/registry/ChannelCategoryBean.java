@@ -17,9 +17,9 @@ package org.apereo.portal.layout.dlm.remoting.registry;
 import java.io.Serializable;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import org.apache.commons.lang.builder.CompareToBuilder;
-import org.apache.commons.lang.builder.EqualsBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.CompareToBuilder;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apereo.portal.portlet.om.PortletCategory;
 
 public class ChannelCategoryBean implements Comparable<ChannelCategoryBean>, Serializable {

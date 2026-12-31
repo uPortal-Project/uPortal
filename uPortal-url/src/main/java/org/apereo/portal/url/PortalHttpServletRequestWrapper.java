@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
@@ -37,6 +36,7 @@ import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.web.AbstractHttpServletRequestWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /**
  * Portal wide request wrapper. Provides portal specific information for request parameters,
@@ -73,8 +73,8 @@ public class PortalHttpServletRequestWrapper extends AbstractHttpServletRequestW
             HttpServletResponse response,
             IUserInstanceManager userInstanceManager) {
         super(request);
-        Validate.notNull(response);
-        Validate.notNull(userInstanceManager);
+        Assert.notNull(response, "response must not be null");
+        Assert.notNull(userInstanceManager, "userInstanceManager must not be null");
 
         this.httpServletResponse = response;
         this.userInstanceManager = userInstanceManager;

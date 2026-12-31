@@ -34,7 +34,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
 import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.layout.om.ILayoutAttributeDescriptor;
@@ -49,6 +48,7 @@ import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
+import org.springframework.util.Assert;
 
 /** JPA implementation of stylesheet descriptor data */
 @Entity
@@ -199,7 +199,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
      */
     @Override
     public void setStylesheetResource(String stylesheetResource) {
-        Validate.notEmpty(stylesheetResource);
+        Assert.hasLength(stylesheetResource, "stylesheetResource must not be empty");
         this.stylesheetResource = stylesheetResource;
     }
 
@@ -237,7 +237,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
 
     @Override
     public IOutputPropertyDescriptor getOutputPropertyDescriptor(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.outputProperties.get(name);
     }
 
@@ -257,7 +257,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
 
     @Override
     public IStylesheetParameterDescriptor getStylesheetParameterDescriptor(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.stylesheetParameters.get(name);
     }
 
@@ -277,7 +277,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
 
     @Override
     public ILayoutAttributeDescriptor getLayoutAttributeDescriptor(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.layoutAttributes.get(name);
     }
 

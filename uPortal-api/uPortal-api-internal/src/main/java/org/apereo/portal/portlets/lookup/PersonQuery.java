@@ -18,8 +18,8 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 import org.apache.commons.collections.map.LazyMap;
-import org.apache.commons.lang.builder.ToStringBuilder;
-import org.apache.commons.lang.builder.ToStringStyle;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.apereo.portal.portlets.Attribute;
 import org.apereo.portal.portlets.AttributeFactory;
 

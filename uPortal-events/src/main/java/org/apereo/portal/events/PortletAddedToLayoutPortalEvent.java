@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.events;
 
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.security.IPerson;
+import org.springframework.util.Assert;
 
 public final class PortletAddedToLayoutPortalEvent extends PortletLayoutPortalEvent {
     private static final long serialVersionUID = 1L;
@@ -35,7 +35,7 @@ public final class PortletAddedToLayoutPortalEvent extends PortletLayoutPortalEv
             String parentFolderId,
             String fname) {
         super(portalEventBuilder, layoutOwner, layoutId, fname);
-        Validate.notNull(parentFolderId, "parentFolderId");
+        Assert.notNull(parentFolderId, "parentFolderId");
 
         this.parentFolderId = parentFolderId;
     }

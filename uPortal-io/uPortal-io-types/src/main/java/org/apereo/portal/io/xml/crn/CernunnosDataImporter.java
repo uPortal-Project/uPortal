@@ -15,7 +15,7 @@
 package org.apereo.portal.io.xml.crn;
 
 import java.util.Collections;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.utils.Tuple;
 import org.danann.cernunnos.Attributes;
 import org.danann.cernunnos.ReturnValueImpl;

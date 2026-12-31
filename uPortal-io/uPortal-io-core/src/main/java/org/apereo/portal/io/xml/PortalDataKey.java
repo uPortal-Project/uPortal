@@ -17,7 +17,7 @@ package org.apereo.portal.io.xml;
 import javax.xml.namespace.QName;
 import javax.xml.stream.events.Attribute;
 import javax.xml.stream.events.StartElement;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -85,7 +85,7 @@ public class PortalDataKey {
     }
 
     public PortalDataKey(QName name, String script, String version) {
-        Validate.notNull(name);
+        Assert.notNull(name, "name must not be null");
         this.name = name;
         this.script = script;
         this.version = version;

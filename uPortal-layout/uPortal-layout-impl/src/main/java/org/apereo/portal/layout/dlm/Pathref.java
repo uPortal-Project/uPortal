@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /**
  * Uniquely identifies a node within some DLM layout for use in external data XML. A Pethref is the
@@ -41,8 +41,8 @@ public final class Pathref {
 
     public Pathref(String layoutOwnerUsername, String uniquePath, String portletFname) {
 
-        Validate.notNull(layoutOwnerUsername, "Argument 'layoutOwnerUsername' cannot be null.");
-        Validate.notNull(uniquePath, "Argument 'uniquePath' cannot be null.");
+        Assert.notNull(layoutOwnerUsername, "Argument 'layoutOwnerUsername' cannot be null.");
+        Assert.notNull(uniquePath, "Argument 'uniquePath' cannot be null.");
         // NB:  portletFname can and SHOULD be null for Pathrefs that refer to non-portlet nodes
 
         this.layoutOwnerUsername = layoutOwnerUsername;

@@ -21,10 +21,10 @@ import java.io.FileFilter;
 import java.io.IOException;
 import java.util.Collection;
 import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.lang.Validate;
 import org.apache.tools.ant.types.selectors.SelectorUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /**
  * FilenameFilter that uses a Set of regular expressions for testing. The file name must match any
@@ -43,8 +43,8 @@ public class AntPatternFileFilter implements FileFilter {
             boolean ignoreHidden,
             String include,
             Collection<String> excludes) {
-        Validate.notNull(include);
-        Validate.notNull(excludes);
+        Assert.notNull(include, "include must not be null");
+        Assert.notNull(excludes, "excludes must not be null");
         this.includes = ImmutableSet.of(fixAntPattern(include));
         this.excludes = fixAntPatterns(excludes);
         this.acceptDirectories = acceptDirectories;
@@ -56,8 +56,8 @@ public class AntPatternFileFilter implements FileFilter {
             boolean ignoreHidden,
             Collection<String> includes,
             Collection<String> excludes) {
-        Validate.notNull(includes);
-        Validate.notNull(excludes);
+        Assert.notNull(includes, "includes must not be null");
+        Assert.notNull(excludes, "excludes must not be null");
         this.includes = fixAntPatterns(includes);
         this.excludes = fixAntPatterns(excludes);
         this.acceptDirectories = acceptDirectories;

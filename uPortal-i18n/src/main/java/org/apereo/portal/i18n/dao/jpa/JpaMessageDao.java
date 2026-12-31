@@ -25,12 +25,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.i18n.Message;
 import org.apereo.portal.i18n.dao.IMessageDao;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository
 public class JpaMessageDao extends BasePortalJpaDao implements IMessageDao {
@@ -127,7 +127,7 @@ public class JpaMessageDao extends BasePortalJpaDao implements IMessageDao {
     @Override
     @PortalTransactional
     public Message createMessage(String code, Locale locale, String value) {
-        Validate.notNull(code, "code can not be null");
+        Assert.notNull(code, "code can not be null");
 
         final Message msg = new MessageImpl(code, locale, value);
 
@@ -142,7 +142,7 @@ public class JpaMessageDao extends BasePortalJpaDao implements IMessageDao {
     @Override
     @PortalTransactional
     public Message updateMessage(Message message) {
-        Validate.notNull(message, "message can not be null");
+        Assert.notNull(message, "message can not be null");
 
         this.getEntityManager().persist(message);
 
@@ -152,7 +152,7 @@ public class JpaMessageDao extends BasePortalJpaDao implements IMessageDao {
     @Override
     @PortalTransactional
     public void deleteMessage(Message message) {
-        Validate.notNull(message, "message can not be null");
+        Assert.notNull(message, "message can not be null");
 
         final Message msg;
         final EntityManager entityManager = this.getEntityManager();

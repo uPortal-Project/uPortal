@@ -17,7 +17,7 @@ package org.apereo.portal.portlet.container.properties;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.Map.Entry;
-import org.apache.commons.lang.ArrayUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.url.ParameterMap;
 import org.apereo.portal.utils.Populator;
@@ -58,7 +58,7 @@ public class MockRequestPropertiesManager implements IRequestPropertiesManager, 
             String property,
             String value) {
         String[] values = this.properties.get(property);
-        values = (String[]) ArrayUtils.add(values, value);
+        values = ArrayUtils.add(values, value);
         this.properties.put(property, values);
         return true;
     }

@@ -33,7 +33,6 @@ import java.io.Serializable;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl;
 import org.hibernate.annotations.Cache;
@@ -42,6 +41,7 @@ import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
+import org.springframework.util.Assert;
 
 /** */
 @Entity
@@ -90,8 +90,8 @@ public class EventSessionImpl implements EventSession, Serializable {
 
     EventSessionImpl(
             String eventSessionId, Instant eventDate, Set<AggregatedGroupMapping> groupMappings) {
-        Validate.notNull(eventSessionId);
-        Validate.notNull(groupMappings);
+        Assert.notNull(eventSessionId, "eventSessionId must not be null");
+        Assert.notNull(groupMappings, "groupMappings must not be null");
 
         this.id = -1;
         this.eventSessionId = eventSessionId;

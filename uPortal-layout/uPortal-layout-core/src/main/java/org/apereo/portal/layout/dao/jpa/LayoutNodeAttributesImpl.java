@@ -31,12 +31,12 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.springframework.util.Assert;
 
 @Entity
 // The index on the join column that StylesheetUserPreferencesImpl.layoutAttributes owns. Hibernate
@@ -86,7 +86,7 @@ class LayoutNodeAttributesImpl {
     }
 
     public LayoutNodeAttributesImpl(String nodeId) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
         this.id = -1;
         this.entityVersion = -1;
         this.nodeId = nodeId;

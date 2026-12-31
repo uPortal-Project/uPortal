@@ -26,7 +26,6 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.time.ZonedDateTime;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.dao.usertype.MonthDayColumnConverter;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.EventDateTimeUtils;
@@ -35,6 +34,7 @@ import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.NaturalId;
+import org.springframework.util.Assert;
 
 /** */
 @Entity
@@ -78,8 +78,8 @@ public class QuarterDetailImpl implements QuarterDetail, Serializable {
     }
 
     public QuarterDetailImpl(MonthDay start, MonthDay end, int quarterId) {
-        Validate.notNull(start);
-        Validate.notNull(end);
+        Assert.notNull(start, "start must not be null");
+        Assert.notNull(end, "end must not be null");
         if (start.equals(end)) {
             throw new IllegalArgumentException("start cannot equal end");
         }

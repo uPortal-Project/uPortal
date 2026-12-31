@@ -30,7 +30,6 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.io.Serializable;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.BaseTimedAggregationStatsImpl;
 import org.apereo.portal.events.aggr.DateDimension;
@@ -43,6 +42,7 @@ import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
+import org.springframework.util.Assert;
 
 @Entity
 @Table(
@@ -111,8 +111,8 @@ public final class PortletExecutionAggregationImpl
             ExecutionType executionType) {
         super(timeDimension, dateDimension, interval, aggregatedGroup);
 
-        Validate.notNull(aggregatedPortlet);
-        Validate.notNull(executionType);
+        Assert.notNull(aggregatedPortlet, "aggregatedPortlet must not be null");
+        Assert.notNull(executionType, "executionType must not be null");
 
         this.id = -1;
         this.aggregatedPortlet = aggregatedPortlet;

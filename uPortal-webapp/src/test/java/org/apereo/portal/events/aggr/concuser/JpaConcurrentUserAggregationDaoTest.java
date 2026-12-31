@@ -17,7 +17,7 @@ package org.apereo.portal.events.aggr.concuser;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Random;
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.AggregationIntervalInfo;
 import org.apereo.portal.events.aggr.BaseAggregationPrivateDao;

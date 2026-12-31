@@ -28,7 +28,6 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.AggregatedGroupConfig;
 import org.apereo.portal.events.aggr.IPortalEventAggregator;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
@@ -38,6 +37,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.NaturalId;
+import org.springframework.util.Assert;
 
 /** */
 @Entity
@@ -94,7 +94,7 @@ public class AggregatedGroupConfigImpl
     }
 
     AggregatedGroupConfigImpl(Class<? extends IPortalEventAggregator> aggregatorType) {
-        Validate.notNull(aggregatorType);
+        Assert.notNull(aggregatorType, "aggregatorType must not be null");
         this.id = -1;
         this.aggregatorType = aggregatorType;
         this.includedGroups = new LinkedHashSet<AggregatedGroupMapping>();

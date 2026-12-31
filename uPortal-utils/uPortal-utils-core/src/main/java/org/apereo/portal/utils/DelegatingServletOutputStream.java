@@ -19,7 +19,7 @@ import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.WriteListener;
 import java.io.IOException;
 import java.io.OutputStream;
-import org.apache.commons.lang.NotImplementedException;
+import org.apache.commons.lang3.NotImplementedException;
 
 /** {@link ServletOutputStream} impl that delegates to an {@link OutputStream} */
 public class DelegatingServletOutputStream extends ServletOutputStream {

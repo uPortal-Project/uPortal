@@ -16,7 +16,7 @@ package org.apereo.portal.events;
 
 import javax.portlet.EventRequest;
 import javax.xml.namespace.QName;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /** */
 public final class PortletEventExecutionEvent extends PortletExecutionEvent {
@@ -31,7 +31,7 @@ public final class PortletEventExecutionEvent extends PortletExecutionEvent {
 
     PortletEventExecutionEvent(PortletExecutionEventBuilder eventBuilder, QName eventName) {
         super(eventBuilder);
-        Validate.notNull(eventName, "eventName");
+        Assert.notNull(eventName, "eventName");
         this.eventName = eventName;
     }
 

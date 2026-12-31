@@ -35,14 +35,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.persondir.LocalAccountQuery;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository("localAccountDao")
 public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAccountDao {
@@ -162,7 +162,7 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
     @Override
     @PortalTransactional
     public ILocalAccountPerson updateAccount(ILocalAccountPerson account) {
-        Validate.notNull(account, "account can not be null");
+        Assert.notNull(account, "account can not be null");
 
         this.getEntityManager().persist(account);
 
@@ -177,8 +177,8 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
     @Override
     @PortalTransactional
     public boolean upgradePasswordHash(ILocalAccountPerson account, String hash) {
-        Validate.notNull(account, "account can not be null");
-        Validate.notEmpty(hash, "hash can not be empty");
+        Assert.notNull(account, "account can not be null");
+        Assert.hasLength(hash, "hash can not be empty");
 
         return this.getEntityManager()
                         .createQuery(
@@ -194,7 +194,7 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
     @Override
     @PortalTransactional
     public void deleteAccount(ILocalAccountPerson account) {
-        Validate.notNull(account, "definition can not be null");
+        Assert.notNull(account, "definition can not be null");
 
         final EntityManager entityManager = this.getEntityManager();
 

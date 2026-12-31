@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /**
  * Uniquely identifies a node within some DLM layout for use in the internal model of a layout. A
@@ -58,12 +58,12 @@ public final class Noderef {
 
         boolean userAndLayoutIdsAreValid =
                 (userId > 0 && layoutId > 0) || (userId == 0 && layoutId == 0);
-        Validate.isTrue(
+        Assert.isTrue(
                 userAndLayoutIdsAreValid,
                 "Arguments 'userId' and "
                         + "'layoutId' must either both be zero or both "
                         + "greater than zero.");
-        Validate.notNull(structureId, "Argument 'structureId' cannot be null.");
+        Assert.notNull(structureId, "Argument 'structureId' cannot be null.");
 
         this.userId = userId;
         this.layoutId = layoutId;

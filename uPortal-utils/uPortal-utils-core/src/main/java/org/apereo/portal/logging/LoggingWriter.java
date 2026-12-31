@@ -16,8 +16,8 @@ package org.apereo.portal.logging;
 
 import java.io.IOException;
 import java.io.Writer;
-import org.apache.commons.lang.Validate;
 import org.slf4j.Logger;
+import org.springframework.util.Assert;
 
 /** Writer that writes to a {@link Logger} */
 public class LoggingWriter extends Writer {
@@ -27,8 +27,8 @@ public class LoggingWriter extends Writer {
     private final LogLevel appendLevel;
 
     public LoggingWriter(Logger logger, LogLevel appendLevel) {
-        Validate.notNull(logger);
-        Validate.notNull(appendLevel);
+        Assert.notNull(logger, "logger must not be null");
+        Assert.notNull(appendLevel, "appendLevel must not be null");
 
         this.logger = logger;
         this.appendLevel = appendLevel;

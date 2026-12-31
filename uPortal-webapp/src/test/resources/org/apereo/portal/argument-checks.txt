@@ -1,0 +1,175 @@
+# Methods and constructors ("new") that answer null with an IllegalArgumentException, for
+# ArgumentChecksTest: class, method(parameter types), the positions that are checked and,
+# last, those that also refuse an empty text
+org.apereo.portal.api.portlet.DelegateState new(PortletMode,WindowState) 0,1
+org.apereo.portal.concurrency.locking.ClusterMutex lock(String) 0
+org.apereo.portal.concurrency.locking.ClusterMutex new(String) 0
+org.apereo.portal.events.FolderAddedToLayoutPortalEvent new(PortalEventBuilder,IPerson,long,String) 3
+org.apereo.portal.events.FolderDeletedFromLayoutPortalEvent new(PortalEventBuilder,IPerson,long,String,String,String) 3,4
+org.apereo.portal.events.FolderMovedInLayoutPortalEvent new(PortalEventBuilder,IPerson,long,String,String) 3,4
+org.apereo.portal.events.LayoutPortalEvent new(PortalEventBuilder,IPerson,long) 1
+org.apereo.portal.events.LoginEvent new(PortalEventBuilder,Set,Map) 1,2
+org.apereo.portal.events.PortalEvent$PortalEventBuilder new(Object,String,String,IPerson,HttpServletRequest) 0,1,2,3
+org.apereo.portal.events.PortalRenderEvent new(PortalEventBuilder,String,long,UrlState,UrlType,Map,String) 3,4,5
+org.apereo.portal.events.PortletAddedToLayoutPortalEvent new(PortalEventBuilder,IPerson,long,String,String) 3
+org.apereo.portal.events.PortletDeletedFromLayoutPortalEvent new(PortalEventBuilder,IPerson,long,String,String) 3
+org.apereo.portal.events.PortletExecutionEvent$PortletExecutionEventBuilder new(PortalEventBuilder,IPortletWindowId,String,long,Map,WindowState,PortletMode) 0,4
+org.apereo.portal.events.PortletHungCompleteEvent new(PortalEventBuilder,IPortletExecutionWorker) 1
+org.apereo.portal.events.PortletHungEvent new(PortalEventBuilder,IPortletExecutionWorker) 1
+org.apereo.portal.events.PortletMovedInLayoutPortalEvent new(PortalEventBuilder,IPerson,long,String,String,String) 3,4
+org.apereo.portal.events.aggr.BaseAggregationImpl new(TimeDimension,DateDimension,AggregationInterval,AggregatedGroupMapping) 0,1,2,3
+org.apereo.portal.events.aggr.action.SearchRequestAggregationImpl new(TimeDimension,DateDimension,AggregationInterval,AggregatedGroupMapping,String) 4
+org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl new(ZonedDateTime,ZonedDateTime,String) 0,1,2
+org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl setTermName(String) 0
+org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl startOfDayInJvmZone(LocalDate) 0
+org.apereo.portal.events.aggr.dao.jpa.AggregatedGroupConfigImpl new(Class) 0
+org.apereo.portal.events.aggr.dao.jpa.AggregatedIntervalConfigImpl new(Class) 0
+org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl new(MonthDay,MonthDay,int) 0,1
+org.apereo.portal.events.aggr.portletexec.PortletExecutionAggregationImpl new(TimeDimension,DateDimension,AggregationInterval,AggregatedGroupMapping,AggregatedPortletMapping,ExecutionType) 4,5
+org.apereo.portal.events.aggr.portletlayout.PortletLayoutAggregationImpl new(TimeDimension,DateDimension,AggregationInterval,AggregatedGroupMapping,AggregatedPortletMapping) 4
+org.apereo.portal.events.aggr.session.EventSessionImpl new(String,Instant,Set) 0,2
+org.apereo.portal.events.aggr.tabrender.TabRenderAggregationImpl new(TimeDimension,DateDimension,AggregationInterval,AggregatedGroupMapping,AggregatedTabMapping) 4
+org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupDefinitionDao deletePersonAttributesGroupDefinition(IPersonAttributesGroupDefinition) 0
+org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupDefinitionDao updatePersonAttributesGroupDefinition(IPersonAttributesGroupDefinition) 0
+org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestDefinitionDao deletePersonAttributesGroupTestDefinition(IPersonAttributesGroupTestDefinition) 0
+org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestDefinitionDao updatePersonAttributesGroupTestDefinition(IPersonAttributesGroupTestDefinition) 0
+org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestGroupDefinitionDao deletePersonAttributesGroupTestGroupDefinition(IPersonAttributesGroupTestGroupDefinition) 0
+org.apereo.portal.groups.pags.dao.jpa.JpaPersonAttributesGroupTestGroupDefinitionDao updatePersonAttributesGroupTestGroupDefinition(IPersonAttributesGroupTestGroupDefinition) 0
+org.apereo.portal.i18n.dao.jpa.JpaMessageDao createMessage(String,Locale,String) 0
+org.apereo.portal.i18n.dao.jpa.JpaMessageDao deleteMessage(Message) 0
+org.apereo.portal.i18n.dao.jpa.JpaMessageDao updateMessage(Message) 0
+org.apereo.portal.io.xml.AbstractPortalDataType new(int,QName) 1
+org.apereo.portal.io.xml.PortalDataKey new(QName,String,String) 0
+org.apereo.portal.io.xml.SimpleStringPortalData new(String,String,String) 0
+org.apereo.portal.layout.StylesheetUserPreferencesImpl getAllNodesAndValuesForAttribute(String) 0 0
+org.apereo.portal.layout.StylesheetUserPreferencesImpl getLayoutAttribute(String,String) 0,1 0,1
+org.apereo.portal.layout.StylesheetUserPreferencesImpl getOutputProperty(String) 0 0
+org.apereo.portal.layout.StylesheetUserPreferencesImpl getStylesheetParameter(String) 0 0
+org.apereo.portal.layout.StylesheetUserPreferencesImpl populateLayoutAttributes(String,Populator) 0 0
+org.apereo.portal.layout.StylesheetUserPreferencesImpl removeLayoutAttribute(String,String) 0,1 0,1
+org.apereo.portal.layout.StylesheetUserPreferencesImpl removeOutputProperty(String) 0 0
+org.apereo.portal.layout.StylesheetUserPreferencesImpl removeStylesheetParameter(String) 0 0
+org.apereo.portal.layout.StylesheetUserPreferencesImpl setLayoutAttribute(String,String,String) 0,1,2 0,1,2
+org.apereo.portal.layout.StylesheetUserPreferencesImpl setStylesheetParameter(String,String) 0,1 0,1
+org.apereo.portal.layout.dao.jpa.AbstractStylesheetDataImpl new(String,Scope) 0,1 0
+org.apereo.portal.layout.dao.jpa.AbstractStylesheetDataImpl setScope(Scope) 0
+org.apereo.portal.layout.dao.jpa.JpaStylesheetDescriptorDao deleteStylesheetDescriptor(IStylesheetDescriptor) 0
+org.apereo.portal.layout.dao.jpa.JpaStylesheetDescriptorDao updateStylesheetDescriptor(IStylesheetDescriptor) 0
+org.apereo.portal.layout.dao.jpa.LayoutNodeAttributesImpl new(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl getLayoutAttributeDescriptor(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl getOutputPropertyDescriptor(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl getStylesheetParameterDescriptor(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl setStylesheetResource(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl getAllNodesAndValuesForAttribute(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl getLayoutAttribute(String,String) 0,1 0,1
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl getOutputProperty(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl getStylesheetParameter(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl populateLayoutAttributes(String,Populator) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl removeLayoutAttribute(String,String) 0,1 0,1
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl removeOutputProperty(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl removeStylesheetParameter(String) 0 0
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl setLayoutAttribute(String,String,String) 0,1,2 0,1,2
+org.apereo.portal.layout.dao.jpa.StylesheetUserPreferencesImpl setStylesheetParameter(String,String) 0,1 0,1
+org.apereo.portal.layout.dlm.FragmentDefinitionDao removeFragmentDefinition(FragmentDefinition) 0
+org.apereo.portal.layout.dlm.FragmentDefinitionDao updateFragmentDefinition(FragmentDefinition) 0
+org.apereo.portal.layout.dlm.NodeReferenceFactory getNoderefFromPathref(String,String,String,boolean,Element) 0,1
+org.apereo.portal.layout.dlm.NodeReferenceFactory getPathrefFromNoderef(String,String,Element) 0,1
+org.apereo.portal.layout.dlm.Noderef new(int,int,String) 2
+org.apereo.portal.layout.dlm.Pathref new(String,String,String) 0,1
+org.apereo.portal.layout.profile.UserAgentProfileMapper setUserAgentHeader(String) 0
+org.apereo.portal.logging.AppendableLogger new(Logger,LogLevel) 0
+org.apereo.portal.logging.LoggingWriter new(Logger,LogLevel) 0,1
+org.apereo.portal.persondir.LocalAccountPersonAttributeDao getPeopleWithMultivaluedAttributes(Map,IPersonAttributeDaoFilter) 0
+org.apereo.portal.persondir.PortalRootPersonAttributeDao new(IPersonAttributeDao) 0
+org.apereo.portal.persondir.PortalRootPersonAttributeDao setAttributeOverridesMap(Map) 0
+org.apereo.portal.persondir.dao.jpa.JpaLocalAccountDaoImpl deleteAccount(ILocalAccountPerson) 0
+org.apereo.portal.persondir.dao.jpa.JpaLocalAccountDaoImpl updateAccount(ILocalAccountPerson) 0
+org.apereo.portal.persondir.dao.jpa.JpaLocalAccountDaoImpl upgradePasswordHash(ILocalAccountPerson,String) 0,1 1
+org.apereo.portal.portlet.PortletSpELServiceImpl setExpressionParser(ExpressionParser) 0
+org.apereo.portal.portlet.container.PortalContextImpl getProperty(String) 0
+org.apereo.portal.portlet.container.PortalContextImpl setPortalProperties(Properties) 0
+org.apereo.portal.portlet.container.PortalContextImpl setPortletModes(Set) 0
+org.apereo.portal.portlet.container.PortalContextImpl setWindowStates(Set) 0
+org.apereo.portal.portlet.container.PortletMimeResponseContextImpl new(PortletContainer,IPortletWindow,HttpServletRequest,HttpServletResponse,IRequestPropertiesManager,IPortalUrlProvider,IPortletCookieService) 5
+org.apereo.portal.portlet.container.services.CachedPasswordUserInfoService setPortalRequestUtils(IPortalRequestUtils) 0
+org.apereo.portal.portlet.dao.jpa.JpaMarketplaceRatingDao clearRatingsForPortlet(IPortletDefinition) 0
+org.apereo.portal.portlet.dao.jpa.JpaMarketplaceRatingDao createOrUpdateRating(IMarketplaceRating) 0
+org.apereo.portal.portlet.dao.jpa.JpaMarketplaceRatingDao deleteRating(IMarketplaceRating) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletDefinitionDao changeTranslations(IPortletDefinition,Consumer) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletDefinitionDao deletePortletDefinition(IPortletDefinition) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletDefinitionDao getPortletDefinition(IPortletDefinitionId) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletDefinitionDao getPortletDefinition(String) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletDefinitionDao mergePortletDefinition(IPortletDefinition) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletDefinitionDao savePortletDefinition(IPortletDefinition) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletEntityDao createPortletEntity(IPortletDefinitionId,String,int) 0,1 1
+org.apereo.portal.portlet.dao.jpa.JpaPortletEntityDao deletePortletEntity(IPortletEntity) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletEntityDao getPortletEntities(IPortletDefinitionId) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletEntityDao getPortletEntity(IPortletEntityId) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletEntityDao getPortletEntity(String,int) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletEntityDao portletEntityExists(IPortletEntityId) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletEntityDao updatePortletEntity(IPortletEntity) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletTypeDao createPortletType(String,String) 0,1 0,1
+org.apereo.portal.portlet.dao.jpa.JpaPortletTypeDao deletePortletType(IPortletType) 0
+org.apereo.portal.portlet.dao.jpa.JpaPortletTypeDao updatePortletType(IPortletType) 0
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl new(IPortletType,String,String,String,String,String,boolean) 0,1,2,3,4,5
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl new(IPortletType,String,String,String,String,String,boolean,IPortletDefinitionId) 0,1,2,3,4,5
+org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl setRating(Double) 0
+org.apereo.portal.portlet.dao.jpa.PortletEntityImpl new(IPortletDefinition,String,int) 0,1
+org.apereo.portal.portlet.delegation.PortletDelegationDispatcherImpl new(IPortletWindow,int,IPortalRequestUtils,IPersonManager,IPortletRenderer,IPortalUrlProvider,IPortletDelegationManager) 0,2,3,4,5,6
+org.apereo.portal.portlet.om.AbstractObjectId new(String) 0
+org.apereo.portal.portlet.registry.PortletDefinitionRegistryImpl getPortletDefinition(IPortletDefinitionId) 0
+org.apereo.portal.portlet.registry.PortletDefinitionRegistryImpl getPortletDefinition(String) 0
+org.apereo.portal.portlet.registry.PortletDefinitionRegistryImpl getPortletDefinitionByFname(String) 0
+org.apereo.portal.portlet.registry.PortletDefinitionRegistryImpl getPortletDefinitionByName(String) 0
+org.apereo.portal.portlet.registry.PortletDefinitionRegistryImpl savePortletDefinition(IPortletDefinition) 0
+org.apereo.portal.portlet.registry.PortletEntityRegistryImpl getOrCreateDefaultPortletEntity(HttpServletRequest,IPortletDefinitionId) 0,1
+org.apereo.portal.portlet.registry.PortletEntityRegistryImpl getPortletEntity(HttpServletRequest,IPortletEntityId) 1
+org.apereo.portal.portlet.registry.PortletEntityRegistryImpl parseConsistentPortletEntityId(HttpServletRequest,String) 1
+org.apereo.portal.portlet.registry.PortletEntityRegistryImpl storePortletEntity(HttpServletRequest,IPortletEntity) 1
+org.apereo.portal.portlet.registry.PortletWindowData new(IPortletWindowId,IPortletEntityId,IPortletWindowId) 0,1
+org.apereo.portal.portlet.registry.PortletWindowData setPortletMode(PortletMode) 0
+org.apereo.portal.portlet.registry.PortletWindowData setPublicRenderParameters(Map) 0
+org.apereo.portal.portlet.registry.PortletWindowData setRenderParameters(Map) 0
+org.apereo.portal.portlet.registry.PortletWindowData setWindowState(WindowState) 0
+org.apereo.portal.portlet.registry.PortletWindowIdImpl new(IPortletEntityId,String) 0
+org.apereo.portal.portlet.registry.PortletWindowImpl new(PortletDefinition,IPortletEntity,PortletWindowData) 0,1,2
+org.apereo.portal.portlet.registry.PortletWindowImpl setPortletMode(PortletMode) 0
+org.apereo.portal.portlet.registry.PortletWindowImpl setWindowState(WindowState) 0
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl convertPortletWindow(HttpServletRequest,PortletWindow) 0,1
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl createDelegatePortletWindow(HttpServletRequest,IPortletEntityId,IPortletWindowId) 0,1
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl getAllPortletWindowsForEntity(HttpServletRequest,IPortletEntityId) 0,1
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl getOrCreateDefaultPortletWindow(HttpServletRequest,IPortletDefinitionId) 0,1
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl getOrCreateDefaultPortletWindow(HttpServletRequest,IPortletEntityId) 0,1
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl getOrCreateDefaultPortletWindowByFname(HttpServletRequest,String) 0,1
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl getOrCreateDefaultPortletWindowByLayoutNodeId(HttpServletRequest,String) 0,1
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl getPortletWindow(HttpServletRequest,IPortletWindowId) 0,1
+org.apereo.portal.portlet.registry.PortletWindowRegistryImpl getPortletWindowId(HttpServletRequest,String) 1
+org.apereo.portal.portlet.registry.SessionPortletEntityImpl new(IPortletDefinition,PortletEntityData) 0,1
+org.apereo.portal.portlet.registry.StatelessPortletWindowImpl new(PortletWindowData,IPortletEntity,PortletDefinition) 0,1,2
+org.apereo.portal.portlets.login.LoginPortletHelper setPortalRequestUtils(IPortalRequestUtils) 0
+org.apereo.portal.portlets.login.LoginPortletHelper setProfileMappings(Map) 0
+org.apereo.portal.portlets.login.LoginPortletHelper setUserInstanceManager(IUserInstanceManager) 0
+org.apereo.portal.portlets.marketplace.PortletMarketplaceController getLayoutInfo(ResourceRequest,String,Model) 1
+org.apereo.portal.portlets.marketplace.PortletMarketplaceController getRating(ResourceRequest,ResourceResponse,String,PortletRequest,Model) 2
+org.apereo.portal.portlets.marketplace.PortletMarketplaceController saveRating(ResourceRequest,ResourceResponse,PortletRequest,String,String,String) 3,4
+org.apereo.portal.spring.spel.PortalSpELServiceImpl setExpressionParser(ExpressionParser) 0
+org.apereo.portal.url.AbstractUrlBuilder addParameter(String,String[]) 1
+org.apereo.portal.url.AbstractUrlBuilder setParameter(String,String[]) 1
+org.apereo.portal.url.AbstractUrlBuilder setParameter(String,List) 1
+org.apereo.portal.url.BaseEncodedStringBuilder new(String) 0
+org.apereo.portal.url.PortalHttpServletRequestWrapper new(HttpServletRequest,HttpServletResponse,IUserInstanceManager) 1,2
+org.apereo.portal.url.UrlStringBuilder addParameter(String,List) 0
+org.apereo.portal.url.UrlStringBuilder addPath(String[]) 0
+org.apereo.portal.url.UrlStringBuilder addPath(String) 0
+org.apereo.portal.url.UrlStringBuilder new(String,String,String,Integer) 1,2
+org.apereo.portal.url.UrlStringBuilder setParameter(String,List) 0
+org.apereo.portal.url.UrlStringBuilder setPath(String[]) 0
+org.apereo.portal.url.UrlSyntaxProviderImpl generateUrl(HttpServletRequest,IPortalUrlBuilder) 0,1
+org.apereo.portal.url.processing.RequestParameterProcessorInterceptor setDynamicRequestParameterProcessors(List) 0
+org.apereo.portal.utils.AntPatternFileFilter new(boolean,boolean,Collection,Collection) 2,3
+org.apereo.portal.utils.AntPatternFileFilter new(boolean,boolean,String,Collection) 2,3
+org.apereo.portal.utils.cache.MapCacheProvider new(InvalidatingCache) 0
+org.apereo.portal.utils.threading.MapCachingDoubleCheckedCreator new(Map) 0
+org.apereo.portal.utils.threading.MapCachingDoubleCheckedCreator new(Map,ReadWriteLock) 0
+org.apereo.portal.utils.web.AbstractHttpServletRequestWrapper new(HttpServletRequest) 0
+org.apereo.portal.utils.web.AbstractHttpServletResponseWrapper new(HttpServletResponse) 0

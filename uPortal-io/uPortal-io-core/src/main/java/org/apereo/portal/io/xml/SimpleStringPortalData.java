@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.io.xml;
 
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /** Simple {@link IPortalData} impl that just uses string fields */
 public class SimpleStringPortalData implements IPortalData {
@@ -23,7 +23,7 @@ public class SimpleStringPortalData implements IPortalData {
     private final String dataDescription;
 
     public SimpleStringPortalData(String dataId, String dataTitle, String dataDescription) {
-        Validate.notNull(dataId);
+        Assert.notNull(dataId, "dataId must not be null");
         this.dataId = dataId;
         this.dataTitle = dataTitle;
         this.dataDescription = dataDescription;

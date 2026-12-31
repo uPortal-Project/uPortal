@@ -26,7 +26,6 @@ import javax.portlet.RenderResponse;
 import javax.portlet.ResourceRequest;
 import javax.portlet.ResourceResponse;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.api.portlet.DelegateState;
@@ -45,6 +44,7 @@ import org.apereo.portal.url.IPortalActionUrlBuilder;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.url.IPortalUrlProvider;
 import org.apereo.portal.url.IPortletUrlBuilder;
+import org.springframework.util.Assert;
 
 /** Implementation of delegation dispatcher */
 public class PortletDelegationDispatcherImpl implements PortletDelegationDispatcher {
@@ -68,12 +68,12 @@ public class PortletDelegationDispatcherImpl implements PortletDelegationDispatc
             IPortalUrlProvider portalUrlProvider,
             IPortletDelegationManager portletDelegationManager) {
 
-        Validate.notNull(portletWindow, "portletWindow can not be null");
-        Validate.notNull(portalRequestUtils, "portalRequestUtils can not be null");
-        Validate.notNull(personManager, "personManager can not be null");
-        Validate.notNull(portletRenderer, "portletRenderer can not be null");
-        Validate.notNull(portalUrlProvider, "portalUrlProvider can not be null");
-        Validate.notNull(portletDelegationManager, "portletDelegationManager can not be null");
+        Assert.notNull(portletWindow, "portletWindow can not be null");
+        Assert.notNull(portalRequestUtils, "portalRequestUtils can not be null");
+        Assert.notNull(personManager, "personManager can not be null");
+        Assert.notNull(portletRenderer, "portletRenderer can not be null");
+        Assert.notNull(portalUrlProvider, "portalUrlProvider can not be null");
+        Assert.notNull(portletDelegationManager, "portletDelegationManager can not be null");
 
         this.portletWindow = portletWindow;
         this.userId = userId;

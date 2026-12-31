@@ -30,9 +30,9 @@ import javax.management.remote.JMXServiceURL;
 import javax.management.remote.rmi.RMIConnectorServer;
 import javax.rmi.ssl.SslRMIClientSocketFactory;
 import javax.rmi.ssl.SslRMIServerSocketFactory;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.util.Assert;
 
 /**
  * A bean to make starting and stopping a JMX server easier. <br>
@@ -120,7 +120,7 @@ public class JavaManagementServerBean {
 
     /** First port in the JMX connection string */
     public void setPortOne(int portOne) {
-        Validate.isTrue(portOne > 0, "portOne must be greater than 0");
+        Assert.isTrue(portOne > 0, "portOne must be greater than 0");
         this.portOne = portOne;
     }
 

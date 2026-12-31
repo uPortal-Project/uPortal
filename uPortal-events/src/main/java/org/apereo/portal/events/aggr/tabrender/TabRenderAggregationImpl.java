@@ -28,7 +28,6 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.io.Serializable;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.BaseTimedAggregationStatsImpl;
 import org.apereo.portal.events.aggr.DateDimension;
@@ -40,6 +39,7 @@ import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
+import org.springframework.util.Assert;
 
 @Entity
 @Table(
@@ -100,7 +100,7 @@ public final class TabRenderAggregationImpl
             AggregatedTabMapping aggregatedTab) {
         super(timeDimension, dateDimension, interval, aggregatedGroup);
 
-        Validate.notNull(aggregatedTab);
+        Assert.notNull(aggregatedTab, "aggregatedTab must not be null");
 
         this.id = -1;
         this.aggregatedTab = aggregatedTab;

@@ -20,9 +20,9 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.util.Assert;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /** Manages execution of {@link IRequestParameterProcessor}s. */
@@ -46,10 +46,10 @@ public class RequestParameterProcessorInterceptor implements HandlerInterceptor 
      */
     public void setDynamicRequestParameterProcessors(
             List<IRequestParameterProcessor> dynamicRequestParameterProcessors) {
-        Validate.notNull(
+        Assert.notNull(
                 dynamicRequestParameterProcessors,
                 "IRequestParameterProcessor List can not be null");
-        Validate.noNullElements(
+        Assert.noNullElements(
                 dynamicRequestParameterProcessors,
                 "IRequestParameterProcessor List can not contain a null element");
 

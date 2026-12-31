@@ -53,7 +53,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
@@ -75,6 +74,7 @@ import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
+import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
 /** Concrete JPA-managed implementation of {@link IPortletDefinition} . */
@@ -243,14 +243,14 @@ public class PortletDefinitionImpl implements IPortletDefinition {
             String applicationId,
             String portletName,
             boolean isFramework) {
-        Validate.notNull(portletType);
-        Validate.notNull(name);
-        Validate.notNull(fname);
-        Validate.notNull(title);
+        Assert.notNull(portletType, "portletType must not be null");
+        Assert.notNull(name, "name must not be null");
+        Assert.notNull(fname, "fname must not be null");
+        Assert.notNull(title, "title must not be null");
         if (!isFramework) {
-            Validate.notNull(applicationId);
+            Assert.notNull(applicationId, "applicationId must not be null");
         }
-        Validate.notNull(portletName);
+        Assert.notNull(portletName, "portletName must not be null");
 
         this.internalPortletDefinitionId = -1;
         this.entityVersion = -1;
@@ -275,14 +275,14 @@ public class PortletDefinitionImpl implements IPortletDefinition {
             String portletName,
             boolean isFramework,
             IPortletDefinitionId Id) {
-        Validate.notNull(portletType);
-        Validate.notNull(name);
-        Validate.notNull(fname);
-        Validate.notNull(title);
+        Assert.notNull(portletType, "portletType must not be null");
+        Assert.notNull(name, "name must not be null");
+        Assert.notNull(fname, "fname must not be null");
+        Assert.notNull(title, "title must not be null");
         if (!isFramework) {
-            Validate.notNull(applicationId);
+            Assert.notNull(applicationId, "applicationId must not be null");
         }
-        Validate.notNull(portletName);
+        Assert.notNull(portletName, "portletName must not be null");
 
         this.internalPortletDefinitionId = Id.getLongId();
         this.entityVersion = -1;
@@ -331,7 +331,7 @@ public class PortletDefinitionImpl implements IPortletDefinition {
      */
     @Override
     public void setRating(Double rating) {
-        Validate.notNull(rating, "Rating cannot be null.  Maybe you meant 0?");
+        Assert.notNull(rating, "Rating cannot be null.  Maybe you meant 0?");
         if (rating > IMarketplaceRating.MAX_RATING || rating < IMarketplaceRating.MIN_RATING) {
             throw new IllegalArgumentException();
         }
@@ -351,7 +351,7 @@ public class PortletDefinitionImpl implements IPortletDefinition {
      */
     @Override
     public void setUsersRated(Long usersRated) {
-        Validate.isTrue(usersRated > -1L, "Number of Users that rated shouldn't be under zero");
+        Assert.isTrue(usersRated > -1L, "Number of Users that rated shouldn't be under zero");
         this.usersRated = usersRated;
     }
 

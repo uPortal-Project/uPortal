@@ -24,7 +24,6 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.PortalException;
@@ -64,6 +63,7 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.util.WebUtils;
 
@@ -136,7 +136,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
     @Override
     public IPortletEntity getPortletEntity(
             HttpServletRequest request, IPortletEntityId portletEntityId) {
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
         return this.getPortletEntity(request, portletEntityId, null, -1);
     }
@@ -155,8 +155,8 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
     @Override
     public IPortletEntity getOrCreateDefaultPortletEntity(
             HttpServletRequest request, IPortletDefinitionId portletDefinitionId) {
-        Validate.notNull(request, "HttpServletRequest cannot be null");
-        Validate.notNull(portletDefinitionId, "portletDefinitionId cannot be null");
+        Assert.notNull(request, "HttpServletRequest cannot be null");
+        Assert.notNull(portletDefinitionId, "portletDefinitionId cannot be null");
 
         final IPortletDefinition portletDefinition =
                 this.getPortletDefinition(request, portletDefinitionId);
@@ -320,7 +320,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
      */
     @Override
     public void storePortletEntity(HttpServletRequest request, final IPortletEntity portletEntity) {
-        Validate.notNull(portletEntity, "portletEntity can not be null");
+        Assert.notNull(portletEntity, "portletEntity can not be null");
 
         final IUserInstance userInstance = this.userInstanceManager.getUserInstance(request);
         final IPerson person = userInstance.getPerson();
@@ -668,7 +668,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
 
     protected IPortletEntityId parseConsistentPortletEntityId(
             HttpServletRequest request, String consistentEntityIdString) {
-        Validate.notNull(consistentEntityIdString, "consistentEntityIdString can not be null");
+        Assert.notNull(consistentEntityIdString, "consistentEntityIdString can not be null");
 
         // Check in the cache first
         final Cache.ValueWrapper cached = this.entityIdParseCache.get(consistentEntityIdString);

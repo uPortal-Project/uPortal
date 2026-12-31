@@ -19,9 +19,9 @@ import jakarta.persistence.Convert;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.MappedSuperclass;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
 import org.apereo.portal.layout.om.IStylesheetData;
+import org.springframework.util.Assert;
 
 /** */
 @MappedSuperclass
@@ -45,8 +45,8 @@ abstract class AbstractStylesheetDataImpl implements IStylesheetData {
     }
 
     public AbstractStylesheetDataImpl(String name, Scope scope) {
-        Validate.notEmpty(name, "name cannot be null");
-        Validate.notNull(scope, "scope cannot be null");
+        Assert.hasLength(name, "name cannot be null");
+        Assert.notNull(scope, "scope cannot be null");
 
         this.name = name;
         this.scope = scope;
@@ -81,7 +81,7 @@ abstract class AbstractStylesheetDataImpl implements IStylesheetData {
      */
     @Override
     public void setScope(Scope scope) {
-        Validate.notNull(scope);
+        Assert.notNull(scope, "scope must not be null");
         this.scope = scope;
     }
 

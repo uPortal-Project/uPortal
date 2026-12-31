@@ -25,7 +25,6 @@ import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Transient;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl;
 import org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
@@ -33,6 +32,7 @@ import org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl;
 import org.hibernate.annotations.NaturalId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /** Base implementations for aggregations that are grouped by date, time, interval and group */
 @Access(AccessType.FIELD)
@@ -82,10 +82,10 @@ public abstract class BaseAggregationImpl<
             DateDimension dateDimension,
             AggregationInterval interval,
             AggregatedGroupMapping aggregatedGroup) {
-        Validate.notNull(timeDimension);
-        Validate.notNull(dateDimension);
-        Validate.notNull(interval);
-        Validate.notNull(aggregatedGroup);
+        Assert.notNull(timeDimension, "timeDimension must not be null");
+        Assert.notNull(dateDimension, "dateDimension must not be null");
+        Assert.notNull(interval, "interval must not be null");
+        Assert.notNull(aggregatedGroup, "aggregatedGroup must not be null");
 
         this.timeDimension = timeDimension;
         this.dateDimension = dateDimension;

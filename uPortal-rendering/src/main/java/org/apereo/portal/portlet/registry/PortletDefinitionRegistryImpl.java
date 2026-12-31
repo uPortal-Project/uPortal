@@ -16,7 +16,6 @@ package org.apereo.portal.portlet.registry;
 
 import jakarta.servlet.ServletContext;
 import java.util.List;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.pluto.container.PortletContainerException;
@@ -32,6 +31,7 @@ import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.utils.Tuple;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.web.context.ServletContextAware;
 
 /**
@@ -91,21 +91,21 @@ public class PortletDefinitionRegistryImpl
      */
     @Override
     public IPortletDefinition getPortletDefinition(IPortletDefinitionId portletDefinitionId) {
-        Validate.notNull(portletDefinitionId, "portletDefinitionId can not be null");
+        Assert.notNull(portletDefinitionId, "portletDefinitionId can not be null");
 
         return this.portletDefinitionDao.getPortletDefinition(portletDefinitionId);
     }
 
     @Override
     public IPortletDefinition getPortletDefinition(String portletDefinitionIdString) {
-        Validate.notNull(portletDefinitionIdString, "portletDefinitionId can not be null");
+        Assert.notNull(portletDefinitionIdString, "portletDefinitionId can not be null");
 
         return this.portletDefinitionDao.getPortletDefinition(portletDefinitionIdString);
     }
 
     @Override
     public IPortletDefinition getPortletDefinitionByFname(String fname) {
-        Validate.notNull(fname, "portletFname can not be null");
+        Assert.notNull(fname, "portletFname can not be null");
 
         return this.portletDefinitionDao.getPortletDefinitionByFname(fname);
     }
@@ -113,7 +113,7 @@ public class PortletDefinitionRegistryImpl
     @Override
     @RequestCache
     public IPortletDefinition getPortletDefinitionByName(String name) {
-        Validate.notNull(name, "portletFname can not be null");
+        Assert.notNull(name, "portletFname can not be null");
 
         return this.portletDefinitionDao.getPortletDefinitionByName(name);
     }
@@ -133,7 +133,7 @@ public class PortletDefinitionRegistryImpl
      */
     @Override
     public IPortletDefinition savePortletDefinition(IPortletDefinition portletDefinition) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
         return this.portletDefinitionDao.savePortletDefinition(portletDefinition);
     }
 

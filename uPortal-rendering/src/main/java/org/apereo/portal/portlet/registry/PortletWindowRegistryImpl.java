@@ -28,7 +28,6 @@ import javax.xml.stream.XMLEventFactory;
 import javax.xml.stream.events.Attribute;
 import javax.xml.stream.events.Namespace;
 import javax.xml.stream.events.StartElement;
-import org.apache.commons.lang.Validate;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.PortletWindowID;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
@@ -59,6 +58,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.web.util.WebUtils;
 
 /**
@@ -133,8 +133,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
     @Override
     public IPortletWindow convertPortletWindow(
             HttpServletRequest request, PortletWindow plutoPortletWindow) {
-        Validate.notNull(request, "request can not be null");
-        Validate.notNull(plutoPortletWindow, "portletWindow can not be null");
+        Assert.notNull(request, "request can not be null");
+        Assert.notNull(plutoPortletWindow, "portletWindow can not be null");
 
         // Conver the pluto portlet window ID into a uPortal portlet window ID
         final PortletWindowID plutoWindowId = plutoPortletWindow.getId();
@@ -152,8 +152,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
     @Override
     public IPortletWindow getOrCreateDefaultPortletWindowByFname(
             HttpServletRequest request, String fname) {
-        Validate.notNull(request, "HttpServletRequest cannot be null");
-        Validate.notNull(fname, "fname cannot be null");
+        Assert.notNull(request, "HttpServletRequest cannot be null");
+        Assert.notNull(fname, "fname cannot be null");
 
         final IUserInstance userInstance = this.userInstanceManager.getUserInstance(request);
         final IPortletEntity portletEntity =
@@ -174,8 +174,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
     @Override
     public IPortletWindow getOrCreateDefaultPortletWindowByLayoutNodeId(
             HttpServletRequest request, String subscribeId) {
-        Validate.notNull(request, "HttpServletRequest cannot be null");
-        Validate.notNull(subscribeId, "subscribeId cannot be null");
+        Assert.notNull(request, "HttpServletRequest cannot be null");
+        Assert.notNull(subscribeId, "subscribeId cannot be null");
 
         final IUserInstance userInstance = this.userInstanceManager.getUserInstance(request);
         final IPortletEntity portletEntity =
@@ -199,8 +199,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
     @Override
     public IPortletWindow getOrCreateDefaultPortletWindow(
             HttpServletRequest request, IPortletDefinitionId portletDefinitionId) {
-        Validate.notNull(request, "HttpServletRequest cannot be null");
-        Validate.notNull(portletDefinitionId, "portletDefinition cannot be null");
+        Assert.notNull(request, "HttpServletRequest cannot be null");
+        Assert.notNull(portletDefinitionId, "portletDefinition cannot be null");
 
         final IPortletEntity portletEntity =
                 this.portletEntityRegistry.getOrCreateDefaultPortletEntity(
@@ -213,8 +213,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
     @Override
     public IPortletWindow getOrCreateDefaultPortletWindow(
             HttpServletRequest request, IPortletEntityId portletEntityId) {
-        Validate.notNull(request, "request can not be null");
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(request, "request can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
         final IPortletWindowId portletWindowId =
                 this.getDefaultPortletWindowId(request, portletEntityId);
@@ -246,8 +246,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
     @Override
     public IPortletWindow getPortletWindow(
             HttpServletRequest request, IPortletWindowId portletWindowId) {
-        Validate.notNull(request, "request can not be null");
-        Validate.notNull(portletWindowId, "portletWindowId can not be null");
+        Assert.notNull(request, "request can not be null");
+        Assert.notNull(portletWindowId, "portletWindowId can not be null");
 
         final PortletWindowCache<IPortletWindow> portletWindowMap = getPortletWindowMap(request);
 
@@ -296,7 +296,7 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
     @Override
     public PortletWindowIdImpl getPortletWindowId(
             HttpServletRequest request, String portletWindowId) {
-        Validate.notNull(portletWindowId, "portletWindowId can not be null");
+        Assert.notNull(portletWindowId, "portletWindowId can not be null");
 
         final String entityIdStr = PortletWindowIdStringUtils.parsePortletEntityId(portletWindowId);
         final String instanceId;
@@ -344,8 +344,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
             HttpServletRequest request,
             IPortletEntityId portletEntityId,
             IPortletWindowId delegationParentId) {
-        Validate.notNull(request, "request can not be null");
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(request, "request can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
         // TODO does a delegate portlet entity need some sort of special treatment or do we just
         // assume that the calling code is using one?
@@ -378,8 +378,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
     @Override
     public Set<IPortletWindow> getAllPortletWindowsForEntity(
             HttpServletRequest request, IPortletEntityId portletEntityId) {
-        Validate.notNull(request, "request can not be null");
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(request, "request can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
         final PortletWindowCache<IPortletWindow> portletWindowMap = getPortletWindowMap(request);
         final Set<IPortletWindow> portletWindows =

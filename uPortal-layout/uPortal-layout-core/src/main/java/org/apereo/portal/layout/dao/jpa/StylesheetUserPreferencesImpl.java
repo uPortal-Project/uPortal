@@ -41,7 +41,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
@@ -51,6 +50,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.NaturalId;
+import org.springframework.util.Assert;
 
 /** JPA implementation of stylesheet user preferences data */
 @Entity
@@ -165,32 +165,32 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
 
     @Override
     public String getOutputProperty(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.outputProperties.get(name);
     }
 
     @Override
     public String removeOutputProperty(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.outputProperties.remove(name);
     }
 
     @Override
     public String getStylesheetParameter(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.parameters.get(name);
     }
 
     @Override
     public String setStylesheetParameter(String name, String value) {
-        Validate.notEmpty(name, "name cannot be null");
-        Validate.notEmpty(value, "value cannot be null");
+        Assert.hasLength(name, "name cannot be null");
+        Assert.hasLength(value, "value cannot be null");
         return this.parameters.put(name, value);
     }
 
     @Override
     public String removeStylesheetParameter(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.parameters.remove(name);
     }
 
@@ -218,8 +218,8 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
 
     @Override
     public String getLayoutAttribute(String nodeId, String name) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
         // Reading must not add the node. While the session has a node that isn't saved, Hibernate
         // fails to read these preferences from the query cache.
@@ -233,7 +233,7 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
 
     @Override
     public Map<String, String> getAllNodesAndValuesForAttribute(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
         final Builder<String, String> result = ImmutableMap.builder();
         for (final Entry<String, LayoutNodeAttributesImpl> layoutNodeAttributesEntry :
@@ -255,9 +255,9 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
      */
     @Override
     public String setLayoutAttribute(String nodeId, String name, String value) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
-        Validate.notEmpty(value, "value cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
+        Assert.hasLength(value, "value cannot be null");
 
         final LayoutNodeAttributesImpl layoutAttribute = getLayoutNodeAttributes(nodeId, true);
         final Map<String, String> attributes = layoutAttribute.getAttributes();
@@ -269,8 +269,8 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
      */
     @Override
     public String removeLayoutAttribute(String nodeId, String name) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
         final LayoutNodeAttributesImpl layoutAttribute = getLayoutNodeAttributes(nodeId, false);
         if (layoutAttribute == null) {
@@ -283,7 +283,7 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
     @Override
     public <P extends Populator<String, String>> P populateLayoutAttributes(
             String nodeId, P layoutAttributes) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
 
         final LayoutNodeAttributesImpl nodeAttributes = this.layoutAttributes.get(nodeId);
         if (nodeAttributes != null) {

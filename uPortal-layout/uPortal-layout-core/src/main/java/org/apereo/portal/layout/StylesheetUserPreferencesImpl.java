@@ -23,9 +23,9 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.utils.Populator;
+import org.springframework.util.Assert;
 
 /**
  * Stylesheet user preferences setup for memory or serialized storage. All APIs and returned objects
@@ -49,32 +49,32 @@ public class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences
 
     @Override
     public String getOutputProperty(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.outputProperties.get(name);
     }
 
     @Override
     public String removeOutputProperty(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.outputProperties.remove(name);
     }
 
     @Override
     public String getStylesheetParameter(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.parameters.get(name);
     }
 
     @Override
     public String setStylesheetParameter(String name, String value) {
-        Validate.notEmpty(name, "name cannot be null");
-        Validate.notEmpty(value, "value cannot be null");
+        Assert.hasLength(name, "name cannot be null");
+        Assert.hasLength(value, "value cannot be null");
         return this.parameters.put(name, value);
     }
 
     @Override
     public String removeStylesheetParameter(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.parameters.remove(name);
     }
 
@@ -87,8 +87,8 @@ public class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences
 
     @Override
     public String getLayoutAttribute(String nodeId, String name) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
         final Map<String, String> nodeAttributes = this.layoutAttributes.get(nodeId);
         if (nodeAttributes == null) {
@@ -100,9 +100,9 @@ public class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences
 
     @Override
     public String setLayoutAttribute(String nodeId, String name, String value) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
-        Validate.notEmpty(value, "value cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
+        Assert.hasLength(value, "value cannot be null");
 
         ConcurrentMap<String, String> nodeAttributes;
         synchronized (this.layoutAttributes) {
@@ -121,8 +121,8 @@ public class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences
      */
     @Override
     public String removeLayoutAttribute(String nodeId, String name) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
         final Map<String, String> nodeAttributes = this.layoutAttributes.get(nodeId);
         if (nodeAttributes == null) {
@@ -135,7 +135,7 @@ public class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences
     @Override
     public <P extends Populator<String, String>> P populateLayoutAttributes(
             String nodeId, P layoutAttributes) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
 
         final Map<String, String> nodeAttributes = this.layoutAttributes.get(nodeId);
         if (nodeAttributes != null) {
@@ -147,7 +147,7 @@ public class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences
 
     @Override
     public Map<String, String> getAllNodesAndValuesForAttribute(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
         final Builder<String, String> result = ImmutableMap.builder();
         for (final Entry<String, ConcurrentMap<String, String>> layoutNodeAttributesEntry :

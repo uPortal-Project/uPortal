@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.events;
 
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.portlet.rendering.worker.IPortletExecutionWorker;
+import org.springframework.util.Assert;
 
 /** Used to signal that a portlet execution has hung */
 public class PortletHungEvent extends PortalEvent {
@@ -34,7 +34,7 @@ public class PortletHungEvent extends PortalEvent {
     PortletHungEvent(PortalEventBuilder eventBuilder, IPortletExecutionWorker<?> worker) {
         super(eventBuilder);
 
-        Validate.notNull(worker, "worker");
+        Assert.notNull(worker, "worker");
 
         this.worker = worker;
         this.fname = worker.getPortletFname();

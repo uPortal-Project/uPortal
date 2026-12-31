@@ -22,7 +22,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /**
  * Builds a URL.
@@ -70,8 +70,8 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
     public UrlStringBuilder(String encoding, String protocol, String host, Integer port) {
         super(encoding);
 
-        Validate.notNull(protocol, "protocol can not be null");
-        Validate.notNull(host, " host can not be null");
+        Assert.notNull(protocol, "protocol can not be null");
+        Assert.notNull(host, " host can not be null");
 
         this.protocol = protocol;
         this.host = host;
@@ -122,7 +122,7 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
      * @see #setParameter(String, String...)
      */
     public UrlStringBuilder setParameter(String name, List<String> values) {
-        Validate.notNull(name, "parameter name cannot be null");
+        Assert.notNull(name, "parameter name cannot be null");
 
         this.parameters.put(name, this.copy(values));
         return this;
@@ -145,7 +145,7 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
      * @see #addParameter(String, List)
      */
     public UrlStringBuilder addParameter(String name, List<String> values) {
-        Validate.notNull(name, "parameter name cannot be null");
+        Assert.notNull(name, "parameter name cannot be null");
 
         List<String> existingValues = this.parameters.get(name);
         if (existingValues == null) {
@@ -177,7 +177,7 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
      */
     public UrlStringBuilder setParameters(String namespace, Map<String, List<String>> parameters) {
         for (final String name : parameters.keySet()) {
-            Validate.notNull(name, "parameter map cannot contain any null keys");
+            Assert.notNull(name, "parameter map cannot contain any null keys");
         }
 
         this.parameters.clear();
@@ -205,7 +205,7 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
      */
     public UrlStringBuilder addParameters(String namespace, Map<String, List<String>> parameters) {
         for (final String name : parameters.keySet()) {
-            Validate.notNull(name, "parameter map cannot contain any null keys");
+            Assert.notNull(name, "parameter map cannot contain any null keys");
         }
 
         for (final Map.Entry<String, List<String>> newParamEntry : parameters.entrySet()) {
@@ -226,7 +226,7 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
      */
     public UrlStringBuilder addParametersArray(String namespace, Map<String, String[]> parameters) {
         for (final String name : parameters.keySet()) {
-            Validate.notNull(name, "parameter map cannot contain any null keys");
+            Assert.notNull(name, "parameter map cannot contain any null keys");
         }
 
         for (final Map.Entry<String, String[]> newParamEntry : parameters.entrySet()) {
@@ -245,7 +245,8 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
      * @return this
      */
     public UrlStringBuilder setPath(String... elements) {
-        Validate.noNullElements(elements, "elements cannot be null");
+        Assert.notNull(elements, "elements cannot be null");
+        Assert.noNullElements(elements, "elements cannot be null");
 
         this.path.clear();
         this.addPath(elements);
@@ -259,7 +260,7 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
      * @return this
      */
     public UrlStringBuilder addPath(String element) {
-        Validate.notNull(element, "element cannot be null");
+        Assert.notNull(element, "element cannot be null");
         this.path.add(element);
         return this;
     }
@@ -271,7 +272,8 @@ public final class UrlStringBuilder extends BaseEncodedStringBuilder {
      * @return this
      */
     public UrlStringBuilder addPath(String... elements) {
-        Validate.noNullElements(elements, "elements cannot be null");
+        Assert.notNull(elements, "elements cannot be null");
+        Assert.noNullElements(elements, "elements cannot be null");
 
         for (final String element : elements) {
             this.path.add(element);

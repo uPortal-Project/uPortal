@@ -24,9 +24,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.portlet.om.IPortletWindowId;
+import org.springframework.util.Assert;
 
 /** Constructor assumes that Map passed in is completely immutable */
 public abstract class PortletExecutionEvent extends PortalEvent {
@@ -163,9 +163,9 @@ public abstract class PortletExecutionEvent extends PortalEvent {
                 WindowState windowState,
                 PortletMode portletMode) {
 
-            Validate.notNull(portalEventBuilder, "portalEventBuilder");
+            Assert.notNull(portalEventBuilder, "portalEventBuilder");
             FunctionalNameType.validate(fname);
-            Validate.notNull(parameters, "parameters");
+            Assert.notNull(parameters, "parameters");
 
             this.portalEventBuilder = portalEventBuilder;
             this.portletWindowId = portletWindowId;

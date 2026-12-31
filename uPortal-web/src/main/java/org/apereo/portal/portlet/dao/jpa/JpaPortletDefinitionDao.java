@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.hibernate.DelegatingHibernateIntegrator.HibernateConfiguration;
 import org.apereo.portal.hibernate.HibernateConfigurationAware;
@@ -44,6 +43,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 /** JPA implementation of the portlet definition DAO */
 @Repository
@@ -213,7 +213,7 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao
     @Override
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public IPortletDefinition getPortletDefinition(IPortletDefinitionId portletDefinitionId) {
-        Validate.notNull(portletDefinitionId, "portletDefinitionId can not be null");
+        Assert.notNull(portletDefinitionId, "portletDefinitionId can not be null");
 
         final long internalPortletDefinitionId = getNativePortletDefinitionId(portletDefinitionId);
 
@@ -224,7 +224,7 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao
     @Override
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public IPortletDefinition getPortletDefinition(String portletDefinitionIdString) {
-        Validate.notNull(portletDefinitionIdString, "portletDefinitionIdString can not be null");
+        Assert.notNull(portletDefinitionIdString, "portletDefinitionIdString can not be null");
 
         PortletDefinitionImpl result = null; // default
 
@@ -305,7 +305,7 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao
     @Override
     @PortalTransactional
     public void deletePortletDefinition(IPortletDefinition definition) {
-        Validate.notNull(definition, "definition can not be null");
+        Assert.notNull(definition, "definition can not be null");
 
         final IPortletDefinition persistentPortletDefinition;
         final EntityManager entityManager = this.getEntityManager();
@@ -343,12 +343,12 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao
     @Override
     @PortalTransactional
     public IPortletDefinition savePortletDefinition(IPortletDefinition portletDefinition) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
-        Validate.notNull(
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(
                 portletDefinition.getType(), "portletDefinition portlet type can not be null");
-        Validate.notEmpty(portletDefinition.getFName(), "portletDefinition fname can not be null");
-        Validate.notEmpty(portletDefinition.getName(), "portletDefinition name can not be null");
-        Validate.notEmpty(portletDefinition.getTitle(), "portletDefinition title can not be null");
+        Assert.hasLength(portletDefinition.getFName(), "portletDefinition fname can not be null");
+        Assert.hasLength(portletDefinition.getName(), "portletDefinition name can not be null");
+        Assert.hasLength(portletDefinition.getTitle(), "portletDefinition title can not be null");
         this.getEntityManager().persist(portletDefinition);
         return portletDefinition;
     }
@@ -357,7 +357,7 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao
     @PortalTransactional
     public void changeTranslations(
             IPortletDefinition portletDefinition, Consumer<IPortletDefinition> change) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
         final EntityManager entityManager = this.getEntityManager();
         final long id = portletDefinition.getPortletDefinitionId().getLongId();
         // Locks the row until the end of the transaction, on every database
@@ -385,12 +385,12 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao
     @Override
     @PortalTransactional
     public IPortletDefinition mergePortletDefinition(IPortletDefinition portletDefinition) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
-        Validate.notNull(
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(
                 portletDefinition.getType(), "portletDefinition portlet type can not be null");
-        Validate.notEmpty(portletDefinition.getFName(), "portletDefinition fname can not be null");
-        Validate.notEmpty(portletDefinition.getName(), "portletDefinition name can not be null");
-        Validate.notEmpty(portletDefinition.getTitle(), "portletDefinition title can not be null");
+        Assert.hasLength(portletDefinition.getFName(), "portletDefinition fname can not be null");
+        Assert.hasLength(portletDefinition.getName(), "portletDefinition name can not be null");
+        Assert.hasLength(portletDefinition.getTitle(), "portletDefinition title can not be null");
         this.getEntityManager().merge(portletDefinition);
         return portletDefinition;
     }

@@ -18,9 +18,9 @@ import java.util.Collections;
 import java.util.Set;
 import javax.xml.namespace.QName;
 import javax.xml.stream.XMLEventReader;
-import org.apache.commons.lang.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /** Base IPortalDataType implementation that should simplify most implementations */
 public abstract class AbstractPortalDataType implements IPortalDataType {
@@ -32,7 +32,7 @@ public abstract class AbstractPortalDataType implements IPortalDataType {
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
     public AbstractPortalDataType(int order, QName defaultQName) {
-        Validate.notNull(defaultQName);
+        Assert.notNull(defaultQName, "defaultQName must not be null");
         this.order = order;
         this.defaultQName = defaultQName;
     }

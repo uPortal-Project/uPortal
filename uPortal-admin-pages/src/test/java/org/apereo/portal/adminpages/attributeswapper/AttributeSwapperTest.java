@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.portlet.PortletPreferences;
-import org.apache.commons.lang.SerializationUtils;
+import org.apache.commons.lang3.SerializationUtils;
 import org.apereo.portal.persondir.PortalRootPersonAttributeDao;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
@@ -113,7 +113,7 @@ public class AttributeSwapperTest {
     public void personCanBeSerializedAfterASwap() {
         swapper.swap(person, Map.of("department", "Law"));
 
-        final IPerson copy = (IPerson) SerializationUtils.clone(person);
+        final IPerson copy = SerializationUtils.clone(person);
 
         assertEquals("Law", copy.getAttribute("department"));
     }

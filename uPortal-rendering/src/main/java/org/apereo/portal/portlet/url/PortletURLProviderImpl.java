@@ -22,7 +22,7 @@ import java.util.Map;
 import javax.portlet.PortletMode;
 import javax.portlet.PortletSecurityException;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.StringEscapeUtils;
+import org.apache.commons.lang3.StringEscapeUtils;
 import org.apache.pluto.container.PortletURLProvider;
 import org.apereo.portal.url.IPortalUrlBuilder;
 import org.apereo.portal.url.IPortletUrlBuilder;
@@ -169,7 +169,7 @@ public class PortletURLProviderImpl implements PortletURLProvider {
     public void write(Writer out, boolean escapeXML) throws IOException {
         final String url = this.toURL();
         if (escapeXML) {
-            StringEscapeUtils.escapeXml(out, url);
+            out.write(StringEscapeUtils.escapeXml10(url));
         } else {
             out.write(url);
         }

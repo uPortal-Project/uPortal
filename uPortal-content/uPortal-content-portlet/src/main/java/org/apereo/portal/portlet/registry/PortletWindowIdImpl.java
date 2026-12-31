@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.portlet.registry;
 
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.portlet.om.IPortletWindowId;
+import org.springframework.util.Assert;
 
 class PortletWindowIdImpl implements IPortletWindowId {
     private static final long serialVersionUID = 2L;
@@ -26,7 +26,7 @@ class PortletWindowIdImpl implements IPortletWindowId {
     private final String compositeIdString;
 
     public PortletWindowIdImpl(IPortletEntityId portletEntityId, String windowInstanceId) {
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
         this.portletEntityId = portletEntityId;
         this.windowInstanceId = windowInstanceId;

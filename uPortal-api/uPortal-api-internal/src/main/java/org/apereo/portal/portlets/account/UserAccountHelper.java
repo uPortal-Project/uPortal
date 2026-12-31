@@ -33,8 +33,8 @@ import java.util.Set;
 import java.util.UUID;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.RandomStringUtils;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
@@ -540,7 +540,7 @@ public class UserAccountHelper {
     }
 
     public String getRandomToken() {
-        String token = RandomStringUtils.randomAlphanumeric(20);
+        String token = RandomStringUtils.secure().nextAlphanumeric(20);
         return token;
     }
 

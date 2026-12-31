@@ -19,7 +19,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /** */
 public abstract class AbstractUrlBuilder implements IUrlBuilder {
@@ -36,7 +36,7 @@ public abstract class AbstractUrlBuilder implements IUrlBuilder {
 
     @Override
     public final void addParameter(String name, String... values) {
-        Validate.notNull(values, "values can not be null");
+        Assert.notNull(values, "values can not be null");
 
         String[] valuesList = this.parameters.get(name);
         if (valuesList == null) {
@@ -50,7 +50,7 @@ public abstract class AbstractUrlBuilder implements IUrlBuilder {
 
     @Override
     public final void setParameter(String name, String... values) {
-        Validate.notNull(values, "values can not be null");
+        Assert.notNull(values, "values can not be null");
 
         final String[] valuesList = Arrays.copyOf(values, values.length);
         this.parameters.put(name, valuesList);
@@ -58,7 +58,7 @@ public abstract class AbstractUrlBuilder implements IUrlBuilder {
 
     @Override
     public void setParameter(String name, List<String> values) {
-        Validate.notNull(values, "values can not be null");
+        Assert.notNull(values, "values can not be null");
 
         this.parameters.put(name, values.toArray(new String[values.size()]));
     }

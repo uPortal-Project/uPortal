@@ -2,7 +2,6 @@ description = "Apereo uPortal Core"
 
 dependencies {
     api 'jakarta.annotation:jakarta.annotation-api:2.1.1'
-    api "commons-lang:commons-lang:${commonsLangVersion}"
     api "org.apache.commons:commons-lang3:${commonsLang3Version}"
     api("org.hibernate.orm:hibernate-core:${hibernateVersion}") {
         // The web application already has a JAXB runtime, com.sun.xml.bind:jaxb-impl (through

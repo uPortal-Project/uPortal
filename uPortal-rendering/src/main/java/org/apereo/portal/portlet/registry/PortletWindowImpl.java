@@ -18,7 +18,6 @@ import java.util.Collections;
 import java.util.Map;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.PortletWindowID;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
@@ -26,6 +25,7 @@ import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.portlet.om.IPortletWindowId;
+import org.springframework.util.Assert;
 
 /**
  * Implementation of the {@link IPortletWindow} that is backed by a {@link PortletWindowData}
@@ -48,9 +48,9 @@ class PortletWindowImpl implements IPortletWindow, PortletWindow {
             IPortletEntity portletEntity,
             PortletWindowData portletWindowData) {
 
-        Validate.notNull(portletDefinition);
-        Validate.notNull(portletEntity);
-        Validate.notNull(portletWindowData);
+        Assert.notNull(portletDefinition, "portletDefinition must not be null");
+        Assert.notNull(portletEntity, "portletEntity must not be null");
+        Assert.notNull(portletWindowData, "portletWindowData must not be null");
 
         this.portletDefinition = portletDefinition;
         this.portletEntity = portletEntity;
@@ -92,7 +92,7 @@ class PortletWindowImpl implements IPortletWindow, PortletWindow {
 
     @Override
     public void setWindowState(WindowState state) {
-        Validate.notNull(state, "state can not be null");
+        Assert.notNull(state, "state can not be null");
         this.windowState = state;
         this.portletWindowData.setWindowState(state);
     }
@@ -107,7 +107,7 @@ class PortletWindowImpl implements IPortletWindow, PortletWindow {
 
     @Override
     public void setPortletMode(PortletMode mode) {
-        Validate.notNull(mode, "mode can not be null");
+        Assert.notNull(mode, "mode can not be null");
         this.portletMode = mode;
         this.portletWindowData.setPortletMode(mode);
     }

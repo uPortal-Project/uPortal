@@ -49,10 +49,11 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
@@ -230,7 +231,7 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
         WsHasMemberResults wsHasMemberResults = runGrouper(gcHasMember::execute);
         if (GrouperClientUtils.length(wsHasMemberResults.getResults()) == 1) {
             WsHasMemberResult wsHasMemberResult = wsHasMemberResults.getResults()[0];
-            return StringUtils.equals(
+            return Objects.equals(
                     "IS_MEMBER", wsHasMemberResult.getResultMetadata().getResultCode());
         }
         return false;
@@ -395,7 +396,7 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             for (WsSubject gInfo : gInfos) {
 
                 // if the member is not a group (aka person)
-                if (!StringUtils.equals(gInfo.getSourceId(), "g:gsa")) {
+                if (!Objects.equals(gInfo.getSourceId(), "g:gsa")) {
 
                     if (LOGGER.isDebugEnabled()) {
                         LOGGER.debug(

@@ -42,7 +42,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.portlet.om.IPortletDefinition;
@@ -55,6 +54,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.NaturalId;
+import org.springframework.util.Assert;
 
 /** */
 @Entity
@@ -137,8 +137,8 @@ class PortletEntityImpl implements IPortletEntity {
 
     public PortletEntityImpl(
             IPortletDefinition portletDefinition, String channelSubscribeId, int userId) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
-        Validate.notNull(channelSubscribeId, "layoutNodeId can not be null");
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(channelSubscribeId, "layoutNodeId can not be null");
 
         this.internalPortletEntityId = -1;
         this.entityVersion = -1;

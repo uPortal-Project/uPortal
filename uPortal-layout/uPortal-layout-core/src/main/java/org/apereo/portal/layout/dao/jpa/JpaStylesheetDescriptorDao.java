@@ -22,12 +22,12 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 /** JPA DAO for stylesheet descriptor */
 @Repository("stylesheetDescriptorDao")
@@ -91,7 +91,7 @@ public class JpaStylesheetDescriptorDao extends BasePortalJpaDao
     @PortalTransactional
     @Override
     public void updateStylesheetDescriptor(IStylesheetDescriptor stylesheetDescriptor) {
-        Validate.notNull(stylesheetDescriptor, "stylesheetDescriptor can not be null");
+        Assert.notNull(stylesheetDescriptor, "stylesheetDescriptor can not be null");
 
         this.getEntityManager().persist(stylesheetDescriptor);
     }
@@ -99,7 +99,7 @@ public class JpaStylesheetDescriptorDao extends BasePortalJpaDao
     @PortalTransactional
     @Override
     public void deleteStylesheetDescriptor(IStylesheetDescriptor stylesheetDescriptor) {
-        Validate.notNull(stylesheetDescriptor, "definition can not be null");
+        Assert.notNull(stylesheetDescriptor, "definition can not be null");
 
         final IStylesheetDescriptor persistentStylesheetDescriptor;
         final EntityManager entityManager = this.getEntityManager();

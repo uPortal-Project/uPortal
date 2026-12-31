@@ -1,7 +1,6 @@
 description = "Apereo uPortal Hibernate Utilities"
 
 dependencies {
-    implementation "commons-lang:commons-lang:${commonsLangVersion}"
     implementation("org.hibernate.orm:hibernate-core:${hibernateVersion}") {
         // One JAXB runtime in the web application: see uPortal-core/build.gradle
         exclude group: 'org.glassfish.jaxb', module: 'jaxb-runtime'

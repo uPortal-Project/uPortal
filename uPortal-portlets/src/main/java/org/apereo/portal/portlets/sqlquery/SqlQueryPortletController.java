@@ -22,7 +22,7 @@ import javax.portlet.PortletRequest;
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 import javax.sql.DataSource;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.portlet.IPortletSpELService;
 import org.apereo.portal.spring.web.portlet.ModelAndView;

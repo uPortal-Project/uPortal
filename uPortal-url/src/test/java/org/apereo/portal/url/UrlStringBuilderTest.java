@@ -155,4 +155,19 @@ public class UrlStringBuilderTest {
         final String url2 = builder2.toString();
         Assertions.assertEquals("/?p1=v1&p1=&p1=v2&p2=va%2C%3F&p2=v+b", url2);
     }
+
+    @Test
+    public void aMissingPathIsRefused() {
+        final UrlStringBuilder builder = new UrlStringBuilder("UTF-8", "/ctx");
+
+        for (final String[] elements : new String[][] {null, {"home", null}}) {
+            for (final Runnable call :
+                    List.<Runnable>of(
+                            () -> builder.setPath(elements), () -> builder.addPath(elements))) {
+                final IllegalArgumentException e =
+                        Assertions.assertThrows(IllegalArgumentException.class, call::run);
+                Assertions.assertEquals("elements cannot be null", e.getMessage());
+            }
+        }
+    }
 }

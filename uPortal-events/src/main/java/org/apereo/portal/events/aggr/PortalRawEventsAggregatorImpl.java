@@ -40,8 +40,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import org.apache.commons.lang.mutable.MutableInt;
-import org.apache.commons.lang.mutable.MutableObject;
+import org.apache.commons.lang3.mutable.MutableInt;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.apereo.portal.IPortalInfoProvider;
 import org.apereo.portal.concurrency.locking.IClusterLockService;
 import org.apereo.portal.events.PortalEvent;
@@ -562,7 +562,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
         final Thread currentThread = Thread.currentThread();
         final String currentName = currentThread.getName();
         final MutableInt events = new MutableInt();
-        final MutableObject lastEventDate = new MutableObject(newestEventTime);
+        final MutableObject<ZonedDateTime> lastEventDate = new MutableObject<>(newestEventTime);
 
         boolean complete;
         try {
@@ -584,8 +584,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
                             new AggregateEventsHandler(
                                     events, lastEventDate, eventAggregatorStatus));
 
-            eventAggregatorStatus.setLastEventDate(
-                    toInstant((ZonedDateTime) lastEventDate.getValue()));
+            eventAggregatorStatus.setLastEventDate(toInstant(lastEventDate.getValue()));
             eventAggregatorStatus.setLastEnd(Instant.now().truncatedTo(ChronoUnit.MILLIS));
         } finally {
             currentThread.setName(currentName);
@@ -682,7 +681,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
         private final EventAggregationContext eventAggregationContext =
                 new EventAggregationContextImpl();
         private final MutableInt eventCounter;
-        private final MutableObject lastEventDate;
+        private final MutableObject<ZonedDateTime> lastEventDate;
         private final IEventAggregatorStatus eventAggregatorStatus;
         private int intervalsCrossed = 0;
 
@@ -711,7 +710,7 @@ public class PortalRawEventsAggregatorImpl extends BaseAggrEventsJpaDao
 
         private AggregateEventsHandler(
                 MutableInt eventCounter,
-                MutableObject lastEventDate,
+                MutableObject<ZonedDateTime> lastEventDate,
                 IEventAggregatorStatus eventAggregatorStatus) {
             this.eventCounter = eventCounter;
             this.lastEventDate = lastEventDate;

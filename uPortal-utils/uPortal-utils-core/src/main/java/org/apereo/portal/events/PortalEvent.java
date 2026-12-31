@@ -24,10 +24,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.SerializableObject;
 import org.springframework.context.ApplicationEvent;
+import org.springframework.util.Assert;
 
 /**
  * ApplicationEvent specific to the Portal.
@@ -164,10 +164,10 @@ public abstract class PortalEvent extends ApplicationEvent {
                 String eventSessionId,
                 IPerson person,
                 HttpServletRequest portalRequest) {
-            Validate.notNull(source, "source");
-            Validate.notNull(serverName, "serverId");
-            Validate.notNull(eventSessionId, "eventSessionId");
-            Validate.notNull(person, "person");
+            Assert.notNull(source, "source");
+            Assert.notNull(serverName, "serverId");
+            Assert.notNull(eventSessionId, "eventSessionId");
+            Assert.notNull(person, "person");
 
             this.source = source;
             this.serverName = serverName;
