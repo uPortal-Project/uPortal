@@ -943,6 +943,8 @@ Nobody updates them.
 | MOD-I982 | Import and export | `PortletDefinitionImporterExporterTest`, which checks the lifecycle dates and permissions of an imported portlet definition with mocks, is ignored. Gradle never found it before the move to the JUnit Platform. `RootContextImportExportTest` imports, updates and exports a definition with a database. |
 | MOD-I983 | Events | With the Spring profile `stub-events` the portal doesn't record events, to find out whether they cause a problem. A test refuses new uses of the internals of the events outside `org.apereo.portal.events`. |
 | MOD-I1010 | Web components | The web components are built and tested with Vite+ 1.12.0, Vitest 5.1.2 and Playwright 1.66.1. The unit tests of the theme use the same Vitest. |
+| MOD-I1011 | Web components | `<up-html-editor>` edits the HTML of a form's text box, with a formatted view and an HTML view. It is built on Tiptap and CodeMirror. It writes a fixed list of elements and shows what stored content has besides. |
+| MOD-I1012 | Web components | The HTML editor has no upload and no file browser. An image is added by its address. |
 
 ## Questions and their answers
 

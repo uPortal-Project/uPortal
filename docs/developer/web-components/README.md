@@ -874,3 +874,53 @@ all five states, and 27 simple paths.
 
 uPortal-start publishes `user-locales-selector` as a Web Component channel. `UserLocaleHelper` stays
 for the API, the Translator page and the snooper flow.
+
+## The HTML editor
+
+`<up-html-editor>` (`uPortal-webcomponents/src/components/up-html-editor`) edits the HTML of a
+form's text box. It is not a channel of its own. A portlet's page puts it around the text box that
+the form sends:
+
+```html
+<up-html-editor context-path="/uPortal" label="Content">
+    <textarea name="content">&lt;p&gt;Hello&lt;/p&gt;</textarea>
+</up-html-editor>
+```
+
+The text box stays in the form, and the form sends what is in it. When the component can't
+load, the page still has a text box for the HTML. When it loads, it hides the text box and writes
+to it only after someone changes the content. Content that nobody changes stays as it was stored.
+After each change the component sends `up-content-changed`, with the new HTML in `detail.html`.
+The editor follows a reset of the form. When the form is sent while a dialog of the editor is open,
+the editor applies what was typed there, or keeps the form when it refuses that. Don't make the
+text box `required`, because the browser can't show its message at a hidden field.
+
+It is built on [Tiptap](https://tiptap.dev/). The HTML view is [CodeMirror](https://codemirror.net/),
+in a module that loads when someone opens the view.
+
+| Kept | How it is written |
+| --- | --- |
+| Paragraphs, line breaks, headings, quotes, code blocks, lines | `p`, `br`, `h1` to `h6`, `blockquote`, `pre` with `code`, `hr` |
+| Lists | `ul`, `ol`, `li` |
+| Text formatting | `strong`, `em`, `s`, `code`, `sub`, `sup` |
+| Links | `a` with `href`: `http`, `https`, `mailto`, a path on this site or an anchor on the page. Unusual characters are percent-encoded. |
+| Images | `img` with `src`, `alt`, `width` and `height`. The dialog takes `https` addresses and paths on this site. |
+| Tables | `table`, `caption`, `tbody`, `tr`, `td`, and `th` with `scope`; `colspan` and `rowspan` |
+
+Everything else is left out, such as `class` and `style` attributes, `div` and `iframe`. When
+stored content has such parts, a notice says so before anything is changed, and lists them. It
+also says when lists, tables or other blocks can't keep their nesting.
+`checkContent` in `content-check.ts` makes that list. `content-schema.ts` defines what is kept, and
+`content.browser.test.ts` tests it.
+
+The editor has no upload and no file browser. An image is added by its address.
+
+The machine, `up-html-editor.machine.ts`, has two parallel regions: what is being done (`writing`,
+a `dialog` for a link, an image or a caption, or the HTML `source`, which is `loading` or `shown`),
+and whether the notice is shown. The text itself is Tiptap's state and not in the machine.
+
+The toolbar is one stop for Tab. The arrow keys, Home and End move in it. Alt+F10 goes from the
+text to the toolbar, and Escape goes back. In a table, Tab goes from cell to cell and leaves the
+text after the last one. In a list, Tab indents an item where that is possible. A page can style the parts `toolbar`, `text`, `source`,
+`dialog` and `notice`, and set `--up-html-editor-border`, `--up-html-editor-toolbar-bg`,
+`--up-html-editor-pressed-bg`, `--up-html-editor-min-size` and `--up-html-editor-max-size`.

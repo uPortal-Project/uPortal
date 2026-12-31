@@ -16,6 +16,7 @@ const components = [
     'up-session-timeout',
     'up-search',
     'up-reset-my-layout',
+    'up-html-editor',
 ];
 
 export default defineConfig({
