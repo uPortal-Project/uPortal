@@ -19,8 +19,9 @@ anything. [CI jobs](../other/CI_JOBS.md) says what runs in CI.
 Don't stop at the tests on each database when you change persistence. They once passed while the
 query that loads a layout was broken. A running portal showed it.
 
-The tests are JUnit 4 with Mockito. They run on the JUnit Platform, with its Vintage engine. A bug
-fix starts with a test that fails because of the bug.
+The tests are JUnit Jupiter with Mockito. A few modules still have JUnit 4 tests, which run with the
+Vintage engine. Write new tests with Jupiter. A bug fix starts with a test that fails because of
+the bug.
 
 ## Golden tests
 

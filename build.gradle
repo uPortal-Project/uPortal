@@ -485,11 +485,13 @@ subprojects {
         testImplementation "junit:junit:${junit4Version}"
         // The tests run on the JUnit Platform, the JUnit 4 ones with the Vintage engine
         testImplementation platform("org.junit:junit-bom:${junitVersion}")
+        testImplementation "org.junit.jupiter:junit-jupiter"
         testRuntimeOnly "org.junit.platform:junit-platform-launcher"
         testRuntimeOnly "org.junit.vintage:junit-vintage-engine"
         testImplementation "org.easymock:easymock:${easymockVersion}"
         testImplementation "org.hamcrest:hamcrest-all:${hamcrestVersion}"
         testImplementation "org.mockito:mockito-core:${mockitoVersion}"
+        testImplementation "org.mockito:mockito-junit-jupiter:${mockitoVersion}"
         testImplementation "org.springframework:spring-test:${springVersion}"
         testImplementation "org.xmlunit:xmlunit-legacy:${xmlunitVersion}"
         spotbugsPlugins "com.h3xstream.findsecbugs:findsecbugs-plugin:${findsecbugsVersion}"
