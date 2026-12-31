@@ -505,6 +505,9 @@ subprojects {
 
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
+        // For a test that hangs and can't be interrupted, or hangs in its setup, which @Timeout
+        // doesn't cover
+        timeout = java.time.Duration.ofMinutes(40)
         // Mockito 5's inline mock maker otherwise self-attaches as a Java agent at runtime,
         // which JDK 21+ warns about and a future JDK will refuse (JEP 451). Load it explicitly.
         jvmArgumentProviders.add(new JavaAgentArgumentProvider(configurations.mockitoAgent))
