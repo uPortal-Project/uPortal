@@ -68,6 +68,9 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
         this.personAttributeDao = personLookupDao;
     }
 
+    /** How many times a search checks the permissions for one page of people more. */
+    private static final int MAX_STEPS = 10;
+
     private int maxResults = 10;
 
     public void setMaxResults(int maxResults) {
@@ -254,39 +257,40 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
 
         // get the set of people matching the search query
         final PeopleFound found = this.personAttributeDao.search(inUseQuery);
-        final Set<PersonAttributes> people = found.people();
-        boolean more = !found.complete();
+        final List<PersonAttributes> people = new ArrayList<>(found.people());
 
-        // To improve efficiency and not do as many permission checks or person directory searches,
-        // if we have too many results and all people in the returned set of personAttributes have
-        // a displayName, pre-sort the set and limit it to maxResults. The typical use case is that
-        // LDAP returns results that have the displayName populated.  Note that a disadvantage of
-        // this
-        // approach is that the smaller result set may have entries that permissions prevent the
-        // current users from viewing the person and thus reduce the number of final results, but
-        // that is rare (typical use case is users can't view administrative internal accounts or
-        // the
-        // system account, none of which tend to be in LDAP).  We could retain a few more than
-        // maxResults
-        // to offset that chance, but IMHO not worth the cost of extra external queries.
-
-        List<PersonAttributes> peopleList = new ArrayList<>(people);
-        if (peopleList.size() > maxResults && allListItemsHaveDisplayName(peopleList)) {
-            logger.debug(
-                    "All items contained displayName; pre-sorting list of size {} and truncating to {}",
-                    peopleList.size(),
-                    maxResults);
-            // sort the list by display name
-            Collections.sort(peopleList, new DisplayNameComparator());
-            peopleList = peopleList.subList(0, maxResults);
-            more = true;
+        // Each check of a permission can need attributes from an external source. If the list can
+        // be
+        // sorted now, only so many people are checked as it takes to fill the results and to find
+        // out whether the searcher may see one more, up to a limit
+        final boolean sorted = allListItemsHaveDisplayName(people);
+        if (sorted) {
+            Collections.sort(people, new DisplayNameComparator());
         }
-        // Construct a new representation of the persons limited to attributes the searcher
-        // has permissions to view.  Will change order of the list.
-        List<PersonAttributes> list = getVisiblePersons(principal, permittedAttributes, peopleList);
+        final int step = (sorted ? Math.min(maxResults, people.size()) : people.size()) + 1;
 
-        // Sort the list by display name
-        Collections.sort(list, new DisplayNameComparator());
+        // Construct a new representation of the persons limited to attributes the searcher
+        // has permissions to view.
+        List<PersonAttributes> list = new ArrayList<>();
+        int checked = 0;
+        for (int i = 0;
+                i < MAX_STEPS && checked < people.size() && list.size() <= maxResults;
+                i++) {
+            final int end = Math.min(checked + step, people.size());
+            list.addAll(
+                    getVisiblePersons(
+                            principal, permittedAttributes, people.subList(checked, end)));
+            checked = end;
+        }
+
+        // The order from before stays, because the searcher may not see every displayName
+        if (!sorted) {
+            Collections.sort(list, new DisplayNameComparator());
+        }
+
+        // There can be more of the people whom the searcher sees if not everybody was read or
+        // checked
+        boolean more = (!found.complete() || checked < people.size()) && !list.isEmpty();
 
         // limit the list to a maximum number of returned results
         if (list.size() > maxResults) {

@@ -110,7 +110,8 @@ public interface IPersonLookupHelper {
     /**
      * What to show of a search.
      *
-     * @param more whether more people match than the page or their source allows
+     * @param more whether the searcher may see more people than these, or a source with a limit can
+     *     have more of them
      */
     record PeopleShown(List<PersonAttributes> people, boolean more) {}
 

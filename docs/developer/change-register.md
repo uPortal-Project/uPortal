@@ -949,8 +949,8 @@ Nobody updates them.
 | MOD-I942 | User attributes | XML files with the LDAP, JDBC and merging classes of uPortal 5 still work, and so do most Java sources of sites. For each old class, the log says which one to use now. |
 | MOD-I943 | User attributes | These sources are gone: REST, scripts, Grouper attributes, XML files, regular expressions, message formats, rules, cascading, the same values for everybody, Microsoft Graph and ldaptive. |
 | MOD-I944 | User attributes | An LDAP source with a `queryTemplate` finds values with parentheses and backslashes. |
-| MOD-I945 | User attributes | A search in an LDAP directory reads pages, up to 1000 people. If more people match than a page shows, the Directory portlet and the user lookup say so. |
-| MOD-I946 | User attributes | A lookup by user name takes a `*` as an ordinary character. Only a search takes it for any text. |
+| MOD-I945 | User attributes | A search in an LDAP directory reads pages, up to 1000 people. The Directory portlet and the user lookup say if the searcher may see more people than the page shows. They also say if not everybody was read or checked, unless the page is empty. If everybody found has a `displayName`, at most 260 people are checked, ten times `maxResults` + 1. |
+| MOD-I946 | User attributes | In an LDAP or database source, a lookup by user name takes a `*` as an ordinary character. Only a search takes it for any text. |
 | MOD-I947 | Groups | SmartLDAP works with a connection pool from `org.springframework.ldap.pool`, which 5.17 has. It then asks for all groups at once, without pages. |
 | MOD-I948 | User attributes | If a source has an attribute without a value, such as a column that is `NULL`, the later sources don't fill it, as in uPortal 5. The portal leaves the attribute out. Before, the REST API had `[null]` for such a column. |
 | MOD-I949 | User attributes | A database source puts the condition for `{0}` in parentheses. |

@@ -195,6 +195,10 @@ A search for people asks the directory for pages of 500, so the limit of 1000 en
 doesn't cut it. It stops after 1000 people. The Directory portlet then says that more people match. Change both
 numbers with the properties `pageSize` and `maxSearchResults` of `LdapAttributeSource`.
 
+If everybody found has a `displayName`, the portal checks at most 260 of them, in the order of these names, for
+whom the user may see. That is ten times `org.apereo.portal.portlets.lookup.PersonLookup.maxResults` + 1. The page
+can be empty although the user may see somebody further down. A longer search term finds them.
+
 An `ldapContext.xml` of your own with a `PoolingContextSource` from `org.springframework.ldap.pool` works, but
 without pages. For pages, [copy the pool of 6.0](UPGRADING-6.0.md#a-directory-that-doesnt-answer-is-given-up).
 
