@@ -14,16 +14,15 @@
  */
 package org.apereo.portal.web.report;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class ReportTableTest {
 
@@ -31,27 +30,37 @@ public class ReportTableTest {
 
     private ReportTable table;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         table = new ReportTable();
         table.addColumn(new ReportColumn("a", ReportValueType.NUMBER, "A"));
         table.addColumn(new ReportColumn("b", ReportValueType.TEXT, "B"));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void duplicateColumnIdIsRejected() {
-        table.addColumn(new ReportColumn("a", ReportValueType.NUMBER, "Another A"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> table.addColumn(new ReportColumn("a", ReportValueType.NUMBER, "Another A")));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rowWithTooManyValuesIsRejected() {
-        table.addRow(
-                Arrays.asList(ReportValue.number(1), ReportValue.text("x"), ReportValue.number(2)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        table.addRow(
+                                Arrays.asList(
+                                        ReportValue.number(1),
+                                        ReportValue.text("x"),
+                                        ReportValue.number(2))));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void valueOfTheWrongTypeIsRejected() {
-        table.addRow(Arrays.asList(ReportValue.text("x"), ReportValue.text("y")));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> table.addRow(Arrays.asList(ReportValue.text("x"), ReportValue.text("y"))));
     }
 
     @Test
@@ -66,10 +75,12 @@ public class ReportTableTest {
                 table.getRows().get(0));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
+    @Test
     public void rowsCannotBeChangedFromOutside() {
         table.addRow(Collections.singletonList(ReportValue.number(1)));
-        table.getRows().get(0).set(0, ReportValue.number(2));
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> table.getRows().get(0).set(0, ReportValue.number(2)));
     }
 
     @Test
@@ -82,8 +93,8 @@ public class ReportTableTest {
                         ReportValue.nullValue(ReportValueType.NUMBER)));
         final String json = mapper.writeValueAsString(table);
         assertTrue(
-                json,
-                json.endsWith("\"rows\":[{\"c\":[{\"v\":null},{\"v\":null},{\"v\":null}]}]}"));
+                json.endsWith("\"rows\":[{\"c\":[{\"v\":null},{\"v\":null},{\"v\":null}]}]}"),
+                json);
         mapper.readTree(json);
     }
 
@@ -107,7 +118,7 @@ public class ReportTableTest {
         table.addRow(Arrays.asList(ReportValue.number(1), ReportValue.text("a\u0001b\u001bc")));
         // google-visualization-java failed to render this table as HTML
         final String html = ReportTableRenderer.renderHtml(table, Locale.US);
-        assertTrue(html, html.contains("<td>a&#1;b&#27;c</td>"));
+        assertTrue(html.contains("<td>a&#1;b&#27;c</td>"), html);
         assertTrue(mapper.writeValueAsString(table).contains("\"a\\u0001b\\u001Bc\""));
     }
 

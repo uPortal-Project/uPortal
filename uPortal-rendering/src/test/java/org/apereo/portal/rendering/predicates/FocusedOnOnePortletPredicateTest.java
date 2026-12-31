@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.rendering.predicates;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.initMocks;
 
@@ -24,8 +22,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.apereo.portal.url.IPortalRequestInfo;
 import org.apereo.portal.url.IUrlSyntaxProvider;
 import org.apereo.portal.url.UrlState;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 /**
@@ -43,7 +41,7 @@ public class FocusedOnOnePortletPredicateTest {
 
     private FocusedOnOnePortletPredicate predicate;
 
-    @Before
+    @BeforeEach
     public void beforeTests() {
 
         initMocks(this);

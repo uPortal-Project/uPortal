@@ -14,11 +14,10 @@
  */
 package org.apereo.portal.portlets.statistics;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDate;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The report dates parse and print as Joda-Time's {@code M/d/yyyy} pattern did. */
 public class CustomLocalDateEditorTest {
@@ -50,19 +49,19 @@ public class CustomLocalDateEditorTest {
         assertEquals("10/1/0026", editor.getAsText());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rejectsAnInvalidDate() {
-        parse("2/30/2026");
+        assertThrows(IllegalArgumentException.class, () -> parse("2/30/2026"));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rejectsAThreeDigitMonth() {
-        parse("012/1/2026");
+        assertThrows(IllegalArgumentException.class, () -> parse("012/1/2026"));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rejectsAnEmptyDateUnlessAllowed() {
-        parse("");
+        assertThrows(IllegalArgumentException.class, () -> parse(""));
     }
 
     @Test

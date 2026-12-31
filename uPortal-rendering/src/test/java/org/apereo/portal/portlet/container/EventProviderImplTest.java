@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlet.container;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -34,9 +31,9 @@ import org.apache.pluto.container.om.portlet.EventDefinitionReference;
 import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
 import org.apereo.portal.portlet.om.IPortletWindow;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Publishing a JSR-286 event with a payload (PLT.15.2.2). The payload is marshalled with JAXB,
@@ -54,7 +51,7 @@ public class EventProviderImplTest {
 
     private EventProviderImpl eventProvider;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         portletClassLoader = new URLClassLoader(new URL[0], null);
 
@@ -86,7 +83,7 @@ public class EventProviderImplTest {
         eventProvider = new EventProviderImpl(portletWindow, portletContextService);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         portletClassLoader.close();
     }
@@ -97,15 +94,15 @@ public class EventProviderImplTest {
 
         final Event event = eventProvider.createEvent(EVENT, "SIMPLE_STRING_VALUE");
 
-        assertNotNull("the event was not created", event);
+        assertNotNull(event, "the event was not created");
         assertEquals(EVENT, event.getQName());
         final String xml = String.valueOf(event.getValue());
-        assertTrue(xml, xml.contains("SIMPLE_STRING_VALUE"));
-        assertTrue(xml, xml.contains("event-with-simple-value"));
+        assertTrue(xml.contains("SIMPLE_STRING_VALUE"), xml);
+        assertTrue(xml.contains("event-with-simple-value"), xml);
         assertSame(
-                "the context class loader is restored",
                 before,
-                Thread.currentThread().getContextClassLoader());
+                Thread.currentThread().getContextClassLoader(),
+                "the context class loader is restored");
     }
 
     @Test

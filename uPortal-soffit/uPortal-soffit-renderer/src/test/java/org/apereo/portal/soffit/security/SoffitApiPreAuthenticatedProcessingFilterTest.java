@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.soffit.security;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -29,9 +26,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.apereo.portal.soffit.service.AbstractJwtService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -45,14 +42,14 @@ public class SoffitApiPreAuthenticatedProcessingFilterTest {
 
     private SoffitApiPreAuthenticatedProcessingFilter filter;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         filter = new SoffitApiPreAuthenticatedProcessingFilter(KEY);
         filter.setAuthenticationManager(new SoffitApiAuthenticationManager());
         filter.afterPropertiesSet();
     }
 
-    @After
+    @AfterEach
     public void forgetTheUser() {
         SecurityContextHolder.clearContext();
     }
@@ -83,7 +80,7 @@ public class SoffitApiPreAuthenticatedProcessingFilterTest {
         }
         final MockFilterChain chain = new MockFilterChain();
         filter.doFilter(request, new MockHttpServletResponse(), chain);
-        assertNotNull("the API decides what a request without a user may do", chain.getRequest());
+        assertNotNull(chain.getRequest(), "the API decides what a request without a user may do");
         return SecurityContextHolder.getContext().getAuthentication();
     }
 

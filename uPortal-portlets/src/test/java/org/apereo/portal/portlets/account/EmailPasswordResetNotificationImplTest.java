@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlets.account;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -35,7 +32,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.net.URL;
 import java.util.Locale;
 import org.apereo.portal.persondir.ILocalAccountPerson;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
@@ -100,7 +97,7 @@ public class EmailPasswordResetNotificationImplTest {
                         () -> notification.sendNotification(url, account, Locale.US));
 
         assertTrue(error.toString().contains("rhea"));
-        assertFalse(error.toString(), error.toString().contains(TOKEN));
+        assertFalse(error.toString().contains(TOKEN), error.toString());
     }
 
     @Test
@@ -122,7 +119,7 @@ public class EmailPasswordResetNotificationImplTest {
         assertFalse(appender.list.isEmpty());
         assertTrue(appender.list.get(0).getFormattedMessage().contains("rhea"));
         for (ILoggingEvent event : appender.list) {
-            assertFalse(event.getFormattedMessage(), event.getFormattedMessage().contains(TOKEN));
+            assertFalse(event.getFormattedMessage().contains(TOKEN), event.getFormattedMessage());
         }
     }
 }

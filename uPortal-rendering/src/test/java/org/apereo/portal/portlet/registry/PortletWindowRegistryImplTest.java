@@ -18,10 +18,7 @@
  */
 package org.apereo.portal.portlet.registry;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -45,7 +42,7 @@ import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 
@@ -132,7 +129,7 @@ public class PortletWindowRegistryImplTest {
                 };
         inRequest(sameUrl);
         inRequest(sameUrl);
-        assertTrue(this.saved.toString(), this.saved.isEmpty());
+        assertTrue(this.saved.isEmpty(), this.saved.toString());
     }
 
     /** The portlet is deleted after its entity was found, before the window is made. */

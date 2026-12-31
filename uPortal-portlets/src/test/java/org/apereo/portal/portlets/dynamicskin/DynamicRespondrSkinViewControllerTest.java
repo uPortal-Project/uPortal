@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.portlets.dynamicskin;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.net.URL;
 import javax.portlet.PortletContext;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class DynamicRespondrSkinViewControllerTest {
 
@@ -29,7 +29,7 @@ public class DynamicRespondrSkinViewControllerTest {
     private final DynamicRespondrSkinViewController controller =
             new DynamicRespondrSkinViewController();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         when(portletContext.getResource("/media/skins/respondr/defaultSkin-rtl.css"))
                 .thenReturn(new URL("file:/webapp/media/skins/respondr/defaultSkin-rtl.css"));

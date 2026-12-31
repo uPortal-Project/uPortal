@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.rendering;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.MockitoAnnotations.initMocks;
 
@@ -23,8 +23,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.function.Predicate;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 /**
@@ -44,7 +44,7 @@ public class RenderingPipelineBranchPointTest {
 
     private RenderingPipelineBranchPoint renderingPipelineBranchPoint;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
 
         initMocks(this);
@@ -67,7 +67,7 @@ public class RenderingPipelineBranchPointTest {
 
         boolean outcome = renderingPipelineBranchPoint.renderStateIfApplicable(request, response);
 
-        assertTrue("Expected outcome == true", outcome);
+        assertTrue(outcome, "Expected outcome == true");
         verify(alternatePipe).renderState(request, response);
     }
 
@@ -84,7 +84,7 @@ public class RenderingPipelineBranchPointTest {
 
         boolean outcome = renderingPipelineBranchPoint.renderStateIfApplicable(request, response);
 
-        assertFalse("Expected outcome == true", outcome);
+        assertFalse(outcome, "Expected outcome == true");
         verifyNoMoreInteractions(alternatePipe);
     }
 

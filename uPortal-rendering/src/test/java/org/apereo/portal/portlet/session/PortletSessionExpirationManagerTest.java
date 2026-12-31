@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.session;
 
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -26,8 +26,8 @@ import javax.portlet.PortletRequest;
 import javax.portlet.PortletSession;
 import org.apache.pluto.container.driver.PortletInvocationEvent;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.web.session.HttpSessionDestroyedEvent;
@@ -39,7 +39,7 @@ public class PortletSessionExpirationManagerTest {
     private final PortletSession portletSession = mock(PortletSession.class);
     private final MockHttpSession session = new MockHttpSession();
 
-    @Before
+    @BeforeEach
     public void renderAPortletWithASession() {
         final PortletRequest portletRequest = mock(PortletRequest.class);
         when(portletRequest.getPortletSession(false)).thenReturn(portletSession);

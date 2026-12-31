@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlet.rendering.worker;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
@@ -36,7 +33,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * A worker that the portal gave up on still has its request and response. Both must refuse
@@ -80,7 +77,7 @@ public class GuardingRequestAndResponseTest {
     public void aCanceledWorkerCantUseTheRequest() throws Exception {
         canceled.set(true);
         final List<Method> methods = guarded(GuardingHttpServletRequest.class);
-        assertTrue(methods.size() + " methods", methods.size() >= 50);
+        assertTrue(methods.size() >= 50, methods.size() + " methods");
 
         for (Method method : methods) {
             assertRefused(method, new GuardingHttpServletRequest(request, canceled));
@@ -92,7 +89,7 @@ public class GuardingRequestAndResponseTest {
     public void aCanceledWorkerCantUseTheResponse() throws Exception {
         canceled.set(true);
         final List<Method> methods = guarded(GuardingHttpServletResponse.class);
-        assertTrue(methods.size() + " methods", methods.size() >= 25);
+        assertTrue(methods.size() >= 25, methods.size() + " methods");
 
         for (Method method : methods) {
             assertRefused(method, new GuardingHttpServletResponse(response, canceled));
@@ -127,7 +124,7 @@ public class GuardingRequestAndResponseTest {
         try {
             method.invoke(guarded, arguments(method));
         } catch (InvocationTargetException e) {
-            assertEquals(method.toString(), IllegalStateException.class, e.getCause().getClass());
+            assertEquals(IllegalStateException.class, e.getCause().getClass(), method.toString());
             assertFalse(e.getCause().getMessage().isEmpty());
             return;
         }

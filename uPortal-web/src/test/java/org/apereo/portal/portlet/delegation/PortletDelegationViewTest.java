@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.portlet.delegation;
 
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -31,7 +31,7 @@ public class PortletDelegationViewTest {
                     .render(null, new MockHttpServletRequest(), new MockHttpServletResponse());
             fail("render accepted a null model");
         } catch (IllegalArgumentException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("DELEGATE_PORTLET_WINDOW_ID"));
+            assertTrue(e.getMessage().contains("DELEGATE_PORTLET_WINDOW_ID"), e.getMessage());
         }
     }
 }

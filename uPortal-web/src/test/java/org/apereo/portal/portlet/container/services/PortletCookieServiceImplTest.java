@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.container.services;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.*;
 
 import jakarta.servlet.http.Cookie;
@@ -32,9 +32,9 @@ import org.apereo.portal.portlet.om.IPortalCookie;
 import org.apereo.portal.portlet.om.IPortletCookie;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.easymock.EasyMock;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -48,7 +48,7 @@ public class PortletCookieServiceImplTest {
     @Mock private IPortletCookie portletCookie;
     @Mock private SessionOnlyPortletCookieImpl sessionOnlyCookie;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
     }
@@ -139,8 +139,8 @@ public class PortletCookieServiceImplTest {
         cookieService.updatePortalCookie(request, response);
 
         Cookie[] cookies = response.getCookies();
-        Assert.assertNotNull(cookies);
-        Assert.assertEquals(1, cookies.length);
+        Assertions.assertNotNull(cookies);
+        Assertions.assertEquals(1, cookies.length);
         EasyMock.verify(portletCookieDao);
     }
 
@@ -194,7 +194,7 @@ public class PortletCookieServiceImplTest {
         request.setCookies(cookies);
 
         IPortalCookie result = cookieService.getOrCreatePortalCookie(request);
-        Assert.assertEquals(portalCookie, result);
+        Assertions.assertEquals(portalCookie, result);
         EasyMock.verify(portletCookieDao);
     }
 
@@ -221,7 +221,7 @@ public class PortletCookieServiceImplTest {
                         PortletCookieServiceImpl.SESSION_ATTRIBUTE__PORTAL_COOKIE_ID, "ABCDEF");
 
         IPortalCookie result = cookieService.getOrCreatePortalCookie(request);
-        Assert.assertEquals(portalCookie, result);
+        Assertions.assertEquals(portalCookie, result);
         EasyMock.verify(portletCookieDao);
     }
 
@@ -327,9 +327,9 @@ public class PortletCookieServiceImplTest {
                 cookieService.getSessionOnlyPortletCookieMap(request);
         SessionOnlyPortletCookieImpl sessionOnlyCookie =
                 sessionOnlyMap.get("somePortletCookieName");
-        Assert.assertNotNull(sessionOnlyCookie);
-        Assert.assertEquals(-1, sessionOnlyCookie.getMaxAge());
-        Assert.assertEquals("somePortletCookieValue", sessionOnlyCookie.getValue());
+        Assertions.assertNotNull(sessionOnlyCookie);
+        Assertions.assertEquals(-1, sessionOnlyCookie.getMaxAge());
+        Assertions.assertEquals("somePortletCookieValue", sessionOnlyCookie.getValue());
 
         EasyMock.verify(portletCookieDao, mockWindowId);
     }

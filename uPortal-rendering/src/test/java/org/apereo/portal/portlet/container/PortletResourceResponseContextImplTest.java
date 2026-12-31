@@ -14,8 +14,7 @@
  */
 package org.apereo.portal.portlet.container;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -24,8 +23,8 @@ import static org.mockito.Mockito.withSettings;
 
 import java.util.Locale;
 import org.apereo.portal.portlet.rendering.PortletResourceOutputHandler;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -38,7 +37,7 @@ public class PortletResourceResponseContextImplTest {
     private PortletResourceResponseContextImpl context;
     private PortletResourceOutputHandler output;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         // The constructor needs a whole portlet request. These tests need only the header parsing.
         context =
@@ -72,9 +71,11 @@ public class PortletResourceResponseContextImplTest {
         verify(output, never()).setCharacterEncoding(any());
     }
 
-    @Test(expected = java.nio.charset.UnsupportedCharsetException.class)
+    @Test
     public void contentTypeWithAnUnknownCharset() {
-        context.handleResourceHeader("Content-Type", "text/plain; charset=bogus-x");
+        assertThrows(
+                java.nio.charset.UnsupportedCharsetException.class,
+                () -> context.handleResourceHeader("Content-Type", "text/plain; charset=bogus-x"));
     }
 
     /**

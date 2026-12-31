@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.soffit.renderer;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,7 +25,7 @@ import org.apereo.portal.soffit.model.v1_0.Bearer;
 import org.apereo.portal.soffit.model.v1_0.Definition;
 import org.apereo.portal.soffit.model.v1_0.PortalRequest;
 import org.apereo.portal.soffit.model.v1_0.Preferences;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 public class ModelAttributeServiceTest extends ModelAttributeService {
@@ -58,7 +58,7 @@ public class ModelAttributeServiceTest extends ModelAttributeService {
                 modelAttributeService.getModelAttributeFromMethod(
                         this, method, req, res, portalRequest, bearer, preferences, definition);
 
-        assertEquals("Incorrect modelAttribute", modelAttribute, returnValue);
+        assertEquals(modelAttribute, returnValue, "Incorrect modelAttribute");
 
         final Method brokenMethod;
         try {
@@ -104,12 +104,12 @@ public class ModelAttributeServiceTest extends ModelAttributeService {
                         method, req, res, portalRequest, bearer, preferences, definition);
 
         assertEquals(
-                "parameterClasses and parameters arrays must be the same length",
                 parameterClasses.length,
-                parameters.length);
+                parameters.length,
+                "parameterClasses and parameters arrays must be the same length");
 
         for (int i = 0; i < parameters.length; i++) {
-            assertTrue("Mismatched parameter type", parameterClasses[i].isInstance(parameters[i]));
+            assertTrue(parameterClasses[i].isInstance(parameters[i]), "Mismatched parameter type");
         }
     }
 
@@ -148,18 +148,18 @@ public class ModelAttributeServiceTest extends ModelAttributeService {
         for (String name : unspecificViewNames) {
             // Each of these should match 'unspecific' but not 'specific'
             assertTrue(
-                    "View name '" + name + "' should apply to model attribute: " + unspecific,
-                    modelAttributeService.attributeAppliesToView(unspecific, name));
+                    modelAttributeService.attributeAppliesToView(unspecific, name),
+                    "View name '" + name + "' should apply to model attribute: " + unspecific);
             assertFalse(
-                    "View name '" + name + "' should NOT apply to model attribute: " + specific,
-                    modelAttributeService.attributeAppliesToView(specific, name));
+                    modelAttributeService.attributeAppliesToView(specific, name),
+                    "View name '" + name + "' should NOT apply to model attribute: " + specific);
         }
 
         // But the name 'specific' should match...
         final String specificName = "specific";
         assertTrue(
-                "View name '" + specificName + "' should apply to model attribute: " + specific,
-                modelAttributeService.attributeAppliesToView(unspecific, specificName));
+                modelAttributeService.attributeAppliesToView(unspecific, specificName),
+                "View name '" + specificName + "' should apply to model attribute: " + specific);
     }
 
     /** For use in some of the test cases via reflection. */

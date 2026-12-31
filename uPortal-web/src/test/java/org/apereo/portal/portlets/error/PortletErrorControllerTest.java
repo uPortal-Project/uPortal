@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlets.error;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
@@ -48,9 +45,9 @@ import org.apereo.portal.url.IPortalUrlProvider;
 import org.apereo.portal.url.UrlType;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.ui.ModelMap;
@@ -70,7 +67,7 @@ public class PortletErrorControllerTest {
     private final ModelMap model = new ModelMap();
     private MockedStatic<AuthorizationServiceFacade> facade;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortalRequestUtils requestUtils = mock(IPortalRequestUtils.class);
         when(requestUtils.getPortletHttpRequest(any())).thenReturn(httpRequest);
@@ -116,7 +113,7 @@ public class PortletErrorControllerTest {
         failsWith(new IllegalStateException("outer", new IllegalArgumentException("inner")));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         facade.close();
     }
@@ -145,8 +142,8 @@ public class PortletErrorControllerTest {
         assertEquals("/uPortal/p/news", model.get("adminRetryUrl"));
         assertEquals("IllegalArgumentException: inner", model.get("rootCauseMessage"));
         final String stackTrace = (String) model.get("stackTrace");
-        assertTrue(stackTrace, stackTrace.contains("IllegalStateException: outer"));
-        assertTrue(stackTrace, stackTrace.contains("Caused by"));
+        assertTrue(stackTrace.contains("IllegalStateException: outer"), stackTrace);
+        assertTrue(stackTrace.contains("Caused by"), stackTrace);
     }
 
     @Test

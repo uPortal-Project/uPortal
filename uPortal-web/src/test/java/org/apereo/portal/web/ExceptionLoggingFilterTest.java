@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.web;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -29,9 +25,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.util.Arrays;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -47,7 +43,7 @@ public class ExceptionLoggingFilterTest {
     private final Logger logger = (Logger) LoggerFactory.getLogger(ExceptionLoggingFilter.class);
     private final ListAppender<ILoggingEvent> log = new ListAppender<>();
 
-    @Before
+    @BeforeEach
     public void watchTheLog() {
         log.start();
         logger.addAppender(log);
@@ -55,7 +51,7 @@ public class ExceptionLoggingFilterTest {
         request.setRemoteAddr("192.0.2.7");
     }
 
-    @After
+    @AfterEach
     public void stopWatching() {
         logger.detachAppender(log);
     }
@@ -94,7 +90,7 @@ public class ExceptionLoggingFilterTest {
                             "URL=/uPortal/f/home/normal/render.uP",
                             "user=student",
                             "IP=192.0.2.7")) {
-                assertTrue(message, message.contains(part));
+                assertTrue(message.contains(part), message);
             }
         }
     }

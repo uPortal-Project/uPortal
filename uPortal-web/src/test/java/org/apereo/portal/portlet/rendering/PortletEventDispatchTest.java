@@ -16,8 +16,8 @@ package org.apereo.portal.portlet.rendering;
 
 import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.TIMEOUT;
 import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.stuckUntil;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -40,9 +40,9 @@ import javax.xml.namespace.QName;
 import org.apereo.portal.portlet.container.EventImpl;
 import org.apereo.portal.portlet.om.IPortletDefinitionParameter;
 import org.apereo.portal.portlet.om.IPortletWindowId;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -63,7 +63,7 @@ public class PortletEventDispatchTest {
 
     private PortletExecutionFixture portal;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         portal = new PortletExecutionFixture(100);
         when(portal.eventCoordination.getPortletEventQueue(any())).thenReturn(queue);
@@ -83,7 +83,7 @@ public class PortletEventDispatchTest {
                 .resolvePortletEvents(any(), any());
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         portal.close();
     }

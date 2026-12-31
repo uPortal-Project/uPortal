@@ -18,9 +18,7 @@ import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.PATIEN
 import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.TIMEOUT;
 import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.until;
 import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.waitFor;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -51,9 +49,9 @@ import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.apereo.portal.portlet.rendering.worker.IPortletExecutionWorker;
 import org.apereo.portal.portlets.error.MaintenanceModeException;
 import org.apereo.portal.portlets.error.PortletErrorController;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -63,7 +61,7 @@ public class PortletFailureIsolationTest {
     private PortletExecutionFixture portal;
     private IPortletWindowId news;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         portal = new PortletExecutionFixture(100);
         when(portal.eventCoordination.getPortletEventQueue(any()))
@@ -71,7 +69,7 @@ public class PortletFailureIsolationTest {
         news = portal.portlet("news", (request, response) -> "the news");
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         portal.close();
     }
@@ -136,7 +134,7 @@ public class PortletFailureIsolationTest {
         assertEquals("failed: TimeoutException", page.content(slow));
         final long waited = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
 
-        assertTrue("Waited " + waited + " ms", waited < 2 * timeout);
+        assertTrue(waited < 2 * timeout, "Waited " + waited + " ms");
     }
 
     @Test
@@ -204,7 +202,7 @@ public class PortletFailureIsolationTest {
                     portal.manager.waitForEventWorker(request, null, worker, late);
                 });
 
-        assertTrue("other portlets keep it", hasExtendedTimeout(news));
+        assertTrue(hasExtendedTimeout(news), "other portlets keep it");
     }
 
     private interface Execution {
@@ -215,9 +213,9 @@ public class PortletFailureIsolationTest {
         final CountDownLatch answer = portal.latch();
         final IPortletWindowId late =
                 portal.portletThatIsLate(kind, (request, response) -> waitFor(answer));
-        assertTrue(kind, hasExtendedTimeout(late));
+        assertTrue(hasExtendedTimeout(late), kind);
         execution.run(late);
-        assertFalse(kind, hasExtendedTimeout(late));
+        assertFalse(hasExtendedTimeout(late), kind);
     }
 
     @Test

@@ -16,10 +16,7 @@ package org.apereo.portal.portlet.rendering.adminpage;
 
 import static org.apereo.portal.portlet.rendering.adminpage.AdminPageTestSupport.PAGE;
 import static org.apereo.portal.portlet.rendering.adminpage.AdminPageTestSupport.window;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -29,8 +26,8 @@ import java.util.List;
 import java.util.Locale;
 import javax.portlet.WindowState;
 import org.apereo.portal.portlet.om.IPortletWindow;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.servlet.LocaleResolver;
@@ -46,7 +43,7 @@ public class AdminPageChannelRendererTest {
     private AdminPageRegistry registry;
     private AdminPageChannelRenderer renderer;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final Locale spanish = new Locale("es");
         final StaticMessageSource messages = new StaticMessageSource();

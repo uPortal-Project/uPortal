@@ -14,16 +14,14 @@
  */
 package org.apereo.portal.portlet.marketplace;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class PortletReleaseNotesTest {
 
@@ -74,9 +72,9 @@ public class PortletReleaseNotesTest {
         for (final Object[] value : parsed) {
             final String text = (String) value[0];
             assertEquals(
-                    text,
                     value[1],
-                    LocalDateTime.parse(text, MarketplacePortletDefinition.releaseDateFormatter));
+                    LocalDateTime.parse(text, MarketplacePortletDefinition.releaseDateFormatter),
+                    text);
         }
     }
 

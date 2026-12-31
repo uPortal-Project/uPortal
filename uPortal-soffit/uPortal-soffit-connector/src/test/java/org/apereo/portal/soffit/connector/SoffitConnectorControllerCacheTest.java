@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.soffit.connector;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -31,8 +29,8 @@ import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.http.message.BasicHeader;
 import org.apereo.portal.soffit.Headers;
 import org.apereo.portal.utils.cache.CacheEntryExpiry;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
@@ -47,7 +45,7 @@ public class SoffitConnectorControllerCacheTest {
     private final Map<Object, Integer> timeToLive = new HashMap<>();
     private final RenderRequest request = mock(RenderRequest.class);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         controller.setCacheManager(new ConcurrentMapCacheManager(CACHE_NAME));
         controller.setCacheEntryExpiry(
@@ -101,9 +99,13 @@ public class SoffitConnectorControllerCacheTest {
         assertNull(controller.fetchContentFromCacheIfAvailable(request, SERVICE_URL));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingCacheFailsFast() {
-        new SoffitConnectorController().setCacheManager(new ConcurrentMapCacheManager("other"));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        new SoffitConnectorController()
+                                .setCacheManager(new ConcurrentMapCacheManager("other")));
     }
 
     private static ClassicHttpResponse response(String cacheControl) {

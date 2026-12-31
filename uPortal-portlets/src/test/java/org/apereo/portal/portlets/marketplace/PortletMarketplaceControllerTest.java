@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlets.marketplace;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -44,9 +41,9 @@ import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -77,7 +74,7 @@ public class PortletMarketplaceControllerTest {
 
     private MockedStatic<AuthorizationPrincipalHelper> principals;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         principals = mockStatic(AuthorizationPrincipalHelper.class);
@@ -90,7 +87,7 @@ public class PortletMarketplaceControllerTest {
         when(preferences.getValue(any(), any())).thenReturn("true");
     }
 
-    @After
+    @AfterEach
     public void closePrincipals() {
         principals.close();
     }

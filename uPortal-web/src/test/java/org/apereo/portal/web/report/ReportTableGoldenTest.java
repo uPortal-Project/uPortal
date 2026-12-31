@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.web.report;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -32,7 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Compares the report table output with what google-visualization-java produced for the same tables
@@ -61,7 +59,7 @@ public class ReportTableGoldenTest {
                         expected.replace("{\"c\":[,", "{\"c\":[{\"v\":null},")
                                 .replace(",{},", ",{\"v\":null},");
             }
-            assertEquals(name, expected, MAPPER.writeValueAsString(e.getValue()));
+            assertEquals(expected, MAPPER.writeValueAsString(e.getValue()), name);
         }
     }
 
@@ -82,9 +80,9 @@ public class ReportTableGoldenTest {
             for (String tag : LOCALES) {
                 final String file = e.getKey() + "." + tag + ".csv";
                 assertEquals(
-                        file,
                         golden(file),
-                        ReportTableRenderer.renderCsv(e.getValue(), Locale.forLanguageTag(tag)));
+                        ReportTableRenderer.renderCsv(e.getValue(), Locale.forLanguageTag(tag)),
+                        file);
             }
         }
     }
@@ -95,11 +93,11 @@ public class ReportTableGoldenTest {
             for (String tag : LOCALES) {
                 final String file = e.getKey() + "." + tag + ".html";
                 assertEquals(
-                        file,
                         decodeNonAsciiEntities(golden(file)),
                         decodeNonAsciiEntities(
                                 ReportTableRenderer.renderHtml(
-                                        e.getValue(), Locale.forLanguageTag(tag))));
+                                        e.getValue(), Locale.forLanguageTag(tag))),
+                        file);
             }
         }
     }
@@ -146,7 +144,7 @@ public class ReportTableGoldenTest {
 
     private static String golden(String file) throws IOException {
         try (InputStream in = ReportTableGoldenTest.class.getResourceAsStream("golden/" + file)) {
-            assertNotNull(file, in);
+            assertNotNull(in, file);
             final String s = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             // A checkout may have converted line endings
             return s.replace("\r\n", "\n");

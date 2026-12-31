@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlet.container.services;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -38,8 +36,8 @@ import org.apereo.portal.security.provider.NotSoOpaqueCredentials;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Tests the password that {@link CachedPasswordUserInfoService} passes to a portlet. */
 public class CachedPasswordUserInfoServiceTest {
@@ -58,7 +56,7 @@ public class CachedPasswordUserInfoServiceTest {
                 }
             };
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final HttpServletRequest httpServletRequest = mock(HttpServletRequest.class);
         final IPortalRequestUtils portalRequestUtils = mock(IPortalRequestUtils.class);
@@ -107,8 +105,8 @@ public class CachedPasswordUserInfoServiceTest {
                         .filter(event -> event.getLevel() == Level.WARN)
                         .map(ILoggingEvent::getFormattedMessage)
                         .toList();
-        assertEquals(warnings.toString(), 1, warnings.size());
-        assertFalse(warnings.get(0), warnings.get(0).contains("text of another key"));
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertFalse(warnings.get(0).contains("text of another key"), warnings.get(0));
     }
 
     private void cachePassword(String password) {

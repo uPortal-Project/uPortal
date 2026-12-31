@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.soffit.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -31,7 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apereo.portal.soffit.model.v1_0.Bearer;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 
 /**
@@ -122,23 +119,23 @@ public class BearerServiceTest {
         final Date expires = new Date(System.currentTimeMillis() + 60000L);
 
         final Bearer created = service.createBearer("student", sampleAttributes(), groups, expires);
-        assertNotNull("Token was not generated", created.getEncryptedToken());
+        assertNotNull(created.getEncryptedToken(), "Token was not generated");
         assertTrue(
-                "Expected a well-formed JWT",
-                JwtEncryptor.JWT_PATTERN.matcher(created.getEncryptedToken()).matches());
+                JwtEncryptor.JWT_PATTERN.matcher(created.getEncryptedToken()).matches(),
+                "Expected a well-formed JWT");
 
         final Bearer parsed = service.parseBearerToken(created.getEncryptedToken());
 
-        assertEquals("Username did not survive the round trip", "student", parsed.getUsername());
-        assertEquals("Groups did not survive the round trip", groups, parsed.getGroups());
+        assertEquals("student", parsed.getUsername(), "Username did not survive the round trip");
+        assertEquals(groups, parsed.getGroups(), "Groups did not survive the round trip");
         assertEquals(
-                "Single-value attribute did not survive the round trip",
                 Collections.singletonList("Test User"),
-                parsed.getAttributes().get("displayName"));
+                parsed.getAttributes().get("displayName"),
+                "Single-value attribute did not survive the round trip");
         assertEquals(
-                "Multi-value attribute did not survive the round trip",
                 Arrays.asList("student", "member"),
-                parsed.getAttributes().get("eduPersonAffiliation"));
+                parsed.getAttributes().get("eduPersonAffiliation"),
+                "Multi-value attribute did not survive the round trip");
     }
 
     @Test
@@ -160,9 +157,9 @@ public class BearerServiceTest {
             // jjwt may reject it first (ExpiredJwtException), or the explicit expiry check in
             // parseEncryptedToken may. Either is acceptable; silently accepting it is not.
             assertTrue(
-                    "Expected an expiry-related failure but got: " + e,
                     e.getClass().getSimpleName().contains("Expired")
-                            || e instanceof SecurityException);
+                            || e instanceof SecurityException,
+                    "Expected an expiry-related failure but got: " + e);
         }
     }
 
@@ -194,12 +191,12 @@ public class BearerServiceTest {
             fail("Expected an undersized signature key to be rejected");
         } catch (IllegalStateException e) {
             assertTrue(
-                    "Failure should name " + AbstractJwtService.SIGNATURE_KEY_PROPERTY,
                     String.valueOf(e.getMessage())
-                            .contains(AbstractJwtService.SIGNATURE_KEY_PROPERTY));
+                            .contains(AbstractJwtService.SIGNATURE_KEY_PROPERTY),
+                    "Failure should name " + AbstractJwtService.SIGNATURE_KEY_PROPERTY);
             assertTrue(
-                    "Failure should retain the underlying jjwt cause",
-                    e.getCause() instanceof WeakKeyException);
+                    e.getCause() instanceof WeakKeyException,
+                    "Failure should retain the underlying jjwt cause");
         }
     }
 
@@ -218,9 +215,9 @@ public class BearerServiceTest {
                         expires);
 
         assertTrue(
+                algHeaderOf(created.getEncryptedToken()).contains("HS256"),
                 "Expected the configured HS256 algorithm in the JWT header, got: "
-                        + algHeaderOf(created.getEncryptedToken()),
-                algHeaderOf(created.getEncryptedToken()).contains("HS256"));
+                        + algHeaderOf(created.getEncryptedToken()));
 
         // ...and it must still round-trip
         assertEquals(
@@ -240,7 +237,7 @@ public class BearerServiceTest {
                         expires);
 
         assertTrue(
-                "Expected fallback to the documented default (HS512)",
-                algHeaderOf(created.getEncryptedToken()).contains("HS512"));
+                algHeaderOf(created.getEncryptedToken()).contains("HS512"),
+                "Expected fallback to the documented default (HS512)");
     }
 }

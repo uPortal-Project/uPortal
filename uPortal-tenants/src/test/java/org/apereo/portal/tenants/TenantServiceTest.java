@@ -13,10 +13,7 @@
  */
 package org.apereo.portal.tenants;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
@@ -25,8 +22,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -56,7 +53,7 @@ public class TenantServiceTest {
         attributes = Collections.unmodifiableMap(attributeMap);
     }
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         tenants.clear();
         MockitoAnnotations.initMocks(this);
@@ -132,24 +129,28 @@ public class TenantServiceTest {
         assertEquals(tenants.size(), 1);
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testTenantByBlankFName() {
-        tenantService.getTenantByFName("");
+        assertThrows(IllegalArgumentException.class, () -> tenantService.getTenantByFName(""));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testValidateTenantNameSmall() {
-        tenantService.validateName("5FF0");
+        assertThrows(IllegalStateException.class, () -> tenantService.validateName("5FF0"));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testValidateTenantNameLarge() {
-        tenantService.validateName("5FF09MU3KMR7UWMU3KREI37U0Q9KHUEG4MU3KMU3KWMU3KWMU3K");
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        tenantService.validateName(
+                                "5FF09MU3KMR7UWMU3KREI37U0Q9KHUEG4MU3KMU3KWMU3KWMU3K"));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testValidateFName() {
-        tenantService.validateFname("W5FF?0");
+        assertThrows(IllegalStateException.class, () -> tenantService.validateFname("W5FF?0"));
     }
 
     @Test

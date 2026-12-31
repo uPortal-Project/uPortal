@@ -23,7 +23,7 @@ import java.time.ZoneId;
 import java.util.TimeZone;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.AggregationIntervalHelper;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 public class StatisticsPortletControllerTest {

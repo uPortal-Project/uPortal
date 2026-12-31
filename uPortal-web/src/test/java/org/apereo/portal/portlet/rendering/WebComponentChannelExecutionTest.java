@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.rendering;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -52,8 +52,8 @@ import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -74,7 +74,7 @@ public class WebComponentChannelExecutionTest {
     private MockHttpServletRequest request;
     private MockHttpServletResponse response;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         request = new MockHttpServletRequest();
         request.setContextPath("/uPortal");
@@ -171,8 +171,8 @@ public class WebComponentChannelExecutionTest {
         assertEquals("Favorites", executionManager.getPortletTitle(second, request, response));
         final String secondOutput = executionManager.getPortletOutput(second, request, response);
 
-        assertTrue(firstOutput, firstOutput.startsWith(SCRIPT + "<up-favorites locale=\"en-US\""));
-        assertTrue(secondOutput, secondOutput.startsWith("<up-favorites locale=\"en-US\""));
+        assertTrue(firstOutput.startsWith(SCRIPT + "<up-favorites locale=\"en-US\""), firstOutput);
+        assertTrue(secondOutput.startsWith("<up-favorites locale=\"en-US\""), secondOutput);
         assertEquals(0, executionManager.getPortletNewItemCount(first, request, response));
         assertEquals(
                 "/default", executionManager.getPortletLink(first, "/default", request, response));
@@ -189,6 +189,6 @@ public class WebComponentChannelExecutionTest {
 
         final String output = executionManager.getPortletOutput(maximized, request, response);
 
-        assertTrue(output, output.contains(" window-state=\"maximized\""));
+        assertTrue(output.contains(" window-state=\"maximized\""), output);
     }
 }

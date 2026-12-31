@@ -14,20 +14,19 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Arrays;
 import java.util.Collection;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao.SearchMatch;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** The LIKE patterns of the partial portlet searches escape every wildcard of the term */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{1} \"{0}\" (SQL Server {3}) -> {2}", quoteTextArguments = false)
+@MethodSource("cases")
 public class JpaPortletDefinitionDaoLikePatternTest {
-    @Parameters(name = "{1} \"{0}\" (SQL Server {3}) -> {2}")
     public static Collection<Object[]> cases() {
         return Arrays.asList(
                 new Object[][] {

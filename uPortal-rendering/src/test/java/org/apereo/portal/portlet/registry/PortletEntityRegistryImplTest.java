@@ -18,8 +18,8 @@
  */
 package org.apereo.portal.portlet.registry;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -49,8 +49,8 @@ import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 
@@ -87,7 +87,7 @@ public class PortletEntityRegistryImplTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortalRequestUtils portalRequestUtils = mock(IPortalRequestUtils.class);
         when(portalRequestUtils.getOriginalPortletOrPortalRequest(any(HttpServletRequest.class)))
@@ -165,13 +165,13 @@ public class PortletEntityRegistryImplTest {
         inRequest(this::entity);
         inRequest(request -> this.registry.storePortletEntity(request, entity(request)));
         assertTrue(
-                this.saved.toString(),
                 this.saved.stream()
                         .noneMatch(
                                 name ->
                                         name.startsWith(
                                                 PortletEntityRegistryImpl.class.getName()
-                                                        + ".PORTLET_ENTITY_DATA")));
+                                                        + ".PORTLET_ENTITY_DATA")),
+                this.saved.toString());
     }
 
     /** With Redis, the ids of portlets outside of the layout start again with each request. */

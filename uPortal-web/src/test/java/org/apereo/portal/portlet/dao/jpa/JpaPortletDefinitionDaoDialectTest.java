@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -24,7 +24,7 @@ import org.apereo.portal.portlet.dao.IPortletDefinitionDao.SearchMatch;
 import org.apereo.portal.utils.hibernate7.dialects.PortalSQLServerDialect;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.dialect.HSQLDialect;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The partial searches escape [ on SQL Server only, where it starts a character class */
 public class JpaPortletDefinitionDaoDialectTest {

@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlet.rendering.worker;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -27,8 +25,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.events.PortletHungCompleteEvent;
 import org.apereo.portal.events.PortletHungEvent;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** How many threads a portlet may keep before the portal stops running it. */
 public class HungWorkerAnalyzerTest {
@@ -36,7 +34,7 @@ public class HungWorkerAnalyzerTest {
     private final HungWorkerAnalyzer analyzer = new HungWorkerAnalyzer();
     private final ThreadPoolExecutor pool = mock(ThreadPoolExecutor.class);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         when(pool.getMaximumPoolSize()).thenReturn(100);
         analyzer.setPortletThreadPool(pool);
@@ -65,7 +63,7 @@ public class HungWorkerAnalyzerTest {
 
         final IllegalStateException e =
                 assertThrows(IllegalStateException.class, () -> submit("mail"));
-        assertTrue(e.getMessage(), e.getMessage().contains("mail that has 10 hung threads"));
+        assertTrue(e.getMessage().contains("mail that has 10 hung threads"), e.getMessage());
         // The others aren't to blame
         submit("news");
 

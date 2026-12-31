@@ -14,16 +14,13 @@
  */
 package org.apereo.portal.soffit.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.util.Properties;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * The format of an encrypted token. Soffit applications read it with the version of
@@ -35,7 +32,7 @@ public class JwtEncryptorFormatTest {
     private final Properties made = new Properties();
     private final JwtEncryptor encryptor = new JwtEncryptor();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         try (InputStream in = getClass().getResourceAsStream("jasypt-texts.properties")) {
             made.load(in);
@@ -111,7 +108,7 @@ public class JwtEncryptorFormatTest {
         assertEquals(made.getProperty("basic.plain.jwt").length(), encrypted.length());
         assertEquals(token, encryptor.decryptIfConfigured(encrypted));
 
-        assertEquals("a soffit of 6.0", token, current.decryptIfConfigured(encrypted));
+        assertEquals(token, current.decryptIfConfigured(encrypted), "a soffit of 6.0");
         assertEquals(token, encryptor.decryptIfConfigured(current.encryptIfConfigured(token)));
     }
 

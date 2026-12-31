@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.session;
 
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,8 +26,8 @@ import javax.portlet.PortletSession;
 import org.apache.pluto.container.PortletWindow;
 import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.spring.web.portlet.DispatcherPortlet;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * DispatcherPortlet keeps an action-phase exception in the portlet session for the render phase
@@ -42,7 +42,7 @@ public class ScopingPortletSessionImplTest {
     private HttpSession httpSession;
     private ScopingPortletSessionImpl portletSession;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         IPortletEntityId entityId = mock(IPortletEntityId.class);
         when(entityId.getStringId()).thenReturn("42");

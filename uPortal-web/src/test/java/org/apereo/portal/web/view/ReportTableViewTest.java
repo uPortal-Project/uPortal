@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.web.view;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -26,8 +26,8 @@ import org.apereo.portal.web.report.ReportColumn;
 import org.apereo.portal.web.report.ReportTable;
 import org.apereo.portal.web.report.ReportValue;
 import org.apereo.portal.web.report.ReportValueType;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -37,7 +37,7 @@ public class ReportTableViewTest {
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final ReportTable table = new ReportTable();
         table.addColumn(new ReportColumn("g", ReportValueType.TEXT, "Große Gruppe 日本"));
@@ -65,8 +65,8 @@ public class ReportTableViewTest {
 
         final String body = response.getContentAsString();
         assertEquals("text/html;charset=UTF-8", response.getContentType().replace(" ", ""));
-        assertTrue(body, body.contains("<td>Große Gruppe 日本</td><td>Logins</td>"));
-        assertTrue(body, body.contains("<td>été</td><td align=\"right\">2,5</td>"));
+        assertTrue(body.contains("<td>Große Gruppe 日本</td><td>Logins</td>"), body);
+        assertTrue(body.contains("<td>été</td><td align=\"right\">2,5</td>"), body);
         assertEquals(body.getBytes(StandardCharsets.UTF_8).length, response.getContentLength());
     }
 

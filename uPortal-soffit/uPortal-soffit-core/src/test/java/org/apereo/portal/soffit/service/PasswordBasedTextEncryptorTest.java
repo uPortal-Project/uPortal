@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.soffit.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,8 +22,8 @@ import java.security.Provider;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Properties;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Reads and writes the format of jasypt 1.9.3, checked on values that jasypt made. */
 public class PasswordBasedTextEncryptorTest {
@@ -36,7 +32,7 @@ public class PasswordBasedTextEncryptorTest {
 
     private final Properties made = new Properties();
 
-    @Before
+    @BeforeEach
     public void load() throws IOException {
         try (InputStream in = getClass().getResourceAsStream("jasypt-texts.properties")) {
             made.load(in);
@@ -68,10 +64,10 @@ public class PasswordBasedTextEncryptorTest {
         final String encrypted = made.getProperty(name);
         final String plain = made.getProperty("text." + text);
         final PasswordBasedTextEncryptor encryptor = encryptor(kind, key);
-        assertEquals(name, plain, encryptor.decrypt(encrypted));
+        assertEquals(plain, encryptor.decrypt(encrypted), name);
         final byte[] salt = Arrays.copyOf(Base64.getDecoder().decode(encrypted), saltLength);
-        assertEquals(name, encrypted, encryptor.encrypt(plain, salt));
-        assertEquals(name, plain, encryptor.decrypt(encryptor.encrypt(plain)));
+        assertEquals(encrypted, encryptor.encrypt(plain, salt), name);
+        assertEquals(plain, encryptor.decrypt(encryptor.encrypt(plain)), name);
     }
 
     @Test
@@ -115,7 +111,7 @@ public class PasswordBasedTextEncryptorTest {
                 assertThrows(
                         IllegalArgumentException.class,
                         () -> encryptor.setStringOutputType("hexadecimal"));
-        assertTrue(e.getMessage(), e.getMessage().startsWith("stringOutputType "));
+        assertTrue(e.getMessage().startsWith("stringOutputType "), e.getMessage());
     }
 
     @Test
@@ -131,8 +127,8 @@ public class PasswordBasedTextEncryptorTest {
         final String encrypted = made.getProperty("standard.plain.short");
         final IllegalArgumentException e =
                 assertThrows(IllegalArgumentException.class, () -> encryptor.decrypt(encrypted));
-        assertFalse(e.toString(), e.toString().contains(encrypted));
-        assertFalse(e.toString(), e.toString().contains("another key"));
+        assertFalse(e.toString().contains(encrypted), e.toString());
+        assertFalse(e.toString().contains("another key"), e.toString());
         assertThrows(IllegalArgumentException.class, () -> encryptor.decrypt("c2hvcnQ="));
         assertThrows(IllegalArgumentException.class, () -> encryptor.decrypt(""));
     }

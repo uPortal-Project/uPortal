@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.soffit.service;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.AeadAlgorithm;
@@ -28,7 +24,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class AesTextEncryptorTest {
 
@@ -101,9 +97,9 @@ public class AesTextEncryptorTest {
             final String[] changed = parts.clone();
             changed[i] = (changed[i].charAt(0) == 'A' ? 'B' : 'A') + changed[i].substring(1);
             assertThrows(
-                    "part " + i,
                     IllegalArgumentException.class,
-                    () -> encryptor.decrypt(String.join(".", changed)));
+                    () -> encryptor.decrypt(String.join(".", changed)),
+                    "part " + i);
         }
     }
 

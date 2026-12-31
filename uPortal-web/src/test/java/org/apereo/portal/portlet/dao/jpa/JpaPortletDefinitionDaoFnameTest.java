@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class JpaPortletDefinitionDaoFnameTest {
 
@@ -26,7 +26,7 @@ public class JpaPortletDefinitionDaoFnameTest {
         final JpaPortletDefinitionDao dao = new JpaPortletDefinitionDao();
 
         for (final String fname : new String[] {null, "", " ", "it's", "a/b"}) {
-            assertNull(fname, dao.getPortletDefinitionByFname(fname));
+            assertNull(dao.getPortletDefinitionByFname(fname), fname);
         }
     }
 }

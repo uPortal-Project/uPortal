@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.soffit.connector;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -42,9 +42,9 @@ import org.apache.hc.core5.http.message.BasicHeader;
 import org.apache.hc.core5.util.TimeValue;
 import org.apache.hc.core5.util.Timeout;
 import org.apereo.portal.utils.cache.CacheEntryExpiry;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.support.StaticApplicationContext;
@@ -64,7 +64,7 @@ public class SoffitConnectorControllerTest {
     private SoffitConnectorController controller;
     private final Map<Object, Integer> timeToLive = new HashMap<>();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext(
@@ -114,7 +114,7 @@ public class SoffitConnectorControllerTest {
         controller.init();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         server.stop(0);
     }

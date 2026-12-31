@@ -14,38 +14,37 @@
  */
 package org.apereo.portal.portlet.container.properties;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import junit.framework.TestCase;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.utils.MultivaluedMapPopulator;
 import org.easymock.EasyMock;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.core.Ordered;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 /** */
-public class RequestPropertiesManagerBrokerTest extends TestCase {
+public class RequestPropertiesManagerBrokerTest {
     private RequestPropertiesManagerBroker requestPropertiesManagerBroker;
 
-    /* (non-Javadoc)
-     * @see junit.framework.TestCase#setUp()
-     */
-    @Override
-    protected void setUp() throws Exception {
+    @BeforeEach
+    public void setUp() throws Exception {
         this.requestPropertiesManagerBroker = new RequestPropertiesManagerBroker();
     }
 
-    /* (non-Javadoc)
-     * @see junit.framework.TestCase#tearDown()
-     */
-    @Override
-    protected void tearDown() throws Exception {
+    @AfterEach
+    public void tearDown() throws Exception {
         this.requestPropertiesManagerBroker = null;
     }
 
+    @Test
     public void testAddProperties() {
         final MockHttpServletRequest request = new MockHttpServletRequest();
 
@@ -99,6 +98,7 @@ public class RequestPropertiesManagerBrokerTest extends TestCase {
         assertEquals(Collections.EMPTY_MAP, multivaluedMapPopulator.getMap());
     }
 
+    @Test
     public void testSetProperties() {
         final MockHttpServletRequest request = new MockHttpServletRequest();
 
@@ -152,6 +152,7 @@ public class RequestPropertiesManagerBrokerTest extends TestCase {
         assertEquals(Collections.EMPTY_MAP, multivaluedMapPopulator.getMap());
     }
 
+    @Test
     public void testGetProperties() {
         final MockHttpServletRequest request = new MockHttpServletRequest();
 

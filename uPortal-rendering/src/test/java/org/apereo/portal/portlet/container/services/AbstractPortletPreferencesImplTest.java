@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.portlet.container.services;
 
-import static junit.framework.Assert.assertEquals;
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertNotNull;
-import static junit.framework.Assert.assertNull;
-import static junit.framework.Assert.assertTrue;
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -36,8 +31,8 @@ import org.apache.commons.collections.EnumerationUtils;
 import org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl;
 import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.url.ParameterMap;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class AbstractPortletPreferencesImplTest {
     private Map<String, IPortletPreference> targetPrefs =
@@ -48,7 +43,7 @@ public class AbstractPortletPreferencesImplTest {
     private boolean modified = true;
     private AbstractPortletPreferencesImpl<Object> portletPreferences;
 
-    @Before
+    @BeforeEach
     public void setup() {
         targetPrefs = new LinkedHashMap<String, IPortletPreference>();
         basePrefs = new LinkedHashMap<String, IPortletPreference>();
@@ -93,9 +88,10 @@ public class AbstractPortletPreferencesImplTest {
         prefs.put(name, preference);
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testIsReadOnlyNullKey() throws ReadOnlyException, ValidatorException, IOException {
-        portletPreferences.isReadOnly((String) null);
+        assertThrows(
+                IllegalArgumentException.class, () -> portletPreferences.isReadOnly((String) null));
     }
 
     @Test
@@ -113,14 +109,15 @@ public class AbstractPortletPreferencesImplTest {
         assertFalse(readOnly);
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testNullGetValueKey() throws ReadOnlyException {
-        portletPreferences.getValue(null, null);
+        assertThrows(IllegalArgumentException.class, () -> portletPreferences.getValue(null, null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testNullGetValuesKey() throws ReadOnlyException {
-        portletPreferences.getValues(null, null);
+        assertThrows(
+                IllegalArgumentException.class, () -> portletPreferences.getValues(null, null));
     }
 
     @Test
@@ -185,14 +182,15 @@ public class AbstractPortletPreferencesImplTest {
         assertArrayEquals(new String[] {"value1", "value2"}, values);
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testNullSetValueKey() throws ReadOnlyException {
-        portletPreferences.setValue(null, null);
+        assertThrows(IllegalArgumentException.class, () -> portletPreferences.setValue(null, null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testNullSetValuesKey() throws ReadOnlyException {
-        portletPreferences.setValues(null, null);
+        assertThrows(
+                IllegalArgumentException.class, () -> portletPreferences.setValues(null, null));
     }
 
     @Test
@@ -237,20 +235,22 @@ public class AbstractPortletPreferencesImplTest {
         assertFalse(pref.isReadOnly());
     }
 
-    @Test(expected = ReadOnlyException.class)
-    public void testSetReadOnlyValue() throws ReadOnlyException, ValidatorException, IOException {
+    @Test
+    public void testSetReadOnlyValue() throws ValidatorException, IOException {
         addPref(basePrefs, "key", true, new String[] {"default"});
 
         // Set a modified value
-        portletPreferences.setValue("key", "modified");
+        assertThrows(ReadOnlyException.class, () -> portletPreferences.setValue("key", "modified"));
     }
 
-    @Test(expected = ReadOnlyException.class)
-    public void testSetReadOnlyValues() throws ReadOnlyException, ValidatorException, IOException {
+    @Test
+    public void testSetReadOnlyValues() throws ValidatorException, IOException {
         addPref(basePrefs, "key", true, new String[] {"default"});
 
         // Set a modified value
-        portletPreferences.setValues("key", new String[] {"modified"});
+        assertThrows(
+                ReadOnlyException.class,
+                () -> portletPreferences.setValues("key", new String[] {"modified"}));
     }
 
     @Test
@@ -435,11 +435,10 @@ public class AbstractPortletPreferencesImplTest {
                 ParameterMap.convertArrayMap(map));
     }
 
-    @Test(expected = ReadOnlyException.class)
-    public void testResetReadOnly() throws ReadOnlyException, ValidatorException, IOException {
+    @Test
+    public void testResetReadOnly() throws ValidatorException, IOException {
         addPref(basePrefs, "key", true, new String[] {"default"});
-
-        portletPreferences.reset("key");
+        assertThrows(ReadOnlyException.class, () -> portletPreferences.reset("key"));
     }
 
     @Test

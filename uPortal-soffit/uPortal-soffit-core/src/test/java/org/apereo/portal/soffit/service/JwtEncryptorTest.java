@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.soffit.service;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.regex.Matcher;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class JwtEncryptorTest {
 
@@ -30,9 +30,9 @@ public class JwtEncryptorTest {
     @Test
     public void testJwtPatternMatcher() {
         Matcher m = JwtEncryptor.JWT_PATTERN.matcher(VALID_JWT);
-        assertTrue("Valid JWT matches", m.matches());
+        assertTrue(m.matches(), "Valid JWT matches");
 
         m = JwtEncryptor.JWT_PATTERN.matcher(INVALID_JWT1);
-        assertFalse("Invalid JWT matches", m.matches());
+        assertFalse(m.matches(), "Invalid JWT matches");
     }
 }

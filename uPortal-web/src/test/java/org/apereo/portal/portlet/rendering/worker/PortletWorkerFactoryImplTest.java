@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.rendering.worker;
 
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -30,8 +30,8 @@ import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.portlet.rendering.IPortletRenderer;
 import org.apereo.portal.portlet.rendering.channel.PortalChannelRenderExecutionWorker;
 import org.apereo.portal.portlet.rendering.channel.PortalChannelRenderer;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -45,7 +45,7 @@ public class PortletWorkerFactoryImplTest {
     private IPortletWindowId windowId;
     private IPortletWindow window;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         windowRegistry = mock(IPortletWindowRegistry.class);
         channelRenderer = mock(PortalChannelRenderer.class);

@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlet.container.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -26,8 +23,8 @@ import java.util.Map;
 import javax.portlet.CacheControl;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.utils.cache.CacheEntryExpiry;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 
@@ -42,7 +39,7 @@ public class PortletCacheControlServiceExpiryTest {
     private final PortletCacheControlServiceImpl service = new PortletCacheControlServiceImpl();
     private long cacheTtl;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         service.setCacheEntryExpiry(
                 new CacheEntryExpiry() {

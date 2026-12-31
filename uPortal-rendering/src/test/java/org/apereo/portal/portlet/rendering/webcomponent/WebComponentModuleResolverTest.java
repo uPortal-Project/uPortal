@@ -16,22 +16,20 @@ package org.apereo.portal.portlet.rendering.webcomponent;
 
 import static org.apereo.portal.portlet.rendering.webcomponent.WebComponentTestSupport.MANIFEST;
 import static org.apereo.portal.portlet.rendering.webcomponent.WebComponentTestSupport.servletContext;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import jakarta.servlet.ServletContext;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 public class WebComponentModuleResolverTest {
 
     private MockHttpServletRequest request;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         request = new MockHttpServletRequest();
         request.setContextPath("/uPortal");
@@ -84,7 +82,7 @@ public class WebComponentModuleResolverTest {
                                 () -> resolver.resolve(request, "up-element"))
                         .getMessage();
 
-        assertTrue(message, message.contains("'up-element'"));
+        assertTrue(message.contains("'up-element'"), message);
     }
 
     @Test
@@ -105,7 +103,7 @@ public class WebComponentModuleResolverTest {
                         () -> resolver.resolve(request, "up-favorites"));
 
         assertTrue(
-                e.getMessage(), e.getMessage().contains(WebComponentModuleResolver.MANIFEST_PATH));
+                e.getMessage().contains(WebComponentModuleResolver.MANIFEST_PATH), e.getMessage());
     }
 
     @Test

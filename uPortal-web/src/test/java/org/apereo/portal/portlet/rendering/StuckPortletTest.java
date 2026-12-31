@@ -17,10 +17,7 @@ package org.apereo.portal.portlet.rendering;
 import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.PATIENCE_SECONDS;
 import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.stuckUntil;
 import static org.apereo.portal.portlet.rendering.PortletExecutionFixture.until;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
@@ -28,7 +25,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apereo.portal.portlet.om.IPortletWindowId;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 

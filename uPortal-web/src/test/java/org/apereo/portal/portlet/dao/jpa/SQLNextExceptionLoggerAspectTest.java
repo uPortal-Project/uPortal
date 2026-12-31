@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.sql.BatchUpdateException;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class SQLNextExceptionLoggerAspectTest {
     private final SQLNextExceptionLoggerAspect aspect = new SQLNextExceptionLoggerAspect();

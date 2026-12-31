@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.trans;
 
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -29,8 +29,8 @@ import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * A transient layout node id ("ctf...") that the user's layout no longer has, for example from a
@@ -43,7 +43,7 @@ public class TransientPortletEntityDaoTest {
     private IUserLayoutManager layoutManager;
     private IPortletDefinitionRegistry definitions;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         delegate = mock(IPortletEntityDao.class);
         layoutManager = mock(IUserLayoutManager.class);

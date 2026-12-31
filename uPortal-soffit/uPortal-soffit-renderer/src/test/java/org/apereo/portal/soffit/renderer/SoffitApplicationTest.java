@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.soffit.renderer;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.servlet.ServletRegistration;
 import java.io.File;
@@ -32,11 +32,10 @@ import org.apache.catalina.startup.Tomcat;
 import org.apereo.portal.soffit.Headers;
 import org.apereo.portal.soffit.model.v1_0.Bearer;
 import org.apereo.portal.soffit.service.BearerService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.DispatcherServlet;
@@ -59,7 +58,7 @@ public class SoffitApplicationTest {
         }
     }
 
-    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir public File folder;
 
     private final AnnotationConfigWebApplicationContext context =
             new AnnotationConfigWebApplicationContext() {
@@ -71,9 +70,9 @@ public class SoffitApplicationTest {
             };
     private final Tomcat tomcat = new Tomcat();
 
-    @Before
+    @BeforeEach
     public void startSoffit() throws Exception {
-        final File webapp = folder.newFolder("webapp");
+        final File webapp = Files.createDirectory(folder.toPath().resolve("webapp")).toFile();
         final File views = new File(webapp, "WEB-INF/soffit/my-soffit");
         assertTrue(views.mkdirs());
         Files.writeString(
@@ -81,7 +80,7 @@ public class SoffitApplicationTest {
                 "<h2>Hello World!</h2><p>${greeting}, ${bearer.groups}</p>");
 
         context.register(Application.class);
-        tomcat.setBaseDir(folder.newFolder("tomcat").getPath());
+        tomcat.setBaseDir(Files.createDirectory(folder.toPath().resolve("tomcat")).toString());
         tomcat.setPort(0);
         final Context servletContext = tomcat.addWebapp("", webapp.getPath());
         servletContext.setParentClassLoader(getClass().getClassLoader());
@@ -98,7 +97,7 @@ public class SoffitApplicationTest {
         tomcat.start();
     }
 
-    @After
+    @AfterEach
     public void stopSoffit() throws Exception {
         tomcat.stop();
         tomcat.destroy();
@@ -128,7 +127,7 @@ public class SoffitApplicationTest {
         final HttpResponse<String> response =
                 HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
 
-        assertEquals(response.body(), 200, response.statusCode());
+        assertEquals(200, response.statusCode(), response.body());
         assertEquals(
                 "<h2>Hello World!</h2><p>Hello student, [Students]</p>", response.body().trim());
     }

@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlets.portletadmin.xmlsupport;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -28,8 +28,8 @@ import org.apereo.portal.portlet.registry.IPortletTypeRegistry;
 import org.apereo.portal.portletpublishing.xml.PortletPublishingDefinition;
 import org.apereo.portal.portletpublishing.xml.Step;
 import org.apereo.portal.xml.PortletDescriptor;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -46,7 +46,7 @@ public class XmlChannelPublishingDefinitionDaoTest {
 
     @Mock private Map<Integer, PortletPublishingDefinition> cpdCache = getCpdCache();
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         MockitoAnnotations.initMocks(this);
         List<IPortletType> portletTypes = new ArrayList();

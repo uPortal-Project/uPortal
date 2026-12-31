@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlets.statistics;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anySet;
@@ -41,8 +41,8 @@ import org.apereo.portal.events.aggr.login.LoginAggregationDao;
 import org.apereo.portal.events.aggr.login.LoginAggregationDiscriminatorImpl;
 import org.apereo.portal.spring.web.portlet.ModelAndView;
 import org.apereo.portal.web.view.ReportTableCsvView;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -64,7 +64,7 @@ public class LoginTotalsStatisticsControllerTest {
     private AggregationIntervalHelper intervalHelper;
     private LoginReportForm form;
 
-    @Before
+    @BeforeEach
     @SuppressWarnings("unchecked")
     public void setUp() {
         final AggregatedGroupMapping everyone = mock(AggregatedGroupMapping.class);

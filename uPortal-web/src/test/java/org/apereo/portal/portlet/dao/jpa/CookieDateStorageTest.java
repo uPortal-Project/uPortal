@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
 
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.apereo.portal.portlet.om.IPortalCookie;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * The cookie dates keep Joda-Time's millisecond precision: a creation or expiry date holds whole
@@ -54,18 +54,18 @@ public class CookieDateStorageTest {
             final Instant expires = portletCookie.getExpires();
             assertWholeMilliseconds("expires", expires);
             assertFalse(
-                    "expires " + expires + " before " + before.plusSeconds(maxAge),
-                    expires.isBefore(before.plusSeconds(maxAge)));
+                    expires.isBefore(before.plusSeconds(maxAge)),
+                    "expires " + expires + " before " + before.plusSeconds(maxAge));
             assertFalse(
-                    "expires " + expires + " after " + after.plusSeconds(maxAge),
-                    expires.isAfter(after.plusSeconds(maxAge)));
+                    expires.isAfter(after.plusSeconds(maxAge)),
+                    "expires " + expires + " after " + after.plusSeconds(maxAge));
         }
     }
 
     private static void assertWholeMilliseconds(String what, Instant instant) {
         assertEquals(
-                what + " " + instant + " has a fraction of a millisecond",
                 0,
-                instant.getNano() % 1_000_000);
+                instant.getNano() % 1_000_000,
+                what + " " + instant + " has a fraction of a millisecond");
     }
 }

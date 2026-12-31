@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlet.rendering.adminpage;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -26,8 +24,8 @@ import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.IdentitySwapperManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -40,7 +38,7 @@ public class ExitFragmentAdministrationChannelTest {
     private final IdentitySwapperManager swapper = mock(IdentitySwapperManager.class);
     private ExitFragmentAdministrationChannel channel;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final StaticMessageSource messages = new StaticMessageSource();
         messages.addMessage("fragment.administration", Locale.ENGLISH, "Fragments");
@@ -66,22 +64,22 @@ public class ExitFragmentAdministrationChannelTest {
 
         final String html = render();
 
-        assertTrue(html, html.contains("You are &lt;b&gt;staff-lo"));
+        assertTrue(html.contains("You are &lt;b&gt;staff-lo"), html);
         assertTrue(
-                html,
                 html.contains(
                         "<form method=\"post\" action=\"/uPortal/admin/my-exit\">"
-                                + "<input type=\"hidden\" name=\"_csrf\" value=\"t0ken\">"));
-        assertTrue(html, html.contains(">Exit</button></form>"));
+                                + "<input type=\"hidden\" name=\"_csrf\" value=\"t0ken\">"),
+                html);
+        assertTrue(html.contains(">Exit</button></form>"), html);
     }
 
     @Test
     public void hasNoExitForAnOwnerWhoSignedIn() {
         final String html = render();
 
-        assertTrue(html, html.contains("You are &lt;b&gt;staff-lo"));
-        assertFalse(html, html.contains("<form"));
-        assertFalse(html, html.contains("<button"));
+        assertTrue(html.contains("You are &lt;b&gt;staff-lo"), html);
+        assertFalse(html.contains("<form"), html);
+        assertFalse(html.contains("<button"), html);
         assertEquals("exit-fragment-administration", channel.getPage());
     }
 

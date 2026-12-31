@@ -14,7 +14,8 @@
  */
 package org.apereo.portal.portlet.marketplace;
 
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -27,8 +28,8 @@ import org.apereo.portal.portlet.registry.IPortletCategoryRegistry;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.rest.layout.MarketplaceEntry;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.scheduling.annotation.AsyncResult;
@@ -43,7 +44,7 @@ public class MarketplaceServiceCacheTest {
     private MarketplaceService service;
     private IPortletDefinitionRegistry portletDefinitionRegistry;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         cacheManager =
                 new ConcurrentMapCacheManager(
@@ -90,12 +91,15 @@ public class MarketplaceServiceCacheTest {
         verifyNoInteractions(portletDefinitionRegistry);
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingCacheFailsFast() {
-        new MarketplaceService()
-                .setCacheManager(
-                        new ConcurrentMapCacheManager(
-                                PREFIX + "marketplacePortletDefinitionCache",
-                                PREFIX + "marketplaceUserPortletDefinitionCache"));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        new MarketplaceService()
+                                .setCacheManager(
+                                        new ConcurrentMapCacheManager(
+                                                PREFIX + "marketplacePortletDefinitionCache",
+                                                PREFIX + "marketplaceUserPortletDefinitionCache")));
     }
 }

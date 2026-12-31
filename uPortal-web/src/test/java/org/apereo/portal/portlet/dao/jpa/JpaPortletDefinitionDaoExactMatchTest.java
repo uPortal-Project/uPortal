@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.apereo.portal.portlet.om.IPortletDefinition;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * An exact match is case-sensitive on every database (MOD-I142): the query ignores case, which

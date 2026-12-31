@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlets.activity;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -39,8 +39,8 @@ import org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregationKey;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
 import org.apereo.portal.events.aggr.login.LoginAggregation;
 import org.apereo.portal.events.aggr.login.LoginAggregationDao;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** The counts of the users who are in the portal now, from the five-minute aggregations. */
 public class ActivityControllerTest {
@@ -58,7 +58,7 @@ public class ActivityControllerTest {
     private PortletRequest request;
     private ActivityController controller;
 
-    @Before
+    @BeforeEach
     @SuppressWarnings("unchecked")
     public void setUp() {
         concurrentUserDao = mock(ConcurrentUserAggregationDao.class);

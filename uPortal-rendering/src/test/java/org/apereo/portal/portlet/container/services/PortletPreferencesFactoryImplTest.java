@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlet.container.services;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -34,8 +31,8 @@ import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContext;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests which users {@link PortletPreferencesFactoryImpl} treats as guests, and the preferences of
@@ -47,7 +44,7 @@ public class PortletPreferencesFactoryImplTest {
     private final HttpServletRequest request = mock(HttpServletRequest.class);
     private final PortletPreferencesFactoryImpl factory = new PortletPreferencesFactoryImpl();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         factory.setPersonManager(personManager);
     }

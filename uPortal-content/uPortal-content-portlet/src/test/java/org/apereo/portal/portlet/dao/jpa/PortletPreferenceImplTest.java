@@ -14,17 +14,14 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
 import java.util.List;
 import org.apache.pluto.container.om.portlet.Preference;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Preferences read from a portlet descriptor. A {@code <preference>} without {@code <value>} has no

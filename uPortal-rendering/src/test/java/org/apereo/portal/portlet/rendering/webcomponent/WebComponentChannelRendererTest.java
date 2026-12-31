@@ -18,10 +18,7 @@ import static org.apereo.portal.portlet.rendering.webcomponent.WebComponentTestS
 import static org.apereo.portal.portlet.rendering.webcomponent.WebComponentTestSupport.definition;
 import static org.apereo.portal.portlet.rendering.webcomponent.WebComponentTestSupport.moduleResolver;
 import static org.apereo.portal.portlet.rendering.webcomponent.WebComponentTestSupport.preference;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -40,8 +37,8 @@ import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.portlet.rendering.IPortletRenderer;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.DefaultCsrfToken;
@@ -58,7 +55,7 @@ public class WebComponentChannelRendererTest {
     private IUserInstance userInstance;
     private IUserInstanceManager userInstanceManager;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         localeManager = mock(LocaleManager.class);
         when(localeManager.getLocales())
@@ -120,7 +117,7 @@ public class WebComponentChannelRendererTest {
         final String html =
                 renderer.render(request, window(favoritesParameters(), WindowState.NORMAL));
 
-        assertFalse(html, html.contains("csrf"));
+        assertFalse(html.contains("csrf"), html);
     }
 
     @Test
@@ -128,7 +125,7 @@ public class WebComponentChannelRendererTest {
         final String html =
                 renderer.render(request, window(favoritesParameters(), WindowState.MAXIMIZED));
 
-        assertTrue(html, html.contains(" window-state=\"maximized\""));
+        assertTrue(html.contains(" window-state=\"maximized\""), html);
     }
 
     @Test
@@ -136,7 +133,7 @@ public class WebComponentChannelRendererTest {
         final String html =
                 renderer.render(request, window(favoritesParameters(), IPortletRenderer.EXCLUSIVE));
 
-        assertTrue(html, html.contains(" window-state=\"exclusive\""));
+        assertTrue(html.contains(" window-state=\"exclusive\""), html);
     }
 
     @Test
@@ -157,7 +154,7 @@ public class WebComponentChannelRendererTest {
         final String html =
                 renderer.render(request, window(favoritesParameters(), WindowState.NORMAL));
 
-        assertTrue(html, html.contains(" locale=\"de-DE\""));
+        assertTrue(html.contains(" locale=\"de-DE\""), html);
     }
 
     @Test
@@ -172,13 +169,13 @@ public class WebComponentChannelRendererTest {
         final String second = renderer.render(request, window(parameters, WindowState.NORMAL));
         final String clock = renderer.render(request, window(clockParameters, WindowState.NORMAL));
 
-        assertTrue(first, first.startsWith(SCRIPT));
-        assertTrue(second, second.startsWith("<up-favorites "));
+        assertTrue(first.startsWith(SCRIPT), first);
+        assertTrue(second.startsWith("<up-favorites "), second);
         assertTrue(
-                clock,
                 clock.startsWith(
                         "<script type=\"module\" src=\"https://cdn.example.edu/clock.js\"></script>"
-                                + "<x-clock "));
+                                + "<x-clock "),
+                clock);
 
         // A new request (the next page) loads the module again
         final MockHttpServletRequest nextRequest = new MockHttpServletRequest();
@@ -198,9 +195,9 @@ public class WebComponentChannelRendererTest {
         final String html = renderer.render(request, window(parameters, WindowState.NORMAL));
 
         assertTrue(
-                html,
                 html.endsWith(
-                        " fname=\"favorites\" max-items=\"10\" heading=\"Mes favoris\"></up-favorites>"));
+                        " fname=\"favorites\" max-items=\"10\" heading=\"Mes favoris\"></up-favorites>"),
+                html);
     }
 
     @Test
@@ -212,9 +209,9 @@ public class WebComponentChannelRendererTest {
         final String html = renderer.render(request, window(parameters, WindowState.NORMAL));
 
         assertTrue(
-                html,
                 html.contains(
-                        " label=\"&quot;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&amp;é\""));
+                        " label=\"&quot;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&amp;é\""),
+                html);
     }
 
     @Test
@@ -238,11 +235,11 @@ public class WebComponentChannelRendererTest {
                 renderer.render(request, window(definition, WindowState.NORMAL, userPreferences));
 
         assertTrue(
-                html,
                 html.endsWith(
                         " max-height-pixels=\"300\""
                                 + " topics=\"[&quot;a&quot;,&quot;b \\&quot;c\\&quot;&quot;]\""
-                                + " color=\"red\"></up-favorites>"));
+                                + " color=\"red\"></up-favorites>"),
+                html);
     }
 
     @Test
@@ -255,7 +252,7 @@ public class WebComponentChannelRendererTest {
                         request,
                         window(definition("favorites", parameters), WindowState.NORMAL, null));
 
-        assertFalse(html, html.contains("color="));
+        assertFalse(html.contains("color="), html);
     }
 
     @Test

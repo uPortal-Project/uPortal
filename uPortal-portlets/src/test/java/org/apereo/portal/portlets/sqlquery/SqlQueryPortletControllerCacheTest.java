@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlets.sqlquery;
 
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -31,8 +31,8 @@ import javax.portlet.RenderResponse;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.portlet.IPortletSpELService;
 import org.apereo.portal.spring.web.portlet.ModelAndView;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 /** The result cache of {@link SqlQueryPortletController}, named by a portlet preference. */
@@ -46,7 +46,7 @@ public class SqlQueryPortletControllerCacheTest {
     private final PortletPreferences preferences = mock(PortletPreferences.class);
     private final RenderRequest request = mock(RenderRequest.class);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortletSpELService spel = mock(IPortletSpELService.class);
         when(spel.parseString(QUERY, request)).thenReturn(QUERY);

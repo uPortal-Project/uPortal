@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.rendering;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.Locale;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -28,9 +28,9 @@ import org.apereo.portal.portlet.rendering.worker.RequestContextThreadLocalPortl
 import org.apereo.portal.portlet.rendering.worker.ThreadNamingPortletExecutionInterceptorAdaptor;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.web.context.request.RequestAttributes;
@@ -42,7 +42,7 @@ public class PortletThreadCleanupTest {
 
     private PortletExecutionFixture portal;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final IPersonManager personManager = Mockito.mock(IPersonManager.class);
         final IPerson person = Mockito.mock(IPerson.class);
@@ -62,7 +62,7 @@ public class PortletThreadCleanupTest {
         naming.setPortletWindowRegistry(portal.windowRegistry);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         LocaleContextHolder.resetLocaleContext();
         RequestContextHolder.resetRequestAttributes();
@@ -135,6 +135,6 @@ public class PortletThreadCleanupTest {
         assertNull(portal.pool.submit(RequestContextHolder::getRequestAttributes).get());
         assertNull(portal.pool.submit(LocaleContextHolder::getLocaleContext).get());
         final String name = portal.pool.submit(() -> Thread.currentThread().getName()).get();
-        assertEquals(name, -1, name.indexOf("student"));
+        assertEquals(-1, name.indexOf("student"), name);
     }
 }

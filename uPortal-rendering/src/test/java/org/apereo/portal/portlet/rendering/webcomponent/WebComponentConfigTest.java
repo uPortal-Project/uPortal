@@ -15,10 +15,7 @@
 package org.apereo.portal.portlet.rendering.webcomponent;
 
 import static org.apereo.portal.portlet.rendering.webcomponent.WebComponentTestSupport.definition;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -27,7 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDescriptorKey;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class WebComponentConfigTest {
 
@@ -63,9 +60,9 @@ public class WebComponentConfigTest {
 
         final String message = invalid(parameters);
 
-        assertTrue(message, message.contains("'demo'"));
-        assertTrue(message, message.contains(WebComponentChannel.TAG_NAME_PARAMETER));
-        assertTrue(message, message.contains("required"));
+        assertTrue(message.contains("'demo'"), message);
+        assertTrue(message.contains(WebComponentChannel.TAG_NAME_PARAMETER), message);
+        assertTrue(message.contains("required"), message);
     }
 
     @Test
@@ -97,7 +94,7 @@ public class WebComponentConfigTest {
                     "annotation-xml"
                 }) {
             final String message = invalid(parameters(name, "up-demo"));
-            assertTrue(message, message.contains("not a valid custom element name"));
+            assertTrue(message.contains("not a valid custom element name"), message);
         }
     }
 
@@ -127,7 +124,7 @@ public class WebComponentConfigTest {
                     "data:text/javascript,alert(1)"
                 }) {
             final String message = invalid(parameters("up-demo", url));
-            assertTrue(message, message.contains(WebComponentChannel.MODULE_URL_PARAMETER));
+            assertTrue(message.contains(WebComponentChannel.MODULE_URL_PARAMETER), message);
         }
     }
 
@@ -166,8 +163,8 @@ public class WebComponentConfigTest {
 
             final String message = invalid(parameters);
 
-            assertTrue(message, message.contains(testCase[1]));
-            assertTrue(message, message.contains(WebComponentChannel.ATTRIBUTES_PARAMETER));
+            assertTrue(message.contains(testCase[1]), message);
+            assertTrue(message.contains(WebComponentChannel.ATTRIBUTES_PARAMETER), message);
         }
     }
 

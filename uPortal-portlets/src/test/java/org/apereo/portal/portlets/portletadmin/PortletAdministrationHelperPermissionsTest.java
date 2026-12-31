@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlets.portletadmin;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -56,9 +56,9 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IUpdatingPermissionManager;
 import org.apereo.portal.security.provider.PermissionImpl;
 import org.apereo.portal.services.GroupService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -77,7 +77,7 @@ public class PortletAdministrationHelperPermissionsTest {
     private final List<IPermission> stored = new ArrayList<>();
     private MockedStatic<GroupService> groups;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         groups = mockStatic(GroupService.class);
         when(GroupService.getGroupMember(anyString(), eq(IPerson.class)))
@@ -154,7 +154,7 @@ public class PortletAdministrationHelperPermissionsTest {
         ReflectionTestUtils.setField(helper, "portletPublishingService", publishing);
     }
 
-    @After
+    @AfterEach
     public void closeGroups() {
         groups.close();
     }
@@ -260,7 +260,7 @@ public class PortletAdministrationHelperPermissionsTest {
                         .map(String::trim)
                         .collect(Collectors.toList());
         final Set<String> different = new TreeSet<>(rows);
-        assertEquals("No permission twice", rows.size(), different.size());
+        assertEquals(rows.size(), different.size(), "No permission twice");
         return different;
     }
 

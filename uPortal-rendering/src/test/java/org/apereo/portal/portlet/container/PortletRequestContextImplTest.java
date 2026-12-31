@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.container;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -30,8 +30,8 @@ import org.apereo.portal.portlet.container.services.RequestAttributeService;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.url.IPortalRequestInfo;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Request attributes a portlet sets and removes (PLT.11.1.3). Pluto's PortletRequestImpl removes an
@@ -42,7 +42,7 @@ public class PortletRequestContextImplTest {
 
     private PortletRequestContextImpl context;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortletWindow portletWindow = mock(IPortletWindow.class);
         when(portletWindow.getPortletWindowId()).thenReturn(mock(IPortletWindowId.class));

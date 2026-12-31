@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.tenants;
 
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * The tenant admin contact email accepts internationalized addresses: a local part and a domain in

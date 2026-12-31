@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlets.dynamicskin.storage.s3;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -31,8 +29,8 @@ import org.apereo.portal.portlets.dynamicskin.DynamicSkinInstanceData;
 import org.apereo.portal.portlets.dynamicskin.DynamicSkinUniqueTokenGenerator;
 import org.apereo.portal.portlets.dynamicskin.storage.AbstractDynamicSkinService;
 import org.apereo.portal.portlets.dynamicskin.storage.DynamicSkinCssFileNamer;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -61,7 +59,7 @@ public class AwsS3DynamicSkinServiceTest {
 
     private AwsS3DynamicSkinService service;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         given(this.config.getBucketName()).willReturn("skin-bucket");

@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.portlets.portletadmin;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -32,7 +29,7 @@ import org.apache.pluto.container.driver.PortalDriverContainerServices;
 import org.apache.pluto.container.driver.PortletRegistryService;
 import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** Unit test for PortletAdministrationHelper. */
@@ -88,7 +85,7 @@ public class PortletAdministrationHelperTest {
                         .map(PortletAdministrationHelper.PortletApplication::getName)
                         .collect(Collectors.toList()));
         assertEquals(List.of(calendar, news), applications.get(0).getPortlets());
-        assertEquals("the container's list", List.of(news, calendar), containersList);
+        assertEquals(List.of(news, calendar), containersList, "the container's list");
     }
 
     private static PortletApplicationDefinition application(

@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlets.portletadmin;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -46,8 +46,8 @@ import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPermissionManager;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IUpdatingPermissionManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** What {@link PortletAdministrationHelper#savePortletRegistration} does to the definition. */
@@ -57,7 +57,7 @@ public class PortletAdministrationHelperSaveTest {
     private final IPerson admin = mock(IPerson.class);
     private PortletDefinitionImpl definition;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortletType type = new PortletTypeImpl("Portlet", "portlet.cpd.xml");
         definition =

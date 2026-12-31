@@ -15,10 +15,7 @@
 package org.apereo.portal.portlet.rendering.adminpage;
 
 import static org.apereo.portal.portlet.rendering.adminpage.AdminPageTestSupport.window;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -31,8 +28,8 @@ import org.apereo.portal.url.IPortalRequestInfo;
 import org.apereo.portal.url.IPortletRequestInfo;
 import org.apereo.portal.url.IUrlSyntaxProvider;
 import org.apereo.portal.url.UrlType;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -46,7 +43,7 @@ public class AdminPagePermalinkInterceptorTest {
     private final IPortletWindowId windowId = mock(IPortletWindowId.class);
     private AdminPagePermalinkInterceptor interceptor;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         request.setContextPath("/uPortal");
         final IUrlSyntaxProvider urlSyntaxProvider = mock(IUrlSyntaxProvider.class);

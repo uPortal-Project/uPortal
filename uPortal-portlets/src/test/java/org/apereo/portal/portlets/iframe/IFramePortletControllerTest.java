@@ -14,12 +14,11 @@
  */
 package org.apereo.portal.portlets.iframe;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class IFramePortletControllerTest {
 
@@ -52,8 +51,10 @@ public class IFramePortletControllerTest {
         assertNull(IFramePortletController.IFRAME_ATTRS.get("src"));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
+    @Test
     public void iframeAttributesCannotBeChanged() {
-        IFramePortletController.IFRAME_ATTRS.put("src", "https://example.org/");
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> IFramePortletController.IFRAME_ATTRS.put("src", "https://example.org/"));
     }
 }
