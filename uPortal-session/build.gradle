@@ -15,14 +15,6 @@ dependencies {
 
     testImplementation "${servletApiDependency}"
     testImplementation "ch.qos.logback:logback-classic:${logbackVersion}"
-    testImplementation "com.github.stefanbirkner:system-rules:1.19.0"
 
     testRuntimeOnly "org.slf4j:jcl-over-slf4j:${slf4jVersion}"
-}
-
-tasks.named('test') {
-    // system-rules' EnvironmentVariables rule edits the JVM's environment map by reflection
-    // (java.util.Collections$UnmodifiableMap on Linux/macOS, java.lang.ProcessEnvironment on
-    // Windows), which JDK 16+ denies unless those packages are opened. Test-only.
-    jvmArgs '--add-opens=java.base/java.util=ALL-UNNAMED', '--add-opens=java.base/java.lang=ALL-UNNAMED'
 }

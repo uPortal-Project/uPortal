@@ -58,8 +58,13 @@ public class RedisSessionInitializer extends AbstractHttpSessionApplicationIniti
     private String getStoreTypeConfiguredValue() {
         String result = System.getProperty(SESSION_STORE_TYPE_SYSTEM_PROPERTY_NAME);
         if (result == null) {
-            result = System.getenv(SESSION_STORE_TYPE_ENV_PROPERTY_NAME);
+            result = getEnvironmentVariable(SESSION_STORE_TYPE_ENV_PROPERTY_NAME);
         }
         return result;
+    }
+
+    /** Tests override this, because the environment of a running JVM can't be changed. */
+    String getEnvironmentVariable(String name) {
+        return System.getenv(name);
     }
 }
