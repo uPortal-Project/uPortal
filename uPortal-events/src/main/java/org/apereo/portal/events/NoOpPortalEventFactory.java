@@ -52,6 +52,10 @@ import org.springframework.web.util.WebUtils;
  * user is purged at the sign-out, and portlets that hang are counted. The marketplace doesn't load
  * its list ahead at a sign-in.
  *
+ * <p>Pages have no analytics data about their portlets, since that data comes from the events of
+ * the request. <code>POST /api/analytics</code> doesn't look at the values that it gets: it answers
+ * 201 where the portal otherwise answers 400 for a type or an address that it can't use.
+ *
  * <p>{@link #getPortalEventSessionId} still returns an id of its own for each session. The key of
  * the page cache contains it, and <code>/api/session.json</code> returns it.
  *
@@ -94,8 +98,11 @@ public class NoOpPortalEventFactory implements IPortalEventFactory {
         }
     }
 
+    /** Gives the session its id at the sign-in, before requests in parallel ask for it. */
     @Override
-    public void publishLoginEvent(HttpServletRequest request, Object source, IPerson person) {}
+    public void publishLoginEvent(HttpServletRequest request, Object source, IPerson person) {
+        getPortalEventSessionId(request, person);
+    }
 
     /** Purges the cached data of the user, as the listener of the event does. */
     @Override

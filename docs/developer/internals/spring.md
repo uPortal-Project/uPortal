@@ -79,6 +79,13 @@ To find out whether the portal's events cause a problem, start the portal with t
 Tomcat, or with `-Dspring.profiles.active=stub-events` in `CATALINA_OPTS`. The portal then
 doesn't record events for the statistics, so don't use the profile in production.
 
+The profile also changes what a browser gets:
+
+* `up.analytics.portletData` in the page is empty, because that data comes from the events. Google
+  Analytics doesn't get the views of portlets, and it gets the window ID instead of the fname for a
+  click on an external link in a portlet.
+* `POST /api/analytics` answers 201 even for a type or an address that it otherwise refuses with 400.
+
 ## Threads that render portlets
 
 Each portlet of a page renders in a worker of its own, on the bean `portletThreadPool` in

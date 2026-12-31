@@ -25,9 +25,11 @@ import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.function.Consumer;
 import org.apereo.portal.context.rendering.RenderingPipelineConfiguration;
 import org.apereo.portal.portlet.rendering.worker.HungWorkerAnalyzer;
 import org.apereo.portal.portlet.rendering.worker.IPortletExecutionWorker;
@@ -103,6 +105,20 @@ public class StubbedEventsTest {
         assertNotNull(events.getPortalEventSessionId(null, person));
     }
 
+    @Test
+    public void theSignInGivesTheSessionItsId() {
+        final MockHttpSession session = new MockHttpSession();
+        final IPerson person = mock(IPerson.class);
+
+        events.publishLoginEvent(requestIn(session), this, person);
+
+        final List<String> names = Collections.list(session.getAttributeNames());
+        assertEquals(1, names.size());
+        assertEquals(
+                session.getAttribute(names.get(0)),
+                events.getPortalEventSessionId(requestIn(session), person));
+    }
+
     /** Two sessions of one user or two guests, since only the session differs. */
     @Test
     public void eachSessionHasCachedPagesOfItsOwn() {
@@ -145,8 +161,10 @@ public class StubbedEventsTest {
         final IPerson person = mock(IPerson.class);
         when(person.getUserName()).thenReturn("zoe");
 
-        withSpring(purger, new HungWorkerAnalyzer())
-                .publishLogoutEvent(new MockHttpServletRequest(), this, person);
+        withSpring(
+                purger,
+                new HungWorkerAnalyzer(),
+                factory -> factory.publishLogoutEvent(new MockHttpServletRequest(), this, person));
 
         verify(purger).purgeTaggedCacheEntries("zoe");
     }
@@ -155,28 +173,35 @@ public class StubbedEventsTest {
     public void portletsThatHangAreCounted() {
         final HungWorkerAnalyzer analyzer = new HungWorkerAnalyzer();
         analyzer.setPortletThreadPool(mock(ThreadPoolExecutor.class));
-        final IPortalEventFactory factory =
-                withSpring(mock(UsernameTaggedCacheEntryPurger.class), analyzer);
         final IPortletExecutionWorker<?> worker = mock(IPortletExecutionWorker.class);
         when(worker.getPortletFname()).thenReturn("slow");
 
-        factory.publishPortletHungEvent(new MockHttpServletRequest(), this, worker);
-        assertEquals(Map.of("slow", 1), analyzer.getHungPortletCounts());
+        withSpring(
+                mock(UsernameTaggedCacheEntryPurger.class),
+                analyzer,
+                factory -> {
+                    factory.publishPortletHungEvent(new MockHttpServletRequest(), this, worker);
+                    assertEquals(Map.of("slow", 1), analyzer.getHungPortletCounts());
 
-        factory.publishPortletHungCompleteEvent(this, worker);
-        assertEquals(Map.of("slow", 0), analyzer.getHungPortletCounts());
+                    factory.publishPortletHungCompleteEvent(this, worker);
+                    assertEquals(Map.of("slow", 0), analyzer.getHungPortletCounts());
+                });
     }
 
-    /** The factory of the profile, with these beans injected by Spring. */
-    private static IPortalEventFactory withSpring(
-            UsernameTaggedCacheEntryPurger purger, HungWorkerAnalyzer analyzer) {
-        final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-        context.getEnvironment().setActiveProfiles("stub-events");
-        context.getBeanFactory().registerSingleton("purger", purger);
-        context.getBeanFactory().registerSingleton("analyzer", analyzer);
-        context.register(NoOpPortalEventFactory.class);
-        context.refresh();
-        return context.getBean(IPortalEventFactory.class);
+    /** Uses the factory of the profile, with these beans injected by Spring. */
+    private static void withSpring(
+            UsernameTaggedCacheEntryPurger purger,
+            HungWorkerAnalyzer analyzer,
+            Consumer<IPortalEventFactory> use) {
+        try (AnnotationConfigApplicationContext context =
+                new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().setActiveProfiles("stub-events");
+            context.getBeanFactory().registerSingleton("purger", purger);
+            context.getBeanFactory().registerSingleton("analyzer", analyzer);
+            context.register(NoOpPortalEventFactory.class);
+            context.refresh();
+            use.accept(context.getBean(IPortalEventFactory.class));
+        }
     }
 
     @Test
