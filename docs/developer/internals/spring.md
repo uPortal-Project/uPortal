@@ -72,6 +72,13 @@ classes and the placeholders. For each bean, inner ones too, it checks these:
 The validator can't see what a bean does when it is created, or what `@Autowired` finds. For that
 you need a running portal with the browser tests and the HTTP replay of uPortal-start.
 
+## A portal without events
+
+To find out whether the portal's events cause a problem, start the portal with the Spring profile
+`stub-events`. A site turns it on with `SPRING_PROFILES_ACTIVE=stub-events` in the environment of
+Tomcat, or with `-Dspring.profiles.active=stub-events` in `CATALINA_OPTS`. The portal then
+doesn't record events for the statistics, so don't use the profile in production.
+
 ## Threads that render portlets
 
 Each portlet of a page renders in a worker of its own, on the bean `portletThreadPool` in
