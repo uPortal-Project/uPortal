@@ -109,5 +109,6 @@ originals. When uPortal leaves 1.8.x, delete the comparisons and keep the expect
   `IllegalArgumentException` for null. `Validate` of Commons Lang 3 throws a `NullPointerException`.
 * **Cernunnos.** It ran the import and export scripts, and read the SmartLDAP groups. Java classes do
   both now. It brought several old libraries, and `checkWarRemovedLibraries` has the list. jaxen stays,
-  because dom4j needs it for XPath.
+  because dom4j needs it for XPath. Version 2.1.0 finds the same nodes as 1.1.1 for the XPath
+  expressions of uPortal. It only returns the attributes of an element in another order.
 * **jasypt.** See [Passwords and encryption](passwords-and-encryption.md).

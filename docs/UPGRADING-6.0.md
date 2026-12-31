@@ -2117,7 +2117,10 @@ If you customized any of the following, adapt it before you upgrade:
 * **A data source of your own with a pool older than JDBC 4**, such as commons-dbcp 1.2 or 1.3.
   Hibernate calls `Statement.isClosed()` on batched statements, and those pools fail with
   `IllegalAccessError`. uPortal's own data sources use the Tomcat JDBC pool and are not
-  affected.
+  affected. If your overlay declares `org.apache.commons.dbcp.BasicDataSource`, as the page
+  [Configure Using JNDI](configure-using-jndi.md) did before, use
+  `org.apache.tomcat.jdbc.pool.DataSource` in its place. It has the same properties as in that example.
+  The commons-dbcp jar is no longer in the web application.
 * **Javassist.** Hibernate builds its proxies with Byte Buddy now, and the portal no longer adds
   `org.javassist:javassist`. An overlay that uses Javassist itself needs to declare it.
 * **The JPA API.** The web application contains `jakarta.persistence:jakarta.persistence-api` 3.2
@@ -3372,6 +3375,14 @@ as in the membership of a PAGS group, the old attributes can count for about 20 
 Tenant Manager imports the contact's account from `tenant-admin.user.xml` when you add a tenant and when you
 update one. If the contact already has an account, attributes that this file doesn't have go too.
 
+## Older and unknown elements in data files
+
+A `<permission>` file of uPortal 2.6 needs the principal type of uPortal 5 in
+5.17. In 6.0 it also works with the older name that 2.6 wrote, such as `org.jasig.portal.groups.IEntityGroup`.
+
+The members in a group or membership file are `literal`, `channel` and `group` elements. The import now
+stops at any other element and names it.
+
 ## Your own `.crn` scripts
 
 uPortal no longer runs Cernunnos scripts (`.crn`). Java classes import and export the same data, and read
@@ -3382,6 +3393,15 @@ skip this section if your overlay has no `.crn` files and no bean of the class `
 
 * **A changed copy of one of uPortal's scripts** has no effect any more, and nothing warns about it.
   Remove it, and declare the bean of `importExportContext.xml` with a class of your own instead.
+* **A changed copy of `org/apereo/portal/groups/smartldap/init.crn`** has no effect either. Remove it, and
+  use the properties of the bean `smartLdapGroupStore`: `childGroupKeyRegex` and `groupTreeSeparator` for
+  the tree of the groups, and `attributesMapper` or `contextMapper` for what is read from an entry. A
+  bean of the type `IChildKeyModifier` changes the keys of child groups. For anything else, write a
+  group store of your own.
+* **A bean of the class `org.danann.cernunnos.runtime.PojoTask`**, and a `PermissionImporter` bean with the
+  property `task`, stop the portal at startup. Remove them. `PermissionImporter` now takes `dataSource`,
+  `transactionManager` and `authorizationService`, and imports the `<permission>` files of 2.6 only.
+  `PermissionSetImporter` is for permission sets.
 * **An importer or exporter of your own data** keeps its data type and its data keys. Extend
   `AbstractDom4jImporter` or `AbstractDom4jExporter` of `org.apereo.portal.io.xml.crn` in place of the
   script. Both work with the dom4j `Element` that was `${Attributes.NODE}` in the script.
@@ -3389,11 +3409,12 @@ skip this section if your overlay has no `.crn` files and no bean of the class `
 * **A script for another task**, which you start yourself, needs Cernunnos in your own project. Don't add
   it to the web application, because it brings `commons-lang` 2.6 and other old libraries back.
 
+The names of loggers changed with the scripts. If your `logback.xml` names one, such as
+`org.apereo.portal.io.export-permissions` or `org.apereo.portal.groups.smartldap.init`, use the package or
+class instead: `org.apereo.portal.io.xml` or `org.apereo.portal.groups.smartldap.SmartLdapGroupStore`.
+
 The phrases and tasks of `org.apereo.portal.io`, such as `GetMemberKeyPhrase`, are gone too. Portlets with
 a Cernunnos of their own, such as Calendar and News Reader, are not affected.
-
-A `<permission>` file of uPortal 2.6 needs the principal type of uPortal 5 in
-5.17. In 6.0 it also works with the older name that 2.6 wrote, such as `org.jasig.portal.groups.IEntityGroup`.
 
 ## The data tools don't run the portal's scheduled tasks
 
