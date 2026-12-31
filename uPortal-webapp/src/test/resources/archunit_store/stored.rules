@@ -1,4 +1,5 @@
 #
-#Sat Oct 10 19:54:22 UTC 2026
+#Wed Dec 30 23:03:12 PST 2026
+no\ classes\ that\ reside\ outside\ of\ package\ 'org.apereo.portal.events..'\ should\ depend\ on\ classes\ that\ reside\ in\ any\ package\ ['org.apereo.portal.events.aggr..',\ 'org.apereo.portal.events.handlers..',\ 'org.apereo.portal.events.tincan..',\ 'org.apereo.portal.events.analytics..'],\ because\ event\ aggregation\ is\ internal\ to\ the\ events\ subsystem;\ emit\ through\ IPortalEventFactory\ so\ the\ subsystem\ can\ be\ stubbed\ out=ac166f63-1a1b-431d-9d85-5c84e6bbfb2f
 no\ new\ legacy\ Hibernate\ Criteria\ usage,\ because\ org.hibernate.Criteria\ and\ Session\#createCriteria\ were\ removed\ in\ Hibernate\ 6;\ use\ JPA\ criteria\ queries\ (MOD-D29)=500a02c1-215b-42b6-9570-361231668ddd
 no\ new\ org.hibernate.Session\ use\ outside\ persistence/DAO\ packages,\ because\ the\ Session\ API\ changes\ in\ every\ Hibernate\ major\ (5.2,\ 6,\ 7);\ keep\ it\ behind\ JPA\ in\ DAO\ packages\ (MOD-D29)=b40bb80f-a321-4a75-8cad-4bbab99943ed

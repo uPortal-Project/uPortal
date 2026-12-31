@@ -64,10 +64,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ApplicationEventPublisherAware;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.WebUtils;
 
 @Service("portalEventFactory")
+@Profile("!stub-events")
 public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationEventPublisherAware {
     private static final String EVENT_SESSION_MUTEX =
             PortalEventFactoryImpl.class.getName() + ".EVENT_SESSION_MUTEX";
