@@ -43,6 +43,9 @@ dependencies {
     compileOnly "${servletApiDependency}"
 
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    // The tests of this module are still JUnit 4
+    testImplementation "junit:junit:${junit4Version}"
+    testRuntimeOnly "org.junit.vintage:junit-vintage-engine"
     testImplementation "${servletApiDependency}"
 }
 

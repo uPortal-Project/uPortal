@@ -481,15 +481,20 @@ subprojects {
         mockitoAgent
     }
 
+    // Other test libraries bring JUnit 4, but without the Vintage engine its tests would compile and
+    // never run. Only the copied portlet code still has such tests, and the engine.
+    if (!path.startsWith(':uPortal-pluto') && path != ':uPortal-spring-portlet') {
+        configurations.matching { it.name ==~ /(test|integrationTest)(Compile|Runtime)Classpath/ }.configureEach {
+            exclude group: 'junit', module: 'junit'
+        }
+    }
+
     dependencies {
-        testImplementation "junit:junit:${junit4Version}"
-        // The tests run on the JUnit Platform, the JUnit 4 ones with the Vintage engine
         testImplementation platform("org.junit:junit-bom:${junitVersion}")
         testImplementation "org.junit.jupiter:junit-jupiter"
         testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-        testRuntimeOnly "org.junit.vintage:junit-vintage-engine"
         testImplementation "org.easymock:easymock:${easymockVersion}"
-        testImplementation "org.hamcrest:hamcrest-all:${hamcrestVersion}"
+        testImplementation "org.hamcrest:hamcrest:${hamcrestVersion}"
         testImplementation "org.mockito:mockito-core:${mockitoVersion}"
         testImplementation "org.mockito:mockito-junit-jupiter:${mockitoVersion}"
         testImplementation "org.springframework:spring-test:${springVersion}"

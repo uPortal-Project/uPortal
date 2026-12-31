@@ -17,7 +17,7 @@ These override any instinct to "be helpful by doing more."
 - **Gradle 9.8** (wrapper; needs JDK 21+ to build) multi-project build (~45 subprojects), Groovy DSL — all dependency versions in `gradle.properties`
 - **Spring 7.1** (XML + annotation DI, no Spring Boot), **Hibernate 7.4** with JPA
 - **Portlet API 2.1** (JSR-286); **Soffit** REST alternative
-- **JUnit 4.13.2 + Mockito 5.24.0** (NOT JUnit 5); **Groovy 4.0** + Spock 2.4 for the Groovy tests in uPortal-webapp (the runtime Groovy shipped in the war stays 3.0)
+- **JUnit Jupiter 6.1.3 + Mockito 5.24.0** (NOT JUnit 4, except in uPortal-pluto and uPortal-spring-portlet); **Groovy 4.0** + Spock 2.4 for the Groovy tests in uPortal-webapp (the runtime Groovy shipped in the war stays 3.0)
 - **JavaScript ES2021 + jQuery** (no React/Vue), **SCSS** + **Bootstrap 5.3.8** (webjar; one deprecated `common.less` remains), **Node 24.11.1** (`nodejsVersion`) for the SCSS build, the linters and the JavaScript tests
 - **XSLT** rendering pipeline (calls Java extension functions, which JDK 24+ turns off; `TemplatesBuilder` turns them on, and `build.gradle` does for the tests); **CAS** SSO (Java client 4.1.1), **LDAP/Grouper** groups; **HSQLDB** dev / RDBMS prod
 - **AOSP Java style** via google-java-format 1.36.1 (driven by Spotless 8.10.4); Error Prone 2.50 at compile time
@@ -105,7 +105,7 @@ Key config files: `portal.properties` (overridable via `${portal.home}/uPortal.p
 
 - **Java:** AOSP via google-java-format 1.36.1 (4-space indent, same-line braces). Package root `org.apereo.portal`. Every file needs the Apereo Apache 2.0 license header. `./gradlew spotlessCheck` / `spotlessApply` (the old `verGJF` / `goJF` still work).
 - **Null safety:** JSpecify, as in Spring 7. In a `@NullMarked` package or class (`org.jspecify.annotations`) everything is non-null unless annotated `@Nullable` (type-use: `public @Nullable String find()`); NullAway fails the compile on violations there. Mark new packages `@NullMarked`; fix findings with `@Nullable` or null handling, never suppress. See `docs/developer/other/STATIC_ANALYSIS.md`.
-- **Tests:** JUnit 4 + Mockito — `@Before`/`@Test`, `@Mock`/`@InjectMocks`, `MockitoAnnotations.initMocks(this)`. Static-import `org.junit.Assert.*` and `org.mockito.Mockito.*`.
+- **Tests:** JUnit Jupiter + Mockito — `@BeforeEach`/`@Test`, `@Mock`/`@InjectMocks` with `@ExtendWith(MockitoExtension.class)`. Static-import `org.junit.jupiter.api.Assertions.*` and `org.mockito.Mockito.*`.
 - **JavaScript:** Prettier (single quotes, 4-space indent, ES5 trailing commas). Globals: `jQuery`, `$`, `_`, `up`, `fluid`.
 - **SCSS:** 2-space indent, Prettier via stylelint-prettier.
 - **Gradle:** all versions in `gradle.properties` as named vars — never hardcode in `build.gradle`.
@@ -119,7 +119,7 @@ Key config files: `portal.properties` (overridable via `${portal.home}/uPortal.p
 
 | Pattern | Why | Instead |
 |---------|-----|---------|
-| `@BeforeEach`, `@DisplayName` | JUnit 5 | `@Before`, `@Test` (JUnit 4) |
+| `org.junit.Test`, `@Before`, `@RunWith` | JUnit 4 | `org.junit.jupiter.api.Test`, `@BeforeEach`, `@ExtendWith` |
 | Inline versions in build.gradle | breaks version mgmt | add to `gradle.properties` |
 | `commons-logging` imports | banned transitive | SLF4J (`org.slf4j.Logger`) |
 

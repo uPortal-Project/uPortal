@@ -24,7 +24,7 @@ Open-source support for Spring Framework 7.1 and Spring Security 7.2 is planned 
 | --- | --- | --- |
 | Jackson 2 | Support is deprecated and is to be removed in 7.2 | Move to Jackson 3 before that. See below |
 | `RestTemplate` | Deprecated in 7.1, removal in 8.0 | `DefaultTinCanAPIProvider` uses it, with `BasicAuthInterceptor` and `ZeroLeggedOAuthInterceptor`. Sites configure it in `tincanAPIContext.xml`, so the change to `RestClient` needs an upgrade note |
-| JUnit 4 runners of `spring-test` | Deprecated in 7.0 | Close to 70 test classes use one. They move with a move to a newer JUnit |
+| JUnit 4 runners of `spring-test` | Deprecated in 7.0 | uPortal's own tests use Jupiter and `SpringExtension`. `uPortal-pluto` and `uPortal-spring-portlet` still have JUnit 4 tests |
 | `<mvc:annotation-driven>` | Deprecated, with no date for the removal | It is in `GoogleAnalytics-portlet.xml`, `analyticsEventsServletContext.xml`, `healthCheckServletContext.xml` and `mvcServletContext.xml`. `<bean>` isn't deprecated |
 
 A new major version of Spring Security can't read the sessions that the old one stored in Redis.

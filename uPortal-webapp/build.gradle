@@ -97,11 +97,10 @@ dependencies {
     }
     testImplementation "org.jsoup:jsoup:${jsoupVersion}"
     testImplementation "com.unboundid:unboundid-ldapsdk:${unboundidLdapSdkVersion}"
-    testImplementation "com.tngtech.archunit:archunit-junit4:${archunitVersion}"
+    testImplementation "com.tngtech.archunit:archunit:${archunitVersion}"
     testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
     testImplementation project(':uPortal-pluto:uPortal-pluto-container-driver-api')
     testImplementation "org.skyscreamer:jsonassert:${jsonassertVersion}"
-    testImplementation "org.apache.groovy:groovy-test:${groovyTestVersion}"
     testImplementation "org.spockframework:spock-core:${spockVersion}"
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     // First, as in Tomcat, for its own Servlet 6.1 API, which a forward in Tomcat needs

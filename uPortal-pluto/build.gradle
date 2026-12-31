@@ -27,4 +27,9 @@ subprojects {
         options.release = 8
         options.compilerArgs.add('-Xlint:-options')
     }
+    dependencies {
+        // The tests of these modules are still JUnit 4
+        testImplementation "junit:junit:${junit4Version}"
+        testRuntimeOnly "org.junit.vintage:junit-vintage-engine"
+    }
 }
