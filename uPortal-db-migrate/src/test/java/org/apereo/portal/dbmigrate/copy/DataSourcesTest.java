@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.dbmigrate.copy;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apereo.portal.dbmigrate.ConnectionSpec;
 import org.apereo.portal.dbmigrate.schema.Dialect;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class DataSourcesTest {
 
@@ -69,7 +69,7 @@ public class DataSourcesTest {
         DataSources.close(pool);
 
         assertTrue(slowOpened.await(10, TimeUnit.SECONDS));
-        assertEquals("connections left open", 0, open.get());
+        assertEquals(0, open.get(), "connections left open");
     }
 
     private Connection connect() throws Exception {

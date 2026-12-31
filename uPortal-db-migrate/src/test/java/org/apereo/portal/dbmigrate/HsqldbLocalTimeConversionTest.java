@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -28,9 +28,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * A copy from 5.17 into the 6.0 profile converts the columns 5.17 stored as the JVM's local clock
@@ -54,7 +54,7 @@ public class HsqldbLocalTimeConversionTest {
     private Connection source;
     private Connection target;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         int n = RUN.incrementAndGet();
         sourceUrl = "jdbc:hsqldb:mem:dbmig_tz_src_" + n;
@@ -70,7 +70,7 @@ public class HsqldbLocalTimeConversionTest {
         }
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         for (Connection c : Arrays.asList(source, target)) {
             try (Statement st = c.createStatement()) {

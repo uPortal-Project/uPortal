@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.zaxxer.hikari.HikariDataSource;
 import java.io.ByteArrayOutputStream;
@@ -58,11 +53,10 @@ import org.apereo.portal.dbmigrate.plan.MigrationPlan;
 import org.apereo.portal.dbmigrate.report.MigrationReport;
 import org.apereo.portal.dbmigrate.schema.SchemaModel;
 import org.apereo.portal.dbmigrate.schema.SchemaReader;
-import org.junit.Assume;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -84,13 +78,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>a generator set below the copied ids fails verification.
  * </ul>
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{1}", allowZeroInvocations = true)
+@MethodSource("targets")
 public class CopyFaultIT {
 
     private static final String RULES = Fixture.RULES;
 
     /** Each target server, {@code dbmigrate.it.repeat} times (-PdbMigrateRepeat; default once). */
-    @Parameters(name = "{1}")
     public static Collection<Object[]> targets() {
         int repeat = Math.max(1, Integer.getInteger("dbmigrate.it.repeat", 1));
         List<Object[]> out = new ArrayList<>();
@@ -222,13 +216,13 @@ public class CopyFaultIT {
     }
 
     private static void assertFailedClosed(ToolRun run) {
-        assertNotEquals(run.toString(), DbMigrate.OK, run.status);
-        assertFalse(run.toString(), run.output.contains("SUCCESS"));
+        assertNotEquals(DbMigrate.OK, run.status, run.toString());
+        assertFalse(run.output.contains("SUCCESS"), run.toString());
         if (run.report != null) {
-            assertFalse(run.toString(), run.report.success());
+            assertFalse(run.report.success(), run.toString());
             for (MigrationReport.TableEntry e : run.report.tables) {
                 if (e.error != null) {
-                    assertNotEquals(e.source, "OK", e.verify);
+                    assertNotEquals("OK", e.verify, e.source);
                 }
             }
         }
@@ -454,7 +448,7 @@ public class CopyFaultIT {
             try (TestDatabase s = source();
                     TestDatabase t = target()) {
                 ToolRun copy = ToolRun.run(s, t, rules());
-                assertEquals(copy.toString(), DbMigrate.OK, copy.status);
+                assertEquals(DbMigrate.OK, copy.status, copy.toString());
                 c.apply.accept(t);
                 ToolRun verify = ToolRun.run(s, t, rules(), "--verify-only");
                 List<String> mismatched = new ArrayList<>();
@@ -482,7 +476,7 @@ public class CopyFaultIT {
                 }
             }
         }
-        assertTrue(String.join("\n", missed), missed.isEmpty());
+        assertTrue(missed.isEmpty(), String.join("\n", missed));
     }
 
     @Test
@@ -493,10 +487,10 @@ public class CopyFaultIT {
             // max(THING_ID) = 20, allocationSize 5: 24 would hand out 20 again under POOLED
             setNext(t, "UP_THING_SEQ", 24);
             ToolRun verify = ToolRun.run(s, t, rules(), "--verify-only");
-            assertEquals(verify.toString(), DbMigrate.FAILED, verify.status);
+            assertEquals(DbMigrate.FAILED, verify.status, verify.toString());
             assertTrue(
-                    verify.output, verify.output.toUpperCase(Locale.ROOT).contains("UP_THING_SEQ"));
-            assertTrue(verify.output, verify.output.contains("FAILED: next value"));
+                    verify.output.toUpperCase(Locale.ROOT).contains("UP_THING_SEQ"), verify.output);
+            assertTrue(verify.output.contains("FAILED: next value"), verify.output);
         }
     }
 
@@ -580,7 +574,7 @@ public class CopyFaultIT {
             }
         }
         copy.join(TimeUnit.MINUTES.toMillis(5));
-        assertFalse("the copy hung after the fault", copy.isAlive());
+        assertFalse(copy.isAlive(), "the copy hung after the fault");
         if (error.get() != null) {
             throw new AssertionError("the tool threw instead of reporting", error.get());
         }
@@ -603,8 +597,8 @@ public class CopyFaultIT {
         long since = System.nanoTime();
         while (running.getAsBoolean()) {
             assertTrue(
-                    "the copy did not reach " + HELD_KEY + " within 3 minutes",
-                    System.nanoTime() < deadline);
+                    System.nanoTime() < deadline,
+                    "the copy did not reach " + HELD_KEY + " within 3 minutes");
             long committed = count(t, "UP_SEQUENCE");
             if (committed != last) {
                 last = committed;
@@ -639,31 +633,31 @@ public class CopyFaultIT {
                             // The held insert's session among them; the blocker's stays
                             (thread, blocker) ->
                                     assertTrue(
-                                            "no session ended: " + t.server().lastKillFailures(),
-                                            t.server().killSessions(t, blocker.sessionId) > 0));
+                                            t.server().killSessions(t, blocker.sessionId) > 0,
+                                            "no session ended: " + t.server().lastKillFailures()));
             assertFailedClosed(run);
-            assertEquals(run.toString(), DbMigrate.FAILED, run.status);
+            assertEquals(DbMigrate.FAILED, run.status, run.toString());
             MigrationReport.TableEntry counters = run.table("UP_SEQUENCE");
             assertNotNull(counters.error);
             // What is left: the committed chunks; generators not positioned
             long partial = count(t, "UP_SEQUENCE");
-            assertTrue(partial + " rows", partial > 0 && partial < ALL_COUNTERS);
+            assertTrue(partial > 0 && partial < ALL_COUNTERS, partial + " rows");
             assertEquals(1, nextValue(t, "UP_THING_SEQ"));
             // A plain rerun refuses the partly filled target ...
             ToolRun again = ToolRun.run(s, t, rules());
-            assertEquals(again.toString(), DbMigrate.PLAN_ERROR, again.status);
-            assertTrue(again.output, again.output.contains("--clear-target"));
+            assertEquals(DbMigrate.PLAN_ERROR, again.status, again.toString());
+            assertTrue(again.output.contains("--clear-target"), again.output);
             assertEquals(partial, count(t, "UP_SEQUENCE"));
             // ... and with --resume keeps the other tables, copies this one and verifies
             ToolRun resumed = ToolRun.run(s, t, rules(), "--resume");
-            assertEquals(resumed.toString(), DbMigrate.OK, resumed.status);
+            assertEquals(DbMigrate.OK, resumed.status, resumed.toString());
             assertEquals(ALL_COUNTERS, count(t, "UP_SEQUENCE"));
             assertEquals(5, resumed.table("UP_THING_TYPE").keptRows);
             assertEquals(ALL_COUNTERS, resumed.table("UP_SEQUENCE").copiedRows);
             // ... and with --clear-target starts over
             ToolRun clean =
                     ToolRun.run(s, t, rules(), "--clear-target", "--discard-target-changes");
-            assertEquals(clean.toString(), DbMigrate.OK, clean.status);
+            assertEquals(DbMigrate.OK, clean.status, clean.toString());
             assertEquals(ALL_COUNTERS, count(t, "UP_SEQUENCE"));
         }
     }
@@ -677,17 +671,17 @@ public class CopyFaultIT {
             t.execute("UPDATE UP_THING SET TITLE = 'changed' WHERE THING_ID = 9");
             for (String how : new String[] {"--resume", "--clear-target"}) {
                 ToolRun again = ToolRun.run(s, t, rules(), how);
-                assertEquals(again.toString(), DbMigrate.PLAN_ERROR, again.status);
-                assertTrue(again.output, again.output.contains("has finished"));
+                assertEquals(DbMigrate.PLAN_ERROR, again.status, again.toString());
+                assertTrue(again.output.contains("has finished"), again.output);
                 assertEquals(1, count(t, "UP_THING WHERE TITLE = 'changed'"));
             }
             try (Connection c = next.connect()) {
                 Fixture.createSchema(c, Vendor.HSQLDB);
             }
             ToolRun copy = ToolRun.run(t, next, rules());
-            assertEquals(copy.toString(), DbMigrate.OK, copy.status);
+            assertEquals(DbMigrate.OK, copy.status, copy.toString());
             assertEquals(1, count(next, "UP_THING WHERE TITLE = 'changed'"));
-            assertEquals("its own record", 1, count(next, "UP_DB_MIGRATE"));
+            assertEquals(1, count(next, "UP_DB_MIGRATE"), "its own record");
         }
     }
 
@@ -703,22 +697,22 @@ public class CopyFaultIT {
             for (String[] how : new String[][] {{}, {"--resume"}}) {
                 ToolRun run = ToolRun.run(s, t, rules(), how);
                 assertFailedClosed(run);
-                assertEquals(run.toString(), DbMigrate.FAILED, run.status);
-                assertNotNull(run.toString(), run.table("UP_THING").error);
+                assertEquals(DbMigrate.FAILED, run.status, run.toString());
+                assertNotNull(run.table("UP_THING").error, run.toString());
                 assertEquals(1, count(t, "UP_DB_MIGRATE WHERE FINISHED_AT IS NULL"));
-                assertEquals("generators must not move", 1, nextValue(t, "UP_THING_SEQ"));
+                assertEquals(1, nextValue(t, "UP_THING_SEQ"), "generators must not move");
             }
         }
     }
 
     @Test
     public void postgresLeavesTheForeignKeyChecksOutOnlyWithTheRightTo() throws Exception {
-        Assume.assumeTrue("the others check them cheaply", kind == Kind.POSTGRES);
+        Assumptions.assumeTrue(kind == Kind.POSTGRES, "the others check them cheaply");
         try (TestDatabase s = source();
                 TestDatabase t = target()) {
             ToolRun run = ToolRun.run(s, t, rules());
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
-            assertTrue(run.output, run.output.contains("checked after the copy"));
+            assertEquals(DbMigrate.OK, run.status, run.toString());
+            assertTrue(run.output.contains("checked after the copy"), run.output);
             // A copy that stopped before its check, and then goes on as a user without the right
             t.execute("UPDATE UP_DB_MIGRATE SET FINISHED_AT = NULL");
             s.execute(
@@ -729,15 +723,15 @@ public class CopyFaultIT {
                     "BEGIN; SET LOCAL session_replication_role = replica;"
                             + " UPDATE up_thing SET type_id = 99 WHERE thing_id = 7; COMMIT");
             run = asPlainUser(s, t, "--resume");
-            assertEquals(run.toString(), DbMigrate.FAILED, run.status);
-            assertEquals("kept, not copied again", 0, run.table("UP_THING").copiedRows);
-            assertTrue(run.output, run.table("UP_THING").error.contains("violate the foreign key"));
+            assertEquals(DbMigrate.FAILED, run.status, run.toString());
+            assertEquals(0, run.table("UP_THING").copiedRows, "kept, not copied again");
+            assertTrue(run.table("UP_THING").error.contains("violate the foreign key"), run.output);
         }
         try (TestDatabase s = source();
                 TestDatabase t = target()) {
             ToolRun run = asPlainUser(s, t);
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
-            assertTrue(run.output, run.output.contains("checked for each row"));
+            assertEquals(DbMigrate.OK, run.status, run.toString());
+            assertTrue(run.output.contains("checked for each row"), run.output);
         }
     }
 
@@ -777,27 +771,27 @@ public class CopyFaultIT {
             ToolRun run = ToolRun.run(s, t, rules(), "--batch-size", "20", "--threads", "1");
             assertFailedClosed(run);
             long rows = count(t, "UP_SEQUENCE");
-            assertTrue(rows + " rows", rows < 102 && rows % 20 == 0);
+            assertTrue(rows < 102 && rows % 20 == 0, rows + " rows");
             assertEquals(0, count(t, "UP_SEQUENCE WHERE SEQUENCE_NAME = 'COUNTER_50'"));
         }
     }
 
     @Test
     public void aCharacterPostgresCannotStoreFailsTheCopy() throws Exception {
-        Assume.assumeTrue("the others store U+0000", kind == Kind.POSTGRES);
+        Assumptions.assumeTrue(kind == Kind.POSTGRES, "the others store U+0000");
         try (TestDatabase s = source();
                 TestDatabase t = target()) {
             s.execute("UPDATE UP_THING SET TITLE = 'a' || CHAR(0) || 'b' WHERE THING_ID = 5");
             ToolRun run = ToolRun.run(s, t, rules());
             assertFailedClosed(run);
-            assertNotNull(run.toString(), run.table("UP_THING").error);
+            assertNotNull(run.table("UP_THING").error, run.toString());
             assertEquals(0, count(t, "UP_THING"));
         }
     }
 
     @Test
     public void postgresLoadsWithItsBulkLoaderExceptWhereItCannot() throws Exception {
-        Assume.assumeTrue("COPY is PostgreSQL's", kind == Kind.POSTGRES);
+        Assumptions.assumeTrue(kind == Kind.POSTGRES, "COPY is PostgreSQL's");
         try (TestDatabase s = source();
                 TestDatabase t = target()) {
             t.execute(
@@ -810,19 +804,19 @@ public class CopyFaultIT {
                     "CREATE TRIGGER q AFTER INSERT ON up_raw_events FOR EACH STATEMENT EXECUTE"
                             + " FUNCTION my_statement()");
             ToolRun run = ToolRun.run(s, t, rules());
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
+            assertEquals(DbMigrate.OK, run.status, run.toString());
             assertEquals(1, count(t, "my_statements WHERE t = 'up_thing' AND q LIKE 'COPY%'"));
             assertEquals(1, count(t, "my_statements WHERE t = 'up_thing'"));
             assertEquals(
-                    "large objects",
                     0,
-                    count(t, "my_statements WHERE t = 'up_raw_events' AND q LIKE 'COPY%'"));
+                    count(t, "my_statements WHERE t = 'up_raw_events' AND q LIKE 'COPY%'"),
+                    "large objects");
         }
     }
 
     @Test
     public void aSitesTriggerStillFiresOnPostgres() throws Exception {
-        Assume.assumeTrue("only there could it be left out", kind == Kind.POSTGRES);
+        Assumptions.assumeTrue(kind == Kind.POSTGRES, "only there could it be left out");
         try (TestDatabase s = source();
                 TestDatabase t = target()) {
             t.execute(
@@ -832,7 +826,7 @@ public class CopyFaultIT {
                     "CREATE TRIGGER my_audit AFTER INSERT ON up_thing FOR EACH ROW EXECUTE"
                             + " FUNCTION my_audit()");
             ToolRun run = ToolRun.run(s, t, rules());
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
+            assertEquals(DbMigrate.OK, run.status, run.toString());
             assertEquals(20, count(t, "my_audit"));
         }
     }
@@ -880,7 +874,7 @@ public class CopyFaultIT {
                     }
                     boolean first = started.get(0).get(1, TimeUnit.MINUTES);
                     boolean second = started.get(1).get(1, TimeUnit.MINUTES);
-                    assertTrue("round " + round + ": " + first + ", " + second, first ^ second);
+                    assertTrue(first ^ second, "round " + round + ": " + first + ", " + second);
                     assertEquals(1, count(t, "UP_DB_MIGRATE"));
                     // A later run takes over, and the one before can't finish its row
                     MigrationRecord before = records.get(first ? 0 : 1);
@@ -900,7 +894,7 @@ public class CopyFaultIT {
 
     @Test
     public void clearTargetRemovesMoreLargeObjectsThanOneTransactionCanLock() throws Exception {
-        Assume.assumeTrue("large objects are PostgreSQL's", kind == Kind.POSTGRES);
+        Assumptions.assumeTrue(kind == Kind.POSTGRES, "large objects are PostgreSQL's");
         try (TestDatabase s = source();
                 TestDatabase t = target()) {
             // What a copy of raw events that stopped leaves behind, so with a date of the source's
@@ -910,7 +904,7 @@ public class CopyFaultIT {
                             + " TIMESTAMP '2026-10-10 12:00:00'"
                             + " FROM generate_series(1, 40000) n");
             ToolRun run = ToolRun.run(s, t, rules(), "--clear-target");
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
+            assertEquals(DbMigrate.OK, run.status, run.toString());
             assertEquals(30, count(t, "up_raw_events"));
             assertEquals(30, count(t, "pg_largeobject_metadata"));
         }
@@ -918,7 +912,7 @@ public class CopyFaultIT {
 
     @Test
     public void resumeRecoversFromAClearingThatLeftRowsWithoutTheirLargeObjects() throws Exception {
-        Assume.assumeTrue("large objects are PostgreSQL's", kind == Kind.POSTGRES);
+        Assumptions.assumeTrue(kind == Kind.POSTGRES, "large objects are PostgreSQL's");
         for (String partRows : new String[] {"6", "1000"}) {
             try (TestDatabase s = source();
                     TestDatabase t = target()) {
@@ -929,7 +923,7 @@ public class CopyFaultIT {
                         "SELECT lo_unlink(CAST(event_data AS oid)) FROM up_raw_events"
                                 + " WHERE event_id <= 1009");
                 ToolRun run = ToolRun.run(s, t, rules(), "--resume", "--part-rows", partRows);
-                assertEquals(run.toString(), DbMigrate.OK, run.status);
+                assertEquals(DbMigrate.OK, run.status, run.toString());
                 assertEquals(30, count(t, "up_raw_events"));
                 assertEquals(30, count(t, "pg_largeobject_metadata"));
             }
@@ -938,20 +932,20 @@ public class CopyFaultIT {
 
     @Test
     public void clearTargetTruncatesOnPostgresUnlessAnotherTableRefersToTheRows() throws Exception {
-        Assume.assumeTrue("the others delete the rows", kind == Kind.POSTGRES);
+        Assumptions.assumeTrue(kind == Kind.POSTGRES, "the others delete the rows");
         String files = "SELECT pg_relation_filenode('up_thing_type')";
         try (TestDatabase s = source();
                 TestDatabase t = target()) {
             assertEquals(DbMigrate.OK, ToolRun.run(s, t, rules()).status);
             long before = t.scalar(files);
             ToolRun run = ToolRun.run(s, t, rules(), "--clear-target", "--discard-target-changes");
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
-            assertNotEquals("a large table would take hours row by row", before, t.scalar(files));
+            assertEquals(DbMigrate.OK, run.status, run.toString());
+            assertNotEquals(before, t.scalar(files), "a large table would take hours row by row");
             assertEquals(57, run.report.clearedRows);
             // A site's own table, which the copy leaves alone
             t.execute("CREATE TABLE my_things (thing_id bigint REFERENCES up_thing)");
             run = ToolRun.run(s, t, rules(), "--clear-target", "--discard-target-changes");
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
+            assertEquals(DbMigrate.OK, run.status, run.toString());
             assertEquals(57, run.report.clearedRows);
         }
     }
@@ -1004,7 +998,7 @@ public class CopyFaultIT {
                                 + "')");
             }
             ToolRun recent = ToolRun.run(s, t, rules(), "--raw-events", "recent");
-            assertEquals(recent.toString(), DbMigrate.OK, recent.status);
+            assertEquals(DbMigrate.OK, recent.status, recent.toString());
             assertEquals(
                     1,
                     t.scalar(
@@ -1044,7 +1038,7 @@ public class CopyFaultIT {
                                 "--part-rows",
                                 "6",
                                 options[0]);
-                assertEquals(older.toString(), DbMigrate.OK, older.status);
+                assertEquals(DbMigrate.OK, older.status, older.toString());
                 assertEquals(35, count(t, "UP_RAW_EVENTS"));
             }
             assertEquals(1, t.scalar("SELECT COUNT(*) FROM UP_RAW_EVENTS WHERE EVENT_ID = 9001"));
@@ -1053,7 +1047,7 @@ public class CopyFaultIT {
 
     @Test
     public void partsOfATableWithAnIdentityKeyAreCopiedAtTheSameTime() throws Exception {
-        Assume.assumeTrue("IDENTITY_INSERT is SQL Server's", kind == Kind.SQLSERVER);
+        Assumptions.assumeTrue(kind == Kind.SQLSERVER, "IDENTITY_INSERT is SQL Server's");
         try (TestDatabase s = source();
                 TestDatabase t = target()) {
             s.execute(
@@ -1088,10 +1082,10 @@ public class CopyFaultIT {
                                                 "4"));
                 long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
                 while (t.scalar("SELECT COUNT(*) FROM UP_NUMBERED WHERE ID > 250") == 0) {
-                    assertFalse("the copy ended early", result.isDone());
+                    assertFalse(result.isDone(), "the copy ended early");
                     assertTrue(
-                            "no row of another part while the first one waits",
-                            System.nanoTime() < deadline);
+                            System.nanoTime() < deadline,
+                            "no row of another part while the first one waits");
                     Thread.sleep(50);
                 }
                 assertEquals(0, t.scalar("SELECT COUNT(*) FROM UP_NUMBERED WHERE ID <= 10"));
@@ -1100,7 +1094,7 @@ public class CopyFaultIT {
             } finally {
                 copy.shutdownNow();
             }
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
+            assertEquals(DbMigrate.OK, run.status, run.toString());
             assertEquals(20, run.table("UP_NUMBERED").parts);
             t.execute("INSERT INTO UP_NUMBERED (NAME) VALUES ('next')");
             assertEquals(5001, t.scalar("SELECT MAX(ID) FROM UP_NUMBERED"));
@@ -1115,15 +1109,15 @@ public class CopyFaultIT {
             addCounters(s, COUNTERS);
             ToolRun run = copyWithFault(s, t, (thread, blocker) -> server.stop());
             assertFailedClosed(run);
-            assertEquals(run.toString(), DbMigrate.FAILED, run.status);
+            assertEquals(DbMigrate.FAILED, run.status, run.toString());
             // The table being copied when the server stopped failed for the lost connection, not
             // for a fault of the tool (any exception ends as FAILED)
             String error = run.table("UP_SEQUENCE").error;
-            assertNotNull(run.toString(), error);
+            assertNotNull(error, run.toString());
             assertTrue(
-                    error,
                     error.toLowerCase(Locale.ROOT).contains("connection")
-                            || error.contains("I/O error occurred while sending"));
+                            || error.contains("I/O error occurred while sending"),
+                    error);
         } finally {
             server.stop();
         }
@@ -1139,14 +1133,14 @@ public class CopyFaultIT {
                 // The interrupt was absorbed: then everything must be there and verified
                 assertEquals(ALL_COUNTERS, count(t, "UP_SEQUENCE"));
                 for (MigrationReport.TableEntry e : run.report.tables) {
-                    assertEquals(e.source, "OK", e.verify);
+                    assertEquals("OK", e.verify, e.source);
                 }
             } else {
                 assertFailedClosed(run);
             }
             ToolRun clean =
                     ToolRun.run(s, t, rules(), "--clear-target", "--discard-target-changes");
-            assertEquals(clean.toString(), DbMigrate.OK, clean.status);
+            assertEquals(DbMigrate.OK, clean.status, clean.toString());
         }
     }
 
@@ -1166,11 +1160,11 @@ public class CopyFaultIT {
                 (t, start) -> {
                     try (Blocker blocker = new Blocker(t)) {
                         Process p = start.call();
-                        assertTrue("no wait for " + HELD_KEY, waitUntilHeld(t, p::isAlive));
+                        assertTrue(waitUntilHeld(t, p::isAlive), "no wait for " + HELD_KEY);
                         kill(p);
                     }
                     long partial = count(t, "UP_SEQUENCE");
-                    assertTrue(partial + " rows", partial < ALL_COUNTERS);
+                    assertTrue(partial < ALL_COUNTERS, partial + " rows");
                     assertEquals(1, nextValue(t, "UP_THING_SEQ"));
                 });
     }
@@ -1194,8 +1188,8 @@ public class CopyFaultIT {
             if (t.server().lockWaits(t) > 0) {
                 return;
             }
-            assertTrue("the tool ended without waiting for the lock", p.isAlive());
-            assertTrue("no lock wait within 3 minutes", System.nanoTime() < deadline);
+            assertTrue(p.isAlive(), "the tool ended without waiting for the lock");
+            assertTrue(System.nanoTime() < deadline, "no lock wait within 3 minutes");
             // INNODB_TRX is refreshed only when nobody has read it for 100 ms
             Thread.sleep(200);
         }
@@ -1218,7 +1212,7 @@ public class CopyFaultIT {
                             // but nobody is left to move the one after it
                             assertEquals(1, nextValue(t, "UP_THING_TYPE_SEQ"));
                         });
-        assertEquals("every row was there", 0, resumed.totalRows());
+        assertEquals(0, resumed.totalRows(), "every row was there");
     }
 
     @Test
@@ -1245,7 +1239,7 @@ public class CopyFaultIT {
                                 }
                                 // The generator is positioned once the tool gets this far
                                 while (nextValue(t, "UP_THING_SEQ") == 1) {
-                                    assertTrue("the tool ended early", p.isAlive());
+                                    assertTrue(p.isAlive(), "the tool ended early");
                                     Thread.sleep(20);
                                 }
                                 waitForLock(t, p);
@@ -1253,13 +1247,13 @@ public class CopyFaultIT {
                                 table.rollback();
                             }
                         });
-        assertEquals("every row was there", 0, resumed.totalRows());
+        assertEquals(0, resumed.totalRows(), "every row was there");
     }
 
     private void assumeLocksThatStopTheTool() {
-        Assume.assumeTrue(
-                "the locks are written for these servers",
-                kind == Kind.POSTGRES || kind.isMySqlFamily());
+        Assumptions.assumeTrue(
+                kind == Kind.POSTGRES || kind.isMySqlFamily(),
+                "the locks are written for these servers");
     }
 
     /** Copies in a JVM of its own that is killed, then resumes; returns the second run's report. */
@@ -1313,9 +1307,9 @@ public class CopyFaultIT {
                     });
             pump.get().join(10_000);
             String output = out.toString(StandardCharsets.UTF_8);
-            assertNotEquals(output, 0, process.get().exitValue());
-            assertFalse(output, output.contains("SUCCESS"));
-            assertFalse(output, output.contains("Verified"));
+            assertNotEquals(0, process.get().exitValue(), output);
+            assertFalse(output.contains("SUCCESS"), output);
+            assertFalse(output.contains("Verified"), output);
             assertEquals(1, count(t, "UP_DB_MIGRATE WHERE FINISHED_AT IS NULL"));
             ToolRun clean =
                     ToolRun.run(
@@ -1331,7 +1325,7 @@ public class CopyFaultIT {
                                             rulesFile.toString(),
                                             "--resume"),
                                     t.args("target")));
-            assertEquals(clean.toString(), DbMigrate.OK, clean.status);
+            assertEquals(DbMigrate.OK, clean.status, clean.toString());
             assertEquals(ALL_COUNTERS, count(t, "UP_SEQUENCE"));
             // max(THING_ID) = 20 + 5, and the source's own next value 26
             assertEquals(26, nextValue(t, "UP_THING_SEQ"));
@@ -1392,12 +1386,12 @@ public class CopyFaultIT {
             onSource.accept(s);
             onTarget.accept(t);
             ToolRun run = ToolRun.run(s, t, rules());
-            assertEquals(run.toString(), DbMigrate.PLAN_ERROR, run.status);
+            assertEquals(DbMigrate.PLAN_ERROR, run.status, run.toString());
             assertTrue(
-                    run.toString(),
                     run.output
                             .toUpperCase(Locale.ROOT)
-                            .contains(expectedInMessage.toUpperCase(Locale.ROOT)));
+                            .contains(expectedInMessage.toUpperCase(Locale.ROOT)),
+                    run.toString());
             assertFailedClosed(run);
             assertNothingWritten(t);
         }
@@ -1406,12 +1400,12 @@ public class CopyFaultIT {
     private void assertNothingWritten(TestDatabase t) throws SQLException {
         for (String table : TABLES) {
             try {
-                assertEquals(table + " must stay empty", 0, count(t, table));
+                assertEquals(0, count(t, table), table + " must stay empty");
             } catch (SQLException e) {
                 // the table this case dropped
             }
         }
-        assertEquals("generators must not move", 1, nextValue(t, "UP_THING_SEQ"));
+        assertEquals(1, nextValue(t, "UP_THING_SEQ"), "generators must not move");
     }
 
     private static void noChange(TestDatabase db) {}
@@ -1488,9 +1482,9 @@ public class CopyFaultIT {
     public void sourceTextOutsideTheTargetCodePageFailsThePlan() throws Exception {
         // MOD-I201, MOD-I202: VARCHAR on SQL Server's default collation, and a latin1 column on
         // MySQL/MariaDB, keep windows-1252
-        Assume.assumeTrue(
-                "PostgreSQL and Oracle choose the character set per database",
-                kind == Kind.SQLSERVER || kind.isMySqlFamily());
+        Assumptions.assumeTrue(
+                kind == Kind.SQLSERVER || kind.isMySqlFamily(),
+                "PostgreSQL and Oracle choose the character set per database");
         assertPlanRefused(
                 CopyFaultIT::emojiTitle,
                 t -> {
@@ -1508,7 +1502,7 @@ public class CopyFaultIT {
 
     @Test
     public void anEmojiForAUtf8mb3TargetColumnFailsThePlan() throws Exception {
-        Assume.assumeTrue("utf8mb3 is MySQL's and MariaDB's", kind.isMySqlFamily());
+        Assumptions.assumeTrue(kind.isMySqlFamily(), "utf8mb3 is MySQL's and MariaDB's");
         assertPlanRefused(
                 CopyFaultIT::emojiTitle,
                 t ->
@@ -1537,10 +1531,10 @@ public class CopyFaultIT {
             unpairedSurrogateTitle(s, title);
             ToolRun run = ToolRun.run(s, t, rules());
             assertTrue(
-                    run.toString(),
                     run.output.contains(
-                            "1 source rows of UP_THING.TITLE have an unpaired UTF-16 surrogate"));
-            assertTrue(run.toString(), run.output.contains("THING_ID = 9 has U+D800"));
+                            "1 source rows of UP_THING.TITLE have an unpaired UTF-16 surrogate"),
+                    run.toString());
+            assertTrue(run.output.contains("THING_ID = 9 has U+D800"), run.toString());
             String arrived = null;
             try (Connection c = t.connect();
                     Statement st = c.createStatement();
@@ -1551,10 +1545,10 @@ public class CopyFaultIT {
                 }
             }
             if (run.status == DbMigrate.OK) {
-                assertEquals(run.toString(), title, arrived);
+                assertEquals(title, arrived, run.toString());
             } else {
-                assertEquals(run.toString(), DbMigrate.FAILED, run.status);
-                assertFalse(run.toString(), run.output.contains("SUCCESS"));
+                assertEquals(DbMigrate.FAILED, run.status, run.toString());
+                assertFalse(run.output.contains("SUCCESS"), run.toString());
             }
             // Recorded for the note: what this server made of it
             System.out.println(

@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.plan;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -36,9 +34,9 @@ import java.util.regex.Pattern;
 import org.apereo.portal.dbmigrate.Fixture;
 import org.apereo.portal.dbmigrate.Vendor;
 import org.apereo.portal.dbmigrate.schema.SchemaReader;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
@@ -55,7 +53,7 @@ public class TargetCodePageChecksTest {
     private SingleConnectionDataSource source;
     private SingleConnectionDataSource target;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         int n = RUN.incrementAndGet();
         source =
@@ -70,7 +68,7 @@ public class TargetCodePageChecksTest {
         }
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         for (SingleConnectionDataSource ds : List.of(source, target)) {
             try (Statement st = ds.getConnection().createStatement()) {
@@ -105,7 +103,7 @@ public class TargetCodePageChecksTest {
     public void textTheTargetHoldsPasses() {
         // The fixture's titles are "Thing <n> é" and one empty string: all windows-1252
         MigrationPlan plan = check();
-        assertEquals(plan.errors().toString(), 0, plan.errors().size());
+        assertEquals(0, plan.errors().size(), plan.errors().toString());
     }
 
     @Test
@@ -115,11 +113,11 @@ public class TargetCodePageChecksTest {
         new JdbcTemplate(source)
                 .update("UPDATE UP_THING SET TITLE = 'Thing 12 研究' WHERE THING_ID = 12");
         MigrationPlan plan = check();
-        assertEquals(plan.errors().toString(), 1, plan.errors().size());
+        assertEquals(1, plan.errors().size(), plan.errors().toString());
         String error = plan.errors().get(0);
-        assertTrue(error, error.contains("UP_THING.TITLE holds windows-1252 only"));
-        assertTrue(error, error.contains("2 source rows of UP_THING.TITLE"));
-        assertTrue(error, error.contains("THING_ID = 9 has U+1F331"));
+        assertTrue(error.contains("UP_THING.TITLE holds windows-1252 only"), error);
+        assertTrue(error.contains("2 source rows of UP_THING.TITLE"), error);
+        assertTrue(error.contains("THING_ID = 9 has U+1F331"), error);
     }
 
     @Test
@@ -132,16 +130,16 @@ public class TargetCodePageChecksTest {
                 s,
                 (table, column) -> List.of("CODE", "TITLE").contains(column.name()) ? CP1252 : null,
                 (table, column) -> null);
-        assertEquals(plan.errors().toString(), 2, plan.errors().size());
-        assertTrue(plan.errors().get(0), plan.errors().get(0).endsWith("has U+7814"));
+        assertEquals(2, plan.errors().size(), plan.errors().toString());
+        assertTrue(plan.errors().get(0).endsWith("has U+7814"), plan.errors().get(0));
         assertTrue(
-                plan.errors().get(1),
                 plan.errors()
                         .get(1)
                         .endsWith(
                                 "has U+7814. To copy this data, replace those characters in the"
                                         + " source and copy again, or copy to a database with"
-                                        + " a Unicode character set"));
+                                        + " a Unicode character set"),
+                plan.errors().get(1));
     }
 
     @Test
@@ -165,7 +163,7 @@ public class TargetCodePageChecksTest {
                 (table, column) -> "TITLE".equals(column.name()) ? CP1252 : null,
                 (table, column) -> "TITLE".equals(column.name()) ? CP1252 : null);
         // A source in windows-1252 can't hold the emoji either; the check trusts its catalog
-        assertEquals(plan.errors().toString(), 0, plan.errors().size());
+        assertEquals(0, plan.errors().size(), plan.errors().toString());
     }
 
     /** An unpaired surrogate in rows 9 and 12. */
@@ -190,8 +188,8 @@ public class TargetCodePageChecksTest {
         unpairedSurrogates();
         for (TextEncoding utf8 : new TextEncoding[] {null, TextEncoding.UNICODE}) {
             MigrationPlan plan = check(utf8, TextEncoding.UTF16);
-            assertEquals(plan.errors().toString(), 0, plan.errors().size());
-            assertEquals(plan.warnings().toString(), 1, plan.warnings().size());
+            assertEquals(0, plan.errors().size(), plan.errors().toString());
+            assertEquals(1, plan.warnings().size(), plan.warnings().toString());
             assertEquals(
                     "2 source rows of UP_THING.TITLE have an unpaired UTF-16 surrogate, which"
                             + " HSQLDB can't store in UP_THING.TITLE: its driver writes a"
@@ -220,8 +218,8 @@ public class TargetCodePageChecksTest {
     public void anUnpairedSurrogateForACodePageTargetFailsThePlan() {
         unpairedSurrogates();
         MigrationPlan plan = check(CP1252, TextEncoding.UTF16);
-        assertEquals(plan.errors().toString(), 1, plan.errors().size());
-        assertTrue(plan.errors().get(0), plan.errors().get(0).contains("THING_ID = 9 has U+D800."));
+        assertEquals(1, plan.errors().size(), plan.errors().toString());
+        assertTrue(plan.errors().get(0).contains("THING_ID = 9 has U+D800."), plan.errors().get(0));
     }
 
     /** Counts the reads of the source. */
@@ -255,22 +253,22 @@ public class TargetCodePageChecksTest {
                         "UP_THING".equals(table) && "CODE".equals(column.name()) ? CP1252 : null,
                 (table, column) -> "UP_THING".equals(table) ? TextEncoding.UTF16 : null);
         assertEquals(1, counting.reads);
-        assertEquals(plan.errors().toString(), 1, plan.errors().size());
+        assertEquals(1, plan.errors().size(), plan.errors().toString());
         assertTrue(
-                plan.errors().get(0),
                 plan.errors()
                         .get(0)
                         .contains(
                                 "1 source rows of UP_THING.CODE have other characters: the one"
-                                        + " with THING_ID = 10 has U+7814."));
-        assertEquals(plan.warnings().toString(), 1, plan.warnings().size());
+                                        + " with THING_ID = 10 has U+7814."),
+                plan.errors().get(0));
+        assertEquals(1, plan.warnings().size(), plan.warnings().toString());
         assertTrue(
-                plan.warnings().get(0),
-                plan.warnings().get(0).startsWith("1 source rows of UP_THING.TITLE"));
+                plan.warnings().get(0).startsWith("1 source rows of UP_THING.TITLE"),
+                plan.warnings().get(0));
         // The emoji is a pair: only the unpaired surrogate of row 11 counts
         assertTrue(
-                plan.warnings().get(0),
-                plan.warnings().get(0).endsWith("THING_ID = 11 has U+D800"));
+                plan.warnings().get(0).endsWith("THING_ID = 11 has U+D800"),
+                plan.warnings().get(0));
     }
 
     /**
@@ -371,19 +369,19 @@ public class TargetCodePageChecksTest {
                 new InOrderJdbc(source),
                 (table, column) -> null,
                 (table, column) -> "UP_THING".equals(table) ? TextEncoding.UTF16 : null);
-        assertEquals(plan.errors().toString(), 0, plan.errors().size());
-        assertEquals(plan.warnings().toString(), 2, plan.warnings().size());
+        assertEquals(0, plan.errors().size(), plan.errors().toString());
+        assertEquals(2, plan.warnings().size(), plan.warnings().toString());
         String body =
                 plan.warnings().stream().filter(w -> w.contains("UP_THING.BODY")).findFirst().get();
-        assertTrue(body, body.startsWith("2 source rows of UP_THING.BODY"));
-        assertTrue(body, body.endsWith("THING_ID = 4 has U+D800"));
+        assertTrue(body.startsWith("2 source rows of UP_THING.BODY"), body);
+        assertTrue(body.endsWith("THING_ID = 4 has U+D800"), body);
         String notes =
                 plan.warnings().stream()
                         .filter(w -> w.contains("UP_THING.NOTES"))
                         .findFirst()
                         .get();
-        assertTrue(notes, notes.startsWith("1 source rows of UP_THING.NOTES"));
-        assertTrue(notes, notes.endsWith("THING_ID = 6 has U+DC00"));
+        assertTrue(notes.startsWith("1 source rows of UP_THING.NOTES"), notes);
+        assertTrue(notes.endsWith("THING_ID = 6 has U+DC00"), notes);
     }
 
     @Test
@@ -406,12 +404,12 @@ public class TargetCodePageChecksTest {
         new JdbcTemplate(source)
                 .update("UPDATE UP_THING SET TITLE = ? WHERE THING_ID = 12", "Thing 12 \uD800");
         TargetCodePageChecks.check(plan, new JdbcTemplate(source), new JdbcTemplate(target));
-        assertEquals(plan.errors().toString(), 0, plan.errors().size());
+        assertEquals(0, plan.errors().size(), plan.errors().toString());
         // Unpaired surrogates included
-        assertTrue(plan.warnings().toString(), plan.warnings().isEmpty());
+        assertTrue(plan.warnings().isEmpty(), plan.warnings().toString());
         assertTrue(
-                plan.warnings().toString(),
-                plan.warnings().stream().noneMatch(w -> w.contains("character set")));
+                plan.warnings().stream().noneMatch(w -> w.contains("character set")),
+                plan.warnings().toString());
     }
 
     /**
@@ -434,10 +432,10 @@ public class TargetCodePageChecksTest {
                                 ? CP1252
                                 : null,
                 (table, column) -> null);
-        assertEquals(plan.errors().toString(), 1, plan.errors().size());
+        assertEquals(1, plan.errors().size(), plan.errors().toString());
         String error = plan.errors().get(0);
-        assertTrue(error, error.contains("1 source rows of UP_SEQUENCE.SEQUENCE_NAME"));
-        assertTrue(error, error.contains("SEQUENCE_NAME = UP_GROUP \uD83C\uDF31 has U+1F331."));
+        assertTrue(error.contains("1 source rows of UP_SEQUENCE.SEQUENCE_NAME"), error);
+        assertTrue(error.contains("SEQUENCE_NAME = UP_GROUP \uD83C\uDF31 has U+1F331."), error);
     }
 
     /** Refuses ORDER BY a column name that the select list has twice, as Oracle does. */

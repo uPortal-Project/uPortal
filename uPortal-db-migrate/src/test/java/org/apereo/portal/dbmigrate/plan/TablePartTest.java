@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.dbmigrate.plan;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.apereo.portal.dbmigrate.schema.SchemaModel;
 import org.apereo.portal.dbmigrate.schema.SchemaReader;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
@@ -33,7 +33,7 @@ public class TablePartTest {
     private EmbeddedDatabase db;
     private JdbcTemplate jdbc;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         db =
                 new EmbeddedDatabaseBuilder()
@@ -44,7 +44,7 @@ public class TablePartTest {
         jdbc.execute("CREATE TABLE T (ID BIGINT PRIMARY KEY)");
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         db.shutdown();
     }
@@ -74,7 +74,7 @@ public class TablePartTest {
                             "SELECT COUNT(*) FROM T"
                                     + (condition == null ? "" : " WHERE " + condition),
                             Long.class);
-            assertTrue(p + " is empty", n > 0);
+            assertTrue(n > 0, p + " is empty");
             rows += n;
         }
         assertEquals(keys.length, rows);
@@ -105,6 +105,6 @@ public class TablePartTest {
             keys[i] = i * 1_000_000L;
         }
         int parts = split(100, keys).size();
-        assertTrue(parts + " parts", parts > 10 && parts <= 100);
+        assertTrue(parts > 10 && parts <= 100, parts + " parts");
     }
 }

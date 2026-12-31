@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.types;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -30,7 +27,8 @@ import java.time.ZoneOffset;
 import java.util.Collections;
 import org.apereo.portal.dbmigrate.Vendor;
 import org.apereo.portal.dbmigrate.schema.Column;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 public class ValueCodecTest {
 
@@ -124,7 +122,7 @@ public class ValueCodecTest {
         for (String broken : new String[] {"a\uD800", "\uDC00a", "\uDE00\uD83D", "\uD83D"}) {
             byte[] n = ValueCodec.normalize(broken, p);
             String question = broken.replaceAll("[\uD800-\uDFFF]", "?");
-            assertTrue(broken, !java.util.Arrays.equals(ValueCodec.normalize(question, p), n));
+            assertTrue(!java.util.Arrays.equals(ValueCodec.normalize(question, p), n), broken);
             assertEquals((byte) 0xFF, n[0]);
             assertArrayEquals(n, ValueCodec.normalize(new String(broken), p));
         }
@@ -236,10 +234,10 @@ public class ValueCodecTest {
         assertEquals("2026-03-08", norm(LocalDate.of(2026, 3, 8), pair(pgDate, oracleDate)));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void timestampWithoutZoneDoesNotSilentlyBecomeAnInstant() {
         ColumnType tz = type(Vendor.POSTGRESQL, Types.TIMESTAMP, "timestamptz", 35, 6);
-        pair(PG_TIMESTAMP, tz);
+        assertThrows(IllegalArgumentException.class, () -> pair(PG_TIMESTAMP, tz));
     }
 
     @Test
@@ -300,16 +298,21 @@ public class ValueCodecTest {
                 ColumnPair.resolve(text, jsonb, ColumnType.Family.OTHER).logical());
         try {
             pair(text, jsonb);
-            org.junit.Assert.fail("text into jsonb needs a rule");
+            Assertions.fail("text into jsonb needs a rule");
         } catch (IllegalArgumentException expected) {
             // no silent conversion
         }
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void lobOidOnlyAppliesToPostgresText() {
-        ColumnType.classify(
-                Vendor.MARIADB, Column.of("EVENT_DATA", Types.LONGVARCHAR, "LONGTEXT", 1, 0), true);
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        ColumnType.classify(
+                                Vendor.MARIADB,
+                                Column.of("EVENT_DATA", Types.LONGVARCHAR, "LONGTEXT", 1, 0),
+                                true));
     }
 
     @Test
@@ -352,7 +355,7 @@ public class ValueCodecTest {
         for (ColumnType decimal : new ColumnType[] {numeric, number}) {
             ColumnPair p = pair(decimal, dbl);
             assertEquals(ColumnType.Family.DOUBLE, p.logical());
-            assertTrue(p.notes().toString(), p.notes().get(0).contains("binary double"));
+            assertTrue(p.notes().get(0).contains("binary double"), p.notes().toString());
         }
         // Double to double is exact
         assertEquals(Collections.emptyList(), pair(float8, dbl).notes());

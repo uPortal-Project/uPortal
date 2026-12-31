@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -39,10 +37,9 @@ import org.apereo.portal.dbmigrate.schema.Dialect;
 import org.apereo.portal.dbmigrate.schema.SchemaModel;
 import org.apereo.portal.dbmigrate.schema.SchemaReader;
 import org.apereo.portal.dbmigrate.schema.Table;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -52,10 +49,10 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  * of the source is the same before and after. The source is on each server of the run, the target
  * in this JVM's HSQLDB.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("sources")
 public class SourceUnchangedIT {
 
-    @Parameters(name = "{0}")
     public static Collection<Kind> sources() {
         return DbServer.enabled();
     }
@@ -82,9 +79,9 @@ public class SourceUnchangedIT {
             List<String> before = contents(source);
             Dialect dialect = schema(source).dialect();
             assertThrows(
-                    "the user may only read",
                     SQLException.class,
-                    () -> reader.execute("DELETE FROM " + dialect.qualify(name("UP_SEQUENCE"))));
+                    () -> reader.execute("DELETE FROM " + dialect.qualify(name("UP_SEQUENCE"))),
+                    "the user may only read");
 
             for (String[] mode : new String[][] {{"--dry-run"}, {}, {"--verify-only"}}) {
                 List<String> options = new ArrayList<>(Arrays.asList(mode));
@@ -94,9 +91,9 @@ public class SourceUnchangedIT {
                 }
                 ToolRun run =
                         ToolRun.run(reader, target, Fixture.RULES, options.toArray(new String[0]));
-                assertEquals(run.toString(), DbMigrate.OK, run.status);
-                assertEquals("source after " + options, before, contents(source));
-                assertNull("the tool's own table", schema(source).recordTable());
+                assertEquals(DbMigrate.OK, run.status, run.toString());
+                assertEquals(before, contents(source), "source after " + options);
+                assertNull(schema(source).recordTable(), "the tool's own table");
             }
             assertEquals(30, target.scalar("SELECT COUNT(*) FROM UP_RAW_EVENTS"));
         }

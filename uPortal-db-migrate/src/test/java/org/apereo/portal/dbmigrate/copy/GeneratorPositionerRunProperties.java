@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.copy;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Types;
 import java.util.ArrayList;
@@ -163,40 +159,40 @@ class GeneratorPositionerRunProperties {
             GeneratorPositioner.Result r = db.run(true);
             Long max = max(s);
             int allocation = s.catalogAllocation > 0 ? s.catalogAllocation : s.increment;
-            assertEquals(s.toString(), allocation, r.allocationSize);
-            assertEquals(s.toString(), max, r.maxId);
-            assertEquals(s.toString(), s.sourceNext, r.sourceNext);
-            assertEquals(s.toString(), s.targetNext, r.targetBefore);
+            assertEquals(allocation, r.allocationSize, s.toString());
+            assertEquals(max, r.maxId, s.toString());
+            assertEquals(s.sourceNext, r.sourceNext, s.toString());
+            assertEquals(s.targetNext, r.targetBefore, s.toString());
             if (max != null && max > Long.MAX_VALUE - allocation) {
                 // No value hands out ids above max: refused, and the generator stays
-                assertFalse(s + ": " + r.message, r.ok);
+                assertFalse(r.ok, s + ": " + r.message);
                 assertNotNull(r.message);
-                assertTrue(r.message, r.message.contains(String.valueOf(max)));
+                assertTrue(r.message.contains(String.valueOf(max)), r.message);
                 assertFalse(r.changed);
-                assertEquals(s.toString(), s.targetNext, db.targetNextOrNull());
+                assertEquals(s.targetNext, db.targetNextOrNull(), s.toString());
                 return;
             }
-            assertTrue(s + ": " + r.message, r.ok);
+            assertTrue(r.ok, s + ": " + r.message);
             long next = db.targetNext();
-            assertEquals(s.toString(), Long.valueOf(next), r.targetAfter);
-            assertEquals(s.toString(), s.targetNext == null || next != s.targetNext, r.changed);
+            assertEquals(Long.valueOf(next), r.targetAfter, s.toString());
+            assertEquals(s.targetNext == null || next != s.targetNext, r.changed, s.toString());
             if (s.targetNext != null) {
-                assertTrue(s + " moved back to " + next, next >= s.targetNext);
+                assertTrue(next >= s.targetNext, s + " moved back to " + next);
             }
             if (s.sourceNext != null) {
-                assertTrue(s + " below the source at " + next, next >= s.sourceNext);
+                assertTrue(next >= s.sourceNext, s + " below the source at " + next);
             }
             if (max == null && s.sourceNext == null) {
                 assertEquals("no copied ids", r.message);
             }
             if (max != null) {
                 long drawn = db.draw();
-                assertEquals(s.toString(), next, drawn);
+                assertEquals(next, drawn, s.toString());
                 // POOLED hands out drawn-allocation+1 .. drawn (from 1 when drawn is the initial
                 // value 1); POOLED_LO drawn .. drawn+allocation-1; no optimizer: drawn
                 long pooled = drawn == 1 ? 1 : drawn - allocation + 1;
-                assertTrue(s + ": POOLED hands out " + pooled, pooled > max);
-                assertTrue(s + ": POOLED_LO hands out " + drawn, drawn > max);
+                assertTrue(pooled > max, s + ": POOLED hands out " + pooled);
+                assertTrue(drawn > max, s + ": POOLED_LO hands out " + drawn);
             }
         }
     }
@@ -206,29 +202,29 @@ class GeneratorPositionerRunProperties {
         try (Databases db = new Databases(s)) {
             GeneratorPositioner.Result r = db.run(false);
             assertFalse(r.changed);
-            assertEquals(s.toString(), s.targetNext, db.targetNextOrNull());
+            assertEquals(s.targetNext, db.targetNextOrNull(), s.toString());
             Long max = max(s);
             int allocation = r.allocationSize;
             if (max != null && max > Long.MAX_VALUE - allocation) {
                 assertFalse(r.ok);
                 return;
             }
-            assertEquals(s.toString(), s.targetNext, r.targetAfter);
+            assertEquals(s.targetNext, r.targetAfter, s.toString());
             long floor = GeneratorPositioner.requiredNext(max, allocation);
             if (s.sourceNext != null) {
                 floor = Math.max(floor, s.sourceNext);
             }
             boolean safe = s.targetNext != null && s.targetNext >= floor;
             boolean nothingToDo = max == null && s.sourceNext == null;
-            assertEquals(s + ": " + r.message, safe || nothingToDo, r.ok);
+            assertEquals(safe || nothingToDo, r.ok, s + ": " + r.message);
             if (!r.ok) {
-                assertTrue(r.message, r.message.startsWith("next value " + s.targetNext));
-                assertTrue(r.message, r.message.contains("below " + floor));
-                assertTrue(r.message, r.message.contains("allocationSize " + allocation));
+                assertTrue(r.message.startsWith("next value " + s.targetNext), r.message);
+                assertTrue(r.message.contains("below " + floor), r.message);
+                assertTrue(r.message.contains("allocationSize " + allocation), r.message);
                 assertEquals(
-                        r.message,
                         s.sourceNext != null,
-                        r.message.contains("source next " + s.sourceNext));
+                        r.message.contains("source next " + s.sourceNext),
+                        r.message);
             }
         }
     }
@@ -320,8 +316,8 @@ class GeneratorPositionerRunProperties {
             List<String> done =
                     GeneratorPositioner.resetIdentities(db.plan, db.target, db.targetTx);
             assertEquals(2, done.size());
-            assertTrue(done.get(0), done.get(0).endsWith("next=42"));
-            assertTrue(done.get(1), done.get(1).endsWith("next=1"));
+            assertTrue(done.get(0).endsWith("next=42"), done.get(0));
+            assertTrue(done.get(1).endsWith("next=1"), done.get(1));
             db.target.update("INSERT INTO IDT (V) VALUES (1)");
             assertEquals(
                     Long.valueOf(42),
@@ -457,13 +453,13 @@ class GeneratorPositionerRunProperties {
                                 .trim());
             }
             List<Long> rows = target.queryForList("SELECT NEXT_VAL FROM G", Long.class);
-            assertTrue(rows.toString(), rows.size() <= 1);
+            assertTrue(rows.size() <= 1, rows.toString());
             return rows.isEmpty() ? null : rows.get(0);
         }
 
         long targetNext() {
             Long v = targetNextOrNull();
-            assertNotNull(setup.toString(), v);
+            assertNotNull(v, setup.toString());
             return v;
         }
 

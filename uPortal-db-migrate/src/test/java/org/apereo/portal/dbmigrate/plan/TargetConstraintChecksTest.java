@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.plan;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.sql.Connection;
 import java.sql.SQLSyntaxErrorException;
@@ -33,9 +33,9 @@ import org.apereo.portal.dbmigrate.schema.ForeignKey;
 import org.apereo.portal.dbmigrate.schema.SchemaModel;
 import org.apereo.portal.dbmigrate.schema.SchemaReader;
 import org.apereo.portal.dbmigrate.schema.Table;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -59,7 +59,7 @@ public class TargetConstraintChecksTest {
     private SingleConnectionDataSource source;
     private SingleConnectionDataSource target;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         int n = RUN.incrementAndGet();
         source =
@@ -87,7 +87,7 @@ public class TargetConstraintChecksTest {
         }
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         for (SingleConnectionDataSource ds : List.of(source, target)) {
             try (Statement st = ds.getConnection().createStatement()) {

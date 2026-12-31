@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -32,9 +30,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * A target the source data does not fit must fail the plan (exit status 2) before anything is
@@ -56,7 +54,7 @@ public class HsqldbFailClosedTest {
     private Connection target;
     private Path rules;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         int n = RUN.incrementAndGet();
         sourceUrl = "jdbc:hsqldb:mem:dbmig_fc_src_" + n;
@@ -70,7 +68,7 @@ public class HsqldbFailClosedTest {
         Files.write(rules, Fixture.RULES.getBytes(StandardCharsets.UTF_8));
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         for (Connection c : Arrays.asList(source, target)) {
             try (Statement st = c.createStatement()) {
@@ -131,15 +129,15 @@ public class HsqldbFailClosedTest {
                         + " VALUES ("
                         + max
                         + ", '{}', TIMESTAMP '2026-10-10 12:00:00', FALSE)");
-        assertEquals(output, DbMigrate.FAILED, run());
-        assertFalse(output, output.contains("SUCCESS"));
+        assertEquals(DbMigrate.FAILED, run(), output);
+        assertFalse(output.contains("SUCCESS"), output);
         assertTrue(
-                output,
                 output.contains(
                         "FAILED: no next value is above max id "
                                 + max
-                                + " with allocationSize 1000"));
-        assertTrue(output, output.contains("UP_RAW_EVENTS_SEQ"));
+                                + " with allocationSize 1000"),
+                output);
+        assertTrue(output.contains("UP_RAW_EVENTS_SEQ"), output);
         // The rows are copied and the other generators moved above them
         assertEquals(1, count(target, "UP_RAW_EVENTS WHERE EVENT_ID = " + max));
         try (Statement st = target.createStatement();
@@ -154,11 +152,11 @@ public class HsqldbFailClosedTest {
 
     /** The plan is refused for the reason given by its ERROR line, before writing anything. */
     private void assertRefusedBeforeWriting(String expected) throws SQLException {
-        assertEquals(output, DbMigrate.PLAN_ERROR, run());
-        assertTrue(output, output.contains(expected));
-        assertFalse(output, output.contains("SUCCESS"));
+        assertEquals(DbMigrate.PLAN_ERROR, run(), output);
+        assertTrue(output.contains(expected), output);
+        assertFalse(output.contains("SUCCESS"), output);
         for (String table : TABLES) {
-            assertEquals(table + " must stay empty", 0, count(target, table));
+            assertEquals(0, count(target, table), table + " must stay empty");
         }
     }
 
@@ -199,15 +197,15 @@ public class HsqldbFailClosedTest {
         execute(target, "ALTER TABLE UP_THING ALTER COLUMN TITLE SET NOT NULL");
         execute(target, "ALTER TABLE UP_THING ALTER COLUMN TITLE SET DATA TYPE VARCHAR(10)");
         execute(target, "CREATE UNIQUE INDEX UQ_THING_TITLE ON UP_THING (TITLE)");
-        assertEquals(output, DbMigrate.OK, run());
+        assertEquals(DbMigrate.OK, run(), output);
     }
 
     @Test
     public void lostFractionalSecondsAreReportedOnTheConsole() throws Exception {
         execute(target, "ALTER TABLE UP_THING ALTER COLUMN CREATED SET DATA TYPE TIMESTAMP(0)");
-        assertEquals(output, DbMigrate.OK, run());
+        assertEquals(DbMigrate.OK, run(), output);
         assertTrue(
-                output, output.contains("CREATED: fractional seconds reduced from 6 to 0 digits"));
+                output.contains("CREATED: fractional seconds reduced from 6 to 0 digits"), output);
     }
 
     private static long count(Connection c, String table) throws SQLException {

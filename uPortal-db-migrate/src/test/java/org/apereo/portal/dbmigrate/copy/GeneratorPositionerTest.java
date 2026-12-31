@@ -14,13 +14,11 @@
  */
 package org.apereo.portal.dbmigrate.copy;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * The positioning rule against simulations of Hibernate's optimizers: POOLED for entity sequences
@@ -113,10 +111,10 @@ public class GeneratorPositionerTest {
             for (long max : maxIds) {
                 long n = GeneratorPositioner.position(max, a, null, 1L);
                 for (long id : pooled(n, a, 3 * a)) {
-                    assertTrue("POOLED alloc " + a + " max " + max + " gave " + id, id > max);
+                    assertTrue(id > max, "POOLED alloc " + a + " max " + max + " gave " + id);
                 }
                 for (long id : pooledLo(n, a, 3 * a)) {
-                    assertTrue("POOLED_LO alloc " + a + " max " + max + " gave " + id, id > max);
+                    assertTrue(id > max, "POOLED_LO alloc " + a + " max " + max + " gave " + id);
                 }
             }
         }
@@ -147,7 +145,7 @@ public class GeneratorPositionerTest {
                 for (Long max : new Long[] {null, 1L, last}) {
                     long n = GeneratorPositioner.position(max, a, sourceNext, 1L);
                     long next = pooled(n, a, 1).get(0);
-                    assertTrue("alloc " + a + ": " + next + " after " + last, next > last);
+                    assertTrue(next > last, "alloc " + a + ": " + next + " after " + last);
                 }
             }
         }

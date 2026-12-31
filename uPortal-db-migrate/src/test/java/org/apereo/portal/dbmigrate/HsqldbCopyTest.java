@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -35,9 +33,9 @@ import java.util.List;
 import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apereo.portal.dbmigrate.copy.GeneratorPositioner;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Copies the {@link Fixture} between two in-memory HSQLDB databases through the command line and
@@ -55,7 +53,7 @@ public class HsqldbCopyTest {
     private Path rules;
     private Path report;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         int n = RUN.incrementAndGet();
         sourceUrl = "jdbc:hsqldb:mem:dbmig_src_" + n;
@@ -70,7 +68,7 @@ public class HsqldbCopyTest {
         report = Files.createTempFile("dbmig", ".json");
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         for (Connection c : Arrays.asList(source, target)) {
             try (Statement st = c.createStatement()) {
@@ -158,8 +156,8 @@ public class HsqldbCopyTest {
         assertEquals(2030, next(target, "UP_RAW_EVENTS_SEQ")); // 1030 + 1000 > source 2001
 
         String json = new String(Files.readAllBytes(report), StandardCharsets.UTF_8);
-        assertTrue(json, json.contains("\"result\": \"SUCCESS\""));
-        assertTrue(json, json.contains("\"verify\": \"OK\""));
+        assertTrue(json.contains("\"result\": \"SUCCESS\""), json);
+        assertTrue(json.contains("\"verify\": \"OK\""), json);
     }
 
     @Test
@@ -170,7 +168,7 @@ public class HsqldbCopyTest {
         }
         assertEquals(1, run("--verify-only"));
         String json = new String(Files.readAllBytes(report), StandardCharsets.UTF_8);
-        assertTrue(json, json.contains("\"verify\": \"MISMATCH\""));
+        assertTrue(json.contains("\"verify\": \"MISMATCH\""), json);
     }
 
     @Test
@@ -195,7 +193,7 @@ public class HsqldbCopyTest {
             st.execute("INSERT INTO UP_THING_TYPE VALUES (77, 'dataInit', TRUE)");
         }
         assertEquals(2, run());
-        assertTrue(output, output.contains("Only if nobody has used it yet, pass --clear-target"));
+        assertTrue(output.contains("Only if nobody has used it yet, pass --clear-target"), output);
         assertEquals(0, run("--clear-target"));
         assertEquals(20, count(target, "UP_THING"));
         assertEquals(5, count(target, "UP_THING_TYPE"));
@@ -223,15 +221,15 @@ public class HsqldbCopyTest {
                     {"--clear-target", "--include", "UP_THING*"}
                 }) {
             assertEquals(2, run(how));
-            assertTrue(output, output.contains("The copy into this target has finished"));
-            assertFalse("a flag that would not help", output.contains("pass --clear-target"));
-            assertFalse("a flag for rehearsals", output.contains("--discard-target-changes"));
+            assertTrue(output.contains("The copy into this target has finished"), output);
+            assertFalse(output.contains("pass --clear-target"), "a flag that would not help");
+            assertFalse(output.contains("--discard-target-changes"), "a flag for rehearsals");
             assertEquals(1, count(target, "UP_THING WHERE TITLE = 'changed in 6.0'"));
         }
-        assertEquals("only looks", 0, run("--dry-run"));
+        assertEquals(0, run("--dry-run"), "only looks");
         assertEquals(0, run("--clear-target", "--discard-target-changes"));
         assertEquals(0, count(target, "UP_THING WHERE TITLE = 'changed in 6.0'"));
-        assertEquals("finished again", 2, run("--resume"));
+        assertEquals(2, run("--resume"), "finished again");
     }
 
     @Test
@@ -246,7 +244,7 @@ public class HsqldbCopyTest {
             st.execute("UPDATE UP_RAW_EVENTS SET EVENT_DATA = '{}' WHERE EVENT_ID = 1010");
         }
         assertEquals(1, run("--resume", "--part-rows", "4"));
-        assertTrue(output, output.contains("MISMATCH"));
+        assertTrue(output.contains("MISMATCH"), output);
         assertEquals(1, count(target, "UP_DB_MIGRATE WHERE FINISHED_AT IS NULL"));
         assertEquals(0, run("--clear-target"));
         assertEquals(1, count(target, "UP_DB_MIGRATE WHERE FINISHED_AT IS NOT NULL"));
@@ -257,10 +255,10 @@ public class HsqldbCopyTest {
         assertEquals(0, run());
         stoppedBeforeItsEnd();
         assertEquals(1, run("--verify-only"));
-        assertTrue(output, output.contains("Verified 4 of 4 tables"));
-        assertTrue(output, output.contains("hasn't finished"));
-        assertFalse(output, output.contains("SUCCESS"));
-        assertEquals("it only looks", 1, count(target, "UP_DB_MIGRATE WHERE FINISHED_AT IS NULL"));
+        assertTrue(output.contains("Verified 4 of 4 tables"), output);
+        assertTrue(output.contains("hasn't finished"), output);
+        assertFalse(output.contains("SUCCESS"), output);
+        assertEquals(1, count(target, "UP_DB_MIGRATE WHERE FINISHED_AT IS NULL"), "it only looks");
         assertEquals(0, run("--resume"));
         assertEquals(0, run("--verify-only"));
     }
@@ -279,7 +277,7 @@ public class HsqldbCopyTest {
         assertEquals(0, count(target, "UP_DB_MIGRATE"));
         // An empty table is no record
         assertEquals(0, run("--resume"));
-        assertTrue(output, output.contains("no record of an earlier copy"));
+        assertTrue(output.contains("no record of an earlier copy"), output);
         assertEquals(1, count(target, "UP_DB_MIGRATE WHERE FINISHED_AT IS NOT NULL"));
     }
 
@@ -311,7 +309,7 @@ public class HsqldbCopyTest {
         }
         assertEquals(
                 1, run("--clear-target", "--target-user", "LIMITED", "--target-password", "x"));
-        assertTrue(output, output.contains("needs the right to create tables"));
+        assertTrue(output.contains("needs the right to create tables"), output);
         assertEquals(1, count(target, "UP_THING_TYPE"));
     }
 
@@ -330,7 +328,7 @@ public class HsqldbCopyTest {
                     {"--clear-target", "--skip-raw-events"}
                 }) {
             assertEquals(2, run(options));
-            assertTrue(output, output.contains("it had other tables than this run"));
+            assertTrue(output.contains("it had other tables than this run"), output);
             assertEquals(1, count(target, "UP_DB_MIGRATE WHERE FINISHED_AT IS NULL"));
             assertEquals(28, count(target, "UP_RAW_EVENTS"));
         }
@@ -358,7 +356,7 @@ public class HsqldbCopyTest {
         takenOverAt("UP_DB_MIGRATE");
         for (String how : new String[] {"--clear-target", "--resume"}) {
             assertEquals(1, run(how));
-            assertTrue(output, output.contains("Another run of this tool"));
+            assertTrue(output.contains("Another run of this tool"), output);
             assertEquals(29, count(target, "UP_RAW_EVENTS"));
             assertEquals(20, count(target, "UP_THING"));
         }
@@ -366,19 +364,19 @@ public class HsqldbCopyTest {
 
     @Test
     public void aRunThatAnotherOneReplacedCopiesNoFurtherTable() throws Exception {
-        assertEquals("a dry run makes no table", 0, run("--dry-run"));
+        assertEquals(0, run("--dry-run"), "a dry run makes no table");
         try (Statement st = target.createStatement()) {
             st.execute("INSERT INTO UP_SEQUENCE VALUES ('dataInit', 1)");
             st.execute("CREATE TABLE MY_COUNTERS (S VARCHAR(255) REFERENCES UP_SEQUENCE)");
             st.execute("INSERT INTO MY_COUNTERS VALUES ('dataInit')");
-            assertEquals("stops, but leaves the table", 1, run("--clear-target"));
+            assertEquals(1, run("--clear-target"), "stops, but leaves the table");
             st.execute("DROP TABLE MY_COUNTERS");
         }
         takenOverAt("UP_THING_TYPE");
         assertEquals(1, run("--clear-target"));
-        assertTrue(output, output.contains("Another run of this tool"));
-        assertEquals("it had begun", 5, count(target, "UP_THING_TYPE"));
-        assertEquals("the next level", 0, count(target, "UP_THING"));
+        assertTrue(output.contains("Another run of this tool"), output);
+        assertEquals(5, count(target, "UP_THING_TYPE"), "it had begun");
+        assertEquals(0, count(target, "UP_THING"), "the next level");
         assertEquals(1, next(target, "UP_THING_SEQ"));
     }
 
@@ -390,8 +388,8 @@ public class HsqldbCopyTest {
             Fixture.createSchema(next, Vendor.HSQLDB);
             assertEquals(0, run("--source-url", targetUrl, "--target-url", url));
             assertEquals(20, count(next, "UP_THING"));
-            assertFalse(output, output.contains("UP_DB_MIGRATE"));
-            assertEquals("its own record", 1, count(next, "UP_DB_MIGRATE"));
+            assertFalse(output.contains("UP_DB_MIGRATE"), output);
+            assertEquals(1, count(next, "UP_DB_MIGRATE"), "its own record");
             try (Statement st = next.createStatement()) {
                 st.execute("SHUTDOWN");
             }
@@ -437,9 +435,9 @@ public class HsqldbCopyTest {
         assertEquals(20, count(target, "UP_THING"));
         // Keys 1001 to 1030; the text key of UP_SEQUENCE can't be split
         String events = reported("UP_RAW_EVENTS");
-        assertTrue(events, events.contains("\"parts\": 8,"));
-        assertTrue(events, events.contains("\"copiedRows\": 30,"));
-        assertTrue(events, events.contains("\"verifiedTargetRows\": 30,"));
+        assertTrue(events.contains("\"parts\": 8,"), events);
+        assertTrue(events.contains("\"copiedRows\": 30,"), events);
+        assertTrue(events.contains("\"verifiedTargetRows\": 30,"), events);
         // The same rows in one part have the same hash
         String hash = events.replaceAll("(?s).*\"targetHash\": \"(\\w+)\".*", "$1");
         assertEquals(0, run("--verify-only"));
@@ -460,7 +458,7 @@ public class HsqldbCopyTest {
                                 + " VALUES ("
                                 + id
                                 + ", '{}', TIMESTAMP '2026-10-10 12:00:00')");
-                assertEquals("row " + id, 1, run("--verify-only", "--part-rows", "4"));
+                assertEquals(1, run("--verify-only", "--part-rows", "4"), "row " + id);
                 // Not only for the generator that is behind the last id
                 assertTrue(reported("UP_RAW_EVENTS").contains("\"verify\": \"MISMATCH\""));
                 st.execute("DELETE FROM UP_RAW_EVENTS WHERE EVENT_ID = " + id);
@@ -476,8 +474,8 @@ public class HsqldbCopyTest {
         }
         assertEquals(1, run("--part-rows", "4"));
         String events = reported("UP_RAW_EVENTS");
-        assertTrue(events, events.contains("\"verify\": \"SKIPPED\""));
-        assertEquals("generators must not move", 1, next(target, "UP_RAW_EVENTS_SEQ"));
+        assertTrue(events.contains("\"verify\": \"SKIPPED\""), events);
+        assertEquals(1, next(target, "UP_RAW_EVENTS_SEQ"), "generators must not move");
     }
 
     @Test
@@ -489,19 +487,19 @@ public class HsqldbCopyTest {
         assertEquals(1, run("--part-rows", "4"));
         // Still failing: a resumed copy that stops again reports it too
         assertEquals(1, run("--resume", "--part-rows", "4"));
-        assertEquals("generators must not move", 1, next(target, "UP_RAW_EVENTS_SEQ"));
+        assertEquals(1, next(target, "UP_RAW_EVENTS_SEQ"), "generators must not move");
         try (Statement st = target.createStatement()) {
             st.execute("ALTER TABLE UP_RAW_EVENTS DROP CONSTRAINT CK_FAULT");
         }
-        assertEquals("needs --resume", 2, run("--part-rows", "4"));
+        assertEquals(2, run("--part-rows", "4"), "needs --resume");
         assertEquals(0, run("--resume", "--part-rows", "4"));
         assertEquals(30, count(target, "UP_RAW_EVENTS"));
         assertEquals(2030, next(target, "UP_RAW_EVENTS_SEQ"));
         // Keys 1017 to 1020 are the part that failed
         String events = reported("UP_RAW_EVENTS");
-        assertTrue(events, events.contains("\"copiedRows\": 4,"));
-        assertTrue(events, events.contains("\"keptRows\": 26,"));
-        assertTrue(events, events.contains("\"verifiedTargetRows\": 30,"));
+        assertTrue(events.contains("\"copiedRows\": 4,"), events);
+        assertTrue(events.contains("\"keptRows\": 26,"), events);
+        assertTrue(events.contains("\"verifiedTargetRows\": 30,"), events);
         assertEquals(0, run("--verify-only"));
     }
 
@@ -517,7 +515,7 @@ public class HsqldbCopyTest {
         }
         assertEquals(0, run("--resume", "--part-rows", "5"));
         String events = reported("UP_RAW_EVENTS");
-        assertTrue(events, events.contains("\"keptRows\": 25,"));
+        assertTrue(events.contains("\"keptRows\": 25,"), events);
         assertTrue(reported("UP_THING").contains("\"keptRows\": 0,"));
         assertEquals(20, count(target, "UP_THING"));
         assertEquals(0, run("--verify-only"));
@@ -547,9 +545,9 @@ public class HsqldbCopyTest {
         }
         assertEquals(0, run("--resume", "--part-rows", "4"));
         String things = reported("UP_THING");
-        assertTrue(things, things.contains("\"keptRows\": 16,"));
-        assertTrue(things, things.contains("\"copiedRows\": 4,"));
-        assertTrue(things, things.contains("\"deferredForeignKeyRows\": 10,"));
+        assertTrue(things.contains("\"keptRows\": 16,"), things);
+        assertTrue(things.contains("\"copiedRows\": 4,"), things);
+        assertTrue(things.contains("\"deferredForeignKeyRows\": 10,"), things);
         try (Statement st = target.createStatement();
                 ResultSet rs =
                         st.executeQuery(
@@ -568,7 +566,7 @@ public class HsqldbCopyTest {
         }
         assertEquals(1, run("--resume", "--part-rows", "4"));
         assertTrue(reported("UP_RAW_EVENTS").contains("\"verify\": \"MISMATCH\""));
-        assertTrue(output, output.contains("repeat this command with --clear-target"));
+        assertTrue(output.contains("repeat this command with --clear-target"), output);
         assertEquals(0, run("--clear-target"));
     }
 

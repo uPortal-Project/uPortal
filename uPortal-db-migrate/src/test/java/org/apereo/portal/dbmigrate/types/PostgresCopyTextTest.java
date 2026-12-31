@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.types;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.sql.Types;
@@ -27,7 +25,7 @@ import java.time.OffsetDateTime;
 import org.apereo.portal.dbmigrate.Vendor;
 import org.apereo.portal.dbmigrate.schema.Column;
 import org.apereo.portal.dbmigrate.types.ColumnType.Family;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The forms of each type; that PostgreSQL reads them as the same values is an integration test. */
 public class PostgresCopyTextTest {
@@ -76,8 +74,8 @@ public class PostgresCopyTextTest {
     @Test
     public void onlyValuesOfTheColumnsOwnType() {
         assertTrue(supports(Types.BIGINT, "int8", Family.INTEGER));
-        assertFalse("1.00", supports(Types.BIGINT, "int8", Family.DECIMAL));
-        assertFalse("5.0", supports(Types.BIGINT, "int8", Family.DOUBLE));
+        assertFalse(supports(Types.BIGINT, "int8", Family.DECIMAL), "1.00");
+        assertFalse(supports(Types.BIGINT, "int8", Family.DOUBLE), "5.0");
         assertFalse(supports(Types.INTEGER, "int4", Family.BOOLEAN));
         assertFalse(supports(Types.OTHER, "uuid", Family.OTHER));
         assertFalse(supports(Types.BIGINT, "oid", Family.BINARY));

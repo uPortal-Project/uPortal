@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.rules;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -26,7 +22,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import org.apereo.portal.dbmigrate.types.ColumnType.Family;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class RuleSetTest {
 
@@ -71,20 +67,20 @@ public class RuleSetTest {
             fail();
         } catch (IllegalArgumentException e) {
             assertTrue(
-                    e.getMessage(),
-                    e.getMessage().startsWith("my.rules:2: expected: rename-table"));
+                    e.getMessage().startsWith("my.rules:2: expected: rename-table"),
+                    e.getMessage());
         }
         try {
             RuleSet.parse("frobnicate X\n", "my.rules");
             fail();
         } catch (IllegalArgumentException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("unknown rule 'frobnicate'"));
+            assertTrue(e.getMessage().contains("unknown rule 'frobnicate'"), e.getMessage());
         }
         try {
             RuleSet.parse("skip-column NO_DOT\n", "my.rules");
             fail();
         } catch (IllegalArgumentException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("TABLE.COLUMN"));
+            assertTrue(e.getMessage().contains("TABLE.COLUMN"), e.getMessage());
         }
     }
 
@@ -109,9 +105,14 @@ public class RuleSetTest {
         assertEquals("x", copy.apply(null, row));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void unknownTransform() {
-        RuleSet.bind(RuleSet.parse("transform T.C no-such-thing", "t").transform("T", "C"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        RuleSet.bind(
+                                RuleSet.parse("transform T.C no-such-thing", "t")
+                                        .transform("T", "C")));
     }
 
     @Test

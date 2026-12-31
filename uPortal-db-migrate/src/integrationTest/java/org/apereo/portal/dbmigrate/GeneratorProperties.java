@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -123,7 +121,7 @@ class GeneratorProperties {
                 }
             }
         }
-        assertTrue(String.join("\n", problems), problems.isEmpty());
+        assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 
     /**
@@ -148,23 +146,21 @@ class GeneratorProperties {
                 insertEvent(s, 1);
                 insertEvent(s, max);
                 ToolRun run = ToolRun.run(s, t, Fixture.RULES);
-                assertEquals(kind + ": " + run, DbMigrate.FAILED, run.status);
+                assertEquals(DbMigrate.FAILED, run.status, kind + ": " + run);
                 GeneratorPositioner.Result events =
                         run.report.generators.stream()
                                 .filter(g -> g.name.equalsIgnoreCase("UP_RAW_EVENTS_SEQ"))
                                 .findFirst()
                                 .orElseThrow();
-                assertFalse(kind + ": " + events.message, events.ok);
+                assertFalse(events.ok, kind + ": " + events.message);
                 assertEquals(
-                        kind.toString(),
                         "no next value is above max id " + max + " with allocationSize 1000",
-                        events.message);
+                        events.message,
+                        kind.toString());
                 // The other generators are still positioned
                 assertTrue(
-                        kind + ": " + run,
-                        run.report.generators.stream()
-                                .filter(g -> g != events)
-                                .allMatch(g -> g.ok));
+                        run.report.generators.stream().filter(g -> g != events).allMatch(g -> g.ok),
+                        kind + ": " + run);
             }
         }
     }
@@ -195,7 +191,7 @@ class GeneratorProperties {
                     "ALTER SEQUENCE UP_THING_SEQ RESTART WITH " + things.sourceNext,
                     "ALTER SEQUENCE UP_RAW_EVENTS_SEQ RESTART WITH " + events.sourceNext);
             ToolRun run = ToolRun.run(s, t, Fixture.RULES);
-            assertEquals(run.toString(), DbMigrate.OK, run.status);
+            assertEquals(DbMigrate.OK, run.status, run.toString());
 
             problems.addAll(
                     allocate(

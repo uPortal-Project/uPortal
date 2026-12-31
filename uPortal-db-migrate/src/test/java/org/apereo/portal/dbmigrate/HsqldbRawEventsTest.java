@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -35,9 +33,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
@@ -59,7 +57,7 @@ public class HsqldbRawEventsTest {
     private String targetUrl;
     private String output;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         int n = N.incrementAndGet();
         sourceUrl = "jdbc:hsqldb:mem:dbmig_raw_src_" + n;
@@ -82,7 +80,7 @@ public class HsqldbRawEventsTest {
         Files.write(rules, Fixture.RULES.getBytes(StandardCharsets.UTF_8));
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         for (Connection c : Arrays.asList(sourceConnection, targetConnection)) {
             try (Statement st = c.createStatement()) {
@@ -183,7 +181,7 @@ public class HsqldbRawEventsTest {
         assertEquals(10, count("1 = 1"));
         assertEquals(
                 20, target.queryForObject("SELECT COUNT(*) FROM UP_THING", Long.class).longValue());
-        assertTrue(output, output.contains("Raw events before 2026-10-10 12:00:21 (UTC)"));
+        assertTrue(output.contains("Raw events before 2026-10-10 12:00:21 (UTC)"), output);
         assertEquals(0, run("--raw-events=recent", "--verify-only"));
 
         newEvent(5001);
@@ -228,7 +226,7 @@ public class HsqldbRawEventsTest {
         assertEquals(0, run("--raw-events=recent"));
         assertEquals(0, run("--raw-events=older"));
         newEvent(5001);
-        assertEquals("the older events are there", 2, run("--raw-events=older"));
+        assertEquals(2, run("--raw-events=older"), "the older events are there");
         assertEquals(0, run("--raw-events=older", "--clear-target"));
         assertEquals(31, count("1 = 1"));
     }
@@ -245,7 +243,7 @@ public class HsqldbRawEventsTest {
         assertEquals(0, count("EVENT_ID <= 1005"));
         assertEquals(25, count("1 = 1"));
         // Purged up to 10:00 on the 8th when 12:00:21.4 was counted; it is 13:00 now, and a day
-        assertTrue(output, output.contains("Raw events before 2026-10-09 10:59:38"));
+        assertTrue(output.contains("Raw events before 2026-10-09 10:59:38"), output);
     }
 
     @Test
@@ -260,7 +258,7 @@ public class HsqldbRawEventsTest {
         assertEquals(0, run("--raw-events=recent"));
         assertEquals(0, run("--raw-events=older"));
         assertEquals(0, count("EVENT_ID <= 1005"));
-        assertEquals("nothing left to copy", 10, count("1 = 1"));
+        assertEquals(10, count("1 = 1"), "nothing left to copy");
     }
 
     @Test
@@ -274,17 +272,17 @@ public class HsqldbRawEventsTest {
         // A sign-in, before the aggregator has started
         newEvent(5001);
         assertRefusedAsUsed();
-        assertFalse("it would be refused", output.contains("--raw-events older"));
+        assertFalse(output.contains("--raw-events older"), "it would be refused");
         // The aggregator has moved on, and the purge has taken the events
         target.update("DELETE FROM UP_RAW_EVENTS WHERE EVENT_ID = 5001");
         target.update(
                 "UPDATE UP_EVENT_AGGR_STATUS SET LAST_EVENT_DATE ="
                         + " TIMESTAMP '2026-10-11 08:00:00'");
         assertRefusedAsUsed();
-        assertEquals("without the raw events", 2, run("--skip-raw-events", "--resume"));
+        assertEquals(2, run("--skip-raw-events", "--resume"), "without the raw events");
         target.update("DELETE FROM UP_EVENT_AGGR_STATUS");
         newEvent(5001);
-        assertEquals("by the event alone", 2, run("--skip-raw-events", "--resume"));
+        assertEquals(2, run("--skip-raw-events", "--resume"), "by the event alone");
     }
 
     @Test
@@ -298,23 +296,23 @@ public class HsqldbRawEventsTest {
                         + " TIMESTAMP '2026-10-11 10:00:00'");
         for (String how : new String[] {"--clear-target", "--resume"}) {
             assertEquals(2, run("--raw-events=older", how));
-            assertTrue(output, output.contains("the source's portal has run again"));
-            assertFalse("the wrong date to give", output.contains("2026-10-11 10:00:00"));
+            assertTrue(output.contains("the source's portal has run again"), output);
+            assertFalse(output.contains("2026-10-11 10:00:00"), "the wrong date to give");
             assertEquals(1, count("EVENT_ID = 5001"));
             assertEquals(31, count("1 = 1"));
         }
         // Someone looks the new date up and gives that one
         String wrong = "--raw-events-before=2026-10-11T10:00:00";
         assertEquals(2, run("--raw-events=older", "--resume", wrong));
-        assertTrue(output, output.contains("the date of the first copy into this target"));
+        assertTrue(output.contains("the date of the first copy into this target"), output);
         forgetTheFirstRun();
         for (String how : new String[] {"--clear-target", "--resume", "--dry-run"}) {
             assertEquals(2, run("--raw-events=older", how, wrong));
-            assertTrue(output, output.contains("such as 5001 of 2026-10-11 08:00:00"));
+            assertTrue(output.contains("such as 5001 of 2026-10-11 08:00:00"), output);
             assertEquals(31, count("1 = 1"));
         }
-        assertEquals("without the date", 2, run("--raw-events=older", "--resume"));
-        assertTrue(output, output.contains("add --raw-events-before"));
+        assertEquals(2, run("--raw-events=older", "--resume"), "without the date");
+        assertTrue(output.contains("add --raw-events-before"), output);
     }
 
     @Test
@@ -325,23 +323,23 @@ public class HsqldbRawEventsTest {
         assertEquals(30, count("1 = 1"));
         // 6.0 runs by then, whatever became of the first run's row
         assertEquals(2, run("--raw-events=recent", "--resume"));
-        assertTrue(output, output.contains("The copy into this target has finished"));
+        assertTrue(output.contains("The copy into this target has finished"), output);
     }
 
     @Test
     public void theSecondRunNeedsAFirstOneThatFinishedAndLeftSomething() {
         assertEquals(2, run("--raw-events=older"));
-        assertTrue(output, output.contains("no record of a first copy"));
+        assertTrue(output.contains("no record of a first copy"), output);
         assertEquals(0, run("--raw-events=recent"));
         stoppedBeforeItsEnd();
         assertEquals(2, run("--raw-events=older"));
-        assertTrue(output, output.contains("hasn't finished"));
-        assertTrue(output, output.contains("never run the first copy again"));
+        assertTrue(output.contains("hasn't finished"), output);
+        assertTrue(output.contains("never run the first copy again"), output);
         assertEquals(0, run("--skip-raw-events", "--clear-target", "--discard-target-changes"));
         assertEquals(2, run("--raw-events=older"));
-        assertTrue(output, output.contains("didn't leave older raw events"));
+        assertTrue(output.contains("didn't leave older raw events"), output);
         assertEquals(2, run("--raw-events=recent", "--resume"));
-        assertFalse("it would be refused", output.contains("use --raw-events older"));
+        assertFalse(output.contains("use --raw-events older"), "it would be refused");
     }
 
     @Test
@@ -365,7 +363,7 @@ public class HsqldbRawEventsTest {
     public void theSecondRunCopiesNothingElse() {
         assertEquals(0, run("--raw-events=recent"));
         assertEquals(2, run("--raw-events=older", "--include=UP_THING"));
-        assertTrue(output, output.contains("excludes --include"));
+        assertTrue(output.contains("excludes --include"), output);
     }
 
     @Test
@@ -390,10 +388,10 @@ public class HsqldbRawEventsTest {
                 new String[] {
                     "--skip-raw-events", "--exclude=UP_RAW_EVENTS", "--include=UP_THING*"
                 }) {
-            assertEquals(option, 2, run("--resume", option));
-            assertTrue(output, output.contains("such as 5001 of"));
-            assertTrue(output, output.contains("delete those rows there"));
-            assertTrue(output, output.contains("--raw-events-before and the date"));
+            assertEquals(2, run("--resume", option), option);
+            assertTrue(output.contains("such as 5001 of"), output);
+            assertTrue(output.contains("delete those rows there"), output);
+            assertTrue(output.contains("--raw-events-before and the date"), output);
             assertEquals(
                     "changed in 6.0",
                     target.queryForObject(
@@ -408,8 +406,8 @@ public class HsqldbRawEventsTest {
                         + " WHERE EVENT_ID = 1030");
         assertEquals(0, run("--raw-events=recent"));
         forgetTheFirstRun();
-        assertEquals("all are the source's", 0, run("--raw-events=recent", "--resume"));
-        assertTrue(output, output.contains("no record of an earlier copy"));
+        assertEquals(0, run("--raw-events=recent", "--resume"), "all are the source's");
+        assertTrue(output.contains("no record of an earlier copy"), output);
         forgetTheFirstRun();
         target.update("UPDATE UP_THING SET TITLE = 'changed in 6.0' WHERE THING_ID = 9");
         newEvent(5001);
@@ -420,31 +418,31 @@ public class HsqldbRawEventsTest {
     public void aTargetWithoutAnySignOfAPortalIsNamedBeforeItsRowsAreDeleted() {
         String warning = "can't tell whether people have used it";
         assertEquals(0, run("--skip-raw-events"));
-        assertFalse("an empty target", output.contains(warning));
+        assertFalse(output.contains(warning), "an empty target");
         target.update("DELETE FROM UP_EVENT_AGGR_STATUS");
         stoppedBeforeItsEnd();
         assertEquals(0, run("--skip-raw-events", "--clear-target"));
-        assertTrue(output, output.contains(warning));
+        assertTrue(output.contains(warning), output);
         stoppedBeforeItsEnd();
         assertEquals(0, run("--skip-raw-events", "--clear-target"));
-        assertFalse("it has the date now", output.contains(warning));
+        assertFalse(output.contains(warning), "it has the date now");
     }
 
     @Test
     public void startingTheFirstRunOverNeedsAFlagOnceThePortalHasRunOnTheTarget() {
         assertEquals(0, run("--raw-events=recent"));
         forgetTheFirstRun();
-        assertEquals("nobody has used it", 0, run("--raw-events=recent", "--clear-target"));
+        assertEquals(0, run("--raw-events=recent", "--clear-target"), "nobody has used it");
         forgetTheFirstRun();
         newEvent(5001);
         for (String mode : new String[] {"--raw-events=recent", "--dry-run", "--skip-raw-events"}) {
             assertEquals(2, run(mode, "--clear-target"));
-            assertTrue(output, output.contains("A portal has run on the target"));
+            assertTrue(output.contains("A portal has run on the target"), output);
             assertEquals(1, count("EVENT_ID = 5001"));
         }
         assertEquals(0, run("--raw-events=recent", "--clear-target", "--discard-target-changes"));
         assertEquals(0, count("EVENT_ID = 5001"));
-        assertEquals("not for --resume", 2, run("--resume", "--discard-target-changes"));
+        assertEquals(2, run("--resume", "--discard-target-changes"), "not for --resume");
         forgetTheFirstRun();
         // Back to 5.17 and on with it for a day: its events are later, so a new try needs no flag
         newEvent(5001);
@@ -461,7 +459,7 @@ public class HsqldbRawEventsTest {
     private void assertRefusedAsUsed(String reason) {
         for (String events : new String[] {"recent", "all"}) {
             assertEquals(2, run("--raw-events=" + events, "--resume"));
-            assertTrue(output, output.contains(reason));
+            assertTrue(output.contains(reason), output);
             assertEquals(
                     "changed in 6.0",
                     target.queryForObject(
@@ -473,10 +471,10 @@ public class HsqldbRawEventsTest {
     public void withoutAnAggregatedEventTheFirstRunCopiesAll() {
         source.update("DELETE FROM UP_EVENT_AGGR_STATUS");
         assertEquals(0, run("--raw-events=recent"));
-        assertTrue(output, output.contains("so all raw events are copied"));
+        assertTrue(output.contains("so all raw events are copied"), output);
         assertEquals(30, count("1 = 1"));
         assertEquals(2, run("--raw-events=older"));
-        assertTrue(output, output.contains("didn't leave older raw events"));
+        assertTrue(output.contains("didn't leave older raw events"), output);
     }
 
     @Test
@@ -490,19 +488,19 @@ public class HsqldbRawEventsTest {
                         target.update("UPDATE UP_THING SET TITLE = 'live' WHERE THING_ID = 9");
                     };
             assertEquals(1, run("--raw-events=recent", how));
-            assertTrue(output, output.contains("Another run of this tool"));
+            assertTrue(output.contains("Another run of this tool"), output);
             assertEquals(
                     "live",
                     target.queryForObject(
                             "SELECT TITLE FROM UP_THING WHERE THING_ID = 9", String.class));
         }
-        assertEquals("still finished", 2, run("--raw-events=recent", "--resume"));
+        assertEquals(2, run("--raw-events=recent", "--resume"), "still finished");
     }
 
     @Test
     public void aRunWithoutTheRawEventsCannotSplitThem() {
         assertEquals(2, run("--raw-events=recent", "--exclude=UP_RAW_EVENTS"));
-        assertTrue(output, output.contains("which this run doesn't copy"));
+        assertTrue(output.contains("which this run doesn't copy"), output);
         assertEquals(
                 0, target.queryForObject("SELECT COUNT(*) FROM UP_THING", Long.class).longValue());
     }

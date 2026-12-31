@@ -14,14 +14,12 @@
  */
 package org.apereo.portal.dbmigrate.schema;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Types;
 import java.util.Collections;
 import org.apereo.portal.dbmigrate.Vendor;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** SQL generation for every vendor, including the ones only CI runs (SQL Server, Oracle). */
 public class DialectTest {
@@ -66,9 +64,9 @@ public class DialectTest {
                 MARIADB.restartSequenceSql("up_user_seq", 26));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void mysqlHasNoSequences() {
-        MYSQL.restartSequenceSql("x", 1);
+        assertThrows(IllegalStateException.class, () -> MYSQL.restartSequenceSql("x", 1));
     }
 
     @Test

@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.types;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.sql.Types;
@@ -161,11 +156,11 @@ class ValueCodecProperties {
             @ForAll("timestamps") LocalDateTime t) {
         LocalDateTime g = ValueCodec.sqlServerDatetime(t);
         long millisOfSecond = g.getNano() / 1_000_000;
-        assertEquals(t + " -> " + g, 0, g.getNano() % 1_000_000);
-        assertTrue(t + " -> " + g, Arrays.asList(0L, 3L, 7L).contains(millisOfSecond % 10));
+        assertEquals(0, g.getNano() % 1_000_000, t + " -> " + g);
+        assertTrue(Arrays.asList(0L, 3L, 7L).contains(millisOfSecond % 10), t + " -> " + g);
         // At most half a tick (1/600 s) plus the millisecond rounding away from the value
         long diff = Math.abs(Duration.between(t, g).toNanos());
-        assertTrue(t + " -> " + g + " is " + diff + " ns away", diff <= 1_666_667 + 500_000);
+        assertTrue(diff <= 1_666_667 + 500_000, t + " -> " + g + " is " + diff + " ns away");
         assertEquals(g, ValueCodec.sqlServerDatetime(g));
     }
 
@@ -181,11 +176,11 @@ class ValueCodecProperties {
         Object copied = ValueCodec.adapt(inSource, pair);
         // What the target column then keeps of the written value
         LocalDateTime inTarget = held(target, (LocalDateTime) copied);
-        assertEquals(pair + " " + inSource, copied, inTarget);
+        assertEquals(copied, inTarget, pair + " " + inSource);
         assertArrayEquals(
-                pair + " " + inSource + " -> " + inTarget,
                 ValueCodec.normalize(inSource, pair),
-                ValueCodec.normalize(inTarget, pair));
+                ValueCodec.normalize(inTarget, pair),
+                pair + " " + inSource + " -> " + inTarget);
     }
 
     @Property(tries = 1000)
@@ -199,8 +194,8 @@ class ValueCodecProperties {
         LocalDateTime tb = held(target, (LocalDateTime) ValueCodec.adapt(held(source, b), pair));
         if (!ta.equals(tb)) {
             assertFalse(
-                    pair + ": " + ta + " and " + tb,
-                    Arrays.equals(ValueCodec.normalize(ta, pair), ValueCodec.normalize(tb, pair)));
+                    Arrays.equals(ValueCodec.normalize(ta, pair), ValueCodec.normalize(tb, pair)),
+                    pair + ": " + ta + " and " + tb);
         }
     }
 
@@ -213,10 +208,10 @@ class ValueCodecProperties {
         LocalDateTime inTarget =
                 held(target, (LocalDateTime) ValueCodec.adapt(held(source, value), pair));
         assertFalse(
-                pair + " " + inTarget,
                 Arrays.equals(
                         ValueCodec.normalize(inTarget, pair),
-                        ValueCodec.normalize(inTarget.plusSeconds(1), pair)));
+                        ValueCodec.normalize(inTarget.plusSeconds(1), pair)),
+                pair + " " + inTarget);
     }
 
     @Property(tries = 300)
@@ -274,13 +269,13 @@ class ValueCodecProperties {
             assertNull(copied);
         }
         assertArrayEquals(
-                pair + " '" + a + "'",
                 ValueCodec.normalize(a, pair),
-                ValueCodec.normalize(copied, pair));
+                ValueCodec.normalize(copied, pair),
+                pair + " '" + a + "'");
         String ka = canonical(pair, a);
         String kb = canonical(pair, b);
         boolean same = Arrays.equals(ValueCodec.normalize(a, pair), ValueCodec.normalize(b, pair));
-        assertEquals(pair + " '" + a + "' vs '" + b + "'", java.util.Objects.equals(ka, kb), same);
+        assertEquals(java.util.Objects.equals(ka, kb), same, pair + " '" + a + "' vs '" + b + "'");
     }
 
     /** The documented string equivalence: CHAR padding, Oracle's '' as NULL. */

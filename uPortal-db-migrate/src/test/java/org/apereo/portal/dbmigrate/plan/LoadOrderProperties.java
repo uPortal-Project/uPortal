@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.plan;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -93,8 +91,8 @@ class LoadOrderProperties {
     void everyTableLoadsOnceAfterTheTablesItReferences(@ForAll("graphs") Graph g) {
         LoadOrder order = LoadOrder.compute(g.tables, g.edges);
         List<String> ordered = order.ordered();
-        assertEquals(g.toString(), new TreeSet<>(g.tables), new TreeSet<>(ordered));
-        assertEquals(g.toString(), g.tables.size(), ordered.size());
+        assertEquals(new TreeSet<>(g.tables), new TreeSet<>(ordered), g.toString());
+        assertEquals(g.tables.size(), ordered.size(), g.toString());
 
         Map<String, Integer> level = new HashMap<>();
         for (int i = 0; i < order.levels().size(); i++) {
@@ -107,15 +105,15 @@ class LoadOrderProperties {
             for (LoadOrder.Edge e : g.edges) {
                 if (!deferred.contains(e)) {
                     assertTrue(
-                            g + ": " + e + " loads the child before its parent",
-                            level.get(e.parent()) < level.get(e.child()));
+                            level.get(e.parent()) < level.get(e.child()),
+                            g + ": " + e + " loads the child before its parent");
                 }
             }
         }
         for (LoadOrder.Edge e : order.deferred()) {
             assertTrue(
-                    g + ": only nullable keys may wait: " + e,
-                    e.nullable || e.child().equals(e.parent()));
+                    e.nullable || e.child().equals(e.parent()),
+                    g + ": only nullable keys may wait: " + e);
         }
     }
 
@@ -124,9 +122,9 @@ class LoadOrderProperties {
         LoadOrder order = LoadOrder.compute(g.tables, g.edges);
         boolean notNullCycle = hasCycle(g, false);
         assertEquals(
-                g + " " + order.unbreakableCycles(),
                 notNullCycle,
-                !order.unbreakableCycles().isEmpty());
+                !order.unbreakableCycles().isEmpty(),
+                g + " " + order.unbreakableCycles());
     }
 
     @Property(tries = 100)
@@ -134,7 +132,7 @@ class LoadOrderProperties {
         LoadOrder order = LoadOrder.compute(g.tables, g.edges);
         for (LoadOrder.Edge e : g.edges) {
             if (e.child().equals(e.parent())) {
-                assertTrue(g + ": " + e, order.deferred().contains(e));
+                assertTrue(order.deferred().contains(e), g + ": " + e);
             }
         }
         for (LoadOrder.Edge e : order.deferred()) {
@@ -157,7 +155,7 @@ class LoadOrderProperties {
             edges.add(new LoadOrder.Edge("B", "A", true, "b" + i));
         }
         LoadOrder order = LoadOrder.compute(Arrays.asList("A", "B"), edges);
-        assertEquals(order.unbreakableCycles().toString(), 0, order.unbreakableCycles().size());
+        assertEquals(0, order.unbreakableCycles().size(), order.unbreakableCycles().toString());
         assertEquals(2, order.levels().size());
     }
 

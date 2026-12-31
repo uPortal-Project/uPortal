@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.copy;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -31,10 +29,10 @@ import org.apereo.portal.dbmigrate.plan.SchemaProfile;
 import org.apereo.portal.dbmigrate.rules.RuleSet;
 import org.apereo.portal.dbmigrate.schema.SchemaModel;
 import org.apereo.portal.dbmigrate.schema.SchemaReader;
-import org.junit.After;
-import org.junit.Assume;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.jdbc.support.JdbcTransactionManager;
@@ -48,9 +46,9 @@ public class PostgresLoadIT {
     private JdbcTemplate jdbc;
     private TransactionTemplate tx;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-        Assume.assumeTrue(DbServer.isEnabled(Kind.POSTGRES));
+        Assumptions.assumeTrue(DbServer.isEnabled(Kind.POSTGRES));
         db = DbServer.shared(Kind.POSTGRES).create("pload");
         connection = new SingleConnectionDataSource(db.connect(), true);
         jdbc = new JdbcTemplate(connection);
@@ -60,7 +58,7 @@ public class PostgresLoadIT {
                 "INSERT INTO up_a VALUES (1, 1, 1), (2, 2, 2)");
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         if (db != null) {
             connection.destroy();
@@ -94,7 +92,7 @@ public class PostgresLoadIT {
     @Test
     public void theChecksComeBackAfterTheTransaction() throws Exception {
         db.execute("CREATE TABLE up_b (id bigint PRIMARY KEY, a_id bigint REFERENCES up_a)");
-        assertTrue("foreign keys alone", canSkip());
+        assertTrue(canSkip(), "foreign keys alone");
         tx.executeWithoutResult(
                 status -> {
                     PostgresForeignKeys.skip(jdbc);
@@ -220,7 +218,7 @@ public class PostgresLoadIT {
                                 batch,
                                 "--clear-target",
                                 "--discard-target-changes");
-                assertEquals(run.toString(), DbMigrate.OK, run.status);
+                assertEquals(DbMigrate.OK, run.status, run.toString());
                 String rows =
                         "SELECT id || ' ' || d || ' ' || COALESCE(CAST(t AS text), '-')"
                                 + " FROM up_b ORDER BY id";

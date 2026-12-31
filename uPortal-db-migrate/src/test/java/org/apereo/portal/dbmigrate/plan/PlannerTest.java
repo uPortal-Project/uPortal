@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.plan;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Types;
 import java.util.Arrays;
@@ -30,7 +27,7 @@ import org.apereo.portal.dbmigrate.schema.Dialect;
 import org.apereo.portal.dbmigrate.schema.ForeignKey;
 import org.apereo.portal.dbmigrate.schema.SchemaModel;
 import org.apereo.portal.dbmigrate.schema.Table;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Planning on metadata alone: PostgreSQL 5.17 shape to MariaDB 5.17 shape and back. */
 public class PlannerTest {
@@ -117,7 +114,7 @@ public class PlannerTest {
     @Test
     public void postgresToMariadb() {
         MigrationPlan p = planner("").plan(postgres(), mariadb());
-        assertEquals(p.errors().toString(), 0, p.errors().size());
+        assertEquals(0, p.errors().size(), p.errors().toString());
         assertEquals(2, p.tables().size());
         TableMapping events = p.table("UP_RAW_EVENTS");
         assertTrue(events.columns().get(1).pair().source().postgresOidText());
@@ -125,8 +122,8 @@ public class PlannerTest {
         // The self-reference is loaded in a second pass, and the report says so
         assertEquals(1, p.table("UP_USER").deferredForeignKeys().size());
         assertTrue(
-                p.table("UP_USER").notes().toString(),
-                p.table("UP_USER").notes().get(0).endsWith("loaded in a second pass"));
+                p.table("UP_USER").notes().get(0).endsWith("loaded in a second pass"),
+                p.table("UP_USER").notes().toString());
         assertEquals(2, p.order().ordered().size());
         // Generators: sequences on the source, one-row tables on the target
         assertEquals(2, p.generators().size());
@@ -142,7 +139,7 @@ public class PlannerTest {
     @Test
     public void mariadbToPostgresTreatsSequenceTablesAsGenerators() {
         MigrationPlan p = planner("").plan(mariadb(), postgres());
-        assertEquals(p.errors().toString(), 0, p.errors().size());
+        assertEquals(0, p.errors().size(), p.errors().toString());
         assertEquals(Arrays.asList("up_raw_events_seq", "up_user_seq"), p.generatorTables());
         assertEquals(GeneratorTarget.Storage.SEQUENCE, p.generators().get(0).targetStorage());
         assertEquals(GeneratorTarget.Storage.TABLE, p.generators().get(0).sourceStorage());
@@ -157,13 +154,13 @@ public class PlannerTest {
                         .addColumn(col("id", Types.BIGINT, "int8", false)));
         source.table("up_user").addColumn(col("dropped", Types.VARCHAR, "varchar", true));
         MigrationPlan p = planner("").plan(source, mariadb());
-        assertEquals(p.errors().toString(), 2, p.errors().size());
+        assertEquals(2, p.errors().size(), p.errors().toString());
         assertTrue(p.errors().get(0).contains("up_extra"));
         assertTrue(p.errors().get(1).contains("up_user.dropped"));
 
         MigrationPlan ok =
                 planner("exclude up_ext*\nskip-column UP_USER.DROPPED").plan(source, mariadb());
-        assertEquals(ok.errors().toString(), 0, ok.errors().size());
+        assertEquals(0, ok.errors().size(), ok.errors().toString());
         assertEquals(Collections.singletonList("up_extra"), ok.excludedTables());
     }
 
@@ -177,7 +174,7 @@ public class PlannerTest {
         MigrationPlan derived =
                 planner("derive-column UP_USER.NEW_REQUIRED constant value=x")
                         .plan(postgres(), target);
-        assertEquals(derived.errors().toString(), 0, derived.errors().size());
+        assertEquals(0, derived.errors().size(), derived.errors().toString());
     }
 
     @Test
@@ -199,7 +196,7 @@ public class PlannerTest {
         MigrationPlan p =
                 planner("rename-table up_user UP_PERSON\nrename-column UP_USER.USER_NAME LOGIN")
                         .plan(postgres(), t);
-        assertEquals(p.errors().toString(), 0, p.errors().size());
+        assertEquals(0, p.errors().size(), p.errors().toString());
         assertEquals("UP_PERSON", p.table("UP_USER").target().name());
     }
 
@@ -220,7 +217,7 @@ public class PlannerTest {
                         .addColumn(col("BODY", Types.LONGVARCHAR, "LONGTEXT", true))
                         .primaryKey(Collections.singletonList("NOTE_ID")));
         MigrationPlan p = planner("lob-oid UP_NOTE.BODY").plan(source, target);
-        assertEquals(p.errors().toString(), 0, p.errors().size());
+        assertEquals(0, p.errors().size(), p.errors().toString());
         assertTrue(p.table("UP_NOTE").columns().get(1).pair().source().postgresOidText());
 
         MigrationPlan back = planner("lob-oid UP_NOTE.BODY").plan(target, source);
@@ -261,10 +258,10 @@ public class PlannerTest {
                                             Arrays.asList("a_id"))));
         }
         MigrationPlan p = planner("").plan(source, target);
-        assertEquals(p.errors().toString(), 1, p.errors().size());
+        assertEquals(1, p.errors().size(), p.errors().toString());
         assertTrue(
-                p.errors().get(0),
-                p.errors().get(0).startsWith("Foreign key cycle without a nullable column"));
+                p.errors().get(0).startsWith("Foreign key cycle without a nullable column"),
+                p.errors().get(0));
     }
 
     @Test
@@ -274,14 +271,14 @@ public class PlannerTest {
                 .addColumn(
                         new Column("ROW_NO", Types.BIGINT, "BIGINT", 19, 0, true, false, true, 3));
         MigrationPlan p = planner("").plan(postgres(), target);
-        assertEquals(p.errors().toString(), 0, p.errors().size());
+        assertEquals(0, p.errors().size(), p.errors().toString());
         assertEquals(1, p.identityColumns().size());
         assertEquals("ROW_NO", p.identityColumns().get(0).column().name());
         assertTrue(
-                p.table("UP_RAW_EVENTS").notes().toString(),
                 p.table("UP_RAW_EVENTS")
                         .notes()
-                        .contains("target-only column ROW_NO left to its default"));
+                        .contains("target-only column ROW_NO left to its default"),
+                p.table("UP_RAW_EVENTS").notes().toString());
     }
 
     @Test
@@ -290,13 +287,13 @@ public class PlannerTest {
         SchemaModel target = postgres();
         target.addSequence("up_extra_seq");
         MigrationPlan p = planner("").plan(mariadb(), target);
-        assertEquals(p.errors().toString(), 0, p.errors().size());
+        assertEquals(0, p.errors().size(), p.errors().toString());
         GeneratorTarget extra = null;
         for (GeneratorTarget g : p.generators()) {
             if (g.name().equals("up_extra_seq")) {
                 extra = g;
             } else {
-                assertEquals(g.name(), "entities", g.origin());
+                assertEquals("entities", g.origin(), g.name());
                 assertEquals(GeneratorTarget.Storage.TABLE, g.sourceStorage());
             }
         }
@@ -307,11 +304,11 @@ public class PlannerTest {
         assertNull(extra.sourceTable());
         assertEquals(0, extra.allocationSize());
         assertTrue(
-                p.warnings().toString(),
                 p.warnings()
                         .contains(
                                 "Generator up_extra_seq exists only in the target and no rule says which"
-                                        + " ids it serves; it is left as it is"));
+                                        + " ids it serves; it is left as it is"),
+                p.warnings().toString());
 
         // A generator the profile's entities need, missing from the target, fails the plan
         SchemaModel pg = postgres();
@@ -321,12 +318,12 @@ public class PlannerTest {
                         .addTable(pg.table("up_raw_events"))
                         .addSequence("up_raw_events_seq");
         MigrationPlan missing = planner("").plan(mariadb(), noUserSeq);
-        assertEquals(missing.errors().toString(), 1, missing.errors().size());
+        assertEquals(1, missing.errors().size(), missing.errors().toString());
         assertTrue(
-                missing.errors().get(0),
                 missing.errors()
                         .get(0)
-                        .startsWith("The target has no sequence or sequence table UP_USER_SEQ"));
+                        .startsWith("The target has no sequence or sequence table UP_USER_SEQ"),
+                missing.errors().get(0));
     }
 
     @Test
@@ -347,7 +344,7 @@ public class PlannerTest {
         MigrationPlan p =
                 planner("lob-oid UP_NOTE.BODY\nrename-column UP_NOTE.BODY CONTENT")
                         .plan(source, target);
-        assertEquals(p.errors().toString(), 0, p.errors().size());
+        assertEquals(0, p.errors().size(), p.errors().toString());
         ColumnMapping body = p.table("UP_NOTE").columns().get(1);
         assertEquals("content", body.target().name());
         assertTrue(body.pair().source().postgresOidText());

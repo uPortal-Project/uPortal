@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -30,9 +28,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * A copy into 6.0 turns the definitions of portlets that web components replaced into Web Component
@@ -76,7 +74,7 @@ public class HsqldbPortletConversionTest {
     private Connection target;
     private String output;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         int n = RUN.incrementAndGet();
         sourceUrl = "jdbc:hsqldb:mem:dbmig_wc_src_" + n;
@@ -106,7 +104,7 @@ public class HsqldbPortletConversionTest {
         definition(21, "marketplace", "PortletMarketplace", true);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         for (Connection c : Arrays.asList(source, target)) {
             try (Statement st = c.createStatement()) {
@@ -253,14 +251,14 @@ public class HsqldbPortletConversionTest {
     public void reportsWhatTheComponentCannotHonorBeforeAnythingIsWritten() throws Exception {
         assertEquals(0, run("--dry-run"));
         assertTrue(
-                output,
                 output.contains(
                         "WARNING: portlet my-session-timeout was converted to the web component"
                                 + " up-session-timeout, which can't honor this setting: preference"
-                                + " logoutURLFragment=https://sso.example.edu/logout"));
-        assertTrue(output, output.contains("parameter hasHelp=true"));
-        assertFalse(output, output.contains("WARNING: portlet favorites"));
-        assertFalse(output, output.contains("WARNING: portlet search-launcher"));
+                                + " logoutURLFragment=https://sso.example.edu/logout"),
+                output);
+        assertTrue(output.contains("parameter hasHelp=true"), output);
+        assertFalse(output.contains("WARNING: portlet favorites"), output);
+        assertFalse(output.contains("WARNING: portlet search-launcher"), output);
         assertEquals(new ArrayList<String>(), definitions());
     }
 
@@ -286,7 +284,7 @@ public class HsqldbPortletConversionTest {
                             + " 'webComponent.tagName' AND PORTLET_DEF_ID = 1");
         }
         assertEquals(1, run("--verify-only"));
-        assertTrue(output, output.contains("MISMATCH UP_PORTLET_DEF_PARAM"));
+        assertTrue(output.contains("MISMATCH UP_PORTLET_DEF_PARAM"), output);
     }
 
     @Test
@@ -298,7 +296,7 @@ public class HsqldbPortletConversionTest {
     @Test
     public void refusesACopyWithoutTheTablesItMustChange() throws Exception {
         assertEquals(2, run("--exclude", "UP_PORTLET_DEF_PARAM"));
-        assertTrue(output, output.contains("copy these tables too"));
+        assertTrue(output.contains("copy these tables too"), output);
         assertEquals(new ArrayList<String>(), definitions());
     }
 }

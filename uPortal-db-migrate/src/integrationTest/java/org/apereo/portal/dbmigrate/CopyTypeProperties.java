@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -73,6 +73,6 @@ class CopyTypeProperties {
         }
         // Every pair's one-line problems first, the tools' outputs after them
         problems.sort(java.util.Comparator.comparing(p -> p.contains("\n")));
-        assertTrue(String.join("\n", problems), problems.isEmpty());
+        assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 }

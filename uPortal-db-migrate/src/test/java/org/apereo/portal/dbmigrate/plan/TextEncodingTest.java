@@ -14,13 +14,9 @@
  */
 package org.apereo.portal.dbmigrate.plan;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** What each database's character set can hold, as the code page check sees it (MOD-I202). */
 public class TextEncodingTest {
@@ -61,7 +57,7 @@ public class TextEncodingTest {
                     TextEncoding.forOracle("AL32UTF8"),
                     TextEncoding.forOracle("AL16UTF16")
                 }) {
-            assertTrue(e.toString(), e.isUnicode());
+            assertTrue(e.isUnicode(), e.toString());
             assertEquals(-1, e.firstUnencodable("🌱 研究 ☕"));
         }
     }

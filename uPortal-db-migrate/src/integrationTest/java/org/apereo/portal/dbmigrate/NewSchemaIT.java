@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
 import java.sql.Connection;
@@ -27,7 +27,7 @@ import java.util.Locale;
 import org.apereo.portal.dbmigrate.it.DbServer;
 import org.apereo.portal.dbmigrate.it.DbServer.Kind;
 import org.apereo.portal.dbmigrate.it.TestDatabase;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * A copy from a 5.17 database into the 6.0 schema of the same vendor, where the two differ: IDs
@@ -94,18 +94,18 @@ public class NewSchemaIT {
             List<Boolean> booleans = booleans(old);
 
             ToolRun there = copy(old, current);
-            assertEquals(kind + ": " + there, DbMigrate.OK, there.status);
-            assertEquals(kind.toString(), booleans, booleans(current));
+            assertEquals(DbMigrate.OK, there.status, kind + ": " + there);
+            assertEquals(booleans, booleans(current), kind.toString());
 
             ToolRun andBack = copy(current, back);
-            assertEquals(kind + ": " + andBack, DbMigrate.OK, andBack.status);
-            assertEquals(kind.toString(), booleans, booleans(back));
+            assertEquals(DbMigrate.OK, andBack.status, kind + ": " + andBack);
+            assertEquals(booleans, booleans(back), kind.toString());
 
             // The values CrossVendorCopyIT expects of a one-row table, drawn after the copy back
-            assertEquals(kind.toString(), 26, next(current, "UP_THING_SEQ"));
-            assertEquals(kind.toString(), 31, next(current, "UP_THING_SEQ"));
-            assertEquals(kind.toString(), 6, next(current, "UP_THING_TYPE_SEQ"));
-            assertEquals(kind.toString(), 2030, next(current, "UP_RAW_EVENTS_SEQ"));
+            assertEquals(26, next(current, "UP_THING_SEQ"), kind.toString());
+            assertEquals(31, next(current, "UP_THING_SEQ"), kind.toString());
+            assertEquals(6, next(current, "UP_THING_TYPE_SEQ"), kind.toString());
+            assertEquals(2030, next(current, "UP_RAW_EVENTS_SEQ"), kind.toString());
         }
     }
 

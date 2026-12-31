@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.types;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -35,7 +30,7 @@ import org.apereo.portal.dbmigrate.Vendor;
 import org.apereo.portal.dbmigrate.schema.Column;
 import org.apereo.portal.dbmigrate.schema.Dialect;
 import org.apereo.portal.dbmigrate.types.ColumnType.Family;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * The vendor branches of {@link ValueCodec}'s read and write that HSQLDB cannot take: which JDBC
@@ -82,8 +77,8 @@ public class ValueCodecVendorTest {
             throws SQLException {
         List<Jdbc.Call> calls = new ArrayList<>();
         ValueCodec.write(Jdbc.recorder(calls), 3, c, logical, v);
-        assertEquals(calls.toString(), 1, calls.size());
-        assertEquals("parameter index", 3, calls.get(0).arg(0));
+        assertEquals(1, calls.size(), calls.toString());
+        assertEquals(3, calls.get(0).arg(0), "parameter index");
         return calls;
     }
 
@@ -277,8 +272,8 @@ public class ValueCodecVendorTest {
         };
         for (Object[] c : cases) {
             assertNull(
-                    c[0] + " as " + c[1],
-                    ValueCodec.read(Jdbc.row(null), 1, (ColumnType) c[0], (Family) c[1]));
+                    ValueCodec.read(Jdbc.row(null), 1, (ColumnType) c[0], (Family) c[1]),
+                    c[0] + " as " + c[1]);
         }
     }
 

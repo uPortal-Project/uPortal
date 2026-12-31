@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -31,7 +31,7 @@ import org.apereo.portal.dbmigrate.schema.Column;
 import org.apereo.portal.dbmigrate.types.ColumnType;
 import org.apereo.portal.dbmigrate.types.ColumnType.Family;
 import org.apereo.portal.dbmigrate.types.ValueCodec;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * A time with every fraction digit its column keeps arrives exactly. {@link ValueCodec} sends a SQL
@@ -78,7 +78,7 @@ public class TimeDigitsIT {
             }
             problems.addAll(check(kind, ddl, type));
         }
-        assertTrue(String.join("\n", problems), problems.isEmpty());
+        assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 
     private static ColumnType type(Kind kind, String name, int size, int digits) {

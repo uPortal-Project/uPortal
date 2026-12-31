@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.copy;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.sql.Types;
 import java.util.ArrayList;
@@ -32,7 +32,7 @@ import org.apereo.portal.dbmigrate.schema.Dialect;
 import org.apereo.portal.dbmigrate.schema.ForeignKey;
 import org.apereo.portal.dbmigrate.schema.SchemaModel;
 import org.apereo.portal.dbmigrate.schema.Table;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Which tables of a PostgreSQL target are emptied with TRUNCATE: never one with other rows. */
 public class TargetCleanerTest {

@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.verify;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -174,7 +172,7 @@ class RowHasherProperties {
         for (int i = 0; i < 2000; i++) {
             RowHasher h = new RowHasher();
             h.add(new byte[][] {Integer.toString(i).getBytes(StandardCharsets.UTF_8)});
-            assertTrue("row " + i + " collides with an earlier one", seen.add(h.value()));
+            assertTrue(seen.add(h.value()), "row " + i + " collides with an earlier one");
         }
     }
 
@@ -198,7 +196,7 @@ class RowHasherProperties {
             two.add(new byte[][] {x, y});
             List<byte[][]> one = new ArrayList<>();
             one.add(new byte[][] {z, new byte[0]});
-            assertNotEquals("length " + length, hash(two), hash(one));
+            assertNotEquals(hash(two), hash(one), "length " + length);
         }
     }
 }

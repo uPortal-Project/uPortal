@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.types;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -499,13 +496,13 @@ class ValueCodecRoundTripProperties {
         String what =
                 p + ": " + show(value) + " read as " + show(read) + ", arrived as " + show(arrived);
         if (value == null) {
-            assertNull(what, read);
-            assertNull(what, arrived);
+            assertNull(read, what);
+            assertNull(arrived, what);
             return;
         }
         assertEqualValue(what, expected(p, value), arrived);
         assertArrayEquals(
-                what, ValueCodec.normalize(read, p.pair), ValueCodec.normalize(arrived, p.pair));
+                ValueCodec.normalize(read, p.pair), ValueCodec.normalize(arrived, p.pair), what);
     }
 
     /**
@@ -544,10 +541,10 @@ class ValueCodecRoundTripProperties {
             targetSide = ValueCodec.read(rs, 2, p.target, Family.DATE);
         }
         assertTrue(
-                sourceSide + " copied as " + targetSide,
                 !Arrays.equals(
                         ValueCodec.normalize(sourceSide, p.pair),
-                        ValueCodec.normalize(targetSide, p.pair)));
+                        ValueCodec.normalize(targetSide, p.pair)),
+                sourceSide + " copied as " + targetSide);
     }
 
     /** The source value in the logical family's Java form, as the target keeps it. */
@@ -583,17 +580,17 @@ class ValueCodecRoundTripProperties {
 
     private static void assertEqualValue(String what, Object expected, Object actual) {
         if (expected instanceof byte[]) {
-            assertArrayEquals(what, (byte[]) expected, (byte[]) actual);
+            assertArrayEquals((byte[]) expected, (byte[]) actual, what);
         } else if (expected instanceof BigDecimal) {
-            assertTrue(what, actual instanceof BigDecimal);
-            assertEquals(what, 0, ((BigDecimal) expected).compareTo((BigDecimal) actual));
+            assertTrue(actual instanceof BigDecimal, what);
+            assertEquals(0, ((BigDecimal) expected).compareTo((BigDecimal) actual), what);
         } else if (expected instanceof OffsetDateTime) {
-            assertTrue(what, ((OffsetDateTime) expected).isEqual((OffsetDateTime) actual));
+            assertTrue(((OffsetDateTime) expected).isEqual((OffsetDateTime) actual), what);
         } else if (expected instanceof Double) {
             // -0.0 and 0.0 are the same number to every vendor's DOUBLE comparison
-            assertEquals(what, (Double) expected, (Double) actual, 0.0);
+            assertEquals((Double) expected, (Double) actual, 0.0, what);
         } else {
-            assertEquals(what, expected, actual);
+            assertEquals(expected, actual, what);
         }
     }
 

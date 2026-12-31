@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.dbmigrate.types;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -33,7 +28,7 @@ import java.util.Collections;
 import java.util.List;
 import org.apereo.portal.dbmigrate.Vendor;
 import org.apereo.portal.dbmigrate.schema.Column;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * How a pair of column types is copied and verified: the flags and notes a pair gets from its two
@@ -85,7 +80,7 @@ public class ColumnPairTest {
         assertFalse(same(pair(pg, mariadb), sum, 0.3));
         assertTrue(same(pair(pg, mariadb), sum, sum));
         assertTrue(same(pair(pg, mariadb), 0.0, -0.0));
-        assertTrue("Oracle may not keep the last digits", same(pair(oracle, pg), sum, 0.3));
+        assertTrue(same(pair(oracle, pg), sum, 0.3), "Oracle may not keep the last digits");
     }
 
     private static boolean same(ColumnPair p, double a, double b) {
@@ -213,7 +208,7 @@ public class ColumnPairTest {
             throw new AssertionError("a date must not be copied into a timestamp without a rule");
         } catch (IllegalArgumentException expected) {
             assertTrue(
-                    expected.getMessage(), expected.getMessage().contains("add a transform rule"));
+                    expected.getMessage().contains("add a transform rule"), expected.getMessage());
         }
     }
 

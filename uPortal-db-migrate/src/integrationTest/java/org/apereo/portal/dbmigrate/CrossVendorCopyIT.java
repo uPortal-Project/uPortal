@@ -1,6 +1,6 @@
 package org.apereo.portal.dbmigrate;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -17,9 +17,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.apereo.portal.dbmigrate.it.DbServer;
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.mariadb.MariaDBContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -38,7 +38,7 @@ public class CrossVendorCopyIT {
     private static PostgreSQLContainer newPostgres;
     private static Path rules;
 
-    @BeforeClass
+    @BeforeAll
     public static void start() throws Exception {
         // Pinned by digest (db-images.properties)
         oldPostgres = new PostgreSQLContainer(DbServer.pinned("postgres16", "postgres"));
@@ -54,7 +54,7 @@ public class CrossVendorCopyIT {
         Files.write(rules, Fixture.RULES.getBytes(StandardCharsets.UTF_8));
     }
 
-    @AfterClass
+    @AfterAll
     public static void stop() throws Exception {
         for (JdbcDatabaseContainer<?> c : Arrays.asList(oldPostgres, newPostgres, mariadb)) {
             if (c != null) {

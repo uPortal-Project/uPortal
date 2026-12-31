@@ -14,14 +14,12 @@
  */
 package org.apereo.portal.dbmigrate.catalog;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Collections;
 import org.apereo.portal.dbmigrate.plan.SchemaProfile;
 import org.apereo.portal.dbmigrate.rules.RuleSet;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The catalog generated from the entity annotations at build time. */
 public class GeneratorCatalogTest {
@@ -63,8 +61,13 @@ public class GeneratorCatalogTest {
         assertEquals(2, c.generator("HIBERNATE_SEQUENCE").serves().size());
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void conflictingAllocationSizesAreRejected() {
-        GeneratorCatalog.empty().add("G", 5, "A.ID", null).add("G", 10, "B.ID", null);
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        GeneratorCatalog.empty()
+                                .add("G", 5, "A.ID", null)
+                                .add("G", 10, "B.ID", null));
     }
 }

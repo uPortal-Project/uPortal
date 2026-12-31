@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.dbmigrate.rules;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
 import org.apereo.portal.dbmigrate.types.ColumnType.Family;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** local-time-to-utc converts 5.17's local clock times to UTC clock times (MOD-I141) */
 public class LocalTimeToUtcTransformTest {

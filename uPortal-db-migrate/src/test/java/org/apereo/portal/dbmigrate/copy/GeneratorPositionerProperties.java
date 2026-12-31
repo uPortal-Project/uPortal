@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.dbmigrate.copy;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
@@ -63,10 +63,10 @@ class GeneratorPositionerProperties {
         }
         // The second block of each optimizer is higher still, so the first block decides
         if (sourceNext != null) {
-            assertTrue("never below the source's position", next >= sourceNext);
+            assertTrue(next >= sourceNext, "never below the source's position");
         }
         if (targetNext != null) {
-            assertTrue("never moved back", next >= targetNext);
+            assertTrue(next >= targetNext, "never moved back");
         }
         long required = GeneratorPositioner.requiredNext(maxId, allocation);
         long least =
@@ -75,7 +75,7 @@ class GeneratorPositionerProperties {
                         Math.max(
                                 sourceNext == null ? Long.MIN_VALUE : sourceNext,
                                 targetNext == null ? Long.MIN_VALUE : targetNext));
-        assertEquals("no higher than needed", least, next);
+        assertEquals(least, next, "no higher than needed");
     }
 
     @Property(tries = 200)
