@@ -25,6 +25,9 @@ dependencies {
     compileOnly "jakarta.servlet.jsp:jakarta.servlet.jsp-api:${jspApiVersion}"
 
     testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
+    testImplementation project(':uPortal-pluto:uPortal-pluto-container-driver-api')
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    testImplementation "${servletApiDependency}"
 }
 
 /*

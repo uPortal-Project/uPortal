@@ -18,3 +18,11 @@ dependencies {
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"
 }
+
+// DispatchOnTomcatTest dispatches to servlets on Tomcat
+dependencies {
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-core:${tomcatEmbedVersion}"
+}
+tasks.named('compileTestJava') {
+    options.release = 21
+}

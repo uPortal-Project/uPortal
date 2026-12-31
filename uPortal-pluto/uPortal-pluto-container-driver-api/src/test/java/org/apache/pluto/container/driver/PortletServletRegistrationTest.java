@@ -20,6 +20,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -222,10 +223,61 @@ public class PortletServletRegistrationTest {
         assertTrue(TestPortlet.initStarted.await(10, TimeUnit.SECONDS));
     }
 
+    /** An error in an attempt ends the timer, and no other attempt follows. */
+    @Test(timeout = 5000)
+    public void aRequestDoesNotWaitForATimerThatHasEnded() throws Exception {
+        servlet.init(servletConfig);
+        servlet.startTimer.cancel();
+
+        assertTrue(renderUnavailable().isPermanent());
+    }
+
+    @Test(timeout = 5000)
+    public void aRequestThatWaitsGoesOnWhenTheServletIsDestroyed() throws Exception {
+        servlet.init(servletConfig); // and the container never starts
+        final Thread stop =
+                new Thread(
+                        () -> {
+                            try {
+                                Thread.sleep(200);
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            }
+                            servlet.destroy();
+                        });
+        stop.start();
+
+        assertTrue(renderUnavailable().isPermanent());
+        stop.join();
+    }
+
+    @Test
+    public void aPortletThatSaysItIsUnavailableIsDestroyedAndOutOfService() throws Exception {
+        startContainer();
+        servlet.init(servletConfig);
+        doThrow(new javax.portlet.UnavailableException("the database is down", 30))
+                .when(filterManager)
+                .processFilter(
+                        any(RenderRequest.class),
+                        any(RenderResponse.class),
+                        any(Portlet.class),
+                        any(PortletContext.class));
+
+        try {
+            render();
+            fail("The servlet rendered the portlet");
+        } catch (UnavailableException e) {
+            assertEquals("the database is down", e.getMessage());
+            assertTrue(e.isPermanent());
+        }
+        assertEquals(1, TestPortlet.destroyed.get());
+    }
+
     /** The portlet class that the portlet definition names. */
     public static class TestPortlet implements Portlet {
 
         static final AtomicInteger instances = new AtomicInteger();
+        static final AtomicInteger destroyed = new AtomicInteger();
         private static volatile CountDownLatch gate = new CountDownLatch(0);
         static volatile CountDownLatch initStarted = new CountDownLatch(1);
         private static volatile boolean failing;
@@ -234,6 +286,7 @@ public class PortletServletRegistrationTest {
 
         static void reset() {
             instances.set(0);
+            destroyed.set(0);
             gate = new CountDownLatch(0);
             initStarted = new CountDownLatch(1);
             failing = false;
@@ -279,6 +332,8 @@ public class PortletServletRegistrationTest {
         public void render(RenderRequest request, RenderResponse response) {}
 
         @Override
-        public void destroy() {}
+        public void destroy() {
+            destroyed.incrementAndGet();
+        }
     }
 }

@@ -40,8 +40,10 @@ import org.junit.Test;
 public class ServletOutputStreamsTest {
 
     @Test
-    public void dummyStream() {
-        assertBlockingOnly(DummyServletOutputStream.getInstance());
+    public void dummyStream() throws Exception {
+        final ServletOutputStream stream = DummyServletOutputStream.getInstance();
+        assertBlockingOnly(stream);
+        stream.write("discarded".getBytes("UTF-8"));
     }
 
     @Test
@@ -51,8 +53,9 @@ public class ServletOutputStreamsTest {
                 new PrintWriterServletOutputStream(new PrintWriter(written), "UTF-8");
         assertBlockingOnly(stream);
         stream.print("text");
+        stream.println();
         stream.flush();
-        assertEquals("text", written.toString());
+        assertEquals("text" + System.lineSeparator(), written.toString());
     }
 
     @Test
