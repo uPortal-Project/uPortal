@@ -112,9 +112,9 @@ public class PermissionSetExporter extends AbstractDom4jExporter {
                 logger.warn(
                         "The permission set of the group {} (owner={}, activity={}) is not"
                                 + " exported, because the group was deleted.",
-                        key,
-                        owner,
-                        activity);
+                        oneLine(key),
+                        oneLine(owner),
+                        oneLine(activity));
                 return false;
             }
             set.addElement("principal").addElement("group").setText(GroupOrLiteral.textFor(group));
@@ -123,11 +123,15 @@ public class PermissionSetExporter extends AbstractDom4jExporter {
         if (IPerson.class.getName().equals(type) && !userIncluded.apply(key)) {
             logger.warn(
                     "user, {}: Not on included user list, skipping permission export",
-                    key.replace('\r', '_').replace('\n', '_'));
+                    oneLine(key));
             return false;
         }
         set.addElement("principal").addElement("literal").setText(key);
         return true;
+    }
+
+    private static String oneLine(String text) {
+        return text.replace('\r', '_').replace('\n', '_');
     }
 
     private void addTarget(Element set, String target, String permissionType) {
