@@ -9,8 +9,9 @@ export](../../import_export/README.md) describes the commands.
 ## Data keys and importers
 
 Each exported file says which version it has. The files of the older types have the attribute
-`script` with an import script, such as `import-permission_set_v5-0.crn`. The others have the
-attribute `version`. The root element with that value is the **data key** (`PortalDataKey`).
+`script` with the name of an import script, such as `import-permission_set_v5-0.crn`. Java classes
+import most of them now, and the name only says which format it is. The others have the attribute
+`version`. The root element with that value is the **data key** (`PortalDataKey`).
 
 * An `IPortalDataType` lists the keys that it knows, in the order of their import.
 * An importer or an upgrader has to take each key. An upgrader changes the file to a newer version,

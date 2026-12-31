@@ -530,6 +530,74 @@ public class RootContextImportExportTest {
         }
     }
 
+    /** Their entity types have the names of uPortal 4 and before. */
+    @Test
+    public void filesOfOlderVersionsAreImported() throws Exception {
+        final String jasig = "classpath://org/jasig/portal/io/";
+        for (final String version : Arrays.asList("3-0", "3-2")) {
+            final String name = "Old " + version;
+            importData(
+                    group(name, "old", "<literal>amy</literal>")
+                            .replace(
+                                    "classpath://org/apereo/portal/io/import-group_membership_v5-0",
+                                    jasig + "import-group_membership_v" + version)
+                            .replace("org.apereo.portal.security", "org.jasig.portal.security"));
+            assertEquals(
+                    Collections.singletonList(name + " old [amy]"),
+                    groups(name.toLowerCase(Locale.ROOT)));
+        }
+        // 2.6 had the members in files of their own
+        importData(
+                group("Old 2-6", "old", "")
+                        .replace(
+                                "classpath://org/apereo/portal/io/import-group_membership_v5-0",
+                                jasig + "import-group_v2-6")
+                        .replace(
+                                "org.apereo.portal.security.IPerson",
+                                "org.jasig.portal.ChannelDefinition"));
+        assertEquals(Collections.singletonList("Old 2-6 old []"), groups("old 2-6"));
+
+        importData(
+                "<permission-set script=\""
+                        + jasig
+                        + "import-permission_set_v3-1.crn\"><owner>UP_OLD</owner>"
+                        + "<principal-type>org.jasig.portal.groups.IEntityGroup</principal-type>"
+                        + "<principal><group>Old 3-2</group></principal><activity>VIEW</activity>"
+                        + "<target permission-type=\"GRANT\"><literal>old</literal></target>"
+                        + "</permission-set>");
+        try (Statement statement = database.createStatement();
+                ResultSet rows =
+                        statement.executeQuery(
+                                "SELECT COUNT(*) FROM UP_PERMISSION, UP_ENTITY_TYPE"
+                                        + " WHERE OWNER = 'UP_OLD' AND TARGET = 'old'"
+                                        + " AND PRINCIPAL_TYPE = ENTITY_TYPE_ID"
+                                        + " AND ENTITY_TYPE_NAME ="
+                                        + " 'org.apereo.portal.groups.IEntityGroup'")) {
+            assertTrue(rows.next());
+            assertEquals(1, rows.getInt(1));
+        }
+
+        final int types = count("UP_ENTITY_TYPE");
+        for (final String version : Arrays.asList("2-6", "3-2")) {
+            importData(
+                    "<entity-type script=\""
+                            + jasig
+                            + "import-entity-type_v"
+                            + version
+                            + ".crn\"><name>org.jasig.portal.security.IPerson</name>"
+                            + "<desc-name>IPerson</desc-name></entity-type>");
+        }
+        assertEquals(types, count("UP_ENTITY_TYPE"));
+    }
+
+    private static int count(String table) throws SQLException {
+        try (Statement statement = database.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
+            assertTrue(rows.next());
+            return rows.getInt(1);
+        }
+    }
+
     @Test
     public void aDeletedUserIsGone() throws Exception {
         createUser("leaver");

@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apereo.portal.RDBMUserIdentityStore;
 import org.apereo.portal.RemovalOfAUserTest;
-import org.apereo.portal.io.xml.crn.CernunnosDataImporter;
+import org.apereo.portal.io.xml.crn.AbstractDom4jImporter;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
 import org.apereo.portal.permission.IPermissionActivity;
 import org.apereo.portal.permission.IPermissionOwner;
@@ -309,7 +309,7 @@ public class PermissionWritesOutsideTheServiceTest {
             throw new AssertionError(e);
         }
         beanFactory
-                .getBean(importer, CernunnosDataImporter.class)
+                .getBean(importer, AbstractDom4jImporter.class)
                 .importData(new Tuple<>("test.xml", element));
     }
 

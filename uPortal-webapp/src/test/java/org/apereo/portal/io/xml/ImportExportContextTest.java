@@ -44,6 +44,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.xml.namespace.QName;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.EntityTypes;
+import org.apereo.portal.ICounterStore;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupConstants.SearchMethod;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinition;
@@ -94,8 +96,10 @@ import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.beans.support.ResourceEditorRegistrar;
 import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
 import org.springframework.context.annotation.CommonAnnotationBeanPostProcessor;
+import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.core.type.filter.AssignableTypeFilter;
@@ -156,7 +160,7 @@ public class ImportExportContextTest {
 
     /** Beans that importExportContext.xml passes to Cernunnos scripts this test doesn't run. */
     private static final List<String> UNUSED_SCRIPT_ATTRIBUTES =
-            Arrays.asList("entityTypes", "fragmentDefinitionDao");
+            Arrays.asList("fragmentDefinitionDao");
 
     private static final String GROUP_ENTITY_TYPE = "org.apereo.portal.groups.IEntityGroup";
 
@@ -199,6 +203,8 @@ public class ImportExportContextTest {
         beanFactory.registerSingleton("PortalDb", dataSource);
         beanFactory.registerSingleton(
                 "transactionManager", new DataSourceTransactionManager(dataSource));
+        beanFactory.registerSingleton("entityTypes", mock(EntityTypes.class));
+        beanFactory.registerSingleton("counterStore", mock(ICounterStore.class));
         beanFactory.registerSingleton("authorizationService", mock(IAuthorizationService.class));
         for (final String name : UNUSED_SCRIPT_ATTRIBUTES) {
             beanFactory.registerSingleton(name, new Object());
@@ -228,6 +234,11 @@ public class ImportExportContextTest {
         scanner.scan("org.apereo.portal");
 
         new XmlBeanDefinitionReader(beanFactory).loadBeanDefinitions(IMPORT_EXPORT_CONTEXT);
+        final PropertySourcesPlaceholderConfigurer placeholders =
+                new PropertySourcesPlaceholderConfigurer();
+        placeholders.setLocation(new ClassPathResource("properties/portal.properties"));
+        placeholders.setIgnoreUnresolvablePlaceholders(true);
+        placeholders.postProcessBeanFactory(beanFactory);
 
         portalDataTypes = beansOfType(IPortalDataType.class);
         AnnotationAwareOrderComparator.sort(portalDataTypes);

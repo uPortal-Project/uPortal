@@ -70,9 +70,18 @@ public class GroupKeyOrLiteralPhrase implements Phrase {
     @Override
     public Object evaluate(TaskRequest req, TaskResponse res) {
 
+        return keyOf((Element) element.evaluate(req, res));
+    }
+
+    /**
+     * The key of the group with the name in a group element, or the text of a literal element.
+     *
+     * @throws RuntimeException if there is no such group
+     */
+    public static String keyOf(Element e) {
+
         String result = null;
 
-        Element e = (Element) element.evaluate(req, res);
         if (e.getName().equals("group")) {
             // This is a group name, we need to look up the key...
             try {
