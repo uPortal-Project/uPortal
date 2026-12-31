@@ -23,6 +23,8 @@ import java.util.regex.Pattern;
 import org.apereo.portal.attribute.PeopleFound;
 import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
+import org.springframework.dao.support.DataAccessUtils;
 
 /**
  * The interface of attribute sources in uPortal 5. A site's own source that implements it still
@@ -91,9 +93,17 @@ public interface IPersonAttributeDao
         return Integer.compare(getOrder(), other.getOrder());
     }
 
+    /**
+     * Asks {@link #getPeopleWithMultivaluedAttributes(Map, IPersonAttributeDaoFilter)}, as uPortal
+     * 5 does for one person too.
+     */
     @Override
     default PersonAttributes getPerson(String username) {
-        return isEnabled() ? getPerson(username, null) : null;
+        final PersonAttributes person =
+                DataAccessUtils.singleResult(search(Map.of(USERNAME, List.of(username))).people());
+        return person == null || person.getName() != null
+                ? person
+                : new SimplePersonAttributes(username, person.getAttributes());
     }
 
     @Override

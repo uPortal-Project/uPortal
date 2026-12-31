@@ -375,6 +375,29 @@ public class OldAttributeSourceNamesTest {
         assertEquals(3, source.getOrder());
     }
 
+    /** uPortal 5 asks a source for one person with the same method as for a search. */
+    @Test
+    public void aJavaSourceOnlyNeedsTheMethodThatThePortalAskedBefore() {
+        final PersonAttributeSource source =
+                new DirectSource() {
+                    @Override
+                    public IPersonAttributes getPerson(
+                            String uid, IPersonAttributeDaoFilter filter) {
+                        throw new UnsupportedOperationException();
+                    }
+
+                    @Override
+                    public Set<IPersonAttributes> getPeopleWithMultivaluedAttributes(
+                            Map<String, List<Object>> query, IPersonAttributeDaoFilter filter) {
+                        return Map.of("username", List.of("amy")).equals(query)
+                                ? super.getPeopleWithMultivaluedAttributes(query, filter)
+                                : null;
+                    }
+                };
+        assertEquals("amy", source.getPerson("amy").getName());
+        assertNull(source.getPerson("zoe"));
+    }
+
     private static class DirectSource implements IPersonAttributeDao {
         private static final IPersonAttributes AMY = new NamedPersonImpl("amy", Map.of());
 
