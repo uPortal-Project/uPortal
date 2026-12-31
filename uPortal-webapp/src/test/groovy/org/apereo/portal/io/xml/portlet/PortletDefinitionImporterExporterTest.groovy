@@ -49,6 +49,8 @@ import java.lang.reflect.Proxy
 
 /**
  */
+// Ignored as a whole, or setupSpec would leave its mocked services to the test classes after it
+@Ignore
 public class PortletDefinitionImporterExporterTest extends Specification {
     private static ICompositeGroupService staticGroupService;
     private static AuthorizationServiceInvocationHandler authServiceInvocationHandler = new AuthorizationServiceInvocationHandler();
@@ -117,7 +119,6 @@ public class PortletDefinitionImporterExporterTest extends Specification {
     }
 
 
-    @Ignore
     def 'should support importing simple portlets'() {
         given:
             def portletType = new PortletTypeImpl('Portlet', 'CpdUri');
@@ -170,7 +171,6 @@ public class PortletDefinitionImporterExporterTest extends Specification {
             });
     }
 
-    @Ignore
     def 'should support importing portlets with lifecycle but bad future dates'() {
         given:
         def portletType = new PortletTypeImpl('Portlet', 'CpdUri');
@@ -236,7 +236,6 @@ public class PortletDefinitionImporterExporterTest extends Specification {
         });
     }
 
-    @Ignore
     def 'should support importing portlets with created lifecycle'() {
         given:
         def portletType = new PortletTypeImpl('Portlet', 'CpdUri');
@@ -291,7 +290,6 @@ public class PortletDefinitionImporterExporterTest extends Specification {
         });
     }
 
-    @Ignore
     def 'should support importing portlets with approval lifecycle'() {
         given:
         def portletType = new PortletTypeImpl('Portlet', 'CpdUri');
@@ -350,7 +348,6 @@ public class PortletDefinitionImporterExporterTest extends Specification {
         });
     }
 
-    @Ignore
     def 'should support updating existing portlets'() {
         given: 'A portlet definition exists'
             def portletType = new PortletTypeImpl('Portlet', 'CpdUri');
@@ -440,7 +437,6 @@ public class PortletDefinitionImporterExporterTest extends Specification {
             });
     }
 
-    @Ignore
     def 'should support extended permissions'() {
         given: 'A portlet definition exists'
             def portletType = new PortletTypeImpl('Portlet', 'CpdUri');

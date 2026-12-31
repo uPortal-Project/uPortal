@@ -482,7 +482,11 @@ subprojects {
     }
 
     dependencies {
-        testImplementation "junit:junit:${junitVersion}"
+        testImplementation "junit:junit:${junit4Version}"
+        // The tests run on the JUnit Platform, the JUnit 4 ones with the Vintage engine
+        testImplementation platform("org.junit:junit-bom:${junitVersion}")
+        testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+        testRuntimeOnly "org.junit.vintage:junit-vintage-engine"
         testImplementation "org.easymock:easymock:${easymockVersion}"
         testImplementation "org.hamcrest:hamcrest-all:${hamcrestVersion}"
         testImplementation "org.mockito:mockito-core:${mockitoVersion}"
@@ -498,6 +502,7 @@ subprojects {
     }
 
     tasks.withType(Test).configureEach {
+        useJUnitPlatform()
         // Mockito 5's inline mock maker otherwise self-attaches as a Java agent at runtime,
         // which JDK 21+ warns about and a future JDK will refuse (JEP 451). Load it explicitly.
         jvmArgumentProviders.add(new JavaAgentArgumentProvider(configurations.mockitoAgent))

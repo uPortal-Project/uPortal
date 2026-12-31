@@ -71,10 +71,8 @@ dependencies {
     compileOnly "com.github.spotbugs:spotbugs-annotations:${spotbugsVersion}"
 
     testImplementation "org.hsqldb:hsqldb:${hsqldbVersion}"
-    // Property tests (MOD-D29). The tests run on the JUnit Platform: jqwik's engine for the
-    // properties, the Vintage engine for the JUnit 4 tests.
+    // Property tests (MOD-D29), which run on jqwik's own engine
     testImplementation "net.jqwik:jqwik:${jqwikVersion}"
-    testRuntimeOnly 'org.junit.vintage:junit-vintage-engine'
     // Compile scope for the launcher session listener JqwikAgentNoticeFilter, which removes a notice of
     // jqwik that doesn't belong in build output
     testImplementation 'org.junit.platform:junit-platform-launcher'
@@ -175,7 +173,6 @@ tasks.register('integrationTest', Test) {
 }
 
 tasks.withType(Test).configureEach {
-    useJUnitPlatform()
     // Timestamps must survive a JVM whose zone has DST gaps; the tests use such values
     systemProperty 'user.timezone', 'America/New_York'
     // Property tests: a fixed seed unless asked otherwise, so a run can be repeated
