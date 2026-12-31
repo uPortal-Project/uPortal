@@ -1065,8 +1065,7 @@ libraries under `/webjars/` and `/rs/`, keeps its name when it changes. These st
 aggregation turned off, uPortal sends no `Cache-Control` for any of them, as before.
 
 An error for one of these addresses doesn't get the long lifetime. The 404 for a missing
-aggregated file says `no-store`, so a proxy or CDN can't keep it while you update your
-servers one by one.
+aggregated file says `no-store`, so a proxy or CDN can't keep it.
 
 ## Fixes made after uPortal 5.17.9
 
@@ -1850,8 +1849,13 @@ The portal doesn't start while `org.apereo.portal.ehcache.filename` is still set
 then connect to JGroups without your knowledge. With clustering on, a server that can't start its
 JGroups channel doesn't start either.
 
+### Stop all servers for an update
+
 Stop every server of a cluster before you start the first one on 6.0. Servers of 5.17 and 6.0 don't understand each
 other's cache messages.
+
+Do the same for each later update of 6.0: stop all servers before you start one on the new build.
+Servers with different builds must not run together.
 
 ### A cache that isn't configured
 
