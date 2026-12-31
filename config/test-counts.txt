@@ -17,7 +17,7 @@ uPortal-health 20
 uPortal-hibernate/uPortal-hibernate7-dialects 2
 uPortal-i18n 4
 uPortal-index 8
-uPortal-io/uPortal-io-core 10
+uPortal-io/uPortal-io-core 56
 uPortal-io/uPortal-io-types 27
 uPortal-layout/uPortal-layout-core 49
 uPortal-layout/uPortal-layout-impl 63

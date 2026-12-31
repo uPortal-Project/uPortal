@@ -952,6 +952,7 @@ Nobody updates them.
 | MOD-I1031 | Search | Lucene 10 counts each word of a search once for each field. uPortal raises the limit, so a search can have about 1,000 words as before. |
 | MOD-I1032 | Import and export | `dataImport` with an archive also takes a `.tar` or `.tar.gz` of GNU tar, the `tar` of Linux. |
 | MOD-I1033 | Import and export | Tika 4.3 tells what kind of archive a file is. The import doesn't take `.tar.xz`, because the web application has no library that unpacks it. |
+| MOD-I1034 | Import and export | `dataImport` unpacks the entries of an archive only inside its temporary directory. It refuses an entry with a path outside it, a link in a tar archive and a symbolic link in a cpio archive. |
 
 ## Questions and their answers
 

@@ -16,6 +16,7 @@ package org.apereo.portal.io.xml;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableSet;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import jakarta.annotation.PostConstruct;
 import java.io.BufferedInputStream;
 import java.io.BufferedWriter;
@@ -25,6 +26,7 @@ import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -65,8 +67,10 @@ import javax.xml.transform.stream.StreamSource;
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.ArchiveInputStream;
 import org.apache.commons.compress.archivers.ar.ArArchiveInputStream;
+import org.apache.commons.compress.archivers.cpio.CpioArchiveEntry;
 import org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream;
 import org.apache.commons.compress.archivers.jar.JarArchiveInputStream;
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.compressors.CompressorInputStream;
@@ -508,12 +512,12 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
         try {
             ArchiveEntry archiveEntry;
             while ((archiveEntry = resourceStream.getNextEntry()) != null) {
-                final File entryFile = new File(tempDir, archiveEntry.getName());
+                final File entryFile = resolveEntry(tempDir, archiveEntry);
                 if (!archiveEntry.isDirectory()) {
                     entryFile.getParentFile().mkdirs();
-                    IOUtils.copy(
-                            new CloseShieldInputStream(resourceStream),
-                            new FileOutputStream(entryFile));
+                    try (OutputStream entryStream = new FileOutputStream(entryFile)) {
+                        IOUtils.copy(resourceStream, entryStream);
+                    }
                 }
             }
 
@@ -529,6 +533,51 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
         } finally {
             FileUtils.deleteQuietly(tempDir);
         }
+    }
+
+    /**
+     * The file for an entry of an archive. The entry can't be a link, and its path has to be
+     * relative and inside the directory.
+     */
+    @VisibleForTesting
+    @SuppressFBWarnings(
+            value = "PATH_TRAVERSAL_IN",
+            justification = "The method accepts only a file inside the directory")
+    static File resolveEntry(File directory, ArchiveEntry entry) throws IOException {
+        final String name = entry.getName();
+        // Files and not Paths, which can't have letters that the locale of the JVM doesn't have
+        final File root = directory.getCanonicalFile();
+        // Checked first, as Windows can't resolve a name with a drive in another directory
+        final boolean absolute = name.startsWith("/") || new File(name).isAbsolute();
+        final File file = absolute ? null : new File(root, name).getCanonicalFile();
+        if (file == null
+                || !(file.equals(root)
+                        || file.getPath().startsWith(root.getPath() + File.separator))) {
+            throw new IllegalArgumentException(
+                    "The archive entry '"
+                            + withoutControlCharacters(name)
+                            + "' has a path outside the directory that the archive is unpacked to");
+        }
+        if (isLink(entry)) {
+            throw new IllegalArgumentException(
+                    "The archive entry '"
+                            + withoutControlCharacters(name)
+                            + "' is a link, which can't be imported");
+        }
+        return file;
+    }
+
+    /** A name for one line of the log */
+    private static String withoutControlCharacters(String name) {
+        return name.replaceAll("[\\p{Cc}\\p{Zl}\\p{Zp}]", "?");
+    }
+
+    private static boolean isLink(ArchiveEntry entry) {
+        if (entry instanceof TarArchiveEntry) {
+            final TarArchiveEntry tarEntry = (TarArchiveEntry) entry;
+            return tarEntry.isSymbolicLink() || tarEntry.isLink();
+        }
+        return entry instanceof CpioArchiveEntry && ((CpioArchiveEntry) entry).isSymbolicLink();
     }
 
     @VisibleForTesting

@@ -3384,6 +3384,16 @@ tasks to the portal.
 `dataExport` writes an empty `<description/>` for a group or a profile without a description. Files of older
 exports have the word `null` there. The import takes that word as no description.
 
+## Archives for the data import hold files and directories
+
+`dataImport -Darchive` unpacks the entries of an archive only inside its temporary directory. It
+refuses an archive with an absolute path, a path that leads outside the directory, or a symbolic
+link in a tar or cpio archive. A hard link in a tar archive is refused too. Nothing of a refused
+archive is imported, and the error has the name of the entry.
+
+Make the archive in the directory of the data, with relative paths. If some files have a second name
+on the disk, GNU tar writes a link for them unless you add `--hard-dereference`.
+
 ## A data export goes on after a failure
 
 When `dataExport` can't export an item, it logs the failure and goes on with the other items and types. At

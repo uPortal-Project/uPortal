@@ -7,4 +7,6 @@ dependencies {
     implementation "org.apache.tika:tika-core:${tikaVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
     api "org.springframework:spring-oxm:${springVersion}"
+
+    compileOnly "com.github.spotbugs:spotbugs-annotations:${spotbugsVersion}"
 }
