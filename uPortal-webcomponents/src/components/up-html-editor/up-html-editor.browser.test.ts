@@ -46,6 +46,8 @@ const input = (element: UpHtmlEditor, selector: string): string =>
     (find(element, selector) as HTMLInputElement).value;
 const text = (element: UpHtmlEditor) => find(element, '.ProseMirror');
 const stored = (element: UpHtmlEditor): string => element.querySelector('textarea')?.value ?? '';
+const parsed = (element: UpHtmlEditor) =>
+    new DOMParser().parseFromString(stored(element), 'text/html');
 const focused = (element: UpHtmlEditor) => element.shadowRoot?.activeElement;
 
 /** Selects all the text of the first element that matches in the edited text. */
@@ -239,6 +241,82 @@ describe('the form and its text box', () => {
         expect(document.activeElement).toBe(other);
     });
 
+    it('shows a new text box that comes while the element is moved', async () => {
+        const { form, element } = await inForm('<p>old</p>');
+        const other = document.createElement('textarea');
+        other.value = '<p>new</p>';
+        element.querySelector('textarea')?.replaceWith(other);
+        element.remove();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        form.append(element);
+        await vi.waitFor(() => {
+            expect(text(element).textContent).toBe('new');
+        });
+        expect(other.value).toBe('<p>new</p>');
+    });
+
+    it('closes an open dialog when the form is reset', async () => {
+        const { form, element, sent } = await inForm('<p>a</p>');
+        await userEvent.click(text(element));
+        await userEvent.keyboard('{End} more words');
+        await press(element, 'link');
+        await userEvent.fill(find(element, '[name="address"]'), '/x');
+        form.reset();
+        await vi.waitFor(() => {
+            expect(element.shadowRoot?.querySelector('.panel')).toBeNull();
+        });
+        form.requestSubmit();
+        expect(sent).toEqual(['<p>a</p>']);
+    });
+
+    it('works in another shadow root', async () => {
+        const { form, element, sent } = await inForm('<p>abc</p>');
+        const host = document.createElement('div');
+        form.before(host);
+        host.attachShadow({ mode: 'open' }).append(form);
+        await vi.waitFor(() => tool(element, 'bold'));
+        await select(element, 'p');
+        await press(element, 'link');
+        await userEvent.fill(find(element, '[name="address"]'), '/x');
+        form.requestSubmit();
+        expect(sent).toEqual(['<p><a href="/x">abc</a></p>']);
+        form.reset();
+        await vi.waitFor(() => {
+            expect(element.value).toBe('<p>abc</p>');
+        });
+
+        const outside = document.createElement('input');
+        host.before(outside);
+        tool(element, 'source').click();
+        outside.focus();
+        await vi.waitFor(() => find(element, '.cm-content'));
+        expect(document.activeElement).toBe(outside);
+        outside.remove();
+    });
+
+    it('goes to the refused field, whichever editor has it', async () => {
+        const { form, element, sent } = await inForm('<p>abc</p>');
+        const second = await open('<p>def</p>');
+        form.append(second);
+        await vi.waitFor(() => tool(second, 'bold'));
+        for (const [editor, address] of [
+            [element, 'tel:1'],
+            [second, '/2'],
+        ] as const) {
+            tool(editor, 'link').click();
+            // oxlint-disable-next-line no-await-in-loop
+            await editor.updateComplete;
+            (find(editor, '[name="address"]') as HTMLInputElement).value = address;
+        }
+        form.requestSubmit();
+        await vi.waitFor(() => {
+            expect(focused(element)).toBe(find(element, '[name="address"]'));
+        });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(document.activeElement).toBe(element);
+        expect(sent).toEqual([]);
+    });
+
     it('sends what was typed in an open dialog', async () => {
         const { form, element, sent } = await inForm('<p>abc</p>');
         await select(element, 'p');
@@ -415,17 +493,27 @@ describe('writing', () => {
     });
 });
 
+const scopes = (element: UpHtmlEditor) =>
+    [...parsed(element).querySelectorAll('th')].map((cell) => cell.getAttribute('scope'));
+
 describe('header cells', () => {
-    it.each(['row-add', 'column-add'])('are for their row after %s', async (name) => {
-        const element = await open(
-            '<table><tbody><tr><th>Mon</th><td>9</td></tr><tr><th>Tue</th><td>8</td></tr></tbody></table>',
-        );
+    const HEADER_COLUMN =
+        '<table><tbody><tr><th>Mon</th><td>9</td></tr><tr><th>Tue</th><td>8</td></tr></tbody></table>';
+
+    it.each(['row-add', 'column-add'])('stay as they are after %s', async (name) => {
+        const element = await open(HEADER_COLUMN);
         await userEvent.click(find(element, '.ProseMirror tr:last-child td'));
         await press(element, name);
-        const scopes = [
-            ...new DOMParser().parseFromString(stored(element), 'text/html').querySelectorAll('th'),
-        ].map((cell) => cell.scope);
-        expect(new Set(scopes)).toEqual(new Set(['row']));
+        expect(new Set(scopes(element))).toEqual(new Set([null]));
+    });
+
+    it('are for their columns in a header row', async () => {
+        const element = await open(HEADER_COLUMN);
+        await userEvent.click(find(element, '.ProseMirror tr:last-child td'));
+        await press(element, 'header-row');
+        expect(scopes(element)).toEqual(['col', 'col', null]);
+        await press(element, 'header-row');
+        expect(scopes(element)).not.toContain('col');
     });
 });
 
@@ -714,6 +802,101 @@ describe('the toolbar and the keyboard', () => {
         await userEvent.keyboard('x');
         await userEvent.click(find(element, '.panel [type="submit"]'));
         expect(stored(element)).toContain('<caption>Hours</caption>');
+    });
+
+    it('starts each dialog with its own values', async () => {
+        const element = await open('<p><a href="/one">one</a></p><p><a href="/two">two</a></p>');
+        await userEvent.click(find(element, '.ProseMirror a'));
+        await press(element, 'link');
+        await userEvent.fill(find(element, '[name="address"]'), '/typed');
+        await userEvent.click(find(element, '.ProseMirror p:last-child a'));
+        await press(element, 'link');
+        expect(input(element, '[name="address"]')).toBe('/two');
+        expect(focused(element)).toBe(find(element, '[name="address"]'));
+        await userEvent.fill(find(element, '[name="address"]'), '/typed');
+        await press(element, 'image');
+        expect(input(element, '[name="address"]')).toBe('');
+    });
+
+    it('closes a dialog when what it changes is deleted', async () => {
+        const cell = '<table><tbody><tr><td>a</td></tr></tbody></table>';
+        const element = await open(`${cell}${cell}<p>abc</p>`);
+        await userEvent.click(find(element, '.ProseMirror td'));
+        await press(element, 'caption');
+        await press(element, 'table-delete');
+        await element.updateComplete;
+        expect(element.shadowRoot?.querySelector('.panel')).toBeNull();
+        await userEvent.dblClick(find(element, '.ProseMirror > p'));
+        await element.updateComplete;
+        await press(element, 'link');
+        await userEvent.dblClick(find(element, '.ProseMirror > p'));
+        await userEvent.keyboard('{Backspace}');
+        await element.updateComplete;
+        expect(element.shadowRoot?.querySelector('.panel')).toBeNull();
+        expect(stored(element)).not.toContain('caption');
+    });
+
+    it('changes the caption it shows, also when everything is selected', async () => {
+        const element = await open(
+            '<table><caption>old</caption><tbody><tr><td>a</td></tr></tbody></table>',
+        );
+        await userEvent.click(find(element, '.ProseMirror td'));
+        await userEvent.keyboard('{Control>}a{/Control}');
+        await element.updateComplete;
+        await press(element, 'caption');
+        expect(input(element, '[name="caption"]')).toBe('old');
+        await fill(element, { caption: 'new' });
+        expect(stored(element)).toContain('<caption>new</caption>');
+    });
+
+    it('links only what was selected, not what is typed after it', async () => {
+        const element = await open('<p>abc</p>');
+        await select(element, '> p');
+        await press(element, 'link');
+        await userEvent.fill(find(element, '[name="address"]'), '/x');
+        await userEvent.click(text(element));
+        await userEvent.keyboard('{End} more');
+        await userEvent.click(find(element, '.panel [type="submit"]'));
+        expect(stored(element)).toBe('<p><a href="/x">abc</a> more</p>');
+    });
+
+    it.each([
+        ['End', '<p><a href="/one">one</a><a href="/two">/two</a></p>'],
+        ['Home', '<p><a href="/two">/two</a><a href="/one">one</a></p>'],
+    ])('adds a link beside another one after %s', async (key, result) => {
+        const element = await open('<p><a href="/one">one</a></p>');
+        await userEvent.click(text(element));
+        // Just after it gets the focus, ProseMirror takes a jump to the start for the browser's own
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        await userEvent.keyboard(`{${key}}`);
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        await press(element, 'link');
+        expect(input(element, '[name="address"]')).toBe('');
+        await fill(element, { address: '/two' });
+        expect(stored(element)).toBe(result);
+    });
+
+    it('changes the whole link around the cursor, also when it was removed', async () => {
+        const element = await open('<p><a href="/one">one</a></p>');
+        await userEvent.click(find(element, '.ProseMirror a'));
+        await press(element, 'link');
+        await userEvent.fill(find(element, '[name="address"]'), '/two');
+        await press(element, 'unlink');
+        await userEvent.click(find(element, '.panel [type="submit"]'));
+        expect(stored(element)).toBe('<p><a href="/two">one</a></p>');
+    });
+
+    it('changes the same text after a table before it was filled up', async () => {
+        const element = await open(
+            '<table><tbody><tr><td>a</td></tr><tr><td>b</td><td>c</td></tr></tbody></table><p>word</p>',
+        );
+        await select(element, '> p');
+        await press(element, 'link');
+        await userEvent.fill(find(element, '[name="address"]'), '/x');
+        await userEvent.click(find(element, '.ProseMirror td'));
+        await userEvent.keyboard('x');
+        await userEvent.click(find(element, '.panel [type="submit"]'));
+        expect(stored(element)).toContain('<p><a href="/x">word</a></p>');
     });
 
     it('goes from one dialog to another', async () => {

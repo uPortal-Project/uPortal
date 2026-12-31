@@ -1,5 +1,14 @@
-import { Editor, type JSONContent } from '@tiptap/core';
-import { NodeSelection, Selection, type SelectionBookmark } from '@tiptap/pm/state';
+import { Editor, getMarkRange, type JSONContent } from '@tiptap/core';
+import {
+    AllSelection,
+    NodeSelection,
+    Selection,
+    TextSelection,
+    type EditorState,
+    type SelectionBookmark,
+    type Transaction,
+} from '@tiptap/pm/state';
+import { findTable } from '@tiptap/pm/tables';
 import {
     css,
     html,
@@ -8,6 +17,7 @@ import {
     type PropertyValues,
     type TemplateResult,
 } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import type { Messages } from '../../lib/i18n';
 import { isComposing } from '../../lib/keyboard';
 import { UpElement } from '../../lib/up-element';
@@ -27,17 +37,67 @@ import type { SourceView } from './source-view';
 import { toolbarGroups, type ToolbarButton } from './toolbar';
 import { htmlEditorMachine, type DialogName } from './up-html-editor.machine';
 
+interface DialogTarget {
+    /** Another one each time a dialog opens, so that its fields start afresh. */
+    readonly key: symbol;
+    readonly selection: SelectionBookmark;
+    /** Nothing was selected, so that there is nothing to lose. */
+    readonly empty: boolean;
+    /** Where the table of a caption is. */
+    readonly table: number | undefined;
+    readonly attributes: DialogValues;
+}
+
 type DialogValues = Readonly<Record<string, string | number | null | undefined>>;
 
-/** What a dialog starts with; nothing for an image that isn't there yet. */
-function dialogAttributes(editor: Editor, dialog: DialogName): DialogValues {
-    const { selection } = editor.state;
-    if (dialog !== 'image') {
-        return editor.getAttributes(dialog === 'caption' ? 'table' : dialog);
+/** What a dialog changes: the whole link around the cursor, or what is selected. */
+function targetSelection(editor: Editor, dialog: DialogName): Selection {
+    const { doc, schema, selection } = editor.state;
+    const link = schema.marks['link'];
+    // A cursor beside a link is not in it, and gets a new one
+    if (dialog === 'link' && selection.empty && link && editor.isActive('link')) {
+        const range = getMarkRange(selection.$from, link);
+        return range ? TextSelection.create(doc, range.from, range.to) : selection;
     }
-    return selection instanceof NodeSelection && selection.node.type.name === 'image'
-        ? selection.node.attrs
-        : {};
+    // Text that is added later isn't selected
+    return selection instanceof AllSelection
+        ? TextSelection.between(selection.$from, selection.$to)
+        : selection;
+}
+
+/** The table around the selection, or the first one in it. */
+function selectedTable({ doc, selection }: EditorState): number | undefined {
+    let table = findTable(selection.$from)?.pos;
+    doc.nodesBetween(selection.from, selection.to, (node, position) => {
+        if (node.type.name === 'table') {
+            table ??= position;
+        }
+    });
+    return table;
+}
+
+function openTarget(editor: Editor, dialog: DialogName): DialogTarget {
+    const { state } = editor;
+    const { selection } = state;
+    const target = targetSelection(editor, dialog);
+    const table = dialog === 'caption' ? selectedTable(state) : undefined;
+    const image =
+        selection instanceof NodeSelection && selection.node.type.name === 'image'
+            ? selection.node.attrs
+            : {};
+    const attributes = {
+        link: () => editor.getAttributes('link'),
+        // Nothing for an image that isn't there yet
+        image: () => image,
+        caption: () => (table === undefined ? {} : (state.doc.nodeAt(table)?.attrs ?? {})),
+    }[dialog]();
+    return {
+        key: Symbol(dialog),
+        selection: target.getBookmark(),
+        empty: target.empty,
+        table,
+        attributes,
+    };
 }
 
 /** Details of the `up-content-changed` event. */
@@ -283,9 +343,14 @@ export class UpHtmlEditor extends UpElement {
     #moved: { doc: JSONContent; selection: unknown } | undefined;
     /** The position of the toolbar's button that Tab goes to. */
     #tool = 0;
-    #dialog: DialogName | undefined;
-    /** What was selected when the dialog opened, and its attributes; both are what it changes. */
-    #target: { selection: SelectionBookmark; attributes: DialogValues } | undefined;
+    /** What the open dialog changes, whatever is selected or typed meanwhile. */
+    #target: DialogTarget | undefined;
+    /** The target whose dialog has got the focus. */
+    #focused: DialogTarget['key'] | undefined;
+    /** The page's form is being sent, so the focus stays where it is. */
+    #sending = false;
+    /** The document or shadow root of the element, where the events of the page's form end. */
+    #root: Node | undefined;
     #sourceFailed = false;
 
     /** The content's HTML, as stored until someone changes it. */
@@ -308,16 +373,17 @@ export class UpHtmlEditor extends UpElement {
     override connectedCallback(): void {
         super.connectedCallback();
         document.addEventListener('DOMContentLoaded', this.#pageParsed);
-        document.addEventListener('reset', this.#pageReset);
-        document.addEventListener('submit', this.#pageSubmit, { capture: true });
+        this.#root = this.getRootNode();
+        this.#root.addEventListener('reset', this.#pageReset);
+        this.#root.addEventListener('submit', this.#pageSubmit, { capture: true });
         this.requestUpdate();
     }
 
     override disconnectedCallback(): void {
         super.disconnectedCallback();
         document.removeEventListener('DOMContentLoaded', this.#pageParsed);
-        document.removeEventListener('reset', this.#pageReset);
-        document.removeEventListener('submit', this.#pageSubmit, { capture: true });
+        this.#root?.removeEventListener('reset', this.#pageReset);
+        this.#root?.removeEventListener('submit', this.#pageSubmit, { capture: true });
         if (this.#editor !== undefined) {
             const { doc, selection } = this.#editor.state;
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own JSON
@@ -347,11 +413,11 @@ export class UpHtmlEditor extends UpElement {
         if (this.#machine.snapshot.matches({ editing: { source: 'shown' } })) {
             this.#showSource();
         }
-        const dialog = this.#openDialog();
-        if (dialog !== undefined && dialog !== this.#dialog) {
+        const key = this.#target?.key;
+        if (key !== undefined && key !== this.#focused) {
             this.renderRoot.querySelector<HTMLElement>('.panel input')?.focus();
         }
-        this.#dialog = dialog;
+        this.#focused = key;
         if (context.sourceFailed && !this.#sourceFailed && this.#hasFocus()) {
             this.renderRoot.querySelector<HTMLElement>('[data-tool="source"]')?.focus();
         }
@@ -360,19 +426,17 @@ export class UpHtmlEditor extends UpElement {
         this.#sourceView?.label(this.#text('source.label'));
     }
 
-    #openDialog(): DialogName | undefined {
-        const { value } = this.#machine.snapshot;
-        return typeof value.editing === 'object' && 'dialog' in value.editing
-            ? value.editing.dialog
-            : undefined;
-    }
-
-    /** Whether nobody has moved on to another field of the page. */
+    /** Whether nobody has moved on to something else on the page or in the editor. */
     #hasFocus(): boolean {
-        const root = this.getRootNode();
-        const active =
-            root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
-        return active === null || active === document.body || active === this;
+        let active = document.activeElement;
+        while (active !== null && active !== this && active.shadowRoot?.activeElement) {
+            active = active.shadowRoot.activeElement;
+        }
+        if (active !== this) {
+            return active === null || active === document.body;
+        }
+        const inside = this.shadowRoot?.activeElement ?? null;
+        return inside === null || inside.closest('.toolbar') !== null;
     }
 
     /** Takes the content of the text box: at the start, and when there is another one. */
@@ -390,6 +454,8 @@ export class UpHtmlEditor extends UpElement {
     /** Takes the content again and shows it. */
     #retake(): void {
         this.#take();
+        this.#moved = undefined;
+        this.#dropTarget();
         // Another editor, so that undo doesn't bring back what is no longer there
         this.#editor?.destroy();
         this.#editor = undefined;
@@ -428,11 +494,15 @@ export class UpHtmlEditor extends UpElement {
         }
         const fields = [...panel.querySelectorAll('input')];
         if (fields.some((field) => field.value !== field.defaultValue)) {
+            this.#sending = true;
             panel.requestSubmit();
-            if (this.#machine.snapshot.matches({ editing: 'dialog' })) {
+            this.#sending = false;
+            if (this.#target !== undefined) {
                 event.preventDefault();
-                event.stopPropagation();
-                fields[0]?.focus();
+                event.stopImmediatePropagation();
+                void this.updateComplete.then(() => {
+                    panel.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+                });
             }
         }
     };
@@ -453,10 +523,9 @@ export class UpHtmlEditor extends UpElement {
                     'aria-describedby': 'keys',
                 },
             },
-            onTransaction: ({ transaction }) => {
-                if (this.#target !== undefined) {
-                    const selection = this.#target.selection.map(transaction.mapping);
-                    this.#target = { ...this.#target, selection };
+            onTransaction: ({ transaction, appendedTransactions }) => {
+                for (const each of [transaction, ...appendedTransactions]) {
+                    this.#follow(each);
                 }
                 this.requestUpdate();
             },
@@ -571,20 +640,54 @@ export class UpHtmlEditor extends UpElement {
             return;
         }
         if (button.dialog !== undefined) {
-            this.#target = {
-                selection: editor.state.selection.getBookmark(),
-                attributes: dialogAttributes(editor, button.dialog),
-            };
             this.#machine.send({ type: 'dialog.open', dialog: button.dialog });
+            this.#target = openTarget(editor, button.dialog);
+            this.requestUpdate();
             return;
         }
         button.run?.(editor.chain().focus()).run();
     }
 
-    #closeDialog(): void {
-        this.#machine.send({ type: 'dialog.close' });
+    /** Keeps the target of the open dialog in place, or closes the dialog when it is deleted. */
+    #follow({ mapping, before, doc }: Transaction): void {
+        const target = this.#target;
+        if (target === undefined || mapping.maps.length === 0) {
+            return;
+        }
+        let selection = target.selection.map(mapping);
+        const old = target.selection.resolve(before);
+        if (old instanceof TextSelection && !old.empty) {
+            // What is typed at its ends isn't a part of it
+            const from = mapping.map(old.from, 1);
+            const to = Math.max(from, mapping.map(old.to, -1));
+            selection = TextSelection.create(doc, from, to).getBookmark();
+        }
+        const { table } = target;
+        const deleted =
+            table === undefined
+                ? !target.empty && selection.resolve(doc).empty
+                : mapping.mapResult(table + 1).deletedAcross;
+        if (deleted) {
+            this.#dropTarget();
+        } else {
+            this.#target = {
+                ...target,
+                selection,
+                table: table === undefined ? undefined : mapping.map(table),
+            };
+        }
+    }
+
+    #dropTarget(): void {
         this.#target = undefined;
-        this.#editor?.commands.focus();
+        this.#machine.send({ type: 'dialog.close' });
+    }
+
+    #closeDialog(): void {
+        this.#dropTarget();
+        if (!this.#sending) {
+            this.#editor?.commands.focus();
+        }
     }
 
     readonly #dialogKeydown = (event: KeyboardEvent): void => {
@@ -661,8 +764,11 @@ export class UpHtmlEditor extends UpElement {
     }
 
     #applyCaption(field: (name: string) => string): boolean {
-        this.#selectTarget();
-        this.#editor?.commands.updateAttributes('table', { caption: field('caption').trim() });
+        const { state, view } = this.#editor ?? {};
+        const table = this.#target?.table;
+        if (state !== undefined && table !== undefined) {
+            view?.dispatch(state.tr.setNodeAttribute(table, 'caption', field('caption').trim()));
+        }
         return true;
     }
 
@@ -679,7 +785,7 @@ export class UpHtmlEditor extends UpElement {
             >
                 ${source ? this.#renderSourceTool() : this.#renderTools()}
             </div>
-            ${this.#renderDialog()} ${this.#renderNotice()}
+            ${keyed(this.#target?.key, this.#renderDialog())} ${this.#renderNotice()}
             <p id="keys" class="visually-hidden">${this.#text('keys')}</p>
             <div class="text" part="text" ?hidden=${source} @keydown=${this.#textKeydown}></div>
             <div
@@ -717,6 +823,7 @@ export class UpHtmlEditor extends UpElement {
                     tabindex=${this.#tool === count - 1 ? 0 : -1}
                     @click=${() => {
                         this.#tool = 0;
+                        this.#target = undefined;
                         this.#machine.send({ type: 'source.show' });
                     }}
                 >

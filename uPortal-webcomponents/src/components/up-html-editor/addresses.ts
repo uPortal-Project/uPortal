@@ -22,6 +22,8 @@ function encode(character: string): string {
 export function normalizeAddress(address: string): string {
     const encoded = address
         .trim()
+        // Browsers leave these out
+        .replaceAll(/[\t\n\r]/g, '')
         .replaceAll(/[^\p{L}\p{N}.#@$%+&;:\-_~,?=/!\\{}]/gu, (character) =>
             /\s/.test(character) ? '%20' : encode(character),
         );

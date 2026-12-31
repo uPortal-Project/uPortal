@@ -25,20 +25,18 @@ function hasHeaderRow(selected: ResolvedPos): boolean {
     return firstRow?.children.every((cell) => cell.type.name === 'tableHeader') === true;
 }
 
-/** Says of header cells that don't say it what they are for: those of a header row for a column. */
-const scopeHeaders: Command = ({ tr }) => {
+/**
+ * After the header row was added or removed, says that its cells are for their columns. Other
+ * header cells stay as they are; without a scope, browsers find out what a header cell is for.
+ */
+const scopeHeaderRow: Command = ({ tr }) => {
     const found = findTable(tr.selection.$from);
-    const headerRow = hasHeaderRow(tr.selection.$from);
-    found?.node.forEach((row, rowOffset, rowIndex) => {
-        row.forEach((cell, cellOffset) => {
-            if (cell.type.name === 'tableHeader' && cell.attrs['scope'] === null) {
-                tr.setNodeAttribute(
-                    found.start + rowOffset + 1 + cellOffset,
-                    'scope',
-                    headerRow && rowIndex === 0 ? 'col' : 'row',
-                );
-            }
-        });
+    const scope = hasHeaderRow(tr.selection.$from) ? 'col' : null;
+    found?.node.firstChild?.forEach((cell, offset) => {
+        const header = cell.type.name === 'tableHeader';
+        if (header && (scope === 'col' || cell.attrs['scope'] === 'col')) {
+            tr.setNodeAttribute(found.start + 1 + offset, 'scope', scope);
+        }
     });
     return true;
 };
@@ -186,7 +184,9 @@ const GROUPS: readonly (readonly ToolbarButton[])[] = [
             message: 'table',
             glyph: '▦',
             run: (chain) =>
-                chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).command(scopeHeaders),
+                chain
+                    .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                    .command(scopeHeaderRow),
             enabled: (editor) => !editor.isActive('table'),
         },
     ],
@@ -198,14 +198,14 @@ const TABLE_GROUP: readonly ToolbarButton[] = [
         name: 'row-add',
         message: 'row.add',
         glyph: '↧+',
-        run: (chain) => chain.addRowAfter().command(scopeHeaders),
+        run: (chain) => chain.addRowAfter(),
     },
     { name: 'row-delete', message: 'row.delete', glyph: '↧×', run: (chain) => chain.deleteRow() },
     {
         name: 'column-add',
         message: 'column.add',
         glyph: '↦+',
-        run: (chain) => chain.addColumnAfter().command(scopeHeaders),
+        run: (chain) => chain.addColumnAfter(),
     },
     {
         name: 'column-delete',
@@ -217,7 +217,7 @@ const TABLE_GROUP: readonly ToolbarButton[] = [
         name: 'header-row',
         message: 'header.row',
         glyph: 'TH',
-        run: (chain) => chain.toggleHeaderRow().command(scopeHeaders),
+        run: (chain) => chain.toggleHeaderRow().command(scopeHeaderRow),
         pressed: (editor) => hasHeaderRow(editor.state.selection.$from),
     },
     { name: 'caption', message: 'caption', glyph: '▤', dialog: 'caption' },

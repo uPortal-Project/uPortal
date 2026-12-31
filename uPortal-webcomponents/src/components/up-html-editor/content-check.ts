@@ -28,20 +28,61 @@ const SAME: Readonly<Record<string, string>> = { b: 'strong', i: 'em', strike: '
 const GROUPING = new Set(['tbody', 'thead', 'tfoot', 'colgroup', 'col', 'p']);
 /** Elements whose nesting and order say something. */
 const BLOCKS = 'h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,hr,table,caption,tr,th,td,img'.split(',');
+/** Formatting of text. What counts is which text has it, not in how many pieces it is written. */
+const MARKS = new Set(['a', 'strong', 'em', 's', 'code', 'sub', 'sup']);
+/** Elements that can begin or end within a word. */
+const WITHIN_WORDS =
+    'a,abbr,acronym,b,bdi,bdo,big,button,cite,code,del,dfn,em,font,i,ins,kbd,label,mark,nobr,q,s,samp,small,span,strike,strong,sub,sup,time,tt,u,var,wbr'.split(
+        ',',
+    );
 const COMMENT = '<!-- -->';
 
 interface Inventory {
     readonly elements: Map<string, number>;
     readonly attributes: Map<string, number>;
+    /** How much text each of the {@link MARKS}, and each attribute of theirs, is on. */
+    readonly covered: Map<string, number>;
     readonly words: Map<string, number>;
     /** The text without spaces, which moving it between elements doesn't change. */
     readonly text: string;
     /** The blocks with the text in them, without spaces. */
     readonly outline: string;
+    /** The length of all the text, with its images, as {@link covered} counts it. */
+    readonly length: number;
 }
 
-function add(counts: Map<string, number>, key: string): void {
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+function add(counts: Map<string, number>, key: string, amount = 1): void {
+    counts.set(key, (counts.get(key) ?? 0) + amount);
+}
+
+/** The length of the text and the number of images; a link without either still counts. */
+function lengthOf(element: Element): number {
+    const length =
+        element.textContent.replaceAll(/\s/g, '').length + element.querySelectorAll('img').length;
+    return length === 0 && element.attributes.length > 0 ? 1 : length;
+}
+
+function isWithin(element: Element, name: string): boolean {
+    for (let outer = element.parentElement; outer !== null; outer = outer.parentElement) {
+        if ((SAME[outer.localName] ?? outer.localName) === name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** The text with a space wherever a word must end. */
+function spaced(parent: Node): string {
+    let result = '';
+    for (const node of parent.childNodes) {
+        if (node instanceof Element) {
+            const space = WITHIN_WORDS.includes(node.localName) ? '' : ' ';
+            result += space + spaced(node) + space;
+        } else {
+            result += node.nodeType === Node.TEXT_NODE ? (node.nodeValue ?? '') : '';
+        }
+    }
+    return result;
 }
 
 /** The attribute with its value, or undefined when it says only what is so without it. */
@@ -56,6 +97,7 @@ function attributeKey(name: string, { name: attribute, value }: Attr): string | 
 function inventory(html: string): Inventory {
     const elements = new Map<string, number>();
     const attributes = new Map<string, number>();
+    const covered = new Map<string, number>();
     const words = new Map<string, number>();
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     // The same content written another way
@@ -70,33 +112,43 @@ function inventory(html: string): Inventory {
     while (comments.nextNode() !== null) {
         add(elements, COMMENT);
     }
+    for (const element of parsed.querySelectorAll('script, style')) {
+        add(elements, element.localName);
+        element.remove();
+    }
     for (const element of parsed.querySelectorAll('head > *, body *')) {
         const name = SAME[element.localName] ?? element.localName;
-        if (!GROUPING.has(name)) {
+        // The editor always writes code inside pre
+        const own = name !== 'code' || element.closest('pre') === null;
+        const length = own && MARKS.has(name) ? lengthOf(element) : undefined;
+        if (length !== undefined) {
+            // Strong text in strong text is not more of it
+            add(covered, name, isWithin(element, name) ? 0 : length);
+        }
+        if (own && !GROUPING.has(name)) {
             add(elements, name);
         }
         for (const attribute of element.attributes) {
             const key = attributeKey(name, attribute);
             if (key !== undefined) {
                 add(attributes, key);
+                if (length !== undefined) {
+                    add(covered, key, length);
+                }
             }
         }
     }
-    for (const element of parsed.querySelectorAll('script, style')) {
-        element.remove();
-    }
-    const texts = parsed.createNodeIterator(parsed.body, NodeFilter.SHOW_TEXT);
-    for (let node = texts.nextNode(); node !== null; node = texts.nextNode()) {
-        for (const word of (node.nodeValue ?? '').match(/\S+/g) ?? []) {
-            add(words, word);
-        }
+    for (const word of spaced(parsed.body).match(/\S+/g) ?? []) {
+        add(words, word);
     }
     return {
         elements,
         attributes,
+        covered,
         words,
         text: parsed.body.textContent.replaceAll(/\s/g, ''),
         outline: outline(parsed.body),
+        length: lengthOf(parsed.body),
     };
 }
 
@@ -119,6 +171,27 @@ function missing(before: Map<string, number>, after: Map<string, number>): [stri
         .filter(([, count]) => count > 0);
 }
 
+/** The elements or attributes that are missing, where those of text count by the text. */
+function missingOf(
+    kind: 'elements' | 'attributes',
+    before: Inventory,
+    after: Inventory,
+): [string, number][] {
+    return [...before[kind]]
+        .map(([key, count]): [string, number] => {
+            const fewer = count - (after[kind].get(key) ?? 0);
+            const length = before.covered.get(key);
+            if (length === undefined) {
+                return [key, fewer];
+            }
+            const less = length - (after.covered.get(key) ?? 0);
+            // Text that is lost itself is reported as such
+            const lost = less > 0 && (fewer > 0 || less > before.length - after.length);
+            return [key, lost ? Math.max(1, fewer) : 0];
+        })
+        .filter(([, count]) => count > 0);
+}
+
 /** Adds up what is lost in the same way, such as the same attribute with several values. */
 export function mergeLost(parts: readonly LostPart[]): LostPart[] {
     const merged = new Map<string, LostPart>();
@@ -135,16 +208,16 @@ export function checkContent(stored: string): ContentCheck {
     const html = cleanContent(stored);
     const before = inventory(stored);
     const after = inventory(html);
-    const lost: LostPart[] = missing(before.elements, after.elements).map(([name, count]) => ({
+    const lost: LostPart[] = missingOf('elements', before, after).map(([name, count]) => ({
         kind: 'element',
         name,
         count,
     }));
     const nested = !lost.some(({ name }) => BLOCKS.includes(name));
-    for (const [key, count] of missing(before.attributes, after.attributes)) {
+    for (const [key, count] of missingOf('attributes', before, after)) {
         const [on = '', name = ''] = key.split(' ', 2);
         // An element that is never kept takes its attributes with it
-        if (after.elements.has(on) || GROUPING.has(on)) {
+        if (after.elements.has(on) || GROUPING.has(on) || on === 'code') {
             lost.push({ kind: 'attribute', name, on, count });
         }
     }

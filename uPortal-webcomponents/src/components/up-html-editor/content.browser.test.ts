@@ -217,6 +217,8 @@ describe('addresses', () => {
         );
         expect(isLinkAddress(normalizeAddress(String.raw`/\example.org`))).toBe(false);
         expect(isLinkAddress(normalizeAddress('/{a}'))).toBe(false);
+        expect(normalizeAddress('/a\n/b\tc')).toBe('/a/bc');
+        expect(isLinkAddress(normalizeAddress('/\t/example.org'))).toBe(false);
         expect(normalizeAddress('/é/図?q=%41#z')).toBe('/é/図?q=%41#z');
         expect(isAlternativeText('What\'s new? 50% & "more"')).toBe(true);
         expect(['a<b', 'a>b', '{a', 'a}'].some(isAlternativeText)).toBe(false);
@@ -265,6 +267,52 @@ describe('checkContent', () => {
         ]);
     });
 
+    it('counts formatting by the text that has it', () => {
+        expect(
+            checkContent(
+                '<p><b>a</b><b>b</b><a href="/x">c</a><a href="/x">d</a> <strong><b>e</b></strong>' +
+                    '<i><b>f</b></i><b>g</b></p>',
+            ).lost,
+        ).toEqual([]);
+        expect(
+            checkContent(
+                '<table><caption><code>a</code></caption><tbody><tr><td>b</td></tr></tbody></table><pre>c</pre>',
+            ).lost,
+        ).toEqual([{ kind: 'element', name: 'code', count: 1 }]);
+        expect(checkContent('<p><a name="top"></a>a</p>').lost).toContainEqual({
+            kind: 'element',
+            name: 'a',
+            count: 1,
+        });
+    });
+
+    it('names the attributes of code in a code block', () => {
+        expect(checkContent('<pre><code class="language-js">a</code></pre>').lost).toEqual([
+            { kind: 'attribute', name: 'class', on: 'code', count: 1 },
+        ]);
+    });
+
+    it('does not name formatting that only loses a part of its text', () => {
+        expect(
+            checkContent(
+                '<p><a href="/x"><img src="data:x">Home</a> <b>a<script>x()</script></b></p>' +
+                    '<p><b>Note <object>gone</object></b></p>',
+            ).lost.map(({ name }) => name),
+        ).toEqual(['script', 'img', 'object', 'gone']);
+    });
+
+    it('names only the words that are lost', () => {
+        expect(
+            checkContent(
+                '<p><span>Hel</span>lo foo<label>bar</label></p><object>gone</object>',
+            ).lost.at(-1),
+        ).toEqual({
+            kind: 'text',
+            name: 'gone',
+            count: 1,
+        });
+    });
+
     it('says that the nesting changes when nothing else does', () => {
         expect(checkContent('<h2><ul><li>a</li></ul></h2><h2>b</h2>').lost).toEqual([
             { kind: 'nesting', name: '', count: 1 },
@@ -285,8 +333,8 @@ describe('checkContent', () => {
         expect(
             checkContent('<p>a</p><object>Red wine</object><script>white()</script>').lost,
         ).toEqual([
-            { kind: 'element', name: 'object', count: 1 },
             { kind: 'element', name: 'script', count: 1 },
+            { kind: 'element', name: 'object', count: 1 },
             { kind: 'text', name: 'Red wine', count: 2 },
         ]);
     });
