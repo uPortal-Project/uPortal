@@ -1843,8 +1843,8 @@ org.apereo.portal.cache.cluster.enabled=false
 ```
 
 The portal doesn't start while `org.apereo.portal.ehcache.filename` is still set, because it would
-then connect to JGroups without your knowledge. With clustering on, a server that can't start its
-JGroups channel doesn't start either.
+then connect to JGroups without your knowledge. With clustering on, a server that can't join the
+cluster doesn't start either.
 
 ### Stop all servers for an update
 
@@ -1853,6 +1853,31 @@ other's cache messages.
 
 Do the same for each later update of 6.0: stop all servers before you start one on the new build.
 Servers with different builds must not run together.
+
+### Send the cache removals through the database
+
+Where you can't open ports between the servers of a cluster, let them send their cache removals
+through two tables of the portal's database. Set this on every server, and stop all of them for the
+change:
+
+```properties
+org.apereo.portal.cache.cluster.transport=database
+```
+
+* Each server reads the tables every 500 ms. The others apply a change up to half a second later.
+  `org.apereo.portal.cache.cluster.database.pollInterval` changes that time, from 1 to 6000 ms.
+* An idle server runs about 130 short statements a minute for this.
+* `dataInit` creates the tables `UP_CACHE_SERVER` and `UP_CACHE_BATCH`. A portal with this setting
+  doesn't start without them. The `dataInit` of uPortal-start turns the cluster off for its own run.
+  A script of your own that creates the tables needs
+  `-Dorg.apereo.portal.cache.cluster.enabled=false` as well. A database of an earlier build of 6.0
+  needs the tables first: `properties/db/tables.xml` describes them.
+* When a server crashes, the others empty their caches about a minute later, because it may have
+  changed data without telling them.
+* Give the JDBC URL of the portal's database a socket timeout. Without one, a server whose
+  connection was dropped silently can wait for minutes.
+
+The default is `jgroups`, which doesn't use the tables.
 
 ### A cache that isn't configured
 
@@ -2836,7 +2861,7 @@ An import from the command line runs in its own JVM. With
 `org.apereo.portal.cache.cluster.enabled=false` a running portal isn't told about it, so restart the
 portal after you import permissions. With clustering on, the import joins the JGroups cluster and
 sends its removals to the running nodes, if it uses the same database and can connect to their
-JGroups ports.
+JGroups ports. With the transport `database` it needs only the database.
 
 The marker's cache has no time to live. When the marker goes, every permission decision and
 permission set is computed again. In your own properties, don't give it one, and keep

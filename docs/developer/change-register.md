@@ -957,6 +957,7 @@ Nobody updates them.
 | MOD-I948 | User attributes | If a source has an attribute without a value, such as a column that is `NULL`, the later sources don't fill it, as in uPortal 5. The portal leaves the attribute out. Before, the REST API had `[null]` for such a column. |
 | MOD-I949 | User attributes | A database source puts the condition for `{0}` in parentheses. |
 | MOD-I950 | User attributes | A search leaves out empty values in the local accounts too, as in LDAP and databases. If no value is left, it finds nobody there. |
+| MOD-I960 | Caching | `org.apereo.portal.cache.cluster.transport=database` sends the cache removals of a cluster through the new tables `UP_CACHE_SERVER` and `UP_CACHE_BATCH`. The servers then don't connect to each other. JGroups stays the default. |
 | MOD-I980 | Build | The tests of all modules run on the JUnit Platform. CI fails when a module executes fewer tests than `config/test-counts.txt` says. |
 | MOD-I981 | Build | The tests are JUnit Jupiter 6. JUnit 4 is left in `uPortal-pluto` and `uPortal-spring-portlet` only, and a JUnit 4 import in another module doesn't compile. |
 | MOD-I982 | Import and export | `RootContextImportExportTest` checks the lifecycle dates and permissions of an imported portlet definition with a database. The ignored `PortletDefinitionImporterExporterTest`, which had these checks with mocks, is gone. |

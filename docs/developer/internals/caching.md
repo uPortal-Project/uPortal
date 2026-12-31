@@ -6,9 +6,9 @@ change a cache on a site, see [Change a cache](../../UPGRADING-6.0.md#change-a-c
 ## Overview
 
 [Caffeine](https://github.com/ben-manes/caffeine) keeps every cache in memory. The servers of a
-cluster send each other their removals over a channel of uPortal's own, on JGroups. uPortal's
-classes look a cache up in Spring's `CacheManager`, and Hibernate's second-level cache uses the same
-caches.
+cluster send each other their removals over a channel of uPortal's own, on JGroups or through the
+database. uPortal's classes look a cache up in Spring's `CacheManager`, and Hibernate's second-level
+cache uses the same caches.
 
 | Part | Where |
 | --- | --- |
@@ -16,7 +16,7 @@ caches.
 | Reads the list and merges a site's `org.apereo.portal.cache.region.<name>` properties over it | `CacheRegionList` |
 | Builds the `cacheManager` bean of `cacheContext.xml` | `PortalCacheManagerFactoryBean` |
 | The Spring cache manager and its caches | `InvalidatingCacheManager`, `InvalidatingCache` |
-| Sends and applies the removals | `InvalidationChannel`, `JGroupsInvalidationTransport` |
+| Sends and applies the removals | `InvalidationChannel`, with `JGroupsInvalidationTransport` or `DatabaseInvalidationTransport` |
 | Puts Hibernate's regions on these caches, for `PortalDb` and `AggrEventsDb` | `InvalidatingRegionFactory` |
 
 The manager, the channel and the region factory are in the module `uPortal-utils-cache`. The factory
@@ -51,13 +51,44 @@ these properties:
 applied empties its cache. In a `copy` cache it empties all of them, because Hibernate takes a
 missing timestamp as "this table hasn't changed".
 
-A server that can't start its JGroups channel doesn't start.
+A server that can't join the cluster doesn't start.
 
 The servers find each other through the table `JGROUPSPING`, without multicast. JGroups' own
 `JDBC_PING` reads the table before it writes its own row, so servers that start together each form a
 cluster of their own. `AnnouncingJdbcPing` writes the row first and waits half a second. The servers
 connect on the ports 7800 and 7900 (`portal.properties` has the settings). `JGroupsStackTest` checks
 both.
+
+### The database transport
+
+`DatabaseInvalidationTransport` takes the place of JGroups with
+`org.apereo.portal.cache.cluster.transport=database`.
+
+* `UP_CACHE_SERVER` has a row for each server, with the number of its newest batch and a heartbeat.
+  `UP_CACHE_BATCH` has the batches. A sender writes both in one transaction.
+* A server polls the first table, and reads the batches of a server whose number has moved. Each
+  server counts its own batches. A reader then misses none when two transactions overlap.
+* The rows hold counters and not times. A server counts another one as stopped when it has seen no
+  change of its row for a minute by its own clock.
+* A server empties its caches when a batch is missing, when its own row was deleted, and when another
+  server stops without the mark of an orderly end. It also does when it couldn't read for half a
+  minute, and once more when only the batches were unreadable and it can read them again.
+* The heartbeat is -1 after an orderly end, and -2 when a server ended before it had sent all.
+* A server that can read and not write stays ready, and logs a warning. The others empty their caches
+  once, a minute after its last heartbeat.
+* These cases use `batchesMissed()` of the receiver, which `clearCachesOnMerge=false` doesn't turn
+  off.
+
+Keep these when you change it:
+
+* The thread that reads never writes, and the heartbeat has a thread of its own. A server that hangs
+  in a transaction keeps its locks, and what waits for them must not stop the rest.
+* The deletes for each server are in a transaction of their own, at `READ COMMITTED`. At the default level of MySQL and
+  MariaDB, a delete also locks the gap where another server inserts.
+* A starting server inserts its row without an update before it, for the same reason.
+* SQL Server lets a read wait for a locked row unless the database has `READ_COMMITTED_SNAPSHOT` on.
+  The reads use `READPAST` there, and a second read with `NOLOCK` tells a locked row from a deleted
+  one.
 
 ### Rejected alternatives
 
@@ -69,8 +100,8 @@ both.
 * JCache as the API was rejected because it doesn't report evictions, and the portal logs a cache
   that is too small.
 
-JGroups is behind the interface `InvalidationTransport`, and another transport can take its place.
-It has to deliver each server's batches in order and report when servers can reach each other again.
+Both are behind the interface `InvalidationTransport`. A transport has to deliver each server's
+batches in order, and report when servers can reach each other again or batches may be lost.
 
 ## Hibernate's regions
 
@@ -198,6 +229,7 @@ output past that `ttl`.
 | Test | What it checks |
 | --- | --- |
 | `InvalidationClusterTest`, `InvalidationChannelTest` | The channel's properties above, the first with two or three JGroups nodes in one JVM |
+| `DatabaseInvalidationTransportTest` | The database transport, also with servers that crash or hang |
 | `HibernateRegionClusterTest` | Hibernate on two such nodes |
 | `ClusterCacheInvalidationTest` | The mode of each cache, and what each mode does |
 | `CacheConfigurationCoverageTest` | Each cache name in the main sources is in the list |

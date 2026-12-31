@@ -14,7 +14,7 @@ ready](../../UPGRADING-6.0.md#load-balancers-can-ask-whether-a-server-is-ready).
 | Check | Name in the answer | Fails when |
 | --- | --- | --- |
 | `DatabaseReadinessCheck` | `database` | `PortalDb` doesn't answer |
-| `ClusterReadinessCheck` | `cluster` | the server hasn't joined a cluster, with clustering on |
+| `ClusterReadinessCheck` | `cluster` | the server hasn't joined a cluster, with clustering on. With the database transport: it couldn't read its tables for half a minute |
 | `WarmUp` | `warm-up` | the server hasn't loaded its own pages yet |
 | `StopFileReadinessCheck` | `stop` | somebody created the stop file |
 
