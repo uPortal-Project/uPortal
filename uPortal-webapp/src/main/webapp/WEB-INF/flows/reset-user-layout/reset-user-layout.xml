@@ -23,7 +23,7 @@
     xsi:schemaLocation="http://www.springframework.org/schema/webflow
                           http://www.springframework.org/schema/webflow/spring-webflow.xsd">
 
-    <input name="person" type="org.apereo.services.persondir.IPersonAttributes" required="true" />
+    <input name="person" type="org.apereo.portal.attribute.PersonAttributes" required="true" />
 
     <view-state id="reset-confirm">
         <transition on="confirm" to="reset-result">
