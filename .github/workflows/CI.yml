@@ -106,6 +106,10 @@ jobs:
       - name: Test the theme's JavaScript
         if: ${{ env.MAIN_CELL == 'true' }}
         run: ./gradlew -S --no-daemon --no-parallel :npm_run_test-js
+      # A test that is no longer found doesn't fail the build (MOD-I980)
+      - name: Check that no module executes fewer tests
+        if: ${{ env.MAIN_CELL == 'true' }}
+        run: .github/scripts/test-counts.py --check config/test-counts.txt
       # The findings of a failed SpotBugs task: its main.txt report is not empty
       - name: Show new findings
         id: findings

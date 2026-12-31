@@ -50,6 +50,9 @@ same in each cell:
 * SpotBugs with FindSecBugs. It fails on a finding that the baseline of the module doesn't list, see
   [Static analysis](STATIC_ANALYSIS.md). The first findings show as annotations, and the reports are
   in the artifact `spotbugs-reports`.
+* The number of tests. It fails when a module executes fewer tests than `config/test-counts.txt` says,
+  because a test that JUnit no longer finds doesn't fail the build. After you remove tests on
+  purpose, run `./gradlew test` and `.github/scripts/test-counts.py --write config/test-counts.txt`.
 * The JavaScript lint and the theme's JavaScript tests (`lint-js` and `test-js` in `package.json`).
 * The upload of the coverage to Coveralls.
 * The warnings of javac and Error Prone. The other cells set `quietCompile` and print errors only.

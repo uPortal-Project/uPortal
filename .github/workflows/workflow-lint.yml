@@ -50,3 +50,5 @@ jobs:
         run: .github/scripts/vale.test.sh
       - name: Test the check of copied source
         run: .github/scripts/vendored-source.test.sh
+      - name: Test the count of the tests
+        run: .github/scripts/test-counts.test.sh
