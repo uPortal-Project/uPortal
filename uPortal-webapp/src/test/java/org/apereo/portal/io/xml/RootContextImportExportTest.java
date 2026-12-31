@@ -41,9 +41,11 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -81,6 +83,8 @@ import org.apereo.portal.permission.target.IPermissionTargetProviderRegistry;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.om.IPortletDefinition;
+import org.apereo.portal.portlet.om.IPortletLifecycleEntry;
+import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.apereo.portal.portlet.registry.IPortletTypeRegistry;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
@@ -1302,6 +1306,163 @@ public class RootContextImportExportTest {
                                     + " value</value></portlet-preference>");
         }
         return xml.append("</portlet-definition>").toString();
+    }
+
+    /**
+     * Without a lifecycle a portlet is published now, and with an empty one it is only created.
+     * Dates in the future stay, and the portlet has the state of the last date that has passed.
+     */
+    @Test
+    public void aPortletHasTheLifecycleOfItsFile() throws Exception {
+        importData(portletType("RTLayoutPortletType", "https://example.org/rt-layout-type"));
+        final Date before = Date.from(Instant.now().minusSeconds(2));
+        assertEquals(List.of("PUBLISHED system"), lifecycle("lc-none", null, before));
+        assertEquals(List.of("CREATED system"), lifecycle("lc-empty", "", before));
+        assertEquals(
+                List.of("APPROVED system 2020-01-02T03:04:05Z"),
+                lifecycle("lc-approved", lifecycleEntry("approved", 2020), before));
+        assertEquals(
+                List.of(
+                        "APPROVED system 2020-01-02T03:04:05Z",
+                        "PUBLISHED system 2021-01-02T03:04:05Z",
+                        "EXPIRED system 2999-01-02T03:04:05Z"),
+                lifecycle(
+                        "lc-all",
+                        lifecycleEntry("EXPIRED", 2999)
+                                + lifecycleEntry("published", 2021)
+                                + lifecycleEntry("APPROVED", 2020),
+                        before));
+        assertEquals(
+                List.of(
+                        "APPROVED system 2998-01-02T03:04:05Z",
+                        "PUBLISHED system 2999-01-02T03:04:05Z"),
+                lifecycle(
+                        "lc-future",
+                        lifecycleEntry("APPROVED", 2998) + lifecycleEntry("PUBLISHED", 2999),
+                        before));
+        // Being published doesn't add an approval, also for a portlet that has one
+        assertEquals(
+                List.of("PUBLISHED system 2021-01-02T03:04:05Z"),
+                lifecycle("lc-all", lifecycleEntry("PUBLISHED", 2021), before));
+        assertEquals(PortletLifecycleState.CREATED, stateOf("lc-empty"));
+        assertEquals(PortletLifecycleState.APPROVED, stateOf("lc-approved"));
+        assertEquals(PortletLifecycleState.PUBLISHED, stateOf("lc-all"));
+
+        // An update without a lifecycle publishes the portlet
+        assertEquals(List.of("PUBLISHED system"), lifecycle("lc-approved", null, before));
+    }
+
+    private static String lifecycleEntry(String name, int year) {
+        return "<entry name=\"" + name + "\">" + year + "-01-02T03:04:05.000Z</entry>";
+    }
+
+    private static PortletLifecycleState stateOf(String fname) {
+        return context.getBean(IPortletDefinitionDao.class)
+                .getPortletDefinitionByFname(fname)
+                .getLifecycleState();
+    }
+
+    /** Imports a portlet and returns its states, without the date if it is after {@code start}. */
+    private static List<String> lifecycle(String fname, String entries, Date start) {
+        final String portlet = layoutPortlet(fname);
+        importData(
+                entries == null
+                        ? portlet
+                        : portlet.replace(
+                                "</portlet-descriptor>",
+                                "</portlet-descriptor><lifecycle>" + entries + "</lifecycle>"));
+        final List<String> states = new ArrayList<>();
+        for (final IPortletLifecycleEntry entry :
+                context.getBean(IPortletDefinitionDao.class)
+                        .getPortletDefinitionByFname(fname)
+                        .getLifecycle()) {
+            final boolean now = entry.getDate().after(start) && !entry.getDate().after(new Date());
+            states.add(
+                    entry.getLifecycleState()
+                            + (entry.getUserId() == 0 ? " system" : " " + entry.getUserId())
+                            + (now ? "" : " " + entry.getDate().toInstant()));
+        }
+        return states;
+    }
+
+    /** The import replaces the groups that may browse and the ones that may subscribe. */
+    @Test
+    public void aPortletHasThePermissionsOfItsFile() throws Exception {
+        importData(portletType("RTLayoutPortletType", "https://example.org/rt-layout-type"));
+        for (final String name : List.of("PP Admins", "PP Teachers", "PP Students")) {
+            importData(group(name, "pp", ""));
+        }
+        final String portlet = layoutPortlet("pp-portlet");
+        importData(
+                withPermissions(
+                        portlet,
+                        List.of("PP Admins", "PP Teachers"),
+                        "BROWSE",
+                        List.of("PP Admins", "PP Teachers", "PP Students")));
+        assertEquals(
+                List.of(
+                        "BROWSE PP Admins",
+                        "BROWSE PP Students",
+                        "BROWSE PP Teachers",
+                        "SUBSCRIBE PP Admins",
+                        "SUBSCRIBE PP Teachers"),
+                permissionsOf("pp-portlet"));
+
+        importData(
+                withPermissions(portlet, List.of("PP Students"), "BROWSE", List.of("PP Admins")));
+        assertEquals(
+                List.of("BROWSE PP Admins", "SUBSCRIBE PP Students"), permissionsOf("pp-portlet"));
+
+        for (final String wrong :
+                List.of(
+                        withPermissions(portlet, List.of("PP Nobody"), "BROWSE", List.of()),
+                        withPermissions(portlet, List.of(), "JUGGLE", List.of()),
+                        portlet.replace(
+                                "</portlet-descriptor>",
+                                "</portlet-descriptor><category>PP Nowhere</category>"))) {
+            final Throwable refused = assertThrows(RuntimeException.class, () -> importData(wrong));
+            final Throwable cause = NestedExceptionUtils.getMostSpecificCause(refused);
+            assertTrue(cause instanceof IllegalArgumentException, cause.toString());
+        }
+        assertEquals(
+                List.of("BROWSE PP Admins", "SUBSCRIBE PP Students"), permissionsOf("pp-portlet"));
+    }
+
+    private static String withPermissions(
+            String portlet, List<String> subscribers, String activity, List<String> members) {
+        final StringBuilder xml = new StringBuilder("</portlet-descriptor>");
+        subscribers.forEach(group -> xml.append("<group>").append(group).append("</group>"));
+        xml.append("<permissions><permission system=\"UP_PORTLET_SUBSCRIBE\" activity=\"")
+                .append(activity)
+                .append("\">");
+        members.forEach(group -> xml.append("<group>").append(group).append("</group>"));
+        xml.append("</permission></permissions>");
+        return portlet.replace("</portlet-descriptor>", xml.toString());
+    }
+
+    private static List<String> permissionsOf(String fname) throws SQLException {
+        final String id =
+                context.getBean(IPortletDefinitionDao.class)
+                        .getPortletDefinitionByFname(fname)
+                        .getPortletDefinitionId()
+                        .getStringId();
+        final List<String> permissions = new ArrayList<>();
+        try (Statement statement = database.createStatement();
+                ResultSet rows =
+                        statement.executeQuery(
+                                "SELECT ACTIVITY, PRINCIPAL_KEY FROM UP_PERMISSION WHERE TARGET ="
+                                        + " 'PORTLET_ID."
+                                        + id
+                                        + "' AND PERMISSION_TYPE = 'GRANT'")) {
+            while (rows.next()) {
+                permissions.add(
+                        rows.getString(1)
+                                + " "
+                                + GroupService.findGroup(rows.getString(2)).getName());
+            }
+        }
+        Collections.sort(permissions);
+        return permissions;
     }
 
     /** A channel of uPortal 3 that is no portlet doesn't stop the import. */
