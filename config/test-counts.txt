@@ -22,7 +22,7 @@ uPortal-io/uPortal-io-types 27
 uPortal-layout/uPortal-layout-core 49
 uPortal-layout/uPortal-layout-impl 63
 uPortal-marketplace 8
-uPortal-persondir 33
+uPortal-persondir 35
 uPortal-pluto/uPortal-pluto-container 29
 uPortal-pluto/uPortal-pluto-container-driver-api 7
 uPortal-pluto/uPortal-pluto-portal-driver 19

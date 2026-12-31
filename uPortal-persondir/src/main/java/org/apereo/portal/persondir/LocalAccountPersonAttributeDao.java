@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.persondir;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
@@ -84,14 +84,24 @@ public class LocalAccountPersonAttributeDao implements PersonAttributeSource {
         final LocalAccountQuery accountQuery = new LocalAccountQuery();
         query.forEach(
                 (name, values) -> {
+                    final List<String> texts =
+                            values.stream()
+                                    .filter(Objects::nonNull)
+                                    .map(Object::toString)
+                                    .filter(StringUtils::isNotBlank)
+                                    .toList();
+                    if (texts.isEmpty()) {
+                        return;
+                    }
                     if (USERNAME.equals(name)) {
-                        accountQuery.setUserName(values.get(0).toString());
+                        accountQuery.setUserName(texts.get(0));
                     } else {
-                        final List<String> texts = new ArrayList<>();
-                        values.forEach(value -> texts.add(value.toString()));
                         accountQuery.setAttribute(name, texts);
                     }
                 });
+        if (accountQuery.getName() == null && accountQuery.getAttributes().isEmpty()) {
+            return PeopleFound.nobody();
+        }
         final Set<PersonAttributes> people = new LinkedHashSet<>();
         for (final ILocalAccountPerson account : localAccountDao.getPeople(accountQuery)) {
             people.add(attributesOf(account));
