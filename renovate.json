@@ -28,29 +28,37 @@
   ],
   "packageRules": [
     {
+      "groupName": "Spring",
       "matchPackageNames": [
         "/^org.springframework:/",
         "/^org.springframework.data:/",
+        "/^org.springframework.ldap:/",
+        "/^org.springframework.security:/",
+        "/^org.springframework.session:/",
         "/^org.springframework.webflow:/"
       ],
-      "allowedVersions": "< 5.0",
-      "description": "Pinned to Spring Framework 4.3.x. Spring 5+ is a coordinated migration (API changes); Spring 6+ additionally needs Jakarta EE + Java 17."
+      "description": "Each project of Spring is built against one line of Spring Framework, so they move together."
     },
     {
-      "matchPackageNames": [
-        "/^org.springframework.security:/",
-        "/^org.springframework.security.oauth:/"
-      ],
-      "allowedVersions": "< 5.0",
-      "description": "Pinned to Spring Security 4.2.x. Bound to the Spring Framework 4.3.x line; bumps in lockstep with a Spring core migration."
+      "matchPackageNames": ["/^org.springframework:/"],
+      "allowedVersions": "< 7.2",
+      "description": "Spring Framework 7.2 is to remove its support for Jackson 2, which uPortal uses. Raise this after the move to Jackson 3 (docs/developer/internals/library-upgrades.md)."
     },
     {
-      "matchPackageNames": [
-        "/^org.hibernate:/",
-        "/^org.hibernate.orm:/"
-      ],
-      "allowedVersions": "< 5.0",
-      "description": "Pinned to Hibernate 4.2.x. Hibernate 5+ requires a coordinated migration (API + EntityManager changes); Hibernate 6+ (groupId rename to org.hibernate.orm) needs Jakarta EE and Java 17+."
+      "groupName": "Hibernate",
+      "matchPackageNames": ["/^org.hibernate.orm:/"],
+      "allowedVersions": "< 7.5",
+      "description": "Spring Framework 7.1 supports Hibernate ORM 7.1 to 7.4. Raise this together with Spring (docs/developer/internals/library-upgrades.md)."
+    },
+    {
+      "matchPackageNames": ["org.hibernate:hibernate-core-jakarta"],
+      "allowedVersions": "< 6.0",
+      "description": "uPortal-hibernate4-dialects compiles against Hibernate 5, for the portlets that package that module."
+    },
+    {
+      "matchPackageNames": ["org.hibernate:hibernate"],
+      "allowedVersions": "< 3.3",
+      "description": "uPortal-hibernate3-dialects compiles against Hibernate 3.2, for the portlets that package that module."
     },
     {
       "groupName": "uPortal",
