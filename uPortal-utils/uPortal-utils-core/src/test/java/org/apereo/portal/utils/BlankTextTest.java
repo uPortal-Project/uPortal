@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.utils;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class BlankTextTest {
 
@@ -55,7 +55,7 @@ public class BlankTextTest {
         }
         for (String text :
                 new String[] {"", "a b", "a\u00a0b", "zo\u00eb \u674e", "\ud83d\ude00"}) {
-            assertFalse(text, BlankText.hasInvisible(text));
+            assertFalse(BlankText.hasInvisible(text), text);
         }
     }
 

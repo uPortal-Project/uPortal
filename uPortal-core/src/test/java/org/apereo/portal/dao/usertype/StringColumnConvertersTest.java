@@ -14,12 +14,10 @@
  */
 package org.apereo.portal.dao.usertype;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.PersistenceException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** {@link FunctionalNameColumnConverter} and {@link NullSafeStringColumnConverter} on their own */
 public class StringColumnConvertersTest {

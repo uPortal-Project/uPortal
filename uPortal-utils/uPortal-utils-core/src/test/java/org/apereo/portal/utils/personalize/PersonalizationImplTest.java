@@ -14,15 +14,18 @@
  */
 package org.apereo.portal.utils.personalize;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import jakarta.servlet.http.HttpSession;
 import java.util.Date;
 import java.util.Map;
-import junit.framework.TestCase;
 import org.apereo.portal.security.IPerson;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 
-public class PersonalizationImplTest extends TestCase {
+public class PersonalizationImplTest {
 
+    @Test
     public void testPersonalizationSessionCacheCorrupted() {
         final IPersonalizer p = PersonalizationTestUtils.mockPersonalizer();
         final IPerson user1 = PersonalizationTestUtils.mockPerson("user1");
@@ -42,6 +45,7 @@ public class PersonalizationImplTest extends TestCase {
         assertEquals("user1", tokens.get("apereo.username"));
     }
 
+    @Test
     public void testPersonalizationSessionCache() {
         final IPersonalizer p = PersonalizationTestUtils.mockPersonalizer();
         final IPerson user1 = PersonalizationTestUtils.mockPerson("user1");
@@ -65,6 +69,7 @@ public class PersonalizationImplTest extends TestCase {
         assertEquals("This is a test for user2", resp2);
     }
 
+    @Test
     public void testPersonalizationNoSessionCache() {
         final IPerson user1 = PersonalizationTestUtils.mockPerson("user1");
         final IPerson user2 = PersonalizationTestUtils.mockPerson("user2");
@@ -79,6 +84,7 @@ public class PersonalizationImplTest extends TestCase {
         assertEquals("This is a test for user2", resp2);
     }
 
+    @Test
     public void testPersonalizationNoUser() {
         IPersonalizer p = new PersonalizerImpl();
         final String original = "asdf";

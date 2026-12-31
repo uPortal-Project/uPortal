@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.utils;
 
-import static junit.framework.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.common.base.Functions;
 import java.io.File;
@@ -23,9 +23,9 @@ import java.util.Collections;
 import java.util.Map;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.core.io.Resource;
 import org.springframework.scheduling.concurrent.ThreadPoolExecutorFactoryBean;
 
@@ -35,7 +35,7 @@ public class ConcurrentDirectoryScannerTest {
     private ConcurrentDirectoryScanner directoryScanner;
     private File testDirectory;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         testDirectory = File.createTempFile("ConcurrentDirectoryScannerTest_", "_dir");
         testDirectory.delete();
@@ -58,7 +58,7 @@ public class ConcurrentDirectoryScannerTest {
         this.directoryScanner = new ConcurrentDirectoryScanner(executorServiceFactory.getObject());
     }
 
-    @After
+    @AfterEach
     public void teardown() throws Exception {
         executorServiceFactory.destroy();
         FileUtils.deleteDirectory(testDirectory);

@@ -14,11 +14,9 @@
  */
 package org.apereo.portal.utils.validators;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Analytics event types fit the 200-character EVENT_TYPE column (MOD-I272) */
 public class InputValidatorTest {
@@ -43,9 +41,9 @@ public class InputValidatorTest {
                 fail("Accepted the event type \"" + eventType + "\"");
             } catch (IllegalArgumentException expected) {
                 assertTrue(
-                        expected.getMessage(),
                         expected.getMessage()
-                                .contains("1 to 200 of the characters A-Z, a-z, 0-9, _ and -"));
+                                .contains("1 to 200 of the characters A-Z, a-z, 0-9, _ and -"),
+                        expected.getMessage());
             }
         }
     }

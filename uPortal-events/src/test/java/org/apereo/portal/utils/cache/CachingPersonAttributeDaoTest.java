@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -56,9 +51,10 @@ import org.apereo.services.persondir.IPersonAttributeDaoFilter;
 import org.apereo.services.persondir.IPersonAttributes;
 import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.apereo.services.persondir.support.SimpleUsernameAttributeProvider;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.cache.Cache;
@@ -82,7 +78,7 @@ public class CachingPersonAttributeDaoTest {
     private PersonDirectoryCacheKeyGenerator keyGenerator;
     private CachingPersonAttributeDao dao;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         cacheManager =
@@ -129,7 +125,7 @@ public class CachingPersonAttributeDaoTest {
                 .build();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         threads.shutdownNow();
         cacheManager.close();
@@ -180,7 +176,8 @@ public class CachingPersonAttributeDaoTest {
     }
 
     /** The portlets of a page ask at the same time. */
-    @Test(timeout = 30_000)
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void callersOfTheSameTimeGetTheAnswerOfTheFirst() throws Exception {
         doAnswer(
                         i -> {
@@ -197,11 +194,12 @@ public class CachingPersonAttributeDaoTest {
             answers.add(call.get());
         }
 
-        assertEquals("the same object for all", 1, answers.size());
+        assertEquals(1, answers.size(), "the same object for all");
         verify(delegate, times(1)).getPeopleWithMultivaluedAttributes(any(), any());
     }
 
-    @Test(timeout = 30_000)
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void callersOfTheSameTimeGetTheFailureOfTheFirstAndLaterOnesDoNot() throws Exception {
         final RuntimeException failure = new IllegalStateException("broken");
         doAnswer(
@@ -241,7 +239,8 @@ public class CachingPersonAttributeDaoTest {
                 dao.getPeopleWithMultivaluedAttributes(seed("student"), filter));
     }
 
-    @Test(timeout = 30_000)
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void anAnswerFromBeforeARemovalIsNotGivenToLaterCallers() throws Exception {
         final Set<IPersonAttributes> old =
                 Collections.singleton(new NamedPersonImpl("old", Collections.emptyMap()));
@@ -271,7 +270,8 @@ public class CachingPersonAttributeDaoTest {
     }
 
     /** A source that asks for the same person would wait for itself. */
-    @Test(timeout = 30_000)
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aSourceCanAskForTheSamePersonAgain() {
         final Set<IPersonAttributes> inner = Collections.emptySet();
         doAnswer(i -> dao.getPeopleWithMultivaluedAttributes(seed("student"), filter))
@@ -284,7 +284,8 @@ public class CachingPersonAttributeDaoTest {
     }
 
     /** As when two sources ask for each other's person. */
-    @Test(timeout = 30_000)
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aCallerThatWaitedTooLongAsksByItself() throws Exception {
         dao.setMaxWaitMillis(1);
         final CountDownLatch secondHasAsked = new CountDownLatch(1);

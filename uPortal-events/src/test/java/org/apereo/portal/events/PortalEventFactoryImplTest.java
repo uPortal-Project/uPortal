@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.events;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
 import org.apereo.portal.security.IPerson;
 import org.apereo.services.persondir.IPersonAttributeDao;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class PortalEventFactoryImplTest {
 

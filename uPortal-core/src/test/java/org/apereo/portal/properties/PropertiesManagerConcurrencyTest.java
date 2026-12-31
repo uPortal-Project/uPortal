@@ -19,8 +19,8 @@
 package org.apereo.portal.properties;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -32,7 +32,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * Concurrent first calls to {@link PropertiesManager} must all see the loaded properties
@@ -47,7 +48,8 @@ public class PropertiesManagerConcurrencyTest {
     private static final String PROPERTIES_MANAGER = PropertiesManager.class.getName();
     private static final String PORTAL_PROPERTIES = "properties/portal.properties";
 
-    @Test(timeout = 60000)
+    @Test
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void secondCallerWaitsWhileTheFirstLoadsTheProperties() throws Exception {
         final CountDownLatch loadStarted = new CountDownLatch(1);
         final CountDownLatch releaseLoad = new CountDownLatch(1);
@@ -61,7 +63,7 @@ public class PropertiesManagerConcurrencyTest {
         final FutureTask<String> first = new FutureTask<>(() -> call(getProperty));
         final Thread firstThread = new Thread(first, "first-caller");
         firstThread.start();
-        assertTrue("The first caller never started loading", loadStarted.await(30, SECONDS));
+        assertTrue(loadStarted.await(30, SECONDS), "The first caller never started loading");
 
         final FutureTask<String> second = new FutureTask<>(() -> call(getProperty));
         final Thread secondThread = new Thread(second, "second-caller");

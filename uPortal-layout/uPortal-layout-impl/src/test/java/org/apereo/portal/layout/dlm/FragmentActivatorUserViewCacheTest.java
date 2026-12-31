@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -30,10 +28,11 @@ import java.util.Locale;
 import org.apereo.portal.cache.invalidation.CacheRegion;
 import org.apereo.portal.cache.invalidation.InvalidatingCache;
 import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.Parameter;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -44,15 +43,15 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
  * load. Each case runs on Spring's {@code ConcurrentMapCache} and on the portal's own {@link
  * InvalidatingCache}.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("providers")
 public class FragmentActivatorUserViewCacheTest {
 
-    @Parameterized.Parameters(name = "{0}")
     public static Collection<Object[]> providers() {
         return Arrays.asList(new Object[][] {{"ConcurrentMapCache"}, {"InvalidatingCache"}});
     }
 
-    @Parameterized.Parameter public String provider;
+    @Parameter public String provider;
 
     private static final String USER_VIEWS =
             "org.apereo.portal.layout.dlm.FragmentActivator.userViews";
@@ -64,7 +63,7 @@ public class FragmentActivatorUserViewCacheTest {
     private final FragmentDefinition fragment = mock(FragmentDefinition.class);
     private final FragmentActivator activator = new FragmentActivator();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         if ("InvalidatingCache".equals(provider)) {
             cacheManager =
@@ -153,8 +152,12 @@ public class FragmentActivatorUserViewCacheTest {
         assertNull(cacheManager.getCache(USER_VIEWS).get(userViewKey("fragment-owner", Locale.US)));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingCacheFailsFast() {
-        new FragmentActivator().setCacheManager(new ConcurrentMapCacheManager(USER_VIEWS));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        new FragmentActivator()
+                                .setCacheManager(new ConcurrentMapCacheManager(USER_VIEWS)));
     }
 }

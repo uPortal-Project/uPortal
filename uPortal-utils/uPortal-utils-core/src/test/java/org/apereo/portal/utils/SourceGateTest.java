@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.utils;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -34,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 import javax.naming.AuthenticationException;
 import javax.naming.CommunicationException;
 import javax.naming.InterruptedNamingException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
 public class SourceGateTest {
@@ -65,7 +62,7 @@ public class SourceGateTest {
         try (SourceGate.Question first = gate.ask()) {
             assertNotNull(first);
             seconds(60);
-            assertNull("while the first one waits", gate.ask());
+            assertNull(gate.ask(), "while the first one waits");
             assertTrue(first.failed(new IllegalStateException(new ConnectException("refused"))));
         }
         assertNull(gate.ask());
@@ -92,7 +89,7 @@ public class SourceGateTest {
         fail(UNREACHABLE);
         seconds(10);
         assertFalse(fail(new IllegalStateException("Incorrect result size: 2")));
-        assertNotNull("The source is back", gate.ask());
+        assertNotNull(gate.ask(), "The source is back");
         assertNotNull(gate.ask());
     }
 
@@ -107,7 +104,7 @@ public class SourceGateTest {
         seconds(10);
         assertFalse(fail(full));
         try (SourceGate.Question next = gate.ask()) {
-            assertNotNull("The next one may ask at once", next);
+            assertNotNull(next, "The next one may ask at once");
             assertNull(gate.ask());
         }
     }
@@ -123,7 +120,7 @@ public class SourceGateTest {
                 assertFalse(first.isAnswered());
             }
             try (SourceGate.Question next = gate.ask()) {
-                assertNotNull("The next one may ask at once", next);
+                assertNotNull(next, "The next one may ask at once");
                 assertNull(gate.ask());
             }
         }

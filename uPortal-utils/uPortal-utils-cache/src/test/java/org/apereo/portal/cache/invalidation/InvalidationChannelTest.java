@@ -15,9 +15,7 @@
 package org.apereo.portal.cache.invalidation;
 
 import static org.apereo.portal.cache.invalidation.TestNode.await;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -35,9 +33,9 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** What the channel does with batches that don't arrive as they should, and with bad keys. */
 public class InvalidationChannelTest {
@@ -47,7 +45,7 @@ public class InvalidationChannelTest {
     private final UUID other = UUID.randomUUID();
     private InvalidationChannel channel;
 
-    @Before
+    @BeforeEach
     public void start() throws Exception {
         channel =
                 new InvalidationChannel(
@@ -58,7 +56,7 @@ public class InvalidationChannelTest {
         channel.start(target);
     }
 
-    @After
+    @AfterEach
     public void close() {
         channel.close();
     }
@@ -167,7 +165,7 @@ public class InvalidationChannelTest {
         await("the second attempt was sent", () -> !transport.sent.isEmpty());
 
         final InvalidationBatch batch = InvalidationBatch.decode(transport.sent.get(0));
-        assertEquals("the failed batch used number 1", 2, batch.getSequence());
+        assertEquals(2, batch.getSequence(), "the failed batch used number 1");
         assertEquals(Collections.singletonList(Invalidation.CLEAR_ALL), batch.getEntries());
     }
 
@@ -246,8 +244,8 @@ public class InvalidationChannelTest {
         receive(2, remove("r", new Object[] {Tripwire.class, "k"}));
 
         assertEquals(2, target.calls.size());
-        assertTrue(target.calls.get(0), target.calls.get(0).startsWith("remove r "));
-        assertEquals("a serializable class needs a pattern", "clear r", target.calls.get(1));
+        assertTrue(target.calls.get(0).startsWith("remove r "), target.calls.get(0));
+        assertEquals("clear r", target.calls.get(1), "a serializable class needs a pattern");
     }
 
     @Test
@@ -256,8 +254,8 @@ public class InvalidationChannelTest {
         receive(2, remove("r", nested(20, Comparator.class)));
 
         assertEquals(2, target.calls.size());
-        assertTrue(target.calls.get(0), target.calls.get(0).startsWith("remove r "));
-        assertEquals("the class is at depth 21", "clear r", target.calls.get(1));
+        assertTrue(target.calls.get(0).startsWith("remove r "), target.calls.get(0));
+        assertEquals("clear r", target.calls.get(1), "the class is at depth 21");
     }
 
     private static Object nested(int arrays, Object value) {
@@ -352,9 +350,9 @@ public class InvalidationChannelTest {
 
         receive(7, remove("r", "c"));
         assertEquals(
-                "a later gap is a loss of its own",
                 Arrays.asList("remove r a", "remove r b", "clearAll", "remove r c"),
-                target.calls);
+                target.calls,
+                "a later gap is a loss of its own");
     }
 
     @Test

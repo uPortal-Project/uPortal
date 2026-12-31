@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -32,9 +29,9 @@ import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.cache.invalidation.InvalidationChannel;
 import org.apereo.portal.cache.invalidation.InvalidationTransport;
 import org.apereo.portal.cache.invalidation.ReplicationMode;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 
 /**
@@ -57,7 +54,7 @@ public class FragmentActivatorClusterTest {
     private final FragmentDefinition fragment = mock(FragmentDefinition.class);
     private final FragmentActivator activator = new FragmentActivator();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         otherServer = cacheManager(otherLink);
         final Link link = new Link();
@@ -82,7 +79,7 @@ public class FragmentActivatorClusterTest {
                 new InvalidationChannel(link));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         cacheManager.close();
         otherServer.close();

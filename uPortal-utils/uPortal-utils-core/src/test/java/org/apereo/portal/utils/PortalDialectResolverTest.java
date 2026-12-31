@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.utils;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.sql.DatabaseMetaData;
 import java.util.Collections;
@@ -23,7 +23,7 @@ import org.hibernate.dialect.DatabaseVersion;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.engine.jdbc.dialect.internal.StandardDialectResolver;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * The dialect uPortal uses for each database: {@link PortalDialectResolver} first, then Hibernate's
@@ -73,9 +73,9 @@ public class PortalDialectResolverTest {
             String expected, String databaseName, int major, int minor, String driverName) {
         final Dialect dialect = resolve(databaseName, major, minor, driverName);
         assertEquals(
-                databaseName + " " + major + "." + minor,
                 DIALECTS + expected,
-                dialect == null ? null : dialect.getClass().getName());
+                dialect == null ? null : dialect.getClass().getName(),
+                databaseName + " " + major + "." + minor);
     }
 
     private static Dialect resolve(String databaseName, int major, int minor, String driverName) {

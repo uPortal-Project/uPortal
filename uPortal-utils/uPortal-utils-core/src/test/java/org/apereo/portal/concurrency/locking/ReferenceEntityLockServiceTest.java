@@ -14,16 +14,14 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mockStatic;
 
 import java.sql.SQLException;
 import org.apereo.portal.concurrency.LockingException;
 import org.apereo.portal.jdbc.RDBMServices;
 import org.apereo.portal.properties.PropertiesManager;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.dao.DataAccessResourceFailureException;
 

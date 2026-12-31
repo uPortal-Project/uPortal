@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.spring.properties;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.time.Duration;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class DurationEditorTest {
 
@@ -47,7 +47,7 @@ public class DurationEditorTest {
         for (final Object[] value : JODA_VALUES) {
             final String text = (String) value[0];
             editor.setAsText(text);
-            assertEquals(text, value[1], ((Duration) editor.getValue()).toMillis());
+            assertEquals(value[1], ((Duration) editor.getValue()).toMillis(), text);
         }
     }
 

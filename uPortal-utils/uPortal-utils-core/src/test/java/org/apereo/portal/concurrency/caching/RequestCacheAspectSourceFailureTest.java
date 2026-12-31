@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.concurrency.caching;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -25,7 +25,7 @@ import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.utils.SourceFailures;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.Signature;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 public class RequestCacheAspectSourceFailureTest {

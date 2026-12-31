@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -30,7 +26,7 @@ import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.cache.invalidation.InvalidationChannel;
 import org.apereo.portal.cache.invalidation.InvalidationTransport;
 import org.apereo.portal.cache.invalidation.ReplicationMode;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The logout purge: a person's entries go from every tagged cache, by their key or value. */
 public class RegionTaggedCacheEntryPurgerTest {
@@ -98,7 +94,7 @@ public class RegionTaggedCacheEntryPurgerTest {
         }
 
         // Closing the channel sends what is still queued
-        assertEquals(sent.text.toString(), 1, count(sent.text.toString(), "layouts"));
+        assertEquals(1, count(sent.text.toString(), "layouts"), sent.text.toString());
         assertTrue(sent.text.toString().contains("student"));
         assertFalse(sent.text.toString().contains("entityManagerId"));
     }

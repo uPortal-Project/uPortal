@@ -18,8 +18,8 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 /** */
 public class UrlStringBuilderTest {
@@ -28,7 +28,7 @@ public class UrlStringBuilderTest {
     public void testInvalidEncoding() {
         try {
             new UrlStringBuilder("NOT VALID", null);
-            Assert.fail("Encoding 'NOT VALID' should throw an exception");
+            Assertions.fail("Encoding 'NOT VALID' should throw an exception");
         } catch (RuntimeException re) {
             // expected
         }
@@ -38,7 +38,7 @@ public class UrlStringBuilderTest {
     public void testEmptyBuilder() {
         final UrlStringBuilder builder = new UrlStringBuilder("UTF-8", null);
         final String url = builder.toString();
-        Assert.assertEquals("/", url);
+        Assertions.assertEquals("/", url);
     }
 
     @Test
@@ -52,7 +52,7 @@ public class UrlStringBuilderTest {
         builder.setParameter("p2", Arrays.asList("va,?", "v b"));
 
         final String url = builder.toString();
-        Assert.assertEquals("/?p1=v1&p1=&p1=v2&p2=va%2C%3F&p2=v+b", url);
+        Assertions.assertEquals("/?p1=v1&p1=&p1=v2&p2=va%2C%3F&p2=v+b", url);
     }
 
     @Test
@@ -67,7 +67,7 @@ public class UrlStringBuilderTest {
         builder.setParameter("p2", Arrays.asList("va,?", "v b"));
 
         final String url = builder.toString();
-        Assert.assertEquals("/uPortal?p1=v1&p1=&p1=v2&p0&p2=va%2C%3F&p2=v+b", url);
+        Assertions.assertEquals("/uPortal?p1=v1&p1=&p1=v2&p0&p2=va%2C%3F&p2=v+b", url);
     }
 
     @Test
@@ -90,7 +90,7 @@ public class UrlStringBuilderTest {
         builder.addParameters("uP_", p1);
 
         final String url = builder.toString();
-        Assert.assertEquals("/?a=b&a=c&b=&b=d&c&uP_a=b&uP_a=c&uP_b=&uP_b=d&uP_c", url);
+        Assertions.assertEquals("/?a=b&a=c&b=&b=d&c&uP_a=b&uP_a=c&uP_b=&uP_b=d&uP_c", url);
     }
 
     @Test
@@ -102,7 +102,7 @@ public class UrlStringBuilderTest {
         builder.addPath("normal", "render.uP");
 
         final String url = builder.toString();
-        Assert.assertEquals("/portal/home/normal/render.uP", url);
+        Assertions.assertEquals("/portal/home/normal/render.uP", url);
     }
 
     @Test
@@ -121,7 +121,7 @@ public class UrlStringBuilderTest {
         builder.addPath("normal", "render.uP");
 
         final String url = builder.toString();
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 "/foo/bar/home/normal/render.uP?p1=v1&p1=&p1=v2&p2=va%2C%3F&p2=v+b", url);
     }
 
@@ -141,18 +141,18 @@ public class UrlStringBuilderTest {
         builder.addPath("normal", "render.uP");
 
         final UrlStringBuilder builder2 = (UrlStringBuilder) builder.clone();
-        Assert.assertEquals(builder, builder2);
-        Assert.assertEquals(builder.hashCode(), builder2.hashCode());
+        Assertions.assertEquals(builder, builder2);
+        Assertions.assertEquals(builder.hashCode(), builder2.hashCode());
 
         builder2.setPath();
-        Assert.assertNotSame(builder, builder2);
-        Assert.assertNotSame(builder.hashCode(), builder2.hashCode());
+        Assertions.assertNotSame(builder, builder2);
+        Assertions.assertNotSame(builder.hashCode(), builder2.hashCode());
 
         final String url = builder.toString();
-        Assert.assertEquals(
+        Assertions.assertEquals(
                 "/foo/bar/home/normal/render.uP?p1=v1&p1=&p1=v2&p2=va%2C%3F&p2=v+b", url);
 
         final String url2 = builder2.toString();
-        Assert.assertEquals("/?p1=v1&p1=&p1=v2&p2=va%2C%3F&p2=v+b", url2);
+        Assertions.assertEquals("/?p1=v1&p1=&p1=v2&p2=va%2C%3F&p2=v+b", url2);
     }
 }

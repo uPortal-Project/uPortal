@@ -14,11 +14,12 @@
  */
 package org.apereo.portal.io.xml.eventaggr;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.MonthDay;
 import java.time.format.DateTimeParseException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** A quarter's start and end read the forms Joda-Time's MonthDay.parse read. */
 public class QuarterMonthDayParsingTest {
@@ -43,8 +44,10 @@ public class QuarterMonthDayParsingTest {
                 EventAggregationConfigurationImporterExporter.parseMonthDay("2011-08-29"));
     }
 
-    @Test(expected = DateTimeParseException.class)
+    @Test
     public void rejectsAnInvalidDay() {
-        EventAggregationConfigurationImporterExporter.parseMonthDay("--02-30");
+        assertThrows(
+                DateTimeParseException.class,
+                () -> EventAggregationConfigurationImporterExporter.parseMonthDay("--02-30"));
     }
 }

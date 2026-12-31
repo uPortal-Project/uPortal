@@ -14,16 +14,14 @@
  */
 package org.apereo.portal.layout.profile;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.MockitoAnnotations.initMocks;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 /** Unit tests for ProfileSelectionEvent. */
@@ -36,7 +34,7 @@ public class ProfileSelectionEventTest {
     @Mock HttpServletRequest request;
     @Mock HttpServletRequest anotherRequest;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         initMocks(this);
 
@@ -92,21 +90,24 @@ public class ProfileSelectionEventTest {
         assertNotEquals(event, eventWithDifferentPerson);
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testNullPointerOnConstructWithNullProfileKey() {
-
-        new ProfileSelectionEvent(this, null, person, request);
+        assertThrows(
+                NullPointerException.class,
+                () -> new ProfileSelectionEvent(this, null, person, request));
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testNullPointerOnConstructWithNullPerson() {
-        new ProfileSelectionEvent(this, "profileKey", null, request);
+        assertThrows(
+                NullPointerException.class,
+                () -> new ProfileSelectionEvent(this, "profileKey", null, request));
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testNullPointerOnConstructWithNullRequest() {
-
-        new ProfileSelectionEvent(this, "profileKey", person, null);
-        fail();
+        assertThrows(
+                NullPointerException.class,
+                () -> new ProfileSelectionEvent(this, "profileKey", person, null));
     }
 }

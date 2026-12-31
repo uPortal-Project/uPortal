@@ -14,13 +14,11 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.ZoneId;
 import java.util.TimeZone;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The startup warning for JVM zone ids that Joda-Time read as another zone */
 public class JvmTimeZoneCheckTest {
@@ -48,7 +46,7 @@ public class JvmTimeZoneCheckTest {
                 new String[] {
                     "America/New_York", "UTC", "GMT", "PST", "Australia/Sydney", "+02:00"
                 }) {
-            assertNull(id, JvmTimeZoneCheck.warningFor(id));
+            assertNull(JvmTimeZoneCheck.warningFor(id), id);
         }
     }
 
@@ -70,9 +68,9 @@ public class JvmTimeZoneCheckTest {
 
     private static void assertWarning(String id, String javaTimeZone, String setting) {
         final String warning = JvmTimeZoneCheck.warningFor(id);
-        assertNotNull(id, warning);
-        assertTrue(warning, warning.contains("is " + id + ","));
-        assertTrue(warning, warning.contains("reads as " + javaTimeZone + "."));
-        assertTrue(warning, warning.contains(setting));
+        assertNotNull(warning, id);
+        assertTrue(warning.contains("is " + id + ","), warning);
+        assertTrue(warning.contains("reads as " + javaTimeZone + "."), warning);
+        assertTrue(warning.contains(setting), warning);
     }
 }

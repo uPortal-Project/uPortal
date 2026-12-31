@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.spring.security.preauth;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
@@ -30,7 +28,7 @@ import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.mvc.LoginController;
 import org.apereo.portal.spring.security.PortalPersonUserDetails;
 import org.hibernate.PropertyAccessException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.security.core.context.SecurityContextHolder;
 

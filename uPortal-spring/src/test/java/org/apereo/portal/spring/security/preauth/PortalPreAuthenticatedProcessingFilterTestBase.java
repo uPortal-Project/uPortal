@@ -27,7 +27,7 @@ import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.security.oauth.IdTokenFactory;
 import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.url.ReplacedSessionIds;
-import org.junit.Before;
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -59,7 +59,7 @@ public abstract class PortalPreAuthenticatedProcessingFilterTestBase {
 
     String username;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         this.username = "testuser";

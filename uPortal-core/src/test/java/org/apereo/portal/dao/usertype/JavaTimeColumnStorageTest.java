@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.dao.usertype;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -34,12 +34,11 @@ import org.hibernate.SessionFactory;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Pins the literal each java.time column stores, read back through JDBC 4.2 without Hibernate, in
@@ -47,7 +46,8 @@ import org.junit.runners.Parameterized.Parameters;
  * values Jadira stored. A failure after a Hibernate upgrade means the new version binds a type with
  * another calendar; the persistence goldens would fail next.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{0}")
+@MethodSource("zones")
 public class JavaTimeColumnStorageTest {
     private static final LocalDate DATE = LocalDate.of(2026, 11, 1);
     private static final LocalTime TIME = LocalTime.of(0, 30, 15);
@@ -64,7 +64,6 @@ public class JavaTimeColumnStorageTest {
         this.zone = zone;
     }
 
-    @Parameters(name = "{0}")
     public static Collection<Object[]> zones() {
         return Arrays.asList(
                 new Object[] {"UTC"},
@@ -72,7 +71,7 @@ public class JavaTimeColumnStorageTest {
                 new Object[] {"Australia/Sydney"});
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         jvmZone = TimeZone.getDefault();
         // Before the first connection: the driver reads the default zone when it connects
@@ -95,7 +94,7 @@ public class JavaTimeColumnStorageTest {
                         .buildSessionFactory();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         try {
             if (sessionFactory != null) {
@@ -129,34 +128,34 @@ public class JavaTimeColumnStorageTest {
                                         + " FROM JAVA_TIME_COLUMNS")) {
             rs.next();
             assertEquals(
+                    Types.DATE,
+                    rs.getMetaData().getColumnType(1),
                     "A converter to java.sql.Date maps a DATE column. TIMESTAMP means Hibernate"
                             + " found no descriptor for java.sql.Date: see"
-                            + " JdbcDateTimeTypeContributor",
-                    Types.DATE,
-                    rs.getMetaData().getColumnType(1));
+                            + " JdbcDateTimeTypeContributor");
             assertEquals(
-                    "A converter to java.sql.Time maps a TIME column: see"
-                            + " JdbcDateTimeTypeContributor",
                     Types.TIME,
-                    rs.getMetaData().getColumnType(2));
+                    rs.getMetaData().getColumnType(2),
+                    "A converter to java.sql.Time maps a TIME column: see"
+                            + " JdbcDateTimeTypeContributor");
             assertEquals(
+                    DATE,
+                    rs.getObject(1, LocalDate.class),
                     "DATE holds the local date. A day early in a zone ahead of UTC means DATE is"
                             + " bound with the hibernate.jdbc.time_zone calendar: fix"
-                            + " LocalDateColumnConverter",
-                    DATE,
-                    rs.getObject(1, LocalDate.class));
+                            + " LocalDateColumnConverter");
             assertEquals(
+                    TIME,
+                    rs.getObject(2, LocalTime.class),
                     "TIME holds the local time of day. A shift by the JVM's offset means the"
                             + " converter's JDBC value no longer matches the calendar Hibernate"
                             + " binds TIME with, hibernate.jdbc.time_zone (MOD-I221): fix"
-                            + " LocalTimeColumnConverter",
-                    TIME,
-                    rs.getObject(2, LocalTime.class));
+                            + " LocalTimeColumnConverter");
             assertEquals("--02-29", rs.getString(3));
             assertEquals(
-                    "TIMESTAMP holds the instant's UTC clock time",
                     LocalDateTime.of(2026, 10, 4, 15, 30, 0, 250_000_000),
-                    rs.getObject(4, LocalDateTime.class));
+                    rs.getObject(4, LocalDateTime.class),
+                    "TIMESTAMP holds the instant's UTC clock time");
         }
 
         try (Session session = sessionFactory.openSession()) {

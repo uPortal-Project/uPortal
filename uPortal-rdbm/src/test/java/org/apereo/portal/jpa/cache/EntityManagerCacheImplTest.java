@@ -18,8 +18,7 @@
  */
 package org.apereo.portal.jpa.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -29,8 +28,8 @@ import org.apereo.portal.jpa.EntityManagerClosingEvent;
 import org.apereo.portal.jpa.EntityManagerCreatedEvent;
 import org.apereo.portal.utils.cache.SimpleCacheEntryTag;
 import org.apereo.portal.utils.cache.TaggedCacheEntryPurger;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 /**
@@ -45,7 +44,7 @@ public class EntityManagerCacheImplTest {
     private final TaggedCacheEntryPurger purger = mock(TaggedCacheEntryPurger.class);
     private final EntityManagerCacheImpl cache = new EntityManagerCacheImpl();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         cache.setTaggedCacheEntryPurger(purger);
         cache.setCacheManager(
@@ -72,9 +71,13 @@ public class EntityManagerCacheImplTest {
                         new SimpleCacheEntryTag("entityManagerId", PERSISTENCE_UNIT + ".6"));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingCacheFailsFast() {
-        new EntityManagerCacheImpl().setCacheManager(new ConcurrentMapCacheManager("other"));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        new EntityManagerCacheImpl()
+                                .setCacheManager(new ConcurrentMapCacheManager("other")));
     }
 
     @Test

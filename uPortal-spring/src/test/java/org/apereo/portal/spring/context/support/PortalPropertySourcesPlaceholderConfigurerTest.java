@@ -14,14 +14,12 @@
  */
 package org.apereo.portal.spring.context.support;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
@@ -33,11 +31,10 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
 import java.util.stream.Stream;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -51,9 +48,9 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
             new PortalPropertySourcesPlaceholderConfigurer();
     Properties props = new Properties();
 
-    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir public File folder;
 
-    @Before
+    @BeforeEach
     public void init() {
         props.clear();
         props.setProperty("dev.url", "https://github.com/");
@@ -66,62 +63,62 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
     @Test
     public void testNoEnvVar() {
         propConfig.honorClusterOverrides("", props);
-        assertEquals("props has same size", 5, props.size());
+        assertEquals(5, props.size(), "props has same size");
         assertEquals(
-                "dev.url is still https://github.com/",
                 "https://github.com/",
-                props.getProperty("dev.url"));
+                props.getProperty("dev.url"),
+                "dev.url is still https://github.com/");
         assertEquals(
-                "dev.user is still https://github.com/", "bjagg", props.getProperty("dev.user"));
+                "bjagg", props.getProperty("dev.user"), "dev.user is still https://github.com/");
         assertEquals(
-                "doc.url is still https://github.com/",
                 "https://github.io/",
-                props.getProperty("doc.url"));
+                props.getProperty("doc.url"),
+                "doc.url is still https://github.com/");
         assertEquals(
-                "doc.user is still https://github.com/", "jhelwig", props.getProperty("doc.user"));
-        assertEquals("user is still https://github.com/", "jwick", props.getProperty("user"));
+                "jhelwig", props.getProperty("doc.user"), "doc.user is still https://github.com/");
+        assertEquals("jwick", props.getProperty("user"), "user is still https://github.com/");
     }
 
     @Test
     public void testDev() {
         propConfig.honorClusterOverrides("dev", props);
-        assertEquals("props has same size", 6, props.size());
+        assertEquals(6, props.size(), "props has same size");
         assertEquals(
-                "dev.url is still https://github.com/",
                 "https://github.com/",
-                props.getProperty("dev.url"));
+                props.getProperty("dev.url"),
+                "dev.url is still https://github.com/");
         assertEquals(
-                "dev.user is still https://github.com/", "bjagg", props.getProperty("dev.user"));
+                "bjagg", props.getProperty("dev.user"), "dev.user is still https://github.com/");
         assertEquals(
-                "doc.url is still https://github.com/",
                 "https://github.io/",
-                props.getProperty("doc.url"));
+                props.getProperty("doc.url"),
+                "doc.url is still https://github.com/");
         assertEquals(
-                "doc.user is still https://github.com/", "jhelwig", props.getProperty("doc.user"));
+                "jhelwig", props.getProperty("doc.user"), "doc.user is still https://github.com/");
         assertEquals(
-                "url is now https://github.com/", "https://github.com/", props.getProperty("url"));
-        assertEquals("user is now https://github.com/", "bjagg", props.getProperty("user"));
+                "https://github.com/", props.getProperty("url"), "url is now https://github.com/");
+        assertEquals("bjagg", props.getProperty("user"), "user is now https://github.com/");
     }
 
     @Test
     public void testDoc() {
         propConfig.honorClusterOverrides("doc", props);
-        assertEquals("props has same size", 6, props.size());
+        assertEquals(6, props.size(), "props has same size");
         assertEquals(
-                "dev.url is still https://github.com/",
                 "https://github.com/",
-                props.getProperty("dev.url"));
+                props.getProperty("dev.url"),
+                "dev.url is still https://github.com/");
         assertEquals(
-                "dev.user is still https://github.com/", "bjagg", props.getProperty("dev.user"));
+                "bjagg", props.getProperty("dev.user"), "dev.user is still https://github.com/");
         assertEquals(
-                "doc.url is still https://github.com/",
                 "https://github.io/",
-                props.getProperty("doc.url"));
+                props.getProperty("doc.url"),
+                "doc.url is still https://github.com/");
         assertEquals(
-                "doc.user is still https://github.com/", "jhelwig", props.getProperty("doc.user"));
+                "jhelwig", props.getProperty("doc.user"), "doc.user is still https://github.com/");
         assertEquals(
-                "url is now https://github.com/", "https://github.io/", props.getProperty("url"));
-        assertEquals("user is now https://github.com/", "jhelwig", props.getProperty("user"));
+                "https://github.io/", props.getProperty("url"), "url is now https://github.com/");
+        assertEquals("jhelwig", props.getProperty("user"), "user is now https://github.com/");
     }
 
     /**
@@ -173,12 +170,12 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
         propConfig.setProperties(props);
 
         final Properties merged = propConfig.mergeProperties("another key", null);
-        assertEquals("another value is still read", "jwick", merged.getProperty("user"));
+        assertEquals("jwick", merged.getProperty("user"), "another value is still read");
         final IllegalArgumentException e =
                 assertThrows(IllegalArgumentException.class, () -> merged.getProperty("secret"));
-        assertTrue(e.getMessage(), e.getMessage().contains("property secret "));
-        assertTrue(e.getMessage(), e.getMessage().contains("ivGenerator"));
-        assertFalse(e.getMessage(), e.getMessage().contains("another key"));
+        assertTrue(e.getMessage().contains("property secret "), e.getMessage());
+        assertTrue(e.getMessage().contains("ivGenerator"), e.getMessage());
+        assertFalse(e.getMessage().contains("another key"), e.getMessage());
     }
 
     @Test
@@ -234,7 +231,7 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
     /** As Kubernetes mounts a secret: links to files in a directory that is replaced as a whole. */
     @Test
     public void aDirectoryHasOneFileForEachSecret() throws IOException {
-        final Path directory = folder.getRoot().toPath();
+        final Path directory = folder.toPath();
         final Path data = Files.createDirectory(directory.resolve("..2026_12_26"));
         Files.writeString(data.resolve("hibernate.connection.password"), "päss word \n");
         Files.writeString(data.resolve("user"), "two\nlines\n\n");
@@ -249,7 +246,7 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
         final Properties merged = propConfig.mergeProperties("CHANGEME", directory.toString());
 
         assertEquals("päss word ", merged.getProperty("hibernate.connection.password"));
-        assertEquals("wins over a properties file", "two\nlines\n", merged.getProperty("user"));
+        assertEquals("two\nlines\n", merged.getProperty("user"), "wins over a properties file");
         assertEquals("secret", merged.getProperty("key"));
         assertEquals("bjagg", merged.getProperty("dev.user"));
         assertEquals(props.size() + 2, merged.size());
@@ -274,7 +271,7 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
 
     @Test
     public void aFileThatIsNotTextIsLeftOut() throws IOException {
-        final Path directory = folder.getRoot().toPath();
+        final Path directory = folder.toPath();
         Files.write(directory.resolve("portal.p12"), new byte[] {(byte) 0xff, (byte) 0xfe, 0});
         Files.writeString(directory.resolve("user"), "secret");
         propConfig.setProperties(props);
@@ -293,7 +290,7 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
     /** dev.user in a properties file is for the cluster dev, and doesn't replace the secret. */
     @Test
     public void aSecretReplacesTheValueForACluster() throws IOException {
-        final Path directory = folder.getRoot().toPath();
+        final Path directory = folder.toPath();
         Files.writeString(directory.resolve("user"), "secret");
         propConfig.setProperties(props);
         System.setProperty("cluster", "dev");
@@ -359,7 +356,7 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
 
     @Test
     public void anEncryptedSecretIsReadAsItIsToo() throws IOException {
-        final Path directory = folder.getRoot().toPath();
+        final Path directory = folder.toPath();
         Files.writeString(
                 directory.resolve("secret"),
                 "ENC(" + new PropertyEncryptor("CHANGEME").encrypt("a${user}c") + ")");
@@ -372,7 +369,7 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
     /** Spring would evaluate it, and its error would have the value. */
     @Test
     public void aSecretWithASpringExpressionStopsTheStart() throws IOException {
-        final Path directory = folder.getRoot().toPath();
+        final Path directory = folder.toPath();
         Files.writeString(directory.resolve("user"), "hidden#{1}");
         propConfig.setProperties(props);
 
@@ -380,8 +377,8 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
                 assertThrows(
                         IllegalArgumentException.class,
                         () -> propConfig.mergeProperties(null, directory.toString()));
-        assertTrue(e.getMessage(), e.getMessage().contains("secret file user "));
-        assertFalse(e.getMessage(), e.getMessage().contains("hidden"));
+        assertTrue(e.getMessage().contains("secret file user "), e.getMessage());
+        assertFalse(e.getMessage().contains("hidden"), e.getMessage());
     }
 
     private final List<Runnable> cleanup = new ArrayList<>();
@@ -395,14 +392,14 @@ public class PortalPropertySourcesPlaceholderConfigurerTest {
         return log;
     }
 
-    @After
+    @AfterEach
     public void detachAppenders() {
         cleanup.forEach(Runnable::run);
     }
 
     @Test
     public void aMissingDirectoryStopsTheStart() {
-        final String missing = folder.getRoot().toPath().resolve("missing").toString();
+        final String missing = folder.toPath().resolve("missing").toString();
         assertThrows(IOException.class, () -> propConfig.mergeProperties(null, missing));
     }
 

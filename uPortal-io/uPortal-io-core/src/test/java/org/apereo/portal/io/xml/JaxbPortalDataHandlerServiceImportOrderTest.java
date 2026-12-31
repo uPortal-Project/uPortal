@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -36,11 +36,10 @@ import javax.xml.stream.XMLStreamException;
 import javax.xml.transform.Source;
 import javax.xml.transform.stax.StAXSource;
 import org.apereo.portal.xml.XmlUtilitiesImpl;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.oxm.Unmarshaller;
 
 /** Database ids follow the order of the import, so it must not depend on the file system. */
@@ -48,15 +47,15 @@ public class JaxbPortalDataHandlerServiceImportOrderTest {
 
     private static final PortalDataKey KEY = new PortalDataKey(new QName("item"), null, null);
 
-    @Rule public final TemporaryFolder folder = new TemporaryFolder();
-    @Rule public final TemporaryFolder logFolder = new TemporaryFolder();
+    @TempDir public File folder;
+    @TempDir public File logFolder;
 
     // One thread, as the portal's pool has until its queue is full
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final List<Object> imported = Collections.synchronizedList(new ArrayList<>());
     private final JaxbPortalDataHandlerService service = new JaxbPortalDataHandlerService();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortalDataType dataType = mock(IPortalDataType.class);
         when(dataType.getDataKeyImportOrder()).thenReturn(Collections.singletonList(KEY));
@@ -71,7 +70,7 @@ public class JaxbPortalDataHandlerServiceImportOrderTest {
         service.init();
     }
 
-    @After
+    @AfterEach
     public void stopExecutor() {
         executor.shutdownNow();
     }
@@ -86,7 +85,7 @@ public class JaxbPortalDataHandlerServiceImportOrderTest {
         final List<String> creationOrder = new ArrayList<>(paths);
         Collections.shuffle(creationOrder, new Random(1));
         for (final String path : creationOrder) {
-            final File file = new File(folder.getRoot(), path);
+            final File file = new File(folder, path);
             Files.createDirectories(file.getParentFile().toPath());
             Files.write(
                     file.toPath(), ("<item>" + path + "</item>").getBytes(StandardCharsets.UTF_8));
@@ -94,8 +93,8 @@ public class JaxbPortalDataHandlerServiceImportOrderTest {
 
         final IPortalDataHandlerService.BatchImportOptions options =
                 new IPortalDataHandlerService.BatchImportOptions();
-        options.setLogDirectoryParent(logFolder.getRoot());
-        service.importDataDirectory(folder.getRoot(), null, options);
+        options.setLogDirectoryParent(logFolder);
+        service.importDataDirectory(folder, null, options);
 
         Collections.sort(paths);
         assertEquals(paths, imported);

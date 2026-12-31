@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.tools.dbloader;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -30,8 +30,8 @@ import java.sql.SQLException;
 import java.util.List;
 import org.apereo.portal.hibernate.DelegatingHibernateIntegrator.HibernateConfiguration;
 import org.apereo.portal.hibernate.SchemaTool;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,7 +53,7 @@ public class DataSourceSchemaExportTest {
     private SchemaTool schemaTool;
     private DataSourceSchemaExport export;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         logger = mock(Logger.class);
         jdbcOperations = mock(JdbcOperations.class);

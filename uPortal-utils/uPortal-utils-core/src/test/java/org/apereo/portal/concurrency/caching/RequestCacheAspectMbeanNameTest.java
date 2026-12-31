@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.concurrency.caching;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import javax.management.ObjectName;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The JMX name escaping of {@link RequestCacheAspect}. */
 public class RequestCacheAspectMbeanNameTest {

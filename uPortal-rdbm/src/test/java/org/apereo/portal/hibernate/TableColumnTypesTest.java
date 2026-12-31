@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.hibernate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.sql.Types;
 import org.hibernate.dialect.HSQLDialect;
 import org.hibernate.dialect.MySQLDialect;
 import org.hibernate.dialect.PostgreSQLDialect;
 import org.hibernate.dialect.SQLServerDialect;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** {@code PersistenceUnitDdlTest} checks the types that uPortal's own tables.xml uses. */
 public class TableColumnTypesTest {

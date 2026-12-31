@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.url;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -28,8 +24,8 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -51,7 +47,7 @@ public class UrlCanonicalizingFilterTest {
     private final MockFilterChain chain = new MockFilterChain();
     private UrlCanonicalizingFilter filter;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         filter = new UrlCanonicalizingFilter();
         filter.setUrlSyntaxProvider(urls);
@@ -79,13 +75,13 @@ public class UrlCanonicalizingFilterTest {
     }
 
     private void assertRendered() {
-        assertSame("the portal's own request goes on", wrappedRequest, chain.getRequest());
+        assertSame(wrappedRequest, chain.getRequest(), "the portal's own request goes on");
         assertSame(wrappedResponse, chain.getResponse());
         assertNull(response.getRedirectedUrl());
     }
 
     private void assertSentTo(String url) {
-        assertNull("nothing is rendered", chain.getRequest());
+        assertNull(chain.getRequest(), "nothing is rendered");
         assertEquals(url, response.getRedirectedUrl());
     }
 

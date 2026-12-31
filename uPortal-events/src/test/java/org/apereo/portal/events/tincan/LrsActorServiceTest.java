@@ -14,16 +14,15 @@
  */
 package org.apereo.portal.events.tincan;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import org.apereo.portal.events.tincan.om.LrsActor;
 import org.apereo.services.persondir.IPersonAttributeDao;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 /** The LRS actor of a user is resolved once and then served from the cache. */
@@ -32,7 +31,7 @@ public class LrsActorServiceTest {
     private IPersonAttributeDao personAttributeDao;
     private LrsActorService service;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         personAttributeDao = mock(IPersonAttributeDao.class);
         service = new LrsActorService();
@@ -52,8 +51,10 @@ public class LrsActorServiceTest {
         verify(personAttributeDao, times(1)).getPerson("staff", null);
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingCacheFailsFast() {
-        service.setCacheManager(new ConcurrentMapCacheManager("someOtherCache"));
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.setCacheManager(new ConcurrentMapCacheManager("someOtherCache")));
     }
 }

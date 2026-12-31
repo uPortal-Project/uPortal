@@ -14,19 +14,17 @@
  */
 package org.apereo.portal.i18n;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Locale;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class LocaleDirectionTest {
 
     @Test
     public void arabicHebrewPersianAndUrduAreRightToLeft() {
         for (String tag : new String[] {"ar", "ar-SA", "ar-XB", "he", "he-IL", "fa-IR", "ur"}) {
-            assertTrue(tag, LocaleDirection.isRightToLeft(Locale.forLanguageTag(tag)));
+            assertTrue(LocaleDirection.isRightToLeft(Locale.forLanguageTag(tag)), tag);
         }
     }
 
@@ -40,7 +38,7 @@ public class LocaleDirectionTest {
     @Test
     public void portalLocalesAreLeftToRight() {
         for (String tag : new String[] {"en-US", "fr-FR", "es-ES", "ja-JP", "sv-SE", "de-DE"}) {
-            assertFalse(tag, LocaleDirection.isRightToLeft(Locale.forLanguageTag(tag)));
+            assertFalse(LocaleDirection.isRightToLeft(Locale.forLanguageTag(tag)), tag);
         }
         assertFalse(LocaleDirection.isRightToLeft(Locale.forLanguageTag("en-XA")));
     }

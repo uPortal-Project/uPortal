@@ -16,10 +16,7 @@ package org.apereo.portal.cache.invalidation;
 
 import static org.apereo.portal.cache.invalidation.TestNode.await;
 import static org.apereo.portal.cache.invalidation.TestNode.awaitView;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,10 +24,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.jgroups.View;
-import org.junit.After;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.Timeout;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.cache.Cache;
 
 /**
@@ -41,6 +37,8 @@ import org.springframework.cache.Cache;
  * <p>Where a test checks that something was not sent, node A first sends a removal of a fence key
  * and the test waits until node B recorded it. A batch sent before the fence has then arrived.
  */
+// A writer that waits, or a node that hangs, fails the test in place of hanging the build
+@Timeout(value = 120, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class InvalidationClusterTest {
 
     private static final String REMOVALS = "removals";
@@ -50,13 +48,11 @@ public class InvalidationClusterTest {
     private static final String TAGGED = "tagged";
     private static final String COPY = "copy";
 
-    /** A writer that waits, or a node that hangs, fails the test in place of hanging the build. */
-    @Rule public final Timeout timeout = Timeout.seconds(120);
-
     private final String cluster = "invalidation-test-" + UUID.randomUUID();
     private final List<TestNode> nodes = new ArrayList<>();
 
-    @After
+    @AfterEach
+    @Timeout(value = 120, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void closeNodes() {
         for (TestNode node : nodes) {
             node.close();
@@ -125,10 +121,10 @@ public class InvalidationClusterTest {
         fence(a, b);
 
         for (String region : Arrays.asList(REMOVALS, INVALIDATE, LOCAL)) {
-            assertFalse(region + " on B", b.holds(region, "new"));
-            assertTrue(region + " on A", a.holds(region, "new"));
+            assertFalse(b.holds(region, "new"), region + " on B");
+            assertTrue(a.holds(region, "new"), region + " on A");
         }
-        assertEquals("B received only the fence", 1, b.wire.entries().size());
+        assertEquals(1, b.wire.entries().size(), "B received only the fence");
     }
 
     @Test
@@ -171,7 +167,7 @@ public class InvalidationClusterTest {
         fence(a, b);
 
         assertTrue(b.holds(LOCAL, "k"));
-        assertEquals("B received only the fence", 1, b.wire.entries().size());
+        assertEquals(1, b.wire.entries().size(), "B received only the fence");
     }
 
     @Test
@@ -184,7 +180,7 @@ public class InvalidationClusterTest {
         assertFalse(a.holds(REMOVALS, "evict"));
 
         a.cache(REMOVALS).evict("evict");
-        assertFalse("A didn't hold it", a.cache(REMOVALS).evictIfPresent("evictIfPresent"));
+        assertFalse(a.cache(REMOVALS).evictIfPresent("evictIfPresent"), "A didn't hold it");
 
         await("B removed both keys", () -> !b.holds(REMOVALS, "evict"));
         await("B removed both keys", () -> !b.holds(REMOVALS, "evictIfPresent"));
@@ -209,7 +205,7 @@ public class InvalidationClusterTest {
             await(
                     node.name + " emptied the region",
                     () -> node.cache(REMOVALS).getNativeCache().asMap().isEmpty());
-            assertTrue("the other region on " + node.name, node.holds(INVALIDATE, "other"));
+            assertTrue(node.holds(INVALIDATE, "other"), "the other region on " + node.name);
         }
     }
 
@@ -257,7 +253,7 @@ public class InvalidationClusterTest {
         }
         assertEquals(expected, actual);
         assertEquals(new ArrayList<String>(), b.wire.checkFailures);
-        assertTrue("several batches", b.wire.received.size() > 1 || count == 1);
+        assertTrue(b.wire.received.size() > 1 || count == 1, "several batches");
     }
 
     /**
@@ -274,7 +270,7 @@ public class InvalidationClusterTest {
         a.cache(REMOVALS).evict("k");
         await("B applied the removal", () -> b.wire.entries().size() == 1);
 
-        assertNull("B misses after the removal", b.cache(REMOVALS).get("k"));
+        assertNull(b.cache(REMOVALS).get("k"), "B misses after the removal");
         b.cache(REMOVALS).put("k", "new");
         fence(a, b);
         final Cache.ValueWrapper read = b.cache(REMOVALS).get("k");
@@ -318,7 +314,7 @@ public class InvalidationClusterTest {
         await("B applied the removal", () -> !b.holds(REMOVALS, "removed"));
         fence(a, b);
         // The fault came between the split and the merge: C missed the removal
-        assertTrue("C still holds the removed key while split", c.holds(REMOVALS, "removed"));
+        assertTrue(c.holds(REMOVALS, "removed"), "C still holds the removed key while split");
         assertTrue(c.wire.entries().isEmpty());
 
         for (TestNode node : nodes) {
@@ -330,8 +326,8 @@ public class InvalidationClusterTest {
         await(
                 "C emptied its caches",
                 () -> !c.holds(REMOVALS, "removed") && !c.holds(INVALIDATE, "untouched"));
-        assertEquals("C saw no gap: the merge cleared it", 0, c.channel.getGaps());
-        assertTrue("C received nothing from A", c.wire.entries().isEmpty());
+        assertEquals(0, c.channel.getGaps(), "C saw no gap: the merge cleared it");
+        assertTrue(c.wire.entries().isEmpty(), "C received nothing from A");
     }
 
     /**
@@ -350,13 +346,13 @@ public class InvalidationClusterTest {
         a.cache(REMOVALS).evict("first");
         await("B applied the first batch", () -> !b.holds(REMOVALS, "first"));
         a.cache(REMOVALS).evict("second");
-        assertTrue("B holds the second batch", b.wire.awaitHeld());
+        assertTrue(b.wire.awaitHeld(), "B holds the second batch");
         // The fault came between B's first and second batch
         assertTrue(b.holds(REMOVALS, "second"));
         assertEquals(1, b.wire.received.size());
 
         final List<String> keys = writeMany(a);
-        assertTrue("B is still held", b.holds(REMOVALS, "second"));
+        assertTrue(b.holds(REMOVALS, "second"), "B is still held");
         for (String key : keys.subList(0, 100)) {
             b.cache(REMOVALS).put(key, "b");
         }
@@ -386,13 +382,13 @@ public class InvalidationClusterTest {
         a.cache(REMOVALS).evict("first");
         await("B applied the first batch", () -> !b.holds(REMOVALS, "first"));
         a.cache(REMOVALS).evict("second");
-        assertTrue("A's sender is held", a.wire.awaitSendHeld());
+        assertTrue(a.wire.awaitSendHeld(), "A's sender is held");
         // The fault came between A's first and second batch
         assertTrue(b.holds(REMOVALS, "second"));
 
         writeMany(a);
-        assertTrue("A's queue overflowed", a.channel.getOverflows() > 0);
-        assertTrue("B holds the untouched key", b.holds(INVALIDATE, "untouched"));
+        assertTrue(a.channel.getOverflows() > 0, "A's queue overflowed");
+        assertTrue(b.holds(INVALIDATE, "untouched"), "B holds the untouched key");
 
         a.wire.release();
         await("B applied the clear of every region", () -> !b.holds(INVALIDATE, "untouched"));
@@ -415,8 +411,8 @@ public class InvalidationClusterTest {
         }
         final long totalMillis = (System.nanoTime() - start) / 1_000_000;
         assertTrue(
-                "the slowest write took " + slowest / 1_000_000 + " ms", slowest < 1_000_000_000L);
-        assertTrue(writes + " writes took " + totalMillis + " ms", totalMillis < 10_000);
+                slowest < 1_000_000_000L, "the slowest write took " + slowest / 1_000_000 + " ms");
+        assertTrue(totalMillis < 10_000, writes + " writes took " + totalMillis + " ms");
         return keys;
     }
 
@@ -444,7 +440,7 @@ public class InvalidationClusterTest {
         assertFalse(b.holds(COPY, "removed"));
         assertNull(b.cache(COPY).get("null").get());
         assertEquals(4L, b.cache(COPY).get("absent").get());
-        assertEquals("A's own puts aren't sent back", 0, a.wire.entries().size());
+        assertEquals(0, a.wire.entries().size(), "A's own puts aren't sent back");
     }
 
     /**
@@ -481,14 +477,14 @@ public class InvalidationClusterTest {
             b.cache(TAGGED).put(key, "b");
         }
 
-        assertEquals("one of A's own", 1, a.cache(TAGGED).evictTagged("student"));
+        assertEquals(1, a.cache(TAGGED).evictTagged("student"), "one of A's own");
 
-        assertFalse("A removed its own", a.holds(TAGGED, "student:own"));
+        assertFalse(a.holds(TAGGED, "student:own"), "A removed its own");
         // B removes the entries one by one, so one of them gone doesn't mean both are
         fence(a, b);
         assertFalse(b.holds(TAGGED, "student:groups"));
         assertFalse(b.holds(TAGGED, "student:attributes"));
-        assertTrue("B kept the other person's entry", b.holds(TAGGED, "faculty:groups"));
+        assertTrue(b.holds(TAGGED, "faculty:groups"), "B kept the other person's entry");
     }
 
     /**
@@ -508,12 +504,12 @@ public class InvalidationClusterTest {
         final TestNode c = node("C");
         awaitView(a, b, c);
         for (String region : c.caches.getCacheNames()) {
-            assertTrue(region + " on C", c.cache(region).getNativeCache().asMap().isEmpty());
+            assertTrue(c.cache(region).getNativeCache().asMap().isEmpty(), region + " on C");
         }
         c.cache(REMOVALS).put("after", "c");
         a.cache(REMOVALS).evict("after");
 
         await("C applied the later removal", () -> !c.holds(REMOVALS, "after"));
-        assertEquals("C's first batch from A doesn't start at 1", 1, c.channel.getGaps());
+        assertEquals(1, c.channel.getGaps(), "C's first batch from A doesn't start at 1");
     }
 }

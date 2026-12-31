@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.io.xml.portlet;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.xml.bind.JAXBContext;
 import java.io.InputStream;
@@ -28,7 +26,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.apereo.portal.xml.PortletDescriptor;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Converts the definitions that uPortal-start published with uPortal 5.17. */
 public class WebComponentConversionTest {
@@ -71,8 +69,8 @@ public class WebComponentConversionTest {
     private static ExternalPortletDefinition convert(String file) throws Exception {
         final ExternalPortletDefinition definition = read(file);
         assertTrue(
-                file,
-                new ExternalPortletDefinitionUnmarshaller().convertReplacedPortlet(definition));
+                new ExternalPortletDefinitionUnmarshaller().convertReplacedPortlet(definition),
+                file);
         return definition;
     }
 
@@ -92,25 +90,25 @@ public class WebComponentConversionTest {
             final ExternalPortletDefinition before = read(file);
             final ExternalPortletDefinition after = convert(file);
 
-            assertEquals(file, "Web Component", after.getType());
-            assertEquals(file, "WebComponent", after.getPortletDescriptor().getPortletName());
-            assertTrue(file, after.getPortletDescriptor().isIsFramework());
+            assertEquals("Web Component", after.getType(), file);
+            assertEquals("WebComponent", after.getPortletDescriptor().getPortletName(), file);
+            assertTrue(after.getPortletDescriptor().isIsFramework(), file);
 
-            assertEquals(file, before.getTitle(), after.getTitle());
-            assertEquals(file, before.getName(), after.getName());
-            assertEquals(file, before.getFname(), after.getFname());
-            assertEquals(file, before.getDesc(), after.getDesc());
-            assertEquals(file, before.getTimeout(), after.getTimeout());
-            assertEquals(file, before.getCategories(), after.getCategories());
-            assertEquals(file, before.getGroups(), after.getGroups());
-            assertEquals(file, before.getPermissions() == null, after.getPermissions() == null);
-            assertEquals(file, preferences(before), preferences(after));
+            assertEquals(before.getTitle(), after.getTitle(), file);
+            assertEquals(before.getName(), after.getName(), file);
+            assertEquals(before.getFname(), after.getFname(), file);
+            assertEquals(before.getDesc(), after.getDesc(), file);
+            assertEquals(before.getTimeout(), after.getTimeout(), file);
+            assertEquals(before.getCategories(), after.getCategories(), file);
+            assertEquals(before.getGroups(), after.getGroups(), file);
+            assertEquals(before.getPermissions() == null, after.getPermissions() == null, file);
+            assertEquals(preferences(before), preferences(after), file);
 
             final Map<String, String> kept = parameters(after);
             kept.keySet().removeIf(name -> name.startsWith("webComponent."));
             final Map<String, String> expected = parameters(before);
             expected.remove("editable", "true");
-            assertEquals(file, expected, kept);
+            assertEquals(expected, kept, file);
         }
     }
 
@@ -154,14 +152,14 @@ public class WebComponentConversionTest {
         for (final String file : FILES) {
             final ExternalPortletDefinition definition = read(file);
             assertEquals(
-                    file,
                     Collections.emptyList(),
                     WebComponentConversion.of(
                                     definition.getPortletDescriptor().getPortletName(),
                                     parameters(definition),
                                     preferences(definition))
                             .get()
-                            .getUnsupported());
+                            .getUnsupported(),
+                    file);
         }
     }
 

@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -37,7 +37,7 @@ public class LPAChangeAttributeTest {
     private Document plf;
     private Element ilfNode;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
@@ -64,19 +64,19 @@ public class LPAChangeAttributeTest {
     public void nameChangeReachesTheMergedLayout() throws Exception {
         new LPAChangeAttribute(NODE_ID, Constants.ATT_NAME, "New", person, ilfNode).perform();
 
-        assertEquals("the PLF keeps the new name", "New", plfValue("name"));
-        assertEquals("the merged layout keeps the new name", "New", ilfNode.getAttribute("name"));
+        assertEquals("New", plfValue("name"), "the PLF keeps the new name");
+        assertEquals("New", ilfNode.getAttribute("name"), "the merged layout keeps the new name");
     }
 
     @Test
     public void otherAttributeChangeReachesTheMergedLayout() throws Exception {
         new LPAChangeAttribute(NODE_ID, "dlm:moveAllowed", "false", person, ilfNode).perform();
 
-        assertEquals("the PLF keeps the new value", "false", plfValue("dlm:moveAllowed"));
+        assertEquals("false", plfValue("dlm:moveAllowed"), "the PLF keeps the new value");
         assertEquals(
-                "the merged layout keeps the new value",
                 "false",
-                ilfNode.getAttribute("dlm:moveAllowed"));
+                ilfNode.getAttribute("dlm:moveAllowed"),
+                "the merged layout keeps the new value");
     }
 
     private String plfValue(String name) {

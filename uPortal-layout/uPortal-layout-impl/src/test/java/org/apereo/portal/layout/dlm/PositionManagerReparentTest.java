@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
@@ -24,9 +24,9 @@ import java.lang.reflect.Method;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.spring.locator.UserLayoutStoreLocator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.w3c.dom.Element;
 import org.xml.sax.InputSource;
@@ -37,7 +37,7 @@ public class PositionManagerReparentTest {
     private MockedStatic<UserLayoutStoreLocator> layoutStore;
 
     /** Gives every fragment the same precedence. */
-    @Before
+    @BeforeEach
     public void setUp() {
         layoutStore = mockStatic(UserLayoutStoreLocator.class);
         layoutStore
@@ -45,7 +45,7 @@ public class PositionManagerReparentTest {
                 .thenReturn(mock(IUserLayoutStore.class));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         layoutStore.close();
     }

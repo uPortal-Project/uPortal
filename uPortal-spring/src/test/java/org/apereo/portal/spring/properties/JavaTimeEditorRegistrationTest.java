@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.spring.properties;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.beans.PropertyEditor;
 import java.time.Duration;
@@ -22,7 +22,7 @@ import java.time.Period;
 import java.time.temporal.TemporalAmount;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.BeanWrapperImpl;
 
 /**

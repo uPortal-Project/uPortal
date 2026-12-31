@@ -21,14 +21,11 @@ import java.util.Map;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.BlockJUnit4ClassRunner;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
-@RunWith(BlockJUnit4ClassRunner.class)
 public class ServerNameGuestChainingProfileMapperTest {
 
     private Map<String, String> configMap = new HashMap<>();
@@ -39,7 +36,7 @@ public class ServerNameGuestChainingProfileMapperTest {
         configMap.put("test.college.ent", "clg37");
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         PersonFactory fac = new PersonFactory();
         fac.init();
@@ -58,7 +55,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("guest-cfa-default", fname);
+        Assertions.assertEquals("guest-cfa-default", fname);
     }
 
     @Test
@@ -74,7 +71,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("guest-default", fname);
+        Assertions.assertEquals("guest-default", fname);
     }
 
     @Test
@@ -90,7 +87,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("default", fname);
+        Assertions.assertEquals("default", fname);
     }
 
     @Test
@@ -106,7 +103,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("default", fname);
+        Assertions.assertEquals("default", fname);
     }
 
     @Test
@@ -132,7 +129,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("sub_fname", fname);
+        Assertions.assertEquals("sub_fname", fname);
     }
 
     @Test
@@ -158,7 +155,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("submapper_default", fname);
+        Assertions.assertEquals("submapper_default", fname);
     }
 
     @Test
@@ -184,7 +181,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("guest-sub_fname", fname);
+        Assertions.assertEquals("guest-sub_fname", fname);
     }
 
     @Test
@@ -210,7 +207,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("guest-clg37-sub_fname", fname);
+        Assertions.assertEquals("guest-clg37-sub_fname", fname);
     }
 
     @Test
@@ -236,7 +233,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("guest-clg37-submapper_default", fname);
+        Assertions.assertEquals("guest-clg37-submapper_default", fname);
     }
 
     @Test
@@ -264,7 +261,7 @@ public class ServerNameGuestChainingProfileMapperTest {
 
         final String fname = profileMapper.getProfileFname(person, request);
 
-        Assert.assertEquals("guest-clg37-default", fname);
+        Assertions.assertEquals("guest-clg37-default", fname);
     }
 
     private static IPerson createGuestPerson() throws Exception {

@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -30,7 +28,7 @@ import org.apereo.portal.cache.invalidation.CacheRegion;
 import org.apereo.portal.cache.invalidation.InvalidatingCache;
 import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.cache.invalidation.ReplicationMode;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.io.ByteArrayResource;
 
@@ -71,9 +69,9 @@ public class PortalCacheManagerFactoryBeanTest {
                                         "a = size=5, ttl=60, cluster=local\n",
                                         Collections.singletonMap("a", "size=many")));
         assertTrue(
-                e.getMessage(),
                 e.getMessage().contains("org.apereo.portal.cache.region.")
-                        && e.getMessage().contains("a"));
+                        && e.getMessage().contains("a"),
+                e.getMessage());
     }
 
     @Test
@@ -82,8 +80,8 @@ public class PortalCacheManagerFactoryBeanTest {
         final IllegalStateException e =
                 assertThrows(IllegalStateException.class, factory::afterPropertiesSet);
         assertTrue(
-                e.getMessage(),
-                e.getMessage().contains("org.apereo.portal.cache.cluster.enabled=false"));
+                e.getMessage().contains("org.apereo.portal.cache.cluster.enabled=false"),
+                e.getMessage());
     }
 
     /** A cache too small for its contents is in the health report, by name. */

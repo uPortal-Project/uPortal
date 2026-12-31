@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.utils;
 
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.common.collect.ImmutableSet;
 import java.util.Collections;
 import java.util.Set;
 import org.apereo.portal.events.aggr.AggregationInterval;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class IncludeExcludeUtilsTest {
     @Test

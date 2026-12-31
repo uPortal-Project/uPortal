@@ -14,15 +14,18 @@
  */
 package org.apereo.portal.layout.dlm.providers;
 
-import junit.framework.TestCase;
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.apereo.portal.layout.dlm.Evaluator;
 import org.apereo.portal.layout.dlm.EvaluatorFactory;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.dom4j.Element;
+import org.junit.jupiter.api.Test;
 
-public class ParenTest extends TestCase {
+public class ParenTest {
 
+    @Test
     public void testIsApplicable() {
 
         IPerson p = new PersonImpl();
@@ -30,30 +33,31 @@ public class ParenTest extends TestCase {
         // Paren.Type.OR...
         Paren orParen = new Paren(Paren.Type.OR);
         orParen.addEvaluator(new AllUsersEvaluatorFactory());
-        assertTrue("true should make true", orParen.isApplicable(p));
+        assertTrue(orParen.isApplicable(p), "true should make true");
         orParen.addEvaluator(new NoUsersEvaluatorFactory());
-        assertTrue("true + false should make true", orParen.isApplicable(p));
+        assertTrue(orParen.isApplicable(p), "true + false should make true");
         orParen = new Paren(Paren.Type.OR);
         orParen.addEvaluator(new NoUsersEvaluatorFactory());
-        assertFalse("false should make false", orParen.isApplicable(p));
+        assertFalse(orParen.isApplicable(p), "false should make false");
 
         // Paren.Type.AND...
         Paren andParen = new Paren(Paren.Type.AND);
         andParen.addEvaluator(new AllUsersEvaluatorFactory());
-        assertTrue("true should make true", andParen.isApplicable(p));
+        assertTrue(andParen.isApplicable(p), "true should make true");
         andParen.addEvaluator(new NoUsersEvaluatorFactory());
-        assertFalse("true + false should make false", andParen.isApplicable(p));
+        assertFalse(andParen.isApplicable(p), "true + false should make false");
 
         // Paren.Type.NOT...
         Paren notParen = new Paren(Paren.Type.NOT);
         notParen.addEvaluator(new AllUsersEvaluatorFactory());
-        assertFalse("true should make false", notParen.isApplicable(p));
+        assertFalse(notParen.isApplicable(p), "true should make false");
         notParen = new Paren(Paren.Type.NOT);
         notParen.addEvaluator(new NoUsersEvaluatorFactory());
-        assertTrue("false should make true", notParen.isApplicable(p));
+        assertTrue(notParen.isApplicable(p), "false should make true");
     }
 
     /** Databases of uPortal 5 store the type as its position. */
+    @Test
     public void testTypeIsStoredAsItsPosition() {
         final Paren.TypeColumnConverter converter = new Paren.TypeColumnConverter();
         assertEquals(Integer.valueOf(0), converter.convertToDatabaseColumn(Paren.Type.OR));

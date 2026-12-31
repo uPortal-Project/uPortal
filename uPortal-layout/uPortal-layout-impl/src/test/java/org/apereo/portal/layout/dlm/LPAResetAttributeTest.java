@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.security.IPerson;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -48,8 +48,8 @@ public class LPAResetAttributeTest {
         new LPAResetAttribute(nodeId, Constants.ATT_NAME, "Welcome", person, ilfNode).perform();
 
         assertEquals(
-                "the merged layout shows the fragment's name again",
                 "Welcome",
-                ilfNode.getAttribute("name"));
+                ilfNode.getAttribute("name"),
+                "the merged layout shows the fragment's name again");
     }
 }

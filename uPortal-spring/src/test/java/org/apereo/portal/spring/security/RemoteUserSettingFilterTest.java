@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.spring.security;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,21 +24,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicReference;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockFilterConfig;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 public class RemoteUserSettingFilterTest {
-    @Rule public TemporaryFolder folder = new TemporaryFolder();
+    @TempDir public File folder;
 
     /** The file is read as UTF-8 whatever the JVM's default charset (MOD-I275) */
     @Test
     public void readsTheUserNameAsUtf8() throws Exception {
-        final File file = folder.newFile("remoteUser");
+        final File file = Files.createFile(folder.toPath().resolve("remoteUser")).toFile();
         Files.write(file.toPath(), "josé.núñez\n".getBytes(StandardCharsets.UTF_8));
         final MockFilterConfig config = new MockFilterConfig();
         config.addInitParameter("remoteUserFile", file.getAbsolutePath());
@@ -81,7 +80,7 @@ public class RemoteUserSettingFilterTest {
     }
 
     private HttpServletRequest filter(String user, HttpServletRequest request) throws Exception {
-        final File file = folder.newFile("remoteUser");
+        final File file = Files.createFile(folder.toPath().resolve("remoteUser")).toFile();
         Files.write(file.toPath(), user.getBytes(StandardCharsets.UTF_8));
         final MockFilterConfig config = new MockFilterConfig();
         config.addInitParameter("remoteUserFile", file.getAbsolutePath());

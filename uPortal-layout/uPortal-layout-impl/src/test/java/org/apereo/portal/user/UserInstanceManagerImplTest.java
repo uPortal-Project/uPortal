@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.user;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -39,8 +37,8 @@ import org.apereo.portal.layout.profile.IProfileMapper;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 public class UserInstanceManagerImplTest {
@@ -53,7 +51,7 @@ public class UserInstanceManagerImplTest {
     /** Set by a test to act as another request that logs out while the person is read. */
     private Runnable afterPersonRead = () -> {};
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IPortalRequestUtils portalRequestUtils = mock(IPortalRequestUtils.class);
         when(portalRequestUtils.getOriginalPortalRequest(any(HttpServletRequest.class)))

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout.profile;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,8 +22,8 @@ import java.util.HashMap;
 import java.util.Map;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IdentitySwapperManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -41,7 +41,7 @@ public class StickyProfileMapperImplTest {
 
     @Mock IdentitySwapperManager identitySwapperManager;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
 
         MockitoAnnotations.initMocks(this);
@@ -218,32 +218,30 @@ public class StickyProfileMapperImplTest {
      * Test that when asked about the profile mapping for a null IPerson, throws
      * NullPointerException (which is the Validate.notNull() behavior).
      */
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testThrowsNullPointerExceptionOnNullPerson() {
-
-        stickyMapper.getProfileFname(null, request);
+        assertThrows(NullPointerException.class, () -> stickyMapper.getProfileFname(null, request));
     }
 
     /**
      * Test that when asked about the profile mapping for a null HttpServletRequest, throws
      * NullPointerException (which is the Validate.notNull() behavior).
      */
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testThrowsNullPointerExceptionOnNullServletRequestOnGetProfileFname() {
-
-        stickyMapper.getProfileFname(person, null);
+        assertThrows(NullPointerException.class, () -> stickyMapper.getProfileFname(person, null));
     }
 
     /**
      * Test that when asked to handle profile selection by a broken IPerson with a null userName,
      * throws NullPointerException (which is the Validate.notNull() behavior).
      */
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testThrowsNullPointerExceptionOnNullUsernamedIPerson() {
 
         // overrides the mock behavior specified in setUp().
         when(person.getUserName()).thenReturn(null);
-
-        stickyMapper.getProfileFname(person, request);
+        assertThrows(
+                NullPointerException.class, () -> stickyMapper.getProfileFname(person, request));
     }
 }

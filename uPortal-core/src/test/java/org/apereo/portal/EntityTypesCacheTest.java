@@ -14,7 +14,7 @@
  */
 package org.apereo.portal;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -26,9 +26,9 @@ import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Map;
 import org.apereo.portal.security.IPerson;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -55,7 +55,7 @@ public class EntityTypesCacheTest {
     private EntityTypes entityTypes;
     private JdbcOperations jdbcOperations;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         context = new AnnotationConfigApplicationContext(CachingConfiguration.class);
         entityTypes = context.getBean(EntityTypes.class);
@@ -66,7 +66,7 @@ public class EntityTypesCacheTest {
                 .thenReturn(Collections.singletonList(7));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         context.close();
     }

@@ -14,11 +14,7 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -49,9 +45,9 @@ import org.apereo.portal.layout.node.UserLayoutFolderDescription;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.xml.xpath.XPathOperations;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -83,7 +79,7 @@ public class DistributedLayoutManagerReloadTest {
     /** Runs in the store between the merge's lookup of the position set and its removal. */
     private volatile Runnable inMerge = () -> {};
 
-    @Before
+    @BeforeEach
     public void setUp() {
         cacheManager =
                 new InvalidatingCacheManager(
@@ -124,7 +120,7 @@ public class DistributedLayoutManagerReloadTest {
         savedPlf = layout("Welcome");
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         cacheManager.close();
     }
@@ -169,7 +165,7 @@ public class DistributedLayoutManagerReloadTest {
         final Thread threadA = reload(session, errorOfFirst, firstMerged);
         first.set(threadA);
         threadA.start();
-        assertTrue("A is in its merge", firstInMerge.await(30, TimeUnit.SECONDS));
+        assertTrue(firstInMerge.await(30, TimeUnit.SECONDS), "A is in its merge");
 
         final Thread threadB = reload(session, errorOfSecond, null);
         threadB.start();

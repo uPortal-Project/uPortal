@@ -14,22 +14,22 @@
  */
 package org.apereo.portal.health;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 public class StopFileReadinessCheckTest {
 
-    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir public File folder;
 
     @Test
     public void isNotReadyOnceTheFileIsThere() throws Exception {
-        final Path file = folder.getRoot().toPath().resolve("stop");
+        final Path file = folder.toPath().resolve("stop");
         final StopFileReadinessCheck check = new StopFileReadinessCheck(file.toString());
         assertTrue(check.isReady());
         Files.createFile(file);
@@ -40,7 +40,7 @@ public class StopFileReadinessCheckTest {
 
     @Test
     public void aFileFromBeforeTheStartDoesNotCount() throws Exception {
-        final Path file = folder.newFile("stop").toPath();
+        final Path file = Files.createFile(folder.toPath().resolve("stop"));
         assertTrue(new StopFileReadinessCheck(file.toString()).isReady());
         assertFalse(Files.exists(file));
     }

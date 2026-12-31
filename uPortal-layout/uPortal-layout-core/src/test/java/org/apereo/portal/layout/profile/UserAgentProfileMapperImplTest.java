@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout.profile;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,8 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 import org.apereo.portal.layout.profile.UserAgentProfileMapper.Mapping;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -33,7 +33,7 @@ public class UserAgentProfileMapperImplTest {
     @Mock IPerson person;
     @Mock HttpServletRequest request;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
 

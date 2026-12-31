@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -42,8 +42,8 @@ import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.xml.xpath.XPathOperations;
 import org.apereo.services.persondir.IPersonAttributes;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -59,7 +59,7 @@ public class DistributedLayoutManagerResetTest {
     /** The type of the first folder in the database. */
     private String storedType;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         new PersonFactory().init();
         userIdentityStore = mock(IUserIdentityStore.class);
@@ -132,7 +132,7 @@ public class DistributedLayoutManagerResetTest {
         manager.afterPropertiesSet();
 
         assertEquals("n-root", manager.getRootFolderId());
-        assertEquals("the id of the broken layout", 0, profile.getLayoutId());
+        assertEquals(0, profile.getLayoutId(), "the id of the broken layout");
         final ArgumentCaptor<IPersonAttributes> person =
                 ArgumentCaptor.forClass(IPersonAttributes.class);
         verify(userLayoutHelper).resetUserLayoutAllProfiles(person.capture());

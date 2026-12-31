@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -32,9 +32,10 @@ import org.apereo.portal.events.aggr.dao.IEventAggregationManagementDao;
 import org.apereo.portal.events.aggr.dao.TimeDimensionDao;
 import org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl;
 import org.apereo.portal.events.aggr.dao.jpa.QuarterDetailImpl;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * The helper's intervals in zones whose daylight saving change isn't on a local hour or repeats
@@ -50,7 +51,7 @@ public class AggregationIntervalHelperImplZoneTest {
     private final AggregationIntervalHelperImpl helper = new AggregationIntervalHelperImpl();
     private TimeZone defaultZone;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         this.helper.setEventAggregationManagementDao(this.managementDao);
         this.helper.setTimeDimensionDao(mock(TimeDimensionDao.class));
@@ -58,13 +59,14 @@ public class AggregationIntervalHelperImplZoneTest {
         this.defaultZone = TimeZone.getDefault();
     }
 
-    @After
+    @AfterEach
     public void restoreJvmZone() {
         TimeZone.setDefault(this.defaultZone);
     }
 
     /** A statistics report of five-minute intervals for Chatham's fall-back day */
-    @Test(timeout = 30000)
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void listsTheFiveMinuteIntervalsOfChathamsFallBackDay() {
         final ZonedDateTime start = LocalDate.of(2020, 4, 5).atStartOfDay(CHATHAM);
         final ZonedDateTime end = start.plusDays(1).minusSeconds(1);
@@ -118,11 +120,11 @@ public class AggregationIntervalHelperImplZoneTest {
             AggregationInterval interval, String instant, String start, String end) {
         final AggregationIntervalInfo info = this.helper.getIntervalInfo(interval, at(instant));
         assertEquals(
-                interval + " start for " + instant,
                 at(start).toInstant(),
-                info.getStart().toInstant());
+                info.getStart().toInstant(),
+                interval + " start for " + instant);
         assertEquals(
-                interval + " end for " + instant, at(end).toInstant(), info.getEnd().toInstant());
+                at(end).toInstant(), info.getEnd().toInstant(), interval + " end for " + instant);
     }
 
     private static ZonedDateTime at(String offsetDateTime) {

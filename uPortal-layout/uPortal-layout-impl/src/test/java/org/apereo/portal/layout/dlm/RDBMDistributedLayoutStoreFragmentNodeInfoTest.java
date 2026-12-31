@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -27,8 +25,8 @@ import java.util.Locale;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.apereo.portal.i18n.LocaleManagerFactory;
 import org.apereo.portal.utils.IFragmentDefinitionUtils;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.w3c.dom.Document;
@@ -45,7 +43,7 @@ public class RDBMDistributedLayoutStoreFragmentNodeInfoTest {
     private FragmentDefinition fragment;
     private CacheManager cacheManager;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final Document layout =
                 DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
@@ -95,8 +93,12 @@ public class RDBMDistributedLayoutStoreFragmentNodeInfoTest {
         assertNull(cacheManager.getCache(CACHE_NAME).get("u12l1n99"));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingCacheFailsFast() {
-        new RDBMDistributedLayoutStore().setCacheManager(new ConcurrentMapCacheManager("other"));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        new RDBMDistributedLayoutStore()
+                                .setCacheManager(new ConcurrentMapCacheManager("other")));
     }
 }

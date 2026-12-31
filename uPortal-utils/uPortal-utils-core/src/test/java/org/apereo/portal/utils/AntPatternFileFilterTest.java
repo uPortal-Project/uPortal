@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.utils;
 
-import static junit.framework.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.common.collect.ImmutableSet;
 import java.util.Set;
 import org.apache.tools.ant.DirectoryScanner;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 /** */
 public class AntPatternFileFilterTest {
@@ -40,7 +40,7 @@ public class AntPatternFileFilterTest {
         assertTrue(accepted);
     }
 
-    @Ignore
+    @Disabled
     @Test
     public void testExactNameMatching() {
         final Set<String> dataFileIncludes =

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout.simple;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -27,9 +27,9 @@ import java.util.List;
 import org.apereo.portal.jdbc.DatabaseMetaDataImpl;
 import org.apereo.portal.jdbc.IDatabaseMetadata;
 import org.apereo.portal.jdbc.IJoinQueryString;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * The layout query runs whether or not the database metadata found outer joins.
@@ -39,7 +39,7 @@ import org.junit.Test;
 public class RDBMUserLayoutStoreQueryTest {
     private Connection connection;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         connection =
                 DriverManager.getConnection("jdbc:hsqldb:mem:layoutquery;shutdown=true", "SA", "");
@@ -58,7 +58,7 @@ public class RDBMUserLayoutStoreQueryTest {
         }
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         try (Statement statement = connection.createStatement()) {
             statement.execute("SHUTDOWN");

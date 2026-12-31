@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.layout.dlm.providers;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -35,9 +32,9 @@ import org.apereo.portal.layout.dlm.MissingGroupException;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.services.GroupService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 /** The audience of a fragment when one of its groups was deleted. */
@@ -45,7 +42,7 @@ public class MissingGroupTest {
     private MockedStatic<GroupService> groupService;
     private final IGroupMember person = mock(IGroupMember.class);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         groupService = mockStatic(GroupService.class);
         groupService
@@ -53,7 +50,7 @@ public class MissingGroupTest {
                 .thenReturn(person);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         groupService.close();
     }

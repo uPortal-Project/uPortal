@@ -14,13 +14,7 @@
  */
 package org.apereo.portal.cache.invalidation;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.github.benmanes.caffeine.cache.Policy;
 import java.time.Duration;
@@ -29,7 +23,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 
 /** How a region's settings map onto its Caffeine cache, on a single server. */
@@ -103,17 +97,17 @@ public class InvalidatingCacheManagerTest {
         assertNotNull(cache.get("own"));
         assertNotNull(cache.get("read"));
         nanos.set(Duration.ofSeconds(70).toNanos());
-        assertNotNull("within its own time to live", cache.get("own"));
-        assertNotNull("read 20 seconds ago", cache.get("read"));
+        assertNotNull(cache.get("own"), "within its own time to live");
+        assertNotNull(cache.get("read"), "read 20 seconds ago");
         for (String idle : Arrays.asList("idle", "absent", "loaded")) {
-            assertNull(idle, cache.get(idle));
+            assertNull(cache.get(idle), idle);
         }
         nanos.set(Duration.ofSeconds(81).toNanos());
-        assertNull("a read does not extend its own time to live", cache.get("own"));
+        assertNull(cache.get("own"), "a read does not extend its own time to live");
         nanos.set(Duration.ofSeconds(99).toNanos());
         assertNotNull(cache.get("read"));
         nanos.set(Duration.ofSeconds(101).toNanos());
-        assertNull("a read does not extend the time to live", cache.get("read"));
+        assertNull(cache.get("read"), "a read does not extend the time to live");
     }
 
     @Test
@@ -144,8 +138,8 @@ public class InvalidatingCacheManagerTest {
         cache.evict("k4");
         cache.getNativeCache().cleanUp();
 
-        assertEquals(evicted.toString(), 3, evicted.size());
-        assertTrue(evicted.toString(), evicted.stream().allMatch(e -> e.startsWith("small k")));
+        assertEquals(3, evicted.size(), evicted.toString());
+        assertTrue(evicted.stream().allMatch(e -> e.startsWith("small k")), evicted.toString());
     }
 
     @Test

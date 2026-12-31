@@ -25,7 +25,7 @@ import org.hibernate.engine.spi.CollectionEntry;
 import org.hibernate.engine.spi.PersistenceContext;
 import org.hibernate.event.spi.EventSource;
 import org.hibernate.event.spi.InitializeCollectionEvent;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** {@code PortletLifecycleCacheTest} in uPortal-webapp tests the reload itself. */
 public class StaleCollectionReloaderTest {

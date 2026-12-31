@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.health;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -29,9 +27,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import javax.sql.DataSource;
 import org.apache.tomcat.jdbc.pool.PoolExhaustedException;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class DatabaseReadinessCheckTest {
 
@@ -40,14 +38,14 @@ public class DatabaseReadinessCheckTest {
     private volatile Callable<Connection> pool = this::connection;
     private DatabaseReadinessCheck check;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final DataSource dataSource = mock(DataSource.class);
         when(dataSource.getConnection()).thenAnswer(invocation -> pool.call());
         check = new DatabaseReadinessCheck(dataSource, now::get);
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         check.destroy();
     }

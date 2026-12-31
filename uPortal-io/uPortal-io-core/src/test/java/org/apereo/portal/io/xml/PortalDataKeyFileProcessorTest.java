@@ -15,7 +15,7 @@
 package org.apereo.portal.io.xml;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -28,8 +28,8 @@ import static org.mockito.Mockito.when;
 import java.util.Collections;
 import java.util.Map;
 import javax.xml.namespace.QName;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,7 +49,7 @@ public class PortalDataKeyFileProcessorTest {
     private final Resource unknownFile =
             new ByteArrayResource("<portlet-only-data/>".getBytes(UTF_8), "unknown.xml");
 
-    @Before
+    @BeforeEach
     public void setUp() {
         logger = mock(Logger.class);
         final Map<PortalDataKey, IPortalDataType> knownTypes =

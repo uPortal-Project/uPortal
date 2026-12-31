@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.spring.properties;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -29,7 +27,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAmount;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class TemporalAmountEditorTest {
 
@@ -61,13 +59,13 @@ public class TemporalAmountEditorTest {
                 final ZonedDateTime javaTime =
                         Instant.parse(fields[2]).atZone(ZoneId.of(fields[1]));
                 assertEquals(
-                        "minus " + line,
                         Instant.parse(fields[3]),
-                        javaTime.minus(amount).toInstant());
+                        javaTime.minus(amount).toInstant(),
+                        "minus " + line);
                 assertEquals(
-                        "plus " + line,
                         Instant.parse(fields[4]),
-                        javaTime.plus(amount).toInstant());
+                        javaTime.plus(amount).toInstant(),
+                        "plus " + line);
                 checked++;
             }
         }

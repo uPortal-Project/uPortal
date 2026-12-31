@@ -25,9 +25,9 @@ import java.util.TimeZone;
 import org.apereo.portal.events.aggr.dao.DateDimensionDao;
 import org.apereo.portal.events.aggr.dao.IEventAggregationManagementDao;
 import org.apereo.portal.events.aggr.dao.jpa.AcademicTermDetailImpl;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * A date dimension gets the term of its day in the JVM's zone. In New York, midnight at the start
@@ -45,7 +45,7 @@ public class PortalEventDimensionPopulatorTermTest {
     private TimeZone defaultZone;
     private List<AcademicTermDetail> terms;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         this.defaultZone = TimeZone.getDefault();
         TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
@@ -57,7 +57,7 @@ public class PortalEventDimensionPopulatorTermTest {
         when(this.managementDao.getAcademicTermDetails()).thenReturn(this.terms);
     }
 
-    @After
+    @AfterEach
     public void restoreJvmZone() {
         TimeZone.setDefault(this.defaultZone);
     }

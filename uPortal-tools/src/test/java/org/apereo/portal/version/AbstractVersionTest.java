@@ -14,14 +14,11 @@
  */
 package org.apereo.portal.version;
 
-import static junit.framework.Assert.assertEquals;
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.common.collect.ImmutableSortedSet;
 import java.util.Set;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class AbstractVersionTest {
     @Test
@@ -41,7 +38,7 @@ public class AbstractVersionTest {
         assertFalse(v2.isBefore(v1));
 
         Set<SimpleVersion> set = ImmutableSortedSet.of(v1, v2);
-        Assert.assertArrayEquals(new SimpleVersion[] {v1, v2}, set.toArray(new SimpleVersion[0]));
+        assertArrayEquals(new SimpleVersion[] {v1, v2}, set.toArray(new SimpleVersion[0]));
 
         v1 = new SimpleVersion(5, 0, 0);
         assertEquals(1, v1.compareTo(v2));
@@ -50,7 +47,7 @@ public class AbstractVersionTest {
         assertTrue(v2.isBefore(v1));
 
         set = ImmutableSortedSet.of(v1, v2);
-        Assert.assertArrayEquals(new SimpleVersion[] {v2, v1}, set.toArray(new SimpleVersion[0]));
+        assertArrayEquals(new SimpleVersion[] {v2, v1}, set.toArray(new SimpleVersion[0]));
     }
 
     private static final class SimpleVersion extends AbstractVersion {

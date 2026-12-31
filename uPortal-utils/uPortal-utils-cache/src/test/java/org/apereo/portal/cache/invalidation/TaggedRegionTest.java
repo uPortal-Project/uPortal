@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.cache.invalidation;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -31,7 +28,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** A tagged region knows the keys of each tag, whatever way its entries come and go. */
 public class TaggedRegionTest {
@@ -67,8 +64,8 @@ public class TaggedRegionTest {
         cache.get("bob/mail/4", () -> "v");
         cache.put("bob/maps/5", null);
 
-        assertEquals("ann's two", 2, cache.evictTagged("ann"));
-        assertEquals("the other one went with ann", 1, cache.evictTagged("news"));
+        assertEquals(2, cache.evictTagged("ann"), "ann's two");
+        assertEquals(1, cache.evictTagged("news"), "the other one went with ann");
         assertNull(cache.get("bob/news/3"));
         assertNotNull(cache.get("bob/mail/4"));
         assertEquals(2, cache.evictTagged("bob"));
@@ -96,9 +93,9 @@ public class TaggedRegionTest {
             cache.put("person" + i + "/news/" + i, i);
         }
         cache.getNativeCache().cleanUp();
-        assertEquals("ten people and one portlet", 11, cache.countTags());
+        assertEquals(11, cache.countTags(), "ten people and one portlet");
         cache.evict(cache.getNativeCache().asMap().keySet().iterator().next());
-        assertEquals("nine people and one portlet", 10, cache.countTags());
+        assertEquals(10, cache.countTags(), "nine people and one portlet");
         cache.clear();
         assertEquals(0, cache.countTags());
     }
@@ -171,7 +168,7 @@ public class TaggedRegionTest {
         cache.getNativeCache().cleanUp();
         final int left = cache.getNativeCache().asMap().size();
         assertTrue(left > 0);
-        assertEquals("every entry is in the index", left, cache.evictTagged("news"));
-        assertEquals("and nothing else is", 0, cache.countTags());
+        assertEquals(left, cache.evictTagged("news"), "every entry is in the index");
+        assertEquals(0, cache.countTags(), "and nothing else is");
     }
 }

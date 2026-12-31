@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.ldap;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -26,7 +26,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import javax.naming.directory.DirContext;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.ldap.pool2.DirContextType;
 import org.springframework.ldap.pool2.validation.DirContextValidator;
 

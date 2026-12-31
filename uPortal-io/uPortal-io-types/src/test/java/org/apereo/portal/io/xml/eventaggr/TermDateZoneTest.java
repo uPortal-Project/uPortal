@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.io.xml.eventaggr;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -30,12 +30,11 @@ import java.util.List;
 import java.util.TimeZone;
 import org.apereo.portal.events.aggr.AcademicTermDetail;
 import org.apereo.portal.events.aggr.dao.IEventAggregationManagementDao;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 /**
@@ -45,9 +44,9 @@ import org.mockito.ArgumentCaptor;
  * writes the stored midnight with its offset. The expected values were recorded on uPortal
  * 47d6333e2 with Joda-Time 2.14.3. The dates are in 2020, a year whose time zone rules are settled.
  */
-@RunWith(Parameterized.class)
+@ParameterizedClass(name = "{1} in a JVM in {0}")
+@MethodSource("cases")
 public class TermDateZoneTest {
-    @Parameters(name = "{1} in a JVM in {0}")
     public static Collection<Object[]> cases() {
         return Arrays.asList(
                 new Object[][] {
@@ -89,13 +88,13 @@ public class TermDateZoneTest {
         this.exportedStart = exportedStart;
     }
 
-    @Before
+    @BeforeEach
     public void setJvmZone() {
         this.defaultZone = TimeZone.getDefault();
         TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of(this.jvmZone)));
     }
 
-    @After
+    @AfterEach
     public void restoreJvmZone() {
         TimeZone.setDefault(this.defaultZone);
     }
@@ -126,13 +125,13 @@ public class TermDateZoneTest {
         final AcademicTermDetail term = terms.get(0);
         final ZoneId zone = ZoneId.systemDefault();
         assertEquals(
-                "the term starts at the stored instant",
                 0,
-                term.compareTo(this.storedStart.atZone(zone)));
+                term.compareTo(this.storedStart.atZone(zone)),
+                "the term starts at the stored instant");
         assertNotEquals(
-                "the term doesn't start a millisecond earlier",
                 0,
-                term.compareTo(this.storedStart.minusMillis(1).atZone(zone)));
+                term.compareTo(this.storedStart.minusMillis(1).atZone(zone)),
+                "the term doesn't start a millisecond earlier");
 
         // Export, as the JAXB binding writes an xs:date
         when(dao.getAcademicTermDetails()).thenReturn(terms);

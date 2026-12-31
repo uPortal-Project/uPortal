@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.spring.web;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 import jakarta.servlet.Filter;
@@ -22,13 +23,15 @@ import jakarta.servlet.FilterConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnit;
-import org.mockito.junit.MockitoRule;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.WARN)
 public class OptionalFilterDecoratorTest {
 
     @Mock private FilterChain chain;
@@ -38,16 +41,11 @@ public class OptionalFilterDecoratorTest {
     @Mock private Filter filter;
     @Mock private Filter bypassedFilter;
 
-    @Rule public final MockitoRule mockitoRule = MockitoJUnit.rule();
-    @Rule public final ExpectedException exception = ExpectedException.none();
-
     @Test
-    public void testNoSettings() throws Exception {
+    public void testNoSettings() {
         OptionalFilterDecorator decorator = new OptionalFilterDecorator();
-        exception.expect(ServletException.class);
-        decorator.init(filterConfig);
-        exception.expect(ServletException.class);
-        decorator.doFilter(request, response, chain);
+        assertThrows(ServletException.class, () -> decorator.init(filterConfig));
+        assertThrows(ServletException.class, () -> decorator.doFilter(request, response, chain));
         decorator.destroy();
     }
 

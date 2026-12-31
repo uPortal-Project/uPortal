@@ -16,9 +16,7 @@ package org.apereo.portal.cache.invalidation;
 
 import static org.apereo.portal.cache.invalidation.TestNode.await;
 import static org.apereo.portal.cache.invalidation.TestNode.awaitView;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,8 +34,8 @@ import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cache.spi.support.SimpleTimestamper;
 import org.hibernate.cfg.AvailableSettings;
-import org.junit.After;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Hibernate's second-level cache on {@link InvalidatingRegionFactory}: two session factories share
@@ -52,7 +50,7 @@ public class HibernateRegionClusterTest {
     private final String database = "jdbc:hsqldb:mem:" + UUID.randomUUID() + ";hsqldb.tx=mvcc";
     private final List<AutoCloseable> closeables = new ArrayList<>();
 
-    @After
+    @AfterEach
     public void close() throws Exception {
         for (int i = closeables.size() - 1; i >= 0; i--) {
             closeables.get(i).close();
@@ -142,11 +140,11 @@ public class HibernateRegionClusterTest {
         try (Session session = onB.openSession()) {
             session.get(Thing.class, 2L);
         }
-        assertEquals("B cached the entities", 2, b.cache(ENTITY).getNativeCache().estimatedSize());
+        assertEquals(2, b.cache(ENTITY).getNativeCache().estimatedSize(), "B cached the entities");
         assertEquals(
-                "B cached the natural ids",
                 2,
-                b.cache(NATURAL_ID).getNativeCache().estimatedSize());
+                b.cache(NATURAL_ID).getNativeCache().estimatedSize(),
+                "B cached the natural ids");
 
         try (Session session = onA.openSession()) {
             final Transaction tx = session.beginTransaction();
@@ -183,8 +181,8 @@ public class HibernateRegionClusterTest {
         assertEquals(1, count(onB));
         assertEquals(1, count(onB));
         assertTrue(
-                "B answered from its query cache",
-                b.caches.getStatistics("default-query-results-region").getHits() > 0);
+                b.caches.getStatistics("default-query-results-region").getHits() > 0,
+                "B answered from its query cache");
 
         insert(onA, new Thing(2L, "two", "second"));
 
@@ -220,9 +218,9 @@ public class HibernateRegionClusterTest {
         final long hits = a.caches.getStatistics("default-query-results-region").getHits();
         assertEquals(3, count(onA));
         assertEquals(
-                "A uses its cache again",
                 hits + 1,
-                a.caches.getStatistics("default-query-results-region").getHits());
+                a.caches.getStatistics("default-query-results-region").getHits(),
+                "A uses its cache again");
     }
 
     private static InvalidatingRegionFactory anHourAhead(TestNode node) {
@@ -299,7 +297,7 @@ public class HibernateRegionClusterTest {
             tx.commit();
         }
         assertEquals(0, count(onB, 1L));
-        assertEquals("B cached it", 1, b.cache("Counter").getNativeCache().estimatedSize());
+        assertEquals(1, b.cache("Counter").getNativeCache().estimatedSize(), "B cached it");
 
         try (Session session = onA.openSession()) {
             final Transaction tx = session.beginTransaction();
@@ -334,11 +332,11 @@ public class HibernateRegionClusterTest {
             final Transaction tx = session.beginTransaction();
             session.get(Counter.class, 1L).increment();
             session.flush();
-            assertTrue("A holds its lock", a.holds("Counter", key));
+            assertTrue(a.holds("Counter", key), "A holds its lock");
             b.cache("Counter").evict(key);
             await("B's removal took A's lock", () -> !a.holds("Counter", key));
-            assertEquals("B reads the row before A's commit", 0, count(onB, 1L));
-            assertTrue("B cached the old row", b.holds("Counter", key));
+            assertEquals(0, count(onB, 1L), "B reads the row before A's commit");
+            assertTrue(b.holds("Counter", key), "B cached the old row");
             tx.commit();
         }
 
@@ -382,7 +380,7 @@ public class HibernateRegionClusterTest {
             for (Throwable t = expected; t != null; t = t.getCause()) {
                 messages.add(String.valueOf(t.getMessage()));
             }
-            assertTrue(messages.toString(), messages.toString().contains(NATURAL_ID));
+            assertTrue(messages.toString().contains(NATURAL_ID), messages.toString());
         }
     }
 

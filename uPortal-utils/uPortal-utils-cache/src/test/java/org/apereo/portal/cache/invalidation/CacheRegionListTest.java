@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.cache.invalidation;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -31,7 +26,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class CacheRegionListTest {
 
@@ -101,7 +96,7 @@ public class CacheRegionListTest {
                         .get("groups")
                         .getTimeToLive());
         assertEquals(
-                "the list itself is unchanged", 10, regions(list).get("groups").getMaximumSize());
+                10, regions(list).get("groups").getMaximumSize(), "the list itself is unchanged");
     }
 
     @Test
@@ -138,8 +133,8 @@ public class CacheRegionListTest {
                 fail(mistake[0]);
             } catch (IllegalArgumentException expected) {
                 final String message = expected.getMessage();
-                assertTrue(message, message.contains("groups"));
-                assertTrue(message, message.contains(mistake[1]));
+                assertTrue(message.contains("groups"), message);
+                assertTrue(message.contains(mistake[1]), message);
             }
         }
     }

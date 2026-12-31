@@ -1,9 +1,9 @@
 package org.apereo.portal;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.apereo.portal.dao.usertype.FunctionalNameType;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * @author snehitroda
@@ -28,13 +28,14 @@ public class FunctionalNameTypeTest {
         assertFalse(FunctionalNameType.isValid(invalidFname));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testValidateThrowsIllegalArgumentException() {
         // Arrange
         String invalidFname = "my functional name"; // Contains spaces
 
         // Act
-        FunctionalNameType.validate(invalidFname);
+        assertThrows(
+                IllegalArgumentException.class, () -> FunctionalNameType.validate(invalidFname));
     }
 
     @Test

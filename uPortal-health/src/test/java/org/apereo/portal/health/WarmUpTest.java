@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.health;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -32,9 +30,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** The warm-up against a small HTTP server that answers as the portal does. */
 public class WarmUpTest {
@@ -48,7 +46,7 @@ public class WarmUpTest {
     private volatile int sessionStatus = 200;
     private volatile String signedIn = "student";
 
-    @Before
+    @BeforeEach
     public void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.setExecutor(executor);
@@ -57,7 +55,7 @@ public class WarmUpTest {
         portal = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/uPortal");
     }
 
-    @After
+    @AfterEach
     public void stopServer() {
         pagesMayEnd.countDown();
         server.stop(0);
@@ -111,9 +109,9 @@ public class WarmUpTest {
                         WarmUp.GUEST_PAGES, "GET /uPortal/f/welcome/render.uP [JSESSIONID=guest]"),
                 requests.stream().filter(r -> r.contains("render.uP")).toList());
         assertEquals(
-                "One session, which ends",
                 List.of("GET /uPortal/", "GET /uPortal/Logout [JSESSIONID=guest]"),
-                List.of(requests.get(0), requests.get(requests.size() - 1)));
+                List.of(requests.get(0), requests.get(requests.size() - 1)),
+                "One session, which ends");
         assertEquals(1, requests.stream().filter(r -> r.equals("GET /uPortal/")).count());
     }
 
@@ -189,7 +187,7 @@ public class WarmUpTest {
         final WarmUp warmUp = new WarmUp(true, "", "", "PT0.5S");
         warmUp.start(portal);
         awaitReady(warmUp);
-        assertEquals("The page still runs", 1, pagesMayEnd.getCount());
+        assertEquals(1, pagesMayEnd.getCount(), "The page still runs");
     }
 
     @Test
@@ -203,7 +201,7 @@ public class WarmUpTest {
     private static void awaitReady(WarmUp warmUp) throws InterruptedException {
         final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
         while (!warmUp.isReady()) {
-            assertTrue("Not ready after 20 s", System.nanoTime() < end);
+            assertTrue(System.nanoTime() < end, "Not ready after 20 s");
             Thread.sleep(10);
         }
     }

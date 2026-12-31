@@ -18,14 +18,14 @@
  */
 package org.apereo.portal.utils;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Tests {@link ComparableExtractingComparator}'s ordering of null comparables (MOD-I105). */
 public class ComparableExtractingComparatorTest {

@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.io.xml.portlet;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -31,8 +31,8 @@ import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.portlet.registry.IPortletTypeRegistry;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class StoredPortletDefinitionConverterTest {
 
@@ -47,7 +47,7 @@ public class StoredPortletDefinitionConverterTest {
     private IPortletDefinition other;
     private IPortletDefinition elsewhere;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         favorites = definition("my-favorites", null, "Favorites");
         favorites.addParameter("editable", "true");

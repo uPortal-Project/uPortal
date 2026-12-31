@@ -14,16 +14,13 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Map;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 /** The Cache Manager portlet's helper, on Spring caches and a statistics provider. */
@@ -35,7 +32,7 @@ public class CacheManagementHelperTest {
     private final CacheDetails alphaDetails =
             new CacheDetails(1, 2, 3, 4, 5, 6, 7, 8, "Best Effort");
 
-    @Before
+    @BeforeEach
     public void setUp() {
         helper.setCacheManager(cacheManager);
         helper.setStatisticsProvider(

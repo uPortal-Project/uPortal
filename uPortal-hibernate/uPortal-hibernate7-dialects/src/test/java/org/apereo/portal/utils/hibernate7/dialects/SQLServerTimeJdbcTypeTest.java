@@ -27,7 +27,7 @@ import java.util.TimeZone;
 import org.hibernate.type.descriptor.ValueBinder;
 import org.hibernate.type.descriptor.WrapperOptions;
 import org.hibernate.type.descriptor.java.JdbcTimeJavaType;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class SQLServerTimeJdbcTypeTest {
 

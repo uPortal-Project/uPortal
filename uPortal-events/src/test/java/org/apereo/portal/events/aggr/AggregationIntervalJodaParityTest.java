@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -31,7 +29,7 @@ import java.time.zone.ZoneRulesProvider;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * The interval starts and ends equal the ones uPortal 5.17 computed with Joda-Time, also in zones
@@ -88,7 +86,7 @@ public class AggregationIntervalJodaParityTest {
                 checked++;
             }
         }
-        assertEquals("cases in " + JODA_RESULTS, 532, checked);
+        assertEquals(532, checked, "cases in " + JODA_RESULTS);
         if (!differences.isEmpty()) {
             fail(
                     differences.size()
@@ -168,19 +166,19 @@ public class AggregationIntervalJodaParityTest {
         while (start.isBefore(end)) {
             final ZonedDateTime next = interval.determineStart(interval.determineEnd(start));
             assertTrue(
+                    next.isAfter(start),
                     interval
                             + " in "
                             + zoneId
                             + " doesn't move forward from "
                             + FORMAT.format(start)
                             + ": the next interval starts at "
-                            + FORMAT.format(next),
-                    next.isAfter(start));
+                            + FORMAT.format(next));
             start = next;
             count++;
             assertTrue(
-                    interval + " in " + zoneId + ": more than " + MAX_STEPS + " intervals",
-                    count <= MAX_STEPS);
+                    count <= MAX_STEPS,
+                    interval + " in " + zoneId + ": more than " + MAX_STEPS + " intervals");
         }
         return count;
     }

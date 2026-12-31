@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -29,9 +27,9 @@ import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.cache.RegionTaggedCacheEntryPurger;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Behaviour of the layout cache with the tags cache-regions.properties gives it: hits keyed by
@@ -44,7 +42,7 @@ public class LayoutCachingServiceTest {
     private final RegionTaggedCacheEntryPurger purger = new RegionTaggedCacheEntryPurger();
     private LayoutCachingService service;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         cacheManager =
                 new InvalidatingCacheManager(
@@ -66,7 +64,7 @@ public class LayoutCachingServiceTest {
                 .build();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         cacheManager.close();
     }
@@ -140,9 +138,14 @@ public class LayoutCachingServiceTest {
         assertSame(staffLayout, service.getCachedLayout(person("staff"), profile(1)));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void missingLayoutCacheFailsFast() {
-        new LayoutCachingService()
-                .setCacheManager(new InvalidatingCacheManager(Collections.emptyList(), null));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        new LayoutCachingService()
+                                .setCacheManager(
+                                        new InvalidatingCacheManager(
+                                                Collections.emptyList(), null)));
     }
 }

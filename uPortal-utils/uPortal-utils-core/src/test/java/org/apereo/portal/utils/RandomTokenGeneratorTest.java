@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.utils;
 
-import static junit.framework.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Random;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Test generation of random tokens */
 public class RandomTokenGeneratorTest {

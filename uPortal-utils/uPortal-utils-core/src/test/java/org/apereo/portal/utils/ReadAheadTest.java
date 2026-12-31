@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.utils;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
@@ -29,7 +27,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.apereo.portal.utils.cache.TaggedCacheEntryPurger;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class ReadAheadTest {
 
@@ -161,13 +159,13 @@ public class ReadAheadTest {
                 }
             }
             final int read = reads.stream().mapToInt(List::size).sum();
-            assertTrue(read + " for 1000 people", read < 4000);
+            assertTrue(read < 4000, read + " for 1000 people");
 
             for (int i = 1000; i < 3000; i++) {
                 assertEquals(List.of(names.get(i)), find(names.get(i)));
             }
         }
-        assertEquals("As many as before", 500, reads.get(reads.size() - 2).size());
+        assertEquals(500, reads.get(reads.size() - 2).size(), "As many as before");
     }
 
     /** A sign-in empties the caches of the user and asks for the attributes again */
@@ -197,7 +195,7 @@ public class ReadAheadTest {
                                     throw new IllegalStateException("away");
                                 }));
             }
-            assertEquals("Another source", List.of("ann"), find("ann"));
+            assertEquals(List.of("ann"), find("ann"), "Another source");
         }
         assertEquals(1, asked.size());
     }

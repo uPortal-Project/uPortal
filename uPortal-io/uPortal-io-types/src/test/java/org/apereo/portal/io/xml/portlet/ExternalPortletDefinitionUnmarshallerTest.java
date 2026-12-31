@@ -1,6 +1,6 @@
 package org.apereo.portal.io.xml.portlet;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Calendar;
 import java.util.List;
@@ -17,7 +17,7 @@ import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.BrokenSecurityContext;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class ExternalPortletDefinitionUnmarshallerTest {
 
@@ -241,10 +241,10 @@ public class ExternalPortletDefinitionUnmarshallerTest {
                         .findFirst()
                         .orElseThrow(AssertionError::new);
         final long maintenanceMillis = maintenanceEntry.getDate().getTime();
-        assertEquals("MySQL would round a fraction of a second up", 0, maintenanceMillis % 1000);
+        assertEquals(0, maintenanceMillis % 1000, "MySQL would round a fraction of a second up");
         assertTrue(
-                "MAINTENANCE should get the import time, but got " + maintenanceEntry.getDate(),
-                maintenanceMillis > before - 1000 && maintenanceMillis <= after);
+                maintenanceMillis > before - 1000 && maintenanceMillis <= after,
+                "MAINTENANCE should get the import time, but got " + maintenanceEntry.getDate());
         assertSame(maintenanceEntry, entries.get(1));
 
         // getLifecycleState() only counts entries strictly before now
@@ -305,7 +305,7 @@ public class ExternalPortletDefinitionUnmarshallerTest {
         final List<IPortletLifecycleEntry> after = definition.getLifecycle();
         assertEquals(kept.length, after.size());
         for (int i = 0; i < kept.length; i++) {
-            assertSame("entry " + i, kept[i], after.get(i));
+            assertSame(kept[i], after.get(i), "entry " + i);
         }
     }
 
@@ -341,7 +341,7 @@ public class ExternalPortletDefinitionUnmarshallerTest {
 
             final List<IPortletLifecycleEntry> after = definition.getLifecycle();
             assertEquals(2, after.size());
-            assertNotSame("the entries were replaced", firstBefore, after.get(0));
+            assertNotSame(firstBefore, after.get(0), "the entries were replaced");
             final IPortletLifecycleEntry last = after.get(1);
             final LifecycleEntry want = changed.getEntries().get(1);
             assertEquals(want.getName(), last.getLifecycleState().name());

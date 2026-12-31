@@ -14,10 +14,7 @@
  */
 package org.apereo.portal.hibernate;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -27,7 +24,7 @@ import org.hibernate.boot.Metadata;
 import org.hibernate.mapping.Column;
 import org.hibernate.mapping.Table;
 import org.hibernate.mapping.UniqueKey;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class KeyNamesTest {
 
@@ -52,7 +49,7 @@ public class KeyNamesTest {
         final String second = KeyNames.name("FK_", table, List.of("OWNER_ID_2"));
 
         assertEquals(KeyNames.MAX_LENGTH, first.length());
-        assertTrue(first, first.startsWith("FK_" + table + "_"));
+        assertTrue(first.startsWith("FK_" + table + "_"), first);
         assertNotEquals(first, second);
     }
 

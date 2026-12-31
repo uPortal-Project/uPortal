@@ -14,12 +14,7 @@
  */
 package org.apereo.portal.spring.security.preauth;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -38,9 +33,9 @@ import org.apereo.portal.security.oauth.IdTokenFactory;
 import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.services.Authentication;
 import org.apereo.portal.url.ReplacedSessionIds;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -70,7 +65,7 @@ public class PortalSignInSessionTest {
     private final SessionPersonManager personManager = new SessionPersonManager();
     private final StubAuthentication authentication = new StubAuthentication(personManager);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         filter.setPersonManager(personManager);
         filter.setAuthenticationService(authentication);
@@ -86,7 +81,7 @@ public class PortalSignInSessionTest {
         filter.afterPropertiesSet();
     }
 
-    @After
+    @AfterEach
     public void clearSecurityContext() {
         SecurityContextHolder.clearContext();
     }
@@ -98,13 +93,13 @@ public class PortalSignInSessionTest {
 
         final MockHttpServletRequest request = signIn(guestSession, PASSWORD);
 
-        assertTrue("The session the sign-in arrived with is still valid", guestSession.isInvalid());
+        assertTrue(guestSession.isInvalid(), "The session the sign-in arrived with is still valid");
         final HttpSession session = request.getSession(false);
-        assertNotNull("No session after the sign-in", session);
+        assertNotNull(session, "No session after the sign-in");
         assertNotSame(guestSession, session);
         final IPerson person = (IPerson) session.getAttribute(IPersonManager.PERSON_SESSION_KEY);
-        assertNotNull("No person in the new session", person);
-        assertNotSame("The guest of the old session was signed in", guest, person);
+        assertNotNull(person, "No person in the new session");
+        assertNotSame(guest, person, "The guest of the old session was signed in");
         assertTrue(person.getSecurityContext().isAuthenticated());
         assertEquals(USER, person.getName());
         assertNull(session.getAttribute(LoginController.AUTH_ERROR_KEY));
@@ -119,10 +114,10 @@ public class PortalSignInSessionTest {
         final MockHttpServletRequest request = signIn(ended, PASSWORD);
 
         final HttpSession session = request.getSession(false);
-        assertNotNull("No session after the sign-in", session);
+        assertNotNull(session, "No session after the sign-in");
         assertNotSame(ended, session);
         final IPerson person = (IPerson) session.getAttribute(IPersonManager.PERSON_SESSION_KEY);
-        assertNotNull("No person in the new session", person);
+        assertNotNull(person, "No person in the new session");
         assertTrue(person.getSecurityContext().isAuthenticated());
     }
 
@@ -138,14 +133,14 @@ public class PortalSignInSessionTest {
 
         final MockHttpServletRequest request = signIn(guestSession, PASSWORD);
 
-        assertTrue("The session the sign-in arrived with is still valid", guestSession.isInvalid());
+        assertTrue(guestSession.isInvalid(), "The session the sign-in arrived with is still valid");
         final HttpSession session = request.getSession(false);
-        assertNotNull("No session after the failed sign-in", session);
+        assertNotNull(session, "No session after the failed sign-in");
         assertEquals(Boolean.TRUE, session.getAttribute(LoginController.AUTH_ERROR_KEY));
         final IPerson person = (IPerson) session.getAttribute(IPersonManager.PERSON_SESSION_KEY);
         assertTrue(
-                "A signed-in person is in the session of a failed sign-in",
-                person == null || !person.getSecurityContext().isAuthenticated());
+                person == null || !person.getSecurityContext().isAuthenticated(),
+                "A signed-in person is in the session of a failed sign-in");
     }
 
     @Test
@@ -155,7 +150,7 @@ public class PortalSignInSessionTest {
 
         final MockHttpServletRequest request = signIn(guestSession, "wrong");
 
-        assertTrue("The session the sign-in arrived with is still valid", guestSession.isInvalid());
+        assertTrue(guestSession.isInvalid(), "The session the sign-in arrived with is still valid");
         final HttpSession session = request.getSession(false);
         assertNotNull(session);
         final IPerson person = (IPerson) session.getAttribute(IPersonManager.PERSON_SESSION_KEY);

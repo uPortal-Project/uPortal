@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.jpa;
 
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -26,15 +26,15 @@ import static org.mockito.Mockito.when;
 import java.sql.Connection;
 import java.sql.SQLException;
 import javax.sql.DataSource;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 public class IsolationRestoringDataSourceTest {
     private final Connection pooled = mock(Connection.class);
     private Connection connection;
 
-    @Before
+    @BeforeEach
     public void changeTheConnection() throws SQLException {
         final DataSource pool = mock(DataSource.class);
         when(pool.getConnection()).thenReturn(pooled);

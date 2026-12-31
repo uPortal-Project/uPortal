@@ -14,20 +14,14 @@
  */
 package org.apereo.portal.layout.profile;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.regex.Pattern;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -36,8 +30,6 @@ public class ServerProfileMapperImplTest {
     @Mock HttpServletRequest request;
 
     @Mock IPerson person;
-
-    @Rule public ExpectedException thrown = ExpectedException.none();
 
     private String serverRegex;
 
@@ -51,7 +43,7 @@ public class ServerProfileMapperImplTest {
 
     ServerProfileMapperImpl serverProfileMapper = new ServerProfileMapperImpl();
 
-    @Before
+    @BeforeEach
     public void setUp() {
 
         MockitoAnnotations.initMocks(this);
@@ -78,27 +70,28 @@ public class ServerProfileMapperImplTest {
 
     @Test
     public void testNullorEmptyRegex() {
-        thrown.expect(NullPointerException.class);
-        serverProfileMapper.setServerRegex(null);
-        thrown.expect(IllegalArgumentException.class);
-        serverProfileMapper.setServerRegex("");
+        assertThrows(NullPointerException.class, () -> serverProfileMapper.setServerRegex(null));
+        assertThrows(IllegalArgumentException.class, () -> serverProfileMapper.setServerRegex(""));
     }
 
     @Test
     public void testNullorEmptyProfile() {
-        thrown.expect(NullPointerException.class);
-        serverProfileMapper.setProfile(null);
-        thrown.expect(IllegalArgumentException.class);
-        serverProfileMapper.setProfile("");
+        assertThrows(NullPointerException.class, () -> serverProfileMapper.setProfile(null));
+        assertThrows(IllegalArgumentException.class, () -> serverProfileMapper.setProfile(""));
     }
 
     @Test
     public void testNullParametersToGetProfileName() {
-        thrown.expect(NullPointerException.class);
-        serverProfileMapper.getProfileFname(null, request);
-        serverProfileMapper.getProfileFname(person, null);
+        assertThrows(
+                NullPointerException.class,
+                () -> serverProfileMapper.getProfileFname(null, request));
+        assertThrows(
+                NullPointerException.class,
+                () -> serverProfileMapper.getProfileFname(person, null));
         when(person.getUserName()).thenReturn(null);
-        serverProfileMapper.getProfileFname(person, request);
+        assertThrows(
+                NullPointerException.class,
+                () -> serverProfileMapper.getProfileFname(person, request));
     }
 
     @Test

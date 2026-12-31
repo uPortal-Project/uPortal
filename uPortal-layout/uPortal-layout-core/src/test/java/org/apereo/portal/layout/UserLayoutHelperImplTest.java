@@ -32,9 +32,9 @@ import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
 import org.apereo.services.persondir.IPersonAttributes;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -49,7 +49,7 @@ public class UserLayoutHelperImplTest {
     private UsernameTaggedCacheEntryPurger purger;
     private IPersonAttributes student;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         final IUserIdentityStore userIdentityStore = mock(IUserIdentityStore.class);
         when(userIdentityStore.getPortalUID(any(IPerson.class), anyBoolean())).thenReturn(20);
@@ -74,7 +74,7 @@ public class UserLayoutHelperImplTest {
                 .thenReturn(Collections.singletonMap("username", List.<Object>of("student")));
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.clearSynchronization();

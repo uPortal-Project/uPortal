@@ -14,24 +14,28 @@
  */
 package org.apereo.portal.security.provider;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.Enumeration;
-import junit.framework.TestCase;
 import org.apereo.portal.security.IAdditionalDescriptor;
 import org.apereo.portal.security.IOpaqueCredentials;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPrincipal;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.PortalSecurityException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Testcase for RestrictedPerson. */
-public class RestrictedPersonTest extends TestCase {
+public class RestrictedPersonTest {
 
     private IPerson person;
 
     private RestrictedPerson restrictedPerson;
 
-    @Override
-    protected void setUp() {
+    @BeforeEach
+    public void setUp() {
         IPerson fullPerson = new PersonImpl();
         fullPerson.setAttribute("att1", "val1");
         fullPerson.setAttribute("att2", "val2");
@@ -46,18 +50,20 @@ public class RestrictedPersonTest extends TestCase {
         this.restrictedPerson = new RestrictedPerson(fullPerson);
     }
 
-    @Override
-    protected void tearDown() {
+    @AfterEach
+    public void tearDown() {
         this.person = null;
         this.restrictedPerson = null;
     }
 
     /** Test that getSecurityContext of RestrictedPerson returns null. */
+    @Test
     public void testGetSecurityContext() {
         assertNull(this.restrictedPerson.getSecurityContext());
     }
 
     /** Test that setSecurityContext does not change the security context. */
+    @Test
     public void testSetSecurityContext() {
         ISecurityContext baselineContext = this.person.getSecurityContext();
         assertNotNull(baselineContext);
@@ -74,6 +80,7 @@ public class RestrictedPersonTest extends TestCase {
      * Test that the getEntityIdentifier() method of RestrictedPerson reads through to the
      * underlying IPerson's entity identifier.
      */
+    @Test
     public void testGetEntityIdentifier() {
         assertNotNull(this.person.getEntityIdentifier());
         assertSame(this.person.getEntityIdentifier(), this.restrictedPerson.getEntityIdentifier());
@@ -83,6 +90,7 @@ public class RestrictedPersonTest extends TestCase {
      * Test that the setAttribute() method of RestrictedPerson writes through to the underlying
      * IPerson.
      */
+    @Test
     public void testSetAttribute() {
 
         // test that new attributes write
@@ -110,6 +118,7 @@ public class RestrictedPersonTest extends TestCase {
      * Test that the setFullName method of RestrictedPerson writes through to the underlying
      * IPerson.
      */
+    @Test
     public void testSetFullname() {
         assertEquals("George Washington", this.restrictedPerson.getFullName());
         assertEquals("George Washington", this.person.getFullName());
@@ -121,6 +130,7 @@ public class RestrictedPersonTest extends TestCase {
     }
 
     /** Test that the RestrictedPerson setID method writes through to the underlying IPerson. */
+    @Test
     public void testSetID() {
         assertEquals(27, this.person.getID());
         assertEquals(27, this.restrictedPerson.getID());

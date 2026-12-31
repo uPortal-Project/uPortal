@@ -14,15 +14,14 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Duration;
 import java.util.Collections;
 import org.apereo.portal.cache.invalidation.CacheRegion;
 import org.apereo.portal.cache.invalidation.InvalidatingCache;
 import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 
 /** Per-entry expiry in the portal's own caches, through Spring's cache API. */
@@ -70,8 +69,10 @@ public class RegionCacheEntryExpiryTest {
         assertEquals("value", cache.get("long", String.class));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void otherProvidersAreRefused() {
-        expiry.getTimeToLiveSeconds(new ConcurrentMapCache("map"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> expiry.getTimeToLiveSeconds(new ConcurrentMapCache("map")));
     }
 }
