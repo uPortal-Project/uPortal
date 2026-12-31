@@ -236,7 +236,10 @@ tasks.named('npmInstall') {
 // Support for filtering properties files
 import org.apache.tools.ant.filters.ReplaceTokens
 processResources {
-    filter(ReplaceTokens, tokens:['projectVersion': project.version, 'plutoVersion': plutoVersion])
+    Map<String, String> filterValues = ['projectVersion': project.version.toString(), 'plutoVersion': plutoVersion]
+    // Gradle doesn't see the values of a filter. Without this, it keeps the files of another version
+    inputs.properties(filterValues)
+    filter(ReplaceTokens, tokens: filterValues)
 }
 
 // Bootstrap path variables
