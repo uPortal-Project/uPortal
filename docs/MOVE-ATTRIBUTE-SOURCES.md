@@ -151,6 +151,8 @@ becomes the entry for `username` in `queryAttributeMapping`, and what else is in
 </td></tr>
 </table>
 
+The portal puts the condition in the place of `{0}`, in parentheses.
+
 ### Merged sources
 
 You don't need a merging bean to combine your sources. The portal finds each source and merges them: its own

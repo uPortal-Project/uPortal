@@ -44,7 +44,8 @@ public class JdbcAttributeSource extends MappedAttributeSource {
 
     /**
      * @param queryTemplate a query with {0} in the place of the condition for the person or the
-     *     search, as in <code>SELECT * FROM people WHERE {0}</code>
+     *     search, as in <code>SELECT * FROM people WHERE {0}</code>. The condition comes in
+     *     parentheses
      */
     public JdbcAttributeSource(DataSource dataSource, String queryTemplate) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
@@ -67,7 +68,7 @@ public class JdbcAttributeSource extends MappedAttributeSource {
             arguments.add(pattern ? value.replace(WILDCARD, "%") : value);
         }
         final String condition = String.join(" " + getQueryType() + " ", conditions);
-        final String sql = queryTemplate.replace("{0}", condition);
+        final String sql = queryTemplate.replace("{0}", "(" + condition + ")");
         logger.debug("Asking {} with {}", sql, arguments);
         return entries(
                 jdbcTemplate.query(sql, (row, number) -> columns(row), arguments.toArray()),

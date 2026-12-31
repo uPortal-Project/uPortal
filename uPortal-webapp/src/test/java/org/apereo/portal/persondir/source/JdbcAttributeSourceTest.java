@@ -127,6 +127,22 @@ public class JdbcAttributeSourceTest {
         assertThrows(IllegalStateException.class, () -> source.getPerson("amy"));
     }
 
+    @Test
+    public void theConditionOfTheSiteStaysApartFromTheGeneratedOne() {
+        final JdbcAttributeSource source =
+                new JdbcAttributeSource(
+                        database, "SELECT * FROM PEOPLE WHERE SN = 'Smith' AND {0}");
+        source.setQueryAttributeMapping(Map.of("username", List.of("NETID", "PHONE"), "sn", "SN"));
+        source.setUnmappedUsernameAttribute("NETID");
+        source.setQueryType(QueryType.OR);
+        assertEquals("amy", source.getPerson("amy").getName());
+        assertNull(source.getPerson("0101"));
+        assertEquals(Set.of("amy"), names(source.search(Map.of("sn", List.of("*")))));
+        assertEquals(
+                Set.of("amy"),
+                names(source.search(Map.of("username", List.of("a*"), "sn", List.of("Jones")))));
+    }
+
     private static Set<String> names(PeopleFound found) {
         return found.people().stream().map(PersonAttributes::getName).collect(Collectors.toSet());
     }
