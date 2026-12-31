@@ -32,7 +32,8 @@ public final class GroupMemberElement {
     /**
      * @param entityType the type of the members that are no groups
      * @param leafTypes the types of groups to look for
-     * @throws IllegalArgumentException if the member can't be found
+     * @throws IllegalArgumentException if the member can't be found, or the element isn't a {@code
+     *     literal}, {@code channel} or {@code group}
      */
     public static IGroupMember find(Node element, Class<?> entityType, Class<?>... leafTypes) {
         final String text = element.getText();
@@ -48,12 +49,15 @@ public final class GroupMemberElement {
                 }
                 return GroupService.getGroupMember(
                         portlet.getPortletDefinitionId().getStringId(), entityType);
-            default:
+            case "group":
                 final IEntityGroup group = ExactGroupName.find(text, leafTypes);
                 if (group == null) {
                     throw notFound(text);
                 }
                 return group;
+            default:
+                throw new IllegalArgumentException(
+                        "Unsupported element type:  " + element.getName());
         }
     }
 

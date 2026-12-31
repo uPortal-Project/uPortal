@@ -51,8 +51,7 @@ public class PermissionSetImporter extends AbstractDom4jImporter {
         final String owner = set.valueOf("owner");
         final String activity = set.valueOf("activity");
         try {
-            final String principal =
-                    GroupOrLiteral.keyOf((Element) set.selectSingleNode("principal/*"));
+            final String principal = GroupOrLiteral.keyIn(set.element("principal"), "principal");
             final int principalType = EntityTypeIds.find(jdbc, set.valueOf("principal-type"));
             transaction.executeWithoutResult(
                     status -> {
@@ -63,7 +62,7 @@ public class PermissionSetImporter extends AbstractDom4jImporter {
                                     principalType,
                                     principal,
                                     activity,
-                                    GroupOrLiteral.keyOf((Element) target.selectSingleNode("*")));
+                                    GroupOrLiteral.keyIn((Element) target, "target"));
                         }
                     });
         } finally {

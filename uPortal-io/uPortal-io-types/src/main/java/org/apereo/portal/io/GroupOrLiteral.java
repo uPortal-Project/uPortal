@@ -36,10 +36,17 @@ public final class GroupOrLiteral {
     }
 
     /**
+     * @param parent the element with the group or literal in it, or null if the file has none
+     * @param name the name of that element, for the message
      * @return the key of the group, or the text of the literal
-     * @throws IllegalArgumentException if there is no such group
+     * @throws IllegalArgumentException if there is no such element or group
      */
-    public static String keyOf(Element element) {
+    public static String keyIn(Element parent, String name) {
+        final Element element = parent == null ? null : (Element) parent.selectSingleNode("*");
+        if (element == null) {
+            throw new IllegalArgumentException(
+                    "There is no group or literal in the element '" + name + "'");
+        }
         final String text = element.getText();
         switch (element.getName()) {
             case "literal":

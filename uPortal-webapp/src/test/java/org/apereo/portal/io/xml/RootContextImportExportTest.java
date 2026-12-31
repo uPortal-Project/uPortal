@@ -629,6 +629,91 @@ public class RootContextImportExportTest {
                                 + " GROUP_ID FROM UP_GROUP WHERE GROUP_NAME = 'Outer Category')"));
     }
 
+    /** The members of a group can be portlets, by their fnames. */
+    @Test
+    public void portletsAreImportedAsMembers() throws Exception {
+        createCategory("Channel Portlets");
+        importData(portletType("RoundTripPortletType", "/WEB-INF/flows/round-trip/a.xml"));
+        importData(portletDefinition("channel-member", "Channel Portlets", List.of(), List.of()));
+        final List<String> portlet =
+                column(
+                        "SELECT PORTLET_DEF_ID FROM UP_PORTLET_DEF"
+                                + " WHERE PORTLET_FNAME = 'channel-member'");
+        assertEquals(1, portlet.size());
+
+        final String file =
+                group("Some Portlets", "x", "<channel>channel-member</channel>")
+                        .replace(IPerson.class.getName(), IPortletDefinition.class.getName());
+        importData(file);
+        importData(membership("Some Portlets", "<channel>channel-member</channel>"));
+        assertEquals(List.of("Some Portlets x " + portlet), groups("some portlets"));
+
+        assertRefused(
+                "The specified member was not found:  no-such-portlet",
+                file.replace("channel-member", "no-such-portlet"));
+    }
+
+    /** Neither a file of members nor one of permissions can have another element there. */
+    @Test
+    public void anUnknownKindOfMemberIsRefused() throws Exception {
+        importData(group("Known Kinds", "x", "<literal>amy</literal>"));
+        for (final String file :
+                List.of(
+                        group("Known Kinds", "x", "<person>Everyone</person>"),
+                        membership("Known Kinds", "<person>Everyone</person>"),
+                        permissionSet("amy", "KINDS", "x", "GRANT")
+                                .replace("literal>", "person>"))) {
+            assertRefused("Unsupported element type:  person", file);
+        }
+        assertEquals(List.of("Known Kinds x [amy]"), groups("known kinds"));
+    }
+
+    /** The file is refused as a whole. */
+    @Test
+    public void aPermissionSetWithAMissingGroupStoresNothing() throws Exception {
+        final String good = permissionSet("amy", "WHOLE", "first", "GRANT");
+        assertRefused(
+                "No group with the specified name was found:  No Such Group",
+                good.replace(
+                        "</permission-set>",
+                        "<target permission-type=\"GRANT\"><group>No Such Group</group></target>"
+                                + "</permission-set>"));
+        final String rows = "SELECT TARGET FROM UP_PERMISSION WHERE ACTIVITY = 'WHOLE'";
+        assertEquals(List.of(), column(rows));
+        importData(good);
+        assertEquals(List.of("first"), column(rows));
+    }
+
+    @Test
+    public void aFileNamesWhatIsMissing() throws Exception {
+        final String permissions = permissionSet("amy", "MISSING", "x", "GRANT");
+        assertRefused(
+                "There is no group or literal in the element 'principal'",
+                permissions.replaceAll("<principal>.*</principal>", ""));
+        assertRefused(
+                "There is no group or literal in the element 'target'",
+                permissions.replaceAll("<literal>x</literal>", ""));
+        assertRefused(
+                "There is no entity type 'no.such.Type'",
+                permissions.replace("org.apereo.portal.security.IPerson", "no.such.Type"));
+
+        assertRefused(
+                "Can't import a profile of the user 'nobody-here', who doesn't exist",
+                profile("nobody-here", "missing", "MissingA", "MissingA"));
+        execute("INSERT INTO UP_USER (USER_ID, USER_NAME) VALUES (8810, 'missingstylesheet')");
+        importData(stylesheetDescriptor("MissingA", "classpath:/layout/missing-a.xsl"));
+        assertRefused(
+                "There is no stylesheet 'MissingB'",
+                profile("missingstylesheet", "missing", "MissingA", "MissingB"));
+        assertEquals(
+                List.of(), column("SELECT PROFILE_ID FROM UP_USER_PROFILE WHERE USER_ID = 8810"));
+    }
+
+    private static void assertRefused(String message, String file) {
+        final Throwable refused = assertThrows(RuntimeException.class, () -> importData(file));
+        assertEquals(message, NestedExceptionUtils.getMostSpecificCause(refused).getMessage());
+    }
+
     @Test
     public void onlyIncludedUsersAreExportedAsMembers() throws Exception {
         importData(group("Some Members", "x", "<literal>amy</literal><literal>bob</literal>"));
@@ -1761,11 +1846,13 @@ public class RootContextImportExportTest {
                 Statement inner = database.createStatement();
                 ResultSet rows =
                         statement.executeQuery(
-                                "SELECT GROUP_ID, GROUP_NAME, DESCRIPTION FROM UP_GROUP"
+                                "SELECT GROUP_ID, GROUP_NAME, DESCRIPTION, CREATOR_ID"
+                                        + " FROM UP_GROUP"
                                         + " WHERE LOWER(GROUP_NAME) = '"
                                         + name
                                         + "'")) {
             while (rows.next()) {
+                assertEquals("system", rows.getString("CREATOR_ID"));
                 final Set<String> members = new TreeSet<>();
                 try (ResultSet member =
                         inner.executeQuery(

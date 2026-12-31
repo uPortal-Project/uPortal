@@ -52,9 +52,8 @@ public class PermissionImporter extends AbstractDom4jImporter {
             final int principalType =
                     EntityTypeIds.find(jdbc, permission.valueOf("principal-type"));
             final String principal =
-                    GroupOrLiteral.keyOf((Element) permission.selectSingleNode("principal/*"));
-            final String target =
-                    GroupOrLiteral.keyOf((Element) permission.selectSingleNode("target/*"));
+                    GroupOrLiteral.keyIn(permission.element("principal"), "principal");
+            final String target = GroupOrLiteral.keyIn(permission.element("target"), "target");
             transaction.executeWithoutResult(
                     status ->
                             store(
