@@ -77,6 +77,11 @@
   `hibernate-core`, whose group is `org.hibernate.orm`. Adopters with code
   or settings that touch Hibernate directly should read
   [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **SLF4J 1.7.36 → 2.0.20.** Logback needs SLF4J 2. The jars
+  `jcl-over-slf4j`, `jul-to-slf4j` and `log4j-over-slf4j` in the web
+  application have the same version, and so do the published POMs. SLF4J 2
+  doesn't find a logging library that was made for SLF4J 1.7, such as
+  `slf4j-log4j12`.
 - **dom4j 1.6.1 → 2.2.0**, now `org.dom4j:dom4j`. The packages are the
   same. Exclude `dom4j:dom4j` if a library in your overlay brings it.
   dom4j doesn't load external DTDs, and leaves out their entities
