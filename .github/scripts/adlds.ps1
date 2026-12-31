@@ -1,5 +1,5 @@
 # Installs Microsoft's AD LDS (the LDAP part of Active Directory, without a domain) on a Windows
-# runner and creates an empty instance for SmartLdapAdLdsTest. The account of the tests gets a
+# runner and creates an empty instance for the AdLdsTest classes. The account of the tests gets a
 # random password. Its address and its account go to the next steps in the ADLDS_* variables.
 $ErrorActionPreference = 'Stop'
 $port = 50389

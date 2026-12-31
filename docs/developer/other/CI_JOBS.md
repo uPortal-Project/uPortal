@@ -11,7 +11,7 @@ are in `.github/workflows`, and their scripts are in `.github/scripts`.
 | `CI` (`CI.yml`) | Pushes to `master`, pull requests, by hand | The build and the tests, static analysis, the JavaScript, commit messages and prose |
 | `DB integration` (`db-integration.yml`) | Pushes to `master`, pull requests, nightly, by hand | The tests of `uPortal-webapp` on PostgreSQL 18, MariaDB 12.3, SQL Server 2025, MySQL 9.7 and Oracle 23 |
 | `DB copy tool` (`db-migrate.yml`) | Pushes to `master`, pull requests, nightly, by hand | `uPortal-db-migrate` on real servers, see [Testing the database copy tool](DB_COPY_TOOL_TESTING.md) |
-| `AD LDS` (`adlds.yml`) | Nightly, by hand | SmartLDAP against Microsoft's AD LDS, which has the search limits of Active Directory |
+| `AD LDS` (`adlds.yml`) | Nightly, by hand | SmartLDAP and an LDAP attribute source against Microsoft's AD LDS, which has the search limits of Active Directory |
 | `Vendored sources` (`vendored-sources.yml`) | Changes of the copies or of the check in pushes to `master` and pull requests, by hand | That the copies of Pluto and Spring Portlet MVC differ from upstream only as recorded |
 | `Workflow lint` (`workflow-lint.yml`) | Changes in `.github` in pushes to `master` and pull requests, by hand | zizmor, actionlint and the tests of the scripts in `.github/scripts` |
 
