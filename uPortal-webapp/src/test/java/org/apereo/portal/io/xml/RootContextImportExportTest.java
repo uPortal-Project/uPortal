@@ -70,6 +70,7 @@ import org.apereo.portal.groups.smartldap.SmartLdapEntitySearcher;
 import org.apereo.portal.groups.smartldap.SmartLdapEntityStore;
 import org.apereo.portal.groups.smartldap.SmartLdapGroupStore;
 import org.apereo.portal.io.PropertiesFilesIsIncludedUser;
+import org.apereo.portal.io.xml.layout.ProfileImporter;
 import org.apereo.portal.io.xml.permission.PermissionSetExporter;
 import org.apereo.portal.permission.IPermissionOwner;
 import org.apereo.portal.permission.dao.IPermissionOwnerDao;
@@ -586,10 +587,180 @@ public class RootContextImportExportTest {
                             + jasig
                             + "import-entity-type_v"
                             + version
-                            + ".crn\"><name>org.jasig.portal.security.IPerson</name>"
+                            + ".crn\"><name> org.jasig.portal.security.IPerson\n</name>"
                             + "<desc-name>IPerson</desc-name></entity-type>");
         }
         assertEquals(types, count("UP_ENTITY_TYPE"));
+    }
+
+    /** The quickstart data repeats groups of the required data without their members. */
+    @Test
+    public void aGroupFileWithoutMembersKeepsTheOnesThatAreStored() throws Exception {
+        importData(group("Kept Members", "first", "<literal>amy</literal>"));
+        importData(group("Kept Members", "second", ""));
+        assertEquals(
+                Collections.singletonList("Kept Members second [amy]"), groups("kept members"));
+    }
+
+    @Test
+    public void theGroupsThatThePortalKnowsHaveTheirIds() throws Exception {
+        final Map<String, String> ids =
+                Map.of("Everyone", "0", "All categories", "1", "Portal Administrators", "2");
+        for (final Map.Entry<String, String> id : ids.entrySet()) {
+            importData(group(id.getKey(), "fixed", ""));
+            assertEquals(
+                    List.of(id.getValue()),
+                    column(
+                            "SELECT GROUP_ID FROM UP_GROUP WHERE GROUP_NAME = '"
+                                    + id.getKey()
+                                    + "'"));
+        }
+    }
+
+    @Test
+    public void membershipsOfPortletGroupsAreImported() throws Exception {
+        createCategory("Outer Category");
+        createCategory("Inner Category");
+        importData(membership("Outer Category", "<group>Inner Category</group>"));
+        assertEquals(
+                column("SELECT GROUP_ID FROM UP_GROUP WHERE GROUP_NAME = 'Inner Category'"),
+                column(
+                        "SELECT MEMBER_KEY FROM UP_GROUP_MEMBERSHIP WHERE GROUP_ID = (SELECT"
+                                + " GROUP_ID FROM UP_GROUP WHERE GROUP_NAME = 'Outer Category')"));
+    }
+
+    @Test
+    public void onlyIncludedUsersAreExportedAsMembers() throws Exception {
+        importData(group("Some Members", "x", "<literal>amy</literal><literal>bob</literal>"));
+        final PropertiesFilesIsIncludedUser included =
+                context.getBean(PropertiesFilesIsIncludedUser.class);
+        included.setUserNames(Collections.singleton("bob"));
+        try {
+            final String exported = exported("Some Members");
+            assertTrue(exported.contains("<literal>bob</literal>"), exported);
+            assertFalse(exported.contains("amy"), exported);
+        } finally {
+            included.setUserNames(Collections.singleton("*"));
+        }
+    }
+
+    /** The other activities have a permission for each target. */
+    @Test
+    public void aPrincipalHasOneMaxInactive() throws Exception {
+        for (final String target : List.of("100", "200")) {
+            for (final String activity : List.of("MAX_INACTIVE", "OTHER")) {
+                importData(
+                        "<permission-set"
+                                + " script=\"classpath://org/apereo/portal/io/import-permission_set_v5-0.crn\">"
+                                + "<owner>UP_IDLE</owner>"
+                                + "<principal-type>org.apereo.portal.security.IPerson</principal-type>"
+                                + "<principal><literal>amy</literal></principal><activity>"
+                                + activity
+                                + "</activity><target permission-type=\"GRANT\"><literal>"
+                                + target
+                                + "</literal></target></permission-set>");
+            }
+        }
+        final String targets =
+                "SELECT TARGET FROM UP_PERMISSION WHERE OWNER = 'UP_IDLE' AND ACTIVITY = '%s'"
+                        + " ORDER BY TARGET";
+        assertEquals(List.of("200"), column(String.format(targets, "MAX_INACTIVE")));
+        assertEquals(List.of("100", "200"), column(String.format(targets, "OTHER")));
+    }
+
+    /** The files of the portlets have who may subscribe to them. */
+    @Test
+    public void aPermissionSetIsExportedWithoutPortlets() throws Exception {
+        for (final String target : List.of("PORTLET_ID.7", "all")) {
+            execute(
+                    "INSERT INTO UP_PERMISSION (OWNER, PRINCIPAL_TYPE, PRINCIPAL_KEY, ACTIVITY,"
+                            + " TARGET, PERMISSION_TYPE) VALUES ('UP_SUB', 2, 'amy', 'SUBSCRIBE', '"
+                            + target
+                            + "', 'GRANT')");
+        }
+        final File directory = Files.createTempDirectory(PORTAL_HOME.toPath(), "junit").toFile();
+        assertTrue(
+                context.getBean(IPortalDataHandlerService.class)
+                        .exportData(
+                                "permission-set",
+                                "UP_SUB|" + IPerson.class.getName() + "|amy|SUBSCRIBE|2",
+                                directory));
+        final File file = new File(directory, "amy__SUBSCRIBE__UP_SUB.permission-set.xml");
+        final String exported = Files.readString(file.toPath());
+        assertTrue(exported.contains("<literal>all</literal>"), exported);
+        assertFalse(exported.contains("PORTLET_ID"), exported);
+    }
+
+    @Test
+    public void aProfileHasTheParametersOfItsStylesheets() throws Exception {
+        execute("INSERT INTO UP_USER (USER_ID, USER_NAME) VALUES (8870, 'parameters')");
+        importStylesheetsWithParameter("PStructure", "PTheme", "PDefault");
+        final String file =
+                profile("parameters", "p", "PStructure", "PTheme")
+                        .replace(
+                                "<structure name=\"PStructure\"/>",
+                                stylesheet("structure", "PStructure", "s1"))
+                        .replace("<theme name=\"PTheme\"/>", stylesheet("theme", "PTheme", "t1"));
+        importData(file);
+        final String exported = exportToFile("profile", "parameters|p").replaceAll(">\\s+<", "><");
+        assertTrue(exported.contains(stylesheet("structure", "PStructure", "s1")), exported);
+        assertTrue(exported.contains(stylesheet("theme", "PTheme", "t1")), exported);
+
+        final ProfileImporter importer = context.getBean(ProfileImporter.class);
+        importer.setForceDefaultTheme("true");
+        importer.setDefaultThemeName("PDefault");
+        try {
+            importData(profile("parameters", "forced", "PStructure", "PTheme"));
+        } finally {
+            importer.setForceDefaultTheme("false");
+        }
+        final String forced = exportToFile("profile", "parameters|forced");
+        assertTrue(forced.contains("<structure name=\"PStructure\""), forced);
+        assertTrue(forced.contains("<theme name=\"PDefault\""), forced);
+    }
+
+    private static void importStylesheetsWithParameter(String... names) {
+        for (final String name : names) {
+            importData(
+                    stylesheetDescriptor(name, "classpath:/layout/" + name + ".xsl")
+                            .replace(
+                                    "</uri>",
+                                    "</uri><stylesheet-parameter><name>size</name>"
+                                            + "<default-value>none</default-value>"
+                                            + "<scope>PERSISTENT</scope></stylesheet-parameter>"));
+        }
+    }
+
+    private static String stylesheet(String kind, String name, String size) {
+        return "<"
+                + kind
+                + " name=\""
+                + name
+                + "\"><parameter><name>size</name><value>"
+                + size
+                + "</value></parameter></"
+                + kind
+                + ">";
+    }
+
+    private static String membership(String parent, String members) {
+        return "<membership script=\"classpath://org/jasig/portal/io/import-membership_v2-6.crn\">"
+                + "<parent>"
+                + parent
+                + "</parent><child>"
+                + members
+                + "</child></membership>";
+    }
+
+    private static List<String> column(String query) throws SQLException {
+        final List<String> values = new ArrayList<>();
+        try (Statement statement = database.createStatement();
+                ResultSet rows = statement.executeQuery(query)) {
+            while (rows.next()) {
+                values.add(rows.getString(1));
+            }
+        }
+        return values;
     }
 
     /** Files of new tenants still have the format of uPortal 2.6. */
