@@ -16,7 +16,7 @@ package org.apereo.portal.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -25,8 +25,8 @@ import com.tngtech.archunit.lang.ArchRule;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /**
  * Keeps the events subsystem substitutable.
@@ -70,7 +70,7 @@ public class EventsSubsystemBoundaryTest {
 
     private static JavaClasses portalClasses;
 
-    @BeforeClass
+    @BeforeAll
     public static void importPortalClasses() {
         portalClasses =
                 new ClassFileImporter()
@@ -85,8 +85,8 @@ public class EventsSubsystemBoundaryTest {
                         .filter(name -> !portalClasses.contain(name))
                         .collect(Collectors.toList());
         assertTrue(
-                "Classes the boundary rule must check were not imported: " + missing,
-                missing.isEmpty());
+                missing.isEmpty(),
+                "Classes the boundary rule must check were not imported: " + missing);
     }
 
     @Test
