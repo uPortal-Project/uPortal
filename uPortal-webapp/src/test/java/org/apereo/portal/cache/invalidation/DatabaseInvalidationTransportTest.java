@@ -26,6 +26,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -265,6 +266,56 @@ public class DatabaseInvalidationTransportTest {
                     DatabaseInvalidationTransport.PART_LENGTH + 1,
                     a.received.get(0).length,
                     "The length of the batch");
+            assertEquals(0, a.reports.get(), "A's reports");
+            connection.rollback();
+            connection.setAutoCommit(true);
+        }
+    }
+
+    /**
+     * In a large table, SQL Server can lock pages in place of rows, and a read then waits. It
+     * doesn't each time: without ROWLOCK this test failed there in most runs.
+     */
+    @Test
+    public void aServerThatHangsWithManyUnreadBatchesDoesNotStopReading() throws Exception {
+        final int many = 12_000;
+        final Server hanging = server(LONG);
+        final Server a = server(LONG);
+        final Server b = server(LONG);
+        hanging.dataSource.failing = true;
+        final String id = hanging.transport.getServerId();
+        final String newest =
+                "UPDATE UP_CACHE_SERVER SET LAST_BATCH = %d WHERE SERVER_ID = '" + id + "'";
+        try (Connection connection = database.getConnection();
+                Statement statement = connection.createStatement();
+                PreparedStatement insert =
+                        connection.prepareStatement(
+                                "INSERT INTO UP_CACHE_BATCH (SERVER_ID, BATCH, PART, DATA)"
+                                        + " VALUES (?, ?, 0, ?)")) {
+            connection.setAutoCommit(false);
+            insert.setString(1, id);
+            insert.setBytes(3, new byte[200]);
+            // SQL Server plans the first read for the size that the table has then
+            a.dataSource.reads.lock();
+            b.dataSource.reads.lock();
+            try {
+                for (int batch = 1; batch <= many; batch++) {
+                    insert.setInt(2, batch);
+                    insert.addBatch();
+                }
+                insert.executeBatch();
+                statement.executeUpdate(String.format(newest, many));
+                connection.commit();
+                insert.setInt(2, many + 1);
+                insert.executeUpdate();
+                statement.executeUpdate(String.format(newest, many + 1));
+            } finally {
+                b.dataSource.reads.unlock();
+                a.dataSource.reads.unlock();
+            }
+            await("the batches", () -> a.received.size() == many);
+            b.transport.send(new byte[] {2});
+            await("a batch of another server", () -> a.received.size() == many + 1);
             assertEquals(0, a.reports.get(), "A's reports");
             connection.rollback();
             connection.setAutoCommit(true);
@@ -750,9 +801,9 @@ public class DatabaseInvalidationTransportTest {
         /** The statement for HSQLDB, which doesn't know the hints. */
         private String withoutHints(String sql) {
             return sql.replace(
-                            "FROM UP_CACHE_SERVER WITH (READPAST)",
+                            "FROM UP_CACHE_SERVER WITH (READPAST, ROWLOCK)",
                             "FROM UP_CACHE_SERVER WHERE SERVER_ID <> '" + lockedOnSqlServer + "'")
-                    .replace(" WITH (READPAST)", "")
+                    .replace(" WITH (READPAST, ROWLOCK)", "")
                     .replace(" WITH (NOLOCK)", "");
         }
 

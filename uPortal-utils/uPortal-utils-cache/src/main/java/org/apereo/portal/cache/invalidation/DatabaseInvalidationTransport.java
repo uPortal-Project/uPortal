@@ -431,7 +431,7 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
         try (PreparedStatement select =
                 prepare(
                         connection,
-                        "SELECT MAX(BATCH) FROM UP_CACHE_BATCH WITH (READPAST)"
+                        "SELECT MAX(BATCH) FROM UP_CACHE_BATCH WITH (READPAST, ROWLOCK)"
                                 + " WHERE SERVER_ID = ?")) {
             select.setString(1, server);
             try (ResultSet row = select.executeQuery()) {
@@ -448,7 +448,7 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
                 prepare(
                         connection,
                         "SELECT BATCH, DATA FROM UP_CACHE_BATCH"
-                                + (readsWaitForLocks ? " WITH (READPAST)" : "")
+                                + (readsWaitForLocks ? " WITH (READPAST, ROWLOCK)" : "")
                                 + " WHERE SERVER_ID = ? AND BATCH > ? AND BATCH <= ?"
                                 + " ORDER BY BATCH, PART")) {
             select.setString(1, server);
@@ -494,7 +494,7 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
                         prepare(
                                 connection,
                                 readsWaitForLocks
-                                        ? READ_SERVERS + " WITH (READPAST)"
+                                        ? READ_SERVERS + " WITH (READPAST, ROWLOCK)"
                                         : READ_SERVERS);
                 ResultSet row = select.executeQuery()) {
             while (row.next()) {

@@ -82,10 +82,12 @@ Keep these when you change it:
   MariaDB, a delete also locks the gap where another server inserts.
 * A starting server inserts its row without an update before it, for the same reason.
 * SQL Server lets a read wait for a locked row unless the database has `READ_COMMITTED_SNAPSHOT` on.
-  The reads use `READPAST` there, and a second read with `NOLOCK` tells a locked row from a deleted
-  one. It also finds a new server that has its row locked since its start. A third read finds the
-  newest batch of a server whose row is locked. What a server sent before it hung then reaches the
-  others. With the setting on, the first read has every row as last committed.
+  The reads use `READPAST` there, which leaves locked rows out. They also need `ROWLOCK`. In a large
+  table SQL Server can otherwise read by page, and then waits for a page with a locked row.
+* A second read with `NOLOCK` tells a locked row from a deleted one. It also finds a new server that
+  has its row locked since its start. A third read finds the newest batch of a server whose row is
+  locked. What a server sent before it hung then reaches the others. With the setting on, the first
+  read has every row as last committed.
 
 ### The JGroups transport
 
