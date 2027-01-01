@@ -72,7 +72,9 @@ public class DatabaseInvalidationTransportTest {
         for (Server server : servers) {
             server.transport.close();
         }
-        database.close(0);
+        // Not with close() of the pool: it can block forever while another thread gives back a
+        // connection
+        execute("SHUTDOWN");
     }
 
     @Test
