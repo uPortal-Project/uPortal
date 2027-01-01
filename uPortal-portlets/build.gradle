@@ -20,8 +20,10 @@ dependencies {
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-joda:${jacksonVersion}"
 
     testImplementation "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
+    testImplementation "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
     testImplementation "${portletApiDependency}"
     testImplementation "${servletApiDependency}"
+    testImplementation "org.mockito:mockito-inline:${mockitoVersion}"
 
     compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
     compileOnly "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"

@@ -15,12 +15,16 @@
 package org.apereo.portal.persondir.dao.jpa;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.function.LongFunction;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.persondir.LocalAccountQuery;
@@ -36,6 +40,42 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class JpaLocalAccountDaoImplTest extends BasePortalJpaDaoTest {
     @Autowired private ILocalAccountDao localAccountDao;
+
+    @Test
+    public void anAttributeWithSeveralValuesCanBeRemovedByName() {
+        removeAttributeWithSeveralValues(id -> localAccountDao.getPerson("several"));
+    }
+
+    @Test
+    public void anAttributeWithSeveralValuesCanBeRemovedById() {
+        removeAttributeWithSeveralValues(id -> localAccountDao.getPerson(id));
+    }
+
+    private void removeAttributeWithSeveralValues(LongFunction<ILocalAccountPerson> read) {
+        final long id =
+                this.execute(
+                        () -> {
+                            final ILocalAccountPerson person =
+                                    localAccountDao.createPerson("several");
+                            person.setAttribute("phone", "1", "2", "3");
+                            person.setAttribute("mail", "a", "b");
+                            person.setAttribute("givenName", "Several");
+                            return localAccountDao.updateAccount(person).getId();
+                        });
+
+        this.executeInTransaction(
+                () -> {
+                    final ILocalAccountPerson person = read.apply(id);
+                    assertTrue(person.removeAttribute("phone"));
+                    assertFalse(person.removeAttribute("unknown"));
+                    return localAccountDao.updateAccount(person);
+                });
+
+        final Map<String, List<Object>> expected = new HashMap<>();
+        expected.put("mail", Arrays.asList("a", "b"));
+        expected.put("givenName", Arrays.asList("Several"));
+        assertEquals(expected, this.execute(() -> read.apply(id).getAttributes()));
+    }
 
     @Test
     public void testAccountSearch() throws Exception {

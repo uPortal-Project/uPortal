@@ -14,6 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -221,6 +222,39 @@ public class JpaPortletDaoTest extends BasePortalJpaDaoTest {
                         assertEquals(expectedPrefsList4, prefsList4);
                     }
                 });
+    }
+
+    /** A portlet may set a preference to null and then to a value before it stores them. */
+    @Test
+    public void preferenceSetToNullFirstKeepsItsValues() throws Exception {
+        final String[] values = {"abc", "", null, "d"};
+        execute(
+                () -> {
+                    final IPortletDefinition definition =
+                            new PortletDefinitionImpl(
+                                    jpaChannelTypeDao.createPortletType("BaseType", "foobar"),
+                                    "fname1",
+                                    "Test Portlet 1",
+                                    "Test Portlet 1 Title",
+                                    "/context1",
+                                    "portletName1",
+                                    false);
+                    final IPortletPreference preference =
+                            new PortletPreferenceImpl("prefName1", false, (String[]) null);
+                    preference.setValues(values);
+                    definition.getPortletPreferences().add(preference);
+                    return jpaPortletDefinitionDao.savePortletDefinition(definition);
+                });
+
+        final String[] stored =
+                execute(
+                        () ->
+                                jpaPortletDefinitionDao
+                                        .getPortletDefinitionByFname("fname1")
+                                        .getPortletPreferences()
+                                        .get(0)
+                                        .getValues());
+        assertArrayEquals(values, stored);
     }
 
     @Test

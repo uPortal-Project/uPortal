@@ -234,14 +234,16 @@ class LocalAccountPersonImpl implements Serializable, ILocalAccountPerson {
 
     @Override
     public boolean removeAttribute(String name) {
+        // An attribute with several values can be in the collection once for each value
+        boolean removed = false;
         for (final Iterator<LocalAccountPersonAttributeImpl> itr = attributes.iterator();
                 itr.hasNext(); ) {
             if (itr.next().getName().equals(name)) {
                 itr.remove();
-                return true;
+                removed = true;
             }
         }
-        return false;
+        return removed;
     }
 
     /* (non-Javadoc)
