@@ -325,8 +325,11 @@ task aggregateRespondrSkins {
 }
 
 // The Respondr skin is plain CSS. This puts Bootstrap's compiled CSS and the skin's files into one
-// file, so that a page loads one. Bootstrap counts on a rem of 16px. The skin's is 10px and its text
-// 14px, so Bootstrap's rem lengths grow by 1.4, as those of the web components do (--up-rem-scale).
+// file, so that a page loads one. In Bootstrap 1rem is the size of the text, 16px. Here the text is
+// 14px and a rem 10px, as in uPortal 5, and portlets count on both. So Bootstrap's rem lengths grow
+// by 1.4: 1.4rem is 14px, the size of the text again, and the rest keeps its proportion to the text.
+// 16px would make Bootstrap's parts too large beside it. The web components do the same
+// (--up-rem-scale). Bootstrap's breakpoints are in px and stay.
 // Bootstrap and the skin have logical properties, so defaultSkin-rtl.css, which right-to-left
 // locales load (MOD-I234), is the same.
 def skinCssFiles = [
