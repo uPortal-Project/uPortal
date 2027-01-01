@@ -23,8 +23,8 @@ import java.sql.Statement;
 import org.apache.tomcat.jdbc.pool.DataSource;
 
 /**
- * The tables of {@link DatabaseInvalidationTransport} for its tests, on HSQLDB or on the database
- * of the uportal.test.db.* system properties.
+ * The tables of both transports for their tests, on HSQLDB or on the database of the
+ * uportal.test.db.* system properties.
  */
 final class TransportTables {
 
@@ -65,7 +65,8 @@ final class TransportTables {
                                 "/org/apereo/portal/hibernate/ddl/" + script + ".sql");
                 Statement statement = connection.createStatement()) {
             for (String sql : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-                if (sql.startsWith("create table UP_CACHE_")) {
+                if (sql.startsWith("create table UP_CACHE_")
+                        || sql.startsWith("create table UP_JGROUPS_SERVER ")) {
                     statement.execute(sql);
                 }
             }
@@ -76,6 +77,7 @@ final class TransportTables {
         try (Statement statement = connection.createStatement()) {
             statement.execute("DROP TABLE IF EXISTS UP_CACHE_BATCH");
             statement.execute("DROP TABLE IF EXISTS UP_CACHE_SERVER");
+            statement.execute("DROP TABLE IF EXISTS UP_JGROUPS_SERVER");
         }
     }
 

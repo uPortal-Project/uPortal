@@ -26,6 +26,9 @@ transform UP_PERSON_DIR.LST_PSWD_CGH_DT     local-time-to-utc zone=${source-zone
 transform UP_PORTLET_LIST.CREATED_ON        local-time-to-utc zone=${source-zone}
 transform UP_PORTLET_LIST.UPDATED_ON        local-time-to-utc zone=${source-zone}
 
+# The running servers found each other in it for JGroups. 6.0 has UP_JGROUPS_SERVER (MOD-I962).
+exclude JGROUPSPING
+
 # Web components replaced some of the portal's own portlets (MOD-I133). A definition that names one
 # of them becomes a Web Component definition, with the rules of the portlet definition import.
 convert-portlets

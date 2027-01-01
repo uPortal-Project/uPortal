@@ -105,13 +105,13 @@
         <property name="systemProperties">
             <props>
                 <prop key="uPortal.cacheManager.jgroups.bind_addr">${uPortal.cacheManager.jgroups.bind_addr:}</prop>
-                <prop key="uPortal.cacheManager.jgroups.fd_sock.start_port">${uPortal.cacheManager.jgroups.fd_sock.start_port:}</prop>
                 <prop key="uPortal.cacheManager.jgroups.tcp.bind_port">${uPortal.cacheManager.jgroups.tcp.bind_port:}</prop>
+                <prop key="uPortal.cacheManager.jgroups.tls.keystore_password">${uPortal.cacheManager.jgroups.tls.keystore_password:}</prop>
+                <prop key="uPortal.cacheManager.jgroups.tls.keystore_path">${uPortal.cacheManager.jgroups.tls.keystore_path:}</prop>
                 <prop key="jgroups.connection.driver_class">${hibernate.connection.driver_class}</prop>
                 <prop key="jgroups.connection.url">${hibernate.connection.url}</prop>
                 <prop key="jgroups.connection.username">${hibernate.connection.username}</prop>
                 <prop key="jgroups.connection.password">${hibernate.connection.password}</prop>
-                <prop key="org.apereo.portal.jgroups.auth.token">${org.apereo.portal.jgroups.auth.token:DEV-345B45TB3}</prop>
             </props>
         </property>
     </bean>

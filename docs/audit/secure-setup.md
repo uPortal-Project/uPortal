@@ -17,7 +17,7 @@ Give each environment its own values. Keep them out of a public repository.
 | `org.apereo.portal.soffit.jwt.signatureKey` | Set in the code. Change it | A random Base64 key of at least 32 bytes |
 | `org.apereo.portal.soffit.jwt.encryptionPassword` | `CHANGEME`. Change it | A long random value, the same in your soffits |
 | `org.apereo.portal.portlets.passwordEncryptionKey` | `changeme`. Change it | A long random value |
-| `org.apereo.portal.jgroups.auth.token` | Set in `portal.properties`. Change it | A random value for each cluster |
+| `uPortal.cacheManager.jgroups.tls.keystore_path`, `uPortal.cacheManager.jgroups.tls.keystore_password` | Empty | Needed only with the transport `jgroups`. A key for each cluster, in a file that only the portal can read |
 | `hibernate.connection.username`, `hibernate.connection.password` | `sa`, empty | A database account of its own for the portal |
 | `ldap.defaultLdapContext.password` | Empty | The password of an account that may only read |
 
@@ -108,8 +108,8 @@ data](personal-data.md#logs) lists what each file has.
   (TLS)](../sysadmin/tls.md#the-portal-to-other-systems) has the settings.
 * Use `ldaps` in `ldap.defaultLdapContext.url`.
 * Keep the ports of Redis, the database and Tomcat's shutdown port on a private network. The same
-  goes for the ports of JGroups (7800 and 7900, and up to 50 after each if one is taken), which a
-  server opens only with `org.apereo.portal.cache.cluster.transport=jgroups`.
+  goes for the port of JGroups (7800, or one of the 50 that follow if it is taken), which a server
+  opens only with `org.apereo.portal.cache.cluster.transport=jgroups`.
 * Allow outgoing connections only to the systems that the portal and its portlets use.
 
 ## Check the result

@@ -2167,16 +2167,133 @@ create table UP_CACHE_BATCH (
 
 ### Use JGroups in place of the database
 
-The servers can still send each other their cache removals over JGroups, which doesn't wait for the
-next read of a table. Set this on every server, and stop all of them for the change:
+The servers can still send each other their cache removals over JGroups. uPortal 6.0 uses JGroups 5.
+The servers connect to each other with TLS, and each one needs the same key.
 
-```properties
-org.apereo.portal.cache.cluster.transport=jgroups
+1. Make the key once for each cluster, with the `keytool` of your JDK. It asks for a password:
+
+   ```bash
+   keytool -genkeypair -alias uportal -keyalg EC -dname "CN=uPortal cluster" \
+       -validity 3650 -storetype PKCS12 -keystore uportal-cluster.p12
+   ```
+
+2. Copy the file to each server, such as into `portal.home`. Let only the accounts that run Tomcat
+   and the command-line tools read it. `dataImport` and `dataExport` need it too, with the settings
+   of step 5.
+3. Open the TCP ports 7800 and 7801 between the servers, in both directions, and to nothing else. Tomcat
+   uses the first. A command-line tool that runs next to it takes the second.
+4. If the database is that of an earlier build of 6.0, [add the table of the JGroups
+   servers](#add-the-table-of-the-jgroups-servers-to-a-60-database). `dataInit` creates it in a new one.
+5. Stop all servers, and set this on each of them:
+
+   ```properties
+   org.apereo.portal.cache.cluster.transport=jgroups
+   uPortal.cacheManager.jgroups.tls.keystore_path=/opt/uportal/home/uportal-cluster.p12
+   uPortal.cacheManager.jgroups.tls.keystore_password=<the password>
+   ```
+
+6. Start the servers and look at their logs. Each one logs `Cache invalidation cluster view` with
+   the servers that it is connected to. Check that the last of these lines has all of them. A server
+   with another key, or behind a closed port, runs alone and doesn't get the removals of the others.
+
+The portal stops at startup with an error when it can't read the keystore or the table.
+[Passwords and keys of the portal](sysadmin/secrets.md) says how to keep the password out of the
+properties file. When you replace the key, stop all servers first.
+
+More settings are in `portal.properties`. `uPortal.cacheManager.jgroups.tcp.bind_port` changes the port, and
+`uPortal.cacheManager.jgroups.bind_addr` chooses the address that the other servers connect to, for a
+server that has more than one.
+
+These settings have no effect any more. Remove them from your properties:
+
+* `org.apereo.portal.jgroups.auth.token`
+* `uPortal.cacheManager.jgroups.fd_sock.start_port`
+
+### A jgroups.xml of your own
+
+JGroups 5 doesn't start with a file for JGroups 3. If your overlay has no `jgroups.xml`, there is nothing
+to do. Otherwise:
+
+1. Write down what your file changes in the one of uPortal 5, and delete it from your overlay.
+2. See whether a property now does the same. The address and the port have one, as above.
+3. If something is left, copy the `jgroups.xml` of uPortal 6.0 into your overlay, and make only these
+   changes there. Don't carry over whole lines of the old file, because the protocols and their
+   attributes have changed:
+
+   | In a file for JGroups 3 | In the file of 6.0 |
+   | --- | --- |
+   | `JDBC_PING` | `org.apereo.portal.cache.invalidation.AnnouncingJdbcPing`, with the table `UP_JGROUPS_SERVER` |
+   | `FD_SOCK` | `enable_suspect_events` of `TCP`, without a port of its own |
+   | `FD` | `FD_ALL3` |
+   | `VERIFY_SUSPECT` | `VERIFY_SUSPECT2` |
+   | `ASYM_ENCRYPT`, `AUTH` | the `tls` attributes of `TCP` |
+   | `BARRIER`, `STATE_TRANSFER` | nothing. uPortal doesn't use them |
+   | `org.apereo.portal.utils.cache.MergeViewNotifier` | nothing. The class is gone |
+   | Times in milliseconds | also with a unit, such as `40s` |
+
+4. Put the same file on each server, and stop all of them before you start the first one with it.
+
+The [manual of JGroups 5](http://www.jgroups.org/manual5/index.html) describes each protocol.
+
+### Add the table of the JGroups servers to a 6.0 database
+
+Only the transport `jgroups` needs it. Run the statement for your database in the same way as [those for
+the other two tables](#add-the-two-tables-to-a-60-database).
+
+PostgreSQL and HSQLDB:
+
+```sql
+create table UP_JGROUPS_SERVER (
+    ADDRESS varchar(200) not null,
+    NAME varchar(200),
+    CLUSTER_NAME varchar(200) not null,
+    IP varchar(200) not null,
+    COORD boolean,
+    primary key (ADDRESS)
+);
 ```
 
-The servers then connect to each other on two ports, and find each other through the table
-`JGROUPSPING`. [Clusters](#clusters-permission-changes-and-portal-events) has what changed there. The
-tables of the database transport aren't used.
+MySQL and MariaDB:
+
+```sql
+create table UP_JGROUPS_SERVER (
+    ADDRESS varchar(200) not null,
+    NAME varchar(200),
+    CLUSTER_NAME varchar(200) not null,
+    IP varchar(200) not null,
+    COORD bit,
+    primary key (ADDRESS)
+) engine=InnoDB;
+```
+
+SQL Server:
+
+```sql
+create table UP_JGROUPS_SERVER (
+    ADDRESS nvarchar(200) not null,
+    NAME nvarchar(200),
+    CLUSTER_NAME nvarchar(200) not null,
+    IP nvarchar(200) not null,
+    COORD bit,
+    primary key (ADDRESS)
+);
+```
+
+Oracle:
+
+```sql
+create table UP_JGROUPS_SERVER (
+    ADDRESS varchar2(200 char) not null,
+    NAME varchar2(200 char),
+    CLUSTER_NAME varchar2(200 char) not null,
+    IP varchar2(200 char) not null,
+    COORD boolean,
+    primary key (ADDRESS)
+);
+```
+
+The table `JGROUPSPING` isn't used any more, and the copy tool leaves it out of a copy from 5.17. In the
+database of an earlier build of 6.0, you can drop it.
 
 ### A cache that isn't configured
 
@@ -2208,9 +2325,7 @@ Ehcache built a missing cache from `defaultCache`. Now:
 * These classes are gone: `SpringBeanEhCacheRegionFactory`, `EhcacheManagerBeanConfigurer`,
   `SpringCacheEventListenerFactory`, `TagTrackingCacheEventListener`,
   `InsufficientSizeCacheEventListener`, `ExpiredElementEvictor`, `MergeViewCacheClearer` and
-  `MergeViewNotifier`. If your `jgroups.xml` has the protocol
-  `<org.apereo.portal.utils.cache.MergeViewNotifier />`, remove the line, or the channel doesn't
-  start.
+  `MergeViewNotifier`.
 * Ehcache's MBeans are gone from JMX. The Cache Manager portlet still shows each cache's hits,
   misses and size.
 * A Soffit response with `Cache-Control: max-age=0` isn't cached.
@@ -3176,34 +3291,17 @@ The new setting
 (default `PT0S`) sets when the first flush runs. Keep it well under
 `org.apereo.portal.events.aggr.PortalRawEventsAggregatorImpl.aggregationDelay` (default `PT30S`).
 
-The next four points are about the transport `jgroups`.
+The next three points are about the transport `jgroups`. [Use JGroups in place of the
+database](#use-jgroups-in-place-of-the-database) says how to set it up.
 
-**A starting node keeps trying to join the cluster.** A running node can answer the JGroups JOIN of a
-starting one only once it has the new node's address, which took a little over 4 s in a two-node test.
-`jgroups.xml` tries 8 times and waits 1 s for each answer
-(`<pbcast.GMS join_timeout="1000" max_join_attempts="8">`), where uPortal 5 tried 4 times. The new node
-joined in all of 20 starts. A node that gives up forms a cluster of its own until JGroups merges the
-two, which can take 48 s or more. Until then the two don't get each other's cache removals. So make the
-same change in a `jgroups.xml` of your own.
+**A starting node keeps trying to join the cluster.** It waits 1 s for each answer, and gives up after
+about 8 s (`join_timeout` and `max_join_attempts` of `pbcast.GMS` in `jgroups.xml`). A node without an answer
+forms a cluster of its own until JGroups merges the two. Until then the two don't get each other's cache
+removals. A portal with one server that restarts after a crash also waits these 8 s, because its old row
+is still in the table. A clean shutdown removes the row, and the restarted server then starts at once.
 
-The cost falls on a portal with one server that restarts after a crash. Its old row in
-`JGROUPSPING` still names it the coordinator, so it sends JOINs to that dead address before it
-starts on its own: about 8.6 s with the new setting, 4.3 s before. A clean shutdown removes the
-row, and the restarted server then starts at once.
-
-**The cluster uses two known ports.** `uPortal.cacheManager.jgroups.tcp.bind_port` and
-`uPortal.cacheManager.jgroups.fd_sock.start_port` had no effect in uPortal 5, although
-`portal.properties` described them. They work now. The second port is 7900 by default. It
-was random before. If a firewall separates your servers, open 7800 and 7900 between them. The new
-`uPortal.cacheManager.jgroups.bind_addr` chooses the address that the other servers connect to, for
-a server that has more than one.
-
-**Servers that start together form one cluster.** Each used to start a cluster of its own, because
-it looked for the others before it was in the `JGROUPSPING` table itself. In a test, five servers that started
-within 1.2 s of each other united after 53 s, and after 7 s with the change. In your own `jgroups.xml`, replace
-`JDBC_PING` with `org.apereo.portal.cache.invalidation.AnnouncingJdbcPing`, which has the same
-attributes. The cost is half a second at each start of a server with clustering on, in which it
-waits for the rows of the others.
+**Servers that start together form one cluster.** Each writes its row in the table `UP_JGROUPS_SERVER`
+and waits half a second for those of the others. Then one of them starts the cluster.
 
 **Caches are emptied when a split heals.** Servers split by the network, or by a server that failed
 to join, drop each other's cache invalidations, and JGroups doesn't resend them when the two sides merge
@@ -3211,11 +3309,12 @@ again. In 6.0 each server empties its caches when the two sides merge, and logs 
 alone the caches with `keep-on-clear-all` in `cache-regions.properties`, such as the lock objects, Hibernate's
 update timestamps and the ids of ended sign-ins. A server also empties its caches when it finds that
 another server's removals were lost, as when it missed some while it joined. The servers read the
-entries again from the database, which costs a short burst of load right after the heal. A plain
-view change, such as a server joining or leaving, clears nothing.
+entries again from the database, which costs a short burst of load right after the heal. A
+server that joins, or that ends in order, clears nothing. When a server goes without an orderly end, the
+others empty their caches, because its last removals may be lost.
 
 The setting `org.apereo.portal.cache.clearCachesOnMerge` (default `true`) switches this off for a
-merge.
+merge only.
 
 ## Load balancers can ask whether a server is ready
 

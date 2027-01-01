@@ -157,7 +157,7 @@ jobs:
                 ALTER DATABASE $database SET READ_COMMITTED_SNAPSHOT $setting;
                 SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = '$database'"
             ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test \
-              --tests '*DatabaseInvalidationTransportTest' --tests '*ClusterStalenessTest' \
+              --tests '*DatabaseInvalidationTransportTest' --tests '*ClusterStalenessTest' --tests '*JGroupsStackTest' \
               "-Duportal.test.db.url=jdbc:sqlserver://localhost:1433;databaseName=$database;encrypt=false" \
               -Duportal.test.db.username=sa -Duportal.test.db.password=uPortal-Harness-1 || failed=1
           done

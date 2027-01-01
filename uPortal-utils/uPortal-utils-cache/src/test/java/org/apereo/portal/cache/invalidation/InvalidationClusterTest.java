@@ -309,6 +309,13 @@ public class InvalidationClusterTest {
         c.gms().installView(View.create(c.jchannel.getAddress(), viewId, c.jchannel.getAddress()));
         assertEquals(2, a.view().size());
         assertEquals(1, c.view().size());
+        // Each side empties its caches, because the other one may have sent more. They fill again.
+        await("C emptied its caches", () -> !c.holds(INVALIDATE, "untouched"));
+        await("B emptied its caches", () -> !b.holds(INVALIDATE, "untouched"));
+        for (TestNode node : nodes) {
+            node.cache(REMOVALS).put("removed", "old");
+            node.cache(INVALIDATE).put("untouched", "old");
+        }
 
         a.cache(REMOVALS).evict("removed");
         await("B applied the removal", () -> !b.holds(REMOVALS, "removed"));
@@ -328,6 +335,67 @@ public class InvalidationClusterTest {
                 () -> !c.holds(REMOVALS, "removed") && !c.holds(INVALIDATE, "untouched"));
         assertEquals(0, c.channel.getGaps(), "C saw no gap: the merge cleared it");
         assertTrue(c.wire.entries().isEmpty(), "C received nothing from A");
+    }
+
+    /** C ends without a word, as in a crash. It may have changed data without sending it. */
+    @Test
+    public void aNodeThatIsGoneWithoutAnEndEmptiesTheCaches() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        final TestNode c = node("C");
+        awaitView(a, b, c);
+        a.cache(REMOVALS).put("key", "old");
+        b.cache(REMOVALS).put("key", "old");
+
+        c.jchannel.close();
+
+        await("A emptied its caches", () -> !a.holds(REMOVALS, "key"));
+        await("B emptied its caches", () -> !b.holds(REMOVALS, "key"));
+    }
+
+    @Test
+    public void aNodeThatEndsInOrderEmptiesNothing() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        final TestNode c = node("C");
+        awaitView(a, b, c);
+        a.cache(REMOVALS).put("key", "old");
+        b.cache(REMOVALS).put("key", "old");
+        for (int i = 0; i < 300; i++) {
+            c.cache(REMOVALS).evict("another " + i);
+        }
+
+        c.close();
+
+        awaitView(a, b);
+        for (TestNode node : Arrays.asList(a, b)) {
+            assertTrue(
+                    node.wire.entries().stream().anyMatch(e -> "another 299".equals(e.key)),
+                    node.name + " has the last batch");
+        }
+        assertEquals(0, a.wire.missed.get() + b.wire.missed.get());
+        assertTrue(a.holds(REMOVALS, "key"));
+        assertTrue(b.holds(REMOVALS, "key"));
+    }
+
+    /** No later batch of C can show B that one is missing. */
+    @Test
+    public void aLastBatchThatIsLostEmptiesTheCaches() throws Exception {
+        final TestNode a = node("A");
+        final TestNode b = node("B");
+        final TestNode c = node("C");
+        awaitView(a, b, c);
+        fence(c, b);
+        b.cache(REMOVALS).put("key", "old");
+        b.discard().addIgnoreMember(c.jchannel.getAddress());
+        c.cache(REMOVALS).evict("key");
+        c.cache(REMOVALS).put("key", "new");
+        fence(c, a);
+
+        c.close();
+
+        awaitView(a, b);
+        await("B emptied its caches", () -> !b.holds(REMOVALS, "key"));
     }
 
     /**

@@ -36,6 +36,8 @@ import org.apereo.portal.dbmigrate.copy.GeneratorPositioner;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Copies the {@link Fixture} between two in-memory HSQLDB databases through the command line and
@@ -404,6 +406,20 @@ public class HsqldbCopyTest {
         assertEquals(2, run());
         assertEquals(0, count(target, "UP_THING"));
         assertEquals(0, run("--exclude", "UP_EXTRA"));
+    }
+
+    /** The servers of 5.17 found each other in it, and 6.0 has another table for that. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "--source-zone=America/New_York"})
+    public void theTableOfJGroupsIsLeftOut(String zone) throws Exception {
+        try (Statement st = source.createStatement()) {
+            st.execute(
+                    "CREATE TABLE \"jgroupsping\" (OWN_ADDR VARCHAR(200) NOT NULL, CLUSTER_NAME"
+                            + " VARCHAR(200) NOT NULL, PING_DATA VARBINARY(5000), PRIMARY KEY"
+                            + " (OWN_ADDR, CLUSTER_NAME))");
+        }
+        assertEquals(0, zone.isEmpty() ? run() : run(zone.split("=")), output);
+        assertEquals(20, count(target, "UP_THING"));
     }
 
     @Test

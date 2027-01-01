@@ -33,6 +33,7 @@ import org.jgroups.protocols.DISCARD;
 import org.jgroups.protocols.FRAG2;
 import org.jgroups.protocols.MERGE3;
 import org.jgroups.protocols.MFC;
+import org.jgroups.protocols.RSVP;
 import org.jgroups.protocols.SHARED_LOOPBACK;
 import org.jgroups.protocols.SHARED_LOOPBACK_PING;
 import org.jgroups.protocols.UNICAST3;
@@ -80,7 +81,8 @@ final class TestNode implements AutoCloseable {
                         new MFC()
                                 .setValue("max_credits", MAX_CREDITS)
                                 .setValue("min_threshold", 0.4),
-                        new FRAG2().setValue("frag_size", 8000));
+                        new FRAG2().setValue("frag_size", 8000),
+                        new RSVP().setTimeout(5_000).setResendInterval(500));
         jchannel.setName(name);
         wire = new Wire(new JGroupsInvalidationTransport(jchannel, cluster));
         channel =
@@ -186,6 +188,7 @@ final class TestNode implements AutoCloseable {
         private final CountDownLatch sendHeld = new CountDownLatch(1);
         private final CountDownLatch sendRelease = new CountDownLatch(1);
         final AtomicInteger merges = new AtomicInteger();
+        final AtomicInteger missed = new AtomicInteger();
 
         Wire(JGroupsInvalidationTransport transport) {
             this.transport = transport;
@@ -259,6 +262,7 @@ final class TestNode implements AutoCloseable {
 
                         @Override
                         public void batchesMissed() {
+                            missed.incrementAndGet();
                             receiver.batchesMissed();
                         }
 

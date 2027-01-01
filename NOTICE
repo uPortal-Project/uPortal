@@ -125,7 +125,7 @@ This project includes:
   jaxen under Apache style license
   JBoss Logging 3 under GNU Lesser General Public License, version 2.1
   JCL 1.1.1 implemented over SLF4J under MIT License
-  JGroups under GNU Lesser General Public License 2.1
+  JGroups under Apache License 2.0
   JLine under The BSD License
   JPA 2.0 API under Sun Binary Code License
   JSON (JavaScript Object Notation) under provided without support or warranty

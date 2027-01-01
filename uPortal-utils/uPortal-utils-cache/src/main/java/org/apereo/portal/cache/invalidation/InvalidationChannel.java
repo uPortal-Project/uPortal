@@ -534,7 +534,7 @@ public final class InvalidationChannel implements AutoCloseable {
 
     private void emptyCaches(String reason) {
         final InvalidationTarget local = target;
-        if (local == null) {
+        if (local == null || mergeClearer.isShutdown()) {
             return;
         }
         // Off the transport's thread, which must not wait for the caches

@@ -396,6 +396,14 @@ public class InvalidationChannelTest {
         assertTrue(sendsAfterTheClose.get() <= 1, "Sends: " + sendsAfterTheClose);
     }
 
+    /** Another server can go while this one ends. */
+    @Test
+    public void aReportAfterTheCloseIsIgnored() {
+        channel.close();
+        transport.receiver().batchesMissed();
+        assertEquals(Collections.emptyList(), target.calls);
+    }
+
     /** The site's option is for a split that healed. */
     @Test
     public void missedBatchesEmptyTheCachesAlsoWhenAMergeKeepsThem() throws Exception {

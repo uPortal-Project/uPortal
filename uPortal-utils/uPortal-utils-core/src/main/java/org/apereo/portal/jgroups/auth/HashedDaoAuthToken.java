@@ -16,10 +16,11 @@ package org.apereo.portal.jgroups.auth;
 
 import java.io.DataInput;
 import java.io.DataOutput;
+import java.io.IOException;
 import org.jgroups.Message;
 import org.jgroups.auth.AuthToken;
 import org.jgroups.logging.LogFactory;
-import org.jgroups.util.Util;
+import org.jgroups.util.Bits;
 import org.springframework.security.core.token.Sha512DigestUtils;
 
 public class HashedDaoAuthToken extends AuthToken {
@@ -68,7 +69,7 @@ public class HashedDaoAuthToken extends AuthToken {
         if (authValue == null) {
             getAuthValue(); // load value if not set
         }
-        return authValue == null ? 0 : authValue.length(); // might still be null
+        return Bits.size(authValue);
     }
 
     @Override
@@ -98,18 +99,18 @@ public class HashedDaoAuthToken extends AuthToken {
     }
 
     @Override
-    public void writeTo(DataOutput out) throws Exception {
+    public void writeTo(DataOutput out) throws IOException {
         if (log.isDebugEnabled()) {
             log.debug("HashedDaoAuthToken writeTo()");
         }
-        Util.writeObject(this.getAuthValue(), out);
+        Bits.writeString(this.getAuthValue(), out);
     }
 
     @Override
-    public void readFrom(DataInput in) throws Exception {
+    public void readFrom(DataInput in) throws IOException {
         if (log.isDebugEnabled()) {
             log.debug("HashedDaoAuthToken readFrom()");
         }
-        this.authValue = (String) Util.readObject(in);
+        this.authValue = Bits.readString(in);
     }
 }

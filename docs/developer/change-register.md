@@ -284,11 +284,11 @@ Nobody updates them.
 | MOD-I202 | Copy tool | The copy tool checks before a copy whether the target's character set can hold the source's text. If it can't, the tool reports the column and row and doesn't write anything. |
 | MOD-I203 | Search | The entity selector can search for portlets, because `PortletDefinitionSearcher` supports the search methods that ignore case. |
 | MOD-I204 | Caching | The cache regions of portlet definitions use `READ_WRITE`, which rejects outdated entries. After a new import of a portlet definition, the portal shows the new state and accepts the next save. |
-| MOD-I210 | Cluster | `jgroups.xml` allows eight attempts to join the JGroups cluster, so a starting server joins and receives the other servers' cache changes. |
+| MOD-I210 | Cluster | With `jgroups.xml`, a starting server tries to join the JGroups cluster for about 8 seconds, so it joins and receives the other servers' cache changes. |
 | MOD-I211 | Statistics | The event queue has its own scheduler and is written from the start, so the statistics of a cluster have the events from a server's first two minutes. |
 | MOD-I212 | Permissions | A change of permissions clears the cached permission decisions on every server, so it applies at once. |
 | MOD-I213 | Tests | When two browsers opened their first page on a freshly started portal at the same moment, one page sometimes never finished loading. The cause isn't known. A font from Google that didn't answer may have been it, and pages don't load that font anymore (MOD-I903). The visual tests run with one worker. |
-| MOD-I214 | Cluster | With JGroups, the servers of a cluster use the ports 7800 and 7900. The settings `uPortal.cacheManager.jgroups.tcp.bind_port` and `uPortal.cacheManager.jgroups.fd_sock.start_port` change them, and `uPortal.cacheManager.jgroups.bind_addr` chooses the address of a server that has several. |
+| MOD-I214 | Cluster | With JGroups, the servers of a cluster connect to each other on port 7800. The setting `uPortal.cacheManager.jgroups.tcp.bind_port` changes it, and `uPortal.cacheManager.jgroups.bind_addr` chooses the address of a server that has several. |
 | MOD-I215 | Statistics | Aggregated statistics are cached on each server without a version. If the aggregation moves to another server and back within minutes, counts might be lost, which has not been tested. |
 | MOD-I216 | Housekeeping | Housekeeping with no effect on the product. |
 | MOD-I217 | Accessibility | The bell button of the Notification portlet has no name for screen readers when a user has no notifications. The cause is in the portlet's `notification-icon` webjar. |
@@ -922,7 +922,7 @@ Nobody updates them.
 | MOD-I905 | Translations | Hibernate 7 can't read a stored locale with a short variant. uPortal reads and writes locales with a converter of its own. |
 | MOD-I906 | Persistence | On Hibernate 7, an entity found by a cached natural id could be changed in a read-only transaction. `BaseJpaDao` now passes the read-only mode on. |
 | MOD-I907 | Database | On Oracle, the dialect sends the long text of events and portlet preferences in a way that keeps characters such as an emoji in a very long text. |
-| MOD-I908 | Cluster | Servers that start together form one cluster, because `AnnouncingJdbcPing` writes a server's row before it reads those of the others. |
+| MOD-I908 | Cluster | Servers that start together form one JGroups cluster, because `AnnouncingJdbcPing` writes a server's row and waits for those of the others before it reads the table. |
 | MOD-I909 | Operations | `/health-check/ready` says whether a server can serve a signed-in user, and `/health-check/live` whether the portal answers at all. `/health-check` answers 200 also without a database. |
 | MOD-I910 | Operations | A server loads its own pages before it says that it is ready, so its first users don't wait for a cold portal. |
 | MOD-I911 | Operations | While the file `uportal-is-stopping` exists, a server says that it isn't ready. Load balancers then send users elsewhere before the server stops. |
@@ -960,6 +960,7 @@ Nobody updates them.
 | MOD-I951 | User attributes | The user lookup of the administrators searches the username and other attributes for the same text. Somebody found only by another attribute now has the username from their source, or is left out if the source doesn't give it. In uPortal 5 they could get the text as their username, and several people became one. |
 | MOD-I960 | Caching | `org.apereo.portal.cache.cluster.transport=database` sends the cache removals of a cluster through the new tables `UP_CACHE_SERVER` and `UP_CACHE_BATCH`. The servers then don't connect to each other. |
 | MOD-I961 | Caching | The database transport (MOD-I960) is the default, and `org.apereo.portal.cache.cluster.transport=jgroups` selects JGroups. A portal with clustering on doesn't start without the two tables, also when it has only one server. `dataInit` creates them, and the upgrade guide has the statements for a 6.0 database that exists. |
+| MOD-I962 | Caching | The transport `jgroups` uses JGroups 5 with a new `jgroups.xml`. The servers connect over TLS with a key that they share, from the keystore in `uPortal.cacheManager.jgroups.tls.keystore_path`, and find each other through the new table `UP_JGROUPS_SERVER` in place of `JGROUPSPING`, which the copy tool leaves out. When a server goes without an orderly end, the others empty their caches. With this transport, the portal stops at startup when it can't read the keystore or the table. |
 | MOD-I980 | Build | The tests of all modules run on the JUnit Platform. CI fails when a module executes fewer tests than `config/test-counts.txt` says. |
 | MOD-I981 | Build | The tests are JUnit Jupiter 6. JUnit 4 is left in `uPortal-pluto` and `uPortal-spring-portlet` only, and a JUnit 4 import in another module doesn't compile. |
 | MOD-I982 | Import and export | `RootContextImportExportTest` checks the lifecycle dates and permissions of an imported portlet definition with a database. The ignored `PortletDefinitionImporterExporterTest`, which had these checks with mocks, is gone. |

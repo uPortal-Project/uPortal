@@ -369,7 +369,6 @@ create index UPPERM_IDX__PETYPE on UP_PERMISSION (PERMISSION_TYPE)
 create index UPPERM_IDX__PRKEY on UP_PERMISSION (PRINCIPAL_KEY)
 create index UPPERM_IDX__PRTYPE on UP_PERMISSION (PRINCIPAL_TYPE)
 create index UPPERM_IDX__TARGET on UP_PERMISSION (TARGET)
-create table JGROUPSPING (own_addr varchar2(200 char) not null, cluster_name varchar2(200 char) not null, ping_data long raw, primary key (own_addr, cluster_name))
 create table UP_CACHE_BATCH (SERVER_ID varchar2(36 char) not null, BATCH number(10,0) not null, PART number(10,0) not null, DATA long raw not null, primary key (SERVER_ID, BATCH, PART))
 create table UP_CACHE_SERVER (SERVER_ID varchar2(36 char) not null, LAST_BATCH number(10,0) not null, HEARTBEAT number(10,0) not null, primary key (SERVER_ID))
 create table UP_ENTITY_CACHE_INVALIDATION (ENTITY_TYPE_ID number(10,0) not null, ENTITY_KEY varchar2(240 char) not null, INVALIDATION_TIME timestamp(6) not null, ENTITY_CACHE_ID number(10,0) not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY))
@@ -377,6 +376,7 @@ create table UP_ENTITY_LOCK (ENTITY_TYPE_ID number(10,0) not null, ENTITY_KEY va
 create table UP_ENTITY_TYPE (ENTITY_TYPE_ID number(10,0) not null, ENTITY_TYPE_NAME varchar2(255 char), DESCRIPTIVE_NAME varchar2(255 char), primary key (ENTITY_TYPE_ID), constraint UPET_NAME_UNQ unique (ENTITY_TYPE_NAME))
 create table UP_GROUP (GROUP_ID varchar2(240 char) not null, CREATOR_ID varchar2(240 char) not null, ENTITY_TYPE_ID number(10,0) not null, GROUP_NAME varchar2(255 char) not null, DESCRIPTION varchar2(255 char), primary key (GROUP_ID))
 create table UP_GROUP_MEMBERSHIP (GROUP_ID varchar2(200 char) not null, MEMBER_SERVICE varchar2(80 char) not null, MEMBER_KEY varchar2(200 char) not null, MEMBER_IS_GROUP varchar2(1 char) not null, primary key (GROUP_ID, MEMBER_SERVICE, MEMBER_KEY, MEMBER_IS_GROUP))
+create table UP_JGROUPS_SERVER (ADDRESS varchar2(200 char) not null, NAME varchar2(200 char), CLUSTER_NAME varchar2(200 char) not null, IP varchar2(200 char) not null, COORD boolean, primary key (ADDRESS))
 create table UP_LAYOUT_PARAM (USER_ID number(10,0) not null, LAYOUT_ID number(10,0) not null, STRUCT_ID number(10,0) not null, STRUCT_PARM_NM varchar2(35 char) not null, STRUCT_PARM_VAL varchar2(2000 char) not null, primary key (USER_ID, LAYOUT_ID, STRUCT_ID, STRUCT_PARM_NM))
 create table UP_LAYOUT_STRUCT (USER_ID number(10,0) not null, LAYOUT_ID number(10,0) not null, STRUCT_ID number(10,0) not null, NEXT_STRUCT_ID number(10,0), CHLD_STRUCT_ID number(10,0), EXTERNAL_ID varchar2(64 char), CHAN_ID number(10,0), NAME varchar2(35 char), TYPE varchar2(35 char), HIDDEN varchar2(1 char), IMMUTABLE varchar2(1 char), UNREMOVABLE varchar2(1 char), primary key (LAYOUT_ID, USER_ID, STRUCT_ID))
 create table UP_PERMISSION (OWNER varchar2(255 char), PRINCIPAL_TYPE number(10,0), PRINCIPAL_KEY varchar2(255 char), ACTIVITY varchar2(255 char), TARGET varchar2(255 char), PERMISSION_TYPE varchar2(255 char), EFFECTIVE timestamp(6), EXPIRES timestamp(6))
@@ -386,7 +386,6 @@ create table UP_USER_LAYOUT (LAYOUT_ID number(10,0) not null, USER_ID number(10,
 create table UP_USER_LOCALE (USER_ID number(10,0) not null, LOCALE varchar2(64 char) not null, PRIORITY number(10,0), primary key (USER_ID, LOCALE))
 create table UP_USER_PROFILE (USER_ID number(10,0) not null, PROFILE_ID number(10,0) not null, PROFILE_FNAME varchar2(50 char) not null, PROFILE_NAME varchar2(50 char), DESCRIPTION varchar2(100 char), LAYOUT_ID number(10,0), STRUCTURE_SS_ID number(10,0), THEME_SS_ID number(10,0), primary key (USER_ID, PROFILE_ID))
 -- tables.xml drop
-drop table if exists JGROUPSPING cascade constraints
 drop table if exists UP_CACHE_BATCH cascade constraints
 drop table if exists UP_CACHE_SERVER cascade constraints
 drop table if exists UP_ENTITY_CACHE_INVALIDATION cascade constraints
@@ -394,6 +393,7 @@ drop table if exists UP_ENTITY_LOCK cascade constraints
 drop table if exists UP_ENTITY_TYPE cascade constraints
 drop table if exists UP_GROUP cascade constraints
 drop table if exists UP_GROUP_MEMBERSHIP cascade constraints
+drop table if exists UP_JGROUPS_SERVER cascade constraints
 drop table if exists UP_LAYOUT_PARAM cascade constraints
 drop table if exists UP_LAYOUT_STRUCT cascade constraints
 drop table if exists UP_PERMISSION cascade constraints

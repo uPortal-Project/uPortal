@@ -487,7 +487,6 @@ create index UPPERM_IDX__PETYPE on UP_PERMISSION (PERMISSION_TYPE)
 create index UPPERM_IDX__PRKEY on UP_PERMISSION (PRINCIPAL_KEY)
 create index UPPERM_IDX__PRTYPE on UP_PERMISSION (PRINCIPAL_TYPE)
 create index UPPERM_IDX__TARGET on UP_PERMISSION (TARGET)
-create table JGROUPSPING (own_addr nvarchar(200) not null, cluster_name nvarchar(200) not null, ping_data varbinary(5000), primary key (own_addr, cluster_name))
 create table UP_CACHE_BATCH (SERVER_ID nvarchar(36) not null, BATCH int not null, PART int not null, DATA varbinary(MAX) not null, primary key (SERVER_ID, BATCH, PART))
 create table UP_CACHE_SERVER (SERVER_ID nvarchar(36) not null, LAST_BATCH int not null, HEARTBEAT int not null, primary key (SERVER_ID))
 create table UP_ENTITY_CACHE_INVALIDATION (ENTITY_TYPE_ID int not null, ENTITY_KEY nvarchar(240) not null, INVALIDATION_TIME datetime2(6) not null, ENTITY_CACHE_ID int not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY))
@@ -495,6 +494,7 @@ create table UP_ENTITY_LOCK (ENTITY_TYPE_ID int not null, ENTITY_KEY nvarchar(24
 create table UP_ENTITY_TYPE (ENTITY_TYPE_ID int not null, ENTITY_TYPE_NAME nvarchar(255), DESCRIPTIVE_NAME nvarchar(255), primary key (ENTITY_TYPE_ID))
 create table UP_GROUP (GROUP_ID nvarchar(240) not null, CREATOR_ID nvarchar(240) not null, ENTITY_TYPE_ID int not null, GROUP_NAME nvarchar(255) not null, DESCRIPTION nvarchar(255), primary key (GROUP_ID))
 create table UP_GROUP_MEMBERSHIP (GROUP_ID nvarchar(200) not null, MEMBER_SERVICE nvarchar(80) not null, MEMBER_KEY nvarchar(200) not null, MEMBER_IS_GROUP nvarchar(1) not null, primary key nonclustered (GROUP_ID, MEMBER_SERVICE, MEMBER_KEY, MEMBER_IS_GROUP))
+create table UP_JGROUPS_SERVER (ADDRESS nvarchar(200) not null, NAME nvarchar(200), CLUSTER_NAME nvarchar(200) not null, IP nvarchar(200) not null, COORD bit, primary key (ADDRESS))
 create table UP_LAYOUT_PARAM (USER_ID int not null, LAYOUT_ID int not null, STRUCT_ID int not null, STRUCT_PARM_NM nvarchar(35) not null, STRUCT_PARM_VAL nvarchar(2000) not null, primary key (USER_ID, LAYOUT_ID, STRUCT_ID, STRUCT_PARM_NM))
 create table UP_LAYOUT_STRUCT (USER_ID int not null, LAYOUT_ID int not null, STRUCT_ID int not null, NEXT_STRUCT_ID int, CHLD_STRUCT_ID int, EXTERNAL_ID nvarchar(64), CHAN_ID int, NAME nvarchar(35), TYPE nvarchar(35), HIDDEN nvarchar(1), IMMUTABLE nvarchar(1), UNREMOVABLE nvarchar(1), primary key (LAYOUT_ID, USER_ID, STRUCT_ID))
 create table UP_PERMISSION (OWNER nvarchar(255), PRINCIPAL_TYPE int, PRINCIPAL_KEY nvarchar(255), ACTIVITY nvarchar(255), TARGET nvarchar(255), PERMISSION_TYPE nvarchar(255), EFFECTIVE datetime2(6), EXPIRES datetime2(6))
@@ -504,7 +504,6 @@ create table UP_USER_LAYOUT (LAYOUT_ID int not null, USER_ID int not null, LAYOU
 create table UP_USER_LOCALE (USER_ID int not null, LOCALE nvarchar(64) not null, PRIORITY int, primary key (USER_ID, LOCALE))
 create table UP_USER_PROFILE (USER_ID int not null, PROFILE_ID int not null, PROFILE_FNAME nvarchar(50) not null, PROFILE_NAME nvarchar(50), DESCRIPTION nvarchar(100), LAYOUT_ID int, STRUCTURE_SS_ID int, THEME_SS_ID int, primary key (USER_ID, PROFILE_ID))
 -- tables.xml drop
-drop table if exists JGROUPSPING
 drop table if exists UP_CACHE_BATCH
 drop table if exists UP_CACHE_SERVER
 drop table if exists UP_ENTITY_CACHE_INVALIDATION
@@ -512,6 +511,7 @@ drop table if exists UP_ENTITY_LOCK
 drop table if exists UP_ENTITY_TYPE
 drop table if exists UP_GROUP
 drop table if exists UP_GROUP_MEMBERSHIP
+drop table if exists UP_JGROUPS_SERVER
 drop table if exists UP_LAYOUT_PARAM
 drop table if exists UP_LAYOUT_STRUCT
 drop table if exists UP_PERMISSION

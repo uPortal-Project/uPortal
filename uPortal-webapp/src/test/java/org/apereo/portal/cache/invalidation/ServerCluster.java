@@ -60,6 +60,7 @@ final class ServerCluster implements AutoCloseable {
     private final String username;
     private final String password;
     private final Connection connection;
+    private final String key;
     private final List<Member> members = new ArrayList<>();
 
     /** HSQLDB, or null with the database of the uportal.test.db.* system properties. */
@@ -76,6 +77,7 @@ final class ServerCluster implements AutoCloseable {
     ServerCluster(Path logs, String transport) throws Exception {
         this.logs = logs;
         this.transport = transport;
+        key = "jgroups".equals(transport) ? ClusterKey.create(logs, "cluster.p12") : "";
         // JGroups doesn't need another database: its servers only find each other there
         final boolean given = TransportTables.url() != null && "database".equals(transport);
         url = given ? TransportTables.url() : startDatabase();
@@ -114,13 +116,6 @@ final class ServerCluster implements AutoCloseable {
 
     private void createTables() throws SQLException, IOException {
         try (Statement statement = connection.createStatement()) {
-            if ("jgroups".equals(transport)) {
-                // As in properties/db/tables.xml
-                statement.execute(
-                        "CREATE TABLE JGROUPSPING (own_addr VARCHAR(200) NOT NULL, cluster_name"
-                                + " VARCHAR(200) NOT NULL, ping_data VARBINARY(5000), PRIMARY KEY"
-                                + " (own_addr, cluster_name))");
-            }
             TransportTables.create(connection);
             statement.execute("DROP TABLE IF EXISTS TRUTH");
             statement.execute(
@@ -174,7 +169,9 @@ final class ServerCluster implements AutoCloseable {
                         "-Djgroups.connection.username=" + username,
                         "-Djgroups.connection.password=" + password,
                         "-Djgroups.connection.driver_class=org.hsqldb.jdbc.JDBCDriver",
-                        "-Dorg.apereo.portal.jgroups.auth.token=cluster-test",
+                        "-DuPortal.cacheManager.jgroups.tls.keystore_path=" + key,
+                        "-DuPortal.cacheManager.jgroups.tls.keystore_password="
+                                + ClusterKey.PASSWORD,
                         "-DuPortal.cacheManager.jgroups.bind_addr=127.0.0.1",
                         ClusterServer.class.getName(),
                         url,

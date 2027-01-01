@@ -94,11 +94,30 @@ Keep these when you change it:
 `JGroupsInvalidationTransport` takes the place of the database with
 `org.apereo.portal.cache.cluster.transport=jgroups`.
 
-The servers find each other through the table `JGROUPSPING`, without multicast. JGroups' own
-`JDBC_PING` reads the table before it writes its own row, so servers that start together each form a
-cluster of their own. `AnnouncingJdbcPing` writes the row first and waits half a second. The servers
-connect on the ports 7800 and 7900 (`portal.properties` has the settings). `JGroupsStackTest` checks
-both.
+`properties/jgroups.xml` is the stack `tcp.xml` of JGroups 5 with these changes:
+
+* `TCP` uses TLS, and each side needs the key that the servers share. The stack
+  has no `AUTH` and no `ENCRYPT` protocol.
+* `TCP` reports a server whose connection ends (`enable_suspect_events`), so there is no `FD_SOCK2` and
+  no second port.
+* The servers find each other with `AnnouncingJdbcPing` in the table `UP_JGROUPS_SERVER`, without
+  multicast. It is `JDBC_PING2` with two changes for servers that start together. It waits half a second
+  between writing a server's row and reading the others', and it writes at `READ COMMITTED`. At the
+  default level of MySQL, servers that started together ran into deadlocks, and often formed two
+  clusters.
+* `MERGE3` looks for other parts of the cluster more often, because parts don't get each other's
+  removals.
+* `GMS` waits 1 second for an answer to a join, and gives up after about 8.
+
+The number of a batch shows that an earlier one was lost, but nothing comes after the last one. So a
+server that ends sends an empty message at the very end, and `RSVP` lets it wait until the others have
+it, for up to 5 seconds. When it leaves the view and that message hasn't
+arrived, `JGroupsInvalidationTransport` reports `batchesMissed()`, and the others empty their caches. They
+also do it when a split takes a server away.
+
+When JGroups can't find the keystore or read the table, it starts all the same, and the server runs alone.
+`JGroupsInvalidationTransport` stops the start in both cases. `JGroupsStackTest` checks that, the port,
+and that servers that start together form one cluster. It runs on each database.
 
 ### Rejected alternatives
 
@@ -278,8 +297,6 @@ servers](https://github.com/uPortal-Project/uPortal-start/blob/master/docs/clust
 * **Each lock of Hibernate sends a removal**, also when it replaced nothing here
   (`InvalidatingStorageAccess`). Without it a late removal could take a lock away, and another
   server would keep the old row.
-* **JGroups 5 needs another `jgroups.xml`.** It has neither `MD5Token` nor `FD`, and the file uses
-  both. A site with its own copy has to change it too.
 * **Cluster locks compare stored times.** They are rows in `UP_MUTEX`. In MySQL and MariaDB a plain
   `datetime` column holds whole seconds, so keep `ClusterLockDao.abandonedLockAge` (60 seconds by
   default) well above one second, in tests too. Otherwise a new lock can look abandoned at once.

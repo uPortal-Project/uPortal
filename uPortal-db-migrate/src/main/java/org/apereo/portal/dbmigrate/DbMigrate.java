@@ -161,8 +161,12 @@ public final class DbMigrate {
                 conversions != null && options.sourceZone() != null
                         ? conversions.merge(userRules)
                         : userRules;
+        // These two need no zone. With a zone, the rules can be the conversions themselves
+        if (conversions != null) {
+            List.copyOf(conversions.excludes()).forEach(rules::exclude);
+        }
         if (conversions != null && conversions.convertsPortlets()) {
-            rules.convertPortlets(); // needs no zone
+            rules.convertPortlets();
         }
         // Rules for the target's own generators (e.g. portlet tables) also position them
         targetProfile.generators().addRules(rules);

@@ -14,132 +14,62 @@
  */
 package org.apereo.portal.cache.invalidation;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.util.List;
-import org.jgroups.Address;
-import org.jgroups.Event;
-import org.jgroups.PhysicalAddress;
 import org.jgroups.annotations.Property;
+import org.jgroups.conf.AttributeType;
 import org.jgroups.conf.ClassConfigurator;
-import org.jgroups.protocols.JDBC_PING;
-import org.jgroups.protocols.PingData;
-import org.jgroups.util.Responses;
-import org.jgroups.util.UUID;
+import org.jgroups.protocols.JDBC_PING2;
 import org.jgroups.util.Util;
 
 /**
- * {@link JDBC_PING} for servers that start at the same time. It has the same table and settings.
+ * {@link JDBC_PING2} for servers that start at the same time. It has the same table and settings.
  *
- * <p>{@link JDBC_PING} reads the other servers' rows and only then writes its own. Servers that
- * start together on an empty table therefore each find nobody and form a cluster of their own, and
- * MERGE3 needs a minute or more to unite five of them. This class writes the row first and gives
- * the others a moment to do the same. Then they see each other, and GMS picks one of them to start
- * the cluster.
- *
- * <p>{@link JDBC_PING} also replaces rows in two commits. A server that reads the table between
- * them misses the coordinator, and starts a cluster of its own. Here the old rows go and the new
- * row comes in one transaction.
+ * <p>{@link JDBC_PING2} reads the table right after it has written its own row. A server can then
+ * find nobody and start a cluster of its own, while the row of another one is just being written.
+ * This class writes the row first and gives the others a moment to do the same.
  */
-public class AnnouncingJdbcPing extends JDBC_PING {
+public class AnnouncingJdbcPing extends JDBC_PING2 {
 
     @Property(
             description =
-                    "How long a server that starts waits (in ms) between writing its own row and"
-                            + " reading those of the others")
+                    "How long a server that starts waits between writing its own row and reading"
+                            + " those of the others",
+            type = AttributeType.TIME)
     protected long announce_time = 500;
 
     private volatile boolean announced;
 
     public AnnouncingJdbcPing() {
-        // The id marks JDBC_PING's headers in a message. JGroups knows only its own classes.
-        setId(ClassConfigurator.getProtocolId(JDBC_PING.class));
+        // The id marks JDBC_PING2's headers in a message. JGroups knows only its own classes.
+        setId(ClassConfigurator.getProtocolId(JDBC_PING2.class));
     }
 
+    /** JGroups calls it at each attempt to join. */
     @Override
-    public void findMembers(List<Address> members, boolean initialDiscovery, Responses responses) {
-        if (initialDiscovery && !announced) {
+    protected void findMembersInitialDiscovery() {
+        if (!announced) {
             announced = true;
-            writeOwnInformation(true);
+            writeLocalAddress();
             Util.sleep(announce_time);
         }
-        super.findMembers(members, initialDiscovery, responses);
-        if (initialDiscovery) {
-            // The table has every answer there is. Without this, GMS waits for more until its
-            // join_timeout, and a server that starts in that time sees this one undecided.
-            responses.done();
-        }
+        super.findMembersInitialDiscovery();
     }
 
+    /**
+     * With the default level of MySQL and MariaDB, servers that write their rows at the same time
+     * can end in a deadlock, and the rows of some are then missing.
+     */
     @Override
-    protected synchronized void writeToDB(PingData data, String clusterName, boolean overwrite) {
-        final String address = addressAsString(data.getAddress());
-        inTransaction(
-                connection -> {
-                    if (overwrite) {
-                        delete(connection, clusterName, address);
-                    }
-                    insert(connection, data, clusterName, address);
-                });
-    }
-
-    /** Called by the coordinator, whose own row stays. */
-    @Override
-    protected synchronized void clearTable() {
-        final PhysicalAddress physicalAddress =
-                (PhysicalAddress) down(new Event(Event.GET_PHYSICAL_ADDRESS, local_addr));
-        final PingData own =
-                new PingData(local_addr, is_server, UUID.get(local_addr), physicalAddress)
-                        .coord(is_coord);
-        inTransaction(
-                connection -> {
-                    clear(connection);
-                    insert(connection, own, cluster_name, addressAsString(local_addr));
-                });
-    }
-
-    @SuppressFBWarnings(
-            value = "SQL_INJECTION_JDBC",
-            justification = "The statement is a setting in the site's jgroups.xml")
-    private void clear(Connection connection) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(clear_sql)) {
-            statement.execute();
-        }
-    }
-
-    private void inTransaction(Changes changes) {
-        final Connection connection = getConnection();
-        if (connection == null) {
-            // getConnection has logged why
-            return;
-        }
+    protected Connection getConnection() throws SQLException {
+        final Connection connection = super.getConnection();
         try {
-            connection.setAutoCommit(false);
-            changes.apply(connection);
-            connection.commit();
+            connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
         } catch (SQLException e) {
-            log.error("Failed to update this server's row in the discovery table", e);
-            try {
-                connection.rollback();
-            } catch (SQLException again) {
-                log.debug("Failed to roll back", again);
-            }
-        } finally {
-            try {
-                // A connection from a pool goes back as it came
-                connection.setAutoCommit(true);
-            } catch (SQLException e) {
-                log.debug("Failed to restore autocommit", e);
-            }
-            closeConnection(connection);
+            connection.close();
+            throw e;
         }
-    }
-
-    @FunctionalInterface
-    private interface Changes {
-        void apply(Connection connection) throws SQLException;
+        return connection;
     }
 
     @Override

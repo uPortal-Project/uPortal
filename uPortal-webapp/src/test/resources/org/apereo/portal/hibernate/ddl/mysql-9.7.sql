@@ -532,7 +532,6 @@ create index UPPERM_IDX__PETYPE on UP_PERMISSION (PERMISSION_TYPE)
 create index UPPERM_IDX__PRKEY on UP_PERMISSION (PRINCIPAL_KEY)
 create index UPPERM_IDX__PRTYPE on UP_PERMISSION (PRINCIPAL_TYPE)
 create index UPPERM_IDX__TARGET on UP_PERMISSION (TARGET)
-create table JGROUPSPING (own_addr varchar(200) not null, cluster_name varchar(200) not null, ping_data blob, primary key (own_addr, cluster_name)) engine=InnoDB
 create table UP_CACHE_BATCH (SERVER_ID varchar(36) not null, BATCH integer not null, PART integer not null, DATA blob not null, primary key (SERVER_ID, BATCH, PART)) engine=InnoDB
 create table UP_CACHE_SERVER (SERVER_ID varchar(36) not null, LAST_BATCH integer not null, HEARTBEAT integer not null, primary key (SERVER_ID)) engine=InnoDB
 create table UP_ENTITY_CACHE_INVALIDATION (ENTITY_TYPE_ID integer not null, ENTITY_KEY varchar(240) not null, INVALIDATION_TIME datetime(6) not null, ENTITY_CACHE_ID integer not null, primary key (ENTITY_TYPE_ID, ENTITY_KEY)) engine=InnoDB
@@ -540,6 +539,7 @@ create table UP_ENTITY_LOCK (ENTITY_TYPE_ID integer not null, ENTITY_KEY varchar
 create table UP_ENTITY_TYPE (ENTITY_TYPE_ID integer not null, ENTITY_TYPE_NAME varchar(255), DESCRIPTIVE_NAME varchar(255), primary key (ENTITY_TYPE_ID)) engine=InnoDB
 create table UP_GROUP (GROUP_ID varchar(240) not null, CREATOR_ID varchar(240) not null, ENTITY_TYPE_ID integer not null, GROUP_NAME varchar(255) not null, DESCRIPTION varchar(255), primary key (GROUP_ID)) engine=InnoDB
 create table UP_GROUP_MEMBERSHIP (GROUP_ID varchar(200) not null, MEMBER_SERVICE varchar(80) not null, MEMBER_KEY varchar(200) not null, MEMBER_IS_GROUP varchar(1) not null, primary key (GROUP_ID, MEMBER_SERVICE, MEMBER_KEY, MEMBER_IS_GROUP)) engine=InnoDB
+create table UP_JGROUPS_SERVER (ADDRESS varchar(200) not null, NAME varchar(200), CLUSTER_NAME varchar(200) not null, IP varchar(200) not null, COORD bit, primary key (ADDRESS)) engine=InnoDB
 create table UP_LAYOUT_PARAM (USER_ID integer not null, LAYOUT_ID integer not null, STRUCT_ID integer not null, STRUCT_PARM_NM varchar(35) not null, STRUCT_PARM_VAL varchar(2000) not null, primary key (USER_ID, LAYOUT_ID, STRUCT_ID, STRUCT_PARM_NM)) engine=InnoDB
 create table UP_LAYOUT_STRUCT (USER_ID integer not null, LAYOUT_ID integer not null, STRUCT_ID integer not null, NEXT_STRUCT_ID integer, CHLD_STRUCT_ID integer, EXTERNAL_ID varchar(64), CHAN_ID integer, NAME varchar(35), TYPE varchar(35), HIDDEN varchar(1), IMMUTABLE varchar(1), UNREMOVABLE varchar(1), primary key (LAYOUT_ID, USER_ID, STRUCT_ID)) engine=InnoDB
 create table UP_PERMISSION (OWNER varchar(255), PRINCIPAL_TYPE integer, PRINCIPAL_KEY varchar(255), ACTIVITY varchar(255), TARGET varchar(255), PERMISSION_TYPE varchar(255), EFFECTIVE datetime(6), EXPIRES datetime(6)) engine=InnoDB
@@ -549,7 +549,6 @@ create table UP_USER_LAYOUT (LAYOUT_ID integer not null, USER_ID integer not nul
 create table UP_USER_LOCALE (USER_ID integer not null, LOCALE varchar(64) not null, PRIORITY integer, primary key (USER_ID, LOCALE)) engine=InnoDB
 create table UP_USER_PROFILE (USER_ID integer not null, PROFILE_ID integer not null, PROFILE_FNAME varchar(50) not null, PROFILE_NAME varchar(50), DESCRIPTION varchar(100), LAYOUT_ID integer, STRUCTURE_SS_ID integer, THEME_SS_ID integer, primary key (USER_ID, PROFILE_ID)) engine=InnoDB
 -- tables.xml drop
-drop table if exists JGROUPSPING
 drop table if exists UP_CACHE_BATCH
 drop table if exists UP_CACHE_SERVER
 drop table if exists UP_ENTITY_CACHE_INVALIDATION
@@ -557,6 +556,7 @@ drop table if exists UP_ENTITY_LOCK
 drop table if exists UP_ENTITY_TYPE
 drop table if exists UP_GROUP
 drop table if exists UP_GROUP_MEMBERSHIP
+drop table if exists UP_JGROUPS_SERVER
 drop table if exists UP_LAYOUT_PARAM
 drop table if exists UP_LAYOUT_STRUCT
 drop table if exists UP_PERMISSION

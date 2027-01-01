@@ -19,84 +19,61 @@
 
 -->
 <!--
-    TCP based stack, with flow control and message bundling. This is usually used when IP
-    multicasting cannot be used in a network, e.g. because it is disabled (routers discard multicast).
-    Note that TCP.bind_addr and TCPPING.initial_hosts should be set, possibly via system properties, e.g.
-    -Djgroups.bind_addr=192.168.5.2 and -Djgroups.tcpping.initial_hosts=192.168.5.2[7800]
-    author: Bela Ban
+    JGroups 5 over TCP with TLS, for org.apereo.portal.cache.cluster.transport=jgroups. It is the
+    stack tcp.xml of JGroups, with the changes that the comments below describe. The properties are
+    described in portal.properties.
 -->
 <config xmlns="urn:org:jgroups"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="urn:org:jgroups http://www.jgroups.org/schema/JGroups-3.6.xsd">
+        xsi:schemaLocation="urn:org:jgroups http://www.jgroups.org/schema/jgroups.xsd">
 
-    <!-- The servers of a cluster open connections to each other's bind_addr on two ports: the
-         bind_port of TCP and the start_port of FD_SOCK. When a port is taken, the next free one
-         of 50 is used. The properties are described in portal.properties. -->
+    <!-- The servers of a cluster open connections to each other's bind_addr and bind_port. When the
+         port is taken, the next free one of 50 is used. Each side shows the certificate in the
+         keystore, and accepts only that one. A server whose connection ends is suspected at once. -->
     <TCP bind_addr="${jgroups.bind_addr,uPortal.cacheManager.jgroups.bind_addr:NON_LOOPBACK}"
          bind_port="${jgroups.tcp.bind_port,uPortal.cacheManager.jgroups.tcp.bind_port:7800}"
-         recv_buf_size="${jgroups.tcp.recv_buf_size:20M}"
-         send_buf_size="${jgroups.tcp.send_buf_size:640K}"
-         max_bundle_size="64K"
-         sock_conn_timeout="300"
-
-         thread_pool.min_threads="0"
-         thread_pool.max_threads="20"
-         thread_pool.keep_alive_time="30000"
+         port_range="50"
+         sock_conn_timeout="2s"
+         enable_suspect_events="true"
+         diag.enabled="false"
+         tls.enabled="true"
+         tls.client_auth="NEED"
+         tls.protocols="TLSv1.3"
+         tls.keystore_path="${uPortal.cacheManager.jgroups.tls.keystore_path}"
+         tls.keystore_password="${uPortal.cacheManager.jgroups.tls.keystore_password}"
     />
 
-    <!-- User database for discovery;  initialize_sql to blank prevents
-         table creation, which we handle with Hibernate via dbloader.
-         clear_table_on_view_change has the coordinator wipe the table on
-         each view change so live members re-register and rows left behind
-         by abruptly terminated (e.g. kill -9) nodes do not accumulate.
-         This is JGroups' JDBC_PING, except that a server which starts writes its row before it
-         reads the others' rows. Servers that start together then find each other. -->
+    <!-- The servers find each other through a table of the portal's database, which tables.xml has.
+         The coordinator deletes the rows of servers that have gone. This is JDBC_PING2 of JGroups,
+         except that a server which starts waits half a second for the rows of others that start
+         with it, and that it writes at READ COMMITTED. -->
     <org.apereo.portal.cache.invalidation.AnnouncingJdbcPing
             connection_url="${jgroups.connection.url}"
             connection_username="${jgroups.connection.username}"
             connection_password="${jgroups.connection.password}"
             connection_driver="${jgroups.connection.driver_class}"
-            clear_table_on_view_change="true"
             initialize_sql=""
+            insert_single_sql="INSERT INTO UP_JGROUPS_SERVER (ADDRESS, NAME, CLUSTER_NAME, IP, COORD) VALUES (?, ?, ?, ?, ?)"
+            delete_single_sql="DELETE FROM UP_JGROUPS_SERVER WHERE ADDRESS = ?"
+            clear_sql="DELETE FROM UP_JGROUPS_SERVER WHERE CLUSTER_NAME = ?"
+            select_all_pingdata_sql="SELECT ADDRESS, NAME, IP, COORD FROM UP_JGROUPS_SERVER WHERE CLUSTER_NAME = ?"
+            remove_all_data_on_view_change="true"
     />
-    <MERGE3  min_interval="5000"
-             max_interval="30000"
-    />
-    <FD_SOCK bind_addr="${jgroups.bind_addr,uPortal.cacheManager.jgroups.bind_addr:NON_LOOPBACK}"
-             start_port="${uPortal.cacheManager.jgroups.fd_sock.start_port:7900}"
-    />
-    <FD timeout="3000" max_tries="3" />
-    <VERIFY_SUSPECT timeout="1500" />
-    <BARRIER />
-    <ASYM_ENCRYPT
-            encrypt_entire_message="true"
-            sym_keylength="128"
-            sym_algorithm="AES/ECB/PKCS5Padding"
-            asym_keylength="512"
-            asym_algorithm="RSA"
-    />
-    <pbcast.NAKACK2 use_mcast_xmit="false"
-                    discard_delivered_msgs="true"
-    />
+    <!-- Two parts of a cluster don't get each other's cache removals, so they look for each other
+         more often than in tcp.xml -->
+    <MERGE3 min_interval="3s" max_interval="10s" />
+    <FD_ALL3 timeout="40s" interval="5s" />
+    <VERIFY_SUSPECT2 timeout="1.5s" />
+    <pbcast.NAKACK2 use_mcast_xmit="false" />
     <UNICAST3 />
-    <AUTH auth_class="org.jgroups.auth.MD5Token"
-          auth_value="${org.apereo.portal.jgroups.auth.token}"
-          token_hash="MD5"
-    />
-    <pbcast.STABLE desired_avg_gossip="50000"
-                   max_bytes="4M"
-    />
-    <!-- A node that gives up on its JOIN forms a cluster of its own and drops the other nodes'
-         messages, cache invalidations included, until MERGE3 merges the two. The coordinator
-         answers a JOIN only once it has the new node's address, and in a two-node test
-         (uPortal-start tests/cluster) the answer came after the fourth attempt had timed out.
-         A late answer is accepted at the next attempt. A node restarting alone after a crash
-         reads its old coordinator row in JGROUPSPING and spends join_timeout x
-         max_join_attempts on JOINs to that dead address before it starts on its own. -->
-    <pbcast.GMS print_local_addr="true" join_timeout="1000" max_join_attempts="8" />
-    <MFC max_credits="2M"
-         min_threshold="0.4"
-    />
+    <pbcast.STABLE desired_avg_gossip="50s" max_bytes="4M" />
+    <!-- A server that gives up on its join forms a cluster of its own, until MERGE3 merges the two.
+         One that restarts alone after a crash finds its old row in the table, and starts on its
+         own after about join_timeout x max_join_attempts. -->
+    <pbcast.GMS print_local_addr="true" join_timeout="1s" max_join_attempts="8" />
+    <MFC max_credits="2M" min_threshold="0.4" />
+    <UFC max_credits="2M" min_threshold="0.4" />
     <FRAG2 frag_size="60K" />
-    <pbcast.STATE_TRANSFER />
+    <!-- A server that ends waits until the others have its last cache removals -->
+    <RSVP timeout="5s" resend_interval="500ms" />
 </config>
