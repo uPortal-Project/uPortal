@@ -137,7 +137,8 @@ case "${1:-}" in
       fi
       git log -1 --format=%B "$sha" | grep -vE '^(Co-Authored-By|Signed-off-by):' > "$dir/${sha:0:9}.md"
     done < <(git log --no-merges --first-parent "${since[@]}" --format=%H "$@")
-    count=$(find "$dir" -name '*.md' | wc -l)
+    # tr, because BSD wc pads the count with spaces and the text below is read by vale.test.sh
+    count=$(find "$dir" -name '*.md' | wc -l | tr -d ' ')
     if [ "$count" -eq 0 ]; then
       echo "No commits to check."
       exit 0
