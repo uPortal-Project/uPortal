@@ -83,9 +83,9 @@ public class PortalShell {
     }
 
     /**
-     * Closes the context, which shuts down its cache manager and its JGroups threads. They are not
-     * daemon threads, so the JVM would not exit while they run. Spring 4.3's application contexts
-     * also implemented DisposableBean; Spring 5's no longer do.
+     * Closes the context, which shuts down its cache manager and the threads of JGroups, if the
+     * portal uses it. They are not daemon threads, so the JVM would not exit while they run. Spring
+     * 4.3's application contexts also implemented DisposableBean; Spring 5's no longer do.
      */
     static void closeContext(ApplicationContext applicationContext) {
         if (applicationContext instanceof ConfigurableApplicationContext) {

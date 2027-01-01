@@ -30,6 +30,10 @@ an older server and of another vendor, and checks every table after the copy. It
 5.17 database, so you can go back to it. Don't start a 6.0 portal on the 5.17 database: 6.0 doesn't
 support that.
 
+**Do you already run an earlier build of 6.0?** Its database needs two new tables before the first
+server or command-line tool starts on the new build. See [Add the two tables to a 6.0
+database](#add-the-two-tables-to-a-60-database).
+
 The tool needs only an account that may read the source database. Create it when the 5.17 portal has
 stopped, because some of these rights cover only what exists at that moment:
 
@@ -1749,9 +1753,10 @@ uPortal's request attribute filter and the beans behind it now use classes of uP
 ## Ehcache 2 is gone
 
 uPortal's caches and Hibernate's second-level cache no longer use Ehcache 2. They are held in
-memory by Caffeine, and the servers of a cluster send each other their removals over JGroups with
-uPortal's own code. `ehcache.xml` and `ehcache-no-jgroups.xml` are gone. The caches keep the sizes
-and lifetimes of `ehcache.xml`. Compare these with uPortal 5.17:
+memory by Caffeine, and the servers of a cluster send each other their removals [through the
+database](#the-cache-removals-go-through-the-database) with uPortal's own code. JGroups is an option.
+`ehcache.xml` and `ehcache-no-jgroups.xml` are gone. The caches keep the sizes and lifetimes of
+`ehcache.xml`. Compare these with uPortal 5.17:
 
 * The caches of the portlet definitions and their lifecycle are larger: 5,000 portlets fit, up from
   1,000. The caches take less than 1 MB of heap for 400 portlets, and less than 23 MB when full. If
@@ -1843,7 +1848,7 @@ org.apereo.portal.cache.cluster.enabled=false
 ```
 
 The portal doesn't start while `org.apereo.portal.ehcache.filename` is still set, because it would
-then connect to JGroups without your knowledge. With clustering on, a server that can't join the
+then join a cluster without your knowledge. With clustering on, a server that can't join the
 cluster doesn't start either.
 
 ### Stop all servers for an update
@@ -1854,30 +1859,149 @@ other's cache messages.
 Do the same for each later update of 6.0: stop all servers before you start one on the new build.
 Servers with different builds must not run together.
 
-### Send the cache removals through the database
+### The cache removals go through the database
 
-Where you can't open ports between the servers of a cluster, let them send their cache removals
-through two tables of the portal's database. Set this on every server, and stop all of them for the
-change:
+The servers of a cluster now send each other their cache removals through two tables of the portal's
+database, `UP_CACHE_SERVER` and `UP_CACHE_BATCH`. They don't connect to each other, so you can close the
+ports that were open between them for JGroups.
 
-```properties
-org.apereo.portal.cache.cluster.transport=database
-```
+**Both tables have to exist before a server starts.** Without them the portal stops at startup with
+an error that names them. That also holds for a portal of one server, and for the command-line tools,
+such as `dataExport` and `dataImport`.
+
+* **A new database, also for a copy from uPortal 5.17:** `dataInit` creates them. The copy tool
+  fills a database that `dataInit` has set up, so there is nothing more to do.
+* **The database of an earlier build of 6.0:** stop all servers, and then [add the two
+  tables](#add-the-two-tables-to-a-60-database).
+* **A portal of one server** can do without them. Set
+  `org.apereo.portal.cache.cluster.enabled=false`.
+
+How it behaves:
 
 * Each server reads the tables every 500 ms. The others apply a change up to half a second later.
   `org.apereo.portal.cache.cluster.database.pollInterval` changes that time, from 1 to 6000 ms.
 * An idle server runs about 130 short statements a minute for this.
-* `dataInit` creates the tables `UP_CACHE_SERVER` and `UP_CACHE_BATCH`. A portal with this setting
-  doesn't start without them. The `dataInit` of uPortal-start turns the cluster off for its own run.
-  A script of your own that creates the tables needs
-  `-Dorg.apereo.portal.cache.cluster.enabled=false` as well. A database of an earlier build of 6.0
-  needs the tables first: `properties/db/tables.xml` describes them.
 * When a server crashes, the others empty their caches about a minute later, because it may have
   changed data without telling them.
 * Give the JDBC URL of the portal's database a socket timeout. Without one, a server whose
   connection was dropped silently can wait for minutes.
+* The `dataInit` of uPortal-start turns the cluster off for its own run. A script of your own that
+  creates the tables needs `-Dorg.apereo.portal.cache.cluster.enabled=false` as well.
 
-The default is `jgroups`, which doesn't use the tables.
+### Add the two tables to a 6.0 database
+
+Run the statements for your database in the schema of the portal, as the user that the portal
+connects with. If that user may not create tables, let another one create them in that schema, and
+grant the portal's user `SELECT`, `INSERT`, `UPDATE` and `DELETE` on both. The tables start empty.
+Don't run `dataInit` for this, because it deletes the portal's data.
+
+PostgreSQL:
+
+```sql
+create table UP_CACHE_SERVER (
+    SERVER_ID varchar(36) not null,
+    LAST_BATCH int4 not null,
+    HEARTBEAT int4 not null,
+    primary key (SERVER_ID)
+);
+
+create table UP_CACHE_BATCH (
+    SERVER_ID varchar(36) not null,
+    BATCH int4 not null,
+    PART int4 not null,
+    DATA bytea not null,
+    primary key (SERVER_ID, BATCH, PART)
+);
+```
+
+MySQL and MariaDB:
+
+```sql
+create table UP_CACHE_SERVER (
+    SERVER_ID varchar(36) not null,
+    LAST_BATCH integer not null,
+    HEARTBEAT integer not null,
+    primary key (SERVER_ID)
+) engine=InnoDB;
+
+create table UP_CACHE_BATCH (
+    SERVER_ID varchar(36) not null,
+    BATCH integer not null,
+    PART integer not null,
+    DATA blob not null,
+    primary key (SERVER_ID, BATCH, PART)
+) engine=InnoDB;
+```
+
+SQL Server:
+
+```sql
+create table UP_CACHE_SERVER (
+    SERVER_ID nvarchar(36) not null,
+    LAST_BATCH int not null,
+    HEARTBEAT int not null,
+    primary key (SERVER_ID)
+);
+
+create table UP_CACHE_BATCH (
+    SERVER_ID nvarchar(36) not null,
+    BATCH int not null,
+    PART int not null,
+    DATA varbinary(MAX) not null,
+    primary key (SERVER_ID, BATCH, PART)
+);
+```
+
+Oracle:
+
+```sql
+create table UP_CACHE_SERVER (
+    SERVER_ID varchar2(36 char) not null,
+    LAST_BATCH number(10,0) not null,
+    HEARTBEAT number(10,0) not null,
+    primary key (SERVER_ID)
+);
+
+create table UP_CACHE_BATCH (
+    SERVER_ID varchar2(36 char) not null,
+    BATCH number(10,0) not null,
+    PART number(10,0) not null,
+    DATA long raw not null,
+    primary key (SERVER_ID, BATCH, PART)
+);
+```
+
+HSQLDB:
+
+```sql
+create table UP_CACHE_SERVER (
+    SERVER_ID varchar(36) not null,
+    LAST_BATCH integer not null,
+    HEARTBEAT integer not null,
+    primary key (SERVER_ID)
+);
+
+create table UP_CACHE_BATCH (
+    SERVER_ID varchar(36) not null,
+    BATCH integer not null,
+    PART integer not null,
+    DATA varbinary(30000) not null,
+    primary key (SERVER_ID, BATCH, PART)
+);
+```
+
+### Use JGroups in place of the database
+
+The servers can still send each other their cache removals over JGroups, which doesn't wait for the
+next read of a table. Set this on every server, and stop all of them for the change:
+
+```properties
+org.apereo.portal.cache.cluster.transport=jgroups
+```
+
+The servers then connect to each other on two ports, and find each other through the table
+`JGROUPSPING`. [Clusters](#clusters-permission-changes-and-portal-events) has what changed there. The
+tables of the database transport aren't used.
 
 ### A cache that isn't configured
 
@@ -2859,9 +2983,9 @@ group is saved, imported or deleted. A script of your own that writes to `UP_GRO
 
 An import from the command line runs in its own JVM. With
 `org.apereo.portal.cache.cluster.enabled=false` a running portal isn't told about it, so restart the
-portal after you import permissions. With clustering on, the import joins the JGroups cluster and
-sends its removals to the running nodes, if it uses the same database and can connect to their
-JGroups ports. With the transport `database` it needs only the database.
+portal after you import permissions. With clustering on, the import sends its removals to the running
+nodes, if it uses the same database. With the transport `jgroups` it also has to reach their JGroups
+ports.
 
 The marker's cache has no time to live. When the marker goes, every permission decision and
 permission set is computed again. In your own properties, don't give it one, and keep
@@ -2878,6 +3002,8 @@ The new setting
 `org.apereo.portal.events.handlers.db.PortalEventDaoQueuingEventHandler.flushInitialDelay`
 (default `PT0S`) sets when the first flush runs. Keep it well under
 `org.apereo.portal.events.aggr.PortalRawEventsAggregatorImpl.aggregationDelay` (default `PT30S`).
+
+The next four points are about the transport `jgroups`.
 
 **A starting node keeps trying to join the cluster.** A running node can answer the JGroups JOIN of a
 starting one only once it has the new node's address, which took a little over 4 s in a two-node test.

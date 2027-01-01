@@ -19,11 +19,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.Map;
+import javax.sql.DataSource;
 import org.apereo.portal.cache.invalidation.CacheRegion;
 import org.apereo.portal.cache.invalidation.InvalidatingCache;
 import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
@@ -94,6 +97,18 @@ public class PortalCacheManagerFactoryBeanTest {
         assertTrue(
                 e.getMessage().contains("org.apereo.portal.cache.cluster.transport"),
                 e.getMessage());
+    }
+
+    @Test
+    public void theDefaultTransportIsTheDatabase() throws Exception {
+        final DataSource database = mock(DataSource.class);
+        when(database.getConnection()).thenThrow(new SQLException("asked"));
+        build("a = size=5, ttl=60, cluster=local\n", Collections.emptyMap());
+        factory.setClusterEnabled(true);
+        factory.setDataSource(database);
+        final IllegalStateException e =
+                assertThrows(IllegalStateException.class, factory::afterPropertiesSet);
+        assertEquals("asked", e.getCause().getMessage());
     }
 
     /** A cache too small for its contents is in the health report, by name. */

@@ -39,8 +39,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.util.StringUtils;
 
 /**
- * Builds the portal's cache manager from the cache list, the site's own settings and, on a cluster,
- * the JGroups configuration.
+ * Builds the portal's cache manager from the cache list and the site's own settings. On a cluster,
+ * the servers send each other their cache removals through the database or over JGroups.
  *
  * @since 6.0
  */
@@ -66,7 +66,7 @@ public class PortalCacheManagerFactoryBean
     private boolean clusterEnabled = true;
     private boolean clearOnMerge = true;
     private String jgroupsConfiguration = "properties/jgroups.xml";
-    private String transport = JGROUPS;
+    private String transport = DATABASE;
     private DataSource dataSource;
     private long pollMillis = DatabaseInvalidationTransport.DEFAULT_POLL_INTERVAL.toMillis();
     private String formerEhcacheFile = "";
@@ -105,8 +105,8 @@ public class PortalCacheManagerFactoryBean
     }
 
     /**
-     * How the servers of a cluster send each other their cache removals: jgroups or database
-     * (org.apereo.portal.cache.cluster.transport, default jgroups).
+     * How the servers of a cluster send each other their cache removals: database or jgroups
+     * (org.apereo.portal.cache.cluster.transport, default database).
      */
     public void setTransport(String transport) {
         this.transport = transport;
@@ -127,8 +127,8 @@ public class PortalCacheManagerFactoryBean
 
     /**
      * The value of org.apereo.portal.ehcache.filename, which chose the cache configuration up to
-     * uPortal 5. A site that still sets it may count on a server without JGroups, so the portal
-     * doesn't start.
+     * uPortal 5. A site that still sets it may count on a server that joins no cluster, so the
+     * portal doesn't start.
      */
     public void setFormerEhcacheFile(String formerEhcacheFile) {
         this.formerEhcacheFile = formerEhcacheFile;
@@ -141,8 +141,8 @@ public class PortalCacheManagerFactoryBean
                     "org.apereo.portal.ehcache.filename="
                             + formerEhcacheFile
                             + " has no effect any more. In its place, set"
-                            + " org.apereo.portal.cache.cluster.enabled=false for a single server"
-                            + " without JGroups, and "
+                            + " org.apereo.portal.cache.cluster.enabled=false for a single server,"
+                            + " and "
                             + REGION_PROPERTY_PREFIX
                             + "<name> for the settings of a cache. See docs/UPGRADING-6.0.md.");
         }

@@ -107,9 +107,9 @@ data](personal-data.md#logs) lists what each file has.
 * Encrypt the connections to the database, Redis and the mail server. [Encrypted connections
   (TLS)](../sysadmin/tls.md#the-portal-to-other-systems) has the settings.
 * Use `ldaps` in `ldap.defaultLdapContext.url`.
-* Keep the ports of JGroups (7800 and 7900, and up to 50 after each if one is taken), Redis, the database and Tomcat's shutdown
-  port on a private network. A portal of one server can set
-  `org.apereo.portal.cache.cluster.enabled=false` and then doesn't open a JGroups port.
+* Keep the ports of Redis, the database and Tomcat's shutdown port on a private network. The same
+  goes for the ports of JGroups (7800 and 7900, and up to 50 after each if one is taken), which a
+  server opens only with `org.apereo.portal.cache.cluster.transport=jgroups`.
 * Allow outgoing connections only to the systems that the portal and its portlets use.
 
 ## Check the result

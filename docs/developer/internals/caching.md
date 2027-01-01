@@ -6,8 +6,8 @@ change a cache on a site, see [Change a cache](../../UPGRADING-6.0.md#change-a-c
 ## Overview
 
 [Caffeine](https://github.com/ben-manes/caffeine) keeps every cache in memory. The servers of a
-cluster send each other their removals over a channel of uPortal's own, on JGroups or through the
-database. uPortal's classes look a cache up in Spring's `CacheManager`, and Hibernate's second-level
+cluster send each other their removals over a channel of uPortal's own, through the database or on
+JGroups. uPortal's classes look a cache up in Spring's `CacheManager`, and Hibernate's second-level
 cache uses the same caches.
 
 | Part | Where |
@@ -16,7 +16,7 @@ cache uses the same caches.
 | Reads the list and merges a site's `org.apereo.portal.cache.region.<name>` properties over it | `CacheRegionList` |
 | Builds the `cacheManager` bean of `cacheContext.xml` | `PortalCacheManagerFactoryBean` |
 | The Spring cache manager and its caches | `InvalidatingCacheManager`, `InvalidatingCache` |
-| Sends and applies the removals | `InvalidationChannel`, with `JGroupsInvalidationTransport` or `DatabaseInvalidationTransport` |
+| Sends and applies the removals | `InvalidationChannel`, with `DatabaseInvalidationTransport` (the default) or `JGroupsInvalidationTransport` |
 | Puts Hibernate's regions on these caches, for `PortalDb` and `AggrEventsDb` | `InvalidatingRegionFactory` |
 
 The manager, the channel and the region factory are in the module `uPortal-utils-cache`. The factory
@@ -44,8 +44,9 @@ these properties:
   fails, one clear of every cache replaces what was pending or lost.
 * A lost message is noticed. Each batch has the sender's id, new at each start, and a sequence
   number. A receiver that sees a gap empties its caches, and so does one that can't read a batch.
-* After a split of the cluster heals, each server empties its caches.
-  `org.apereo.portal.cache.clearCachesOnMerge=false` turns this off.
+* After a split of a JGroups cluster heals, each server empties its caches.
+  `org.apereo.portal.cache.clearCachesOnMerge=false` turns this off. The database transport has [rules of
+  its own](#the-database-transport).
 
 "Empties its caches" always leaves out those with `keep-on-clear-all`. A removal that can't be
 applied empties its cache. In a `copy` cache it empties all of them, because Hibernate takes a
@@ -53,16 +54,10 @@ missing timestamp as "this table hasn't changed".
 
 A server that can't join the cluster doesn't start.
 
-The servers find each other through the table `JGROUPSPING`, without multicast. JGroups' own
-`JDBC_PING` reads the table before it writes its own row, so servers that start together each form a
-cluster of their own. `AnnouncingJdbcPing` writes the row first and waits half a second. The servers
-connect on the ports 7800 and 7900 (`portal.properties` has the settings). `JGroupsStackTest` checks
-both.
-
 ### The database transport
 
-`DatabaseInvalidationTransport` takes the place of JGroups with
-`org.apereo.portal.cache.cluster.transport=database`.
+`DatabaseInvalidationTransport` is the default. `ClusterStalenessTest` measures how long a server
+serves an old value with it.
 
 * `UP_CACHE_SERVER` has a row for each server, with the number of its newest batch and a heartbeat.
   `UP_CACHE_BATCH` has the batches. A sender writes both in one transaction.
@@ -89,6 +84,17 @@ Keep these when you change it:
 * SQL Server lets a read wait for a locked row unless the database has `READ_COMMITTED_SNAPSHOT` on.
   The reads use `READPAST` there, and a second read with `NOLOCK` tells a locked row from a deleted
   one.
+
+### The JGroups transport
+
+`JGroupsInvalidationTransport` takes the place of the database with
+`org.apereo.portal.cache.cluster.transport=jgroups`.
+
+The servers find each other through the table `JGROUPSPING`, without multicast. JGroups' own
+`JDBC_PING` reads the table before it writes its own row, so servers that start together each form a
+cluster of their own. `AnnouncingJdbcPing` writes the row first and waits half a second. The servers
+connect on the ports 7800 and 7900 (`portal.properties` has the settings). `JGroupsStackTest` checks
+both.
 
 ### Rejected alternatives
 

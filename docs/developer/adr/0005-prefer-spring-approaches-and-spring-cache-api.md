@@ -76,8 +76,9 @@ for a cluster.
 
 * `InvalidatingCacheManager` in `uPortal-utils-cache` has one Caffeine cache for each line of
   `properties/cache-regions.properties`.
-* `InvalidationChannel` sends removals and clears to the other nodes over JGroups. Values stay on
-  their node, except in the few regions with `cluster=copy`, such as Hibernate's timestamps.
+* `InvalidationChannel` sends removals and clears to the other nodes, through the database by default
+  or over JGroups. Values stay on their node, except in the few regions with `cluster=copy`, such as
+  Hibernate's timestamps.
 * `InvalidatingRegionFactory` gives Hibernate's second-level cache the same regions, so a clustered
   portal also invalidates entities across nodes.
 

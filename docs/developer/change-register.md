@@ -288,7 +288,7 @@ Nobody updates them.
 | MOD-I211 | Statistics | The event queue has its own scheduler and is written from the start, so the statistics of a cluster have the events from a server's first two minutes. |
 | MOD-I212 | Permissions | A change of permissions clears the cached permission decisions on every server, so it applies at once. |
 | MOD-I213 | Tests | When two browsers opened their first page on a freshly started portal at the same moment, one page sometimes never finished loading. The cause isn't known. A font from Google that didn't answer may have been it, and pages don't load that font anymore (MOD-I903). The visual tests run with one worker. |
-| MOD-I214 | Cluster | The servers of a cluster use the ports 7800 and 7900. The settings `uPortal.cacheManager.jgroups.tcp.bind_port` and `uPortal.cacheManager.jgroups.fd_sock.start_port` change them, and `uPortal.cacheManager.jgroups.bind_addr` chooses the address of a server that has several. |
+| MOD-I214 | Cluster | With JGroups, the servers of a cluster use the ports 7800 and 7900. The settings `uPortal.cacheManager.jgroups.tcp.bind_port` and `uPortal.cacheManager.jgroups.fd_sock.start_port` change them, and `uPortal.cacheManager.jgroups.bind_addr` chooses the address of a server that has several. |
 | MOD-I215 | Statistics | Aggregated statistics are cached on each server without a version. If the aggregation moves to another server and back within minutes, counts might be lost, which has not been tested. |
 | MOD-I216 | Housekeeping | Housekeeping with no effect on the product. |
 | MOD-I217 | Accessibility | The bell button of the Notification portlet has no name for screen readers when a user has no notifications. The cause is in the portlet's `notification-icon` webjar. |
@@ -957,7 +957,8 @@ Nobody updates them.
 | MOD-I948 | User attributes | If a source has an attribute without a value, such as a column that is `NULL`, the later sources don't fill it, as in uPortal 5. The portal leaves the attribute out. Before, the REST API had `[null]` for such a column. |
 | MOD-I949 | User attributes | A database source puts the condition for `{0}` in parentheses. |
 | MOD-I950 | User attributes | A search leaves out empty values in the local accounts too, as in LDAP and databases. If no value is left, it finds nobody there. |
-| MOD-I960 | Caching | `org.apereo.portal.cache.cluster.transport=database` sends the cache removals of a cluster through the new tables `UP_CACHE_SERVER` and `UP_CACHE_BATCH`. The servers then don't connect to each other. JGroups stays the default. |
+| MOD-I960 | Caching | `org.apereo.portal.cache.cluster.transport=database` sends the cache removals of a cluster through the new tables `UP_CACHE_SERVER` and `UP_CACHE_BATCH`. The servers then don't connect to each other. |
+| MOD-I961 | Caching | The database transport (MOD-I960) is the default, and `org.apereo.portal.cache.cluster.transport=jgroups` selects JGroups. A portal with clustering on doesn't start without the two tables, also when it has only one server. `dataInit` creates them, and the upgrade guide has the statements for a 6.0 database that exists. |
 | MOD-I980 | Build | The tests of all modules run on the JUnit Platform. CI fails when a module executes fewer tests than `config/test-counts.txt` says. |
 | MOD-I981 | Build | The tests are JUnit Jupiter 6. JUnit 4 is left in `uPortal-pluto` and `uPortal-spring-portlet` only, and a JUnit 4 import in another module doesn't compile. |
 | MOD-I982 | Import and export | `RootContextImportExportTest` checks the lifecycle dates and permissions of an imported portlet definition with a database. The ignored `PortletDefinitionImporterExporterTest`, which had these checks with mocks, is gone. |
@@ -996,5 +997,5 @@ Nobody updates them.
 | MOD-Q7 | Performance | "High traffic" means a large campus: about 100,000 users, 5,000 sessions at once, 5 million raw events a day kept for 30 days, and 2 years of statistics. The index tests use this size as scale 1. |
 | MOD-Q8 | Performance | Query statistics from a real portal, without personal data, would help to check the indexes. None are available so far, and the tests use generated data. |
 | MOD-Q9 | Portlets | Only Liferay maintains alternatives to Pluto and Spring Portlet MVC, and every portlet would have to be rebuilt for them. uPortal builds its own copies and replaces its own portlets with web components and admin pages. |
-| MOD-Q10 | Caching | uPortal's caches use Caffeine behind Spring's cache API, and the servers of a cluster tell each other about removals through JGroups. Redis or Valkey can hold sessions, and using them for caches is open. |
+| MOD-Q10 | Caching | uPortal's caches use Caffeine behind Spring's cache API, and the servers of a cluster tell each other about removals through the database, or over JGroups. Redis or Valkey can hold sessions, and using them for caches is open. |
 | MOD-Q11 | Scheduling | Scheduled tasks run on Spring's `ThreadPoolTaskScheduler`, each with its own start delay. Tasks that only one server may run at a time use `IClusterLockService`. |
