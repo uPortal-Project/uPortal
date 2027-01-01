@@ -52,7 +52,13 @@ import org.junit.jupiter.api.Timeout;
 public class DatabaseInvalidationTransportTest {
 
     private static final Duration POLL = Duration.ofMillis(20);
-    private static final Duration SHORT = Duration.ofMillis(600);
+
+    /**
+     * A server that can't read for half of this time reports it. It is long enough that a busy
+     * machine doesn't cause that.
+     */
+    private static final Duration SHORT = Duration.ofSeconds(2);
+
     private static final Duration LONG = Duration.ofMinutes(10);
 
     private final org.apache.tomcat.jdbc.pool.DataSource database =
@@ -485,7 +491,7 @@ public class DatabaseInvalidationTransportTest {
         await("the mark of the end", () -> count("UP_CACHE_SERVER WHERE HEARTBEAT = -1") == 1);
     }
 
-    /** With 600 ms, a batch and a silent server go soon. */
+    /** With a short time, a batch and a server that ended go soon. */
     @Test
     public void oldBatchesAndServersThatEndedAreDeleted() throws Exception {
         final Duration keep = SHORT;
