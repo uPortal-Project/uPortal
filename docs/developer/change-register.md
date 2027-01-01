@@ -38,7 +38,7 @@ Nobody updates them.
 | MOD-D18 | Portlets | REST APIs with web components replace uPortal's built-in portlets one by one, through a `WebComponent` channel type. Portlets that aren't converted yet, such as Statistics and Login, still run on the copied Spring Portlet MVC classes. |
 | MOD-D19 | Portlets | Each built-in portlet is replaced by the kind of page that suits it. Widgets inside portal pages become web components with a REST API, and full-page admin tools become Spring MVC pages with Thymeleaf under `/uPortal/admin/`. |
 | MOD-D20 | Web components | The web components in `uPortal-webcomponents` are built with Vite+ and tested with Vitest in a real browser. Every file needs 90% test coverage, and axe checks the accessibility of their states. |
-| MOD-D21 | User interface | Bootstrap stays the base of the theme, with Bootstrap 6 as the target. The web components and the admin pages already use a pinned Bootstrap 6 alpha, while the Respondr skin around them uses Bootstrap 5.3. |
+| MOD-D21 | User interface | Bootstrap stays the base of the theme, with Bootstrap 6 as the target. The Respondr skin, the web components and the admin pages use the same pinned Bootstrap 6 prerelease. Portlets with older markup have a compatibility stylesheet and the scripts of Bootstrap 5.3. |
 | MOD-D22 | Platform | Where a Spring project offers a good replacement for an old library, uPortal uses it, as with Spring's cache API and password encoder. Sessions in Redis use Spring Session with the Lettuce client. Pluto and the XSLT rendering stay because no Spring option replaces them. |
 | MOD-D23 | CI | CI runs the database tests, the uPortal-start harness and Playwright on several database vendors, and any schema difference fails the run. MOD-D25 sets the versions. |
 | MOD-D24 | Database tests | This planned to test the oldest supported and the newest version of each database. MOD-D25 replaced it: 6.0 supports current servers only. |
@@ -579,7 +579,7 @@ Nobody updates them.
 | MOD-I562 | CI | A running run on `master` isn't canceled by a newer push. |
 | MOD-I563 | CI | A manual run of the Integration workflow has the jobs of a push to `master`. The input `nightly` adds the nightly ones. |
 | MOD-I564 | Caching | `PathBasedCacheExpirationFilter` sets its cache headers only on answers with a status below 400, so a 404 for a missing file has no one-year lifetime. |
-| MOD-I565 | User interface | Links in paragraphs and in the footer are underlined on every screen size. In 5.17 they were underlined only on hover or focus. The rule is in Respondr's `tags.scss`. |
+| MOD-I565 | User interface | Links in paragraphs and in the footer are underlined on every screen size. In 5.17 they were underlined only on hover or focus. The rule is in Respondr's `tags.css`. |
 | MOD-I566 | Layout | `DistributedLayoutManager` locks the shared layout document while it adds, moves or deletes a node, so sessions of one user can change the layout at once. |
 | MOD-I567 | Caching | A new import of an unchanged portlet leaves its lifecycle rows alone when the lifecycle is the same. Other servers can go on using the ids that they have. |
 | MOD-I568 | Caching | A server that has missed a change of a portlet's lifecycle rows during a network split drops the stale collection from its cache, logs a warning and reads the rows again. |
@@ -601,7 +601,7 @@ Nobody updates them.
 | MOD-I584 | User Administration | The form for a new user refuses a blank name. |
 | MOD-I585 | Fragment Administration | The Fragment Administration page needs a choice before "Go" does anything. |
 | MOD-I586 | Theme | The Dynamic Respondr Skin portlet compiled LESS, but uPortal's skins were SCSS since 5.17.3, so it couldn't build a skin from them. The colors are CSS variables now (MOD-I1002). |
-| MOD-I587 | Theme | Some pages still use classes and attributes that Bootstrap 5 dropped, such as `hidden`, `glyphicon` and `data-slide`. Icons can be missing there, and the arrows of the Marketplace screenshots may not work. |
+| MOD-I587 | Theme | Some pages used classes and attributes that Bootstrap 5 dropped, such as `hidden`, `glyphicon` and `data-slide`. MOD-I1001 replaced them. |
 | MOD-I588 | Tests | `InvalidationClusterTest` sometimes failed because it looked for a second removed entry too early. It now waits for a later removal. |
 | MOD-I589 | Platform | The portal needs Java 21 or later, and uPortal is compiled with `--release 21`. In 5.17 it ran on Java 11. |
 | MOD-I590 | uPortal-start | `js-engine-1.1-jdk14.jar` registers a script engine that isn't there on JDK 25. The overlays of CalendarPortlet and NewsReaderPortlet leave that jar out, and their imports work on JDK 25. |

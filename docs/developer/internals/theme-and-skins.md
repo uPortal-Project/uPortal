@@ -28,7 +28,7 @@ original `resource-server-core` is still a tool of the build, for step 2.
 ### Why there are `.gz` files
 
 Tomcat doesn't compress a file over 48 KB, because it sends such a file with `sendfile`.
-`defaultSkin.css` has about 370 KB, and 53 KB as a `.gz`. uPortal's `web.xml` declares Tomcat's servlet
+`defaultSkin.css` has about 613 KB, and 87 KB as a `.gz`. uPortal's `web.xml` declares Tomcat's servlet
 `default` again with `precompressed=true`, so the setting is in the same repository as the build
 step. An embedded Tomcat 9 with 8 threads answered about 13,000 requests a second for
 `defaultSkin.css`, as many as with the page cache in memory that 5.17 had.

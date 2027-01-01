@@ -277,7 +277,7 @@ the property.
 
 ### Bootstrap 6 and shadow DOM
 
-Components render into a shadow root, so neither the portal's skin (still Bootstrap 5) nor
+Components render into a shadow root, so neither the portal's skin nor
 legacy CSS leaks into them, and Bootstrap's CSS does not reach in either. Each component
 adopts **one shared constructable stylesheet**: `src/lib/styles/bootstrap.scss`
 compiles the parts of Bootstrap 6 that the components use (root and color tokens, reboot,
@@ -286,10 +286,9 @@ placeholder, theme colors, focus ring and visually-hidden helpers) from Bootstra
 and Lit adopts the resulting sheet, one `CSSStyleSheet` object, into every shadow root. It is
 about 76 kB minified (12 kB gzipped), loaded once per page with the first component.
 
-Light DOM was rejected because the page's CSS would then style the markup. That CSS is Bootstrap 5
-and renders Bootstrap 6 markup wrongly, and legacy portal styles would leak in. Light DOM can
-suit a very simple component once the skin is on Bootstrap 6. Inputs for passwords are the
-exception (see "Password fields").
+Light DOM was rejected because the page's CSS would then style the markup. When the components were
+written that CSS was Bootstrap 5. The skin is on Bootstrap 6 now, but the rules of the theme and the
+portlets would still leak in. Inputs for passwords are the exception (see "Password fields").
 
 Consequences:
 
@@ -297,8 +296,8 @@ Consequences:
   `alert theme-danger`, `visually-hidden`, and so on. Fonts and text color are inherited from the
   page.
 * Bootstrap 6 puts its design tokens on `:root, :host`. Compiled from source without Bootstrap's
-  PostCSS step, they are unprefixed (`--primary-bg`, `--spacer`), which is also how a skin
-  compiled with plain Sass names them. Because the tokens are set on each component's host, a
+  PostCSS step, they are unprefixed (`--primary-bg`, `--spacer`). Those of the page start
+  with `--bs-`, because the skin has Bootstrap's compiled CSS. Because the tokens are set on each component's host, a
   skin themes components by setting tokens on the elements themselves, as in
   `up-favorites { --primary-bg: #8c1d40; }`. Tokens set only on the page's `:root` do not reach
   them.
@@ -344,8 +343,8 @@ These alternatives were rejected:
 
 * Redefining Bootstrap's tokens on `:host` misses 42 of the sheet's 146 rem lengths (Bootstrap
   6.0.0-alpha.2), because class rules such as `.table` and `.dialog` set them again.
-* Removing the 10px root from Respondr would enlarge about 1,000 rem lengths of Bootstrap 5 in the
-  theme and the portlets.
+* Removing the 10px root from Respondr would change each rem length in the stylesheets of the
+  portlets.
 * Sizes in px for each component would ignore a skin's own scale.
 
 ### Matching the look of the page

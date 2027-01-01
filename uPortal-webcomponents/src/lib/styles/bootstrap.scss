@@ -6,7 +6,7 @@
 // `:root, :host`, so they apply to each component's host element.
 //
 // Compiled from Bootstrap's Sass sources, the tokens are unprefixed (`--primary-base`, not
-// `--bs-primary-base`); that is also how a skin compiled with plain Sass names them. Add a
+// `--bs-primary-base`, as in the page's skin, which has Bootstrap's compiled CSS). Add a
 // partial here only when a component needs it: the sheet is shared, but every byte is parsed.
 @use 'bootstrap/scss/colors';
 @use 'bootstrap/scss/root';

@@ -63,9 +63,9 @@ The plan:
    those views. A focused markup change handles whatever remains.
 4. A compatibility stylesheet maps the most used class names of Bootstrap 3 and 5 until each
    bundled portlet has Bootstrap 6 markup. Almost all of its rules are in the layers of Bootstrap.
-5. Web components are styled through Bootstrap 6's CSS custom properties, which do cross shadow
-   roots, plus one shared constructable stylesheet. Light DOM was rejected, because the page's own
-   Bootstrap 5 rules would then apply to Bootstrap 6 markup.
+5. Web components are styled through Bootstrap 6's CSS custom properties, which a skin sets on the
+   element of a component, plus one shared constructable stylesheet. Light DOM was rejected, because the page's own
+   rules would then apply too. At the time they were those of Bootstrap 5.
 
 More details, from 1 January 2027:
 
@@ -74,6 +74,10 @@ More details, from 1 January 2027:
 * uPortal uses only the CSS of Bootstrap 6. Its own menus and dialogs don't use the scripts of Bootstrap.
   For portlets with older markup the page keeps the scripts of Bootstrap 5.3.9, and the
   compatibility stylesheet covers what those scripts show.
+* uPortal's own pages, dialogs and menus have the class names of Bootstrap 6. Only portlets need the
+  compatibility stylesheet, and the tables of DataTables.
+* Most rules of the skin are in no layer, so they win over those of Bootstrap.
+* A skin in LESS or SCSS has to be changed to plain CSS. uPortal-start converts one in LESS.
 * The header, page tabs and the borders and title bars of portlets keep their look. Forms, buttons and tables
   take the look of Bootstrap 6.
 * On a computer in dark mode the pages have light colors. Dark colors can come later.
@@ -83,10 +87,11 @@ More details, from 1 January 2027:
 ### Consequences
 
 * Good, because new UI is written once, for the version it will run on.
-* Good, because cascade layers give skins a defined place, separate from Bootstrap's own rules.
+* Good, because Bootstrap's rules are in cascade layers, and those of a skin win without `!important`.
 * Bad, because the alpha API can change. Bootstrap-specific markup is kept in Thymeleaf fragments
   and a small set of Lit base classes to limit the rework.
-* Bad, because adopters have to move their custom skins from SCSS to CSS.
+* Bad, because adopters have to move their custom skins from LESS or SCSS to CSS, and their own rules
+  for uPortal's pages to other class names.
 * Bad, because the compatibility stylesheet for older portlet markup is extra CSS to maintain.
 
 ### Confirmation

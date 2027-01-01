@@ -12,6 +12,10 @@
   In its form, a parameter can be cleared, a portlet planned for noon or
   midnight is published at that time, and a portlet with planned
   maintenance is published until it starts.
+- **The Respondr skin is plain CSS on Bootstrap 6.** Sass and LESS are gone,
+  and the colors are CSS variables. A skin in LESS or SCSS has to be changed,
+  and uPortal's pages have other class names. See "The Respondr skin is plain
+  CSS" and "The Respondr skin is on Bootstrap 6" in `UPGRADING-6.0.md`.
 - **JDK 21 or newer is required to build uPortal, with Gradle 9.8.1**
   (from 6.9.4). CI builds and tests on JDK 21 and 25, and `.sdkmanrc` pins
   Temurin 25. The Gradle wrapper is the recommended entry point and

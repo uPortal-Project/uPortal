@@ -9,7 +9,6 @@ uPortal 6.0 runs on, and is tuned for, current database servers:
 
 | Database | Minimum version |
 | --- | --- |
-| `lesscss` 1.7.0.1.1, `rhino` 1.7.15.1 and the AWS SDK for S3 (`s3`, `sdk-core`, `auth` and others) | Made and stored the stylesheets of the Dynamic Respondr Skin portlet. See [The colors of the Dynamic Respondr Skin portlet](#the-colors-of-the-dynamic-respondr-skin-portlet) |
 | PostgreSQL | 18 |
 | MySQL | 9.7 LTS |
 | MariaDB | 12.3 LTS |
@@ -1035,15 +1034,14 @@ the size where it switches to sendfile (48 KB by default), so without the page c
 files would be sent uncompressed. Instead the build writes a `.gz` copy beside the aggregated
 files (`*.aggr.min.js`, `*.aggr.min.css`), the files the aggregated skin loads from uPortal itself
 (`resource="true"` in `skin.xml`, such as the 142 KB `/webjars/jstree/dist/jstree.min.js`), and the
-compiled Respondr skins (`media/skins/respondr/*.css`, such as the 370 KB `defaultSkin.css`). Tomcat sends the copy to a
+Respondr skins (`media/skins/respondr/*.css`, such as the 613 KB `defaultSkin.css`). Tomcat sends the copy to a
 client that accepts gzip, and the plain file to one that doesn't.
 
 * Tomcat sends `<file>.gz` whenever it exists. It doesn't compare it with `<file>`, and it takes
   the `ETag` and `Last-Modified` from `<file>`. So when you replace or edit a script or stylesheet
-  in the deployed portal, or your build compiles a skin over one of uPortal's (such as your own
-  `defaultSkin.css`), write its `.gz` again (`gzip -kf <file>`) or delete it. Otherwise browsers
+  in the deployed portal, or your build puts a file over one of uPortal's, write its `.gz` again (`gzip -kf <file>`) or delete it. Otherwise browsers
   that accept gzip get the old content.
-* uPortal-start's build rewrites the `.gz` of each skin file it compiles or copies, and deletes a
+* uPortal-start's build rewrites the `.gz` of each skin file it copies, and deletes a
   `.gz` whose file is gone. A skin from another place has none. Over 48 KB it is sent uncompressed, unless you write
   `<file>.gz` beside it, let a proxy compress it, or set `useSendfile="false"` on the connector.
   Tomcat then compresses large files on each request, which costs CPU.
@@ -1077,7 +1075,7 @@ aggregated file says `no-store`, so a proxy or CDN can't keep it.
 ## Fixes made after uPortal 5.17.9
 
 * The portal's analytics script (`scripts/portal-analytics.js`) no longer has a click handler of its
-  own for drop-down menus. Bootstrap opens them (uPortal f301239691).
+  own for drop-down menus. Bootstrap opens those of portlets, and uPortal's theme its own (uPortal f301239691).
 
 ## Definitions of portlets that web components replaced
 
@@ -1482,7 +1480,7 @@ leaves the root at the browser's 16px doesn't need to set it, because the compon
 ## The Respondr skin is plain CSS
 
 Respondr's SCSS is gone. The skin is now CSS that a browser reads as it is, on top of Bootstrap's
-compiled CSS. The pages look the same. Neither uPortal nor uPortal-start compiles a skin with Sass
+compiled CSS. Neither uPortal nor uPortal-start compiles a skin with Sass
 for uPortal 6.
 
 **A site with a SCSS skin** has to change it. `@import "common/scss/common"` doesn't work, because
@@ -1491,8 +1489,13 @@ the file is gone. In uPortal-start:
 1. Move your old skin out of `overlays/uPortal/src/main/webapp/media/skins/respondr`, both the
    `.scss` file and the folder of the same name. The build stops when it finds a `.scss` file there
    without a `.css` file of the same name.
-2. Run `./gradlew skinGenerate -DskinName=<skinName>`. The name can be the old one.
-3. Move your colors and rules into the new files.
+2. Run `./gradlew skinGenerate -DskinName=<skinName>`. The name can be the old one,
+   but not `defaultSkin`, which the new skin loads. It has 3 to 20 letters and digits.
+3. Move your colors, rules and images into the new files. Rules for uPortal's pages need the
+   [new class names](#the-respondr-skin-is-on-bootstrap-6).
+4. If your old skin has a `skin.xml` of its own, compare it with uPortal's `defaultSkin/skin.xml`.
+   Remove the stylesheets `normalize` and `bootstrap-accessibility`. They win over Bootstrap 6, and
+   change headings and buttons.
 
 These points are different in the new skin:
 
@@ -1504,7 +1507,8 @@ These points are different in the new skin:
   the default one they can differ a little from those of Sass.
 * Variables that the skin never read, such as `$grayscale1`, `$color3-light` and `$search-button-*`,
   are gone. `$portal-global-background-gradient` and `$navbar-item-active-hover-text-color` have no
-  CSS variable either, so write a rule. `$detached-header-backbround-color` is now spelled
+  CSS variable either, so write a rule. Bootstrap's own, such as `$primary`, are gone too. Its CSS
+  variables start with `--bs-`. `$detached-header-backbround-color` is now spelled
   `--up-detached-header-background-color`.
 * The address of an image in a rule is relative to your `skin.css`, such as
   `url("../images/mine.png")`. In SCSS it was relative to `media/skins/respondr`. Don't set an image
@@ -1514,8 +1518,9 @@ These points are different in the new skin:
   or use `color-mix()`.
 * A variable doesn't work in the condition of `@media`. Write the number.
 
-Another way is to compile your skin once more with the SCSS of uPortal 5.17, and keep the resulting
-CSS in place of the source. It won't have the later changes of uPortal's skin.
+You can't keep the CSS that uPortal 5.17 compiled from your skin. The pages of uPortal 6 have other class
+names, and with that file the menus are always open, the columns are below each other and only the active
+page tab can be read.
 
 **A site with a LESS skin** converts it with a task of uPortal-start. The build doesn't compile LESS for uPortal 6,
 and `common/common.less` is gone. Since 5.17.3 it only had Bootstrap in it, and none of uPortal's own styles.
@@ -1527,7 +1532,8 @@ and `common/common.less` is gone. Since 5.17.3 it only had Bootstrap in it, and 
    loads uPortal's `defaultSkin.css`.
 2. Read the notes at the top of `<skinName>/css/skin.css`. They list the variables that have no effect any more.
    Below are the variables that you changed, as CSS variables, and your own rules with their nesting and mixins
-   written out.
+   written out. Colors in your rules are fixed values. Write `var(--up-color1)` and so on where a rule should follow
+   a color of the skin.
 3. If the task stops because a mixin such as `.btn-skin` is undefined, your skin uses a rule of uPortal or Bootstrap
    as a mixin. Write its declarations out, and run the task again. Write those of `:extend(.btn)` out as well, which
    the task leaves out with a note.
@@ -1563,6 +1569,22 @@ The skin of uPortal 6.0 has the CSS of Bootstrap 6.0.0-alpha.2, a prerelease. La
 uPortal follow Bootstrap to its final release. The header, the page tabs and the frames of portlets
 look as before. Buttons, form fields, tables, alerts and page numbers have the look of Bootstrap 6.
 On a computer in dark mode the pages have light colors, as before.
+
+**What looks different.** To get the look of 5.17 back, set the variable on `:root` in your `skin.css`:
+
+| Difference | Look of 5.17 |
+| --- | --- |
+| Paragraphs in portlets have 14px below them instead of 10px | `--bs-paragraph-margin-bottom: 10px;` |
+| Corners of buttons and form fields are rounder, 7px instead of 4px. This includes the Customize button | `--bs-radius-5: 4px;` |
+| Bootstrap's list of fonts no longer starts with `system-ui`. Text on Linux can be in another font, such as Liberation Sans | `--bs-body-font-family: system-ui, sans-serif;` |
+
+Lists also have 14px below them instead of 10px. They have no variable of their own, so write a rule such as
+`@layer reboot { ul, ol, dl { margin-bottom: 10px; } }`. Tables and quotes have 14px below them too,
+and `h5`, `h6` and `legend` are larger.
+
+Large buttons, alerts and cards take their corners from `--bs-radius-7`. Web components and the admin pages don't
+read these variables from `:root`. Set them on their elements, with a name without `bs-`, such as
+`.up-admin-page, up-favorites { --radius-5: 4px; }`.
 
 **Portlets.** Bootstrap 6 renamed most of its classes. The skin has a compatibility stylesheet, so
 that portlets with the class names of Bootstrap 3 and 5 still work. It has these names:
@@ -1646,8 +1668,9 @@ settings if you don't want them.
   tabs and buttons of the skin give way to white or black. The buttons `btn-skin` and `btn-skin-alt` have one color
   and no gradient, because a gradient can need both text colors.
 * **A LESS skin** had the colors compiled into it while "Dynamic Skins" was on. After you
-  [convert it](#the-respondr-skin-is-plain-css), it gets them like every other skin.
-* **CSS that you compiled from SCSS** and kept doesn't use the variables, so the colors don't change it.
+  [convert it](#the-respondr-skin-is-plain-css), uPortal's parts of the page get them. Your own rules have
+  fixed colors until you write `var(--up-color1)` and so on in them. A variable of the skin that you had set from
+  another one, such as `@navbar-item-active-background-color: @color2`, is a fixed color too.
 * **Tenants with their own skin portlet:** if both portlets have the colors on, the tenant's count. If only the
   portal's has, the tenant's pages have the portal's colors.
 * **A preference that isn't a color** in the form `#4065b0`, such as `red`, is ignored with a warning in the
@@ -2812,6 +2835,7 @@ library in your own build.
 | `checker-qual` 3.33.0 | The annotations of the Checker Framework. Came with Guava |
 | `commons-lang` 2.6 | `org.apache.commons.lang`. Use `commons-lang3`, which stays, or declare `commons-lang:commons-lang:2.6` |
 | `cernunnos` 1.4.0 | Ran the `.crn` scripts. See [Your own `.crn` scripts](#your-own-crn-scripts) |
+| `lesscss` 1.7.0.1.1, `rhino` 1.7.15.1 and the AWS SDK for S3 (`s3`, `sdk-core`, `auth` and others) | Made and stored the stylesheets of the Dynamic Respondr Skin portlet. See [The colors of the Dynamic Respondr Skin portlet](#the-colors-of-the-dynamic-respondr-skin-portlet) |
 | `commons-dbcp` 1.2.2, `commons-jexl` 1.1, `commons-pool` 1.3, `ezmorph` 1.0.6, `jdom` 1.0, `json-lib` 2.2.3, `junit` 3.8.1 and `nekohtml` 1.9.6.2 | Came with `cernunnos`. The `ldapContext.xml` of 5.17 [needs `commons-pool`](#a-directory-that-doesnt-answer-is-given-up) |
 | `commons-math3` 3.6.1 | `org.apache.commons.math3`. uPortal computes its statistics itself |
 | `oauth` 20100527 | `net.oauth`. `ZeroLeggedOAuthInterceptor` signs its requests itself |
@@ -3799,13 +3823,9 @@ follow the locale.
 * In a right-to-left page, icons that point along the line (arrows, chevrons, angles, carets,
   sign in and sign out) are mirrored.
 
-A skin made with uPortal-start's `skinGenerate` has a file `<skinName>-rtl.css` too. An older one
-has none. For a right-to-left locale the portlet then links the skin itself, and the page has `dir="rtl"` over a layout that doesn't mirror. To mirror it, put a copy made with
-RTLCSS next to the skin as `<skinName>-rtl.css`:
-
-```sh
-npx rtlcss mySkin.css mySkin-rtl.css
-```
+A skin made with uPortal-start's `skinGenerate` or `skinConvertLess` has a file `<skinName>-rtl.css`
+too, which loads the same `skin.css`. In your own rules, write properties such as `margin-inline-start`
+in place of `margin-left`, and they fit both directions.
 
 To offer a right-to-left language, add its locale to `portal_locales` and a message bundle for
 it, as for any language.
