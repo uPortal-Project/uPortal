@@ -40,7 +40,7 @@
             <div class="portlet-section" role="region">
                 <div class="content">
                     <p>Your password has been successfully updated.</p>
-                    <a class="button btn btn-primary" href="${finishUrl}"><spring:message code="done" /></a>
+                    <a class="button btn btn-solid theme-primary" href="${finishUrl}"><spring:message code="done" /></a>
                 </div>
             </div>
 

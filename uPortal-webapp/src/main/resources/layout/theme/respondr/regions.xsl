@@ -68,7 +68,7 @@
             <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->
             <div id="region-page-top-hidden" class="container-fluid">
                 <div class="row">
-                    <div class="col-sm-12">
+                    <div class="sm:col-12">
                         <xsl:for-each select="//region[@name='hidden-top']/channel">
                             <xsl:call-template name="regions.portlet.decorator" />
                         </xsl:for-each>
@@ -89,7 +89,7 @@
             <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->
             <div id="region-page-top" class="container-fluid">
                 <div class="row">
-                    <div class="col-sm-12">
+                    <div class="sm:col-12">
                         <xsl:for-each select="//region[@name='page-top']/channel">
                             <xsl:call-template name="regions.portlet.decorator" />
                         </xsl:for-each>
@@ -124,7 +124,7 @@
         <xsl:if test="//region[@name='header-top']/channel">
             <div id="region-header-top" class="container-fluid">
                 <div class="row">
-                    <div class="col-sm-12">
+                    <div class="sm:col-12">
                         <xsl:for-each select="//region[@name='header-top']/channel">
                             <xsl:call-template name="regions.portlet.decorator" />
                         </xsl:for-each>
@@ -143,14 +143,14 @@
     <xsl:template name="region.header-left">
         <xsl:choose>
             <xsl:when test="//region[@name='header-left']/channel">
-                <div id="region-header-left" class="col-sm-6 col-md-8 text-start">
+                <div id="region-header-left" class="sm:col-6 md:col-8 text-start">
                     <xsl:for-each select="//region[@name='header-left']/channel">
                         <xsl:call-template name="regions.portlet.decorator" />
                     </xsl:for-each>
                 </div>
             </xsl:when>
             <xsl:otherwise>
-                <div id="empty-region-header-left" class="col-sm-6 col-md-8 text-start"></div>
+                <div id="empty-region-header-left" class="sm:col-6 md:col-8 text-start"></div>
             </xsl:otherwise>
         </xsl:choose>
     </xsl:template>
@@ -164,14 +164,14 @@
     <xsl:template name="region.header-right">
         <xsl:choose>
             <xsl:when test="//region[@name='header-right']/channel">
-                <div id="region-header-right" class="col-sm-6 col-md-4 text-end">
+                <div id="region-header-right" class="sm:col-6 md:col-4 text-end">
                     <xsl:for-each select="//region[@name='header-right']/channel">
                         <xsl:call-template name="regions.portlet.decorator" />
                     </xsl:for-each>
                 </div>
             </xsl:when>
             <xsl:otherwise>
-                <div id="empty-region-header-right" class="col-sm-6 col-md-4 text-end"></div>
+                <div id="empty-region-header-right" class="sm:col-6 md:col-4 text-end"></div>
             </xsl:otherwise>
         </xsl:choose>
     </xsl:template>
@@ -185,7 +185,7 @@
         <xsl:if test="//region[@name='header-bottom']/channel">
             <div id="region-header-bottom" class="container-fluid">
                 <div class="row">
-                    <div class="col-sm-12">
+                    <div class="sm:col-12">
                         <xsl:for-each select="//region[@name='header-bottom']/channel">
                             <xsl:call-template name="regions.portlet.decorator" />
                         </xsl:for-each>
@@ -203,14 +203,14 @@
     <xsl:template name="region.customize">
         <xsl:if test="upAuth:hasPermission('UP_SYSTEM', 'CUSTOMIZE', 'ALL')">
             <xsl:if test="//region[@name='customize']/channel">
-                <div id="region-customize" class="container-fluid d-none d-sm-block">
+                <div id="region-customize" class="container-fluid d-none sm:d-block">
                     <div id="customizeOptionsWrapper">
                         <div id="customizeOptions" class="collapse">
                                 <xsl:for-each select="//region[@name='customize']/channel">
                                     <xsl:call-template name="regions.portlet.decorator" />
                                 </xsl:for-each>
                         </div>
-                        <button type="button" class="btn btn-secondary" id="customizeButton" aria-expanded="false" aria-controls="customizeOptions"><xsl:value-of select="upMsg:getMessage('customize', $USER_LANG)"/> <i class="fa fa-caret-down"></i></button>
+                        <button type="button" class="btn btn-solid theme-secondary" id="customizeButton" aria-expanded="false" aria-controls="customizeOptions"><xsl:value-of select="upMsg:getMessage('customize', $USER_LANG)"/> <i class="fa fa-caret-down"></i></button>
                     </div>
                 </div>
             </xsl:if>
@@ -228,7 +228,7 @@
             <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->
             <div id="region-mezzanine" class="container-fluid">
                 <div class="row">
-                    <div class="col-sm-12">
+                    <div class="sm:col-12">
                         <xsl:for-each select="//region[@name='mezzanine']/channel">
                             <xsl:call-template name="regions.portlet.decorator" />
                         </xsl:for-each>
@@ -246,7 +246,7 @@
     -->
     <xsl:template name="region.sidebar-left">
         <xsl:if test="//region[@name='sidebar-left']/channel">
-            <div id="region-sidebar-left" class="col-md-2">
+            <div id="region-sidebar-left" class="md:col-2">
                 <xsl:for-each select="//region[@name='sidebar-left']/channel">
                     <xsl:call-template name="regions.portlet.decorator" />
                 </xsl:for-each>
@@ -263,7 +263,7 @@
         <xsl:if test="//region[@name='pre-content']/channel">
             <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->
             <div id="region-pre-content" class="row">
-                <div class="col-md-12">
+                <div class="md:col-12">
                     <xsl:for-each select="//region[@name='pre-content']/channel">
                         <xsl:call-template name="regions.portlet.decorator" />
                     </xsl:for-each>
@@ -282,7 +282,7 @@
         <xsl:if test="//region[@name='post-content']/channel">
             <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->
             <div id="region-post-content" class="row">
-                <div class="col-md-12">
+                <div class="md:col-12">
                     <xsl:for-each select="//region[@name='post-content']/channel">
                         <xsl:call-template name="regions.portlet.decorator" />
                     </xsl:for-each>
@@ -299,7 +299,7 @@
     -->
     <xsl:template name="region.sidebar-right">
         <xsl:if test="//region[@name='sidebar-right']/channel">
-            <div id="region-sidebar-right" class="col-md-2">
+            <div id="region-sidebar-right" class="md:col-2">
                 <xsl:for-each select="//region[@name='sidebar-right']/channel">
                     <xsl:call-template name="regions.portlet.decorator" />
                 </xsl:for-each>
@@ -352,7 +352,7 @@
         <xsl:if test="//region[@name='page-bottom']/channel">
             <div id="region-page-bottom" class="container-fluid">
                 <div class="row">
-                    <div class="col-sm-12">
+                    <div class="sm:col-12">
                         <xsl:for-each select="//region[@name='page-bottom']/channel">
                             <xsl:call-template name="regions.portlet.decorator" />
                         </xsl:for-each>
@@ -371,7 +371,7 @@
         <xsl:if test="//region[@name='hidden-bottom']/channel">
             <div id="region-page-bottom-hidden" class="container-fluid">
                 <div class="row">
-                    <div class="col-sm-12">
+                    <div class="sm:col-12">
                         <xsl:for-each select="//region[@name='hidden-bottom']/channel">
                             <xsl:call-template name="regions.portlet.decorator" />
                         </xsl:for-each>
@@ -404,7 +404,7 @@
                         <p id="direct-url-display" tabindex="0"></p>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-up-close=""><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></button>
+                        <button type="button" class="btn btn-solid theme-secondary" data-up-close=""><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></button>
                     </div>
                 </div>
             </div>

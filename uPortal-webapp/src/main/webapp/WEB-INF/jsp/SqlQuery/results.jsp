@@ -118,7 +118,7 @@
   
   <!-- Portlet Body -->
   <div id="${n}resultBrowser" class="card-body portlet-body">
-        <div class="row alert alert-info view-filter" id="${n}viewFilter">
+        <div class="alert theme-info view-filter" id="${n}viewFilter">
             <h4>Filters</h4>
             <div class="column-filter-widgets" id="${n}columnFilterWidgets"></div>
             <div class="dt-paging-row" id="${n}pagingRow"></div>
@@ -213,7 +213,7 @@
                         searchFns.push(searchFn);
 
                         var uniqueVals = table.column(colIdx).data().unique().sort();
-                        var select = $('<select class="form-select form-select-sm"><option value="">' + header + '</option></select>');
+                        var select = $('<select class="form-control form-control-sm"><option value="">' + header + '</option></select>');
                         uniqueVals.each(function(v) {
                             select.append('<option value="' + v + '">' + v + '</option>');
                         });

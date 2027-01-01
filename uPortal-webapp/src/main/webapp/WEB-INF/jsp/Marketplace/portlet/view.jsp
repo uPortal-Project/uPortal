@@ -382,12 +382,12 @@
         </div>
         <div class="row">
             <c:url value="/media/skins/icons/mobile/default.png" var="defaultIcon"/>
-            <c:forEach var="featuredPortlet" items="${featuredEntries}" varStatus="status">
+            <c:forEach var="featuredPortlet" items="${featuredEntries}">
                 <portlet:renderURL var="entryURL" windowState="MAXIMIZED" >
                     <portlet:param name="action" value="view"/>
                     <portlet:param name="fName" value="${featuredPortlet.fname}"/>
                 </portlet:renderURL>
-                <div class="col-sm-6 col-lg-3">
+                <div class="sm:col-6 lg:col-3">
                     <div class="card">
                         <div class="row portlet-box">
                             <a href="${entryURL}">
@@ -410,9 +410,6 @@
                         </div>
                     </div>
                 </div>
-                <c:if test="${(status.index + 1) mod 4 == 0}">
-                    <div class="clearfix"></div>
-                </c:if>
             </c:forEach>
         </div>
     </div>
@@ -420,30 +417,30 @@
 
 <div class="sort_filter_group">
     <div class="row">
-        <div class="col-sm-1">
+        <div class="sm:col-1">
             <p>
                 <strong>
                     <spring:message code="marketplace.browseBy"/>
                 </strong>
             </p>
         </div>
-        <div class="col-sm-8">
+        <div class="sm:col-8">
             <div class="sort_buttons_group">
-                <button type="button" id="${n}alphabetical-sort-button" class="btn btn-secondary">
+                <button type="button" id="${n}alphabetical-sort-button" class="btn btn-solid theme-secondary">
                     <spring:message code="marketplace.azIndex" />
                 </button>
                 <!-- Offer Browse By: Category (but only if there are categories in the list) -->
                 <c:if test="${not empty categoryList}">
-                    <button type="button" id="${n}category-sort-button" class="btn btn-secondary">
+                    <button type="button" id="${n}category-sort-button" class="btn btn-solid theme-secondary">
                         <spring:message code="marketplace.categories" />
                     </button>
                 </c:if>
             </div>
         </div>
-        <div class="col-sm-3">
+        <div class="sm:col-3">
             <div class="input-group">
                 <input type="search" class="form-control" id="${n}portletTable_filter" placeholder="<spring:message code="marketplace.searchPortlets"/>" aria-label="<spring:message code="marketplace.searchPortlets"/>">
-                <button class="btn btn-secondary" id="${n}clear_filter_button" aria-controls="${n}portletTable_filter">
+                <button class="btn btn-solid theme-secondary" id="${n}clear_filter_button" aria-controls="${n}portletTable_filter">
                     <spring:message code="marketplace.clear" />
                 </button>
             </div>
@@ -458,9 +455,9 @@
         <c:forEach var="category" items="${categoryList}">
             <c:if test="${categoryCount mod 4 == 0}">
                 <div class="row">
-                    <div class="col-0 col-md-2"></div>
+                    <div class="col-0 md:col-2"></div>
             </c:if>
-            <div class="col-6 col-sm-3 col-md-2">
+            <div class="col-6 sm:col-3 md:col-2">
                 <a class="${n}marketplace_category_link">
                     ${category.name}
                 </a>
@@ -563,7 +560,7 @@
                 rowCallback: function(nRow, aData) {
                     applyEllipsis(nRow, 0, 75);
                 },
-                dom: '<rt<"row ${n}bottom"<"col-6 col-sm-8 col-md-3"i><"col-6 col-sm-4 col-md-3 order-md-2"l><"col-12 col-md-6 order-md-1"p>>',
+                dom: '<rt<"row ${n}bottom"<"col-6 sm:col-8 md:col-3"i><"col-6 sm:col-4 md:col-3 md:order-2"l><"col-12 md:col-6 md:order-1"p>>',
                 language: {
                     lengthMenu: '_MENU_ records per page',
                     paginate: {

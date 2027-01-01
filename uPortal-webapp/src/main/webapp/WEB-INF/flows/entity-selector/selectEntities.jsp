@@ -49,47 +49,47 @@
     </div>
     <!--content-->
     <!-- If Adhoc group is created successfully -->
-    <div id="${n}alertSuccess" class="alert alert-success alert-dismissible" role="alert" style="display:none;">
-        <button type="button" class="btn-close" onclick="$(this).parent().hide();" aria-label="Close"></button>
+    <div id="${n}alertSuccess" class="alert theme-success mb-5" role="alert" style="display:none;">
         <p><i class="fa fa-check-circle">Adhoc group created successfully!</i></p>
+        <button type="button" class="btn-close ms-auto" onclick="$(this).parent().hide();" aria-label="Close"></button>
     </div>
 
     <!-- Else if there is problem with the parent -->
-    <div id="${n}alertInvalidParent" class="alert alert-danger alert-dismissible" role="alert" style="display:none;">
-        <button type="button" class="btn-close" onclick="$(this).parent().hide();" aria-label="Close"></button>
+    <div id="${n}alertInvalidParent" class="alert theme-danger mb-5" role="alert" style="display:none;">
         <p><i class="fa fa-exclamation-circle">There is a problem with the parent group.</i></p>
+        <button type="button" class="btn-close ms-auto" onclick="$(this).parent().hide();" aria-label="Close"></button>
     </div>
 
     <!-- Else if there is an existing group -->
-    <div id="${n}alertGroupExists" class="alert alert-danger alert-dismissible" role="alert" style="display:none;">
-        <button type="button" class="btn-close" onclick="$(this).parent().hide();" aria-label="Close"></button>
+    <div id="${n}alertGroupExists" class="alert theme-danger mb-5" role="alert" style="display:none;">
         <p><i class="fa fa-exclamation-circle">There is a group that already exists with that name.</i></p>
+        <button type="button" class="btn-close ms-auto" onclick="$(this).parent().hide();" aria-label="Close"></button>
     </div>
 
     <!-- Else if user is unauthorized -->
-    <div id="${n}alertUnauthorized" class="alert alert-danger alert-dismissible" role="alert" style="display:none;">
-        <button type="button" class="btn-close" onclick="$(this).parent().hide();" aria-label="Close"></button>
+    <div id="${n}alertUnauthorized" class="alert theme-danger mb-5" role="alert" style="display:none;">
         <p><i class="fa fa-exclamation-circle">You are unauthorized to to complete this process.</i></p>
+        <button type="button" class="btn-close ms-auto" onclick="$(this).parent().hide();" aria-label="Close"></button>
     </div>
 
     <!-- Else if unknown error -->
-    <div id="${n}alertUnknown" class="alert alert-danger alert-dismissible" role="alert" style="display:none;">
-        <button type="button" class="btn-close" onclick="$(this).parent().hide();" aria-label="Close"></button>
+    <div id="${n}alertUnknown" class="alert theme-danger mb-5" role="alert" style="display:none;">
         <p><i class="fa fa-exclamation-circle">Unknown error. Contact your administrator.</i></p>
+        <button type="button" class="btn-close ms-auto" onclick="$(this).parent().hide();" aria-label="Close"></button>
     </div>
 
     <div id="${n}chooseGroupsBody" class="card-body content portlet-content container-fluid">
         <div class="${selectionMode ? 'view-multi-select' : 'view-single-select'}">
             <div class="columns-2 row">
-                <div class="d-flex60 span8 col-md-8">
+                <div class="d-flex60 span8 md:col-8">
                     <!-- entity -->
                     <div id="${n}entityBrowserContent" class="entity-browser row">
                         <div class="content row">
                             <div>
-                                <div class="col-md-6">
+                                <div class="md:col-6">
                                     <h4 class="title">
                                         <span id="${n}currentEntityName"></span>
-                                        <button id="${n}currentSelectBtn" type="button" class="btn btn-success btn-sm">Add to Selection <i class="fa fa-plus-circle"></i></button>
+                                        <button id="${n}currentSelectBtn" type="button" class="btn btn-solid theme-success btn-sm">Add to Selection <i class="fa fa-plus-circle"></i></button>
                                     </h4>
                                 </div>
                                 <div id="${n}portletSearch" class="portlet-search">
@@ -109,36 +109,36 @@
                                     </div>
                                 </div><!--end: search-->
                             </div>
-                            <div class="col-md-12">
+                            <div class="md:col-12">
                                 <div id="${n}entityBreadcrumbs" class="breadcrumbs"></div>
                                 <c:forEach items="${selectTypes}" var="type">
                                     <c:choose>
                                         <c:when test="${type == 'group'}">
-                                            <div class="group col-md-12">
+                                            <div class="group md:col-12">
                                                 <h6 class="title"><spring:message code="groups"/></h6>
                                                 <table class="table table-sm table-striped member-list"></table>
                                                 <p class="no-members" style="display:none"><spring:message code="no.member.subgroups"/></p>
-                                                <div id="${n}adHocCreate" class="col-md-4">
-                                                    <button type="button" class="btn btn-primary btn-sm" data-up-dialog="adhocGroupModal">Add Custom Group <i class="fa fa-plus-circle"></i></button>
+                                                <div id="${n}adHocCreate" class="md:col-4">
+                                                    <button type="button" class="btn btn-solid theme-primary btn-sm" data-up-dialog="adhocGroupModal">Add Custom Group <i class="fa fa-plus-circle"></i></button>
                                                 </div>
                                             </div>
                                         </c:when>
                                         <c:when test="${type == 'person'}">
-                                            <div class="person col-md-12">
+                                            <div class="person md:col-12">
                                                 <h6 class="title"><spring:message code="people"/></h6>
                                                 <table class="table table-sm table-striped member-list"></table>
                                                 <p class="no-members" style="display:none"><spring:message code="no.direct.member.people"/></p>
                                             </div>
                                         </c:when>
                                         <c:when test="${type == 'category'}">
-                                            <div class="category col-md-12">
+                                            <div class="category md:col-12">
                                                 <h6 class="title"><spring:message code="categories"/></h6>
                                                 <table class="table table-sm table-striped member-list"></table>
                                                 <p class="no-members" style="display:none"><spring:message code="no.member.subcategories"/></p>
                                             </div>
                                         </c:when>
                                         <c:when test="${type == 'portlet'}">
-                                            <div class="portlet col-md-12">
+                                            <div class="portlet md:col-12">
                                                 <h6 class="title"><spring:message code="portlets"/></h6>
                                                 <table class="table table-sm table-striped member-list"></table>
                                                 <p class="no-members" style="display:none"><spring:message code="no.direct.member.portlets"/></p>
@@ -150,7 +150,7 @@
                         </div>
                     </div><!--end: content row -->
                 </div>
-                <div class="d-flex40 span4 col-md-4">
+                <div class="d-flex40 span4 md:col-4">
                     <!--selection-->
                     <div class="portlet-selection">
                         <!--titlebar-->
@@ -183,7 +183,7 @@
                                     <c:if test="${showBackButton}">
                                         <input class="button btn" type="submit" value="<spring:message code="${ backButtonCode }" text="${ backButtonText }"/>" name="_eventId_back"/>
                                     </c:if>
-                                    <input id="${n}buttonPrimary" class="button btn btn-primary" type="submit" value="<spring:message code="${ saveButtonCode }" text="${ saveButtonText }"/>" name="_eventId_save"/>
+                                    <input id="${n}buttonPrimary" class="button btn btn-solid theme-primary" type="submit" value="<spring:message code="${ saveButtonCode }" text="${ saveButtonText }"/>" name="_eventId_save"/>
                                     <c:if test="${showCancelButton}">
                                         <input class="button btn btn-link" type="submit" value="<spring:message code="${ cancelButtonCode }" text="${ cancelButtonText }"/>" name="_eventId_cancel"/>
                                     </c:if>
@@ -206,19 +206,19 @@
                     <div class="modal-body">
                         <form class="">
                             <div class="row mb-4">
-                                <label for="groupName" class="col-sm-4 col-form-label">Group Name</label>
-                                <div class="col-sm-8">
+                                <label for="groupName" class="sm:col-4 col-form-label">Group Name</label>
+                                <div class="sm:col-8">
                                     <input type="text" class="form-control" id="groupName" placeholder="<spring:message code="group.name.validation.placeholder"/>">
                                 </div>
                             </div>
                             <div class="row mb-4">
-                                <label for="groupDesc" class="col-sm-4 col-form-label">Group Description</label>
-                                <div class="col-sm-8">
+                                <label for="groupDesc" class="sm:col-4 col-form-label">Group Description</label>
+                                <div class="sm:col-8">
                                     <textarea class="form-control" id="groupDesc" rows="3" placeholder="Group Description" readonly="readonly"></textarea>
                                 </div>
                             </div>
                             <div class="row">
-                                <div class="col-sm-6">
+                                <div class="sm:col-6">
                                     <div class="card">
                                         <div class="card-body">
                                             <h5>Group must <strong>INCLUDE</strong></h5>
@@ -230,7 +230,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-sm-6">
+                                <div class="sm:col-6">
                                     <div class="card">
                                         <div class="card-body">
                                             <h5>Group must <strong>EXCLUDE</strong></h5>
@@ -246,8 +246,8 @@
                         </form>
                     </div> <!-- end .modal-content div -->
                     <div class="modal-footer">
-                        <button id="${n}cancelAdHocButton" type="button" class="btn btn-secondary" data-up-close>Close <i class="fa fa-times"></i></button>
-                        <button id="${n}saveAdHocButton" type="button" class="btn btn-primary" data-up-close>Save changes <i class="fa fa-save"></i></button>
+                        <button id="${n}cancelAdHocButton" type="button" class="btn btn-solid theme-secondary" data-up-close>Close <i class="fa fa-times"></i></button>
+                        <button id="${n}saveAdHocButton" type="button" class="btn btn-solid theme-primary" data-up-close>Save changes <i class="fa fa-save"></i></button>
                     </div> <!-- end .modal-footer div -->
                 </div> <!-- end .modal-content div -->
             </div> <!-- end .modal-dialog div -->

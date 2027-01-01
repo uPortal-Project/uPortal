@@ -325,22 +325,22 @@
           }
 
           // Unhide the portlet's options menu if there are option items to display.
-          $('div.portlet-options-menu').has('li').removeClass('hidden');
+          $('div.portlet-options-menu').has('li').removeClass('d-none');
 
           // If portlet chrome is configured to not show (shows on hover) and the portlet is not movable, the portlet chrome
           // is hidden.  However if there are option items to display, allow the portlet chrome to show on hover.
-          $('div.hover-toolbar').filter('.hidden').has('li').removeClass('hidden');
+          $('div.hover-toolbar').filter('.d-none').has('li').removeClass('d-none');
 
           // Attach behavior to the Move Portlet options menu
           $('.portlet-options-menu .up-portlet-control.move').on('click', function(e) {
              e.preventDefault();
              // If Move Portlet, unhide the grab handle and change the menu text
              if ($(this).text() === $(this).attr('data-move-text')) {
-                $(this).parents('.up-portlet-titlebar').find('.grab-handle').removeClass('hidden');
+                $(this).parents('.up-portlet-titlebar').find('.grab-handle').removeClass('d-none');
                 $(this).text($(this).attr('data-cancel-move-text'));
              } else {
                 // Else cancel the move by hiding the grab handle and reverting the text
-                $(this).parents('.up-portlet-titlebar').find('.grab-handle').addClass('hidden');
+                $(this).parents('.up-portlet-titlebar').find('.grab-handle').addClass('d-none');
                 $(this).text($(this).attr('data-move-text'));
              }
           })
@@ -505,14 +505,14 @@
                 layoutPersistenceUrl: '<xsl:value-of select="$CONTEXT_PATH"/>/api/layout',
                 channelRegistryUrl: '<xsl:value-of select="$CONTEXT_PATH"/>/api/portletList',
                 subscribableTabUrl: '<xsl:value-of select="$CONTEXT_PATH"/>/api/subscribableTabs.json',
-                columnWidthClassPattern: 'col-md-',
+                columnWidthClassPattern: 'md:col-',
                 columnWidthClassFunction: function(column) {
                     if (column > 100) {
                         // Flex columns -- no columnWidthClass on the main column div
                         return false;
                     } else {
                         // uPortal classic columns
-                        return 'col-md-' + Math.round(column / 8.3333);
+                        return 'md:col-' + Math.round(column / 8.3333);
                     }
                 },
                 innerColumnClassesFunction: function(column) {
@@ -721,7 +721,7 @@
                                     <xsl:otherwise>0</xsl:otherwise>
                                 </xsl:choose>
                             </xsl:variable>
-                            <xsl:variable name="WIDTH_CSS_CLASS">col-md-<xsl:value-of select="12 - $SIDEBAR_LEFT_COLUMNS - $SIDEBAR_RIGHT_COLUMNS" /></xsl:variable>
+                            <xsl:variable name="WIDTH_CSS_CLASS">md:col-<xsl:value-of select="12 - $SIDEBAR_LEFT_COLUMNS - $SIDEBAR_RIGHT_COLUMNS" /></xsl:variable>
                             <div class="{$WIDTH_CSS_CLASS}">
                                 <!-- USE FLUID ROWS WITHIN HERE -->
                                 <xsl:call-template name="focused-fragment-header" />
@@ -739,7 +739,7 @@
                                 </xsl:if>
                                 <!-- Works with up-layout-preferences.js showMessage()  -->
                                 <div class="row">
-                                    <div id="portalPageBodyMessage" class="col-md-12"></div>
+                                    <div id="portalPageBodyMessage" class="md:col-12"></div>
                                 </div>
 
                                 <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->
@@ -823,10 +823,10 @@
                         <div class="navbar navbar-fixed-top" role="navigation">
                             <div class="container-fluid">
                                 <div class="portal-user">
-                                    <div class="navbar-header">
+                                    <div class="d-flex">
                                         <a href="javascript:window.location = document.referrer || '{$CONTEXT_PATH}';" title="{upMsg:getMessage('return.to.dashboard.view', $USER_LANG)}" class="up-portlet-control hide-content float-start fa fa-home portal-return-to-dashboard"></a>
                                     </div>
-                                    <div class="navbar-collapse collapse">
+                                    <div class="collapse">
                                         <xsl:choose>
                                             <xsl:when test="$userImpersonating = 'true'">
                                                 <xsl:value-of select="upMsg:getMessage('you.are.idswapped.as', $USER_LANG)"/>
@@ -854,7 +854,7 @@
             <div class="portal-sticky-content">
                 <div class="portal-sticky-container container-fluid">
                     <div class="row">
-                        <div id="portalPageBodyMessage" class="col-md-12"></div>
+                        <div id="portalPageBodyMessage" class="md:col-12"></div>
                     </div>
                 </div>
                 <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->

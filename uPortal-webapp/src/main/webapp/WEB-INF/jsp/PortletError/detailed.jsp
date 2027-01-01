@@ -34,7 +34,7 @@
         </div> <!-- end breadcrumbs -->
     </div> <!-- end section head -->
 
-    <div class="card-body clearfix up-portlet-content-wrapper">
+    <div class="card-body d-flow-root up-portlet-content-wrapper">
         <ul>
             <li>Portlet Window ID: ${fn:escapeXml(portletWindowId)}</li>
             <li>Channel Definition Name: ${fn:escapeXml(channelDefinition.name)}</li>

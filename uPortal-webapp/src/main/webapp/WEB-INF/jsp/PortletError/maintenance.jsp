@@ -20,8 +20,8 @@
 --%>
 <%@ include file="/WEB-INF/jsp/include.jsp"%>
 
-<div class="bg-light p-9 rounded-4">
-  <h2 class="text-warning" style="font-size: 200%;">
+<div class="bg-1 p-9 rounded-4">
+  <h2 class="fg-warning" style="font-size: 200%;">
     <i class="fa fa-exclamation-circle"></i>
     <spring:message code="errorportlet.maintenance.title"/>
   </h2>

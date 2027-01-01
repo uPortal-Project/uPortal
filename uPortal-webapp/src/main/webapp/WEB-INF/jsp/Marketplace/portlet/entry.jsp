@@ -307,14 +307,14 @@
 <script type="text/template" id="${n}screen-shots">
     {% if (screenShots.length > 0) { %}
         <div class="row">
-            <div class="col-md-12">
+            <div class="md:col-12">
                 <h1>
                     <spring:message code="screenshots.cap" text="Screenshots/Videos"/>
                 </h1>
             </div>
         </div>
         <div class="row">
-            <div class="offset-md-3 col-6">
+            <div class="md:offset-3 col-6">
                 <%-- The arrow keys scroll it, so it can have the focus --%>
                 <div class="marketplace_screen_shots" role="group" tabindex="0" aria-label='<spring:message code="screenshots.cap" text="Screenshots/Videos" htmlEscape="true"/>'>
                     {% _(screenShots).each(function(screen) { %}
@@ -336,15 +336,15 @@
         <div class="row">
             <div class="col-6">
                 <portlet:renderURL var="initialViewURL" windowState="MAXIMIZED"/>
-                <a class="btn btn-secondary" href="${initialViewURL}"><i class="fa fa-arrow-left"></i> <spring:message code="back.to.list" text="Back to List"/></a>
+                <a class="btn btn-solid theme-secondary" href="${initialViewURL}"><i class="fa fa-arrow-left"></i> <spring:message code="back.to.list" text="Back to List"/></a>
             </div>
             <div class="col-6" class="${n}go_button">
                 <div class="btn-group marketplace_button_group" style="float:right">
                     <a href="${marketplaceEntry.renderUrl}" id="marketplace_go_button"
-                       class="btn btn-secondary marketplace_dropdown_button" role="button">
+                       class="btn btn-solid theme-secondary marketplace_dropdown_button" role="button">
                         <spring:message code="go" text="Go"/>
                     </a>
-                    <button type="button" class="btn btn-secondary dropdown-toggle marketplace_dropdown_button" data-up-menu aria-haspopup="true" aria-expanded="false" id="${n}options">
+                    <button type="button" class="btn btn-solid theme-secondary dropdown-toggle marketplace_dropdown_button" data-up-menu aria-haspopup="true" aria-expanded="false" id="${n}options">
                         <spring:message code="options" text="Options"/>
                     </button>
                     <ul class="dropdown-menu marketplace_dropdown_menu" role="menu" aria-labelledby="${n}options" style="right: 0; left: auto;">
@@ -353,7 +353,7 @@
             </div>
         </div>
         <div class="row header-info-wrapper">
-            <div class="col-sm-1 col-4 header-img">
+            <div class="sm:col-1 col-4 header-img">
                 <c:url value="/media/skins/icons/mobile/default.png" var="defaultIcon"/>
                     <c:choose>
                         <c:when test="${empty marketplaceEntry.getParameter('mobileIconUrl')}">
@@ -364,7 +364,7 @@
                         </c:otherwise>
                 </c:choose>
             </div>
-            <div class="col-sm-11 col-8">
+            <div class="sm:col-11 col-8">
                 <div class="marketplace_description_title">
                     <h1>${marketplaceEntry.title}</h1>
                 </div>
@@ -374,7 +374,7 @@
             </div>
         </div>
         <div class="row">
-            <div class="col-sm-12 screen-shot-section"></div>
+            <div class="sm:col-12 screen-shot-section"></div>
         </div>
         <div class="row">
             <div class="col-12">
@@ -544,7 +544,7 @@
                         </div>
                         </c:if>
                         <div class="row mb-4">
-                            <button id="${n}marketplace_user_rating_submit_button" type="submit" class="btn btn-secondary">
+                            <button id="${n}marketplace_user_rating_submit_button" type="submit" class="btn btn-solid theme-secondary">
                                 <spring:message code="submit" text="Submit"/>
                             </button>
                         </div>
@@ -554,14 +554,13 @@
                     <p><spring:message code="rating.sign.in"/></p>
                     </c:otherwise>
                     </c:choose>
-                    <div class="clearfix"></div>
                 </div>
 
             </div>
         </div>
         <c:if test="${not empty  marketplaceEntry.portletReleaseNotes.releaseNotes}">
-            <div class="row clearfix">
-                <div class = "col-12 col-md-4">
+            <div class="row">
+                <div class = "col-12 md:col-4">
                     <br>
                     <p>
                         <span class="marketplace_section_header"><spring:message code="whats.new" text="What's New"/></span>
@@ -590,19 +589,19 @@
             </div>
         </c:if>
 
-        <div class="spacer clearfix"></div>
+        <div class="spacer"></div>
 
         <c:set var="relatedPortlets" value="${marketplaceEntry.relatedPortlets}"/>
         <c:if test="${not empty relatedPortlets}">
             <h1><spring:message code="related.portlets" text="Related Portlets"/></h1>
-            <div class="marketplace_section row clearfix">
+            <div class="marketplace_section row">
                 <c:url value="/media/skins/icons/mobile/default.png" var="defaultIcon"/>
-                <c:forEach var="relatedPortlet" items="${relatedPortlets}" varStatus="status">
+                <c:forEach var="relatedPortlet" items="${relatedPortlets}">
                     <portlet:renderURL var="entryURL" windowState="MAXIMIZED" >
                         <portlet:param name="action" value="view"/>
                         <portlet:param name="fName" value="${relatedPortlet.fname}"/>
                     </portlet:renderURL>
-                    <div class="col-sm-6 col-lg-3">
+                    <div class="sm:col-6 lg:col-3">
                         <div class="card">
                             <div class="row portlet-box">
                                 <a href="${entryURL}">
@@ -624,16 +623,13 @@
                             </div>
                         </div>
                     </div>
-                    <c:if test="${(status.index + 1) mod 4 == 0}">
-                        <div class="clearfix"></div>
-                    </c:if>
                 </c:forEach>
             </div>
         </c:if>
         <c:set var="portletCategories" value="${marketplaceEntry.categories}"/>
         <c:if test="${not empty portletCategories}">
             <div class="row">
-            <div class = "col-12 col-md-4">
+            <div class = "col-12 md:col-4">
                 <span class="marketplace_section_header"><spring:message code="categories" text="CATEGORIES" /></span>
                 <ul>
                     <c:forEach var="portletCategory" items="${portletCategories}">
@@ -672,16 +668,16 @@
             <div class="modal-body">
                 <form class="" role="form">
                 <div class="row mb-4">
-                    <label for="inputDeep" class="col-sm-2 col-form-label"><spring:message code="link" text="Link"/></label>
-                    <div class="col-sm-10">
+                    <label for="inputDeep" class="sm:col-2 col-form-label"><spring:message code="link" text="Link"/></label>
+                    <div class="sm:col-10">
                         <input tabindex="0" type="text" class="form-control" id="inputDeep"
                                value="${marketplaceEntry.renderUrl}"></input>
                     </div>
                 </div>
                 <c:if test="${not empty shortURL }">
                     <div class="row mb-4">
-                        <label for="smallLink" class="col-sm-2 col-form-label"><spring:message code="shortLink" text="Short Link"/></label>
-                        <div class="col-sm-10">
+                        <label for="smallLink" class="sm:col-2 col-form-label"><spring:message code="shortLink" text="Short Link"/></label>
+                        <div class="sm:col-10">
                             <input tabindex="0" type="text" class="form-control" id="smallLink" value="${shortURL}"></input>
                         </div>
                     </div>
@@ -689,7 +685,7 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button tabindex="0" role="button" type="button" class="btn btn-secondary" data-up-close><spring:message code="close" text="Close"/></button>
+                <button tabindex="0" role="button" type="button" class="btn btn-solid theme-secondary" data-up-close><spring:message code="close" text="Close"/></button>
             </div>
         </div>
     </div>

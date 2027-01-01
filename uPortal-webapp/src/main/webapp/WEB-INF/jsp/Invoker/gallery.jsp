@@ -21,7 +21,7 @@
 <%@ include file="/WEB-INF/jsp/include.jsp" %>
 
 <div class="up-gallery">
-    <div class="clearfix row row2 gallery-inner" style="display:none">
+    <div class="row row2 gallery-inner" style="display:none">
         <div class="col-auto float-start menu-wrapper">
             <ul class="gallery-menu" role="menu">
                 <li class="add-content-link active" role="tab">
@@ -42,8 +42,8 @@
             </div-->
         </div>
         <div class="col content-wrapper" role="tabpanel">
-            <div class="clearfix content">
-                <div class="clearfix row row2 pane add-content">
+            <div class="d-flow-root content">
+                <div class="row row2 pane add-content">
                     <div class="col-auto float-start content-filters-wrapper">
                         <div class="categories-column active">
                             <h3 class="portlet-list-link"><span><spring:message code="stuff"/></span></h3>
@@ -76,7 +76,7 @@
                                     <div class="column-inner">
                                     </div>
                                 </div>
-                                <div class="results-column col clearfix">
+                                <div class="results-column col d-flow-root">
                                     <div class="results-wrapper portlet-results row2">
                                         <div class="pager-column col-auto float-end">
                                             <div class="column-inner">
@@ -139,7 +139,7 @@
                     <div class="content-modal content-loading"></div>
                 </div>
 
-                <div class="clearfix row row2 use-content" style="display:none">
+                <div class="row row2 use-content" style="display:none">
                     <div class="col-auto float-start content-filters-wrapper">
                         <div class="categories-column active">
                             <h3 class="portlet-list-link"><span><spring:message code="stuff"/></span></h3>
@@ -172,7 +172,7 @@
                                     <div class="column-inner">
                                     </div>
                                 </div>
-                                <div class="results-column col clearfix">
+                                <div class="results-column col d-flow-root">
                                     <div class="results-wrapper portlet-results row2">
                                         <div class="pager-column col-auto float-end">
                                             <div class="column-inner">

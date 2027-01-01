@@ -33,7 +33,7 @@
     <c:forEach items="${ values }" var="val">
       <div>
          <input name="${ fn:escapeXml(path )}" value="${ fn:escapeXml(val )}" class="form-control" />
-         <a class="delete-parameter-value-link btn btn-xs btn-info" href="javascript:void(0)">
+         <a class="delete-parameter-value-link btn btn-xs btn-solid theme-info" href="javascript:void(0)">
              <spring:message code="remove" text="Remove"/>&nbsp;&nbsp;
              <i class="fa fa-minus-circle"></i>
          </a>

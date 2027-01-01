@@ -244,7 +244,7 @@
         font-size: 18px;
         margin-inline-start: 3px;
 
-        &.hidden {
+        &.d-none {
           display: none;
         }
       }
@@ -360,7 +360,7 @@
         color: var(--up-detached-header-link-color);
       }
 
-      .navbar-header {
+      .portal-return-to-dashboard {
         font-size: 16pt;
       }
     }
@@ -432,7 +432,7 @@
 
   /* large screens show all 6 columns. */
   @media only screen and (min-width: 576px) {
-    .portal-page-column.col-md-2 {
+    .portal-page-column.md\:col-2 {
       width: calc(100% / 6);
       float: inline-start;
     }
@@ -440,7 +440,7 @@
 
   @media only screen and (max-width: 575px) {
     /* collapse from 6 to 3 columns */
-    .portal-page-column.col-md-2 {
+    .portal-page-column.md\:col-2 {
       width: calc(100% / 3);
       float: inline-start;
     }
@@ -449,7 +449,7 @@
   /* average between small and extra small */
   @media only screen and (max-width: 400px) {
     /* collapse from 6 to 2 columns */
-    .portal-page-column.col-md-2 {
+    .portal-page-column.md\:col-2 {
       width: calc(100% / 2);
       float: inline-start;
     }
@@ -457,7 +457,7 @@
 
   @media only screen and (max-width: 200px) {
     /* on really small screen collapse to a single column */
-    .portal-page-column.col-md-2 {
+    .portal-page-column.md\:col-2 {
       width: 100%;
     }
   }

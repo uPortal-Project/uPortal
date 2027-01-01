@@ -24,11 +24,11 @@
 <div id="webLoginContainer" class="portal-login">
   <div class="portal-login-inner">
     <div id="portalCASLogin">
-        <a id="portalCASLoginLink" class="btn btn-primary" title="<spring:message code="sign.in.via.cas"/>" href="${casRefUrlEncoder.getCasLoginUrl(request)}">
+        <a id="portalCASLoginLink" class="btn btn-solid theme-primary" title="<spring:message code="sign.in.via.cas"/>" href="${casRefUrlEncoder.getCasLoginUrl(request)}">
             <i class="fa fa-sign-in" aria-hidden="true"></i>
             <spring:message code="sign.in"/>
         </a>
-        <a id="portalCASLoginNewLink" title="<spring:message code="create.new.portal.account"/>" href="https://apereo.org/programs/software/cas" class="btn btn-secondary">
+        <a id="portalCASLoginNewLink" title="<spring:message code="create.new.portal.account"/>" href="https://apereo.org/programs/software/cas" class="btn btn-solid theme-secondary">
             <i class="fa fa-user-plus" aria-hidden="true"></i>
             <spring:message code="new.user.question"/>
         </a>

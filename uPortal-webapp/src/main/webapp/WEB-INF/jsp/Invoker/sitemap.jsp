@@ -40,7 +40,7 @@
 </template>
 
 <template id="sitemap-tab-template">
-    <div class="up-sitemap-tab-header col-md-3">
+    <div class="up-sitemap-tab-header md:col-3">
         <h4>
             <a href=""></a>
         </h4>

@@ -340,14 +340,15 @@ class ModernEntitySelector {
                 // Create button cell
                 const tdButtons = document.createElement('td');
                 const divButtons = document.createElement('div');
-                divButtons.className = 'btn-group pull-right';
+                divButtons.className = 'btn-group float-end';
                 divButtons.setAttribute('role', 'group');
 
                 const selButton = document.createElement('button');
                 selButton.setAttribute('key', childKey);
 
                 if (isAllowedType) {
-                    selButton.className = 'btn btn-select btn-success btn-sm';
+                    selButton.className =
+                        'btn btn-select btn-solid theme-success btn-sm';
                     selButton.innerHTML =
                         'Add to Selection <i class="fa fa-plus-circle"></i>';
                     selButton.addEventListener('click', (event_) => {
@@ -355,7 +356,8 @@ class ModernEntitySelector {
                         this.selectEntity(childKey);
                     });
                 } else {
-                    selButton.className = 'btn btn-secondary btn-sm';
+                    selButton.className =
+                        'btn btn-solid theme-secondary btn-sm';
                     selButton.innerHTML =
                         'Cannot Select <i class="fa fa-ban"></i>';
                     selButton.disabled = true;
@@ -422,11 +424,13 @@ class ModernEntitySelector {
                 if (isSelected) {
                     currentSelectButton.innerHTML =
                         'Remove from Selection <i class="fa fa-minus-circle"></i>';
-                    currentSelectButton.className = 'btn btn-danger btn-sm';
+                    currentSelectButton.className =
+                        'btn btn-solid theme-danger btn-sm';
                 } else {
                     currentSelectButton.innerHTML =
                         'Add to Selection <i class="fa fa-plus-circle"></i>';
-                    currentSelectButton.className = 'btn btn-success btn-sm';
+                    currentSelectButton.className =
+                        'btn btn-solid theme-success btn-sm';
                 }
             }
         }
@@ -543,7 +547,8 @@ class ModernEntitySelector {
             if (isSelected) {
                 newButton.innerHTML =
                     'Remove from Selection <i class="fa fa-minus-circle"></i>';
-                newButton.className = 'btn btn-select btn-danger btn-sm';
+                newButton.className =
+                    'btn btn-select btn-solid theme-danger btn-sm';
                 newButton.addEventListener('click', (event_) => {
                     event_.preventDefault();
                     this.deselectEntity(key);
@@ -551,7 +556,8 @@ class ModernEntitySelector {
             } else {
                 newButton.innerHTML =
                     'Add to Selection <i class="fa fa-plus-circle"></i>';
-                newButton.className = 'btn btn-select btn-success btn-sm';
+                newButton.className =
+                    'btn btn-select btn-solid theme-success btn-sm';
                 newButton.addEventListener('click', (event_) => {
                     event_.preventDefault();
                     this.selectEntity(key);

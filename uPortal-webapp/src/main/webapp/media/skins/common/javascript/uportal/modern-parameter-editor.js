@@ -106,7 +106,7 @@ class ModernParameterEditor {
             const addButtonContainer = document.createElement('p');
             const addButton = document.createElement('a');
             addButton.href = 'javascript:void(0)';
-            addButton.className = `${this.options.displayClasses.addItemLink} btn btn-primary`;
+            addButton.className = `${this.options.displayClasses.addItemLink} btn btn-solid theme-primary`;
             addButton.innerHTML =
                 'Add Preference&nbsp;&nbsp;<i class="fa fa-plus-circle"></i>';
 
@@ -149,7 +149,7 @@ class ModernParameterEditor {
             const addValueLink = document.createElement('a');
             addValueLink.href = '#';
             addValueLink.setAttribute('paramName', name);
-            addValueLink.className = `${this.options.displayClasses.addValueLink} ${this.options.displayClasses.addValueLinkExtraClass} btn btn-sm btn-info`;
+            addValueLink.className = `${this.options.displayClasses.addValueLink} ${this.options.displayClasses.addValueLinkExtraClass} btn btn-sm btn-solid theme-info`;
             addValueLink.innerHTML = `${this.options.messages.addValue}&nbsp;&nbsp;<i class="fa fa-plus-circle"></i>`;
 
             addValueLink.addEventListener('click', (event_) => {
@@ -186,7 +186,7 @@ class ModernParameterEditor {
         const removeCell = document.createElement('td');
         const removeLink = document.createElement('a');
         removeLink.href = '#';
-        removeLink.className = `${this.options.displayClasses.deleteItemLink} ${this.options.displayClasses.deleteItemLinkExtraClass} btn btn-warning`;
+        removeLink.className = `${this.options.displayClasses.deleteItemLink} ${this.options.displayClasses.deleteItemLinkExtraClass} btn btn-solid theme-warning`;
         removeLink.innerHTML = `${this.options.messages.removeParameter}&nbsp;&nbsp;<i class="fa fa-trash-o"></i>`;
 
         removeLink.addEventListener('click', (event_) => {

@@ -33,8 +33,8 @@ class ModernRatingModal {
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary modal-close-btn" data-up-close></button>
-                        <button type="button" class="btn btn-primary ratingModalSaveButton disabled modal-save-btn"></button>
+                        <button type="button" class="btn btn-solid theme-secondary modal-close-btn" data-up-close></button>
+                        <button type="button" class="btn btn-solid theme-primary ratingModalSaveButton disabled modal-save-btn"></button>
                     </div>
                 </div>
             </div>
@@ -274,11 +274,11 @@ window.up.confirm = function (
 
         var cancelButton = document.createElement('button');
         cancelButton.textContent = cancelLabel;
-        cancelButton.className = 'btn btn-secondary';
+        cancelButton.className = 'btn btn-solid theme-secondary';
 
         var confirmButton = document.createElement('button');
         confirmButton.textContent = confirmLabel;
-        confirmButton.className = 'btn btn-primary';
+        confirmButton.className = 'btn btn-solid theme-primary';
 
         function close(result) {
             if (document.activeElement) document.activeElement.blur();

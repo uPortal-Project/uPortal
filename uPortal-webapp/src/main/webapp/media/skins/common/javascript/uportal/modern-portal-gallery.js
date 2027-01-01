@@ -732,9 +732,9 @@ class LayoutSelector {
         );
 
         for (const col of columnElements) {
-            const colMdClass = col.className.match(/col-md-(\d+)/);
-            if (colMdClass) {
-                columns.push(Math.round((Number(colMdClass[1]) / 12) * 100));
+            const widthClass = col.className.match(/md:col-(\d+)/);
+            if (widthClass) {
+                columns.push(Math.round((Number(widthClass[1]) / 12) * 100));
             } else {
                 const flClass = col.className.match(/fl-container-flex(\d+)/);
                 if (flClass) columns.push(Number(flClass[1]));

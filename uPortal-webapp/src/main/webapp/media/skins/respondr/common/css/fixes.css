@@ -90,8 +90,7 @@
   width: auto;
 }
 
-/* Portlet controls fixes - Bootstrap 5 compatibility */
-.grab-handle.hidden {
+.grab-handle.d-none {
   display: none !important;
 }
 
@@ -225,7 +224,7 @@ esco-content-grid {
   float: inline-end !important;
   width: calc(
     100% - 33.3333%
-  ) !important; /* Take remaining space after col-md-4 */
+  ) !important; /* Take remaining space beside a third */
 }
 
 /* Ensure browser area takes full remaining width within portlets */

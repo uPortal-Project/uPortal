@@ -136,7 +136,7 @@ class ModernLayoutPreferencesPersistence {
         document.querySelector('.layout-persistence-error-message')?.remove();
 
         const alert = document.createElement('div');
-        alert.className = 'layout-persistence-error-message alert alert-danger';
+        alert.className = 'layout-persistence-error-message alert theme-danger';
         alert.setAttribute('role', 'alert');
         Object.assign(alert.style, {
             position: 'fixed',
@@ -156,7 +156,7 @@ class ModernLayoutPreferencesPersistence {
         text.style.flexGrow = '1';
         const close = document.createElement('button');
         close.type = 'button';
-        close.className = 'btn btn-secondary btn-sm';
+        close.className = 'btn btn-solid theme-secondary btn-sm';
         close.textContent = this.options.messages.close;
         close.addEventListener('click', () => {
             alert.remove();

@@ -65,7 +65,7 @@ class ModernUploader {
         );
         if (browseButton) {
             browseButton.innerHTML =
-                '<button type="button" class="btn btn-primary">Browse Files</button>';
+                '<button type="button" class="btn btn-solid theme-primary">Browse Files</button>';
             browseButton.addEventListener('click', () =>
                 this.fileInput.click()
             );

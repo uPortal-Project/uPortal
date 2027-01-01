@@ -59,22 +59,22 @@
             <input type="hidden" name="refUrl" value="${ fn:escapeXml(refUrl) }"/>
           </c:if>
           <div class="row mb-4">
-            <label class="col-form-label col-sm-4" for="${n}userName"><spring:message code="username"/></label>
-            <div class="col-sm-8">
-              <input class="xform-control mw-100" type="text" id="${n}userName" name="userName" value="${ attemptedUsername }"/>
+            <label class="col-form-label sm:col-4" for="${n}userName"><spring:message code="username"/></label>
+            <div class="sm:col-8">
+              <input class="xform-control max-w-100" type="text" id="${n}userName" name="userName" value="${ attemptedUsername }"/>
             </div>
            </div>
 
           <div class="row mb-4">
-            <label class="col-form-label col-sm-4" for="${n}password"><spring:message code="password"/></label>
-            <div class="col-sm-8">
-              <input class="xform-control mw-100" type="password" id="${n}password" name="password"/>
+            <label class="col-form-label sm:col-4" for="${n}password"><spring:message code="password"/></label>
+            <div class="sm:col-8">
+              <input class="xform-control max-w-100" type="password" id="${n}password" name="password"/>
             </div>
           </div>
 
           <div class="row mb-4">
-            <label class="col-form-label col-sm-4" for="${n}profile"><spring:message code="profile"/></label>
-            <div class="col-sm-8">
+            <label class="col-form-label sm:col-4" for="${n}profile"><spring:message code="profile"/></label>
+            <div class="sm:col-8">
               <select class="xform-control" id="${n}profile" name="profile">
                 <option value="desktop" ${ profile == 'desktop' ? 'selected=selected' : '' }>Desktop</option>
                 <option value="mobile" ${ profile == 'mobile' ? 'selected=selected' : '' }>Mobile</option>
@@ -84,13 +84,13 @@
           </div>
 
           <div class="buttons utilities row mb-4">
-              <div class="offset-sm-4 col-sm-8">
+              <div class="sm:offset-4 sm:col-8">
                 <input type="submit" value="<spring:message code="login"/>" class="primary button btn"/>
               </div>
           </div>
 
           <div class="row">
-            <div class="offset-sm-4 col-sm-8">
+            <div class="sm:offset-4 sm:col-8">
               <a href="${ forgotPasswordUrl }"><spring:message code="forgot.your.username.or.password"/></a>
             </div>
           </div>

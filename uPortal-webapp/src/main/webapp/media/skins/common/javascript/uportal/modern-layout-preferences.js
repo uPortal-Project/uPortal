@@ -32,7 +32,7 @@ class LayoutPreferences {
             mediaPath: null,
             currentSkin: null,
             gallerySelector: '.up-gallery',
-            columnWidthClassPattern: /col-md-/,
+            columnWidthClassPattern: /md:col-/,
             messages: {
                 confirmRemoveTab: 'Are you sure you want to remove this tab?',
                 confirmRemovePortlet:
@@ -240,7 +240,7 @@ class LayoutPreferences {
                             '.up-portlet-titlebar .grab-handle'
                         );
                         if (grabHandle) {
-                            grabHandle.classList.add('hidden');
+                            grabHandle.classList.add('d-none');
                         }
                     },
                 }

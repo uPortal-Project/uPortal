@@ -31,13 +31,13 @@
         <nav class="toolbar">
             <ul class="btn-group">
                 <li class="btn">
-                    <a class="button btn btn-primary" href="<portlet:renderURL/>">
+                    <a class="button btn btn-solid theme-primary" href="<portlet:renderURL/>">
                         <spring:message code="import"/>
                         <i class="fa fa-upload" aria-hidden="true"></i>
                     </a>
                 </li>
                 <li class="btn">
-                    <a class="button btn btn-primary" href="<portlet:renderURL><portlet:param name="action" value="export"/></portlet:renderURL>">
+                    <a class="button btn btn-solid theme-primary" href="<portlet:renderURL><portlet:param name="action" value="export"/></portlet:renderURL>">
                         <spring:message code="export"/>
                         <i class="fa fa-download" aria-hidden="true"></i>
                     </a>
@@ -50,7 +50,7 @@
     <div class="card-body content portlet-content">
 
         <!-- Messages -->
-        <div class="portlet-msg-error portlet-msg error alert alert-danger" role="alert">
+        <div class="portlet-msg-error portlet-msg error alert theme-danger d-block mb-5" role="alert">
             <div class="titlebar">
                 <h3 class="title">
                     <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>

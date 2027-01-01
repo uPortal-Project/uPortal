@@ -172,10 +172,10 @@
     <div class="card-body content portlet-content">
 
         <div class="portlet-content">
-            <form id="${n}searchForm" action="javascript:;" class="clearfix">
+            <form id="${n}searchForm" action="javascript:;" class="d-flow-root">
                 <div class="row g-2">
-                    <div class="col-md-6">
-                        <select id="${n}queryAttribute" class="form-select" name="queryAttribute" aria-label="<spring:message code="type"/>">
+                    <div class="md:col-6">
+                        <select id="${n}queryAttribute" class="form-control" name="queryAttribute" aria-label="<spring:message code="type"/>">
                             <option value="">
                                 <spring:message code="default.directory.attributes"/>
                             </option>
@@ -186,15 +186,15 @@
                             </c:forEach>
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="md:col-6">
                         <input id="${n}queryValue" aria-label="<spring:message code="search.terms"/>" class="form-control" type="search" name="queryValue"/>
                     </div>
-                    <div class="col-md-6">
+                    <div class="md:col-6">
                         <!-- Buttons -->
                         <div class="buttons">
                             <spring:message var="searchButtonText" code="search" />
-                            <input class="button btn btn-primary" type="submit" value="${searchButtonText}" />
-                            <a class="button btn btn-secondary" href="${ cancelUrl }">
+                            <input class="button btn btn-solid theme-primary" type="submit" value="${searchButtonText}" />
+                            <a class="button btn btn-solid theme-secondary" href="${ cancelUrl }">
                                 <spring:message code="cancel" />
                             </a>
                         </div>
@@ -206,7 +206,7 @@
                 <div class="titlebar">
                     <h3 role="heading" class="title">Search Results</h3>
                 </div>
-                <div class="row alert alert-info view-filter" id="${n}viewFilter">
+                <div class="alert theme-info view-filter" id="${n}viewFilter">
                     <h4>Filters</h4>
                     <div class="column-filter-widgets" id="${n}columnFilterWidgets"></div>
                     <div class="dt-paging-row" id="${n}pagingRow"></div>
@@ -345,13 +345,13 @@
                             return $widget;
                         }
 
-                        var nameSelect = $('<select class="form-select form-select-sm"><option value="">Name</option></select>');
+                        var nameSelect = $('<select class="form-control form-control-sm"><option value="">Name</option></select>');
                         table.column(0).data().unique().sort().each(function(d) {
                             var v = Array.isArray(d) ? d[0] : d;
                             nameSelect.append('<option value="' + v + '">' + v + '</option>');
                         });
 
-                        var usernameSelect = $('<select class="form-select form-select-sm"><option value="">Username</option></select>');
+                        var usernameSelect = $('<select class="form-control form-control-sm"><option value="">Username</option></select>');
                         table.column(1).data().unique().sort().each(function(d) {
                             var v = Array.isArray(d) ? d[0] : d;
                             usernameSelect.append('<option value="' + v + '">' + v + '</option>');

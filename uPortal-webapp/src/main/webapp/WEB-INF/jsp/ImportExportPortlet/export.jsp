@@ -30,8 +30,8 @@
         </h2>
         <nav class="toolbar">
             <ul class="btn-group">
-                <li class="btn"><a class="button btn btn-primary" href="<portlet:renderURL/>"><spring:message code="import"/> <i class="fa fa-upload"></i></a></li>
-                <li class="btn"><a class="button btn btn-secondary" href="<portlet:renderURL><portlet:param name="action" value="delete"/></portlet:renderURL>"><spring:message code="delete"/> <i class="fa fa-trash-o"></i></a></li>
+                <li class="btn"><a class="button btn btn-solid theme-primary" href="<portlet:renderURL/>"><spring:message code="import"/> <i class="fa fa-upload"></i></a></li>
+                <li class="btn"><a class="button btn btn-solid theme-secondary" href="<portlet:renderURL><portlet:param name="action" value="delete"/></portlet:renderURL>"><spring:message code="delete"/> <i class="fa fa-trash-o"></i></a></li>
             </ul>
         </nav>
     </header>
@@ -61,7 +61,7 @@
                 </div>
                 <div>
                     <div class="buttons">
-                        <a id="${n}exportLink" class="button btn btn-primary" target="_blank" rel="noopener noreferrer" href=""><spring:message code="export"/> <i class="fa fa-download"></i></a>
+                        <a id="${n}exportLink" class="button btn btn-solid theme-primary" target="_blank" rel="noopener noreferrer" href=""><spring:message code="export"/> <i class="fa fa-download"></i></a>
                     </div>
                 </div>
             </form>

@@ -66,7 +66,7 @@
     </xsl:if>
     <!-- Handles focused mode -->
     <xsl:apply-templates select="focused/channel">
-      <xsl:with-param name="CLASSIC_WIDTH_CSS_CLASSES">col-md-12</xsl:with-param>
+      <xsl:with-param name="CLASSIC_WIDTH_CSS_CLASSES">md:col-12</xsl:with-param>
     </xsl:apply-templates>
   </xsl:template>
 
@@ -103,7 +103,7 @@
              | with all of those.  (8.3333 == percentage of total width occupied
              | by 1 column in a 12-column grid.)
              +-->
-            <xsl:otherwise>col-md-<xsl:value-of select="round(number(substring-before(@width,'%')) div 8.3333)" /></xsl:otherwise>
+            <xsl:otherwise>md:col-<xsl:value-of select="round(number(substring-before(@width,'%')) div 8.3333)" /></xsl:otherwise>
           </xsl:choose>
         </xsl:variable>
 
@@ -292,7 +292,7 @@
                            dlm namespace is not valid when in focus mode even though the namespace is defined in the
                            input xml so all @dlm: references fail. Below works whether dlm namespace defined or not.
                       <xsl:when test="@dlm:moveAllowed='false'">hidden</xsl:when> -->
-                      <xsl:when test="@*[local-name() = 'moveAllowed']='false'">hidden</xsl:when>
+                      <xsl:when test="@*[local-name() = 'moveAllowed']='false'">d-none</xsl:when>
                       <xsl:otherwise></xsl:otherwise>
                   </xsl:choose>
               </xsl:variable>
@@ -404,7 +404,7 @@
   -->
   <xsl:template match="focused">
     <div class="row">
-        <div class="col-md-12">
+        <div class="md:col-12">
             <div id="portalPageBodyColumns">
                 <div class="portal-page-column column-1">
                     <div class="portal-page-column-inner"> <!-- Column inner div for additional presentation/formatting options.  -->
@@ -443,11 +443,11 @@
         <!-- The 'grab-handle' class must be present on every portlet else fluid
              will error when it encounters a portlet without the class.  Grab
              handles for locked portlets will remain hidden. -->
-        <div class="grab-handle hidden">
+        <div class="grab-handle d-none">
           <i class="fa fa-arrows"></i>
         </div>
 
-        <div class="portlet-options-menu btn-group hidden">  <!-- Start out hidden.  jQuery will unhide if there are menu options -->
+        <div class="portlet-options-menu btn-group d-none">  <!-- Start out hidden.  jQuery will unhide if there are menu options -->
           <xsl:choose>
             <xsl:when test="$STYLE = 'hamburger'">
               <a class="btn btn-link dropdown-toggle" data-up-menu="" id="portletOptions_{@ID}" role="button" aria-haspopup="true" aria-expanded="false" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><i class="fa fa-bars"></i></a>

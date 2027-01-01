@@ -84,7 +84,7 @@ public class ExitFragmentAdministrationChannel implements AdminPageChannel {
                     .append(text)
                     .append("</span>")
                     .append(
-                            "<button type=\"submit\" id=\"exitFragment\" class=\"btn btn-secondary\""
+                            "<button type=\"submit\" id=\"exitFragment\" class=\"btn btn-solid theme-secondary\""
                                     + " aria-describedby=\"exitFragmentText\">")
                     .append(message("exit", locale))
                     .append("</button></form>");
