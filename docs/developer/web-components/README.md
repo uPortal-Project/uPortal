@@ -209,7 +209,17 @@ Vitest settings in its `test` block, so the workspace could fall back to plain V
 changing the imports.
 
 For day-to-day work, use the Node that Gradle downloaded, or any Node that `package.json`'s
-`engines` accepts:
+`engines` accepts. The file `.node-version` at the root of the repository has the major version for your
+shell. Gradle doesn't read it. A version manager can:
+
+* [fnm](https://github.com/Schniz/fnm) (recommended): add `eval "$(fnm env --use-on-cd --shell bash)"`
+  to your `.bashrc` and open a new shell. Its readme has the line for other shells. Run `fnm install` at
+  the root once. fnm then switches to that version when you enter the directory.
+* [mise](https://mise.jdx.dev/): it has to be activated in your shell, and it doesn't read
+  `.node-version` until you run `mise settings add idiomatic_version_file_enable_tools node` once. Then
+  run `mise install` at the root.
+
+Then:
 
 ```sh
 cd uPortal-webcomponents

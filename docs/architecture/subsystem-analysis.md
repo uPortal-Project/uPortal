@@ -288,7 +288,7 @@ progressive enhancement.
 ### Frontend Build Pipeline
 
 ```
-Node.js 20.15.1 (auto-downloaded by Gradle)
+Node.js (nodejsVersion in gradle.properties, auto-downloaded by Gradle)
   |
   +-- LESS --> lessc 4.2.0 --> defaultSkin.css
   +-- JS linting --> ESLint 9.0.0 + Prettier 3.5.0

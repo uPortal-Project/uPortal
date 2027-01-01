@@ -76,7 +76,7 @@ Ideally, dependencies in all of the above areas should be at the latest versions
 
 ### Specific Dependencies
 
-- `nodejsVersion` - uPortal and uPortal-start use NodeJS for building artifacts and Gradle tasks. They are not required to be in sync. Ideally they should be on the same major version, but minor and patch version don't need to match
+- `nodejsVersion` - uPortal and uPortal-start use NodeJS for building artifacts and Gradle tasks. They are not required to be in sync. Ideally they should be on the same major version, but minor and patch version don't need to match. In both, `.node-version` has the major version for shells and CI, so change it when the major version changes
 - `lombokVersion` - Should stay in sync across the dependency areas
 - `slf4jVersion` - Should stay in sync across the dependency areas
 - `resourceServerVersion` - Should use the latest version in uPortal, and should generally stay at `1.0.48` in uPortal-start. These two resource server versions are due to uPortal-start needing some older dependencies to run a portal with the included UX.
