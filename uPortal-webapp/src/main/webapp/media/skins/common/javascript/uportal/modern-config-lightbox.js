@@ -14,18 +14,11 @@ class ModernConfigLightbox {
                 loading: '#config-lightbox .loading',
                 content: '#config-lightbox .modal-body-content',
             },
-            lightboxOptions: {
-                backdrop: 'static',
-                show: true,
-            },
             ...options,
         };
 
-        this.modal = null;
         // Counts up each time the window opens or closes
         this.opening = 0;
-        // The elements behind the open window, which it made inert
-        this.behind = [];
         this.init();
     }
 
@@ -95,12 +88,16 @@ class ModernConfigLightbox {
             this.options.selectors.lightbox
         );
         if (lightboxElement) {
-            this.prepareLightbox(lightboxElement, link);
-            this.modal = bootstrap.Modal.getOrCreateInstance(
-                lightboxElement,
-                this.options.lightboxOptions
+            const path = this.pathOf(link);
+            up.dialog.open(lightboxElement, link);
+            lightboxElement.addEventListener(
+                'close',
+                () => {
+                    this.opening += 1;
+                    this.returnFocus(path);
+                },
+                {once: true}
             );
-            this.modal.show();
         }
 
         try {
@@ -133,64 +130,6 @@ class ModernConfigLightbox {
             // Fallback to classic inline method
             this.follow(link);
         }
-    }
-
-    /**
-     * Makes the window usable with a keyboard and a screen reader. It needs a tabindex, or
-     * Bootstrap can't move the focus into it.
-     */
-    prepareLightbox(lightboxElement, link) {
-        const title = document.querySelector(this.options.selectors.title);
-        if (title) {
-            title.id = title.id || 'config-lightbox-title';
-            lightboxElement.setAttribute('aria-labelledby', title.id);
-        }
-        lightboxElement.tabIndex = -1;
-
-        const path = this.pathOf(link);
-        this.disableBehind(lightboxElement);
-        // Bootstrap sends the focus back into the window when it gets to an element outside. All of
-        // those are inert, so Tab would leave the page. These two elements catch it.
-        const edges = [0, 1].map(() => {
-            const edge = document.createElement('div');
-            edge.tabIndex = 0;
-            return edge;
-        });
-        lightboxElement.before(edges[0]);
-        lightboxElement.after(edges[1]);
-        lightboxElement.addEventListener(
-            'hidden.bs.modal',
-            () => {
-                this.opening += 1;
-                for (const edge of edges) edge.remove();
-                this.enableBehind();
-                this.returnFocus(path);
-            },
-            {once: true}
-        );
-    }
-
-    /** Everything on the page that is neither the window nor around it. */
-    disableBehind(lightboxElement) {
-        for (
-            let element = lightboxElement;
-            element !== document.body && element.parentElement;
-            element = element.parentElement
-        ) {
-            for (const sibling of element.parentElement.children) {
-                if (sibling !== element && !sibling.inert) {
-                    sibling.inert = true;
-                    this.behind.push(sibling);
-                }
-            }
-        }
-    }
-
-    enableBehind() {
-        for (const element of this.behind) {
-            element.inert = false;
-        }
-        this.behind = [];
     }
 
     /** The link and everything around it, also outside the shadow root of an admin page. */
@@ -383,9 +322,10 @@ class ModernConfigLightbox {
     }
 
     hide() {
-        if (this.modal) {
-            this.modal.hide();
-        }
+        const lightbox = document.querySelector(
+            this.options.selectors.lightbox
+        );
+        if (lightbox) up.dialog.close(lightbox);
     }
 }
 

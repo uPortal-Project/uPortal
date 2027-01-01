@@ -379,12 +379,12 @@
                 </div>
             </div>
         </xsl:if>
-        <div id='config-lightbox' class="modal fade">
+        <dialog id="config-lightbox" class="modal up-dialog" data-up-static="" aria-labelledby="config-lightbox-title">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        <h4 class="modal-title">Configuration</h4>
+                        <button type="button" class="btn-close" data-up-close="" aria-label="Close"></button>
+                        <h4 class="modal-title" id="config-lightbox-title">Configuration</h4>
                     </div>
                     <div class="modal-body">
                         <div class="loading"></div>
@@ -392,30 +392,27 @@
                     </div>
                 </div>
             </div>
-        </div>
-        <div id='direct-url-modal' class="modal fade">
+        </dialog>
+        <dialog id="direct-url-modal" class="modal up-dialog" aria-labelledby="direct-url-title">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"><xsl:attribute name="aria-label"><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></xsl:attribute></button>
-                        <h4 class="modal-title"><xsl:value-of select="upMsg:getMessage('direct.url', $USER_LANG)"/></h4>
+                        <button type="button" class="btn-close" data-up-close=""><xsl:attribute name="aria-label"><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></xsl:attribute></button>
+                        <h4 class="modal-title" id="direct-url-title"><xsl:value-of select="upMsg:getMessage('direct.url', $USER_LANG)"/></h4>
                     </div>
                     <div class="modal-body">
                         <p id="direct-url-display" tabindex="0"></p>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></button>
+                        <button type="button" class="btn btn-secondary" data-up-close=""><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></button>
                     </div>
                 </div>
             </div>
-        </div>
+        </dialog>
         <script type="text/javascript">
-            document.querySelector('#direct-url-modal').addEventListener('show.bs.modal', function(event) {
-                var url = event.relatedTarget ? event.relatedTarget.getAttribute('data-direct-url') : '';
-                document.getElementById('direct-url-display').textContent = url;
-            });
-            document.querySelector('#direct-url-modal').addEventListener('hide.bs.modal', function() {
-                if (document.activeElement) document.activeElement.blur();
+            document.querySelector('#direct-url-modal').addEventListener('up:open', function(event) {
+                var opener = event.detail.opener;
+                document.getElementById('direct-url-display').textContent = opener ? opener.getAttribute('data-direct-url') : '';
             });
         </script>
     </xsl:template>

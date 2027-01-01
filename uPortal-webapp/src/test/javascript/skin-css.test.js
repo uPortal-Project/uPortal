@@ -34,7 +34,7 @@ describe('the files of the skin', () => {
     test('read only variables of uPortal that one of them sets', () => {
         const set = new Set(declarations.map(({prop}) => prop));
         const unknown = declarations.flatMap(({value, place}) =>
-            [...value.matchAll(/var\(\s*(--up-[\w-]+)/g)]
+            [...value.matchAll(/var\(\s*(--up-[\w-]+)\s*\)/g)]
                 .filter(([, name]) => !set.has(name))
                 .map(([, name]) => `${place} ${name}`)
         );

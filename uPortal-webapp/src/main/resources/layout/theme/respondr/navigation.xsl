@@ -326,7 +326,7 @@
       <xsl:attribute name="id">portalSubnavigationToggle_<xsl:value-of select="@ID"/></xsl:attribute>
       <xsl:attribute name="href">javascript:void(0);</xsl:attribute>
       <xsl:attribute name="class">dropdown-toggle portal-navigation-dropdown</xsl:attribute>
-      <xsl:attribute name="data-bs-toggle">dropdown</xsl:attribute>
+      <xsl:attribute name="data-up-menu"/>
       <xsl:attribute name="role">button</xsl:attribute>
       <xsl:attribute name="aria-expanded">false</xsl:attribute>
       <xsl:attribute name="aria-haspopup">true</xsl:attribute>

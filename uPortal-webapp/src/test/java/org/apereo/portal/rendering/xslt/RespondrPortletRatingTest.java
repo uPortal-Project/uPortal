@@ -71,7 +71,7 @@ public class RespondrPortletRatingTest {
         when(authorization.canRender("student", "portletmarketplace")).thenReturn(true);
         final String page = render();
         assertTrue(page.contains("id=\"ratePortletModaln1\""), page);
-        assertTrue(page.contains("data-bs-target=\"#ratePortletModaln1\""), page);
+        assertTrue(page.contains("data-up-dialog=\"ratePortletModaln1\""), page);
     }
 
     @Test

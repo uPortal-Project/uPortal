@@ -1524,6 +1524,21 @@ More changes:
   transparent before. With the keyboard focus it shows the outline of the browser.
 * Colors that were not variables in the SCSS, such as those of `.btn-primary`, are still fixed.
 
+## Respondr's menus and dialogs don't use Bootstrap's scripts
+
+The Options menu of a portlet, the window with its settings and the other dialogs of the theme work with
+the browser's own `<dialog>` and two small scripts of uPortal. A dialog now appears without the fade that Bootstrap gave it.
+The page still loads Bootstrap's scripts, and portlets that use them don't change.
+
+This matters for a site that changed the theme's XSL files, or has a script for these parts:
+
+* `data-bs-toggle="dropdown"` is `data-up-menu` in the theme, and `data-bs-toggle="modal"` with
+  `data-bs-target="#id"` is `data-up-dialog="id"`.
+* `#config-lightbox`, `#direct-url-modal` and `#ratePortletModal...` are `<dialog>` elements. They have
+  no events such as `show.bs.modal`. They send `up:open` and `close`.
+* `bootstrap.Modal` and `bootstrap.Dropdown` don't work with them. Use `up.dialog.open(dialog)` and
+  `up.dialog.close(dialog)`, or click the toggle of a menu.
+
 ## The skin needs a browser with style queries
 
 The page tabs of Respondr need style queries, which came with Chrome and Edge 111, Safari 18 and

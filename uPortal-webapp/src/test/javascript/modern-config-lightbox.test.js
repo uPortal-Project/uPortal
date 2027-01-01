@@ -21,8 +21,9 @@ beforeEach(() => {
         <a id="a" data-lightbox-url="/a" href="/a-page">A</a>
         <a id="b" data-lightbox-url="/b" href="/b-page">B</a>
         <a id="other" data-lightbox-url="https://example.org/c" href="/c-page">C</a>
-        <div id="config-lightbox"><div class="modal-body-content"></div></div>`;
-    window.bootstrap = {Modal: {getOrCreateInstance: () => ({show: vi.fn()})}};
+        <dialog id="config-lightbox"><div class="modal-body-content"></div></dialog>`;
+    window.up = window.up || {};
+    window.up.dialog = {open: vi.fn(), close: vi.fn()};
     // jsdom has no layout
     Element.prototype.checkVisibility ??= () => true;
     answers = [];
@@ -90,7 +91,7 @@ test.each([
     if (closed) {
         document
             .querySelector('#config-lightbox')
-            .dispatchEvent(new Event('hidden.bs.modal'));
+            .dispatchEvent(new Event('close'));
     }
     content().querySelector('script').dispatchEvent(new Event('error'));
     await settled();
@@ -188,7 +189,7 @@ test.each(['resolve', 'reject'])(
         link('a').click();
         document
             .querySelector('#config-lightbox')
-            .dispatchEvent(new Event('hidden.bs.modal'));
+            .dispatchEvent(new Event('close'));
         answers[0][settle](page('a'));
         await settled();
         expect(content().textContent).toBe('');

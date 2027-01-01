@@ -26,6 +26,8 @@
 
   <!-- <js>javascript/uportal/reload-detection.js</js> -->
   <js>javascript/uportal/modern-util.js</js>
+  <js>javascript/uportal/modern-menus.js</js>
+  <js>javascript/uportal/modern-dialogs.js</js>
   <js>javascript/uportal/modern-portlet-registry.js</js>
   <js>javascript/uportal/modern-url-provider.js</js>
   <js>javascript/uportal/modern-uploader.js</js>

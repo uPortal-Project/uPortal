@@ -7,7 +7,6 @@
 class ModernRatingModal {
     constructor(element) {
         this.element = element;
-        this.modal = null;
         this.ratingValue = 0;
         this.init();
     }
@@ -25,7 +24,7 @@ class ModernRatingModal {
             <div class="modal-dialog ratePortletModal-dialog" style="text-align:center; position:static">
                 <div class="modal-content" style="display:inline-block">
                     <div class="modal-header">
-                        <h4 class="modal-title" style="white-space: nowrap"><strong class="modal-title-text"></strong></h4>
+                        <h4 class="modal-title" id="${this.element.getAttribute('aria-labelledby')}" style="white-space: nowrap"><strong class="modal-title-text"></strong></h4>
                     </div>
                     <div class="modal-body" style="font-size:2em;">
                         <div class="form-text ratingModalInstruct" style="font-size:0.5em; white-space:normal; word-wrap:break-word;"></div>
@@ -34,7 +33,7 @@ class ModernRatingModal {
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary modal-close-btn" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn btn-secondary modal-close-btn" data-up-close></button>
                         <button type="button" class="btn btn-primary ratingModalSaveButton disabled modal-save-btn"></button>
                     </div>
                 </div>
@@ -47,24 +46,6 @@ class ModernRatingModal {
             this.element.dataset.title || '';
         this.element.querySelector('.modal-close-btn').textContent = closeLabel;
         this.element.querySelector('.modal-save-btn').textContent = saveLabel;
-
-        this.modal = new bootstrap.Modal(this.element);
-
-        // Blur active element when modal starts hiding to avoid aria-hidden warning
-        this.element.addEventListener('hide.bs.modal', () => {
-            if (document.activeElement) document.activeElement.blur();
-        });
-        // Clean up backdrop only if no other modals are open
-        this.element.addEventListener('hidden.bs.modal', () => {
-            const openModals = document.querySelectorAll('.modal.show');
-            if (openModals.length === 0) {
-                for (const backdrop of document.querySelectorAll(
-                    '.modal-backdrop'
-                ))
-                    backdrop.remove();
-                document.body.classList.remove('modal-open');
-            }
-        });
     }
 
     createStarRating() {
@@ -108,7 +89,7 @@ class ModernRatingModal {
         saveButton.addEventListener('click', () => this.saveRating());
 
         // Modal show event
-        this.element.addEventListener('show.bs.modal', () =>
+        this.element.addEventListener('up:open', () =>
             this.loadCurrentRating()
         );
     }
@@ -169,7 +150,7 @@ class ModernRatingModal {
             data: {rating: this.ratingValue},
             type: 'POST',
             success: function () {
-                that.modal.hide();
+                that.hide();
                 ModernNotification.show(
                     that.element.dataset.ratingSaveSuccessful ||
                         'Rating saved successfully',
@@ -187,7 +168,7 @@ class ModernRatingModal {
                 }, 1000);
             },
             error: function () {
-                that.modal.hide();
+                that.hide();
                 ModernNotification.show(
                     that.element.dataset.ratingSaveUnsuccessful ||
                         'Error saving rating',
@@ -199,11 +180,11 @@ class ModernRatingModal {
     }
 
     show() {
-        this.modal.show();
+        up.dialog.open(this.element);
     }
 
     hide() {
-        this.modal.hide();
+        up.dialog.close(this.element);
     }
 }
 
@@ -247,7 +228,10 @@ const ModernNotification = {
         notification.style.backgroundColor =
             typeColors[type] || typeColors.info;
 
-        document.body.append(notification);
+        // Over an open dialog, which hides what is behind it
+        (document.querySelector('dialog[open]') ?? document.body).append(
+            notification
+        );
 
         // Auto-remove after delay
         setTimeout(

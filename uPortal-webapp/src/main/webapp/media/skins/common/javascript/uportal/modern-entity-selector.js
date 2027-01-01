@@ -46,27 +46,14 @@ class ModernEntitySelector {
     async init() {
         this.setupSearch();
         this.setupCurrentEntityButton();
-        this.fixModalDisplay();
+        this.setupTrees();
         await this.browseEntity(this.options.initialFocusedEntity);
     }
 
-    fixModalDisplay() {
-        // Fix Bootstrap modal display issues
-        const modal = document.querySelector('#adhocGroupModal');
-        if (modal) {
-            modal.addEventListener('shown.bs.modal', () => {
-                // Ensure modal is visible when shown
-                modal.style.opacity = '1';
-                modal.style.visibility = 'visible';
-                const dialog = modal.querySelector('.modal-dialog');
-                if (dialog) {
-                    dialog.style.transform = 'translate(0, 0)';
-                }
-
-                // Initialize jsTree widgets if not already done
-                this.initializeJSTrees();
-            });
-        }
+    setupTrees() {
+        document
+            .querySelector('#adhocGroupModal')
+            ?.addEventListener('up:open', () => this.initializeJSTrees());
     }
 
     initializeJSTrees() {
@@ -577,8 +564,8 @@ class ModernEntitySelector {
         const modal = document.querySelector('#adhocGroupModal');
         const saveButton = document.querySelector('[id$="saveAdHocButton"]');
 
-        // Clear form when modal opens (using Bootstrap 5 event)
-        modal.addEventListener('shown.bs.modal', () => {
+        // Clear form when modal opens
+        modal.addEventListener('up:open', () => {
             document.querySelector('#groupName').value = '';
             document.querySelector('#groupDesc').value = '';
             saveButton.disabled = true;
@@ -675,9 +662,7 @@ class ModernEntitySelector {
                 // SC_ACCEPTED
                 $('[id$="alertSuccess"]').show();
                 // Close modal on success
-                const modal = document.querySelector('#adhocGroupModal');
-                const bsModal = bootstrap.Modal.getInstance(modal);
-                if (bsModal) bsModal.hide();
+                up.dialog.close(document.querySelector('#adhocGroupModal'));
                 break;
             }
             case 400: {

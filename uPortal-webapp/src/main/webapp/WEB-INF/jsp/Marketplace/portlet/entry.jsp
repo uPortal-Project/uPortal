@@ -274,7 +274,7 @@
 
 <script type="text/template" id="${n}options-menu">
     <li role="menuitem">
-        <a class="dropdown-item" href="#" title='<spring:message code="link.to" text="Link to ..." />' data-bs-toggle="modal" data-bs-target="#${n}copy-modal" id="${n}linkto">
+        <a class="dropdown-item" href="#" title='<spring:message code="link.to" text="Link to ..." />' data-up-dialog="${n}copy-modal" id="${n}linkto">
             <spring:message code="link.to" text="Link to ..."/>
         </a>
     </li>
@@ -373,10 +373,10 @@
                        class="btn btn-secondary marketplace_dropdown_button" role="button">
                         <spring:message code="go" text="Go"/>
                     </a>
-                    <button type="button" class="btn btn-secondary dropdown-toggle marketplace_dropdown_button" data-bs-toggle="dropdown">
+                    <button type="button" class="btn btn-secondary dropdown-toggle marketplace_dropdown_button" data-up-menu aria-haspopup="true" aria-expanded="false" id="${n}options">
                         <spring:message code="options" text="Options"/>
                     </button>
-                    <ul class="dropdown-menu marketplace_dropdown_menu" role="menu" style="right: 0; left: auto;">
+                    <ul class="dropdown-menu marketplace_dropdown_menu" role="menu" aria-labelledby="${n}options" style="right: 0; left: auto;">
                     </ul>
                 </div>
             </div>
@@ -687,7 +687,7 @@
         </div>
     </div>
 </div>
-<div class="modal fade" id="${n}copy-modal" tabindex="-1" role="dialog" aria-labelledby="LinkToModal" aria-modal="true">
+<dialog class="modal up-dialog" id="${n}copy-modal" aria-labelledby="LinkToModal">
     <div class="modal-dialog" style="text-align:center">
         <div class="modal-content" style="white-space: nowrap">
             <div class="modal-header">
@@ -696,7 +696,7 @@
                         <spring:message code="link.to.this" text="Link to This"/>
                     </strong>
                 </h4>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-up-close aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form class="" role="form">
@@ -718,11 +718,11 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button tabindex="0" role="button" type="button" class="btn btn-secondary" data-bs-dismiss="modal"><spring:message code="close" text="Close"/></button>
+                <button tabindex="0" role="button" type="button" class="btn btn-secondary" data-up-close><spring:message code="close" text="Close"/></button>
             </div>
         </div>
     </div>
-</div>
+</dialog>
 <portlet:resourceURL id="saveRating" var="saveRatingUrl" />
 <portlet:resourceURL id="layoutInfo" var="portletInfoUrl">
     <portlet:param name="portletFName" value="${marketplaceEntry.fname}"/>

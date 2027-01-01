@@ -303,6 +303,7 @@
             e.preventDefault();
             // Open and animate the offcanvas
             $('.row-offcanvas').toggleClass('active');
+            menuToggle.attr('aria-expanded', String($('.row-offcanvas').hasClass('active')));
             // show the nav
             // menu.toggleClass("show");
             // scroll top
@@ -678,7 +679,7 @@
                 <header class="portal-header" role="banner">
                     <div id="up-sticky-nav" class="container-fluid">
                         <div class="portal-global row">
-                            <a href="javascript:void(0);" tabindex="0" class="menu-toggle float-start" aria-label="{upMsg:getMessage('menu', $USER_LANG)}" role="button" title="{upMsg:getMessage('menu', $USER_LANG)}" data-bs-toggle="offcanvas" aria-expanded="false" aria-haspopup="true" aria-controls="sidebar">
+                            <a href="javascript:void(0);" tabindex="0" class="menu-toggle float-start" aria-label="{upMsg:getMessage('menu', $USER_LANG)}" role="button" title="{upMsg:getMessage('menu', $USER_LANG)}" aria-expanded="false" aria-haspopup="true" aria-controls="sidebar">
                                 <div class="hamburger hamburger-arrow">
                                    <div class="hamburger-box">
                                      <div class="hamburger-inner"></div>

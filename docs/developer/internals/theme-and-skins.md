@@ -98,6 +98,24 @@ finds variables that no file sets, images that don't exist and files that the bu
   Bootstrap's rules for a selected or disabled button. Its `!important` rules would also win over
   those of the skin.
 
+## Menus and dialogs
+
+The theme's own menus and dialogs don't use the scripts of Bootstrap. The page still loads those, for
+portlets.
+
+* **Menus** (`modern-menus.js`). The toggle has `data-up-menu` and `aria-expanded`, and its menu is the
+  `.dropdown-menu` beside it. The arrow keys go through the entries.
+* **Dialogs** (`modern-dialogs.js`). A dialog is a `<dialog class="modal up-dialog">`. An element with
+  `data-up-dialog="<id>"` opens it, and a button with `data-up-close` closes it. A script can use
+  `up.dialog.open(dialog, opener)` and `up.dialog.close(dialog)`. With `data-up-static`, a click beside
+  the window doesn't close it.
+* A dialog gets the event `up:open` with the opener in `event.detail`, and the browser's `close`.
+* The browser draws an open dialog over the page. A message that is appended to `<body>` is
+  behind it and can't be used, so append it to the dialog.
+* `portal-analytics.js` still sets up the menus of portlets that have Bootstrap's markup.
+* The screenshots of the Marketplace are in a Bootstrap carousel. They are the last part of uPortal's
+  own pages that uses Bootstrap's scripts.
+
 ## Links and the settings window of a portlet in a region
 
 A portlet in a region doesn't have a title bar. Its links, such as Configure, are a list
@@ -123,8 +141,7 @@ root of an admin page.
   settings of Google Analytics are built by a script and don't work in this window. They do on the
   portlet's own page. The window loads only pages of the portal's own site. For any other address
   the browser follows the link.
-* While the window is open, everything outside it is `inert`. An empty element on each side catches
-  Tab, which would leave the page otherwise. Bootstrap then sends the focus back into the window.
+* The window is one of the theme's dialogs, so the page behind it can't be used while it is open.
 * After closing, the focus returns to the link. If the link is hidden or gone, it goes to the
   portlet around it.
 
