@@ -1,5 +1,11 @@
 ## Next Release
 
+- users can sign in to a local account with their name in another case on MariaDB, MySQL and SQL Server,
+  such as `Student` for the account `student`. Those databases find the account, but users got the
+  sign-in page again, although the password was right. The session has the name of the account, so
+  groups and permissions need that spelling. A name in another case that CAS or `REMOTE_USER` gives
+  still fails if that user has a local account.
+
 ## v5.17.3
 
 - substantial frontend modernization landed in [#2915](https://github.com/uPortal-Project/uPortal/pull/2915):

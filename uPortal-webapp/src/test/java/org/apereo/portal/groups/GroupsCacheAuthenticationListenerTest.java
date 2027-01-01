@@ -14,19 +14,29 @@
  */
 package org.apereo.portal.groups;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import java.util.Collections;
 import net.sf.ehcache.Cache;
 import net.sf.ehcache.CacheManager;
 import net.sf.ehcache.Element;
+import org.apereo.portal.EntityTypes;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
+import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.junit.Assert;
 import org.junit.Test;
 
 public class GroupsCacheAuthenticationListenerTest {
 
     @Test
-    public void testUserAuthenticated() {
+    public void testUserAuthenticated() throws Exception {
+
+        final EntityTypes types = mock(EntityTypes.class);
+        when(types.getEntityIDFromType(IPerson.class)).thenReturn(2);
+        final EntityTypesLocator typesLocator = new EntityTypesLocator(types);
+        typesLocator.afterPropertiesSet();
 
         final IPerson person = PersonFactory.createPerson();
         person.setAttribute(IPerson.USERNAME, "mock.person");
@@ -44,6 +54,11 @@ public class GroupsCacheAuthenticationListenerTest {
         cacheManager.addCache(childrenCache);
         childrenCache.put(new Element(group.getUnderlyingEntityIdentifier(), new Object()));
 
+        final Cache storedGroupsCache = new Cache("storedGroupsCache", 100, false, false, 0, 0);
+        cacheManager.addCache(storedGroupsCache);
+        storedGroupsCache.put(new Element("mock.person:2", Collections.singletonList(group)));
+        storedGroupsCache.put(new Element("other.person:2", Collections.singletonList(group)));
+
         Assert.assertEquals(parentGroupsCache.getSize(), 1);
         Assert.assertEquals(childrenCache.getSize(), 1);
 
@@ -51,9 +66,16 @@ public class GroupsCacheAuthenticationListenerTest {
                 new LocalGroupsCacheAuthenticationListener();
         listener.setParentGroupsCache(parentGroupsCache);
         listener.setChildrenCache(childrenCache);
-        listener.userAuthenticated(person);
+        listener.setStoredGroupsCache(storedGroupsCache);
+        try {
+            listener.userAuthenticated(person);
+        } finally {
+            typesLocator.destroy();
+        }
 
         Assert.assertEquals(parentGroupsCache.getSize(), 0);
         Assert.assertEquals(childrenCache.getSize(), 0);
+        Assert.assertNull(storedGroupsCache.get("mock.person:2"));
+        Assert.assertNotNull(storedGroupsCache.get("other.person:2"));
     }
 }

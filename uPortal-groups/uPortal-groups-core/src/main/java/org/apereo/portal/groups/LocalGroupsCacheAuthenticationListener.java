@@ -20,10 +20,13 @@ import net.sf.ehcache.Element;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.IAuthenticationListener;
+import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,14 +35,20 @@ import org.springframework.stereotype.Component;
  * similar function for other strategies). This purge is necessary so they can be evaluated afresh;
  * depending on authentication parameters, there could be a different result.
  *
+ * <p>It comes after the ones with an order, because the groups are made of what those clear.
+ *
  * @since 5.0
  */
 @Component
+@Order(Ordered.LOWEST_PRECEDENCE)
 public class LocalGroupsCacheAuthenticationListener implements IAuthenticationListener {
 
     private Cache parentGroupsCache;
 
     private Cache childrenCache;
+
+    /** The groups of a person as the group store read them. */
+    private Cache storedGroupsCache;
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -53,6 +62,12 @@ public class LocalGroupsCacheAuthenticationListener implements IAuthenticationLi
     @Qualifier(value = "org.apereo.portal.groups.EntityGroupImpl.children")
     public void setChildrenCache(Cache childrenCache) {
         this.childrenCache = childrenCache;
+    }
+
+    @Autowired
+    @Qualifier(value = RDBMEntityGroupStore.PARENT_GROUP_BY_ENTITY_CACHE_NAME)
+    public void setStoredGroupsCache(Cache storedGroupsCache) {
+        this.storedGroupsCache = storedGroupsCache;
     }
 
     @Override
@@ -70,7 +85,18 @@ public class LocalGroupsCacheAuthenticationListener implements IAuthenticationLi
          * parent-to-children.  We need to flush both.
          */
         final EntityIdentifier ei = user.getEntityIdentifier();
+        final String storedGroupsKey =
+                RDBMEntityGroupStore.parentGroupEntityCacheKey(
+                        ei.getKey(),
+                        EntityTypesLocator.getEntityTypes().getEntityIDFromType(ei.getType()));
         final Element parentGroupsElement = parentGroupsCache.get(ei);
+        // Also without an entry, because of the requests that are reading
+        ParentGroupsCacheGuard.forget(
+                ei,
+                () -> {
+                    storedGroupsCache.remove(storedGroupsKey);
+                    parentGroupsCache.remove(ei);
+                });
         if (parentGroupsElement != null) {
             // We have some flushing work to do...
             final Set<IEntityGroup> parentGroups =
@@ -79,7 +105,6 @@ public class LocalGroupsCacheAuthenticationListener implements IAuthenticationLi
                 final EntityIdentifier uei = group.getUnderlyingEntityIdentifier();
                 childrenCache.remove(uei);
             }
-            parentGroupsCache.remove(ei);
             logger.debug(
                     "Purged the following local group cache entries for authenticated user '{}' in {}ms:  {}",
                     user.getUserName(),

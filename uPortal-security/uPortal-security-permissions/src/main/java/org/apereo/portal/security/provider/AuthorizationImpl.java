@@ -29,12 +29,14 @@ import net.sf.ehcache.Element;
 import net.sf.ehcache.constructs.blocking.CacheEntryFactory;
 import net.sf.ehcache.constructs.blocking.SelfPopulatingCache;
 import org.apereo.portal.AuthorizationException;
+import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.concurrency.CachingException;
 import org.apereo.portal.concurrency.caching.RequestCache;
 import org.apereo.portal.groups.GroupsException;
 import org.apereo.portal.groups.ICompositeGroupService;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
+import org.apereo.portal.groups.ParentGroupsCacheGuard;
 import org.apereo.portal.permission.IPermissionActivity;
 import org.apereo.portal.permission.IPermissionOwner;
 import org.apereo.portal.permission.dao.IPermissionOwnerDao;
@@ -572,6 +574,23 @@ public class AuthorizationImpl implements IAuthorizationService {
             return (Boolean) element.getValue();
         }
 
+        try (ParentGroupsCacheGuard.Read read =
+                ParentGroupsCacheGuard.read(
+                        new EntityIdentifier(principal.getKey(), principal.getType()))) {
+            final boolean result =
+                    this.computePrincipalHasPermission(principal, owner, activity, target, policy);
+            // If the person signed in meanwhile, the next check asks again
+            read.store(() -> this.doesPrincipalHavePermissionCache.put(new Element(key, result)));
+            return result;
+        }
+    }
+
+    private boolean computePrincipalHasPermission(
+            IAuthorizationPrincipal principal,
+            String owner,
+            String activity,
+            String target,
+            IPermissionPolicy policy) {
         boolean result = false; // fail closed
 
         /*
@@ -629,8 +648,6 @@ public class AuthorizationImpl implements IAuthorizationService {
                             IPermission.ALL_TARGET,
                             policy);
         }
-
-        this.doesPrincipalHavePermissionCache.put(new Element(key, result));
 
         return result;
     }
