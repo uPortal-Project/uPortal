@@ -139,6 +139,8 @@
             grid-template-columns: repeat(3, minmax(min-content, 1fr));
             // The headers of some languages are wider than a phone
             overflow-x: auto;
+            // A browser scrolls by whole pixels and would hide a part of one at the end
+            padding-inline-end: 1px;
 
             thead,
             tbody,
