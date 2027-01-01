@@ -264,7 +264,7 @@ public final class TemplateDataTenantOperationsListener extends AbstractTenantOp
                     continue; // The report has only what this removal deleted
                 }
                 successfulEntitiesMessage
-                        .append("\n  <li><span class=\"label label-info\">")
+                        .append("\n  <li><span class=\"badge theme-info\">")
                         .append(tuple.getType())
                         .append("</span>")
                         .append(" ")
@@ -282,7 +282,7 @@ public final class TemplateDataTenantOperationsListener extends AbstractTenantOp
                             e);
                 }
                 failedEntitiesMessage
-                        .append("\n  <li><span class=\"label label-info\">")
+                        .append("\n  <li><span class=\"badge theme-info\">")
                         .append(tuple.getType())
                         .append("</span>")
                         .append(" ")
@@ -567,7 +567,7 @@ public final class TemplateDataTenantOperationsListener extends AbstractTenantOp
     private String createImportReportLineItem(PortalDataKey pdk, BucketTuple tuple) {
         final String versionPart = pdk.getVersion() != null ? " (" + pdk.getVersion() + ")" : "";
         StringBuilder result = new StringBuilder();
-        result.append("\n  <li><span class=\"label label-info\">")
+        result.append("\n  <li><span class=\"badge theme-info\">")
                 .append(pdk.getName().getLocalPart())
                 .append(versionPart)
                 .append("</span>")

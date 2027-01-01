@@ -205,7 +205,7 @@
             <xsl:if test="//region[@name='customize']/channel">
                 <div id="region-customize" class="container-fluid d-none sm:d-block">
                     <div id="customizeOptionsWrapper">
-                        <div id="customizeOptions" class="collapse">
+                        <div id="customizeOptions" style="display: none;">
                                 <xsl:for-each select="//region[@name='customize']/channel">
                                     <xsl:call-template name="regions.portlet.decorator" />
                                 </xsl:for-each>

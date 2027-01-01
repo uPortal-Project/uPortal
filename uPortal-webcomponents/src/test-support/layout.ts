@@ -453,7 +453,7 @@ function wrapProblems(visible: Element[], width: number): Problem[] {
     const oneLine = visible.filter(
         (element) =>
             element.matches(
-                'button, .btn, [role="tab"], .nav-link, [role="menuitem"], .dropdown-item, th, label, .badge',
+                'button, .btn, [role="tab"], .nav-link, [role="menuitem"], .dropdown-item, .menu-item, th, label, .badge',
             ) && (element.textContent ?? '').trim() !== '',
     );
     if (width < 768) {

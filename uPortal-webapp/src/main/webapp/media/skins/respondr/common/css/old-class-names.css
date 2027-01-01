@@ -23,11 +23,6 @@
 
 /* Grid. The widths are those of Bootstrap 5 (992px, 1200px and 1400px), which the skin uses too. */
 @layer layout {
-  /* The distance of columns, as before */
-  :is(.container, .container-fluid, .row):not([class*="g-"], [class*="gx-"]) {
-    --bs-gutter-x: 15px;
-  }
-
   :is(
     [class^="col-xs-"],
     [class*=" col-xs-"],
@@ -702,14 +697,6 @@
     :is(.offset-xxl-11, .col-xxl-offset-11) {
       --up-offset: 11;
     }
-  }
-}
-
-/* A button without a color has no border, whatever its state */
-@layer components {
-  :where(.btn) {
-    --bs-btn-active-border-color: transparent;
-    --bs-btn-disabled-border-color: transparent;
   }
 }
 
@@ -1944,9 +1931,7 @@
 }
 
 @layer utilities {
-  /* With !important, as in Bootstrap 3 and 5: the rules of a portlet are in no layer and would win.
-     Not beside a class such as md:d-block, which shows the element from a width on. */
-  :is(.hidden, .hide, .d-none):where(:not([class*=":d-"])) {
+  :is(.hidden, .hide) {
     display: none !important;
   }
 

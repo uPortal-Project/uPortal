@@ -120,7 +120,8 @@ The version is in `gradle.properties` (`bootstrapVersion`) and in `package.json`
 
 `old-class-names.css` has the class names of Bootstrap 3 and 5 that portlets use and Bootstrap 6
 doesn't have, such as `col-md-6`, `btn-primary`, `alert-danger`, `label`, `panel` and `modal`. uPortal's
-own pages don't use them, and `skin-css.test.js` checks that. The file gives
+own markup doesn't use them, and `skin-css.test.js` checks that. Only the tables of DataTables still
+need them: its version for Bootstrap 5 writes names such as `form-select`. The file gives
 them the look of Bootstrap 6 with Bootstrap's own variables, and not the look that they had. Each
 rule is in the layer where Bootstrap would have it, if Bootstrap has a layer for it.
 
@@ -137,7 +138,8 @@ Some names exist in both versions with another meaning. The file deals with thes
   block, as before.
 * `.btn-check` is on the label in Bootstrap 6 and was on the input.
 * `.breadcrumb-item` has no sign between two items in Bootstrap 6, which has an element for that.
-* `.d-none`, `.hidden` and the like have `!important` again, because a portlet's own rule would win.
+* `.hidden` and `.hide` have `!important` again, because a portlet's own rule would win. `.d-none` has
+  it too, in `common.css`.
 
 The numbers of the spacing classes changed as well. `mb-3` was 10px and is now 7px. The file
 leaves these alone, because new markup has the same names.
@@ -194,9 +196,8 @@ root of an admin page.
 * After closing, the focus returns to the link. If the link is hidden or gone, it goes to the
   portlet around it.
 
-For skins: the X of a window has the color of `.modal-header`. A skin that colors only
-`.modal-title` has to color `.modal-header` too. The window is at least 600px wide only from a
-viewport of 640px (`content.css`).
+For skins: the X of a window has the color of `.dialog-header`. A skin that colors only
+`.dialog-title` has to color `.dialog-header` too. The window is up to 1000px wide (`content.css`).
 
 The tests are `config-window.spec.ts` and `configure-link.spec.ts` in uPortal-start's
 `tests/ux/portlets`.

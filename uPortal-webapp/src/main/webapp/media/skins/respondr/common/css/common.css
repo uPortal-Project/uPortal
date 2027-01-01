@@ -48,9 +48,31 @@ iframe {
   --up-rem-scale: 1.4;
 }
 
+@layer layout {
+  /* The distance of columns, as before */
+  :is(.container, .container-fluid, .row):not([class*="g-"], [class*="gx-"]) {
+    --bs-gutter-x: 15px;
+  }
+}
+
 @layer components {
+  /* A button without a color has no border, whatever its state */
+  :where(.btn) {
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-border-color: transparent;
+  }
+
   .alert {
     color: var(--bs-theme-fg-emphasis, var(--bs-alert-color));
+  }
+}
+
+@layer utilities {
+  /* With !important, as in Bootstrap 3 and 5: the rules of a portlet are in no layer and would win.
+     Not beside a class such as md:d-block, which shows the element from a width on. The :where()
+     lets the old name d-md-block win too. */
+  :where(.d-none:not([class*=":d-"])) {
+    display: none !important;
   }
 }
 

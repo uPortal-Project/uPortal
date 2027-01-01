@@ -132,29 +132,31 @@
                         </table>
                         <div class="uploader-total-progress progress">&nbsp;</div>
                         <div class="uploader-errors-panel alert theme-warning d-none">
-                            <div class="uploader-errors-panel-header">
-                                <span class="uploader-error-panel-header">Warnings:</span>
-                            </div>
-
-                            <!-- The markup for each error section will be rendered into these containers. -->
-                            <div class="uploader-error-panel-section-file-size"></div>
-                            <div class="uploader-error-panel-section-num-files"></div>
-
-                            <!-- Error section template.-->
-                            <div class="uploader-error-panel-section-template d-none">
-                                <div class="uploader-error-panel-section-title">
-                                    <p>x files were too y and were not added to the queue.</p>
+                            <div>
+                                <div class="uploader-errors-panel-header">
+                                    <span class="uploader-error-panel-header">Warnings:</span>
                                 </div>
 
-                                <div class="uploader-error-panel-section-details">
-                                    <p>The following files were not added:</p>
-                                    <p class="uploader-error-panel-section-files">file_1, file_2, file_3, file_4, file_5 </p>
-                                </div>
+                                <!-- The markup for each error section will be rendered into these containers. -->
+                                <div class="uploader-error-panel-section-file-size"></div>
+                                <div class="uploader-error-panel-section-num-files"></div>
 
-                                <button type="button" class="uploader-error-panel-section-toggle-details btn btn-solid theme-secondary">Hide this list <i class="fa fa-eye-slash"></i></button>
-                                <button type="button" class="uploader-error-panel-section-remove-button btn btn-solid theme-warning">
-                                    <span class="uploader-errored-button-text d-none">Remove error <i class="fa fa-remove"></i></span>
-                                </button>
+                                <!-- Error section template.-->
+                                <div class="uploader-error-panel-section-template d-none">
+                                    <div class="uploader-error-panel-section-title">
+                                        <p>x files were too y and were not added to the queue.</p>
+                                    </div>
+
+                                    <div class="uploader-error-panel-section-details">
+                                        <p>The following files were not added:</p>
+                                        <p class="uploader-error-panel-section-files">file_1, file_2, file_3, file_4, file_5 </p>
+                                    </div>
+
+                                    <button type="button" class="uploader-error-panel-section-toggle-details btn btn-solid theme-secondary">Hide this list <i class="fa fa-eye-slash"></i></button>
+                                    <button type="button" class="uploader-error-panel-section-remove-button btn btn-solid theme-warning">
+                                        <span class="uploader-errored-button-text d-none">Remove error <i class="fa fa-remove"></i></span>
+                                    </button>
+                                </div>
                             </div>
                          </div>
                     </div>
