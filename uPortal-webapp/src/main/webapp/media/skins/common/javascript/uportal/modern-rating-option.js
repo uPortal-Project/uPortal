@@ -21,22 +21,18 @@ class ModernRatingModal {
         const saveLabel = this.element.dataset.saveButtonLabel || 'Save';
 
         const modalHTML = `
-            <div class="modal-dialog ratePortletModal-dialog" style="text-align:center; position:static">
-                <div class="modal-content" style="display:inline-block">
-                    <div class="modal-header">
-                        <h4 class="modal-title" id="${this.element.getAttribute('aria-labelledby')}" style="white-space: nowrap"><strong class="modal-title-text"></strong></h4>
-                    </div>
-                    <div class="modal-body" style="font-size:2em;">
-                        <div class="form-text ratingModalInstruct" style="font-size:0.5em; white-space:normal; word-wrap:break-word;"></div>
-                        <div class="rating-container">
-                            ${this.createStarRating()}
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-solid theme-secondary modal-close-btn" data-up-close></button>
-                        <button type="button" class="btn btn-solid theme-primary ratingModalSaveButton disabled modal-save-btn"></button>
-                    </div>
+            <div class="dialog-header">
+                <h4 class="dialog-title" id="${this.element.getAttribute('aria-labelledby')}"><strong class="modal-title-text"></strong></h4>
+            </div>
+            <div class="dialog-body text-center" style="font-size:2em;">
+                <div class="form-text ratingModalInstruct" style="font-size:0.5em; white-space:normal; word-wrap:break-word;"></div>
+                <div class="rating-container">
+                    ${this.createStarRating()}
                 </div>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" class="btn btn-solid theme-secondary modal-close-btn" data-up-close></button>
+                <button type="button" class="btn btn-solid theme-primary ratingModalSaveButton disabled modal-save-btn"></button>
             </div>
         `;
 
@@ -125,10 +121,6 @@ class ModernRatingModal {
                     instructElement.textContent =
                         that.element.dataset.ratingInstructionsRated || '';
                 }
-
-                // Center modal dialog
-                const dialog = that.element.querySelector('.modal-dialog');
-                dialog.style.transform = 'translate(0, 50%)';
             },
             error: function () {
                 ModernNotification.show(

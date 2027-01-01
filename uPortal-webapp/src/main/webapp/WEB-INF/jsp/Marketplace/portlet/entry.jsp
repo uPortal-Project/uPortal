@@ -654,40 +654,36 @@
         </div>
     </div>
 </div>
-<dialog class="modal up-dialog" id="${n}copy-modal" aria-labelledby="LinkToModal">
-    <div class="modal-dialog" style="text-align:center">
-        <div class="modal-content" style="white-space: nowrap">
-            <div class="modal-header">
-                <h4 id="LinkToModal" class="modal-title">
-                    <strong>
-                        <spring:message code="link.to.this" text="Link to This"/>
-                    </strong>
-                </h4>
-                <button type="button" class="btn-close" data-up-close aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <form class="" role="form">
-                <div class="row mb-4">
-                    <label for="inputDeep" class="sm:col-2 col-form-label"><spring:message code="link" text="Link"/></label>
-                    <div class="sm:col-10">
-                        <input tabindex="0" type="text" class="form-control" id="inputDeep"
-                               value="${marketplaceEntry.renderUrl}"></input>
-                    </div>
-                </div>
-                <c:if test="${not empty shortURL }">
-                    <div class="row mb-4">
-                        <label for="smallLink" class="sm:col-2 col-form-label"><spring:message code="shortLink" text="Short Link"/></label>
-                        <div class="sm:col-10">
-                            <input tabindex="0" type="text" class="form-control" id="smallLink" value="${shortURL}"></input>
-                        </div>
-                    </div>
-                </c:if>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button tabindex="0" role="button" type="button" class="btn btn-solid theme-secondary" data-up-close><spring:message code="close" text="Close"/></button>
+<dialog class="dialog dialog-scrollable dialog-instant up-dialog text-center text-nowrap" id="${n}copy-modal" aria-labelledby="LinkToModal">
+    <div class="dialog-header">
+        <h4 id="LinkToModal" class="dialog-title">
+            <strong>
+                <spring:message code="link.to.this" text="Link to This"/>
+            </strong>
+        </h4>
+        <button type="button" class="btn-close" data-up-close aria-label="Close"></button>
+    </div>
+    <div class="dialog-body">
+        <form class="" role="form">
+        <div class="row mb-4">
+            <label for="inputDeep" class="sm:col-2 col-form-label"><spring:message code="link" text="Link"/></label>
+            <div class="sm:col-10">
+                <input tabindex="0" type="text" class="form-control" id="inputDeep"
+                       value="${marketplaceEntry.renderUrl}"></input>
             </div>
         </div>
+        <c:if test="${not empty shortURL }">
+            <div class="row mb-4">
+                <label for="smallLink" class="sm:col-2 col-form-label"><spring:message code="shortLink" text="Short Link"/></label>
+                <div class="sm:col-10">
+                    <input tabindex="0" type="text" class="form-control" id="smallLink" value="${shortURL}"></input>
+                </div>
+            </div>
+        </c:if>
+        </form>
+    </div>
+    <div class="dialog-footer">
+        <button tabindex="0" role="button" type="button" class="btn btn-solid theme-secondary" data-up-close><spring:message code="close" text="Close"/></button>
     </div>
 </dialog>
 <portlet:resourceURL id="saveRating" var="saveRatingUrl" />

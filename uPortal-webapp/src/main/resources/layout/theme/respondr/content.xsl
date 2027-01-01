@@ -251,7 +251,7 @@
 
         <xsl:variable name="portletName" select="@name" />
 
-        <dialog class="modal up-dialog" id="ratePortletModal{@ID}" aria-labelledby="ratePortletTitle{@ID}"
+        <dialog class="dialog dialog-scrollable dialog-instant up-dialog" id="ratePortletModal{@ID}" aria-labelledby="ratePortletTitle{@ID}"
              data-title="{upMsg:getMessage('rate.portlet.by.name', $USER_LANG, $portletName)}"
              data-close-button-label="{upMsg:getMessage('close', $USER_LANG)}"
              data-save-button-label="{upMsg:getMessage('save.and.close', $USER_LANG)}"

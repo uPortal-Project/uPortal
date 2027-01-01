@@ -379,34 +379,26 @@
                 </div>
             </div>
         </xsl:if>
-        <dialog id="config-lightbox" class="modal up-dialog" data-up-static="" aria-labelledby="config-lightbox-title">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <button type="button" class="btn-close" data-up-close="" aria-label="Close"></button>
-                        <h4 class="modal-title" id="config-lightbox-title">Configuration</h4>
-                    </div>
-                    <div class="modal-body">
-                        <div class="loading"></div>
-                        <div class="modal-body-content"></div>
-                    </div>
-                </div>
+        <dialog id="config-lightbox" class="dialog dialog-scrollable dialog-instant up-dialog" data-up-static="" aria-labelledby="config-lightbox-title">
+            <div class="dialog-header">
+                <h4 class="dialog-title" id="config-lightbox-title">Configuration</h4>
+                <button type="button" class="btn-close" data-up-close="" aria-label="Close"></button>
+            </div>
+            <div class="dialog-body">
+                <div class="loading"></div>
+                <div class="modal-body-content"></div>
             </div>
         </dialog>
-        <dialog id="direct-url-modal" class="modal up-dialog" aria-labelledby="direct-url-title">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <button type="button" class="btn-close" data-up-close=""><xsl:attribute name="aria-label"><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></xsl:attribute></button>
-                        <h4 class="modal-title" id="direct-url-title"><xsl:value-of select="upMsg:getMessage('direct.url', $USER_LANG)"/></h4>
-                    </div>
-                    <div class="modal-body">
-                        <p id="direct-url-display" tabindex="0"></p>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-solid theme-secondary" data-up-close=""><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></button>
-                    </div>
-                </div>
+        <dialog id="direct-url-modal" class="dialog dialog-scrollable dialog-instant up-dialog" aria-labelledby="direct-url-title">
+            <div class="dialog-header">
+                <h4 class="dialog-title" id="direct-url-title"><xsl:value-of select="upMsg:getMessage('direct.url', $USER_LANG)"/></h4>
+                <button type="button" class="btn-close" data-up-close=""><xsl:attribute name="aria-label"><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></xsl:attribute></button>
+            </div>
+            <div class="dialog-body">
+                <p id="direct-url-display" tabindex="0"></p>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" class="btn btn-solid theme-secondary" data-up-close=""><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></button>
             </div>
         </dialog>
         <script type="text/javascript">

@@ -196,61 +196,57 @@
         </div><!--end:view-select-->
 
         <!-- Adhoc-Group Modal -->
-        <dialog class="modal up-dialog" id="adhocGroupModal" aria-labelledby="myModalLabel">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h4 class="modal-title" id="myModalLabel">Create/Edit Custom Group</h4>
-                        <button type="button" class="btn-close" data-up-close aria-label="Close"></button>
-                    </div> <!-- end .modal-header div -->
-                    <div class="modal-body">
-                        <form class="">
-                            <div class="row mb-4">
-                                <label for="groupName" class="sm:col-4 col-form-label">Group Name</label>
-                                <div class="sm:col-8">
-                                    <input type="text" class="form-control" id="groupName" placeholder="<spring:message code="group.name.validation.placeholder"/>">
+        <dialog class="dialog dialog-scrollable dialog-instant up-dialog" id="adhocGroupModal" aria-labelledby="myModalLabel">
+            <div class="dialog-header">
+                <h4 class="dialog-title" id="myModalLabel">Create/Edit Custom Group</h4>
+                <button type="button" class="btn-close" data-up-close aria-label="Close"></button>
+            </div> <!-- end .dialog-header div -->
+            <div class="dialog-body">
+                <form class="">
+                    <div class="row mb-4">
+                        <label for="groupName" class="sm:col-4 col-form-label">Group Name</label>
+                        <div class="sm:col-8">
+                            <input type="text" class="form-control" id="groupName" placeholder="<spring:message code="group.name.validation.placeholder"/>">
+                        </div>
+                    </div>
+                    <div class="row mb-4">
+                        <label for="groupDesc" class="sm:col-4 col-form-label">Group Description</label>
+                        <div class="sm:col-8">
+                            <textarea class="form-control" id="groupDesc" rows="3" placeholder="Group Description" readonly="readonly"></textarea>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="sm:col-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5>Group must <strong>INCLUDE</strong></h5>
+                                    <!-- Data Include Node Tree -->
+                                    <div id="${n}dataIncludes" class="demo"></div>
+                                    <hr/>
+                                    <ul id="${n}dataIncludesList">
+                                    </ul>
                                 </div>
                             </div>
-                            <div class="row mb-4">
-                                <label for="groupDesc" class="sm:col-4 col-form-label">Group Description</label>
-                                <div class="sm:col-8">
-                                    <textarea class="form-control" id="groupDesc" rows="3" placeholder="Group Description" readonly="readonly"></textarea>
+                        </div>
+                        <div class="sm:col-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5>Group must <strong>EXCLUDE</strong></h5>
+                                    <!-- Data Exclude Node Tree -->
+                                    <div id="${n}dataExcludes" class="demo"></div>
+                                    <hr/>
+                                    <ul id="${n}dataExcludesList">
+                                    </ul>
                                 </div>
                             </div>
-                            <div class="row">
-                                <div class="sm:col-6">
-                                    <div class="card">
-                                        <div class="card-body">
-                                            <h5>Group must <strong>INCLUDE</strong></h5>
-                                            <!-- Data Include Node Tree -->
-                                            <div id="${n}dataIncludes" class="demo"></div>
-                                            <hr/>
-                                            <ul id="${n}dataIncludesList">
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="sm:col-6">
-                                    <div class="card">
-                                        <div class="card-body">
-                                            <h5>Group must <strong>EXCLUDE</strong></h5>
-                                            <!-- Data Exclude Node Tree -->
-                                            <div id="${n}dataExcludes" class="demo"></div>
-                                            <hr/>
-                                            <ul id="${n}dataExcludesList">
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div> <!-- end .modal-content div -->
-                    <div class="modal-footer">
-                        <button id="${n}cancelAdHocButton" type="button" class="btn btn-solid theme-secondary" data-up-close>Close <i class="fa fa-times"></i></button>
-                        <button id="${n}saveAdHocButton" type="button" class="btn btn-solid theme-primary" data-up-close>Save changes <i class="fa fa-save"></i></button>
-                    </div> <!-- end .modal-footer div -->
-                </div> <!-- end .modal-content div -->
-            </div> <!-- end .modal-dialog div -->
+                        </div>
+                    </div>
+                </form>
+            </div> <!-- end .dialog-body div -->
+            <div class="dialog-footer">
+                <button id="${n}cancelAdHocButton" type="button" class="btn btn-solid theme-secondary" data-up-close>Close <i class="fa fa-times"></i></button>
+                <button id="${n}saveAdHocButton" type="button" class="btn btn-solid theme-primary" data-up-close>Save changes <i class="fa fa-save"></i></button>
+            </div> <!-- end .dialog-footer div -->
         </dialog><!--end adhocGroupModal -->
     </div> <!-- end #content div -->
 </div><!--end portlet-->

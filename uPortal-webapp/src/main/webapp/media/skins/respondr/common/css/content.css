@@ -385,15 +385,8 @@
     }
   }
 
-  #config-lightbox .modal-dialog {
-    position: initial;
-    width: auto;
-    max-width: 1000px;
-
-    /* Below that, the window is as wide as the screen */
-    @media (min-width: 640px) {
-      min-width: 600px;
-    }
+  #config-lightbox {
+    --bs-dialog-width: 1000px;
   }
 
   #config-lightbox .loading {

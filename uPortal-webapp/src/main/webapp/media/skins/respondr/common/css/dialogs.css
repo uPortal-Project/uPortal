@@ -18,24 +18,15 @@
  */
 
 /*
- * The dialogs of the theme (modern-dialogs.js). The element covers the whole page and scrolls, and
- * its window is the .modal-dialog in it.
+ * The dialogs of the theme (modern-dialogs.js). They are at the top, so that one doesn't move when
+ * its content comes later. The page behind is dark, but stays sharp. The script gives the focus to
+ * the dialog itself, which needs no outline.
  */
-.up-dialog.modal {
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  color: inherit;
-  background: transparent;
-  border: 0;
+.up-dialog {
+  --bs-dialog-backdrop-blur: 0;
 
-  &[open] {
-    display: block;
-  }
-
-  &::backdrop {
-    background: rgb(0 0 0 / 50%);
-  }
+  margin-block-start: var(--bs-dialog-margin);
+  outline: 0;
 }
 
 /* The page behind doesn't scroll, and doesn't move when its scrollbar goes */
@@ -54,7 +45,7 @@ html:has(.up-dialog[open]) {
 }
 
 /* The X in a title bar has the color of the title */
-.modal-header .btn-close {
+.dialog-header .btn-close {
   --bs-btn-close-color: currentcolor;
   --bs-btn-close-opacity: 0.75;
 }

@@ -10,7 +10,7 @@ class ModernConfigLightbox {
             selectors: {
                 editLinks: '[data-lightbox-url]',
                 lightbox: '#config-lightbox',
-                title: '#config-lightbox .modal-title',
+                title: '#config-lightbox .dialog-title',
                 loading: '#config-lightbox .loading',
                 content: '#config-lightbox .modal-body-content',
             },
