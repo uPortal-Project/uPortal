@@ -27,12 +27,15 @@ import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * How long a server of a cluster goes on serving a value that another server has changed, also when
  * a server stalls or is busy. The servers are processes with the portal's caches and its transport,
  * on real sockets. The time for which a test makes the reading or the changing server stand still
- * doesn't count. Each test prints what it measured.
+ * doesn't count. Each test prints what it measured. They use the default transport, the database,
+ * and one of them also uses JGroups.
  *
  * <p>The tests know nothing about the transport, so they can judge another one. They pause
  * processes with signals and compare times of processes, which needs Linux.
@@ -51,11 +54,8 @@ public class ClusterStalenessTest {
     private ServerCluster cluster;
 
     @BeforeEach
-    public void createDatabase(TestInfo test) throws Exception {
+    public void readName(TestInfo test) {
         name = test.getTestMethod().orElseThrow().getName();
-        final Path logs = Path.of("build", "cluster-staleness", name);
-        Files.createDirectories(logs);
-        cluster = new ServerCluster(logs);
     }
 
     @AfterEach
@@ -65,9 +65,10 @@ public class ClusterStalenessTest {
         }
     }
 
-    @Test
-    public void threeServersFollowEachOthersChanges() throws Exception {
-        final long from = cluster.start();
+    @ParameterizedTest
+    @ValueSource(strings = {"database", "jgroups"})
+    public void threeServersFollowEachOthersChanges(String transport) throws Exception {
+        final long from = start(transport);
         Thread.sleep(8_000);
         cluster.settleAndStop(BOUND);
         assertStaleness(from);
@@ -76,7 +77,7 @@ public class ClusterStalenessTest {
     /** A server stands still for a few seconds, as in a long garbage collection. */
     @Test
     public void aServerThatStoodStillBrieflyCatchesUp() throws Exception {
-        final long from = cluster.start();
+        final long from = start("database");
         Thread.sleep(1_000);
         cluster.member(1).pause(4_000);
         Thread.sleep(10_000);
@@ -87,7 +88,7 @@ public class ClusterStalenessTest {
     /** A server runs only a fifth of the time, as on a host with too little processor time. */
     @Test
     public void aSlowServerFollows() throws Exception {
-        final long from = cluster.start();
+        final long from = start("database");
         final Member slow = cluster.member(1);
         for (int i = 0; i < 40; i++) {
             slow.pause(200);
@@ -104,7 +105,7 @@ public class ClusterStalenessTest {
      */
     @Test
     public void changesArriveDuringBurstsOfRemovals() throws Exception {
-        final long from = cluster.start();
+        final long from = start("database");
         cluster.member(1).command("busy");
         Thread.sleep(500);
         for (int i = 0; i < 4; i++) {
@@ -116,6 +117,14 @@ public class ClusterStalenessTest {
         Thread.sleep(5_000);
         cluster.settleAndStop(BOUND);
         assertStaleness(from);
+    }
+
+    private long start(String transport) throws Exception {
+        name += "-" + transport;
+        final Path logs = Path.of("build", "cluster-staleness", name);
+        Files.createDirectories(logs);
+        cluster = new ServerCluster(logs, transport);
+        return cluster.start();
     }
 
     private void assertStaleness(long from) {

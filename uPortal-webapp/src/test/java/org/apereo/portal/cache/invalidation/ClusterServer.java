@@ -25,6 +25,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.List;
+import org.hsqldb.jdbc.JDBCPool;
 
 /**
  * A server of {@link ServerCluster} in a JVM of its own, so that a test can pause it. It has one
@@ -75,7 +76,7 @@ public final class ClusterServer {
     private volatile boolean single;
     private volatile boolean busy;
 
-    private ClusterServer(String url, int number) throws Exception {
+    private ClusterServer(String url, int number, String transport) throws Exception {
         this.url = url;
         this.number = number;
         caches =
@@ -85,13 +86,13 @@ public final class ClusterServer {
                                         .maximumSize(100_000)
                                         .replication(ReplicationMode.REMOVALS)
                                         .build()),
-                        new InvalidationChannel(transport()),
+                        new InvalidationChannel(transport(transport)),
                         Collections.emptySet());
         cache = caches.getCache(REGION);
     }
 
     public static void main(String[] args) throws Exception {
-        final ClusterServer server = new ClusterServer(args[0], Integer.parseInt(args[1]));
+        final ClusterServer server = new ClusterServer(args[0], Integer.parseInt(args[1]), args[2]);
         final Thread reader = server.thread("reader", server::read);
         final Thread writer = server.thread("writer", server::write);
         try (BufferedReader commands =
@@ -110,9 +111,19 @@ public final class ClusterServer {
         System.exit(0);
     }
 
-    private static InvalidationTransport transport() throws Exception {
-        return new JGroupsInvalidationTransport(
-                "properties/jgroups.xml", JGroupsInvalidationTransport.DEFAULT_CLUSTER_NAME);
+    private InvalidationTransport transport(String name) throws Exception {
+        if ("jgroups".equals(name)) {
+            return new JGroupsInvalidationTransport(
+                    "properties/jgroups.xml", JGroupsInvalidationTransport.DEFAULT_CLUSTER_NAME);
+        }
+        final JDBCPool pool = new JDBCPool();
+        pool.setUrl(url);
+        pool.setUser(System.getProperty("jgroups.connection.username"));
+        pool.setPassword(System.getProperty("jgroups.connection.password"));
+        return new DatabaseInvalidationTransport(
+                pool,
+                DatabaseInvalidationTransport.DEFAULT_POLL_INTERVAL,
+                DatabaseInvalidationTransport.DEFAULT_KEEP);
     }
 
     private void command(String[] words) {

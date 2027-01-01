@@ -54,6 +54,7 @@ final class ServerCluster implements AutoCloseable {
     private static final long WAIT_SECONDS = 60;
 
     private final Path logs;
+    private final String transport;
     private final Server database = new Server();
     private final String url;
     private final Connection connection;
@@ -64,8 +65,12 @@ final class ServerCluster implements AutoCloseable {
 
     private final List<Served> served = Collections.synchronizedList(new ArrayList<>());
 
-    ServerCluster(Path logs) throws Exception {
+    /**
+     * @param transport as in org.apereo.portal.cache.cluster.transport
+     */
+    ServerCluster(Path logs, String transport) throws Exception {
         this.logs = logs;
+        this.transport = transport;
         final int port;
         try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
             port = socket.getLocalPort();
@@ -94,6 +99,13 @@ final class ServerCluster implements AutoCloseable {
                     "CREATE TABLE JGROUPSPING (own_addr VARCHAR(200) NOT NULL, cluster_name"
                             + " VARCHAR(200) NOT NULL, ping_data VARBINARY(5000), PRIMARY KEY"
                             + " (own_addr, cluster_name))");
+            statement.execute(
+                    "CREATE TABLE UP_CACHE_SERVER (SERVER_ID VARCHAR(36) NOT NULL, LAST_BATCH INTEGER"
+                            + " NOT NULL, HEARTBEAT INTEGER NOT NULL, PRIMARY KEY (SERVER_ID))");
+            statement.execute(
+                    "CREATE TABLE UP_CACHE_BATCH (SERVER_ID VARCHAR(36) NOT NULL, BATCH INTEGER NOT"
+                            + " NULL, PART INTEGER NOT NULL, DATA VARBINARY(30000) NOT NULL, PRIMARY"
+                            + " KEY (SERVER_ID, BATCH, PART))");
             statement.execute("CREATE TABLE TRUTH (ID INTEGER PRIMARY KEY, VERSION BIGINT)");
             for (int key = 0; key < ClusterServer.KEYS; key++) {
                 statement.execute("INSERT INTO TRUTH VALUES (" + key + ", 1)");
@@ -138,7 +150,8 @@ final class ServerCluster implements AutoCloseable {
                         "-DuPortal.cacheManager.jgroups.bind_addr=127.0.0.1",
                         ClusterServer.class.getName(),
                         url,
-                        String.valueOf(number));
+                        String.valueOf(number),
+                        transport);
         builder.environment().put("CLASSPATH", System.getProperty("java.class.path"));
         final File log = logs.resolve("server-" + number + ".log").toFile();
         builder.redirectError(log);
