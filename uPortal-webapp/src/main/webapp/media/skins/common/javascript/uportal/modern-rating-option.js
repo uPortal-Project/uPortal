@@ -54,7 +54,7 @@ class ModernRatingModal {
                 ).join('')}
             </div>
             <style>
-                .star-rating { font-size: 2em; cursor: pointer; }
+                .star-rating { font-size: min(2em, 13vw); cursor: pointer; }
                 .star { color: #ddd; transition: color 0.2s; }
                 .star.active { color: #ffc107; }
                 .star:hover, .star.hover { color: #ffc107; }

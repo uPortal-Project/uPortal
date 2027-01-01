@@ -343,7 +343,7 @@
                     <button type="button" class="btn btn-solid theme-secondary marketplace_dropdown_button" data-up-menu aria-haspopup="true" aria-expanded="false" id="${n}options">
                         <spring:message code="options" text="Options"/> <i class="fa fa-caret-down" aria-hidden="true"></i>
                     </button>
-                    <ul class="menu marketplace_dropdown_menu" role="menu" aria-labelledby="${n}options" style="right: 0; left: auto;">
+                    <ul class="menu marketplace_dropdown_menu" role="menu" aria-labelledby="${n}options" style="inset-inline: auto 0;">
                     </ul>
                 </div>
             </div>

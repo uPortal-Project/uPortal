@@ -456,7 +456,7 @@
               <a class="btn btn-link" data-up-menu="" id="portletOptions_{@ID}" role="button" aria-haspopup="true" aria-expanded="false" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><xsl:value-of select="upMsg:getMessage('portlet.menu.option', $USER_LANG)"/> <span class="{upMsg:getMessage('portlet.menu.option.caretclass', $USER_LANG)}"></span></a>
             </xsl:otherwise>
           </xsl:choose>
-          <ul class="menu" style="right: 0; left: auto;" aria-labelledby="portletOptions_{@ID}">
+          <ul class="menu" style="inset-inline: auto 0;" aria-labelledby="portletOptions_{@ID}">
           <!--
             Porlet Controls Display Order:
             help, remove, maximize, minimize, info, settings, ...

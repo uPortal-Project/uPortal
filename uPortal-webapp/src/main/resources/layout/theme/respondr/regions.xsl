@@ -395,7 +395,7 @@
                 <button type="button" class="btn-close" data-up-close=""><xsl:attribute name="aria-label"><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></xsl:attribute></button>
             </div>
             <div class="dialog-body">
-                <p id="direct-url-display" tabindex="0"></p>
+                <p id="direct-url-display" class="text-break" tabindex="0"></p>
             </div>
             <div class="dialog-footer">
                 <button type="button" class="btn btn-solid theme-secondary" data-up-close=""><xsl:value-of select="upMsg:getMessage('close', $USER_LANG)"/></button>

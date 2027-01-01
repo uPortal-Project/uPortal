@@ -42,6 +42,8 @@ html:has(.up-dialog[open]) {
 [data-up-menu] + .menu {
   --bs-menu-gap: 0;
 
+  /* A long menu is as high as its rows, and the page scrolls */
+  max-height: none;
   transition: none;
 }
 
