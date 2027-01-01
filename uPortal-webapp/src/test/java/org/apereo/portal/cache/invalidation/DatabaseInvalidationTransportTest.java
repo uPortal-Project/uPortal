@@ -217,7 +217,7 @@ public class DatabaseInvalidationTransportTest {
 
     /**
      * On SQL Server a read can leave out a locked row. Here B locks its row right after its start,
-     * before A has read it once.
+     * before A has read it once. A reads B's batch all the same.
      */
     @Test
     public void aNewServerThatHangsInATransactionIsReported() throws Exception {
@@ -232,10 +232,43 @@ public class DatabaseInvalidationTransportTest {
         b.transport.start(b);
         b.transport.send(new byte[] {1});
         b.dataSource.failing = true;
-        await("the report", () -> a.reports.get() == 1);
-        assertEquals(0, a.received.size());
-        a.dataSource.lockedOnSqlServer = "none";
         await("the batch", () -> a.received.size() == 1);
+        await("the report", () -> a.reports.get() == 1);
+        a.dataSource.lockedOnSqlServer = "none";
+        b.dataSource.failing = false;
+        b.transport.send(new byte[] {2});
+        await("the next batch", () -> a.received.size() == 2);
+        assertEquals(1, a.reports.get());
+    }
+
+    /** A server sends and then hangs with its row locked, before the others have read the batch. */
+    @Test
+    public void aServerThatHangsAfterASendHasSentItsBatch() throws Exception {
+        final Server hanging = server(LONG);
+        final Server a = server(LONG);
+        try (Connection connection = database.getConnection();
+                Statement statement = connection.createStatement()) {
+            a.dataSource.reads.lock();
+            try {
+                hanging.transport.send(new byte[DatabaseInvalidationTransport.PART_LENGTH + 1]);
+                hanging.dataSource.failing = true;
+                connection.setAutoCommit(false);
+                statement.executeUpdate(
+                        "UPDATE UP_CACHE_SERVER SET HEARTBEAT = HEARTBEAT + 1 WHERE SERVER_ID = '"
+                                + hanging.transport.getServerId()
+                                + "'");
+            } finally {
+                a.dataSource.reads.unlock();
+            }
+            await("the batch", () -> a.received.size() == 1);
+            assertEquals(
+                    DatabaseInvalidationTransport.PART_LENGTH + 1,
+                    a.received.get(0).length,
+                    "The length of the batch");
+            assertEquals(0, a.reports.get(), "A's reports");
+            connection.rollback();
+            connection.setAutoCommit(true);
+        }
     }
 
     /** A send waits for the database, and this server still reads what the others send. */

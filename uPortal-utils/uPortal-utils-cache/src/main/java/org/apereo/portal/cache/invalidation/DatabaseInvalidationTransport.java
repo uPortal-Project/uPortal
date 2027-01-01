@@ -376,11 +376,19 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
                 }
             }
             for (String id : locked) {
-                // Batches that an earlier poll knew of and couldn't read. If this poll skipped
-                // them, it would still count as a good one
+                // Its number can't be read, so the batches themselves show what is new. They also
+                // include those that an earlier poll knew of and couldn't read.
                 final Seen seen = servers.get(id);
-                if (seen != null && seen.row.lastBatch > seen.lastRead) {
-                    readBatches(connection, id, seen, receiver);
+                if (seen != null) {
+                    final int newest = readNewestBatch(connection, id);
+                    if (newest > seen.row.lastBatch) {
+                        seen.row = new Row(newest, seen.row.heartbeat);
+                        seen.changed = now;
+                        seen.reported = false;
+                    }
+                    if (seen.row.lastBatch > seen.lastRead) {
+                        readBatches(connection, id, seen, receiver);
+                    }
                 }
             }
             for (Map.Entry<String, Seen> entry : servers.entrySet()) {
@@ -412,6 +420,25 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
         // Each in a transaction of its own, so that one that waits for a lock holds no other
         deleteOldBatches(System.nanoTime());
         deleteGoneServers();
+    }
+
+    /**
+     * The number of the newest batch that a server with a locked row has committed, or 0. It is
+     * read before the batches: a batch that is committed during that read could come without its
+     * first part.
+     */
+    private int readNewestBatch(Connection connection, String server) throws SQLException {
+        try (PreparedStatement select =
+                prepare(
+                        connection,
+                        "SELECT MAX(BATCH) FROM UP_CACHE_BATCH WITH (READPAST)"
+                                + " WHERE SERVER_ID = ?")) {
+            select.setString(1, server);
+            try (ResultSet row = select.executeQuery()) {
+                row.next();
+                return row.getInt(1);
+            }
+        }
     }
 
     /** Reads up to the server's newest batch, and notes when one isn't there. */
