@@ -14,19 +14,25 @@
  */
 package org.apereo.portal.portlet.container.cache;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import javax.portlet.CacheControl;
 import org.apereo.portal.portlet.rendering.PortletResourceOutputHandler;
+import org.apereo.portal.portlet.rendering.ResourcePortletOutputHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 /** */
 @ExtendWith(MockitoExtension.class)
@@ -73,6 +79,26 @@ public class HeaderSettingCacheControlTest {
 
         verifyNoMoreInteractions(cacheControl);
         verifyNoMoreInteractions(portletResourceOutputHandler);
+    }
+
+    @Test
+    public void zeroTakesBackTheHeadersOfAnEarlierExpirationTime() {
+        final MockHttpServletResponse response = new MockHttpServletResponse();
+        final CachingPortletResourceOutputHandler handler =
+                new CachingPortletResourceOutputHandler(
+                        new ResourcePortletOutputHandler(response), 1024);
+        final HeaderSettingCacheControl control =
+                new HeaderSettingCacheControl(new CacheControlImpl(), handler);
+        control.setExpirationTime(600);
+        assertEquals(List.of("private", "max-age=600"), response.getHeaders("Cache-Control"));
+
+        control.setExpirationTime(0);
+        control.setPublicScope(true);
+
+        assertEquals(Set.of(), Set.copyOf(response.getHeaderNames()));
+        assertEquals(Map.of(), handler.getHeaders());
+        control.setExpirationTime(60);
+        assertEquals(List.of("public", "max-age=60"), response.getHeaders("Cache-Control"));
     }
 
     @Test

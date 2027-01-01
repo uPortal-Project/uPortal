@@ -158,6 +158,10 @@ public class CachingPortletResourceOutputHandler extends CachingPortletOutputHan
     }
 
     protected final void setGenericHeader(String name, Serializable value) {
+        if (value == null) {
+            this.headers.remove(name);
+            return;
+        }
         final List<Serializable> values = new LinkedList<Serializable>();
         values.add(value);
         this.headers.put(name, values);
