@@ -63,6 +63,9 @@ dependencies {
     compileOnly "org.apereo.service.persondir:person-directory-api:${personDirectoryVersion}"
     compileOnly "${servletApiDependency}"
 
+    testImplementation("org.jasig.cas.client:cas-client-core:${casClientVersion}") {
+        exclude group: 'org.opensaml', module: 'opensaml'
+    }
     testImplementation "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
     testImplementation "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
     testImplementation "org.skyscreamer:jsonassert:${jsonassertVersion}"
