@@ -7,11 +7,14 @@ ext {
 dependencies {
     api project(':uPortal-security:uPortal-security-core')
 
-    annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
-    compileOnly "${portletApiDependency}"
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
+    // Spring LDAP's pool classes have JSpecify annotations on its types, which javac has to resolve
+    compileOnly "org.apache.commons:commons-pool2:${commonsPoolVersion}"
+    compileOnly "com.github.spotbugs:spotbugs-annotations:${spotbugsVersion}"
 
-    testImplementation "${portletApiDependency}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"
 }
 
@@ -30,6 +33,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }

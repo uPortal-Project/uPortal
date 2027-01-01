@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.url;
 
-import static junit.framework.Assert.assertTrue;
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** */
 public class ParameterMapTest {
@@ -48,7 +48,9 @@ public class ParameterMapTest {
         return paramMap;
     }
 
-    /** @author snehitroda */
+    /**
+     * @author snehitroda
+     */
     @Test
     public void testConvertListMapWithValues() {
         // Arrange
@@ -61,7 +63,9 @@ public class ParameterMapTest {
         assertArrayEquals(new String[] {"value1", "value2"}, mapResult.get("param1"));
     }
 
-    /** @author snehitroda */
+    /**
+     * @author snehitroda
+     */
     @Test
     public void testConvertListMapWithNoValues() {
         // Arrange

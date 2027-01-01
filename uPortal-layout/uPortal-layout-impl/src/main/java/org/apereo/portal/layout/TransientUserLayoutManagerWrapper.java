@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import javax.xml.stream.XMLEventReader;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -31,6 +32,8 @@ import org.apereo.portal.layout.node.UserLayoutChannelDescription;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionParameter;
 import org.apereo.portal.spring.locator.PortletDefinitionRegistryLocator;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.w3c.dom.Document;
 
 /**
@@ -62,8 +65,11 @@ public class TransientUserLayoutManagerWrapper implements IUserLayoutManager {
     private Map<String, IPortletDefinition> mChanMap =
             Collections.synchronizedMap(new HashMap<String, IPortletDefinition>());
 
-    // current root/focused subscribe id
-    private String mFocusedId = "";
+    // The request attribute with the focused subscribe id. A session has one layout manager for
+    // all of its requests, and each request focuses on its own channel or none. Each layout manager
+    // has its own name for it, because a request that signs a user in changes to another one.
+    private final String mFocusedIdAttribute =
+            TransientUserLayoutManagerWrapper.class.getName() + ".FOCUSED_ID." + UUID.randomUUID();
     // subscription id counter for generating subscribe ids
     private int mSubId = 0;
 
@@ -102,6 +108,16 @@ public class TransientUserLayoutManagerWrapper implements IUserLayoutManager {
     @Override
     public void saveUserLayout() throws PortalException {
         man.saveUserLayout();
+    }
+
+    @Override
+    public boolean isFragmentMissing() throws PortalException {
+        return man.isFragmentMissing();
+    }
+
+    @Override
+    public KeptLayout keepLayout() {
+        return man.keepLayout();
     }
 
     @Override
@@ -404,18 +420,31 @@ public class TransientUserLayoutManagerWrapper implements IUserLayoutManager {
         return this.man.getSubscribeId(parentFolderId, fname);
     }
 
-    /** Get the current focused layout subscribe id. */
+    /**
+     * Get the focused layout subscribe id of the current request.
+     *
+     * @return the id, or null if the request didn't set one or the thread doesn't handle a request
+     */
     public String getFocusedId() {
-        return mFocusedId;
+        final RequestAttributes request = RequestContextHolder.getRequestAttributes();
+        return request != null
+                ? (String)
+                        request.getAttribute(mFocusedIdAttribute, RequestAttributes.SCOPE_REQUEST)
+                : null;
     }
 
     /**
-     * Set the current focused layout subscribe id.
+     * Set the focused layout subscribe id of the current request. Does nothing on a thread that
+     * doesn't handle a request.
      *
-     * @param subscribeId Id to be set as focused.
+     * @param subscribeId Id to be set as focused, or null for none.
      */
     public void setFocusedId(String subscribeId) {
-        mFocusedId = subscribeId;
+        final RequestAttributes request = RequestContextHolder.getRequestAttributes();
+        if (request != null) {
+            // A null value removes the attribute
+            request.setAttribute(mFocusedIdAttribute, subscribeId, RequestAttributes.SCOPE_REQUEST);
+        }
     }
 
     /**

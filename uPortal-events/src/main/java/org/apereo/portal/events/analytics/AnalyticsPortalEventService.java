@@ -14,10 +14,11 @@
  */
 package org.apereo.portal.events.analytics;
 
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.ZonedDateTime;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.concurrency.FunctionWithoutResult;
 import org.apereo.portal.events.IPortalAnalyticsEventFactory;
@@ -25,7 +26,6 @@ import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.events.handlers.db.IPortalEventDao;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,11 +85,11 @@ public class AnalyticsPortalEventService implements IAnalyticsPortalEventService
 
     @Override
     public List<PortalEvent> getAnalytics(
-            DateTime startDate, DateTime endDate, String eventType, String userId) {
+            ZonedDateTime startDate, ZonedDateTime endDate, String eventType, String userId) {
         final List<PortalEvent> portalEvents = new LinkedList<PortalEvent>();
         portalEventDao.getAnalyticsEvents(
-                startDate,
-                endDate,
+                startDate.toInstant(),
+                endDate.toInstant(),
                 -1,
                 eventType,
                 userId,

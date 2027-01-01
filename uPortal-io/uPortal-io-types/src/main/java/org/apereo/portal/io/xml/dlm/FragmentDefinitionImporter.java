@@ -21,6 +21,7 @@ import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.events.XMLEvent;
+import javax.xml.stream.util.StreamReaderDelegate;
 import javax.xml.transform.Source;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerConfigurationException;
@@ -39,7 +40,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.oxm.Unmarshaller;
 import org.springframework.oxm.XmlMappingException;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.xml.FixedXMLEventStreamReader;
+import org.springframework.util.xml.StaxUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -101,6 +102,7 @@ public class FragmentDefinitionImporter
 
         this.fragmentDefinitionDao.updateFragmentDefinition(fragmentDefinition);
     }
+
     /* (non-Javadoc)
      * @see org.apereo.portal.io.xml.IDataImporter#getUnmarshaller()
      */
@@ -163,12 +165,12 @@ public class FragmentDefinitionImporter
         return new StAXSource(streamReader);
     }
 
-    private static class VersionCachingXMLEventStreamReader extends FixedXMLEventStreamReader {
+    private static class VersionCachingXMLEventStreamReader extends StreamReaderDelegate {
         private String version;
 
         public VersionCachingXMLEventStreamReader(XMLEventReader eventReader)
                 throws XMLStreamException {
-            super(eventReader);
+            super(StaxUtils.createEventStreamReader(eventReader));
 
             if (this.getEventType() == XMLEvent.START_DOCUMENT) {
                 version = super.getVersion();
@@ -176,7 +178,7 @@ public class FragmentDefinitionImporter
         }
 
         /* (non-Javadoc)
-         * @see org.springframework.util.xml.FixedXMLEventStreamReader#getVersion()
+         * @see javax.xml.stream.util.StreamReaderDelegate#getVersion()
          */
         @Override
         public String getVersion() {
@@ -189,7 +191,7 @@ public class FragmentDefinitionImporter
         }
 
         /* (non-Javadoc)
-         * @see org.springframework.util.xml.FixedXMLEventStreamReader#next()
+         * @see javax.xml.stream.util.StreamReaderDelegate#next()
          */
         @Override
         public int next() throws XMLStreamException {

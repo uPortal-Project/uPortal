@@ -14,15 +14,23 @@
  */
 package org.apereo.portal.groups.pags.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupDefinition;
-import org.junit.Before;
-import org.junit.Test;
+import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
+import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestGroupDefinition;
+import org.dom4j.DocumentHelper;
+import org.dom4j.Element;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class PersonAttributesGroupDefinitionImplTest {
 
@@ -32,7 +40,7 @@ public class PersonAttributesGroupDefinitionImplTest {
     PersonAttributesGroupDefinitionImpl d;
     Set<IPersonAttributesGroupDefinition> setOfA;
 
-    @Before
+    @BeforeEach
     public void initTestVars() {
         a = new PersonAttributesGroupDefinitionImpl("a", "An a");
         b = new PersonAttributesGroupDefinitionImpl("b", "An b");
@@ -45,9 +53,9 @@ public class PersonAttributesGroupDefinitionImplTest {
     @Test
     public void testSetMember() {
         b.setMembers(setOfA);
-        assertNotNull("member set null", b.getMembers());
-        assertEquals("member is not one", 1, b.getMembers().size());
-        assertTrue("member is 'a'", b.getMembers().contains(a));
+        assertNotNull(b.getMembers(), "member set null");
+        assertEquals(1, b.getMembers().size(), "member is not one");
+        assertTrue(b.getMembers().contains(a), "member is 'a'");
     }
 
     @Test
@@ -56,31 +64,31 @@ public class PersonAttributesGroupDefinitionImplTest {
         setOfB.add(b);
         b.setMembers(setOfA);
         c.setMembers(setOfB);
-        assertNotNull("member set null", b.getDeepMembers());
-        assertEquals("member is not 1", 1, b.getDeepMembers().size());
-        assertTrue("member is 'a'", b.getDeepMembers().contains(a));
-        assertNotNull("member set null", c.getDeepMembers());
-        assertEquals("member is not 2", 2, c.getDeepMembers().size());
-        assertTrue("member is 'a'", c.getDeepMembers().contains(a));
-        assertTrue("member is 'b'", c.getDeepMembers().contains(b));
+        assertNotNull(b.getDeepMembers(), "member set null");
+        assertEquals(1, b.getDeepMembers().size(), "member is not 1");
+        assertTrue(b.getDeepMembers().contains(a), "member is 'a'");
+        assertNotNull(c.getDeepMembers(), "member set null");
+        assertEquals(2, c.getDeepMembers().size(), "member is not 2");
+        assertTrue(c.getDeepMembers().contains(a), "member is 'a'");
+        assertTrue(c.getDeepMembers().contains(b), "member is 'b'");
         Set<IPersonAttributesGroupDefinition> setOfBC = new HashSet<>(1);
         setOfBC.add(b);
         setOfBC.add(c);
         c.setMembers(setOfB);
         d.setMembers(setOfBC);
-        assertNotNull("member set null", d.getDeepMembers());
-        assertEquals("member is not 3", 3, d.getDeepMembers().size());
-        assertTrue("member is 'a'", d.getDeepMembers().contains(a));
-        assertTrue("member is 'b'", d.getDeepMembers().contains(b));
-        assertTrue("member is 'b'", d.getDeepMembers().contains(c));
+        assertNotNull(d.getDeepMembers(), "member set null");
+        assertEquals(3, d.getDeepMembers().size(), "member is not 3");
+        assertTrue(d.getDeepMembers().contains(a), "member is 'a'");
+        assertTrue(d.getDeepMembers().contains(b), "member is 'b'");
+        assertTrue(d.getDeepMembers().contains(c), "member is 'b'");
     }
 
-    @Test(expected = AssertionError.class)
+    @Test
     public void testExceptionSelfMemberRef() {
-        a.setMembers(setOfA);
+        assertThrows(AssertionError.class, () -> a.setMembers(setOfA));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testMembersRecursion() {
         Set<IPersonAttributesGroupDefinition> setOfB = new HashSet<>(1);
         setOfB.add(b);
@@ -91,6 +99,102 @@ public class PersonAttributesGroupDefinitionImplTest {
         c.setMembers(setOfB);
         System.out.println("Count: " + c.getDeepMembers().size());
         System.out.println("Count: " + c.getDeepMembers().size());
-        a.setMembers(setOfC);
+        assertThrows(IllegalArgumentException.class, () -> a.setMembers(setOfC));
+    }
+
+    /**
+     * Oracle stores an empty string as NULL, so a group, test or test value saved empty reads back
+     * as null there. The export writes an empty element for it.
+     */
+    @Test
+    public void testToElementWritesNullColumnsAsEmptyElements() {
+        final PersonAttributesGroupDefinitionImpl group =
+                new PersonAttributesGroupDefinitionImpl("All Users", null);
+        final PersonAttributesGroupTestGroupDefinitionImpl testGroup =
+                new PersonAttributesGroupTestGroupDefinitionImpl(group);
+        final IPersonAttributesGroupTestDefinition test =
+                new PersonAttributesGroupTestDefinitionImpl(testGroup, null, null, null);
+        testGroup.setTests(Collections.singleton(test));
+        group.setTestGroups(
+                Collections.<IPersonAttributesGroupTestGroupDefinition>singleton(testGroup));
+
+        final Element root = DocumentHelper.createElement("pags-group");
+        group.toElement(root);
+
+        assertEquals("All Users", root.elementText("name"));
+        assertEquals("", root.elementText("description"));
+        final Element exported =
+                root.element("selection-test").element("test-group").element("test");
+        assertEquals("", exported.elementText("attribute-name"));
+        assertEquals("", exported.elementText("tester-class"));
+        assertEquals("", exported.elementText("test-value"));
+    }
+
+    /** Hibernate reads the tests of a test group after it has put the test group in a set. */
+    @Test
+    public void testTestGroupStaysInItsSetWhenItsTestsChange() {
+        final PersonAttributesGroupTestGroupDefinitionImpl testGroup =
+                new PersonAttributesGroupTestGroupDefinitionImpl(
+                        new PersonAttributesGroupDefinitionImpl("Staff", null));
+        final Set<IPersonAttributesGroupTestGroupDefinition> testGroups = new HashSet<>();
+        testGroups.add(testGroup);
+
+        testGroup.setTests(
+                Collections.singleton(
+                        new PersonAttributesGroupTestDefinitionImpl(
+                                testGroup, "affiliation", "tester", "staff")));
+
+        assertTrue(testGroups.contains(testGroup));
+    }
+
+    /** The order that uPortal 5.17.9 exported these test groups in. */
+    @Test
+    public void testTestGroupsAreExportedInTheOrderOfUPortal5() throws Exception {
+        final Set<IPersonAttributesGroupTestGroupDefinition> testGroups = new LinkedHashSet<>();
+        for (int i = 0; i < 7; i++) {
+            final PersonAttributesGroupTestGroupDefinitionImpl testGroup =
+                    new PersonAttributesGroupTestGroupDefinitionImpl(a);
+            final Field id =
+                    PersonAttributesGroupTestGroupDefinitionImpl.class.getDeclaredField("id");
+            id.setAccessible(true);
+            id.setLong(testGroup, i);
+            final Set<IPersonAttributesGroupTestDefinition> tests = new LinkedHashSet<>();
+            for (String value :
+                    i % 3 == 1
+                            ? new String[] {"student" + i, "faculty" + i, "staff" + i, "x" + i}
+                            : new String[] {"value" + i}) {
+                tests.add(
+                        new PersonAttributesGroupTestDefinitionImpl(
+                                testGroup,
+                                "username",
+                                "org.apereo.portal.groups.pags.testers.StringEqualsTester",
+                                value));
+            }
+            testGroup.setTests(tests);
+            testGroups.add(testGroup);
+        }
+        a.setTestGroups(testGroups);
+
+        final Element parent = DocumentHelper.createElement("parent");
+        a.toElement(parent);
+
+        final List<String> exported = new ArrayList<>();
+        for (Element testGroup : parent.element("selection-test").elements()) {
+            final List<String> values = new ArrayList<>();
+            for (Element test : testGroup.elements()) {
+                values.add(test.elementText("test-value"));
+            }
+            exported.add(String.join(" ", values));
+        }
+        assertEquals(
+                Arrays.asList(
+                        "student1 staff1 faculty1 x1",
+                        "value6",
+                        "value5",
+                        "value3",
+                        "value2",
+                        "x4 staff4 faculty4 student4",
+                        "value0"),
+                exported);
     }
 }

@@ -24,10 +24,10 @@
 <c:set var="n"><portlet:namespace/></c:set>
 
 <!-- Portlet -->
-<div class="card portlet" role="section">
+<div class="card portlet">
 
   <!-- Portlet Titlebar -->
-  <div class="card-header titlebar portlet-titlebar" role="sectionhead">
+  <div class="card-header titlebar portlet-titlebar">
     <h2 class="title" role="heading"><spring:message code="search.directory"/></h2>
   </div>
   
@@ -62,6 +62,9 @@
                     <div id="${n}_directory">
                         <c:if test="${ fn:length(people) == 0 }">
                             <spring:message code="no.results"/>
+                        </c:if>
+                        <c:if test="${ morePeople }">
+                            <p role="status"><spring:message code="more.people.match"/></p>
                         </c:if>
                         <c:forEach items="${ people }" var="person">
                             <div class="person-search-result">

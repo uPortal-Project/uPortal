@@ -1,13 +1,14 @@
 package org.apereo.portal.index;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 import java.util.Collections;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDescriptorKey;
 import org.apereo.portal.portlet.om.IPortletPreference;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class HtmlPortletPreferenceSearchContentExtractorTest
         extends HtmlPortletPreferenceSearchContentExtractor {

@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.rendering.xslt;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
@@ -43,7 +43,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.BeanNameAware;
 import org.springframework.context.ResourceLoaderAware;
 import org.springframework.core.io.ResourceLoader;
-import org.springframework.util.xml.FixedXMLEventStreamReader;
 import org.springframework.util.xml.SimpleTransformErrorListener;
 import org.springframework.util.xml.StaxUtils;
 import org.xml.sax.ContentHandler;
@@ -133,7 +132,7 @@ public class XSLTComponent extends StAXPipelineComponentWrapper
         // Wrap the event reader in a stream reader to avoid a JDK bug
         final XMLStreamReader streamReader;
         try {
-            streamReader = new FixedXMLEventStreamReader(eventReader);
+            streamReader = StaxUtils.createEventStreamReader(eventReader);
         } catch (XMLStreamException e) {
             throw new RuntimeException("Failed to create XMLStreamReader from XMLEventReader", e);
         }

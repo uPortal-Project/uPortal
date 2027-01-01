@@ -14,10 +14,15 @@
  */
 package org.apereo.portal.portlets.statistics;
 
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.apereo.portal.events.aggr.AggregationInterval;
-import org.joda.time.DateMidnight;
 
 public abstract class BaseReportForm {
     public enum OutputFormat {
@@ -27,8 +32,8 @@ public abstract class BaseReportForm {
     }
 
     private OutputFormat format = OutputFormat.json;
-    private DateMidnight start;
-    private DateMidnight end;
+    private LocalDate start;
+    private LocalDate end;
     private AggregationInterval interval;
     private List<Long> groups = new ArrayList<Long>();
 
@@ -40,19 +45,21 @@ public abstract class BaseReportForm {
         this.format = format;
     }
 
-    public final DateMidnight getStart() {
+    @JsonSerialize(using = YearMonthDaySerializer.class)
+    public final LocalDate getStart() {
         return start;
     }
 
-    public final void setStart(DateMidnight start) {
+    public final void setStart(LocalDate start) {
         this.start = start;
     }
 
-    public final DateMidnight getEnd() {
+    @JsonSerialize(using = YearMonthDaySerializer.class)
+    public final LocalDate getEnd() {
         return end;
     }
 
-    public final void setEnd(DateMidnight end) {
+    public final void setEnd(LocalDate end) {
         this.end = end;
     }
 
@@ -70,5 +77,27 @@ public abstract class BaseReportForm {
 
     public final void setGroups(List<Long> groups) {
         this.groups = groups;
+    }
+
+    /**
+     * Writes a date as {@code [2026,10,1]}. The report's model, this form included, is also the
+     * JSON answer that the charts read, and Jackson wrote Joda-Time's {@code DateMidnight} this way
+     * in uPortal 5.
+     */
+    static final class YearMonthDaySerializer extends StdSerializer<LocalDate> {
+        private static final long serialVersionUID = 1L;
+
+        YearMonthDaySerializer() {
+            super(LocalDate.class);
+        }
+
+        @Override
+        public void serialize(LocalDate value, JsonGenerator gen, SerializerProvider provider)
+                throws IOException {
+            gen.writeArray(
+                    new int[] {value.getYear(), value.getMonthValue(), value.getDayOfMonth()},
+                    0,
+                    3);
+        }
     }
 }

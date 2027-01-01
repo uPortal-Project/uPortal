@@ -1,0 +1,105 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content" th:with="query=${list.query}">
+    <h3 th:text="#{portlet.registry}">Portlet Registry</h3>
+    <p th:if="${layoutLink}">
+        <a th:href="@{/p/fragment-admin/max/render.uP}" th:text="#{admin.portlet-administration.add.to.layout}">Add the portlet to a layout in Fragment Administration</a>
+    </p>
+    <p><a class="btn-solid theme-primary" th:href="@{|${adminPage.path}/portlet/new|}" th:text="#{register.new.portlet}">Register New Portlet</a></p>
+
+    <form method="get" th:action="@{${adminPage.path}}" class="portlet-filters">
+        <input type="hidden" name="sort" th:value="${query.sort}">
+        <input type="hidden" name="descending" th:value="${query.descending}">
+        <div class="form-field">
+            <label for="q" th:text="#{search}">Search</label>
+            <input type="search" id="q" name="q" class="form-control" th:value="${query.q}">
+        </div>
+        <div class="form-field">
+            <label for="state" th:text="#{state}">State</label>
+            <select id="state" name="state" class="form-control">
+                <option value="" th:text="#{admin.portlet-administration.all.states}">All states</option>
+                <option th:each="state : ${list.states}" th:value="${state.key}" th:text="${state.value}" th:selected="${state.key == query.state}">Published</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="size" th:text="#{admin.portlet-administration.per.page}">Per page</label>
+            <select id="size" name="size" class="form-control">
+                <option th:each="size : ${list.sizes}" th:value="${size}" th:text="${size}" th:selected="${size == query.size}">10</option>
+            </select>
+        </div>
+        <details class="portlet-categories" th:open="${!query.category.isEmpty()}" th:unless="${list.categories.isEmpty()}">
+            <summary th:text="#{categories}">Categories</summary>
+            <fieldset>
+                <legend class="visually-hidden" th:text="#{categories}">Categories</legend>
+                <div class="form-field" th:each="category, row : ${list.categories}">
+                    <input type="checkbox" class="check" name="category" th:id="|category-${row.index}|" th:value="${category.key}" th:checked="${query.category.contains(category.key)}">
+                    <label th:for="|category-${row.index}|" th:text="${category.value}">News</label>
+                </div>
+            </fieldset>
+        </details>
+        <button type="submit" class="btn-outline theme-primary" th:text="#{go}">Go</button>
+    </form>
+
+    <p th:if="${list.rows.isEmpty()}" class="alert theme-info" role="status" th:text="#{admin.portlet-administration.none}">No portlets</p>
+    <th:block th:unless="${list.rows.isEmpty()}">
+        <p role="status" th:text="#{admin.portlet-administration.shown(${list.first}, ${list.last}, ${list.total})}">Portlets 1 to 10 of 90</p>
+        <div class="table-responsive">
+            <table class="table portlet-table">
+                <thead>
+                    <tr>
+                        <th:block th:each="column : ${ {'name', 'type', 'state'} }"
+                                  th:with="current=${query.sort == column}">
+                            <th scope="col" th:aria-sort="${!current ? null : query.descending ? 'descending' : 'ascending'}">
+                                <a th:href="@{${adminPage.path}(q=${query.q},state=${query.state},category=${query.category},size=${query.size},sort=${column},descending=${current and !query.descending})}"
+                                   th:text="${#messages.msg(column)}">Name</a>
+                            </th>
+                        </th:block>
+                        <th scope="col" th:text="#{actions}">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="portlet : ${list.rows}">
+                        <td th:text="${portlet.name}">Calendar</td>
+                        <td th:text="${portlet.type}">Portlet</td>
+                        <td th:text="${portlet.stateName}">Published</td>
+                        <td class="portlet-actions">
+                            <a th:if="${portlet.editable}" th:href="@{|${adminPage.path}/portlet/edit|(id=${portlet.id})}" th:text="#{edit}">Edit</a>
+                            <a th:if="${portlet.deletable}" th:href="@{|${adminPage.path}/portlet/delete|(id=${portlet.id})}" th:text="#{delete}">Delete</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav th:if="${list.pages > 1}" class="buttons" th:aria-label="#{admin.portlet-administration.pages}">
+            <a th:if="${list.page > 1}" class="btn-outline theme-secondary" rel="prev"
+               th:href="@{${adminPage.path}(q=${query.q},state=${query.state},category=${query.category},size=${query.size},sort=${query.sort},descending=${query.descending},page=${list.page - 1})}"
+               th:text="#{admin.portlet-administration.previous}">Previous</a>
+            <span th:text="#{admin.portlet-administration.page(${list.page}, ${list.pages})}">Page 1 of 9</span>
+            <a th:if="${list.page < list.pages}" class="btn-outline theme-secondary" rel="next"
+               th:href="@{${adminPage.path}(q=${query.q},state=${query.state},category=${query.category},size=${query.size},sort=${query.sort},descending=${query.descending},page=${list.page + 1})}"
+               th:text="#{admin.portlet-administration.next}">Next</a>
+        </nav>
+    </th:block>
+</div>
+</body>
+</html>

@@ -14,26 +14,27 @@
  */
 package org.apereo.portal.portlet.container.services;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.*;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import org.apereo.portal.portlet.dao.IPortletCookieDao;
 import org.apereo.portal.portlet.om.IPortalCookie;
 import org.apereo.portal.portlet.om.IPortletCookie;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.easymock.EasyMock;
-import org.joda.time.DateTime;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -47,7 +48,7 @@ public class PortletCookieServiceImplTest {
     @Mock private IPortletCookie portletCookie;
     @Mock private SessionOnlyPortletCookieImpl sessionOnlyCookie;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
     }
@@ -79,7 +80,7 @@ public class PortletCookieServiceImplTest {
         when(portletCookieServiceMock.convertToCookie(any(IPortalCookie.class), anyBoolean()))
                 .thenReturn(convertedCookie);
 
-        when(portletCookie.getExpires()).thenReturn(DateTime.now().plusHours(1));
+        when(portletCookie.getExpires()).thenReturn(Instant.now().plus(1, ChronoUnit.HOURS));
 
         Set<IPortletCookie> portletCookies =
                 new HashSet<>(Collections.singletonList(portletCookie));
@@ -90,7 +91,7 @@ public class PortletCookieServiceImplTest {
         when(portletCookieServiceMock.getSessionOnlyPortletCookieMap(request))
                 .thenReturn(sessionOnlyPortletCookieMap);
 
-        when(sessionOnlyCookie.getExpires()).thenReturn(DateTime.now().plusHours(1));
+        when(sessionOnlyCookie.getExpires()).thenReturn(Instant.now().plus(1, ChronoUnit.HOURS));
         when(sessionOnlyCookie.toCookie()).thenReturn(new Cookie("sessionCookie", "sessionValue"));
         when(sessionOnlyPortletCookieMap.values())
                 .thenReturn(Collections.singletonList(sessionOnlyCookie));
@@ -111,8 +112,8 @@ public class PortletCookieServiceImplTest {
 
     /**
      * Control test invocation of {@link
-     * PortletCookieServiceImpl#updatePortalCookie(javax.servlet.http.HttpServletRequest,
-     * javax.servlet.http.HttpServletResponse)}.
+     * PortletCookieServiceImpl#updatePortalCookie(jakarta.servlet.http.HttpServletRequest,
+     * jakarta.servlet.http.HttpServletResponse)}.
      */
     @Test
     public void testUpdatePortletCookieControl() {
@@ -138,14 +139,14 @@ public class PortletCookieServiceImplTest {
         cookieService.updatePortalCookie(request, response);
 
         Cookie[] cookies = response.getCookies();
-        Assert.assertNotNull(cookies);
-        Assert.assertEquals(1, cookies.length);
+        Assertions.assertNotNull(cookies);
+        Assertions.assertEquals(1, cookies.length);
         EasyMock.verify(portletCookieDao);
     }
 
     /**
      * Test {@link
-     * PortletCookieServiceImpl#getOrCreatePortalCookie(javax.servlet.http.HttpServletRequest)}.
+     * PortletCookieServiceImpl#getOrCreatePortalCookie(jakarta.servlet.http.HttpServletRequest)}.
      * that results in creating a new PortalCookie.
      */
     @Test
@@ -171,7 +172,7 @@ public class PortletCookieServiceImplTest {
 
     /**
      * Test {@link
-     * PortletCookieServiceImpl#getOrCreatePortalCookie(javax.servlet.http.HttpServletRequest)}.
+     * PortletCookieServiceImpl#getOrCreatePortalCookie(jakarta.servlet.http.HttpServletRequest)}.
      * that results in returning an existing portalcookie from the request cookies
      */
     @Test
@@ -193,13 +194,13 @@ public class PortletCookieServiceImplTest {
         request.setCookies(cookies);
 
         IPortalCookie result = cookieService.getOrCreatePortalCookie(request);
-        Assert.assertEquals(portalCookie, result);
+        Assertions.assertEquals(portalCookie, result);
         EasyMock.verify(portletCookieDao);
     }
 
     /**
      * Test {@link
-     * PortletCookieServiceImpl#getOrCreatePortalCookie(javax.servlet.http.HttpServletRequest)}.
+     * PortletCookieServiceImpl#getOrCreatePortalCookie(jakarta.servlet.http.HttpServletRequest)}.
      * that results in returning an existing portalcookie from the id stored in the session.
      */
     @Test
@@ -220,7 +221,7 @@ public class PortletCookieServiceImplTest {
                         PortletCookieServiceImpl.SESSION_ATTRIBUTE__PORTAL_COOKIE_ID, "ABCDEF");
 
         IPortalCookie result = cookieService.getOrCreatePortalCookie(request);
-        Assert.assertEquals(portalCookie, result);
+        Assertions.assertEquals(portalCookie, result);
         EasyMock.verify(portletCookieDao);
     }
 
@@ -326,9 +327,9 @@ public class PortletCookieServiceImplTest {
                 cookieService.getSessionOnlyPortletCookieMap(request);
         SessionOnlyPortletCookieImpl sessionOnlyCookie =
                 sessionOnlyMap.get("somePortletCookieName");
-        Assert.assertNotNull(sessionOnlyCookie);
-        Assert.assertEquals(-1, sessionOnlyCookie.getMaxAge());
-        Assert.assertEquals("somePortletCookieValue", sessionOnlyCookie.getValue());
+        Assertions.assertNotNull(sessionOnlyCookie);
+        Assertions.assertEquals(-1, sessionOnlyCookie.getMaxAge());
+        Assertions.assertEquals("somePortletCookieValue", sessionOnlyCookie.getValue());
 
         EasyMock.verify(portletCookieDao, mockWindowId);
     }
@@ -336,18 +337,18 @@ public class PortletCookieServiceImplTest {
     /** Mock {@link IPortalCookie} used in these tests. */
     class MockPortalCookie implements IPortalCookie {
 
-        private DateTime created = DateTime.now();
-        private DateTime expires = DateTime.now().plusHours(1);
+        private Instant created = Instant.now();
+        private Instant expires = Instant.now().plus(1, ChronoUnit.HOURS);
         private Set<IPortletCookie> portletCookies = new HashSet<IPortletCookie>();
         private String value;
 
         @Override
-        public DateTime getCreated() {
+        public Instant getCreated() {
             return this.created;
         }
 
         @Override
-        public DateTime getExpires() {
+        public Instant getExpires() {
             return this.expires;
         }
 
@@ -362,11 +363,11 @@ public class PortletCookieServiceImplTest {
         }
 
         @Override
-        public void setExpires(DateTime expires) {
+        public void setExpires(Instant expires) {
             this.expires = expires;
         }
 
-        public void setCreated(DateTime created) {
+        public void setCreated(Instant created) {
             this.created = created;
         }
 
@@ -377,5 +378,31 @@ public class PortletCookieServiceImplTest {
         public void setValue(String value) {
             this.value = value;
         }
+    }
+
+    /** Only the portlet cookies that haven't expired reach the portlet */
+    @Test
+    public void getAllPortletCookiesDropsExpiredPortletCookies() {
+        final PortletCookieServiceImpl service = spy(new PortletCookieServiceImpl());
+        final IPortalCookie portalCookie = mock(IPortalCookie.class);
+        doReturn(portalCookie).when(service).getPortalCookie(request);
+        doReturn(new java.util.HashMap<String, SessionOnlyPortletCookieImpl>())
+                .when(service)
+                .getSessionOnlyPortletCookieMap(request);
+        when(request.getCookies()).thenReturn(null);
+
+        final IPortletCookie live = mock(IPortletCookie.class);
+        when(live.getExpires()).thenReturn(Instant.now().plus(1, ChronoUnit.HOURS));
+        when(live.toCookie()).thenReturn(new Cookie("live", "1"));
+        final IPortletCookie expired = mock(IPortletCookie.class);
+        when(expired.getExpires()).thenReturn(Instant.now().minus(1, ChronoUnit.HOURS));
+        when(expired.toCookie()).thenReturn(new Cookie("expired", "1"));
+        when(portalCookie.getPortletCookies())
+                .thenReturn(new HashSet<>(java.util.Arrays.asList(live, expired)));
+
+        final Cookie[] result = service.getAllPortletCookies(request, mock(IPortletWindowId.class));
+
+        assertEquals(1, result.length);
+        assertEquals("live", result[0].getName());
     }
 }

@@ -19,8 +19,8 @@ import java.util.List;
 import javax.portlet.PortletContext;
 import org.apache.pluto.container.om.portlet.impl.InitParamType;
 import org.easymock.EasyMock;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 public class FilterConfigImplTest {
 
@@ -32,10 +32,10 @@ public class FilterConfigImplTest {
         EasyMock.replay(portletContext);
         FilterConfigImpl impl = new FilterConfigImpl(filterName, initParams, portletContext);
 
-        Assert.assertEquals(filterName, impl.getFilterName());
-        Assert.assertNull(impl.getInitParameter("someparam"));
-        Assert.assertNull(impl.getInitParameter("someparam2"));
-        Assert.assertNotNull(impl.getPortletContext());
+        Assertions.assertEquals(filterName, impl.getFilterName());
+        Assertions.assertNull(impl.getInitParameter("someparam"));
+        Assertions.assertNull(impl.getInitParameter("someparam2"));
+        Assertions.assertNotNull(impl.getPortletContext());
     }
 
     @Test
@@ -55,9 +55,9 @@ public class FilterConfigImplTest {
         EasyMock.replay(portletContext);
         FilterConfigImpl impl = new FilterConfigImpl(filterName, initParams, portletContext);
 
-        Assert.assertEquals(filterName, impl.getFilterName());
-        Assert.assertEquals("value1", impl.getInitParameter("param1"));
-        Assert.assertEquals("value2", impl.getInitParameter("param2"));
-        Assert.assertNotNull(impl.getPortletContext());
+        Assertions.assertEquals(filterName, impl.getFilterName());
+        Assertions.assertEquals("value1", impl.getInitParameter("param1"));
+        Assertions.assertEquals("value2", impl.getInitParameter("param2"));
+        Assertions.assertNotNull(impl.getPortletContext());
     }
 }

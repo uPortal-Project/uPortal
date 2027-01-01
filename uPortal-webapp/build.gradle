@@ -5,7 +5,7 @@ buildscript {
     }
     dependencies {
         classpath "org.jasig.resourceserver:resource-server-core:${resourceServerVersion}"
-        classpath "javax.xml.bind:jaxb-api:${jaxbApiVersion}"
+        classpath "javax.xml.bind:jaxb-api:${resourceServerJaxbApiVersion}"
         classpath 'com.sun.xml.bind:jaxb-xjc:2.3.9'
         classpath 'com.sun.xml.bind:jaxb-impl:2.3.9'
     }
@@ -30,6 +30,13 @@ apply plugin: 'com.github.node-gradle.node'
 
 description = "Apereo uPortal Webapp (WAR)"
 
+// Spotless scans the project directory which overlaps with the node plugin's
+// nodeSetup/npmInstall output directory.  Declare ordering to satisfy Gradle 8's
+// implicit-dependency validation.
+tasks.matching { it.name == 'spotlessJavaCheck' || it.name == 'spotlessJavaApply' }.configureEach {
+    mustRunAfter tasks.named('nodeSetup'), tasks.named('npmInstall')
+}
+
 // Disable the jar task so the signing plugin does not produce an
 // orphaned .jar.asc (Central Portal rejects deployments that
 // reference a .jar file when only a .war exists)
@@ -42,12 +49,14 @@ jar.enabled = false
 configurations {
     // These get packaged with the war in a special way
     webjars
+    // The web components' jar; its META-INF/resources/webcomponents goes to /webcomponents/
+    webcomponents
 }
 
 dependencies {
+    api project(':uPortal-admin-pages')
     api project(':uPortal-groups:uPortal-groups-filesystem')
     api project(':uPortal-groups:uPortal-groups-grouper')
-    api project(':uPortal-groups:uPortal-groups-ldap')
     api project(':uPortal-groups:uPortal-groups-local')
     api project(':uPortal-groups:uPortal-groups-smartldap')
     api project(':uPortal-index')
@@ -60,30 +69,40 @@ dependencies {
     api project(':uPortal-utils:uPortal-utils-jmx')
     api project(':uPortal-utils:uPortal-utils-url')
 
-    compileOnly "org.apereo.service.persondir:person-directory-api:${personDirectoryVersion}"
     compileOnly "${servletApiDependency}"
 
-    testImplementation "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
-    testImplementation "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
+    // EmailPasswordResetNotificationImplTest reads the message that the portal sends
+    testImplementation("org.apereo.cas.client:cas-client-core:${casClientVersion}") {
+        exclude group: 'org.opensaml', module: 'opensaml'
+    }
+    testImplementation "org.eclipse.angus:angus-mail:${angusMailVersion}"
+    // The mail server of PasswordLinkMailTest
+    testImplementation("com.icegreen:greenmail:${greenmailVersion}") {
+        // The same classes as angus-mail and jakarta.mail-api
+        exclude group: 'org.eclipse.angus', module: 'jakarta.mail'
+    }
+    testImplementation "org.jsoup:jsoup:${jsoupVersion}"
+    testImplementation "com.unboundid:unboundid-ldapsdk:${unboundidLdapSdkVersion}"
+    testImplementation "com.tngtech.archunit:archunit:${archunitVersion}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')
+    testImplementation project(':uPortal-pluto:uPortal-pluto-container-driver-api')
     testImplementation "org.skyscreamer:jsonassert:${jsonassertVersion}"
-    testImplementation "org.codehaus.groovy:groovy-test:${groovyVersion}"
     testImplementation "org.spockframework:spock-core:${spockVersion}"
-    testImplementation "${portletApiDependency}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    // First, as in Tomcat, for its own Servlet 6.1 API, which a forward in Tomcat needs
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-core:${tomcatEmbedVersion}"
     testImplementation "${servletApiDependency}"
+    testImplementation "ch.qos.logback:logback-classic:${logbackVersion}"
+    // The database server that ClusterStalenessTest starts for several JVMs
+    testImplementation "org.hsqldb:hsqldb:${hsqldbVersion}"
 
     runtimeOnly "ch.qos.logback:logback-classic:${logbackVersion}"
-    runtimeOnly "joda-time:joda-time-jsptags:${jodaTimeJsptagsVersion}"
     runtimeOnly "org.aspectj:aspectjweaver:${aspectjVersion}"
-    runtimeOnly "org.codehaus.groovy:groovy-jsr223:${groovyVersion}"
-    runtimeOnly "org.hibernate:hibernate-entitymanager:${hibernateVersion}"
-    runtimeOnly "org.jasig.cas.client:cas-client-support-distributed-ehcache:${casClientVersion}"
-    runtimeOnly "org.jasig.ehcache:ehcache-jgroups3replication:${ehcacheJgroups3ReplicationVersion}"
-    runtimeOnly "org.jasig.portlet.utils:portlet-ws-util:${apereoPortletUtilsVersion}"
+    runtimeOnly "org.apache.groovy:groovy-jsr223:${groovyVersion}"
     runtimeOnly "org.apache.logging.log4j:log4j-to-slf4j:${log4j2Version}"
     runtimeOnly "org.slf4j:jul-to-slf4j:${slf4jVersion}"
     runtimeOnly "org.slf4j:log4j-over-slf4j:${slf4jVersion}"
     runtimeOnly "org.springframework.security:spring-security-config:${springSecurityVersion}"
-    runtimeOnly "com.thoughtworks.xstream:xstream:${xstreamVersion}"
 
     /*
      * The HSQL driver jar should always be provided by uPortal-start;
@@ -91,12 +110,95 @@ dependencies {
      */
     providedRuntime "org.hsqldb:hsqldb:${hsqldbVersion}"
 
-    implementation "org.webjars:webjars-locator-core:0.59"
-    
+    /*
+     * JDBC drivers for running the JPA/DAO tests on other databases (db-integration.yml). The
+     * tests use the in-memory HSQLDB unless the uportal.test.db.* system properties are set.
+     */
+    testRuntimeOnly "com.microsoft.sqlserver:mssql-jdbc:${mssqlJdbcVersion}"
+    testRuntimeOnly "com.mysql:mysql-connector-j:${mysqlConnectorJVersion}"
+    testRuntimeOnly "com.oracle.database.jdbc:ojdbc11:${ojdbcVersion}"
+    testRuntimeOnly "org.mariadb.jdbc:mariadb-java-client:${mariadbJdbcVersion}"
+    testRuntimeOnly "org.postgresql:postgresql:${postgresqlJdbcVersion}"
+    // The older pool of Spring LDAP needs it. A site can have that pool in its own ldapContext.xml
+    testRuntimeOnly "commons-pool:commons-pool:${commonsPool1Version}"
+
     webjars "org.jasig.resourceserver:resource-server-content:${resourceServerVersion}"
     webjars "org.webjars.npm:bootstrap:${bootstrapVersion}"
     webjars "org.webjars.npm:jstree:${jstreeVersion}"
+    webjars "org.webjars.npm:underscore:${underscoreVersion}"
 
+    webcomponents project(':uPortal-webcomponents')
+
+}
+
+// Pass the database the JPA/DAO tests run on (src/test/resources/dataSource.properties) from
+// the Gradle command line to the test JVM, e.g. -Duportal.test.db.url=jdbc:postgresql://...
+// Also passes the switches of the migration goldens (uportal.golden.*, MOD-D29) and of the
+// ArchUnit freeze store (archunit.*); see MigrationFreezeRulesTest and GoldenFiles.
+tasks.withType(Test).configureEach {
+    // The Spring contexts of the tests stay open and hold over 400 MB; the default heap is 512 MB
+    maxHeapSize = '1g'
+    ['driver', 'url', 'username', 'password', 'dialect'].each { String key ->
+        String name = "uportal.test.db.${key}"
+        String value = providers.systemProperty(name).getOrNull()
+        if (value != null) {
+            systemProperty name, value
+        }
+    }
+    // RootContextImportExportTest starts the portal's root context on a database of its own
+    // (db-integration.yml), separate from the JPA/DAO tests' uportal.test.db.*, so the main step
+    // leaves it on the in-memory HSQLDB. It also needs the schema export file (ddl).
+    ['driver', 'url', 'username', 'password', 'dialect', 'validationQuery', 'ddl'].each { String key ->
+        String name = "uportal.test.rootdb.${key}"
+        String value = providers.systemProperty(name).getOrNull()
+        if (value != null) {
+            systemProperty name, value
+        }
+    }
+    ['uportal.golden.record',
+     'archunit.freeze.store.default.allowStoreUpdate', 'archunit.freeze.store.default.allowStoreCreation',
+     'archunit.freeze.refreeze'].each { String name ->
+        String value = providers.systemProperty(name).getOrNull()
+        if (value != null) {
+            systemProperty name, value
+        }
+    }
+    // In GitHub Actions, print the whole message of a failed test in the job log: the golden
+    // tests put their diff there, and the test reports cannot always be downloaded
+    if (providers.environmentVariable('GITHUB_ACTIONS').isPresent()) {
+        testLogging {
+            exceptionFormat = 'full'
+        }
+    }
+}
+
+/*
+ * Mutation testing of JpaClusterLockDao (MOD-I82, MOD-I99), opt-in and not part of `build`:
+ *   ./gradlew :uPortal-webapp:pitest
+ * The class is in uPortal-utils-core; its tests are here, on the in-memory HSQLDB. See
+ * docs/developer/other/DB_COPY_TOOL_TESTING.md for the score and the threshold.
+ */
+apply plugin: 'info.solidsoft.pitest'
+pitest {
+    pitestVersion = project.property('pitestVersion')
+    junit5PluginVersion = project.property('pitestJunit5PluginVersion')
+    targetClasses = ['org.apereo.portal.concurrency.locking.JpaClusterLockDao*']
+    targetTests = ['org.apereo.portal.concurrency.locking.JpaClusterLockDao*']
+    // The class's own compiled classes; the jar's path is not known before the jar task has run
+    additionalMutableCodePaths.add(project(':uPortal-utils:uPortal-utils-core').layout.buildDirectory
+            .dir('classes/java/main').get().asFile)
+    threads = 2
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
+    // The concurrency tests wait for locks; give each mutant room before calling it a timeout
+    timeoutConstInMillis = 20000
+    // Measured: 39 of 52 mutants killed (75 %); the floor sits a few points lower for mutants that
+    // time out on a loaded machine
+    mutationThreshold = providers.gradleProperty('pitestThreshold').map { it as int }.getOrElse(70)
+    jvmArgs = ['-Xmx1g', '-Djdk.xml.enableExtensionFunctions=true']
+}
+tasks.named('pitest') {
+    dependsOn ':uPortal-utils:uPortal-utils-core:classes'
 }
 
 node {
@@ -104,50 +206,81 @@ node {
     download = true
 }
 
+// This project is a workspace of the root npm project (see the root package.json), so npm
+// run here acts on the root's package-lock.json and node_modules: `npm install` rewrote the
+// lockfile, and `npm ci` would empty the root's node_modules and install only this
+// workspace's packages. The root's npmInstall (`npm ci`) installs this workspace's
+// dependencies too, so the npm tasks here use that install instead of their own.
+tasks.named('npmInstall') {
+    enabled = false
+    dependsOn ':npmInstall'
+}
+
 // Support for filtering properties files
 import org.apache.tools.ant.filters.ReplaceTokens
 processResources {
-    filter(ReplaceTokens, tokens:['projectVersion': project.version])
+    Map<String, String> filterValues = ['projectVersion': project.version.toString(), 'plutoVersion': plutoVersion]
+    // Gradle doesn't see the values of a filter. Without this, it keeps the files of another version
+    inputs.properties(filterValues)
+    filter(ReplaceTokens, tokens: filterValues)
 }
 
 // Bootstrap path variables
 ext.bootstrapJsPath = "${buildDir}/generated-sources/skin/main/webapp/rs"
 
+// The skin tasks below write into one folder. Each declares the files it writes, not the folder:
+// Gradle keeps what it knows about a declared folder, so it would miss what a later task writes.
+def skinWebappDir = file("${buildDir}/generated-sources/skin/main/webapp")
+def respondrSources = fileTree('src/main/webapp/media/skins/respondr')
+def respondrDir = new File(skinWebappDir, 'media/skins/respondr')
+
 task prepareSkinResources {
-    // Unpack WebJars (part of the skin)
-    configurations.webjars.allDependencies.each {
-        String webjarName = it.name
-        String webjarVersion = it.version
-        String webjarFile = configurations.webjars.files(it).getAt(0)
-        // Stage 1:  Exploded WebJar
-        doLast {
+    inputs.files(configurations.webjars).withPropertyName('webjars')
+    // The skin's own sources, so that editing them copies them again (and recompiles the CSS)
+    inputs.files(respondrSources).withPropertyName('respondrSources')
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir "${buildDir}/webjars"
+    // compressSkinFiles writes .gz files here
+    outputs.files(fileTree("${skinWebappDir}/webjars") { exclude '**/*.gz' })
+    outputs.files(fileTree("${skinWebappDir}/rs") { exclude '**/*.gz' })
+    outputs.files({
+        respondrSources.files.collect {
+            new File(respondrDir, respondrSources.dir.toPath().relativize(it.toPath()).toString())
+        }
+    })
+    doLast {
+        // Unpack WebJars (part of the skin)
+        configurations.webjars.resolvedConfiguration.resolvedArtifacts.each { artifact ->
+            String webjarName = artifact.moduleVersion.id.name
+            String webjarVersion = artifact.moduleVersion.id.version
+            File webjarFile = artifact.file
+            // Stage 1:  Exploded WebJar
             copy {
                 from zipTree(webjarFile)
                 into "${buildDir}/webjars/${webjarName}-${webjarVersion}"
             }
-        }
-        // Stage 2:  Contents of the WebJar included in the skin
-        doLast {
+            // Stage 2:  Contents of the WebJar included in the skin
             copy {
                 from "${buildDir}/webjars/${webjarName}-${webjarVersion}/META-INF/resources/webjars/${webjarName}/${webjarVersion}"
                 into "${buildDir}/generated-sources/skin/main/webapp/webjars/${webjarName}"
             }
-        }
-        // Stage 3: Copy rs directory from resource-server-content for SCSS compilation
-        if (webjarName == 'resource-server-content') {
-            doLast {
+            // Stage 3: Copy rs directory from resource-server-content
+            if (webjarName == 'resource-server-content') {
                 copy {
                     from "${buildDir}/webjars/${webjarName}-${webjarVersion}/rs"
                     into "${buildDir}/generated-sources/skin/main/webapp/rs"
                 }
             }
         }
-    }
-    // Add Respondr LESS sources
-    doLast {
-        copy {
-            from 'src/main/webapp/media/skins/respondr'
-            into "${buildDir}/generated-sources/skin/main/webapp/media/skins/respondr"
+        // Add the Respondr sources, and remove the copy of a source that is gone. The preserved
+        // files are the ones that the tasks below write.
+        project.sync { spec ->
+            spec.from respondrSources
+            spec.into respondrDir
+            spec.preserve { files ->
+                files.include 'defaultSkin.css', 'defaultSkin-rtl.css'
+                files.include '**/*.aggr.xml', '**/*.aggr.min.js', '**/*.aggr.min.css', '**/*.gz'
+            }
         }
     }
 }
@@ -155,9 +288,21 @@ task prepareSkinResources {
 import org.jasig.resource.aggr.AggregationRequest
 import org.jasig.resource.aggr.ResourcesAggregator
 import org.jasig.resource.aggr.ResourcesAggregatorImpl
+// The aggregated files have a hash of their content in their names, so an edit gives new names
+def aggregatedSkinFiles = fileTree("${skinWebappDir}/media/skins") {
+    include '**/*.aggr.xml', '**/*.aggr.min.js', '**/*.aggr.min.css'
+}
 task aggregateRespondrSkins {
-    inputs.files fileTree('src/main/webapp/media/skins/common')
+    inputs.files(fileTree('src/main/webapp/media/skins') { include '**/*.xml', '**/*.js', '**/*.css' })
+            .withPropertyName('skinSources').withPathSensitivity(PathSensitivity.RELATIVE)
+    // A skin.xml can also name the compiled CSS and the files of the WebJars
+    inputs.files(new File(respondrDir, 'defaultSkin.css'), new File(respondrDir, 'defaultSkin-rtl.css'))
+            .withPropertyName('compiledCss').withPathSensitivity(PathSensitivity.NAME_ONLY)
+    inputs.files(configurations.webjars).withPropertyName('webjars')
+    outputs.files(aggregatedSkinFiles).withPropertyName('aggregated')
     doLast {
+        delete aggregatedSkinFiles.files
+
         final ResourcesAggregator aggr = new ResourcesAggregatorImpl();
 
         final File resourcesXmlFile = new File(projectDir, 'src/main/webapp/media/skins/respondr/defaultSkin/skin.xml');
@@ -179,23 +324,222 @@ task aggregateRespondrSkins {
     }
 }
 
-// Generate CSS for Respondr skins
-project.tasks.getByName('npm_run_compile-scss').dependsOn(prepareSkinResources)
-aggregateRespondrSkins.dependsOn('npm_run_compile-scss')
+// The Respondr skin is plain CSS. This puts Bootstrap's compiled CSS and the skin's files into one
+// file, so that a page loads one. For right-to-left locales the same skin follows Bootstrap's
+// mirrored CSS (defaultSkin-rtl.css, MOD-I234): the skin itself has logical properties.
+def skinCssFiles = [
+    'common', 'utilities', 'variables', 'regions', 'gallery', 'tags', 'header', 'navigation', 'content',
+    'portlet', 'no-chrome', 'personalization', 'portlet-manager', 'portal-admin', 'rating', 'search',
+    'entity-selector', 'footer', 'fluid-stopgap', 'jsr-168', 'activity', 'google-analytics', 'sitemap',
+    'grids', 'fragment-permissions', 'fixes', 'dialogs',
+]
+tasks.register('assembleSkinCss') {
+    dependsOn prepareSkinResources
+    def bootstrapCss = new File(skinWebappDir, 'webjars/bootstrap/dist/css')
+    def skinCss = skinCssFiles.collect { file("src/main/webapp/media/skins/respondr/common/css/${it}.css") }
+    def assembled = [
+        'bootstrap.min.css': new File(respondrDir, 'defaultSkin.css'),
+        'bootstrap.rtl.min.css': new File(respondrDir, 'defaultSkin-rtl.css'),
+    ]
+    inputs.files(skinCss).withPropertyName('skinCss').withPathSensitivity(PathSensitivity.NAME_ONLY)
+    inputs.files(configurations.webjars).withPropertyName('webjars')
+    outputs.files(assembled.values())
+    doLast {
+        assembled.each { bootstrap, target ->
+            target.setText(([new File(bootstrapCss, bootstrap)] + skinCss)
+                    .collect { it.getText('UTF-8').replaceFirst(/\/\*# sourceMappingURL=.*/, '') }.join('\n'), 'UTF-8')
+        }
+    }
+}
+aggregateRespondrSkins.dependsOn('assembleSkinCss')
 processResources.dependsOn(aggregateRespondrSkins)
 
+// Write a .gz copy beside each file that every page loads: the aggregated JavaScript and CSS,
+// the files the aggregated skin loads from uPortal itself (resource="true", such as jstree), and
+// the compiled skin CSS that the Dynamic Respondr Skin portlet links. Tomcat's default servlet
+// sends the copy to clients that accept gzip (precompressed in web.xml). It doesn't compress
+// files over 48 KB on the fly, because it sends those with sendfile.
+def precompressedSkinFiles = {
+    final File aggregatedSkin = new File(skinWebappDir, 'media/skins/respondr/defaultSkin/skin.aggr.xml')
+    final List<String> localResources = !aggregatedSkin.isFile() ? [] :
+            new groovy.xml.XmlSlurper().parse(aggregatedSkin).children()
+                    .findAll { it.@resource.text() == 'true' && it.text().startsWith('/') }
+                    .collect { it.text().substring(1) }
+                    .findAll { new File(skinWebappDir, it).isFile() }
+    fileTree(skinWebappDir) {
+        include '**/*.aggr.min.js', '**/*.aggr.min.css', 'media/skins/respondr/*.css'
+        include localResources
+    }
+}
+tasks.register('compressSkinFiles') {
+    dependsOn aggregateRespondrSkins
+    inputs.files(precompressedSkinFiles).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.files({ precompressedSkinFiles().files.collect { new File("${it}.gz") } })
+    doLast {
+        // Tomcat sends a .gz even when its file is gone or newer, so drop copies left behind
+        fileTree(skinWebappDir) { include '**/*.gz' }.each { File gz ->
+            if (!new File(gz.path - '.gz').isFile()) {
+                gz.delete()
+            }
+        }
+        precompressedSkinFiles().each { File file ->
+            final File gz = new File("${file}.gz")
+            file.withInputStream { input ->
+                new java.util.zip.GZIPOutputStream(gz.newOutputStream()).withStream { out ->
+                    out << input
+                }
+            }
+        }
+    }
+}
+processResources.dependsOn('compressSkinFiles')
+
+// Some tests read files by path that aren't on their classpath. Without these inputs, `test` is up
+// to date after a change to such a file, for example to a JSP. Add the files of a new test here.
+tasks.named('test') {
+    // The contexts that the tests keep need more than Gradle's default of 512 MB with Hibernate: a
+    // full run spent its time in 272 full collections, or ended with an OutOfMemoryError
+    maxHeapSize = '1g'
+    // The deployment descriptors, web flows, tags and JSPs
+    inputs.files(fileTree('src/main/webapp/WEB-INF'))
+            .withPropertyName('webInf').withPathSensitivity(PathSensitivity.RELATIVE)
+    // CacheConfigurationCoverageTest and HibernateCacheRegionsTest search the main sources of the
+    // whole repository, with the sample code in docs. One tree per module, as in
+    // uPortal-webcomponents/build.gradle. The XML files include the skin.xml files that
+    // CopiedResourceServerClassesTest reads.
+    inputs.files(rootProject.subprojects.collect { module ->
+        fileTree(module.file('src/main')) { include '**/*.java', '**/*.xml' }
+    }, fileTree(rootProject.file('docs')) {
+        include '**/src/main/**/*.java', '**/src/main/**/*.xml'
+    }).withPropertyName('mainSources').withPathSensitivity(PathSensitivity.RELATIVE)
+    // The generated skin files that PrecompressedSkinFilesTest serves, each with its .gz copy
+    inputs.files(precompressedSkinFiles, fileTree(skinWebappDir) { include '**/*.gz' })
+            .withPropertyName('precompressedSkin').withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 war {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    // Gradle 9 makes archives reproducible by default, giving every entry the same fixed
+    // date. Keep the real file dates in the war, as before: servlet containers compare JSP
+    // and compiled-class dates to decide whether to recompile a JSP, so constant dates could
+    // leave stale compiled JSPs in use after a redeploy.
+    preserveFileTimestamps = true
     // Add generated CSS for Respondr skins to the war file
     with {
         from "${buildDir}/generated-sources/skin/main/webapp"
         into '/'
     }
+    // Add the web components' ES modules and build manifest, served from /webcomponents/
+    dependsOn configurations.webcomponents
+    from({ configurations.webcomponents.collect { zipTree(it) } }) {
+        include 'META-INF/resources/webcomponents/**'
+        eachFile { it.path = it.path.substring('META-INF/resources/'.length()) }
+        includeEmptyDirs = false
+    }
 }
 
 
-// Override the root maven publication for this WAR project — publish only the WAR artifact.
-// components.java (from root) would fail because jar.enabled = false.
-afterEvaluate {
-    publishing.publications.maven.artifacts.clear()
-    publishing.publications.maven.artifact(war)
+// WarLoggingJarsTest looks for jars of SLF4J and Logback in WEB-INF/lib that don't fit together
+tasks.named('test') {
+    FileCollection warJars = war.classpath
+    inputs.files(warJars).withPropertyName('warJars').withNormalizer(ClasspathNormalizer)
+    // In a file, because Windows doesn't start a program with so many paths on its command line
+    File warJarList = new File(temporaryDir, 'war-jars.txt')
+    jvmArgumentProviders.add({ ["-Dorg.apereo.portal.warJars=${warJarList}".toString()] } as CommandLineArgumentProvider)
+    doFirst {
+        warJarList.setText(warJars.files.join('\n'), 'UTF-8')
+    }
 }
+
+/*
+ * Every Spring jar in WEB-INF/lib comes from the Spring 7.1 bloc at the versions in
+ * gradle.properties. Third-party jars, such as those with
+ * Pluto 2.1's POMs, declare older versions; a module that nothing newer
+ * requests would otherwise keep that old version.
+ */
+def checkWarSpringJars = tasks.register('checkWarSpringJars') {
+    description = 'Fails if WEB-INF/lib holds a Spring jar outside the versions in gradle.properties.'
+    group = 'verification'
+    def warFile = tasks.named('war').flatMap { it.archiveFile }
+    inputs.file(warFile)
+    def expected = [
+            // Spring Framework
+            (~/spring-(aop|aspects|beans|context|context-indexer|context-support|core|expression|instrument|jdbc|jms|messaging|orm|oxm|test|tx|web|webflux|webmvc|websocket)/): springVersion,
+            (~/spring-security-[a-z0-9-]+/)                 : springSecurityVersion,
+            (~/spring-(webflow|binding|js|js-resources|faces)/): springWebflowVersion,
+            (~/spring-session-[a-z-]+/)                     : springSessionVersion,
+            (~/spring-ldap-[a-z-]+/)                        : springLdapVersion,
+            (~/spring-data-(commons|keyvalue|redis)/)       : springDataRedisVersion,
+    ]
+    doLast {
+        def problems = []
+        zipTree(warFile.get().asFile).matching { include 'WEB-INF/lib/spring-*.jar' }.visit { entry ->
+            if (entry.directory) {
+                return
+            }
+            def matcher = entry.name =~ /^(spring(?:-[a-z][a-z0-9]*)*)-(\d.*)\.jar$/
+            if (!matcher.matches()) {
+                problems << "${entry.name}: not a recognised Spring jar name"
+                return
+            }
+            def (artifact, version) = [matcher.group(1), matcher.group(2)]
+            def rule = expected.find { pattern, v -> artifact ==~ pattern }
+            if (rule == null) {
+                problems << "${entry.name}: not part of the Spring 7.1 bloc this build expects"
+            } else if (rule.value != null && version != rule.value) {
+                problems << "${entry.name}: expected version ${rule.value}"
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('Unexpected Spring jars in the WAR:\n  ' + problems.sort().join('\n  '))
+        }
+    }
+}
+tasks.named('check') { dependsOn checkWarSpringJars }
+
+/*
+ * Libraries that uPortal doesn't use any more, mostly Cernunnos and what it needed. If one is back,
+ * a dependency brings it, and it needs another version or a replacement
+ * (docs/developer/internals/library-upgrades.md).
+ */
+def checkWarRemovedLibraries = tasks.register('checkWarRemovedLibraries') {
+    description = 'Fails if WEB-INF/lib holds a library that uPortal no longer uses.'
+    group = 'verification'
+    def warFile = tasks.named('war').flatMap { it.archiveFile }
+    inputs.file(warFile)
+    // A digit follows the name, so commons-lang3 and commons-pool2 pass. dom4j 1 has the packages of dom4j 2
+    def removed = ['cernunnos', 'commons-dbcp', 'commons-fileupload', 'commons-jexl', 'commons-lang',
+                   'commons-math3', 'commons-pool', 'dom4j-1', 'ezmorph', 'jdom', 'json-lib', 'junit', 'nekohtml', 'oauth', 'portlet-jdbc-util', 'xercesImpl', 'xml-apis', 'xom']
+    doLast {
+        def jars = zipTree(warFile.get().asFile).matching {
+            include 'WEB-INF/lib/*.jar'
+        }*.name.findAll { jar -> removed.any { jar ==~ /${it}[-.]\d.*/ } }
+        if (!jars.isEmpty()) {
+            throw new GradleException("The WAR holds ${jars.sort().join(', ')}. To see what brings a library, run " +
+                    './gradlew :uPortal-webapp:dependencyInsight --configuration runtimeClasspath --dependency <name>')
+        }
+    }
+}
+tasks.named('check') { dependsOn checkWarRemovedLibraries }
+
+// Publish the WAR in place of the disabled jar, with war packaging. The POM dependencies
+// still come from components.java (configured in the root build.gradle), as they did
+// with the legacy `maven` plugin.
+publishing.publications.maven {
+    artifacts.clear()
+    artifact war
+    artifact sourcesJar
+    artifact javadocJar
+    pom.packaging = 'war'
+    // The war plugin's providedRuntime dependencies leak into the java component's
+    // variants (compile scope on Gradle 6, runtime on later versions), which would make the
+    // container-provided HSQLDB driver a dependency of the war. Keep it out of the POM, as
+    // the legacy `maven` plugin did.
+    pom.withXml {
+        def provided = configurations.providedRuntime.allDependencies.collect { "${it.group}:${it.name}".toString() }
+        asNode().dependencies.dependency.findAll {
+            "${it.groupId.text()}:${it.artifactId.text()}".toString() in provided
+        }.each { it.parent().remove(it) }
+    }
+}
+

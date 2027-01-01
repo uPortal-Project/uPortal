@@ -1,0 +1,17 @@
+# What rename.sh leaves alone.
+# path <Perl regex on the path>
+# line <Perl regex on the path> <Perl regex on the line>   (keeps the whole line)
+
+# Prose, which describes the code as it was, and this tool
+path ^docs/
+path ^uPortal-tools/jakarta-rename/
+path \.md$
+# web-app_2_3.dtd and the portlet-app schemas are copies of published files
+path /org/apache/pluto/container/impl/[^/]*\.(dtd|xsd)$
+
+# Gradle's own class path: resource-server-core aggregates the skin at build time, and its
+# JAXB 2 classes stay on javax. It isn't in the WAR
+line ^uPortal-webapp/build\.gradle$ ^\s*classpath\s
+
+# Comments on older versions
+line ^gradle\.properties$ ^\s*#

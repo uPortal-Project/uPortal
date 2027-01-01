@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.persondir;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -32,6 +34,17 @@ public interface ILocalAccountDao {
     public ILocalAccountPerson updateAccount(ILocalAccountPerson account);
 
     /**
+     * Store another hash of the password that an account has. The time of the last password change
+     * stays. Nothing changes if the account has another hash by now than the given object.
+     *
+     * @return whether the new hash was stored
+     * @since 6.0
+     */
+    default boolean upgradePasswordHash(ILocalAccountPerson account, String hash) {
+        return false;
+    }
+
+    /**
      * Return an individual uPortal account matching the specified unique ID.
      *
      * @param id
@@ -47,6 +60,13 @@ public interface ILocalAccountDao {
      */
     public ILocalAccountPerson getPerson(String username);
 
+    /**
+     * Whether an account has this username, or one that differs only in upper and lower case.
+     *
+     * @since 6.0
+     */
+    boolean existsIgnoringCase(String username);
+
     /** Create a new local account for the specified username */
     public ILocalAccountPerson createPerson(String username);
 
@@ -57,7 +77,9 @@ public interface ILocalAccountDao {
      */
     public List<ILocalAccountPerson> getAllAccounts();
 
-    /** @param account */
+    /**
+     * @param account
+     */
     public void deleteAccount(ILocalAccountPerson account);
 
     /**
@@ -74,4 +96,22 @@ public interface ILocalAccountDao {
      * @return
      */
     public Set<String> getCurrentAttributeNames();
+
+    /**
+     * The accounts that {@link #getPeople(LocalAccountQuery)} finds for one name after the other,
+     * read at once. Like it, this leaves out an account without attributes. An implementation that
+     * can't read them at once can leave this method as it is.
+     *
+     * @param names at most 1,000
+     * @since 6.0
+     */
+    default List<ILocalAccountPerson> getPeopleByName(Collection<String> names) {
+        final List<ILocalAccountPerson> people = new ArrayList<>();
+        for (final String name : names) {
+            final LocalAccountQuery query = new LocalAccountQuery();
+            query.setUserName(name);
+            people.addAll(getPeople(query));
+        }
+        return people;
+    }
 }

@@ -14,21 +14,19 @@
  */
 package org.apereo.portal.portlet.registry;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** JUnit test class for {@link PortletEntityIdStringUtilsTest} */
 public class PortletEntityIdStringUtilsTest {
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {}
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {}
 
     @Test

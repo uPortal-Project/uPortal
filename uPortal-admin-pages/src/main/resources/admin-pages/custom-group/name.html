@@ -1,0 +1,47 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <h3 th:text="#{admin.custom-group.title}">Custom group</h3>
+    <p th:text="#{admin.custom-group.explanation}">Its members are the people who are in some groups and not in others.</p>
+    <form method="post" th:action="@{|${adminPage.path}/custom-group|}" novalidate>
+        <input type="hidden" name="parent" th:value="${param.parent}">
+        <input type="hidden" name="from" th:value="${from}">
+        <th:block th:replace="~{:: nameField}"></th:block>
+        <div class="buttons">
+            <button type="submit" class="btn-solid theme-primary" th:text="#{next}">Next</button>
+            <a class="btn-text theme-secondary" th:href="@{|${adminPage.path}${from}|}" th:text="#{cancel}">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<div th:fragment="nameField" class="form-field">
+    <label for="name" th:text="|#{name}:|">Name:</label>
+    <input type="text" id="name" name="name" class="form-control" th:value="${name}"
+           th:aria-invalid="${nameError != null ? 'true' : null}"
+                   th:aria-describedby="${nameError != null ? 'name-error' : 'name-hint'}"
+           th:autofocus="${nameError != null}">
+    <p id="name-hint" class="form-text" th:text="#{admin.custom-group.name.hint}">5 to 500 characters, without / and \</p>
+    <p id="name-error" class="field-error" th:if="${nameError}" th:text="#{${nameError}}">Another group has this name</p>
+</div>
+</body>
+</html>

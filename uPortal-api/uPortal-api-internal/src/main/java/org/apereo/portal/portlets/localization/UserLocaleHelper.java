@@ -14,18 +14,19 @@
  */
 package org.apereo.portal.portlets.localization;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import javax.portlet.PortletRequest;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManager;
 import org.apereo.portal.i18n.LocaleManagerFactory;
+import org.apereo.portal.i18n.SessionLocales;
 import org.apereo.portal.layout.dlm.Constants;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.url.IPortalRequestUtils;
@@ -34,7 +35,7 @@ import org.apereo.portal.user.IUserInstanceManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-/** UserLocaleHelper contains helper methods for the user locales webflow. */
+/** Reads and changes the locale of a user, for the REST API, the Translator and the Snooper. */
 @Service
 public class UserLocaleHelper {
 
@@ -144,7 +145,7 @@ public class UserLocaleHelper {
             List<Locale> locales = Collections.singletonList(userLocale);
 
             // set this locale in the session
-            localeManager.setSessionLocales(locales);
+            SessionLocales.choose(request, localeManager, locales);
 
             // if the current user is logged in, also update the persisted
             // user locale

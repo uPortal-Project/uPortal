@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlets.activity;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 public class SearchInfo implements Comparable<SearchInfo> {
     private final String searchTerm;

@@ -1,0 +1,44 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<!--/*
+    The frame of every admin page inside its portlet. A page's template starts with
+        <html th:replace="~{layout :: page(~{::content})}">
+    and has its content in an element with th:fragment="content". The portal page has the main
+    landmark already, so the content is not a <main> element.
+
+    The page is in a shadow root, which the browser builds from the <template> element without any
+    JavaScript. The pages use Bootstrap 6 and the portal around them Bootstrap 5. The shadow root
+    keeps each stylesheet on its own side.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="page(content)" class="up-admin-page"
+     th:lang="${adminPage.language}" th:dir="${adminPage.direction}">
+    <template shadowrootmode="open">
+        <link rel="stylesheet" th:href="${adminPage.stylesheet}">
+        <!--/* Focused on load, so that a screen reader says what the last form post did */-->
+        <div th:if="${adminNotice}" class="alert" th:classappend="|theme-${adminNotice.theme}|" role="status" tabindex="-1" autofocus
+             th:text="${#messages.msgWithParams(adminNotice.code, adminNotice.arguments)}">Saved.</div>
+        <th:block th:replace="${content}"></th:block>
+    </template>
+</div>
+</body>
+</html>

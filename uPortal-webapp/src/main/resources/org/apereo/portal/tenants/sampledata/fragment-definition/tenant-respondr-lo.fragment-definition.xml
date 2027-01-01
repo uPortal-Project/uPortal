@@ -27,7 +27,6 @@
   <dlm:fragment xmlns:dlm="http://org.jasig.portal.layout.dlm.config" name="${tenant.name} Respondr" ownerID="${tenant.fname}-respondr-lo" precedence="80">
     <dlm:audience evaluatorFactory="org.jasig.portal.layout.dlm.providers.GroupMembershipEvaluatorFactory">
       <paren mode="AND">
-        <attribute mode="deepMemberOf" name="Respondr Theme Users"/>
         <attribute mode="deepMemberOf" name="${tenant.name} Members"/>
       </paren>
     </dlm:audience>

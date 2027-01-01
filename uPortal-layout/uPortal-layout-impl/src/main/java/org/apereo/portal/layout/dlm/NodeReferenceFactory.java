@@ -18,7 +18,6 @@ import java.util.Collections;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.xml.xpath.XPathConstants;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.IUserIdentityStore;
@@ -28,7 +27,9 @@ import org.apereo.portal.xml.XmlUtilities;
 import org.apereo.portal.xml.xpath.XPathOperations;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
@@ -42,7 +43,7 @@ public final class NodeReferenceFactory {
 
     private static final Pattern DLM_PATH_REF_DELIM = Pattern.compile("\\:");
     private static final Pattern USER_NODE_PATTERN = Pattern.compile("\\A([a-zA-Z]\\d*)\\z");
-    private static final Pattern DLM_NODE_PATTERN = Pattern.compile("u(\\d+)l\\d+([ns]\\d+)");
+    private static final Pattern DLM_NODE_PATTERN = Pattern.compile("u(\\d+)l(\\d+)([ns]\\d+)");
     private static final int LAYOUT_ID_FIRST_NODE = 1;
     private final Log log = LogFactory.getLog(getClass());
 
@@ -75,8 +76,8 @@ public final class NodeReferenceFactory {
             boolean isStructRef,
             org.dom4j.Element layoutElement) {
 
-        Validate.notNull(layoutOwner, "Argument 'layoutOwner' cannot be null.");
-        Validate.notNull(pathref, "Argument 'pathref' cannot be null.");
+        Assert.notNull(layoutOwner, "Argument 'layoutOwner' cannot be null.");
+        Assert.notNull(pathref, "Argument 'pathref' cannot be null.");
 
         if (log.isTraceEnabled()) {
             StringBuilder msg = new StringBuilder();
@@ -141,8 +142,16 @@ public final class NodeReferenceFactory {
                 layoutStore.getUserLayoutTuple(layoutOwnerName, layoutOwnerUserId);
         final Document userLayout = userLayoutInfo.second.getLayout();
 
-        final Node targetNode =
+        Node targetNode =
                 this.xPathOperations.evaluate(layoutPath, userLayout, XPathConstants.NODE);
+        if (fname != null && (targetNode == null || !fname.equals(fnameOf(targetNode)))) {
+            final Node sameFname = findInSameFolder(layoutPath, fname, userLayout);
+            if (sameFname != null) {
+                this.log.info(
+                        "The portlet '" + fname + "' is now at another place than " + pathref);
+                targetNode = sameFname;
+            }
+        }
         if (targetNode == null) {
             this.log.warn("No layout node found for pathref: " + pathref);
             return null;
@@ -185,6 +194,38 @@ public final class NodeReferenceFactory {
     }
 
     /**
+     * The one portlet with this fname in the folder of the path, or null. The fragment can have
+     * more or fewer portlets there than at the export.
+     */
+    private Node findInSameFolder(String layoutPath, String fname, Document layout) {
+        final int lastStep = layoutPath.lastIndexOf('/');
+        if (lastStep <= 0) {
+            return null;
+        }
+        final Node folder =
+                this.xPathOperations.evaluate(
+                        layoutPath.substring(0, lastStep), layout, XPathConstants.NODE);
+        Node found = null;
+        for (Node child = folder == null ? null : folder.getFirstChild();
+                child != null;
+                child = child.getNextSibling()) {
+            if (fname.equals(fnameOf(child))) {
+                if (found != null) {
+                    return null;
+                }
+                found = child;
+            }
+        }
+        return found;
+    }
+
+    private static String fnameOf(Node node) {
+        return node instanceof Element && ((Element) node).hasAttribute("fname")
+                ? ((Element) node).getAttribute("fname")
+                : null;
+    }
+
+    /**
      * Returns a valid {@link Pathref} based on the specified arguments or
      * <code>null</null> if that's not possible.
      *
@@ -196,8 +237,8 @@ public final class NodeReferenceFactory {
     public Pathref getPathrefFromNoderef(
             String layoutOwnerUsername, String dlmNoderef, org.dom4j.Element layout) {
 
-        Validate.notNull(layoutOwnerUsername, "Argument 'layoutOwnerUsername' cannot be null.");
-        Validate.notNull(dlmNoderef, "Argument 'dlmNoderef' cannot be null.");
+        Assert.notNull(layoutOwnerUsername, "Argument 'layoutOwnerUsername' cannot be null.");
+        Assert.notNull(dlmNoderef, "Argument 'dlmNoderef' cannot be null.");
 
         if (log.isTraceEnabled()) {
             StringBuilder msg = new StringBuilder();
@@ -214,7 +255,7 @@ public final class NodeReferenceFactory {
         final Matcher dlmNodeMatcher = DLM_NODE_PATTERN.matcher(dlmNoderef);
         if (dlmNodeMatcher.matches()) {
             final int userId = Integer.valueOf(dlmNodeMatcher.group(1));
-            final String nodeId = dlmNodeMatcher.group(2);
+            final String nodeId = dlmNodeMatcher.group(3);
 
             final String userName = this.userIdentityStore.getPortalUserName(userId);
             final Tuple<String, DistributedUserLayout> userLayoutInfo =
@@ -227,6 +268,12 @@ public final class NodeReferenceFactory {
                                 + "' Specified dlmNoderef "
                                 + dlmNoderef
                                 + " cannot be resolved.");
+                return null;
+            }
+
+            // The owner has no layout, and this is the system's. A node of it with the same id is
+            // another node. The layout id 0 is the system's layout.
+            if (userLayoutInfo.second.isFragmentMissing() && !"0".equals(dlmNodeMatcher.group(2))) {
                 return null;
             }
 

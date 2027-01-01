@@ -14,21 +14,34 @@
  */
 package org.apereo.portal.groups.smartldap;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import javax.annotation.PostConstruct;
-import javax.annotation.Resource;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongSupplier;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.concurrent.ConcurrentException;
 import org.apache.commons.lang3.concurrent.LazyInitializer;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.ComponentGroupServiceDescriptor;
 import org.apereo.portal.groups.EntityGroupImpl;
 import org.apereo.portal.groups.EntityImpl;
@@ -42,17 +55,15 @@ import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.groups.ILockableEntityGroup;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.danann.cernunnos.Task;
-import org.danann.cernunnos.runtime.RuntimeRequestResponse;
-import org.danann.cernunnos.runtime.ScriptRunner;
+import org.apereo.portal.utils.SourceFailures;
+import org.apereo.portal.utils.SourceGate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ldap.core.AttributesMapper;
 import org.springframework.ldap.core.ContextMapper;
 import org.springframework.ldap.core.ContextSource;
+import org.springframework.ldap.support.LdapEncoder;
 
 public final class SmartLdapGroupStore implements IEntityGroupStore {
 
@@ -62,6 +73,144 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     public void setMemberOfAttributeName(String memberOfAttributeName) {
         this.memberOfAttributeName = memberOfAttributeName;
     }
+
+    /** Where the groups of a person come from. */
+    enum PersonGroupsFrom {
+        /** The person attribute {@code memberOfAttributeName} lists them. */
+        MEMBER_OF,
+        /** Each group lists its members. For a directory whose people have no memberOf. */
+        MEMBERS
+    }
+
+    private PersonGroupsFrom personGroupsFrom = PersonGroupsFrom.MEMBER_OF; // default
+
+    /**
+     * @param personGroupsFrom <code>memberOf</code> or <code>members</code>
+     */
+    public void setPersonGroupsFrom(String personGroupsFrom) {
+        switch (personGroupsFrom) {
+            case "memberOf":
+                this.personGroupsFrom = PersonGroupsFrom.MEMBER_OF;
+                break;
+            case "members":
+                this.personGroupsFrom = PersonGroupsFrom.MEMBERS;
+                break;
+            default:
+                throw new IllegalArgumentException(
+                        "personGroupsFrom is '"
+                                + personGroupsFrom
+                                + "', and must be 'memberOf' or 'members'");
+        }
+    }
+
+    private String personDnAttributeName = "distinguishedName"; // default
+
+    /** The person attribute with the person's DN, for groups that list their members by DN. */
+    public void setPersonDnAttributeName(String personDnAttributeName) {
+        this.personDnAttributeName = personDnAttributeName;
+    }
+
+    private String personFilter = ""; // default
+
+    /**
+     * Finds the DN of a person without the attribute above, such as <code>(uid={0})</code>, where
+     * <code>{0}</code> stands for the user name. Without a filter, there is no such search.
+     */
+    public void setPersonFilter(String personFilter) {
+        if (StringUtils.isNotBlank(personFilter) && !personFilter.contains("{0}")) {
+            throw new IllegalArgumentException(
+                    "personFilter is '" + personFilter + "', and needs {0} for the user name");
+        }
+        this.personFilter = personFilter;
+    }
+
+    private String personBaseDn = ""; // default
+
+    public void setPersonBaseDn(String personBaseDn) {
+        this.personBaseDn = personBaseDn;
+    }
+
+    private volatile long personFailurePauseSeconds = 10; // default
+
+    /**
+     * How long nobody searches the directory for a person whose DN is known after it couldn't be
+     * reached. Zero turns this off.
+     */
+    public void setPersonFailurePauseSeconds(long personFailurePauseSeconds) {
+        this.personFailurePauseSeconds = personFailurePauseSeconds;
+        this.personGate = newPersonGate();
+    }
+
+    private volatile SourceGate personGate = newPersonGate();
+
+    private SourceGate newPersonGate() {
+        return new SourceGate(
+                "SmartLdap",
+                Duration.ofSeconds(personFailurePauseSeconds),
+                () -> nanoTime.getAsLong(),
+                LoggerFactory.getLogger(SmartLdapGroupStore.class));
+    }
+
+    private static final int MAX_KNOWN_DNS = 10_000;
+
+    /** A login can get a new owner, so nobody is known for longer than this. */
+    private static final long KNOWN_DN_NANOS = TimeUnit.DAYS.toNanos(1);
+
+    /**
+     * The DNs that the directory gave last, for the time when it can't be reached. "bob" and "BOB"
+     * share an entry, so if the directory no longer has one of them, neither is known. Only the
+     * login that was searched gets the DN, because some directories tell the two apart.
+     */
+    private final Map<String, KnownDn> knownDns =
+            Collections.synchronizedMap(
+                    new LinkedHashMap<String, KnownDn>(16, 0.75f, true) {
+                        @Override
+                        protected boolean removeEldestEntry(Map.Entry<String, KnownDn> eldest) {
+                            return size() > MAX_KNOWN_DNS;
+                        }
+                    });
+
+    private static final class KnownDn {
+        private final String username;
+        private final String dn; // Null if the last search didn't find the person
+        private final long searchedAt;
+
+        private KnownDn(String username, String dn, long searchedAt) {
+            this.username = username;
+            this.dn = dn;
+            this.searchedAt = searchedAt;
+        }
+
+        /** This, unless the other comes from a search that started later. */
+        private KnownDn orNewer(KnownDn other) {
+            return other.searchedAt - searchedAt > 0 ? other : this;
+        }
+    }
+
+    /**
+     * @param dn null if the directory doesn't have the person
+     * @param searchedAt when the search started, so a slow old answer doesn't replace a newer one
+     */
+    private void remember(String username, String dn, long searchedAt) {
+        final String key = username.toLowerCase(Locale.ROOT);
+        final KnownDn found = new KnownDn(username, dn, searchedAt);
+        if (dn == null) {
+            knownDns.computeIfPresent(key, (k, known) -> found.orNewer(known));
+        } else {
+            knownDns.merge(key, found, (known, same) -> found.orNewer(known));
+        }
+    }
+
+    private String getKnownDn(String username) {
+        final KnownDn known = knownDns.get(username.toLowerCase(Locale.ROOT));
+        return known != null
+                        && known.username.equals(username)
+                        && nanoTime.getAsLong() - known.searchedAt < KNOWN_DN_NANOS
+                ? known.dn
+                : null;
+    }
+
+    private final AtomicBoolean unknownDnLogged = new AtomicBoolean();
 
     private String baseGroupDn = null;
 
@@ -94,7 +243,17 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         this.ldapContext = ldapContext;
     }
 
-    private boolean resolveMemberGroups = false; // default
+    /**
+     * How many groups to ask the directory for at a time. Active Directory gives at most 1000 in
+     * one answer. Zero or less asks for all groups at once.
+     */
+    private volatile int pageSize = 500; // default
+
+    public void setPageSize(int pageSize) {
+        this.pageSize = pageSize;
+    }
+
+    private volatile boolean resolveMemberGroups = false; // default
 
     public void setResolveMemberGroups(boolean resolveMemberGroups) {
         this.resolveMemberGroups = resolveMemberGroups;
@@ -127,8 +286,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     private IChildKeyModifier childKeyModifier;
 
     /**
-     * Period after which SmartLdap will drop and rebuild the groups tree. May be overridden in
-     * SmartLdapGroupStoreConfix.xml. A value of zero or less (negative) disables this feature.
+     * Period after which SmartLdap will drop and rebuild the groups tree. A value of zero or less
+     * (negative) disables this feature.
      */
     private long groupsTreeRefreshIntervalSeconds = 900; // default
 
@@ -139,13 +298,41 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     /** Timestamp (milliseconds) of the last tree refresh. */
     private volatile long lastTreeRefreshTime = 0;
 
-    // Cernunnos tech...
-    private final ScriptRunner runner = new ScriptRunner();
-    private final Task initTask =
-            runner.compileTask(getClass().getResource("init.crn").toExternalForm());
+    /**
+     * How long, in seconds, after a build that fails and leaves no tree before another request may
+     * start a build. Without it, a directory that never answers makes every request wait for a
+     * fresh build and its timeout. Zero or less turns the pause off.
+     */
+    private volatile long groupsTreeFailurePauseSeconds = 10; // default
+
+    public void setGroupsTreeFailurePauseSeconds(long groupsTreeFailurePauseSeconds) {
+        this.groupsTreeFailurePauseSeconds = groupsTreeFailurePauseSeconds;
+    }
+
+    /** Monotonic clock, as a field so a test can control the pause without really waiting. */
+    private volatile LongSupplier nanoTime = System::nanoTime;
+
+    /* package-private, for testing */ void setNanoTime(LongSupplier nanoTime) {
+        this.nanoTime = nanoTime;
+    }
+
+    // These four are guarded by 'this'.
+    /** A build worker is running now, so no other may start. */
+    private boolean treeBuilding;
+
+    /** At least one build has finished, so the next build with no tree is no longer the first. */
+    private boolean treeAttempted;
+
+    /** When a new build may start after a failure that left no tree ({@link #nanoTime} reading). */
+    private long retryTreeAtNanos;
+
+    /**
+     * The worker of the first build, so callers that arrive while it runs wait for that same one.
+     */
+    private Thread firstBuildWorker;
 
     @Resource(name = "personAttributeDao")
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
 
     private final Logger log = LoggerFactory.getLogger(getClass());
 
@@ -158,9 +345,6 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     public void setDisplayPersonMembers(boolean displayPersonMembers) {
         this.displayPersonMembers = displayPersonMembers;
     }
-
-    private Map<String, IEntity> persons =
-            Collections.synchronizedMap(new HashMap<String, IEntity>());
 
     /*
      * Indexed Collections.
@@ -179,7 +363,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
      *       case. Includes ROOT_GROUP.
      * </ul>
      */
-    private GroupsTree groupsTree;
+    private volatile GroupsTree groupsTree;
 
     /*
      * Public API.
@@ -225,8 +409,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     @Override
     public IEntityGroup find(String key) throws GroupsException {
 
-        if (isTreeRefreshRequired()) {
-            refreshTree();
+        if (isTreeMissing()) {
+            return null;
         }
 
         log.debug("Invoking find() for key:  {}", key);
@@ -245,8 +429,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
      */
     @Override
     public Iterator findParentGroups(IGroupMember gm) throws GroupsException {
-        if (isTreeRefreshRequired()) {
-            refreshTree();
+        if (isTreeMissing()) {
+            return Collections.emptyIterator();
         }
         log.debug("Invoking findParentGroups() for group member: {}", gm.getKey());
         Set<IEntityGroup> result = new HashSet<>();
@@ -261,12 +445,19 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
             getParentGroups(group.getLocalKey(), result);
         } else if (!gm.isGroup() && gm.getLeafType().equals(root.getLeafType())) {
             if ((groupsTree != null) && (groupsTree.getGroups() != null)) {
-                Object[] groupKeys = getPersonGroupMemberKeys(gm);
+                Object[] groupKeys =
+                        personGroupsFrom == PersonGroupsFrom.MEMBERS
+                                ? getKeysOfGroupsWithMember(gm)
+                                : getPersonGroupMemberKeys(gm);
                 for (Object o : groupKeys) {
-                    String s = (String) o;
-                    IEntityGroup group = groupsTree.getGroups().get(s);
-                    result.add(group);
-                    result.addAll(getParentGroups(s, new HashSet<>()));
+                    final String key = groupsTree.getGroupKey((String) o);
+                    if (key == null) {
+                        // Usual: a directory has more groups than the portal reads
+                        log.debug("Group {} of member {} isn't in the tree", o, gm.getKey());
+                        continue;
+                    }
+                    result.add(groupsTree.getGroups().get(key));
+                    result.addAll(getParentGroups(key, new HashSet<>()));
                 }
             } else if (log.isDebugEnabled()) {
                 log.debug("Unable to find groups for member: [{}]", gm.getKey());
@@ -279,7 +470,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     private Object[] getPersonGroupMemberKeys(IGroupMember gm) {
         Object[] keys = null;
         EntityIdentifier ei = gm.getUnderlyingEntityIdentifier();
-        IPersonAttributes attr = personAttributeDao.getPerson(ei.getKey(), null);
+        PersonAttributes attr = personAttributeDao.getPerson(ei.getKey());
         if (attr != null && attr.getAttributes() != null && !attr.getAttributes().isEmpty()) {
             IPerson p = PersonFactory.createPerson();
             p.setAttributes(attr.getAttributes());
@@ -287,6 +478,81 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
             log.debug("Groups for person {} is: {}", p.getUserName(), Arrays.toString(keys));
         }
         return keys != null ? keys : new Object[] {};
+    }
+
+    /** The groups that list the person, by user name or by DN. */
+    private Object[] getKeysOfGroupsWithMember(IGroupMember gm) {
+        final String username = gm.getUnderlyingEntityIdentifier().getKey();
+        final PersonIndex index = groupsTree.getPersonIndex();
+        final Set<String> keys = new HashSet<>(index.getGroupsByName(username));
+        if (index.hasDns()) {
+            final String dn = findPersonDn(username);
+            if (dn != null) {
+                keys.addAll(index.getGroupsByDn(dn));
+            }
+        }
+        log.debug("Groups with the member {}: {}", username, keys);
+        return keys.toArray();
+    }
+
+    /** The person's DN from the attribute or the directory, or null. */
+    private String findPersonDn(String username) {
+        final PersonAttributes person = personAttributeDao.getPerson(username);
+        final List<Object> values =
+                person == null ? null : person.getAttributeValues(personDnAttributeName);
+        if (values != null && values.size() == 1 && values.get(0) != null) {
+            return values.get(0).toString();
+        }
+        if (StringUtils.isBlank(personFilter)) {
+            if (unknownDnLogged.compareAndSet(false, true)) {
+                log.warn(
+                        "SmartLDAP can't tell which groups '{}' and maybe others are in. The groups"
+                                + " list their members by DN, and this person has no single value of"
+                                + " the attribute '{}'. Set personFilter"
+                                + " (ldap.smartLdap.personFilter), for example to (uid={0}).",
+                        username, personDnAttributeName);
+            }
+            return null;
+        }
+        final String filter = personFilter.replace("{0}", LdapEncoder.filterEncode(username));
+        final long searchedAt = nanoTime.getAsLong();
+        final List<String> dns;
+        try (SourceGate.Question question = personGate.ask()) {
+            if (question == null) {
+                final String knownDn = getKnownDn(username);
+                if (knownDn != null) {
+                    SourceFailures.repeat(Collections.singleton("SmartLdap"));
+                    return knownDn;
+                }
+            }
+            try {
+                dns = new SmartLdapSearch(ldapContext, pageSize).findDns(personBaseDn, filter);
+                if (question != null) {
+                    question.answered();
+                }
+            } catch (RuntimeException e) {
+                // Not the same as a person without a DN
+                if (question != null && question.failed(e)) {
+                    SourceFailures.repeat(Collections.singleton("SmartLdap")); // The gate logged it
+                } else {
+                    SourceFailures.add("SmartLdap", e);
+                }
+                final boolean answered = question == null || question.isAnswered();
+                return answered || personFailurePauseSeconds <= 0 ? null : getKnownDn(username);
+            }
+        }
+        if (dns.size() == 1) {
+            remember(username, dns.get(0), searchedAt);
+            return dns.get(0);
+        }
+        remember(username, null, searchedAt);
+        if (dns.size() > 1) {
+            log.warn(
+                    "SmartLDAP gives no groups to '{}', because more than one entry matches {}",
+                    username,
+                    filter);
+        }
+        return null;
     }
 
     private Set<IEntityGroup> getParentGroups(String key, Set<IEntityGroup> groups) {
@@ -327,8 +593,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     @Override
     public Iterator findEntitiesForGroup(IEntityGroup group) throws GroupsException {
 
-        if (isTreeRefreshRequired()) {
-            refreshTree();
+        if (isTreeMissing()) {
+            return Collections.emptyIterator();
         }
 
         log.debug("Invoking findEntitiesForGroup() for group:  {}", group.getLocalKey());
@@ -342,7 +608,7 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
             if (list != null) {
                 // should only reach this code if its a SmartLdap managed group...
                 for (String s : list) {
-                    result.add(persons.get(s));
+                    result.add(new EntityImpl(s, IPerson.class));
                 }
             }
         }
@@ -369,8 +635,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     @Override
     public String[] findMemberGroupKeys(IEntityGroup group) throws GroupsException {
 
-        if (isTreeRefreshRequired()) {
-            refreshTree();
+        if (isTreeMissing()) {
+            return new String[0];
         }
 
         log.debug("Invoking findMemberGroupKeys() for group:  {}", group.getLocalKey());
@@ -395,8 +661,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     @Override
     public Iterator findMemberGroups(IEntityGroup group) throws GroupsException {
 
-        if (isTreeRefreshRequired()) {
-            refreshTree();
+        if (isTreeMissing()) {
+            return Collections.emptyIterator();
         }
 
         log.debug("Invoking findMemberGroups() for group:  {}", group.getLocalKey());
@@ -432,8 +698,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     public EntityIdentifier[] searchForGroups(String query, SearchMethod method, Class leaftype)
             throws GroupsException {
 
-        if (isTreeRefreshRequired()) {
-            refreshTree();
+        if (isTreeMissing()) {
+            return new EntityIdentifier[0];
         }
 
         log.debug(
@@ -446,6 +712,17 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         final IEntityGroup root = getRootGroup();
         if (!leaftype.equals(root.getLeafType())) {
             return new EntityIdentifier[0];
+        }
+
+        // The key of a group is also its name. It says exactly which group is meant, and the name
+        // attribute may not.
+        final Set<EntityIdentifier> result = new LinkedHashSet<>();
+        final String keyOfQuery = groupsTree.getGroupKey(query);
+        if (keyOfQuery != null) {
+            result.add(new EntityIdentifier(keyOfQuery, IEntityGroup.class));
+            if (method == SearchMethod.DISCRETE || method == SearchMethod.DISCRETE_CI) {
+                return result.toArray(new EntityIdentifier[0]);
+            }
         }
 
         // We need to escape regex special characters that appear in the query string...
@@ -476,38 +753,32 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         switch (method) {
             case DISCRETE:
             case DISCRETE_CI:
-                regex = query.toUpperCase();
+                regex = query.toUpperCase(Locale.ROOT);
                 break;
             case STARTS_WITH:
             case STARTS_WITH_CI:
-                regex = query.toUpperCase() + ".*";
+                regex = query.toUpperCase(Locale.ROOT) + ".*";
                 break;
             case ENDS_WITH:
             case ENDS_WITH_CI:
-                regex = ".*" + query.toUpperCase();
+                regex = ".*" + query.toUpperCase(Locale.ROOT);
                 break;
             case CONTAINS:
             case CONTAINS_CI:
-                regex = ".*" + query.toUpperCase() + ".*";
+                regex = ".*" + query.toUpperCase(Locale.ROOT) + ".*";
                 break;
             default:
                 String msg = "Unsupported search method:  " + method;
                 throw new GroupsException(msg);
         }
 
-        List<EntityIdentifier> result = new ArrayList<>();
-        if (groupsTree != null) {
-            for (Map.Entry<String, List<String>> y :
-                    groupsTree.getKeysByUpperCaseName().entrySet()) {
-                if (y.getKey().matches(regex)) {
-                    List<String> keys = y.getValue();
-                    for (String k : keys) {
-                        result.add(new EntityIdentifier(k, IEntityGroup.class));
-                    }
+        for (Map.Entry<String, List<String>> y : groupsTree.getKeysByUpperCaseName().entrySet()) {
+            if (y.getKey().matches(regex)) {
+                List<String> keys = y.getValue();
+                for (String k : keys) {
+                    result.add(new EntityIdentifier(k, IEntityGroup.class));
                 }
             }
-        } else if (log.isDebugEnabled()) {
-            log.debug("Unable to find groups for query: [{}]", query);
         }
 
         return result.toArray(new EntityIdentifier[result.size()]);
@@ -525,15 +796,25 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         throw new UnsupportedOperationException(UNSUPPORTED_MESSAGE);
     }
 
-    public LdapRecord detectAndEliminateGroupReferences(
-            LdapRecord record, List<String> groupChain) {
+    /** Reads the groups that the filter finds. */
+    private List<Object> searchForRecords(String baseDn, String filter) {
+        final SmartLdapSearch.EntryMapper mapper =
+                attributesMapper != null
+                        ? entry -> attributesMapper.mapFromAttributes(entry.getAttributes())
+                        : contextMapper::mapFromContext;
+        return new SmartLdapSearch(ldapContext, pageSize).search(baseDn, filter, mapper);
+    }
+
+    LdapRecord detectAndEliminateGroupReferences(LdapRecord record, List<String> groupChain) {
 
         LdapRecord result = record; // default
 
         List<String> keysOfChildren = record.getKeysOfChildren();
         List<String> filteredChildren = new ArrayList<>();
+        Set<String> dnsOfChain =
+                groupChain.stream().map(DnSpelling::normalize).collect(Collectors.toSet());
         for (String key : keysOfChildren) {
-            if (!groupChain.contains(key)) {
+            if (dnsOfChain.isEmpty() || !dnsOfChain.contains(DnSpelling.normalize(key))) {
                 filteredChildren.add(key);
             } else {
                 // Circular reference detected!
@@ -544,16 +825,17 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
             }
         }
         if (filteredChildren.size() < keysOfChildren.size()) {
-            result = new LdapRecord(record.getGroup(), filteredChildren);
+            result = record.withKeysOfChildren(filteredChildren);
         }
 
         return result;
     }
 
-    public boolean hasUndiscoveredChildrenWithinDn(
+    boolean hasUndiscoveredChildrenWithinDn(
             LdapRecord record, String referenceDn, Set<LdapRecord> groupsSet) {
 
         boolean result = false; // default
+        final Predicate<String> isWithinDn = DnSpelling.contains(referenceDn);
 
         for (String childKey : record.getKeysOfChildren()) {
             log.debug(
@@ -561,12 +843,11 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
                     childKey,
                     referenceDn,
                     baseGroupDn);
-            log.debug("Real base DN: {}", this.ldapContext.getReadWriteContext());
-            if (childKey.contains(referenceDn)) {
+            if (isWithinDn.test(childKey)) {
                 // Make sure the one we found isn't already in the groupsSet;
                 // NOTE!... this test takes advantage of the implementation of
                 // equals() on LdapRecord, which states that 2 records with the
-                // same group key are equal.
+                // same group key, or another spelling of it, are equal.
                 IEntityGroup group = new EntityGroupImpl(childKey, IPerson.class);
                 List<String> list = Collections.emptyList();
                 LdapRecord proxy = new LdapRecord(group, list);
@@ -604,11 +885,24 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         }
     }
 
+    /** Refreshes the tree if it's time. It is missing if the first build failed. */
+    private boolean isTreeMissing() {
+        if (isTreeRefreshRequired()) {
+            refreshTree();
+        }
+        if (groupsTree != null) {
+            return false;
+        }
+        SourceFailures.add("SmartLdap", new IllegalStateException("The groups tree isn't built"));
+        return true;
+    }
+
     private boolean isTreeRefreshRequired() {
 
         if (groupsTree == null) {
-            // Of course we need it
-            return true;
+            // No tree yet. Build on the first use. After a build that left no tree, wait out the
+            // pause before another build, and never while one is already running.
+            return noTreeAttemptAllowed();
         }
 
         if (groupsTreeRefreshIntervalSeconds <= 0) {
@@ -626,51 +920,124 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     }
 
     /**
-     * Verifies that the collection of groups needs rebuilding and, if so, spawns a new worker
-     * <code>Thread</code> for that purpose.
+     * Whether a caller with no tree should go to {@link #refreshTree}. The failure pause lives
+     * here.
      */
-    private synchronized void refreshTree() {
+    private synchronized boolean noTreeAttemptAllowed() {
+        if (!treeAttempted) {
+            // The first build has not finished. The caller either starts it or waits for the one
+            // already running; either way it goes to refreshTree.
+            return true;
+        }
+        if (treeBuilding) {
+            // A background retry is running; one build at a time, even past the pause.
+            return false;
+        }
+        // The first build failed and left no tree; wait out the pause before another.
+        return nanoTime.getAsLong() - retryTreeAtNanos >= 0;
+    }
+
+    /** Rebuilds the groups tree in a worker thread when one is due. */
+    private void refreshTree() {
+        // Decide and start or pick up the worker under the lock, then join it without the lock, so
+        // the worker can take the lock to store its result. The first build makes its callers wait;
+        // a later one runs in the background.
+        final Thread toJoin = startOrJoinFirstBuild();
+        if (toJoin != null) {
+            try {
+                log.info("Joining the SmartLdap Refresh Worker Thread");
+                toJoin.join();
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new RuntimeException(ie);
+            }
+        }
+    }
+
+    /**
+     * Returns the worker to wait for, or null to go on without the tree. While the first build runs
+     * every caller gets that same worker, so they all have the tree when it finishes, or share its
+     * one timeout when it fails. A build after a failed first one runs in the background.
+     */
+    private synchronized Thread startOrJoinFirstBuild() {
+
+        // The first build is running: wait for that same one rather than start another.
+        if (!treeAttempted && treeBuilding && firstBuildWorker != null) {
+            return firstBuildWorker;
+        }
 
         if (!isTreeRefreshRequired()) {
-            // The groupsTree was already re-built while
-            // we were waiting to enter this method.
-            return;
+            // The groupsTree was already re-built, or a worker is already building, or the pause
+            // after a failure has not passed.
+            return null;
         }
 
         log.info("Refreshing groups tree for SmartLdap");
 
-        // We must join the builder thread if
-        // we don't have an existing groupsTree.
-        final boolean doJoin = groupsTree == null;
+        final boolean noTree = groupsTree == null;
+        // The first build with no tree makes its callers wait; a build after a failed first one, or
+        // a refresh of an existing tree, runs in the background.
+        final boolean firstBuild = noTree && !treeAttempted;
 
-        // In most cases, re-build the tree in a separate thread;  the current
-        // request can proceed with the newly-expired groupsTree.
-        Thread refresh =
+        final Thread refresh =
                 new Thread("SmartLdap Refresh Worker") {
                     @Override
                     public void run() {
-                        // Replace the old with the new...
+                        GroupsTree built = null;
                         try {
-                            groupsTree = buildGroupsTree();
+                            built = buildGroupsTree();
                         } catch (Throwable t) {
                             log.error("SmartLdapGroupStore failed to build the groups tree", t);
+                        } finally {
+                            // Clear the markers whatever happened, an Error included, or no build
+                            // would ever start again.
+                            finishRefresh(built, noTree);
                         }
                     }
                 };
         refresh.setDaemon(true);
+        // The markers are set after the start: if the thread can't start, a later request can try
+        // again. The worker needs the lock to finish, so it can't clear them before they are set.
         refresh.start();
-        if (doJoin) {
-            try {
-                log.info("Joining the SmartLdap Refresh Worker Thread");
-                refresh.join();
-            } catch (InterruptedException ie) {
-                throw new RuntimeException(ie);
-            }
+        if (noTree) {
+            treeBuilding = true;
+        }
+        if (firstBuild) {
+            firstBuildWorker = refresh;
         }
 
-        // Even if the refresh thread failed, don't try
-        // again for another groupsTreeRefreshIntervalSeconds.
-        lastTreeRefreshTime = System.currentTimeMillis();
+        if (!noTree) {
+            // An existing tree is refreshed in the background, as before: never join, and keep the
+            // refresh interval ticking from now.
+            lastTreeRefreshTime = System.currentTimeMillis();
+            return null;
+        }
+        return firstBuild ? refresh : null;
+    }
+
+    /** Stores a build's result and, on a failure with no tree, starts the pause. */
+    private synchronized void finishRefresh(GroupsTree built, boolean noTree) {
+        if (built != null) {
+            groupsTree = built;
+        }
+        if (noTree) {
+            // Even if the build failed, don't try again for another
+            // groupsTreeRefreshIntervalSeconds.
+            lastTreeRefreshTime = System.currentTimeMillis();
+            if (built == null) {
+                retryTreeAtNanos =
+                        nanoTime.getAsLong() + (groupsTreeFailurePauseSeconds * 1_000_000_000L);
+            }
+            treeAttempted = true;
+            treeBuilding = false;
+            firstBuildWorker = null;
+        }
+    }
+
+    /** The key of the group in the tree, also for another spelling of its DN, or null. */
+    private static String findGroupKey(
+            String key, Map<String, IEntityGroup> groups, Map<String, String> keysByDn) {
+        return groups.containsKey(key) ? key : keysByDn.get(DnSpelling.normalize(key));
     }
 
     private String getContainingFolder(final String groupName) {
@@ -693,51 +1060,31 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
                 Collections.synchronizedMap(new HashMap<String, List<String>>());
         Map<String, List<String>> newChildrenPersons =
                 Collections.synchronizedMap(new HashMap<String, List<String>>());
-        Map<String, IEntityGroup> newFolders =
-                Collections.synchronizedMap(new HashMap<String, IEntityGroup>());
 
         // Gather IEntityGroup objects from LDAP...
-        RuntimeRequestResponse req = new RuntimeRequestResponse();
-        Set<LdapRecord> set = new HashSet<>();
-        req.setAttribute("GROUPS", set);
-        req.setAttribute("smartLdapGroupStore", this);
-        SubQueryCounter queryCounter = new SubQueryCounter();
-        req.setAttribute("queryCounter", queryCounter);
-        req.setAttribute("filter", filter); // This one changes iteratively...
-        req.setAttribute("baseFilter", filter); // while this one stays the same.
         if (StringUtils.isBlank(baseGroupDn)) {
-            throw new IllegalStateException("baseGroupDn property not set");
+            throw new IllegalStateException(
+                    "SmartLDAP doesn't know where the groups are. Set ldap.smartLdap.baseGroupDn"
+                            + " (baseGroupDn).");
         }
-        req.setAttribute("baseGroupDn", baseGroupDn);
         if (ldapContext == null) {
             throw new IllegalStateException("ldapContext property not set");
         }
-        req.setAttribute("childGroupKeyRegex", childGroupKeyRegex);
-        req.setAttribute("groupTreeSeparator", groupTreeSeparator);
         if (groupTreeSeparator == null) {
             throw new IllegalStateException("groupTreeSeparator property not set");
         }
-        req.setAttribute("ldapContext", ldapContext);
-        req.setAttribute("resolveMemberGroups", resolveMemberGroups);
-        req.setAttribute("resolveDnList", resolveDnList);
-        req.setAttribute("memberOfAttributeName", memberOfAttributeName);
-
         if (attributesMapper != null) {
             if (contextMapper != null) {
                 log.warn(
                         "Both attributesMapper and contextMapper are set -- attributesMapper will be used");
             }
-            req.setAttribute("mapperType", "attribute");
-            req.setAttribute("attributesMapper", attributesMapper);
-        } else if (contextMapper != null) {
-            req.setAttribute("mapperType", "context");
-            req.setAttribute("contextMapper", contextMapper);
-        } else {
+        } else if (contextMapper == null) {
             throw new IllegalStateException(
                     "Either an AttributesMapper or a ContextMapper must be specified");
         }
-
-        runner.run(initTask, req);
+        final RecordReader reader = new RecordReader();
+        reader.read(baseGroupDn, filter, Collections.emptyList());
+        final Set<LdapRecord> set = reader.records;
 
         log.info("init() found {} records", set.size());
 
@@ -750,49 +1097,12 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
             newGroups.put(g.getLocalKey(), g);
         }
 
-        // Process each group in order to create the groups that will represent the Grouper's
-        // folders
-        // and maintain the consistency regarding the membership.
-        for (String groupKey : newGroups.keySet()) {
-            String currentPath = groupKey;
-
-            // The group that represents the grouper folder is created.
-            final IEntityGroup folderGroup = new EntityTestingGroupImpl(currentPath, IPerson.class);
-            folderGroup.setCreatorID("System");
-            folderGroup.setName(currentPath);
-            folderGroup.setDescription("Grouper Folder");
-            newFolders.put(currentPath, folderGroup);
-
-            String containingFolder = this.getContainingFolder(currentPath);
-            while (!containingFolder.isEmpty()) {
-                // Adds the containing folder as a parent of this current path
-                List<String> parentsList = newParents.get(currentPath);
-                if (parentsList == null) {
-                    parentsList = Collections.synchronizedList(new ArrayList<String>());
-                    newParents.put(currentPath, parentsList);
-                }
-                parentsList.add(containingFolder);
-
-                // Adds the current path as a child of the containing folder.
-                List<String> childrenList = newChildren.get(containingFolder);
-                if (childrenList == null) {
-                    childrenList = Collections.synchronizedList(new ArrayList<String>());
-                    newChildren.put(containingFolder, childrenList);
-                }
-                childrenList.add(currentPath);
-
-                // The remaining prefix of the group has already been processed.
-                if (newFolders.containsKey(containingFolder)) {
-                    break;
-                }
-                currentPath = containingFolder;
-
-                containingFolder = this.getContainingFolder(currentPath);
-            }
+        final Map<String, String> newKeysByDn = new HashMap<>();
+        for (String key : newGroups.keySet()) {
+            newKeysByDn.put(DnSpelling.normalize(key), key);
         }
 
-        // The new groups are added to the original ones.
-        newGroups.putAll(newFolders);
+        final PersonIndex newPersonIndex = new PersonIndex();
 
         // Do a second loop to build local indices...
         for (LdapRecord r : set) {
@@ -811,7 +1121,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
                 if (childKeyModifier != null) {
                     childKey = childKeyModifier.convertLdapKey(childKey);
                 }
-                if (newGroups.containsKey(childKey)) {
+                childKey = findGroupKey(childKey, newGroups, newKeysByDn);
+                if (childKey != null) {
                     log.debug("Found child {} in new groups", childKey);
 
                     List<String> parentsList = newParents.get(childKey);
@@ -837,27 +1148,49 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
                 if (childKeyModifier != null) {
                     childKey = childKeyModifier.convertLdapKey(childKey);
                 }
-                if (newGroups.containsKey(childKey)) {
-                    log.debug("Found child {} in new groups ... adding to children list", childKey);
-                    childrenList.add(childKey);
+                final String childGroupKey = findGroupKey(childKey, newGroups, newKeysByDn);
+                if (childGroupKey != null) {
+                    log.debug(
+                            "Found child {} in new groups ... adding to children list",
+                            childGroupKey);
+                    childrenList.add(childGroupKey);
                 } else if (displayPersonMembers) {
                     childrenPersonList.add(childKey);
-                    if (!persons.containsKey(childKey)) {
-                        persons.put(childKey, new EntityImpl(childKey, IPerson.class));
-                    }
                 }
+            }
+            if (personGroupsFrom == PersonGroupsFrom.MEMBERS) {
+                newPersonIndex.add(g.getLocalKey(), r.getMembers());
             }
             newChildren.put(g.getLocalKey(), childrenList);
             newChildrenPersons.put(g.getLocalKey(), childrenPersonList);
 
             // newKeysByUpperCaseName...
-            List<String> groupsWithMyName = newKeysByUpperCaseName.get(g.getName().toUpperCase());
+            List<String> groupsWithMyName =
+                    newKeysByUpperCaseName.get(g.getName().toUpperCase(Locale.ROOT));
             if (groupsWithMyName == null) {
                 // I am the first group with my name (pretty likely)...
                 groupsWithMyName = Collections.synchronizedList(new ArrayList<String>());
-                newKeysByUpperCaseName.put(g.getName().toUpperCase(), groupsWithMyName);
+                newKeysByUpperCaseName.put(g.getName().toUpperCase(Locale.ROOT), groupsWithMyName);
             }
             groupsWithMyName.add(g.getLocalKey());
+
+            // The name attribute is for searches. It isn't unique, so the group's name is its key.
+            g.setName(g.getLocalKey());
+        }
+
+        // The key can say in which Grouper folder a group is. The reader made the folders.
+        for (String key : newGroups.keySet()) {
+            final String folder = getContainingFolder(key);
+            if (!newGroups.containsKey(folder)) {
+                continue;
+            }
+            final List<String> parentsList =
+                    newParents.computeIfAbsent(
+                            key, k -> Collections.synchronizedList(new ArrayList<String>()));
+            if (!parentsList.contains(folder)) {
+                parentsList.add(folder);
+                newChildren.get(folder).add(key);
+            }
         }
 
         /*
@@ -885,17 +1218,18 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         newChildren.put(root.getLocalKey(), childrenOfRoot);
 
         // newKeysByUpperCaseName...
-        List<String> groupsWithMyName = newKeysByUpperCaseName.get(root.getName().toUpperCase());
+        List<String> groupsWithMyName =
+                newKeysByUpperCaseName.get(root.getName().toUpperCase(Locale.ROOT));
         if (groupsWithMyName == null) {
             // I am the first group with my name (pretty likely)...
             groupsWithMyName = Collections.synchronizedList(new ArrayList<String>());
-            newKeysByUpperCaseName.put(root.getName().toUpperCase(), groupsWithMyName);
+            newKeysByUpperCaseName.put(root.getName().toUpperCase(Locale.ROOT), groupsWithMyName);
         }
         groupsWithMyName.add(root.getLocalKey());
 
         final long benchmark = System.currentTimeMillis() - timestamp;
         log.info("Refresh of groups tree completed in {} milliseconds", benchmark);
-        log.info("Total number of LDAP queries:  {}", queryCounter.getCount() + 1);
+        log.info("Total number of LDAP queries:  {}", reader.queries);
         final String msg =
                 "init() :: final size of each collection is as follows..."
                         + "\n\tgroups={}"
@@ -956,7 +1290,13 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         }
 
         return new GroupsTree(
-                newGroups, newParents, newChildren, newChildrenPersons, newKeysByUpperCaseName);
+                newGroups,
+                newParents,
+                newChildren,
+                newChildrenPersons,
+                newKeysByUpperCaseName,
+                newKeysByDn,
+                newPersonIndex);
     }
 
     /*
@@ -994,6 +1334,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         private final Map<String, List<String>> children;
         private final Map<String, List<String>> personChildren;
         private final Map<String, List<String>> keysByUpperCaseName;
+        private final Map<String, String> keysByDn;
+        private final PersonIndex personIndex;
 
         /*
          * Public API.
@@ -1004,7 +1346,9 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
                 Map<String, List<String>> parents,
                 Map<String, List<String>> children,
                 Map<String, List<String>> personChildren,
-                Map<String, List<String>> keysByUpperCaseName) {
+                Map<String, List<String>> keysByUpperCaseName,
+                Map<String, String> keysByDn,
+                PersonIndex personIndex) {
 
             // Assertions.
             if (groups == null) {
@@ -1034,6 +1378,17 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
             this.children = children;
             this.personChildren = personChildren;
             this.keysByUpperCaseName = keysByUpperCaseName;
+            this.keysByDn = keysByDn;
+            this.personIndex = personIndex;
+        }
+
+        public PersonIndex getPersonIndex() {
+            return personIndex;
+        }
+
+        /** The key of the group in this tree, also for another spelling of its DN, or null. */
+        public String getGroupKey(String key) {
+            return findGroupKey(key, groups, keysByDn);
         }
 
         public Map<String, IEntityGroup> getGroups() {
@@ -1057,17 +1412,125 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         }
     }
 
-    private static final class SubQueryCounter {
+    /**
+     * The groups of each member. A user name is only compared with members that are no DN, so that
+     * nobody gets the groups of another person with a name that looks like that person's DN.
+     */
+    private static final class PersonIndex {
 
-        private int count = 0;
+        private final Map<String, List<String>> groupsByDn = new HashMap<>();
+        private final Map<String, List<String>> groupsByName = new HashMap<>();
 
-        @SuppressWarnings("unused")
-        public void increment() {
-            ++count;
+        void add(String groupKey, List<String> members) {
+            for (String member : members) {
+                final String dn = DnSpelling.normalizeDn(member);
+                if (dn != null) {
+                    groupsByDn.computeIfAbsent(dn, k -> new ArrayList<>(2)).add(groupKey);
+                } else {
+                    groupsByName.computeIfAbsent(member, k -> new ArrayList<>(2)).add(groupKey);
+                }
+            }
         }
 
-        public int getCount() {
-            return count;
+        boolean hasDns() {
+            return !groupsByDn.isEmpty();
+        }
+
+        List<String> getGroupsByDn(String dn) {
+            return groupsByDn.getOrDefault(DnSpelling.normalize(dn), Collections.emptyList());
+        }
+
+        List<String> getGroupsByName(String name) {
+            return groupsByName.getOrDefault(name, Collections.emptyList());
+        }
+    }
+
+    /** Reads the groups of the directory, with the groups in them, for one build of the tree. */
+    private final class RecordReader {
+        private final Set<LdapRecord> records = new HashSet<>();
+
+        private final Pattern childKeyPattern =
+                StringUtils.isEmpty(childGroupKeyRegex)
+                        ? null
+                        : Pattern.compile(childGroupKeyRegex);
+        private int queries = 0;
+
+        /**
+         * @param groupChain the keys of the groups that led here, from the outermost
+         */
+        private void read(String baseDn, String groupFilter, List<String> groupChain) {
+            queries++;
+            // The keys of what is in each folder of Grouper, by the name of the folder
+            final Map<String, List<String>> folders = new LinkedHashMap<>();
+            for (final Object found : searchForRecords(baseDn, groupFilter)) {
+                // The directory may allow circular references, and the group store doesn't
+                final LdapRecord record =
+                        detectAndEliminateGroupReferences((LdapRecord) found, groupChain);
+                if (!records.add(withChildGroupKeys(record))) {
+                    // Its tree of descendants was read the first time
+                    continue;
+                }
+                addToFolders(record.getGroup(), folders);
+                if (resolveMemberGroups) {
+                    final List<String> newChain = new ArrayList<>(groupChain);
+                    newChain.add(record.getGroup().getLocalKey());
+                    for (final String dn : resolveDnList) {
+                        if (hasUndiscoveredChildrenWithinDn(record, dn, records)) {
+                            read(dn, memberFilter(record), newChain);
+                        }
+                    }
+                }
+            }
+            addFolders(folders);
+        }
+
+        private String memberFilter(LdapRecord record) {
+            return "(&"
+                    + filter
+                    + '('
+                    + memberOfAttributeName
+                    + '='
+                    + LdapEncoder.filterEncode(record.getGroup().getLocalKey())
+                    + "))";
+        }
+
+        /** With childGroupKeyRegex, only the children that match, by the key in their DN. */
+        private LdapRecord withChildGroupKeys(LdapRecord record) {
+            if (childKeyPattern == null) {
+                return record;
+            }
+            return record.withKeysOfChildren(
+                    record.getKeysOfChildren().stream()
+                            .map(childKeyPattern::matcher)
+                            .filter(Matcher::matches)
+                            .map(matcher -> matcher.group(1))
+                            .collect(Collectors.toList()));
+        }
+
+        /** Puts the group in the folder that its name begins with, and that folder in its own. */
+        private void addToFolders(IEntityGroup group, Map<String, List<String>> folders) {
+            String name = group.getName();
+            String key = group.getLocalKey();
+            boolean known = false;
+            for (int end = name.lastIndexOf(groupTreeSeparator);
+                    end > 0 && !known;
+                    end = name.lastIndexOf(groupTreeSeparator)) {
+                name = name.substring(0, end);
+                known = folders.containsKey(name);
+                folders.computeIfAbsent(name, folder -> new ArrayList<>()).add(key);
+                key = name;
+            }
+        }
+
+        private void addFolders(Map<String, List<String>> folders) {
+            folders.forEach(
+                    (name, keys) -> {
+                        final IEntityGroup folder = new EntityTestingGroupImpl(name, IPerson.class);
+                        folder.setCreatorID("System");
+                        folder.setName(name);
+                        folder.setDescription("Group associated to a folder in grouper.");
+                        records.add(new LdapRecord(folder, keys));
+                    });
         }
     }
 }

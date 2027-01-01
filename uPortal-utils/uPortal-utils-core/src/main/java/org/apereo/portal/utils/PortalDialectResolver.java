@@ -14,45 +14,58 @@
  */
 package org.apereo.portal.utils;
 
-import org.apereo.portal.utils.hibernate4.dialects.MySQL5InnoDBCompressedDialect;
-import org.apereo.portal.utils.hibernate4.dialects.Oracle12ForceClobDialect;
-import org.apereo.portal.utils.hibernate4.dialects.PostgreSQL81Dialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalHsqlDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalMariaDBDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalMySQLDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalOracleDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalPostgreSQLDialect;
+import org.apereo.portal.utils.hibernate7.dialects.PortalSQLServerDialect;
 import org.hibernate.dialect.Dialect;
-import org.hibernate.dialect.SQLServer2005Dialect;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
 import org.hibernate.engine.jdbc.dialect.spi.DialectResolver;
 
-/** */
+/**
+ * Picks uPortal's dialect for a database before Hibernate's standard resolver does.
+ *
+ * <p>The dialect decides column types, the names of keys, and whether generated ids are backed by
+ * sequences or by one-row tables. uPortal's dialects declare the schema of 6.0, which has other
+ * column types than Hibernate's own dialects would choose. MySQL has no sequences, so only its ids
+ * are in one-row tables.
+ *
+ * @see <a
+ *     href="https://github.com/uPortal-Project/uPortal-start/blob/master/docs/db-upgrade-harness.md">DB
+ *     upgrade harness</a>
+ */
 public class PortalDialectResolver implements DialectResolver {
     private static final long serialVersionUID = 1L;
 
     @Override
     public Dialect resolveDialect(DialectResolutionInfo info) {
         final String databaseName = info.getDatabaseName();
-        final int databaseMajorVersion = info.getDatabaseMajorVersion();
-        final int databaseMinorVersion = info.getDatabaseMinorVersion();
-
-        if ("MySQL".equals(databaseName) && 5 == databaseMajorVersion) {
-            return new MySQL5InnoDBCompressedDialect();
+        if (databaseName == null) {
+            return null;
         }
-
-        if ("PostgreSQL".equals(databaseName)
-                && 8 == databaseMajorVersion
-                && databaseMinorVersion <= 1) {
-            return new PostgreSQL81Dialect();
+        switch (databaseName) {
+            case "HSQL Database Engine":
+                return new PortalHsqlDialect(info);
+            case "PostgreSQL":
+                return new PortalPostgreSQLDialect();
+            case "MariaDB":
+                return new PortalMariaDBDialect(info);
+            case "MySQL":
+                // MariaDB Connector/J with useMysqlMetadata=true
+                return isMariaDb(info) ? new PortalMariaDBDialect(info) : new PortalMySQLDialect();
+            case "Oracle":
+                return new PortalOracleDialect();
+            case "Microsoft SQL Server":
+                return new PortalSQLServerDialect();
+            default:
+                return null;
         }
+    }
 
-        // Ensure long varchar columns are forced to clob instead of long.
-        if ("Oracle".equals(databaseName) && databaseMajorVersion >= 12) {
-            return new Oracle12ForceClobDialect();
-        }
-
-        // This is due to a jTDS not supporting SQL Server 2008+, hence does not support some new
-        // types like TIME.
-        if ("Microsoft SQL Server".equals(databaseName) && databaseMajorVersion > 9) {
-            return new SQLServer2005Dialect();
-        }
-
-        return null;
+    private static boolean isMariaDb(DialectResolutionInfo info) {
+        final String version = info.getDatabaseVersion();
+        return version != null && version.contains("MariaDB");
     }
 }

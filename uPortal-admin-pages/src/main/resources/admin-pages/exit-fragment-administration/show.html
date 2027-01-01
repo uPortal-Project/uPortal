@@ -1,0 +1,35 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <!--/* The owner's pages show this in their dark bar as well, so the text has its own background */-->
+    <form th:if="${impersonating}" th:action="@{${adminPage.path}}" method="post"
+          aria-labelledby="exit-text">
+        <p id="exit-text" class="alert theme-primary" th:text="#{you.are.currently.logged.in.as.for.dlm.fragment.administration(${username})}">You are
+            currently logged in as staff-lo for DLM fragment administration</p>
+        <button type="submit" class="btn-solid theme-primary" th:text="#{exit}">Exit</button>
+    </form>
+    <p th:unless="${impersonating}"
+       th:text="#{admin.exit-fragment-administration.nothing}">You are signed in with your own account.</p>
+</div>
+</body>
+</html>

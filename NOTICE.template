@@ -27,6 +27,21 @@ This project includes:
  The Font Awesome icon set under the CC BY 3.0 license
  http://fortawesome.github.com/Font-Awesome
 
+ Source code from Spring Framework 4.3.30.RELEASE (spring-webmvc-portlet),
+ Copyright (c) 2002-2020 Pivotal, Inc., and from Spring Web Flow 2.4.8.RELEASE,
+ Copyright (c) 2002-2018 SpringSource, a division of VMware, Inc., under the
+ Apache License, Version 2.0, with changed package names, in the
+ uPortal-spring-portlet module
+ https://github.com/spring-projects/spring-framework
+ https://github.com/spring-projects/spring-webflow
+
+ Source code from Apache Pluto 2.1.0-M3, Copyright 2003-2012 The Apache
+ Software Foundation, and from the Java Portlet Specification V2.1.0 API,
+ Copyright 2004-2015 The Apache Software Foundation (original code Copyright
+ IBM Corp. 2006, 2007), under the Apache License, Version 2.0, in the
+ uPortal-pluto modules (see uPortal-pluto/NOTICE)
+ https://portals.apache.org/pluto/
+
 #GENERATED_NOTICES#
  
 This project also includes code under copywrite of the following institutions:

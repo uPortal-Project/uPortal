@@ -14,17 +14,20 @@
  */
 package org.apereo.portal.rest;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.InvalidInputException;
 import org.apereo.portal.UserPreferencesManager;
 import org.apereo.portal.layout.IUserLayout;
 import org.apereo.portal.layout.IUserLayoutManager;
@@ -37,6 +40,7 @@ import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.portlet.rendering.IPortletExecutionManager;
 import org.apereo.portal.portlets.favorites.FavoritesUtils;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPerson;
@@ -47,11 +51,13 @@ import org.apereo.portal.user.IUserInstanceManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.servlet.ModelAndView;
 
 /**
  * This controller logic is derived from {@link
@@ -99,7 +105,7 @@ public class PortletsRESTController {
      * actual level of permission required is based on the current lifecycle state of the portlet.
      */
     @GetMapping(value = "/portlets.json")
-    public ModelAndView getPortlets(HttpServletRequest request) {
+    public ResponseEntity<Map<String, ?>> getPortlets(HttpServletRequest request) {
         final boolean limitByFavoriteFlag = request.getParameter(FAVORITE_FLAG) != null;
         final boolean favoriteValueToMatch =
                 Boolean.parseBoolean(request.getParameter(FAVORITE_FLAG));
@@ -108,8 +114,7 @@ public class PortletsRESTController {
         final PortletPermissionType requiredPermissionType =
                 (requiredPermissionTypeParameter == null)
                         ? PortletPermissionType.MANAGE
-                        : PortletPermissionType.valueOf(
-                                requiredPermissionTypeParameter.toUpperCase());
+                        : parsePermissionType(requiredPermissionTypeParameter);
 
         final Set<IPortletDefinition> favorites =
                 limitByFavoriteFlag ? getFavorites(request) : Collections.emptySet();
@@ -126,7 +131,15 @@ public class PortletsRESTController {
                         .filter(favoritesPredicate.and(permissionsPredicate))
                         .map(PortletTuple::new)
                         .collect(Collectors.toList());
-        return new ModelAndView("json", "portlets", results);
+        return JsonAnswer.of("portlets", results);
+    }
+
+    private static PortletPermissionType parsePermissionType(String value) {
+        try {
+            return PortletPermissionType.valueOf(value.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidInputException("Unknown requiredPermissionType '" + value + "'");
+        }
     }
 
     private boolean doesUserHavePermissionToViewPortlet(
@@ -159,7 +172,7 @@ public class PortletsRESTController {
      * endpoint requires only <code>IPermission.PORTAL_SUBSCRIBE</code> permission.
      */
     @GetMapping(value = "/portlet/{fname}.json")
-    public ModelAndView getPortlet(
+    public ResponseEntity<Map<String, ?>> getPortlet(
             HttpServletRequest request, HttpServletResponse response, @PathVariable String fname)
             throws Exception {
         IAuthorizationPrincipal ap = getAuthorizationPrincipal(request);
@@ -167,10 +180,9 @@ public class PortletsRESTController {
                 portletDefinitionRegistry.getPortletDefinitionByFname(fname);
         if (portletDef != null && ap.canRender(portletDef.getPortletDefinitionId().getStringId())) {
             LayoutPortlet portlet = new LayoutPortlet(portletDef);
-            return new ModelAndView("json", "portlet", portlet);
+            return JsonAnswer.of("portlet", portlet);
         } else {
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            return new ModelAndView("json");
+            return JsonAnswer.of(HttpStatus.FORBIDDEN, Map.of());
         }
     }
 
@@ -178,7 +190,8 @@ public class PortletsRESTController {
      * Provides a single, fully-rendered portlet. NOTE: Access to this API endpoint requires only
      * <code>IPermission.PORTAL_SUBSCRIBE</code> permission.
      */
-    @GetMapping(value = "/v4-3/portlet/{fname}.html")
+    // Spring 4.3 took text/html from the .html extension; Spring 5.3 no longer reads extensions
+    @GetMapping(value = "/v4-3/portlet/{fname}.html", produces = MediaType.TEXT_HTML_VALUE)
     public @ResponseBody String getRenderedPortlet(
             HttpServletRequest req, HttpServletResponse res, @PathVariable String fname) {
 
@@ -271,7 +284,7 @@ public class PortletsRESTController {
             this.fname = pdef.getFName();
             this.description = pdef.getDescription();
             this.type = pdef.getType().getName();
-            this.lifecycleState = pdef.getLifecycleState().toString();
+            this.lifecycleState = Objects.toString(pdef.getLifecycleState(), null);
             this.categories = getPortletCategories(pdef);
         }
 

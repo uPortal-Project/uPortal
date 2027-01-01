@@ -1,0 +1,482 @@
+name: DB integration
+#
+# Runs uPortal-webapp's tests against real databases instead of the in-memory HSQLDB (MOD-D16).
+# The JPA/DAO test contexts (everything that imports sharedJpaTestContext.xml, plus
+# pooledCounterStoreTestApplicationContext.xml) take their DataSource from the uportal.test.db.*
+# system properties (uPortal-webapp/src/test/resources/dataSource.properties); the module's other
+# tests run as usual. The dialect is left empty, so Hibernate resolves it from the JDBC metadata
+# exactly as a portal does (PortalDialectResolver first).
+#
+# uPortal 6.0 runs on current servers (MOD-D25): the runtime matrix (PostgreSQL 18, MySQL 9.7 LTS,
+# MariaDB 12.3 LTS, SQL Server 2025, Oracle Free 23.26) runs on every push to master, on every pull
+# request, nightly and by hand. Older servers are only copy-migration sources, tested from
+# uPortal-start. The next releases (PostgreSQL 19 beta, MySQL 26 innovation, MariaDB 13) run nightly
+# and by hand as canaries, which are the only jobs allowed to fail. Credentials are throwaway CI
+# values, the same as uPortal-start's tests/db/vendors/*.properties. No test is skipped on any
+# database.
+#
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
+  # run. Only a newer push to a pull request cancels the older run.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  db:
+    name: "DB integration: ${{ matrix.vendor }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # Images are pinned by digest; Renovate updates the digest (and the tag within the major)
+      matrix:
+        include:
+          - vendor: postgres-18
+            image: postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873
+            port: 5432
+            health: pg_isready -h 127.0.0.1 -U uportal -d uportal
+            driver: org.postgresql.Driver
+            url: jdbc:postgresql://localhost:5432/uportal
+            username: uportal
+            password: uportal
+            ddl: postgres-18
+            importUrl: jdbc:postgresql://localhost:5432/uportal_import
+            importUsername: uportal
+            importPassword: uportal
+            rootValidation: select 1
+          - vendor: mariadb-12.3
+            image: mariadb:12.3@sha256:2bdff1534a7e569fecaf4b10b66ad0d410806e382d9db29ba305448addda97c4
+            port: 3306
+            health: mariadb-admin ping -h 127.0.0.1 -u uportal -puportal
+            driver: org.mariadb.jdbc.Driver
+            # As in uPortal-start: Hibernate 4 has no dialect for the product name "MariaDB"
+            url: jdbc:mariadb://localhost:3306/uportal?useMysqlMetadata=true
+            username: uportal
+            password: uportal
+            ddl: mariadb-12.3
+            importUrl: jdbc:mariadb://localhost:3307/uportal_import?useMysqlMetadata=true
+            importUsername: uportal
+            importPassword: uportal
+            rootValidation: select 1
+          # On every push since parallel inserts deadlocked on SQL Server only (MOD-I430)
+          - vendor: sqlserver-2025
+            image: mcr.microsoft.com/mssql/server:2025-latest@sha256:2b5b581621126574f3d1f75e78d3eebe8d05aedb59ad0cfdf9aa42cb0634d726
+            port: 1433
+            health: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P uPortal-Harness-1 -Q 'SELECT 1'
+            driver: com.microsoft.sqlserver.jdbc.SQLServerDriver
+            url: jdbc:sqlserver://localhost:1433;databaseName=uportal;encrypt=false
+            username: sa
+            password: uPortal-Harness-1
+            ddl: sqlserver-2025
+            importUrl: jdbc:sqlserver://localhost:1433;databaseName=uportal_import;encrypt=false
+            importUsername: sa
+            importPassword: uPortal-Harness-1
+            rootValidation: select 1
+    services:
+      db:
+        image: ${{ matrix.image }}
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        # One environment for every image; each image reads only its own variables.
+        env:
+          POSTGRES_DB: uportal
+          POSTGRES_USER: uportal
+          POSTGRES_PASSWORD: uportal
+          MARIADB_DATABASE: uportal
+          MARIADB_USER: uportal
+          MARIADB_PASSWORD: uportal
+          MARIADB_ROOT_PASSWORD: uportal-root
+          MYSQL_DATABASE: uportal
+          MYSQL_USER: uportal
+          MYSQL_PASSWORD: uportal
+          MYSQL_ROOT_PASSWORD: uportal-root
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: uPortal-Harness-1
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s --health-timeout 5s --health-retries 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      # The SQL Server image has no setting that creates a database. uPortal expects
+      # READ_COMMITTED_SNAPSHOT to be on (MOD-I930)
+      - name: Create the uportal database
+        if: ${{ startsWith(matrix.vendor, 'sqlserver-') }}
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        run: >-
+          docker exec "$DB_CONTAINER" /opt/mssql-tools18/bin/sqlcmd -C -S localhost
+          -U sa -P uPortal-Harness-1 -Q "IF DB_ID('uportal') IS NULL CREATE DATABASE uportal;
+          ALTER DATABASE uportal SET READ_COMMITTED_SNAPSHOT ON"
+      - name: Run uPortal-webapp's tests on ${{ matrix.vendor }}
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+          DB_URL: ${{ matrix.url }}
+          DB_USERNAME: ${{ matrix.username }}
+          DB_PASSWORD: ${{ matrix.password }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
+          "-Duportal.test.db.driver=$DB_DRIVER" "-Duportal.test.db.url=$DB_URL"
+          "-Duportal.test.db.username=$DB_USERNAME" "-Duportal.test.db.password=$DB_PASSWORD"
+      # SQL Server lets a read wait for a locked row, or read its last committed version. The cache
+      # removals of a cluster have to arrive with both settings.
+      - name: Run the cache removal tests with READ_COMMITTED_SNAPSHOT off and on
+        if: ${{ !cancelled() && startsWith(matrix.vendor, 'sqlserver-') }}
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        run: |
+          failed=0
+          for setting in OFF ON; do
+            database="uportal_cache_$setting"
+            docker exec "$DB_CONTAINER" /opt/mssql-tools18/bin/sqlcmd -b -C -S localhost \
+              -U sa -P uPortal-Harness-1 -Q "CREATE DATABASE $database;
+                ALTER DATABASE $database SET READ_COMMITTED_SNAPSHOT $setting;
+                SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = '$database'"
+            ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test \
+              --tests '*DatabaseInvalidationTransportTest' --tests '*ClusterStalenessTest' \
+              "-Duportal.test.db.url=jdbc:sqlserver://localhost:1433;databaseName=$database;encrypt=false" \
+              -Duportal.test.db.username=sa -Duportal.test.db.password=uPortal-Harness-1 || failed=1
+          done
+          exit "$failed"
+      # RootContextImportExportTest starts the portal's root context, which the JPA/DAO tests do
+      # not. Give it a database of its own so it never shares tables with them, and run only that
+      # class there. In the step above it stayed on HSQLDB, so it is not skipped on any database.
+      - name: Create the import test's own database on ${{ matrix.vendor }}
+        if: ${{ !cancelled() }}
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+          VENDOR: ${{ matrix.vendor }}
+        run: .github/scripts/import-test-db.sh create "$VENDOR" "$DB_CONTAINER"
+      - name: Run the root-context import test on ${{ matrix.vendor }} on its own database
+        if: ${{ !cancelled() }}
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+          DB_URL: ${{ matrix.importUrl }}
+          DB_USERNAME: ${{ matrix.importUsername }}
+          DB_PASSWORD: ${{ matrix.importPassword }}
+          DB_DDL: ${{ matrix.ddl }}
+          DB_VALIDATION: ${{ matrix.rootValidation }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
+          --tests "*RootContextImportExportTest"
+          "-Duportal.test.rootdb.driver=$DB_DRIVER" "-Duportal.test.rootdb.url=$DB_URL"
+          "-Duportal.test.rootdb.username=$DB_USERNAME" "-Duportal.test.rootdb.password=$DB_PASSWORD"
+          "-Duportal.test.rootdb.ddl=$DB_DDL" -Duportal.test.rootdb.dialect=
+          "-Duportal.test.rootdb.validationQuery=$DB_VALIDATION"
+      - name: Remove the import test's second server
+        if: ${{ always() }}
+        run: .github/scripts/import-test-db.sh remove
+      # Artifacts cannot be downloaded everywhere (e.g. behind a proxy); show each failed test on
+      # the run itself
+      - name: Show failed tests as annotations
+        if: failure()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+          failed = []
+          for path in sorted(glob.glob('uPortal-webapp/build/test-results/test/*.xml')):
+              for case in ET.parse(path).getroot().iter('testcase'):
+                  for problem in case.findall('failure') + case.findall('error'):
+                      text = ((problem.get('message') or '') + '\n' + (problem.text or '')).strip()
+                      failed.append((case.get('classname') + '.' + case.get('name'), text))
+          print(f'{len(failed)} failed tests')
+          for title, text in failed[:10]:
+              # The message, the top of the stack, and each cause with its first frames
+              lines = text.splitlines()
+              keep = lines[:6]
+              for i, line in enumerate(lines[6:], 6):
+                  if line.startswith('Caused by:'):
+                      keep += ['...'] + lines[i:i + 4]
+              text = '\n'.join(keep[:60])
+              text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title={title}::{text}')
+          EOF
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-integration-${{ matrix.vendor }}
+          path: |
+            uPortal-webapp/build/reports/tests/
+            uPortal-webapp/build/test-results/
+
+  # MySQL and Oracle
+  db-full:
+    name: "DB integration: ${{ matrix.vendor }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # Images are pinned by digest; Renovate updates the digest (and the tag within the major)
+      matrix:
+        include:
+          - vendor: mysql-9.7
+            image: mysql:9.7@sha256:e2bde46db6563855d7177adb5f0b57b9dc663f5a20927a90f4259d3312068497
+            port: 3306
+            health: mysqladmin ping -h 127.0.0.1 -u uportal -puportal
+            driver: com.mysql.cj.jdbc.Driver
+            # MySQL 9 has no mysql_native_password; caching_sha2_password without TLS needs the key
+            url: jdbc:mysql://localhost:3306/uportal?useSSL=false&allowPublicKeyRetrieval=true
+            username: uportal
+            password: uportal
+            ddl: mysql-9.7
+            importUrl: jdbc:mysql://localhost:3307/uportal_import?useSSL=false&allowPublicKeyRetrieval=true
+            importUsername: uportal
+            importPassword: uportal
+            rootValidation: select 1
+          - vendor: oracle-23
+            image: gvenzl/oracle-free:23.26.3-slim@sha256:6d61d267a3b978c24c5ac1790e62e927416a0aec446bd86e4b3a1527562757bd
+            port: 1521
+            # gvenzl's check that the database is open
+            health: healthcheck.sh
+            driver: oracle.jdbc.OracleDriver
+            url: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+            username: uportal
+            password: uportal
+            ddl: oracle-23
+            importUrl: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+            importUsername: uportal_import
+            importPassword: uportal
+            rootValidation: select 1 from dual
+    services:
+      db:
+        image: ${{ matrix.image }}
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        # One environment for every image; each image reads only its own variables.
+        env:
+          MYSQL_DATABASE: uportal
+          MYSQL_USER: uportal
+          MYSQL_PASSWORD: uportal
+          MYSQL_ROOT_PASSWORD: uportal-root
+          ORACLE_PASSWORD: uportal-sys
+          APP_USER: uportal
+          APP_USER_PASSWORD: uportal
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 10s --health-timeout 10s --health-retries 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Run uPortal-webapp's tests on ${{ matrix.vendor }}
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+          DB_URL: ${{ matrix.url }}
+          DB_USERNAME: ${{ matrix.username }}
+          DB_PASSWORD: ${{ matrix.password }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
+          "-Duportal.test.db.driver=$DB_DRIVER" "-Duportal.test.db.url=$DB_URL"
+          "-Duportal.test.db.username=$DB_USERNAME" "-Duportal.test.db.password=$DB_PASSWORD"
+      # RootContextImportExportTest starts the portal's root context, which the JPA/DAO tests do
+      # not. Give it a database of its own so it never shares tables with them, and run only that
+      # class there. In the step above it stayed on HSQLDB, so it is not skipped on any database.
+      - name: Create the import test's own database on ${{ matrix.vendor }}
+        if: ${{ !cancelled() }}
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+          VENDOR: ${{ matrix.vendor }}
+        run: .github/scripts/import-test-db.sh create "$VENDOR" "$DB_CONTAINER"
+      - name: Run the root-context import test on ${{ matrix.vendor }} on its own database
+        if: ${{ !cancelled() }}
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+          DB_URL: ${{ matrix.importUrl }}
+          DB_USERNAME: ${{ matrix.importUsername }}
+          DB_PASSWORD: ${{ matrix.importPassword }}
+          DB_DDL: ${{ matrix.ddl }}
+          DB_VALIDATION: ${{ matrix.rootValidation }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
+          --tests "*RootContextImportExportTest"
+          "-Duportal.test.rootdb.driver=$DB_DRIVER" "-Duportal.test.rootdb.url=$DB_URL"
+          "-Duportal.test.rootdb.username=$DB_USERNAME" "-Duportal.test.rootdb.password=$DB_PASSWORD"
+          "-Duportal.test.rootdb.ddl=$DB_DDL" -Duportal.test.rootdb.dialect=
+          "-Duportal.test.rootdb.validationQuery=$DB_VALIDATION"
+      - name: Remove the import test's second server
+        if: ${{ always() }}
+        run: .github/scripts/import-test-db.sh remove
+      # Artifacts cannot be downloaded everywhere (e.g. behind a proxy); show each failed test on
+      # the run itself
+      - name: Show failed tests as annotations
+        if: failure()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+          failed = []
+          for path in sorted(glob.glob('uPortal-webapp/build/test-results/test/*.xml')):
+              for case in ET.parse(path).getroot().iter('testcase'):
+                  for problem in case.findall('failure') + case.findall('error'):
+                      text = ((problem.get('message') or '') + '\n' + (problem.text or '')).strip()
+                      failed.append((case.get('classname') + '.' + case.get('name'), text))
+          print(f'{len(failed)} failed tests')
+          for title, text in failed[:10]:
+              # The message, the top of the stack, and each cause with its first frames
+              lines = text.splitlines()
+              keep = lines[:6]
+              for i, line in enumerate(lines[6:], 6):
+                  if line.startswith('Caused by:'):
+                      keep += ['...'] + lines[i:i + 4]
+              text = '\n'.join(keep[:60])
+              text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title={title}::{text}')
+          EOF
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-integration-${{ matrix.vendor }}
+          path: |
+            uPortal-webapp/build/reports/tests/
+            uPortal-webapp/build/test-results/
+
+  # The next server releases, nightly and by hand. These are the only jobs allowed to fail (canary:
+  # true), so an incompatibility shows up early without blocking anyone; a failure still shows on
+  # the run.
+  db-canary:
+    name: "DB canary: ${{ matrix.vendor }}"
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: ${{ matrix.canary }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - vendor: postgres-19
+            canary: true
+            image: postgres:19beta4-alpine@sha256:36ee1d77445129d0524274cc105b85a0a5f53782e4d22852788937d1ef1400b8
+            port: 5432
+            health: pg_isready -h 127.0.0.1 -U uportal -d uportal
+            driver: org.postgresql.Driver
+            url: jdbc:postgresql://localhost:5432/uportal
+          - vendor: mysql-26
+            canary: true
+            image: mysql:26@sha256:9d48c42f8341068f199116dfccb919b607c99765b5c61e549a548a43033471a4
+            port: 3306
+            health: mysqladmin ping -h 127.0.0.1 -u uportal -puportal
+            driver: com.mysql.cj.jdbc.Driver
+            url: jdbc:mysql://localhost:3306/uportal?useSSL=false&allowPublicKeyRetrieval=true
+          - vendor: mariadb-13
+            canary: true
+            image: mariadb:13@sha256:f1bba652ba57bea3099ca2fe1af692af537c27d96e0bcde39dce29e2ba1ec4f3
+            port: 3306
+            health: mariadb-admin ping -h 127.0.0.1 -u uportal -puportal
+            driver: org.mariadb.jdbc.Driver
+            url: jdbc:mariadb://localhost:3306/uportal?useMysqlMetadata=true
+    services:
+      db:
+        image: ${{ matrix.image }}
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        # One environment for every image; each image reads only its own variables.
+        env:
+          POSTGRES_DB: uportal
+          POSTGRES_USER: uportal
+          POSTGRES_PASSWORD: uportal
+          MARIADB_DATABASE: uportal
+          MARIADB_USER: uportal
+          MARIADB_PASSWORD: uportal
+          MARIADB_ROOT_PASSWORD: uportal-root
+          MYSQL_DATABASE: uportal
+          MYSQL_USER: uportal
+          MYSQL_PASSWORD: uportal
+          MYSQL_ROOT_PASSWORD: uportal-root
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s --health-timeout 5s --health-retries 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Run uPortal-webapp's tests on ${{ matrix.vendor }}
+        env:
+          DB_DRIVER: ${{ matrix.driver }}
+          DB_URL: ${{ matrix.url }}
+        run: >-
+          ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
+          "-Duportal.test.db.driver=$DB_DRIVER" "-Duportal.test.db.url=$DB_URL"
+          -Duportal.test.db.username=uportal -Duportal.test.db.password=uportal
+      # Artifacts cannot be downloaded everywhere (e.g. behind a proxy); show each failed test on
+      # the run itself
+      - name: Show failed tests as annotations
+        if: failure()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+          failed = []
+          for path in sorted(glob.glob('uPortal-webapp/build/test-results/test/*.xml')):
+              for case in ET.parse(path).getroot().iter('testcase'):
+                  for problem in case.findall('failure') + case.findall('error'):
+                      text = ((problem.get('message') or '') + '\n' + (problem.text or '')).strip()
+                      failed.append((case.get('classname') + '.' + case.get('name'), text))
+          print(f'{len(failed)} failed tests')
+          for title, text in failed[:10]:
+              # The message, the top of the stack, and each cause with its first frames
+              lines = text.splitlines()
+              keep = lines[:6]
+              for i, line in enumerate(lines[6:], 6):
+                  if line.startswith('Caused by:'):
+                      keep += ['...'] + lines[i:i + 4]
+              text = '\n'.join(keep[:60])
+              text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title={title}::{text}')
+          EOF
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-canary-${{ matrix.vendor }}
+          path: |
+            uPortal-webapp/build/reports/tests/
+            uPortal-webapp/build/test-results/

@@ -14,18 +14,16 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SecondaryTable;
+import jakarta.persistence.SecondaryTables;
 import java.io.Serializable;
-import javax.persistence.Column;
-import javax.persistence.Embeddable;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.SecondaryTable;
-import javax.persistence.SecondaryTables;
-import org.apache.commons.lang.builder.EqualsBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apereo.portal.portlet.om.IPortletDefinition;
-import org.hibernate.annotations.Cascade;
-import org.hibernate.annotations.CascadeType;
 
 @SecondaryTables({
     @SecondaryTable(name = "UP_PORTLET_DEF"),
@@ -45,7 +43,6 @@ public class MarketplaceRatingPK implements Serializable {
     protected String userName;
 
     @ManyToOne
-    @Cascade({CascadeType.PERSIST})
     @JoinColumn(
             name = "PORTLET_ID",
             referencedColumnName = "PORTLET_DEF_ID",
@@ -56,7 +53,7 @@ public class MarketplaceRatingPK implements Serializable {
     protected PortletDefinitionImpl portletDefinition;
 
     /** Empty constructor is needed for Serializable */
-    public MarketplaceRatingPK() {};
+    public MarketplaceRatingPK() {}
 
     public MarketplaceRatingPK(String userName, PortletDefinitionImpl portletDefinition) {
         this.userName = userName;

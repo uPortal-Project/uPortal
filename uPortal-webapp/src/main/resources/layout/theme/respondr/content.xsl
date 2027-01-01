@@ -51,6 +51,9 @@
     exclude-result-prefixes="url upAuth upGroup upMsg dlm xsi"
     version="1.0">
 
+  <!-- The rating dialog of each portlet needs the Portlet Marketplace, which this user may not be allowed to use. -->
+  <xsl:variable name="CAN_RATE_PORTLETS" select="upAuth:canRender($USER_ID, 'portletmarketplace')" />
+
   <!-- ========== TEMPLATE: CONTENT ========== -->
   <!-- ======================================= -->
   <!--
@@ -215,6 +218,7 @@
     <section id="portlet_{@ID}" class="up-portlet-wrapper {@fname} {$PORTLET_LOCKED} {$DELETABLE} {$FRAGMENT_OWNER_CSS} {$PORTLET_CHROME} {$PORTLET_ALTERNATE} {$PORTLET_HIGHLIGHT}"> <!-- Main portlet container.  The unique ID is needed for drag and drop.  The portlet fname is also written into the class attribute to allow for unique rendering of the portlet presentation. -->
 
     <!-- Start of the Marketplace Modal Section -->
+    <xsl:if test="$CAN_RATE_PORTLETS">
         <xsl:variable name="saveRatingPortletUrl">
             <xsl:call-template name="portalUrl">
                 <xsl:with-param name="url">
@@ -247,8 +251,7 @@
 
         <xsl:variable name="portletName" select="@name" />
 
-        <div class="modal fade" id="ratePortletModal{@ID}" tabindex="-1" role="dialog"
-             aria-labelledby="RatingModal" aria-hidden="true"
+        <dialog class="modal up-dialog" id="ratePortletModal{@ID}" aria-labelledby="ratePortletTitle{@ID}"
              data-title="{upMsg:getMessage('rate.portlet.by.name', $USER_LANG, $portletName)}"
              data-close-button-label="{upMsg:getMessage('close', $USER_LANG)}"
              data-save-button-label="{upMsg:getMessage('save.and.close', $USER_LANG)}"
@@ -271,6 +274,7 @@
                 });
             })(up.jQuery);
         </script>
+    </xsl:if>
 <!-- End of the Marketplace Modal Section -->
 
         <!-- PORTLET CHROME CHOICE -->
@@ -446,13 +450,13 @@
         <div class="portlet-options-menu btn-group hidden">  <!-- Start out hidden.  jQuery will unhide if there are menu options -->
           <xsl:choose>
             <xsl:when test="$STYLE = 'hamburger'">
-              <a class="btn btn-link dropdown-toggle" data-bs-toggle="dropdown" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><i class="fa fa-bars"></i></a>
+              <a class="btn btn-link dropdown-toggle" data-up-menu="" id="portletOptions_{@ID}" role="button" aria-haspopup="true" aria-expanded="false" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><i class="fa fa-bars"></i></a>
             </xsl:when>
             <xsl:otherwise>
-              <a class="btn btn-link dropdown-toggle" data-bs-toggle="dropdown" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><xsl:value-of select="upMsg:getMessage('portlet.menu.option', $USER_LANG)"/> <span class="{upMsg:getMessage('portlet.menu.option.caretclass', $USER_LANG)}"></span></a>
+              <a class="btn btn-link dropdown-toggle" data-up-menu="" id="portletOptions_{@ID}" role="button" aria-haspopup="true" aria-expanded="false" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><xsl:value-of select="upMsg:getMessage('portlet.menu.option', $USER_LANG)"/> <span class="{upMsg:getMessage('portlet.menu.option.caretclass', $USER_LANG)}"></span></a>
             </xsl:otherwise>
           </xsl:choose>
-          <ul class="dropdown-menu" style="right: 0; left: auto;">
+          <ul class="dropdown-menu" style="right: 0; left: auto;" aria-labelledby="portletOptions_{@ID}">
           <!--
             Porlet Controls Display Order:
             help, remove, maximize, minimize, info, settings, ...
@@ -479,9 +483,9 @@
             <xsl:if test="/layout/favorites/favorite[@fname = $curFname]">true</xsl:if>
           </xsl:variable>
 
-          <xsl:if test="$AUTHENTICATED='true'">
+          <xsl:if test="$AUTHENTICATED='true' and $CAN_RATE_PORTLETS">
             <li class="up-portlet-options-item rate">
-              <a href="#" title="{upMsg:getMessage('rate.this.portlet', $USER_LANG)}" class="rateThisPortlet{@ID}" data-bs-toggle="modal" data-bs-target="#ratePortletModal{@ID}">
+              <a href="#" title="{upMsg:getMessage('rate.this.portlet', $USER_LANG)}" class="rateThisPortlet{@ID}" data-up-dialog="ratePortletModal{@ID}">
                 <span><xsl:value-of select="upMsg:getMessage('rate.this.portlet', $USER_LANG)"/></span>
               </a>
             </li>
@@ -693,7 +697,7 @@
           <xsl:value-of select="$PORTAL_PROTOCOL_AND_SERVER"/><xsl:value-of select="$CONTEXT_PATH"/>/p/<xsl:value-of select="@fname"/>
       </xsl:variable>
       <li class="up-portlet-options-item directUrl">
-          <a title="{upMsg:getMessage('direct.url', $USER_LANG)}" class="up-portlet-control directUrl"  data-bs-toggle="modal" data-bs-target="#direct-url-modal" data-direct-url="{$portletDirectUrl}"><xsl:value-of select="upMsg:getMessage('direct.url', $USER_LANG)"/></a>
+          <a title="{upMsg:getMessage('direct.url', $USER_LANG)}" class="up-portlet-control directUrl" href="#" data-up-dialog="direct-url-modal" data-direct-url="{$portletDirectUrl}"><xsl:value-of select="upMsg:getMessage('direct.url', $USER_LANG)"/></a>
       </li>
 
           <!-- About Icon -->

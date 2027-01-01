@@ -40,7 +40,6 @@ public class DTDResolver implements EntityResolver {
                 new PublicId("-//uPortal//Channel Publishing/EN", "channelPublishingDocument.dtd"),
                 new PublicId("-//uPortal//Data/EN", "data.dtd"),
                 new PublicId("-//uPortal//PAGSGroupStore/EN", "PAGSGroupStore.dtd"),
-                new PublicId("-//uPortal//LDAPGroupStore/EN", "LDAPGroupStore.dtd"),
                 new PublicId("-//uPortal//Services/EN", "services.dtd"),
                 new PublicId("-//W3C//DTD XHTML 1.0 Transitional//EN", "xhtml1-transitional.dtd"),
                 new PublicId("-//W3C//DTD XHTML 1.0 Strict//EN", "xhtml1-strict.dtd"),

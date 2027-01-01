@@ -18,27 +18,28 @@ import static java.lang.String.format;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.NameValuePair;
-import org.apache.http.client.utils.URLEncodedUtils;
-import org.apache.http.message.BasicNameValuePair;
+import org.apache.hc.core5.http.NameValuePair;
+import org.apache.hc.core5.http.message.BasicNameValuePair;
+import org.apache.hc.core5.net.WWWFormCodec;
 import org.apereo.portal.events.tincan.om.LrsStatement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Required;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.PropertyResolver;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus.Series;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.Assert;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
@@ -134,7 +135,7 @@ import org.springframework.web.client.RestTemplate;
  *     </tr>
  * </table>
  */
-public class DefaultTinCanAPIProvider implements ITinCanAPIProvider {
+public class DefaultTinCanAPIProvider implements ITinCanAPIProvider, InitializingBean {
     protected static final String STATEMENTS_REST_ENDPOINT = "/statements";
     protected static final String STATES_REST_ENDPOINT = "/activities/state";
     private static final String ACTOR_FORMAT =
@@ -189,9 +190,13 @@ public class DefaultTinCanAPIProvider implements ITinCanAPIProvider {
      *
      * @param id the provider id.
      */
-    @Required
     public void setId(String id) {
         this.id = id;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(this.id != null, "The property 'id' is required");
     }
 
     /**
@@ -261,7 +266,7 @@ public class DefaultTinCanAPIProvider implements ITinCanAPIProvider {
             ResponseEntity<Object> response =
                     sendRequest(
                             STATES_REST_ENDPOINT, HttpMethod.POST, getParams, body, Object.class);
-            if (response.getStatusCode().series() != Series.SUCCESSFUL) {
+            if (!response.getStatusCode().is2xxSuccessful()) {
                 logger.error(
                         "LRS provider for URL "
                                 + LRSUrl
@@ -305,7 +310,7 @@ public class DefaultTinCanAPIProvider implements ITinCanAPIProvider {
         ResponseEntity<Object> response =
                 sendRequest(
                         STATEMENTS_REST_ENDPOINT, HttpMethod.POST, null, statement, Object.class);
-        if (response.getStatusCode().series() == Series.SUCCESSFUL) {
+        if (response.getStatusCode().is2xxSuccessful()) {
             logger.trace("LRS provider successfully sent to {}, statement: {}", LRSUrl, statement);
         } else {
             logger.error("LRS provider failed to send to {}, statement: {}", LRSUrl, statement);
@@ -413,7 +418,7 @@ public class DefaultTinCanAPIProvider implements ITinCanAPIProvider {
         try {
             String queryString = "";
             if (params != null && !params.isEmpty()) {
-                queryString = "?" + URLEncodedUtils.format(params, "UTF-8");
+                queryString = "?" + WWWFormCodec.format(params, StandardCharsets.UTF_8);
             }
 
             URI fullURI = new URI(LRSUrl + pathFragment + queryString);

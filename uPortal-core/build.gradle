@@ -1,16 +1,21 @@
 description = "Apereo uPortal Core"
 
 dependencies {
-    api 'javax.annotation:javax.annotation-api:1.3.2'
-    api "commons-lang:commons-lang:${commonsLangVersion}"
-    api "joda-time:joda-time:${jodaTimeVersion}"
+    api 'jakarta.annotation:jakarta.annotation-api:2.1.1'
     api "org.apache.commons:commons-lang3:${commonsLang3Version}"
-    api "org.hibernate:hibernate-core:${hibernateVersion}"
-    api("org.jadira.usertype:usertype.core:${usertypeVersion}") {
-        exclude group: 'org.hibernate', module: 'hibernate-core'
-        exclude group: 'org.hibernate', module: 'hibernate-entitymanager'
+    api("org.hibernate.orm:hibernate-core:${hibernateVersion}") {
+        // The web application already has a JAXB runtime, com.sun.xml.bind:jaxb-impl (through
+        // jaxb2-basics-runtime and Pluto). Hibernate 5.6 asks for org.glassfish.jaxb:jaxb-runtime,
+        // which holds the same com.sun.xml.bind classes under another name.
+        exclude group: 'org.glassfish.jaxb', module: 'jaxb-runtime'
     }
-    api "org.jadira.usertype:usertype.spi:${usertypeVersion}"
+    api "org.dom4j:dom4j:${dom4jVersion}"
+    // dom4j needs it for XPath, and declares it as optional
+    runtimeOnly "jaxen:jaxen:${jaxenVersion}"
+    // Hibernate 5.6 builds its lazy-loading proxies with Byte Buddy. The 1.12 it asks for knows
+    // class files up to Java 20, and the portal runs on newer JDKs. This is the version the
+    // tests already run with, through Mockito.
+    runtimeOnly "net.bytebuddy:byte-buddy:${byteBuddyVersion}"
     implementation "org.slf4j:log4j-over-slf4j:${slf4jVersion}"
     implementation "org.slf4j:jcl-over-slf4j:${slf4jVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
@@ -18,7 +23,12 @@ dependencies {
     implementation "org.springframework:spring-jdbc:${springVersion}"
     implementation "org.springframework.security:spring-security-core:${springSecurityVersion}"
 
-    compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
-    compileOnly "${portletApiDependency}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
+
+    // JavaTimeColumnStorageTest stores through Hibernate into an in-memory database
+    testImplementation "org.hsqldb:hsqldb:${hsqldbVersion}"
+    // Hibernate's mapping binder loads JAXB, which the JDK no longer has
+    testRuntimeOnly "jakarta.xml.bind:jakarta.xml.bind-api:${jaxbApiVersion}"
 }

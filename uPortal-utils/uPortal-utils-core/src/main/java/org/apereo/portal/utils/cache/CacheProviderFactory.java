@@ -15,35 +15,42 @@
 package org.apereo.portal.utils.cache;
 
 import java.io.Serializable;
+import java.time.Duration;
 import java.util.Map;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.ObjectExistsException;
 import org.apache.commons.collections.map.ReferenceMap;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apereo.portal.cache.invalidation.CacheRegion;
+import org.apereo.portal.cache.invalidation.InvalidatingCache;
+import org.apereo.portal.cache.invalidation.InvalidatingCacheManager;
 import org.apereo.portal.utils.threading.MapCachingDoubleCheckedCreator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * CacheFactory impl that provides Map instances that wrap a configured {@link CacheProviderFacade}.
- * This uses the {@link MapCacheProvider} to perform the wrapping. Refer to that class for which
- * operations on the {@link Map} interface are supported.
+ * CacheFactory impl that provides Map instances that wrap the portal's caches. A name that no cache
+ * has gets a cache on this server alone, with {@link #DEFAULT_SIZE} entries that live {@link
+ * #DEFAULT_TIME_TO_LIVE}. This uses the {@link MapCacheProvider} to perform the wrapping. Refer to
+ * that class for which operations on the {@link Map} interface are supported.
  */
 @Service("cacheFactory")
 public class CacheProviderFactory implements CacheFactory {
+    private static final long DEFAULT_SIZE = 1000;
+    private static final Duration DEFAULT_TIME_TO_LIVE = Duration.ofMinutes(10);
+
     protected final Log logger = LogFactory.getLog(this.getClass());
 
     // Stores caches that are created with a soft reference to the cache Map to avoid re-creating
     // wrapper objects without need
     private final MapCacheCreator mapCacheCreator = new MapCacheCreator();
 
-    private CacheManager cacheManager;
+    private InvalidatingCacheManager cacheManager;
 
-    /** @param cacheManager the cacheManager to set */
+    /**
+     * @param cacheManager the cacheManager to set
+     */
     @Autowired
-    public void setCacheManager(CacheManager cacheManager) {
+    public void setCacheManager(InvalidatingCacheManager cacheManager) {
         this.cacheManager = cacheManager;
     }
 
@@ -85,25 +92,24 @@ public class CacheProviderFactory implements CacheFactory {
         @SuppressWarnings("unchecked")
         @Override
         protected Map<?, ?> createInternal(String cacheName, Object... args) {
-            final Ehcache cache;
-            if (cacheManager.cacheExists(cacheName)) {
-                cache = cacheManager.getCache(cacheName);
-
-                if (logger.isDebugEnabled()) {
-                    logger.debug("Using existing EhCache for '" + cacheName + "'");
-                }
-            } else {
-                try {
-                    cacheManager.addCache(cacheName);
-                } catch (ObjectExistsException oee) {
-                    // Ignore, some other thread created the cache while we were trying to do the
-                    // same thing
-                }
-                cache = cacheManager.getCache(cacheName);
-
-                if (logger.isWarnEnabled()) {
-                    logger.warn("Created new default EhCache for '" + cacheName + "'");
-                }
+            InvalidatingCache cache = cacheManager.getCache(cacheName);
+            if (cache == null) {
+                logger.warn(
+                        "No cache '"
+                                + cacheName
+                                + "' is configured, so it is created with "
+                                + DEFAULT_SIZE
+                                + " entries that live "
+                                + DEFAULT_TIME_TO_LIVE.getSeconds()
+                                + " s. Set org.apereo.portal.cache.region."
+                                + cacheName
+                                + " to choose its settings.");
+                cache =
+                        cacheManager.addIfAbsent(
+                                CacheRegion.named(cacheName)
+                                        .maximumSize(DEFAULT_SIZE)
+                                        .timeToLive(DEFAULT_TIME_TO_LIVE)
+                                        .build());
             }
 
             return new MapCacheProvider(cache);

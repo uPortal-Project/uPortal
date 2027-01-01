@@ -14,12 +14,13 @@
  */
 package org.apereo.portal.url;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.security.mvc.LoginController;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Required;
+import org.springframework.util.Assert;
 
 /**
  * Encode the originally requested URL for use as a RefUrl parameter for the CAS login use case.
@@ -27,15 +28,19 @@ import org.springframework.beans.factory.annotation.Required;
  * originally requested URL will be decoded twice (decoded once when the browser sends it to CAS,
  * then again when the browser sends it back to uPortal after coming from CAS).
  */
-public class CasLoginRefUrlEncoder implements LoginRefUrlEncoder {
+public class CasLoginRefUrlEncoder implements LoginRefUrlEncoder, InitializingBean {
 
     private String casLoginUrl;
 
     private UrlAuthCustomizerRegistry urlCustomizer;
 
-    @Required
     public void setCasLoginUrl(String casLoginUrl) {
         this.casLoginUrl = casLoginUrl;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(this.casLoginUrl != null, "The property 'casLoginUrl' is required");
     }
 
     @Autowired

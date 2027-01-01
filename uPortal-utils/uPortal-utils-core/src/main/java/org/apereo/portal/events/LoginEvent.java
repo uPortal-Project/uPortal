@@ -22,10 +22,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.apache.commons.lang.Validate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.Assert;
 
-/** @since 2.6 */
+/**
+ * @since 2.6
+ */
 public final class LoginEvent extends PortalEvent {
     private static final long serialVersionUID = 2L;
 
@@ -51,8 +53,8 @@ public final class LoginEvent extends PortalEvent {
             Set<String> groups,
             Map<String, List<String>> attributes) {
         super(eventBuilder);
-        Validate.notNull(groups, "groups");
-        Validate.notNull(attributes, "attributes");
+        Assert.notNull(groups, "groups");
+        Assert.notNull(attributes, "attributes");
 
         this.groups = ImmutableSet.copyOf(groups);
 
@@ -69,17 +71,23 @@ public final class LoginEvent extends PortalEvent {
                         : "0.0.0.0";
     }
 
-    /** @return The groups the user was in at login */
+    /**
+     * @return The groups the user was in at login
+     */
     public Set<String> getGroups() {
         return this.groups;
     }
 
-    /** @return The attributes the user had at login */
+    /**
+     * @return The attributes the user had at login
+     */
     public Map<String, List<String>> getAttributes() {
         return this.attributes;
     }
 
-    /** @return The IP Address for the user */
+    /**
+     * @return The IP Address for the user
+     */
     public String getIpAddress() {
         return this.ipAddress;
     }

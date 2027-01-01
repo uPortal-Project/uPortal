@@ -15,35 +15,30 @@
 package org.apereo.portal.events.aggr.portlets;
 
 import com.google.common.base.Function;
+import jakarta.persistence.FlushModeType;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import javax.persistence.FlushModeType;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
+import org.apereo.portal.events.aggr.BaseMappingLookupDao;
 import org.apereo.portal.jpa.BaseAggrEventsJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.jpa.cache.EntityManagerCache;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.utils.cache.CacheKey;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionCallback;
 
 /** JPA dao to manage aggregated tab mappings */
 @Repository
-public class JpaAggregatedPortletLookupDao extends BaseAggrEventsJpaDao
+public class JpaAggregatedPortletLookupDao extends BaseMappingLookupDao
         implements AggregatedPortletLookupDao {
     private CriteriaQuery<AggregatedPortletMappingImpl> findAllPortletMappingsQuery;
 
     private EntityManagerCache entityManagerCache;
     private IPortletDefinitionDao portletDefinitionDao;
-
-    private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Autowired
     public void setPortletDefinitionDao(IPortletDefinitionDao portletDefinitionDao) {
@@ -83,44 +78,29 @@ public class JpaAggregatedPortletLookupDao extends BaseAggrEventsJpaDao
             return portletMapping;
         }
 
+        portletMapping = findPortletMapping(fname);
+        if (portletMapping == null) {
+            portletMapping =
+                    this.findOrCreateMapping(
+                            () -> findPortletMapping(fname),
+                            () -> new AggregatedPortletMappingImpl(getPortletName(fname), fname));
+        }
+        this.entityManagerCache.put(
+                BaseAggrEventsJpaDao.PERSISTENCE_UNIT_NAME, key, portletMapping);
+        return portletMapping;
+    }
+
+    private AggregatedPortletMapping findPortletMapping(String fname) {
         final NaturalIdQuery<AggregatedPortletMappingImpl> query =
                 this.createNaturalIdQuery(AggregatedPortletMappingImpl.class);
         query.using(AggregatedPortletMappingImpl_.fname, fname);
-        portletMapping = query.load();
-        if (portletMapping != null) {
-            this.entityManagerCache.put(
-                    BaseAggrEventsJpaDao.PERSISTENCE_UNIT_NAME, key, portletMapping);
-            return portletMapping;
-        }
+        return query.load();
+    }
 
-        return this.getTransactionOperations()
-                .execute(
-                        new TransactionCallback<AggregatedPortletMapping>() {
-                            @Override
-                            public AggregatedPortletMapping doInTransaction(
-                                    TransactionStatus status) {
-                                final IPortletDefinition portletDefinition =
-                                        portletDefinitionDao.getPortletDefinitionByFname(fname);
-                                final String name;
-                                if (portletDefinition != null) {
-                                    name = portletDefinition.getName();
-                                } else {
-                                    name = fname;
-                                }
-
-                                final AggregatedPortletMappingImpl aggregatedGroupMapping =
-                                        new AggregatedPortletMappingImpl(name, fname);
-                                getEntityManager().persist(aggregatedGroupMapping);
-
-                                logger.debug("Created {}", aggregatedGroupMapping);
-                                entityManagerCache.put(
-                                        BaseAggrEventsJpaDao.PERSISTENCE_UNIT_NAME,
-                                        key,
-                                        aggregatedGroupMapping);
-
-                                return aggregatedGroupMapping;
-                            }
-                        });
+    private String getPortletName(String fname) {
+        final IPortletDefinition portletDefinition =
+                portletDefinitionDao.getPortletDefinitionByFname(fname);
+        return portletDefinition != null ? portletDefinition.getName() : fname;
     }
 
     @Override

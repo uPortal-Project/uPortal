@@ -20,11 +20,11 @@
 
 -->
 <web-app
-    xmlns="http://java.sun.com/xml/ns/javaee"
+    xmlns="https://jakarta.ee/xml/ns/jakartaee"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://java.sun.com/xml/ns/javaee http://java.sun.com/xml/ns/javaee/web-app_3_0.xsd"
+    xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
     metadata-complete="true"
-    version="3.0">
+    version="6.0">
 
     <display-name>uPortal</display-name>
 
@@ -98,7 +98,12 @@
 
     <filter>
         <filter-name>CAS Assertion ThreadLocal Filter</filter-name>
-        <filter-class>org.jasig.cas.client.util.AssertionThreadLocalFilter</filter-class>
+        <filter-class>org.apereo.cas.client.util.AssertionThreadLocalFilter</filter-class>
+    </filter>
+
+    <filter>
+        <filter-name>apiTrailingSlashFilter</filter-name>
+        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
     </filter>
 
     <filter>
@@ -121,15 +126,6 @@
     </filter>
 
     <filter>
-        <filter-name>pageCachingFilter</filter-name>
-        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
-        <init-param>
-            <param-name>targetFilterLifecycle</param-name>
-            <param-value>true</param-value>
-        </init-param>
-    </filter>
-
-    <filter>
         <filter-name>CacheExpiresFilter</filter-name>
         <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
     </filter>
@@ -147,6 +143,16 @@
         </init-param>
     </filter>
 
+
+    <filter>
+        <filter-name>replacedSessionFilter</filter-name>
+        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+    </filter>
+
+    <filter>
+        <filter-name>removedUserSessionFilter</filter-name>
+        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+    </filter>
 
     <filter>
         <filter-name>requireValidSessionFilter</filter-name>
@@ -172,6 +178,11 @@
     </filter>
 
     <filter>
+        <filter-name>adminPageForwardFilter</filter-name>
+        <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
+    </filter>
+
+    <filter>
         <filter-name>etagFilter</filter-name>
         <filter-class>org.springframework.web.filter.ShallowEtagHeaderFilter</filter-class>
     </filter>
@@ -182,8 +193,18 @@
     </filter>
 
     <filter>
+        <filter-name>requestParametersFilter</filter-name>
+        <filter-class>org.apereo.portal.web.RequestParametersFilter</filter-class>
+    </filter>
+
+    <filter>
         <filter-name>ExceptionLoggingFilter</filter-name>
         <filter-class>org.apereo.portal.web.ExceptionLoggingFilter</filter-class>
+    </filter>
+
+    <filter>
+        <filter-name>signOutDuringRenderFilter</filter-name>
+        <filter-class>org.apereo.portal.web.SignOutDuringRenderFilter</filter-class>
     </filter>
 
     <filter>
@@ -217,6 +238,7 @@
      -->
 
     <!-- FILTER ORDER IS VERY IMPORTANT. DO NOT CHANGE ORDER WITHOUT VERY GOOD REASON -->
+    <!-- The mappings with a url-pattern run first, then those with a servlet-name, each in this order -->
     <filter-mapping>
         <filter-name>CharacterEncodingFilter</filter-name>
         <url-pattern>/*</url-pattern>
@@ -232,6 +254,13 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
+    <!-- After CharacterEncodingFilter and before ExceptionLoggingFilter:  Tomcat answers 400 to
+         parameters that it can't read, without an error in the log. -->
+    <filter-mapping>
+        <filter-name>requestParametersFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
     <filter-mapping>
         <filter-name>CAS Authentication Filter</filter-name>
         <url-pattern>/Login</url-pattern>
@@ -239,6 +268,22 @@
 
     <filter-mapping>
         <filter-name>ExceptionLoggingFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <!-- Before any filter that can start a session:  a request with the id of a session that a
+         sign-in has just replaced must not start one (ReplacedSessionFilter).  After CORS, so
+         that a refused cross-origin request still has its CORS headers, and after
+         ExceptionLoggingFilter, so that a request refused while it runs isn't logged as an
+         error.  The filters above it don't start a session. -->
+    <filter-mapping>
+        <filter-name>replacedSessionFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <!-- Before any filter that reads the user from the session -->
+    <filter-mapping>
+        <filter-name>removedUserSessionFilter</filter-name>
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
@@ -260,6 +305,7 @@
     <filter-mapping>
         <filter-name>requireValidSessionFilter</filter-name>
         <servlet-name>RenderingDispatcherServlet</servlet-name>
+        <servlet-name>AdminPagesServlet</servlet-name>
         <servlet-name>MVCDispatcherServlet</servlet-name>
         <servlet-name>JsonRenderingDispatcherServlet</servlet-name>
     </filter-mapping>
@@ -267,6 +313,7 @@
     <filter-mapping>
         <filter-name>maxInactiveFilter</filter-name>
         <servlet-name>RenderingDispatcherServlet</servlet-name>
+        <servlet-name>AdminPagesServlet</servlet-name>
         <servlet-name>MVCDispatcherServlet</servlet-name>
         <servlet-name>JsonRenderingDispatcherServlet</servlet-name>
     </filter-mapping>
@@ -298,16 +345,31 @@
       <url-pattern>*</url-pattern>
     </filter-mapping>
 
+    <!-- After Spring Security, which refuses a malformed address that this filter would fail on -->
+    <filter-mapping>
+        <filter-name>apiTrailingSlashFilter</filter-name>
+        <url-pattern>/api/*</url-pattern>
+    </filter-mapping>
+
+    <!-- Directly before urlCanonicalizingFilter, so it wraps both the canonicalization and the
+         render of a portal page: a page request whose own session signs out while it runs is sent
+         to the portal home instead of answering 500 (MOD-I553).  Inside ExceptionLoggingFilter, so
+         a handled sign-out isn't logged as an error and any other failure is still logged once. -->
+    <filter-mapping>
+        <filter-name>signOutDuringRenderFilter</filter-name>
+        <servlet-name>RenderingDispatcherServlet</servlet-name>
+    </filter-mapping>
+
     <filter-mapping>
         <filter-name>urlCanonicalizingFilter</filter-name>
         <servlet-name>RenderingDispatcherServlet</servlet-name>
     </filter-mapping>
 
-    <!-- Temporarily commenting out this filter for development purposes -->
+    <!-- An admin page goes on to the portal page around it with a forward -->
     <filter-mapping>
-        <filter-name>pageCachingFilter</filter-name>
-        <url-pattern>*.js</url-pattern>
-        <url-pattern>*.css</url-pattern>
+        <filter-name>adminPageForwardFilter</filter-name>
+        <servlet-name>RenderingDispatcherServlet</servlet-name>
+        <dispatcher>FORWARD</dispatcher>
     </filter-mapping>
 
     <filter-mapping>
@@ -341,10 +403,34 @@
         <url-pattern>/Login</url-pattern>
     </filter-mapping>
 
+    <!--
+     | Tomcat's static file servlet, declared again to send the .gz copy of a skin file to clients
+     | that accept gzip (precompressed). The build writes the .gz copies. This declaration replaces
+     | the one in Tomcat's conf/web.xml, so it repeats Tomcat's settings. The mapping to / still
+     | comes from conf/web.xml.
+     +-->
+    <servlet>
+        <servlet-name>default</servlet-name>
+        <servlet-class>org.apache.catalina.servlets.DefaultServlet</servlet-class>
+        <init-param>
+            <param-name>debug</param-name>
+            <param-value>0</param-value>
+        </init-param>
+        <init-param>
+            <param-name>listings</param-name>
+            <param-value>false</param-value>
+        </init-param>
+        <init-param>
+            <param-name>precompressed</param-name>
+            <param-value>true</param-value>
+        </init-param>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+
     <!-- Supports view rendering -->
     <servlet>
         <servlet-name>ViewRendererServlet</servlet-name>
-        <servlet-class>org.springframework.web.servlet.ViewRendererServlet</servlet-class>
+        <servlet-class>org.apereo.portal.spring.web.servlet.ViewRendererServlet</servlet-class>
     </servlet>
 
     <!-- Supports Spring controllers -->
@@ -357,6 +443,16 @@
                 classpath:properties/contexts/servlet/renderingServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!--
+         | The multipartResolver bean in mvcContext.xml hands multipart requests to Tomcat. A
+         | request may hold at most 100000 bytes, as CommonsMultipartResolver's maxUploadSize
+         | allowed before 6.0. Parts up to 10240 bytes stay in memory.
+         +-->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -367,6 +463,7 @@
             <param-value>classpath:properties/contexts/servlet/authenticationServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- No multipart-config: nothing reads an upload on /Login, so Tomcat leaves the body alone -->
     </servlet>
 
     <servlet>
@@ -377,6 +474,12 @@
             <param-value>classpath:properties/contexts/servlet/healthCheckServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- Same limits as MVCDispatcherServlet -->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -387,6 +490,28 @@
             <param-value>classpath:properties/contexts/servlet/analyticsEventsServletContext.xml</param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>
+        <!-- Same limits as MVCDispatcherServlet -->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
+    </servlet>
+
+    <servlet>
+        <servlet-name>AdminPagesServlet</servlet-name>
+        <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+        <init-param>
+            <param-name>contextConfigLocation</param-name>
+            <param-value>classpath:properties/contexts/servlet/adminPagesServletContext.xml</param-value>
+        </init-param>
+        <load-on-startup>1</load-on-startup>
+        <!-- Same limits as MVCDispatcherServlet -->
+        <multipart-config>
+            <max-file-size>-1</max-file-size>
+            <max-request-size>100000</max-request-size>
+            <file-size-threshold>10240</file-size-threshold>
+        </multipart-config>
     </servlet>
 
     <servlet>
@@ -419,24 +544,11 @@
         <load-on-startup>1</load-on-startup>
     </servlet>
 
-    <!-- Serves static resource content from .jar files such as spring-js.jar -->
-    <servlet>
-        <servlet-name>Resources Servlet</servlet-name>
-        <servlet-class>org.springframework.js.resource.ResourceServlet</servlet-class>
-        <load-on-startup>0</load-on-startup>
-    </servlet>
-
     <!-- [INSERT JSPC FRAGMENT HERE] -->
 
     <servlet-mapping>
         <servlet-name>ViewRendererServlet</servlet-name>
         <url-pattern>/WEB-INF/servlet/view</url-pattern>
-    </servlet-mapping>
-
-    <!-- Map all /resources requests to the Resource Servlet for handling -->
-    <servlet-mapping>
-        <servlet-name>Resources Servlet</servlet-name>
-        <url-pattern>/resources/*</url-pattern>
     </servlet-mapping>
 
     <servlet-mapping>
@@ -445,6 +557,11 @@
         <url-pattern>*.uP</url-pattern>
         <url-pattern>/f/*</url-pattern>
         <url-pattern>/p/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet-mapping>
+        <servlet-name>AdminPagesServlet</servlet-name>
+        <url-pattern>/admin/*</url-pattern>
     </servlet-mapping>
 
     <servlet-mapping>
@@ -471,6 +588,8 @@
     <servlet-mapping>
         <servlet-name>HealthCheckServlet</servlet-name>
         <url-pattern>/health-check</url-pattern>
+        <url-pattern>/health-check/ready</url-pattern>
+        <url-pattern>/health-check/live</url-pattern>
     </servlet-mapping>
 
     <servlet-mapping>
@@ -482,6 +601,13 @@
     <mime-mapping>
         <extension>wbmp</extension>
         <mime-type>image/vnd.wap.wbmp</mime-type>
+    </mime-mapping>
+
+    <!-- With the charset, for 500.html:  when a controller throws, Spring clears the content type,
+         and since Servlet 6.1 the charset that CharacterEncodingFilter set goes with it -->
+    <mime-mapping>
+        <extension>html</extension>
+        <mime-type>text/html;charset=UTF-8</mime-type>
     </mime-mapping>
 
     <error-page>

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events.tincan.json;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableMap;
@@ -26,13 +26,13 @@ import org.apereo.portal.events.tincan.om.LrsActor;
 import org.apereo.portal.events.tincan.om.LrsObject;
 import org.apereo.portal.events.tincan.om.LrsStatement;
 import org.apereo.portal.events.tincan.om.LrsVerb;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class LrsDataModelSerializeTest {
     private ObjectMapper objectMapper;
 
-    @Before
+    @BeforeEach
     public void setup() {
         this.objectMapper = new ObjectMapper();
     }

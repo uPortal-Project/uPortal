@@ -1,0 +1,258 @@
+// The stylesheet of the admin pages under /uPortal/admin/ (uPortal-admin-pages). Each page is in a
+// shadow root, as the web components are, so it uses the same Bootstrap 6 subset. Add a partial of
+// Bootstrap that only the admin pages need here. The build scales the rem lengths to the page's root
+// font size, as shared-styles.ts does for the components (see vite.config.ts).
+@use '../lib/styles/bootstrap';
+@use 'bootstrap/scss/breadcrumb';
+@use 'bootstrap/scss/content/lists';
+@use 'bootstrap/scss/forms/check';
+
+// The host defaults of the components (hostStyles in shared-styles.ts)
+:host {
+    display: block;
+    color-scheme: inherit;
+    overflow-wrap: anywhere;
+}
+
+@layer custom {
+    // Bootstrap 6 has no space between an alert and what follows
+    .alert {
+        margin-block-end: var(--spacer);
+    }
+
+    // The buttons at the end of a form, in a row that wraps
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin-block-start: var(--spacer);
+    }
+
+    .form-field {
+        margin-block-end: var(--spacer);
+    }
+
+    .form-text,
+    .field-error {
+        margin-block: 0.25rem 0;
+        font-size: 0.875em;
+    }
+
+    .field-error {
+        color: var(--danger-fg-emphasis);
+    }
+
+    // The entity selector: browsing beside the selection, one below the other on a small screen
+    .entity-selector-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: 1.5rem;
+    }
+
+    .entity-search {
+        display: flex;
+        gap: 0.5rem;
+        margin-block-end: var(--spacer);
+    }
+
+    // The person lookup: the attribute, the search field and the button
+    .person-search {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-block-end: var(--spacer);
+
+        > .form-control {
+            flex: 1 1 12rem;
+            inline-size: auto;
+            // A list is as wide as its longest entry otherwise, which a phone can't show
+            min-inline-size: 0;
+        }
+    }
+
+    // The permission editor: a tree of groups and their members, each with its choice
+    .assignments {
+        padding-inline-start: 1.25rem;
+        list-style: none;
+    }
+
+    form > .assignments {
+        padding-inline-start: 0;
+    }
+
+    .assignment {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.75rem;
+        align-items: center;
+        margin-block: 0.25rem;
+
+        > .form-control {
+            inline-size: auto;
+        }
+    }
+
+    // The permissions of each category on one line, as far as they fit
+    .permission-activities {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        padding: 0;
+        list-style: none;
+    }
+
+    .permission-owners > li {
+        margin-block-end: var(--spacer);
+    }
+
+    fieldset {
+        margin-block-end: var(--spacer);
+    }
+
+    .entity-choice {
+        text-align: end;
+    }
+
+    .selection-basket li {
+        margin-block-end: 0.25rem;
+    }
+
+    // A table with long names, such as class names, in the first of its four columns. :host lets a
+    // word break anywhere, and the table then squeezes its short columns until their words break.
+    // So only the names break that way. On a phone each name has a line of its own, above the
+    // other three cells of its row, which are as wide as their longest word at least. The template
+    // gives the elements their table roles, which display takes away.
+    .table.table-long-names {
+        :is(th, td):not(:first-child) {
+            overflow-wrap: break-word;
+        }
+
+        @media (width >= 768px) {
+            thead th {
+                white-space: nowrap;
+            }
+        }
+
+        @media (width < 768px) {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(min-content, 1fr));
+            // The headers of some languages are wider than a phone
+            overflow-x: auto;
+
+            thead,
+            tbody,
+            tr {
+                display: grid;
+                grid-column: 1 / -1;
+                grid-template-columns: subgrid;
+            }
+
+            :is(th, td):first-child {
+                grid-column: 1 / -1;
+                border-block-end: 0;
+            }
+        }
+    }
+
+    // A wide table scrolls sideways on a phone and keeps its words whole
+    .table-responsive {
+        // Keeps the hidden texts for screen readers inside the box that scrolls
+        position: relative;
+        overflow-wrap: break-word;
+
+        .form-control {
+            min-width: 10rem;
+        }
+    }
+
+    // Parts of a form beside each other, one below the other on a small screen
+    .form-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: 0 1.5rem;
+    }
+
+    legend {
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    summary {
+        margin-block-end: 0.5rem;
+        font-weight: 500;
+    }
+
+    // A field with a button or a second field beside it
+    .date-and-time {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+
+        > .form-control {
+            flex: 0 1 14rem;
+            inline-size: auto;
+        }
+    }
+
+    // The search and the filters above a list
+    .portlet-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1rem;
+        align-items: end;
+        margin-block-end: var(--spacer);
+
+        > .portlet-categories {
+            flex: 1 1 100%;
+            order: 1;
+
+            > fieldset {
+                columns: 14rem;
+            }
+        }
+
+        > button {
+            margin-block-end: var(--spacer);
+        }
+    }
+
+    // Words such as "Published" don't fit into a column of a phone. The headers keep theirs whole,
+    // and in a language with long ones the table scrolls sideways
+    .portlet-table td {
+        overflow-wrap: anywhere;
+        hyphens: auto;
+    }
+
+    .portlet-config section > button {
+        margin-block-end: var(--spacer);
+    }
+
+    .portlet-actions > a {
+        display: inline-block;
+        min-block-size: 24px;
+        margin-inline-end: 0.75rem;
+    }
+
+    .setting textarea {
+        margin-block-end: 0.5rem;
+    }
+
+    // The dates that count only for one lifecycle state. A browser without :has() shows them all
+    @supports selector(:has(a)) {
+        .lifecycle > .planned {
+            display: none;
+        }
+
+        .lifecycle:has(#lifecycle-APPROVED:checked) > .for-approved,
+        .lifecycle:has(#lifecycle-PUBLISHED:checked) > .for-published,
+        .lifecycle:has(#lifecycle-MAINTENANCE:checked) > .for-maintenance {
+            display: block;
+        }
+    }
+
+    // WCAG 2.2 asks for 24 pixels
+    .check {
+        --check-size: 1.5rem;
+    }
+}

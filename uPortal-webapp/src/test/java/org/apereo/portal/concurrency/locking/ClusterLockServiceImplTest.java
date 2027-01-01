@@ -14,16 +14,15 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static junit.framework.Assert.assertEquals;
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertNotNull;
-import static junit.framework.Assert.assertNull;
-import static junit.framework.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.google.common.base.Function;
+import java.time.Duration;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,20 +30,18 @@ import java.util.concurrent.Future;
 import org.apereo.portal.IPortalInfoProvider;
 import org.apereo.portal.concurrency.locking.IClusterLockService.LockStatus;
 import org.apereo.portal.concurrency.locking.IClusterLockService.TryLockFunctionResult;
-import org.joda.time.Duration;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.stubbing.Answer;
 
 // @Ignore
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class ClusterLockServiceImplTest {
     @InjectMocks
     private final ClusterLockServiceImpl clusterLockService = new ClusterLockServiceImpl();
@@ -53,18 +50,17 @@ public class ClusterLockServiceImplTest {
     @Mock private IPortalInfoProvider portalInfoProvider;
     private ExecutorService lockMonitorExecutorService;
 
-    @Before
+    @BeforeEach
     public void setup() {
         lockMonitorExecutorService = Executors.newSingleThreadExecutor();
         clusterLockService.setLockMonitorExecutorService(this.lockMonitorExecutorService);
     }
 
-    @After
+    @AfterEach
     public void teardown() {
         this.lockMonitorExecutorService.shutdownNow();
     }
 
-    @Ignore // Breaks on move to Gradle
     @Test
     public void testWithinLastRunDelay() throws InterruptedException {
         final String mutexName = "TEST";
@@ -75,16 +71,6 @@ public class ClusterLockServiceImplTest {
         clusterMutex.unlock();
 
         when(clusterLockDao.getClusterMutex(mutexName)).thenReturn(clusterMutex);
-        when(clusterLockDao.getLock(mutexName))
-                .thenAnswer(
-                        new Answer<ClusterMutex>() {
-                            @Override
-                            public ClusterMutex answer(InvocationOnMock invocation)
-                                    throws Throwable {
-                                clusterMutex.lock(serverName);
-                                return clusterMutex;
-                            }
-                        });
 
         final TryLockFunctionResult<Boolean> result =
                 this.clusterLockService.doInTryLock(
@@ -101,6 +87,7 @@ public class ClusterLockServiceImplTest {
         assertEquals(LockStatus.SKIPPED_LAST_RUN, result.getLockStatus());
         assertNull(result.getResult());
         assertFalse(result.isExecuted());
+        verify(clusterLockDao, never()).getLock(mutexName);
     }
 
     @Test
@@ -143,7 +130,6 @@ public class ClusterLockServiceImplTest {
         assertTrue(result.isExecuted());
     }
 
-    @Ignore // Breaks on move to Gradle
     @Test
     public void testWithinServerBiasDelayDifferentServer() throws InterruptedException {
         final String mutexName = "TEST";
@@ -154,16 +140,6 @@ public class ClusterLockServiceImplTest {
         clusterMutex.unlock();
         when(portalInfoProvider.getUniqueServerName()).thenReturn(serverName);
         when(clusterLockDao.getClusterMutex(mutexName)).thenReturn(clusterMutex);
-        when(clusterLockDao.getLock(mutexName))
-                .thenAnswer(
-                        new Answer<ClusterMutex>() {
-                            @Override
-                            public ClusterMutex answer(InvocationOnMock invocation)
-                                    throws Throwable {
-                                clusterMutex.lock(serverName);
-                                return clusterMutex;
-                            }
-                        });
 
         final TryLockFunctionResult<Boolean> result =
                 this.clusterLockService.doInTryLock(
@@ -180,6 +156,7 @@ public class ClusterLockServiceImplTest {
         assertEquals(LockStatus.SKIPPED_SERVER_BIAS, result.getLockStatus());
         assertNull(result.getResult());
         assertFalse(result.isExecuted());
+        verify(clusterLockDao, never()).getLock(mutexName);
     }
 
     @Test
@@ -300,7 +277,6 @@ public class ClusterLockServiceImplTest {
         assertTrue(result.isExecuted());
     }
 
-    @Ignore // Breaks on move to Gradle
     @Test
     public void testLockThreadPoolDead() throws InterruptedException {
         final String mutexName = "TEST";
@@ -312,23 +288,13 @@ public class ClusterLockServiceImplTest {
 
         when(portalInfoProvider.getUniqueServerName()).thenReturn(serverName);
         when(clusterLockDao.getClusterMutex(mutexName)).thenReturn(clusterMutex);
-        when(clusterLockDao.getLock(mutexName))
-                .thenAnswer(
-                        new Answer<ClusterMutex>() {
-                            @Override
-                            public ClusterMutex answer(InvocationOnMock invocation)
-                                    throws Throwable {
-                                clusterMutex.lock(serverName);
-                                return clusterMutex;
-                            }
-                        });
 
         ExecutorService fakeLockMonitorExecutorService = mock(ExecutorService.class);
         final Future dbLockWorkerFuture = mock(Future.class);
         when(fakeLockMonitorExecutorService.submit(any(Callable.class)))
                 .thenReturn(dbLockWorkerFuture);
         this.clusterLockService.setLockMonitorExecutorService(fakeLockMonitorExecutorService);
-        this.clusterLockService.setDbLockTimeout(Duration.millis(500));
+        this.clusterLockService.setDbLockTimeout(Duration.ofMillis(500));
 
         final TryLockFunctionResult<Boolean> result =
                 this.clusterLockService.doInTryLock(
@@ -345,6 +311,8 @@ public class ClusterLockServiceImplTest {
         assertEquals(LockStatus.SKIPPED_LOCKED, result.getLockStatus());
         assertNull(result.getResult());
         assertFalse(result.isExecuted());
+        // The worker that never ran is cancelled, so it can never take the lock later
+        verify(dbLockWorkerFuture).cancel(true);
     }
 
     // test exec serv not actually execing

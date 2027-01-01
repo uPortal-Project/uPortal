@@ -14,22 +14,25 @@
  */
 package org.apereo.portal.events;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.common.base.Function;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
 import javax.xml.namespace.QName;
@@ -39,25 +42,153 @@ import org.apereo.portal.events.handlers.db.IPortalEventDao;
 import org.apereo.portal.mock.portlet.om.MockPortletWindowId;
 import org.apereo.portal.security.SystemPerson;
 import org.apereo.portal.test.BaseRawEventsJpaDaoTest;
-import org.joda.time.DateTime;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaRawEventsTestApplicationContext.xml")
 public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
     @Autowired private IPortalEventDao portalEventDao;
 
-    @Ignore // Breaks on move to Gradle
+    /**
+     * Twelve events with a flush and clear of the session after every fifth: a stop, an event whose
+     * handler fails and the end of the results each leave the right events for the next run.
+     */
+    @Test
+    public void readsStoredEventsOnce() throws Exception {
+        final List<PortalEvent> stored = generateEvents();
+        final Instant start = Instant.ofEpochMilli(stored.get(0).getTimestamp());
+        final Instant end = Instant.now().plus(1, ChronoUnit.DAYS);
+        final List<Long> times =
+                stored.stream().map(PortalEvent::getTimestamp).collect(Collectors.toList());
+        executeInTransaction(
+                () -> {
+                    portalEventDao.storePortalEvents(stored);
+                    return null;
+                });
+        try {
+            final List<Long> read = new ArrayList<>();
+            execute(
+                    () -> {
+                        portalEventDao.getPortalEvents(
+                                start,
+                                end,
+                                new FunctionWithoutResult<PortalEvent>() {
+                                    @Override
+                                    protected void applyWithoutResult(PortalEvent event) {
+                                        read.add(event.getTimestamp());
+                                    }
+                                });
+                        return null;
+                    });
+            assertEquals(times, read);
+
+            final List<Long> first = new ArrayList<>();
+            assertFalse(
+                    execute(
+                            () ->
+                                    portalEventDao.aggregatePortalEvents(
+                                            start,
+                                            end,
+                                            -1,
+                                            event -> {
+                                                if (first.size() == 7) {
+                                                    return false;
+                                                }
+                                                first.add(event.getTimestamp());
+                                                return true;
+                                            })));
+            assertEquals(times.subList(0, 7), first);
+
+            final List<Long> second = new ArrayList<>();
+            assertTrue(
+                    execute(
+                            () ->
+                                    portalEventDao.aggregatePortalEvents(
+                                            start,
+                                            end,
+                                            -1,
+                                            event -> {
+                                                second.add(event.getTimestamp());
+                                                if (second.size() == 2) {
+                                                    throw new IllegalStateException("expected");
+                                                }
+                                                return true;
+                                            })));
+            assertEquals(times.subList(7, 12), second);
+
+            assertTrue(
+                    execute(
+                            () ->
+                                    portalEventDao.aggregatePortalEvents(
+                                            start,
+                                            end,
+                                            -1,
+                                            event -> {
+                                                throw new AssertionError("read again: " + event);
+                                            })));
+        } finally {
+            execute(() -> portalEventDao.deletePortalEventsBefore(end));
+        }
+    }
+
+    /**
+     * Oracle's driver sends a long string in chunks of 32,768 characters. A character outside the
+     * basic plane is two of them, and must not break when it lies across the end of a chunk.
+     */
+    @Test
+    public void keepsEveryCharacterOfALongEvent() throws Exception {
+        final PortalEvent.PortalEventBuilder builder =
+                new PortalEvent.PortalEventBuilder(
+                        this,
+                        "example.com",
+                        "1234567890123_system_AAAAAAAAAAA",
+                        SystemPerson.INSTANCE,
+                        null);
+        final String even = "\ud83c\udf93".repeat(40_000);
+        final List<PortalEvent> stored =
+                List.of(
+                        new SearchRequestEvent(builder, even),
+                        new SearchRequestEvent(builder, "x" + even));
+        final Instant start = Instant.ofEpochMilli(stored.get(0).getTimestamp());
+        final Instant end = Instant.now().plus(1, ChronoUnit.DAYS);
+        executeInTransaction(
+                () -> {
+                    portalEventDao.storePortalEvents(stored);
+                    return null;
+                });
+        try {
+            final Set<String> read = new HashSet<>();
+            execute(
+                    () -> {
+                        portalEventDao.getPortalEvents(
+                                start,
+                                end,
+                                new FunctionWithoutResult<PortalEvent>() {
+                                    @Override
+                                    protected void applyWithoutResult(PortalEvent event) {
+                                        read.add(((SearchRequestEvent) event).getSearchTerms());
+                                    }
+                                });
+                        return null;
+                    });
+            assertTrue(read.contains(even), "The even text changed");
+            assertTrue(read.contains("x" + even), "The odd text changed");
+        } finally {
+            execute(() -> portalEventDao.deletePortalEventsBefore(end));
+        }
+    }
+
+    @Disabled // Breaks on move to Gradle
     @Test
     public void testStoreSingleEvents() throws Exception {
-        final DateTime startDate = DateTime.now().minusDays(1);
-        final DateTime endDate = DateTime.now().plusDays(1);
+        final Instant startDate = Instant.now().minus(1, ChronoUnit.DAYS);
+        final Instant endDate = Instant.now().plus(1, ChronoUnit.DAYS);
 
         final List<PortalEvent> originalEvents = generateEvents();
 
@@ -79,11 +210,11 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
         verifyAggregateEvents(Collections.<PortalEvent>emptyList(), startDate, endDate);
     }
 
-    @Ignore // Breaks on move to Gradle
+    @Disabled // Breaks on move to Gradle
     @Test
     public void testStoreBatchEvents() throws Exception {
-        final DateTime startDate = DateTime.now().minusDays(1);
-        final DateTime endDate = DateTime.now().plusDays(1);
+        final Instant startDate = Instant.now().minus(1, ChronoUnit.DAYS);
+        final Instant endDate = Instant.now().plus(1, ChronoUnit.DAYS);
 
         final List<PortalEvent> originalEvents = generateEvents();
 
@@ -91,11 +222,11 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
                 new CallableWithoutResult() {
                     @Override
                     protected void callWithoutResult() {
-                        final DateTime oldestPortalEventTimestamp =
+                        final Instant oldestPortalEventTimestamp =
                                 portalEventDao.getOldestPortalEventTimestamp();
                         assertNull(oldestPortalEventTimestamp);
 
-                        final DateTime newestPortalEventTimestamp =
+                        final Instant newestPortalEventTimestamp =
                                 portalEventDao.getNewestPortalEventTimestamp();
                         assertNull(newestPortalEventTimestamp);
                     }
@@ -114,7 +245,7 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
                 new Comparator<PortalEvent>() {
                     @Override
                     public int compare(PortalEvent o1, PortalEvent o2) {
-                        return o1.getTimestampAsDate().compareTo(o2.getTimestampAsDate());
+                        return Long.compare(o1.getTimestamp(), o2.getTimestamp());
                     }
                 });
 
@@ -122,23 +253,20 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
                 new CallableWithoutResult() {
                     @Override
                     protected void callWithoutResult() {
-                        final DateTime oldestPortalEventTimestamp =
+                        final Instant oldestPortalEventTimestamp =
                                 portalEventDao.getOldestPortalEventTimestamp();
-                        final DateTime newestPortalEventTimestamp =
+                        final Instant newestPortalEventTimestamp =
                                 portalEventDao.getNewestPortalEventTimestamp();
 
                         assertNotNull(oldestPortalEventTimestamp);
                         assertNotNull(newestPortalEventTimestamp);
 
                         assertEquals(
-                                originalEvents.get(0).getTimestampAsDate().getMillis(),
-                                oldestPortalEventTimestamp.getMillis());
+                                originalEvents.get(0).getTimestamp(),
+                                oldestPortalEventTimestamp.toEpochMilli());
                         assertEquals(
-                                originalEvents
-                                        .get(originalEvents.size() - 1)
-                                        .getTimestampAsDate()
-                                        .getMillis(),
-                                newestPortalEventTimestamp.getMillis());
+                                originalEvents.get(originalEvents.size() - 1).getTimestamp(),
+                                newestPortalEventTimestamp.toEpochMilli());
                     }
                 });
 
@@ -152,8 +280,8 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
 
     protected void verifyGetEvents(
             final List<PortalEvent> originalEvents,
-            final DateTime startDate,
-            final DateTime endDate) {
+            final Instant startDate,
+            final Instant endDate) {
         execute(
                 new CallableWithoutResult() {
                     @Override
@@ -185,8 +313,8 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
 
     protected void verifyAggregateEvents(
             final List<PortalEvent> originalEvents,
-            final DateTime startDate,
-            final DateTime endDate) {
+            final Instant startDate,
+            final Instant endDate) {
         execute(
                 new CallableWithoutResult() {
                     @Override
@@ -194,8 +322,8 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
                         // Get all events
                         final List<PortalEvent> portalEvents = new LinkedList<PortalEvent>();
 
-                        final AtomicReference<DateTime> nextStart =
-                                new AtomicReference<DateTime>(startDate);
+                        final AtomicReference<Instant> nextStart =
+                                new AtomicReference<Instant>(startDate);
 
                         // aggregate all events, 5 at a time.
                         final int loadSize = 10;
@@ -210,7 +338,8 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
                                         @Override
                                         public Boolean apply(PortalEvent input) {
                                             portalEvents.add(input);
-                                            nextStart.set(input.getTimestampAsDate());
+                                            nextStart.set(
+                                                    Instant.ofEpochMilli(input.getTimestamp()));
                                             return Boolean.TRUE;
                                         }
                                     });
@@ -231,8 +360,8 @@ public class JpaPortalEventStoreTest extends BaseRawEventsJpaDaoTest {
 
     protected void deleteEvents(
             final List<PortalEvent> originalEvents,
-            final DateTime startDate,
-            final DateTime endDate) {
+            final Instant startDate,
+            final Instant endDate) {
         execute(
                 new CallableWithoutResult() {
                     @Override

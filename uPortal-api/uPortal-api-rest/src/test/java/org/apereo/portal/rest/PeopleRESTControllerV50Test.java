@@ -15,6 +15,7 @@
 package org.apereo.portal.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,22 +23,22 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.web.servlet.ModelAndView;
 
 public class PeopleRESTControllerV50Test {
 
@@ -55,7 +56,7 @@ public class PeopleRESTControllerV50Test {
 
     @Mock private ObjectMapper jsonMapper;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         res = new MockHttpServletResponse();
         peopleRESTControllerV50 = new PeopleRESTControllerV50();
@@ -68,7 +69,7 @@ public class PeopleRESTControllerV50Test {
 
         Mockito.when(personManager.getPerson(req)).thenReturn(null);
         peopleRESTControllerV50.searchPeople(query, req, res);
-        Assert.assertEquals(401, res.getStatus());
+        Assertions.assertEquals(401, res.getStatus());
     }
 
     private Map<String, Object> getQuery() {
@@ -89,7 +90,7 @@ public class PeopleRESTControllerV50Test {
                 .thenReturn(null);
         peopleRESTControllerV50.searchPeople(query, req, res);
 
-        Assert.assertEquals(404, res.getStatus());
+        Assertions.assertEquals(404, res.getStatus());
     }
 
     @Test
@@ -104,30 +105,31 @@ public class PeopleRESTControllerV50Test {
                 .thenReturn(getIPersonAttributes());
         peopleRESTControllerV50.searchPeople(query, req, res);
 
-        Assert.assertEquals(200, res.getStatus());
-        Assert.assertNotNull(res.getOutputStream());
+        Assertions.assertEquals(200, res.getStatus());
+        Assertions.assertNotNull(res.getOutputStream());
     }
 
-    private List<IPersonAttributes> getIPersonAttributes() {
-        List<IPersonAttributes> personAttributes = new ArrayList();
+    private List<PersonAttributes> getIPersonAttributes() {
+        List<PersonAttributes> personAttributes = new ArrayList();
         personAttributes.add(getNamedPerson());
         return personAttributes;
     }
 
-    private NamedPersonImpl getNamedPerson() {
+    private SimplePersonAttributes getNamedPerson() {
         final Map<String, List<Object>> mappedAttributes =
                 new LinkedHashMap<String, List<Object>>();
         mappedAttributes.put("school", Arrays.asList("ASU", "Standford"));
-        return new NamedPersonImpl(USER_NAME, mappedAttributes);
+        return new SimplePersonAttributes(USER_NAME, mappedAttributes);
     }
 
     @Test
     public void testGetPersonNull() {
         Mockito.when(personManager.getPerson(req)).thenReturn(null);
-        ModelAndView modelAndView = peopleRESTControllerV50.getPerson(USER_NAME, req, res);
+        ResponseEntity<Map<String, ?>> answer =
+                peopleRESTControllerV50.getPerson(USER_NAME, req, res);
 
-        Assert.assertEquals(401, res.getStatus());
-        Assert.assertEquals(null, modelAndView);
+        Assertions.assertEquals(401, res.getStatus());
+        Assertions.assertEquals(null, answer);
     }
 
     @Test
@@ -137,10 +139,11 @@ public class PeopleRESTControllerV50Test {
 
         Mockito.when(personManager.getPerson(req)).thenReturn(person);
         Mockito.when(lookupHelper.findPerson(person, USER_NAME)).thenReturn(getNamedPerson());
-        ModelAndView modelAndView = peopleRESTControllerV50.getPerson(USER_NAME, req, res);
+        ResponseEntity<Map<String, ?>> answer =
+                peopleRESTControllerV50.getPerson(USER_NAME, req, res);
 
-        Assert.assertEquals("json", modelAndView.getViewName());
-        Assert.assertNotNull(modelAndView.getModel());
+        Assertions.assertEquals(HttpStatus.OK, answer.getStatusCode());
+        Assertions.assertNotNull(answer.getBody());
     }
 
     @Test
@@ -150,18 +153,18 @@ public class PeopleRESTControllerV50Test {
 
         Mockito.when(personManager.getPerson(req)).thenReturn(person);
         Mockito.when(lookupHelper.findPerson(person, USER_NAME)).thenReturn(getNamedPerson());
-        ModelAndView modelAndView = peopleRESTControllerV50.getMe(req, res);
+        ResponseEntity<Map<String, ?>> answer = peopleRESTControllerV50.getMe(req, res);
 
-        Assert.assertEquals("json", modelAndView.getViewName());
-        Assert.assertNotNull(modelAndView.getModel());
+        Assertions.assertEquals(HttpStatus.OK, answer.getStatusCode());
+        Assertions.assertNotNull(answer.getBody());
     }
 
     @Test
     public void testGetMeUnauthorized() {
         Mockito.when(personManager.getPerson(req)).thenReturn(null);
-        ModelAndView modelAndView = peopleRESTControllerV50.getMe(req, res);
+        ResponseEntity<Map<String, ?>> answer = peopleRESTControllerV50.getMe(req, res);
 
-        Assert.assertEquals(401, res.getStatus());
-        Assert.assertEquals(null, modelAndView);
+        Assertions.assertEquals(401, res.getStatus());
+        Assertions.assertEquals(null, answer);
     }
 }

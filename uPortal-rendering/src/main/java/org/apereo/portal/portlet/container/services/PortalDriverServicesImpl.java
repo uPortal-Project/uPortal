@@ -15,7 +15,6 @@
 package org.apereo.portal.portlet.container.services;
 
 import javax.portlet.PortalContext;
-import org.apache.pluto.container.CCPPProfileService;
 import org.apache.pluto.container.EventCoordinationService;
 import org.apache.pluto.container.FilterManagerService;
 import org.apache.pluto.container.NamespaceMapper;
@@ -56,7 +55,6 @@ public class PortalDriverServicesImpl implements PortalDriverServices {
     private PortletContextService portletContextService;
     private PortletInvokerService portletInvokerService;
     private NamespaceMapper namespaceMapper;
-    private CCPPProfileService ccppProfileService;
     private RequestDispatcherService requestDispatcherService;
 
     @Autowired
@@ -122,11 +120,6 @@ public class PortalDriverServicesImpl implements PortalDriverServices {
     }
 
     @Autowired
-    public void setCcppProfileService(CCPPProfileService ccppProfileService) {
-        this.ccppProfileService = ccppProfileService;
-    }
-
-    @Autowired
     public void setRequestDispatcherService(RequestDispatcherService requestDispatcherService) {
         this.requestDispatcherService = requestDispatcherService;
     }
@@ -180,11 +173,6 @@ public class PortalDriverServicesImpl implements PortalDriverServices {
     @Override
     public NamespaceMapper getNamespaceMapper() {
         return this.namespaceMapper;
-    }
-
-    @Override
-    public CCPPProfileService getCCPPProfileService() {
-        return this.ccppProfileService;
     }
 
     @Override

@@ -1,0 +1,66 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <h3 th:text="${username}">klee</h3>
+    <ul class="list-unstyled buttons">
+        <li th:if="${canEdit}"><a th:href="@{|${adminPage.path}/user/edit|(username=${username})}" th:text="#{edit}">Edit</a></li>
+        <li th:if="${canViewPermissions}"><a th:href="@{|${adminPage.path}/user/permissions|(username=${username})}" th:text="#{view.permissions}">View Permissions</a></li>
+        <li th:if="${canDelete}"><a th:href="@{|${adminPage.path}/user/delete|(username=${username})}" th:text="#{delete}">Delete</a></li>
+        <li th:if="${canResetLayout}"><a th:href="@{|${adminPage.path}/user/layout|(username=${username})}" th:text="#{reset.user.layout}">Reset User Layout</a></li>
+    </ul>
+    <form th:if="${profiles != null}" method="post" th:action="@{|${adminPage.path}/user/impersonate|(username=${username})}" class="form-field">
+        <label for="profile" th:text="#{profile}">Profile</label>
+        <select id="profile" name="profile" class="form-control">
+            <option value="default" th:text="#{label.default.profile}">Default Profile</option>
+            <option th:each="profile : ${profiles}" th:value="${profile.key}" th:text="${profile.value}">Mobile</option>
+        </select>
+        <div class="buttons"><button type="submit" class="btn-outline theme-primary" th:text="#{impersonate}">Impersonate</button></div>
+    </form>
+
+    <h4 id="attributes" th:text="#{attributes}">Attributes</h4>
+    <table class="table" aria-labelledby="attributes">
+        <thead>
+            <tr>
+                <th scope="col" th:text="#{attribute.name}">Attribute name</th>
+                <th scope="col" th:text="#{attribute.value}">Attribute value</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="attribute : ${attributes}">
+                <th scope="row"><span th:text="${attribute.displayName}">Email</span>
+                    <small th:text="|(${#strings.listJoin(attribute.attributeNames, ', ')})|">(mail)</small></th>
+                <td><div th:each="value : ${attribute.values}" th:text="${value}">klee@example.org</div></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h4 th:text="#{parent.groups}">Parent Groups</h4>
+    <ul>
+        <li th:each="group : ${groups}" th:text="${group.name}">Everyone</li>
+    </ul>
+    <p th:if="${hiddenGroupCount > 0}" th:text="#{admin.user-manager.hidden-groups(${hiddenGroupCount})}">2 more that you may not view</p>
+
+    <p><a class="btn-outline theme-secondary" th:href="@{|${adminPage.path}/find|}" th:text="#{back}">Back</a></p>
+</div>
+</body>
+</html>

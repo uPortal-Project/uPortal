@@ -14,15 +14,16 @@
  */
 package org.apereo.portal.portlets.statistics;
 
-import com.google.visualization.datasource.base.TypeMismatchException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Set;
 import java.util.TreeSet;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.AggregationIntervalHelper;
-import org.joda.time.DateMidnight;
-import org.joda.time.format.DateTimeFormatter;
-import org.joda.time.format.DateTimeFormatterBuilder;
+import org.apereo.portal.spring.web.portlet.ModelAndView;
+import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
+import org.apereo.portal.spring.web.portlet.bind.annotation.ResourceMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +34,6 @@ import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.portlet.ModelAndView;
-import org.springframework.web.portlet.bind.annotation.RenderMapping;
-import org.springframework.web.portlet.bind.annotation.ResourceMapping;
 
 /** StatisticsPortletController drives stats reporting */
 @Controller
@@ -63,14 +61,13 @@ public class StatisticsPortletController {
 
     @InitBinder
     public void initBinder(WebDataBinder binder) {
-        final DateTimeFormatter formatter =
-                new DateTimeFormatterBuilder().appendPattern("M/d/yyyy").toFormatter();
         binder.registerCustomEditor(
-                DateMidnight.class, new CustomDateMidnightEditor(formatter, false));
+                LocalDate.class,
+                new CustomLocalDateEditor(CustomLocalDateEditor.REPORT_DATE_FORMAT, false));
     }
 
     @RenderMapping
-    public String getReportList() throws TypeMismatchException {
+    public String getReportList() {
         return "jsp/Statistics/reportList";
     }
 
@@ -87,12 +84,13 @@ public class StatisticsPortletController {
     @ResourceMapping("intervalCount")
     public ModelAndView getIntervalCount(
             @RequestParam("interval") AggregationInterval interval,
-            @RequestParam("start") DateMidnight start,
-            @RequestParam("end") DateMidnight end)
-            throws TypeMismatchException {
+            @RequestParam("start") LocalDate start,
+            @RequestParam("end") LocalDate end) {
         final int intervalsBetween =
                 this.intervalHelper.intervalsBetween(
-                        interval, start.toDateTime(), end.plusDays(1).toDateTime().minusSeconds(1));
+                        interval,
+                        start.atStartOfDay(ZoneId.systemDefault()),
+                        end.plusDays(1).atStartOfDay(ZoneId.systemDefault()).minusSeconds(1));
         return new ModelAndView("json", "intervalsBetween", intervalsBetween);
     }
 }

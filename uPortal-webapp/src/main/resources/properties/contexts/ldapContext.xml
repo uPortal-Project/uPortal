@@ -23,8 +23,8 @@
        xmlns="http://www.springframework.org/schema/beans" 
        xmlns:util="http://www.springframework.org/schema/util"
        xsi:schemaLocation="
-            http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-            http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd">
+            http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+            http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
 
     <!--
      | Example LDAP Server Configurations
@@ -35,6 +35,15 @@
      | both contain LdapContextSource beans but they have slightly different configurations
      +-->
         
+    <!--
+     | How long to wait for a connection, and for each answer, in milliseconds. The JDK waits for an
+     | answer without a limit otherwise, and so does the user who signs in. 0 is no limit.
+     +-->
+    <util:map id="ldapTimeouts">
+        <entry key="com.sun.jndi.ldap.connect.timeout" value="${ldap.defaultLdapContext.connectTimeout:3000}"/>
+        <entry key="com.sun.jndi.ldap.read.timeout" value="${ldap.defaultLdapContext.readTimeout:5000}"/>
+    </util:map>
+
     <!-- 
      | Legacy LDAP configuration, needed for use by deprecated LDAPServcies code.
      | Required for:
@@ -47,6 +56,7 @@
                 <property name="userDn" value="${ldap.defaultLdapContext.user:}"/>
                 <property name="password" value="${ldap.defaultLdapContext.password:}"/>
                 <property name="pooled" value="false"/>
+                <property name="baseEnvironmentProperties" ref="ldapTimeouts"/>
             </bean>
         </property>
         <property name="uidAttribute" value="uid"/>
@@ -57,29 +67,44 @@
      | Example LDAP Server Configuration for LDAP person attribute lookups
      +-->
     <!-- Declare the standard spring-ldap ContextSource objects to define LDAP server connections -->
-    <bean id="defaultLdapContext" class="org.springframework.ldap.pool.factory.PoolingContextSource">
+    <bean id="defaultLdapContext" class="org.springframework.ldap.pool2.factory.PooledContextSource">
+        <!-- This pool tests a connection without holding its lock. With the older one, a directory that
+             doesn't answer let the sign-ins wait one after the other. -->
+        <constructor-arg>
+            <bean class="org.springframework.ldap.pool2.factory.PoolConfig">
+                <property name="minIdlePerKey" value="${ldap.defaultLdapContext.pool.minIdle:1}"/>
+                <!-- Not maxTotalPerKey: with that one, commons-pool ignores maxWaitMillis as long as other
+                     callers are opening connections, and a silent directory lets all of them queue -->
+                <property name="maxTotalPerKey" value="-1"/>
+                <property name="maxTotal" value="${ldap.defaultLdapContext.pool.maxActive:32}"/>
+                <property name="maxIdlePerKey" value="${ldap.defaultLdapContext.pool.maxIdle:4}"/>
+                <property name="maxWaitMillis" value="${ldap.defaultLdapContext.pool.maxWait:1000}"/>
+                <property name="testOnBorrow" value="${ldap.defaultLdapContext.pool.testOnBorrow:true}"/>
+                <property name="testWhileIdle" value="${ldap.defaultLdapContext.pool.testWhileIdle:true}"/>
+                <property name="timeBetweenEvictionRunsMillis" value="${ldap.defaultLdapContext.pool.timeBetweenEvictionRunsMillis:120000}"/>
+                <property name="minEvictableIdleTimeMillis" value="${ldap.defaultLdapContext.pool.minEvictableIdleTimeMillis:900000}"/>
+                <property name="numTestsPerEvictionRun" value="${ldap.defaultLdapContext.pool.numTestsPerEvictionRun:6}"/>
+                <property name="jmxEnabled" value="false"/>
+            </bean>
+        </constructor-arg>
         <property name="contextSource" ref="defaultLdapContext_target"/>
         <property name="dirContextValidator">
-            <bean class="org.springframework.ldap.pool.validation.DefaultDirContextValidator">
-                <property name="searchControls">
-                    <bean class="javax.naming.directory.SearchControls">
-                        <property name="searchScope"><util:constant static-field="javax.naming.directory.SearchControls.OBJECT_SCOPE" /></property>
-                        <property name="countLimit" value="1" />
-                        <property name="returningAttributes"><list><value>objectclass</value></list></property>
-                        <property name="timeLimit" value="500" />
+            <!-- Without it, a silent directory costs one read timeout for each idle connection -->
+            <bean class="org.apereo.portal.ldap.SilentDirectoryValidator">
+                <constructor-arg>
+                    <bean class="org.springframework.ldap.pool2.validation.DefaultDirContextValidator">
+                        <property name="searchControls">
+                            <bean class="javax.naming.directory.SearchControls">
+                                <property name="searchScope"><util:constant static-field="javax.naming.directory.SearchControls.OBJECT_SCOPE" /></property>
+                                <property name="countLimit" value="1" />
+                                <property name="returningAttributes"><list><value>objectclass</value></list></property>
+                                <property name="timeLimit" value="500" />
+                            </bean>
+                        </property>
                     </bean>
-                </property>
+                </constructor-arg>
             </bean>
         </property>
-        <property name="minIdle" value="${ldap.defaultLdapContext.pool.minIdle:1}" />
-        <property name="maxActive" value="${ldap.defaultLdapContext.pool.maxActive:32}" />
-        <property name="maxIdle" value="${ldap.defaultLdapContext.pool.maxIdle:32}" />
-        <property name="maxWait" value="${ldap.defaultLdapContext.pool.maxWait:1000}"/>
-        <property name="testOnBorrow" value="${ldap.defaultLdapContext.pool.testOnBorrow:true}"/>
-        <property name="testWhileIdle" value="${ldap.defaultLdapContext.pool.testWhileIdle:true}"/>
-        <property name="timeBetweenEvictionRunsMillis" value="${ldap.defaultLdapContext.pool.timeBetweenEvictionRunsMillis:120000}"/>
-        <property name="minEvictableIdleTimeMillis" value="${ldap.defaultLdapContext.pool.minEvictableIdleTimeMillis:900000}"/>
-        <property name="numTestsPerEvictionRun" value="${ldap.defaultLdapContext.pool.numTestsPerEvictionRun:6}"/>
     </bean>
     
     <bean id="defaultLdapContext_target" class="org.springframework.ldap.core.support.LdapContextSource">
@@ -88,6 +113,7 @@
         <property name="userDn" value="${ldap.defaultLdapContext.user:}"/>
         <property name="password" value="${ldap.defaultLdapContext.password:}"/>
         <property name="pooled" value="${ldap.defaultLdapContext.pooled:false}"/>
+        <property name="baseEnvironmentProperties" ref="ldapTimeouts"/>
     </bean>
 
 </beans>

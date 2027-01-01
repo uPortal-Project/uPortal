@@ -14,7 +14,20 @@
  */
 package org.apereo.portal.persondir.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.io.Serializable;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -24,19 +37,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToMany;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -51,9 +51,8 @@ import org.springframework.util.Assert;
         name = "UP_PERSON_DIR_GEN",
         sequenceName = "UP_PERSON_DIR_SEQ",
         allocationSize = 5)
-@TableGenerator(name = "UP_PERSON_DIR_GEN", pkColumnValue = "UP_PERSON_DIR", allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class LocalAccountPersonImpl implements Serializable, ILocalAccountPerson {
     private static final long serialVersionUID = 1L;
 
@@ -74,7 +73,7 @@ class LocalAccountPersonImpl implements Serializable, ILocalAccountPerson {
     private String password;
 
     @Column(name = "LST_PSWD_CGH_DT")
-    private Date lastPasswordChange;
+    private Instant lastPasswordChange;
 
     @OneToMany(
             targetEntity = LocalAccountPersonAttributeImpl.class,
@@ -82,20 +81,20 @@ class LocalAccountPersonImpl implements Serializable, ILocalAccountPerson {
             cascade = CascadeType.ALL,
             orphanRemoval = true)
     @JoinColumn(name = "USER_DIR_ID", nullable = false)
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private final Collection<LocalAccountPersonAttributeImpl> attributes =
             new ArrayList<LocalAccountPersonAttributeImpl>(0);
 
     @SuppressWarnings("unused")
-    private LocalAccountPersonImpl() {
+    protected LocalAccountPersonImpl() {
         this.id = -1;
         this.entityVersion = -1;
         this.name = null;
     }
 
     public LocalAccountPersonImpl(String name) {
-        Assert.notNull(name);
+        Assert.notNull(name, "name must not be null");
 
         this.id = -1;
         this.entityVersion = -1;
@@ -103,8 +102,8 @@ class LocalAccountPersonImpl implements Serializable, ILocalAccountPerson {
     }
 
     public LocalAccountPersonImpl(String name, Long Id) {
-        Assert.notNull(name);
-        Assert.notNull(Id);
+        Assert.notNull(name, "name must not be null");
+        Assert.notNull(Id, "Id must not be null");
         this.id = Id;
         this.entityVersion = -1;
         this.name = name;
@@ -144,7 +143,7 @@ class LocalAccountPersonImpl implements Serializable, ILocalAccountPerson {
      */
     @Override
     public Date getLastPasswordChange() {
-        return lastPasswordChange;
+        return lastPasswordChange == null ? null : Date.from(lastPasswordChange);
     }
 
     /* (non-Javadoc)
@@ -152,7 +151,8 @@ class LocalAccountPersonImpl implements Serializable, ILocalAccountPerson {
      */
     @Override
     public void setLastPasswordChange(Date lastPasswordChange) {
-        this.lastPasswordChange = lastPasswordChange;
+        this.lastPasswordChange =
+                lastPasswordChange == null ? null : lastPasswordChange.toInstant();
     }
 
     /* (non-Javadoc)

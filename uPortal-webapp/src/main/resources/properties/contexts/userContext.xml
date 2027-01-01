@@ -24,8 +24,8 @@
        xmlns:util="http://www.springframework.org/schema/util"
        xmlns:p="http://www.springframework.org/schema/p"
        xsi:schemaLocation="
-           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd">
+           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
 
     <util:map id="profileKeyMappings">
         <entry key="desktop" value="default"/>
@@ -151,10 +151,13 @@
     </util:list>
 
     <!-- Spring mail-sending service -->
-    <bean id="passwordResetMailSender" class="org.springframework.mail.javamail.JavaMailSenderImpl">
+    <bean id="passwordResetMailSender" class="org.apereo.portal.portlets.account.PortalMailSender">
         <property name="host" value="${org.apereo.portal.email.host:localhost}" />
         <property name="port" value="${org.apereo.portal.email.port:25}" />
         <property name="protocol" value="${org.apereo.portal.email.protocol:smtp}" />
+        <property name="startTls" value="${org.apereo.portal.email.starttls:false}" />
+        <property name="username" value="${org.apereo.portal.email.username:}" />
+        <property name="password" value="${org.apereo.portal.email.password:}" />
     </bean>
 
     <bean id="portalEmailAddress" class="java.lang.String">

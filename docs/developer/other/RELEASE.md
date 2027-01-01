@@ -76,12 +76,11 @@ Ideally, dependencies in all of the above areas should be at the latest versions
 
 ### Specific Dependencies
 
-- `nodejsVersion` - uPortal and uPortal-start use NodeJS for building artifacts and Gradle tasks. They are not required to be in sync. Ideally they should be on the same major version, but minor and patch version don't need to match
+- `nodejsVersion` - uPortal and uPortal-start use NodeJS for building artifacts and Gradle tasks. They are not required to be in sync. Ideally they should be on the same major version, but minor and patch version don't need to match. In both, `.node-version` has the major version for shells and CI, so change it when the major version changes
 - `lombokVersion` - Should stay in sync across the dependency areas
 - `slf4jVersion` - Should stay in sync across the dependency areas
 - `resourceServerVersion` - Should use the latest version in uPortal, and should generally stay at `1.0.48` in uPortal-start. These two resource server versions are due to uPortal-start needing some older dependencies to run a portal with the included UX.
 - `resourceServer13Version` - Only in uPortal-start. Should always be at the latest version
-- `personDirectoryVersion` - Should stay in sync across the dependency areas
 
 ## Review NOTICE and License Headers
 
@@ -130,6 +129,9 @@ cd ./uPortal-start
 
 ## Cut Release
 
+Use JDK 21 or newer (the version pinned in `.sdkmanrc`; `sdk env` selects it). The build
+compiles with `--release 21`, so the released classes need Java 21.
+
 Run the following command in the uPortal clone's directory:
 
 ```sh
@@ -140,7 +142,7 @@ Run the following command in the uPortal clone's directory:
 
 ## Verify and Publish from Central Publisher Portal
 
-Because uPortal uses Gradle's legacy `uploadArchives` (a Maven-API-like plugin), the OSSRH Staging API does **not** automatically close the staging repository. After the `release` task completes, you must manually trigger the upload to the Central Portal.
+Because uPortal publishes with Gradle's `maven-publish` plugin (a Maven-API-like upload), the OSSRH Staging API does **not** automatically close the staging repository. After the `release` task completes, you must manually trigger the upload to the Central Portal.
 
 ### Push staged artifacts to the portal
 
@@ -181,6 +183,8 @@ curl -X GET \
 ## Update uPortal-start
 
 Open a Pull Request on `uPortal-start` to update `uPortalVersion` to the new release.
+With the first 6.0 release, the CI of `uPortal-start` starts to run its Playwright tests on that version.
+Merge uPortal 6.0 into uPortal's `master` before you merge uPortal-start's part: see [CI jobs](CI_JOBS.md).
 
 ## Update Community
 For any non-snapshot release, email an announcement to `uportal-dev`, `uportal-user`, and `jasig-announce`.

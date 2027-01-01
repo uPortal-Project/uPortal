@@ -36,7 +36,6 @@ import java.util.regex.Pattern;
  * window state URL, the layout node ID includes the "tw" transient (stateless) window instance ID.
  * This behavior was observed with RespondrJS UI using 'exclusive' window state URLs.
  *
- * @see flows/edit-portlet/configMode.jsp
  * @see org.apereo.portal.portlet.delegation.*
  * @see https://issues.jasig.org/browse/UP-2563
  * @see PortletWindowIdStringUtils

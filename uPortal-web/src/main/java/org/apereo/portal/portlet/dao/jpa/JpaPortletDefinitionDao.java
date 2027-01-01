@@ -15,59 +15,117 @@
 package org.apereo.portal.portlet.dao.jpa;
 
 import com.google.common.base.Function;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import javax.persistence.EntityManager;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Root;
-import org.apache.commons.lang.Validate;
+import java.util.Objects;
+import java.util.function.Consumer;
+import org.apereo.portal.dao.usertype.FunctionalNameType;
+import org.apereo.portal.hibernate.DelegatingHibernateIntegrator.HibernateConfiguration;
+import org.apereo.portal.hibernate.HibernateConfigurationAware;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
-import org.apereo.portal.spring.tx.DialectAwareTransactional;
-import org.hibernate.dialect.PostgreSQL81Dialect;
+import org.hibernate.BatchSize;
+import org.hibernate.CacheMode;
+import org.hibernate.Session;
+import org.hibernate.SessionCheckMode;
+import org.hibernate.dialect.AbstractTransactSQLDialect;
+import org.hibernate.query.NativeQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 /** JPA implementation of the portlet definition DAO */
 @Repository
-public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortletDefinitionDao {
+public class JpaPortletDefinitionDao extends BasePortalJpaDao
+        implements IPortletDefinitionDao, HibernateConfigurationAware {
 
-    private CriteriaQuery<PortletDefinitionImpl> findAllPortletDefinitions;
+    static final int DEFINITIONS_PER_STATEMENT = 100;
+
+    private CriteriaQuery<Long> findAllPortletDefinitionIds;
     private CriteriaQuery<PortletDefinitionImpl> findDefinitionByNameQuery;
     private CriteriaQuery<PortletDefinitionImpl> findDefinitionByNameOrTitleQuery;
     private CriteriaQuery<PortletDefinitionImpl> searchDefinitionByNameOrTitleQuery;
     private ParameterExpression<String> nameParameter;
     private ParameterExpression<String> titleParameter;
 
+    /**
+     * The escape character of the partial searches. HSQLDB and Oracle reject an escape character
+     * followed by anything but {@code %}, {@code _} or itself, so only those are escaped, and
+     * {@code [} on SQL Server.
+     */
+    static final char LIKE_ESCAPE = '!';
+
+    /** SQL Server reads {@code [} in a LIKE pattern as the start of a character class (MOD-I223) */
+    private volatile boolean escapeBracket;
+
     private final Logger logger = LoggerFactory.getLogger(getClass());
+
+    @Override
+    public boolean supports(String persistenceUnit) {
+        return PERSISTENCE_UNIT_NAME.equals(persistenceUnit);
+    }
+
+    @Override
+    public void setConfiguration(
+            String persistenceUnit, HibernateConfiguration hibernateConfiguration) {
+        // The dialect for SQL Server that uPortal uses isn't a SQLServerDialect
+        this.escapeBracket =
+                hibernateConfiguration.getDialect() instanceof AbstractTransactSQLDialect;
+    }
+
+    /** The LIKE pattern for {@code term} on this persistence unit's database */
+    String likePattern(String term, SearchMatch match) {
+        return likePattern(term, match, escapeBracket);
+    }
+
+    /**
+     * The LIKE pattern, escaped with {@link #LIKE_ESCAPE}, that finds {@code term} literally. On
+     * SQL Server ({@code escapeBracket}) {@code [} is escaped too.
+     */
+    static String likePattern(String term, SearchMatch match, boolean escapeBracket) {
+        final StringBuilder pattern = new StringBuilder(term.length() + 2);
+        if (match == SearchMatch.ENDS_WITH || match == SearchMatch.CONTAINS) {
+            pattern.append('%');
+        }
+        for (int i = 0; i < term.length(); i++) {
+            final char c = term.charAt(i);
+            if (c == '%' || c == '_' || c == LIKE_ESCAPE || (escapeBracket && c == '[')) {
+                pattern.append(LIKE_ESCAPE);
+            }
+            pattern.append(c);
+        }
+        if (match == SearchMatch.STARTS_WITH || match == SearchMatch.CONTAINS) {
+            pattern.append('%');
+        }
+        return pattern.toString();
+    }
 
     @Override
     public void afterPropertiesSet() {
         this.nameParameter = this.createParameterExpression(String.class, "name");
         this.titleParameter = this.createParameterExpression(String.class, "title");
 
-        this.findAllPortletDefinitions =
+        this.findAllPortletDefinitionIds =
                 this.createCriteriaQuery(
-                        new Function<CriteriaBuilder, CriteriaQuery<PortletDefinitionImpl>>() {
-                            @Override
-                            public CriteriaQuery<PortletDefinitionImpl> apply(CriteriaBuilder cb) {
-                                final CriteriaQuery<PortletDefinitionImpl> criteriaQuery =
-                                        cb.createQuery(PortletDefinitionImpl.class);
-                                final Root<PortletDefinitionImpl> definitionRoot =
-                                        criteriaQuery.from(PortletDefinitionImpl.class);
-                                criteriaQuery.select(definitionRoot);
-
-                                return criteriaQuery;
-                            }
+                        cb -> {
+                            final CriteriaQuery<Long> criteriaQuery = cb.createQuery(Long.class);
+                            final Root<PortletDefinitionImpl> definitionRoot =
+                                    criteriaQuery.from(PortletDefinitionImpl.class);
+                            criteriaQuery.select(
+                                    definitionRoot.get(
+                                            PortletDefinitionImpl_.internalPortletDefinitionId));
+                            return criteriaQuery;
                         });
 
         this.findDefinitionByNameQuery =
@@ -99,16 +157,22 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
                                 final Root<PortletDefinitionImpl> definitionRoot =
                                         criteriaQuery.from(PortletDefinitionImpl.class);
                                 criteriaQuery.select(definitionRoot);
+                                // Ignores case on every database; exactMatches then keeps
+                                // the rows equal to the term
                                 criteriaQuery.where(
                                         cb.or(
                                                 cb.equal(
-                                                        definitionRoot.get(
-                                                                PortletDefinitionImpl_.name),
-                                                        nameParameter),
+                                                        cb.upper(
+                                                                definitionRoot.get(
+                                                                        PortletDefinitionImpl_
+                                                                                .name)),
+                                                        cb.upper(nameParameter)),
                                                 cb.equal(
-                                                        definitionRoot.get(
-                                                                PortletDefinitionImpl_.title),
-                                                        titleParameter)));
+                                                        cb.upper(
+                                                                definitionRoot.get(
+                                                                        PortletDefinitionImpl_
+                                                                                .title)),
+                                                        cb.upper(titleParameter))));
 
                                 return criteriaQuery;
                             }
@@ -127,13 +191,19 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
                                 criteriaQuery.where(
                                         cb.or(
                                                 cb.like(
-                                                        definitionRoot.get(
-                                                                PortletDefinitionImpl_.name),
-                                                        nameParameter),
+                                                        cb.upper(
+                                                                definitionRoot.get(
+                                                                        PortletDefinitionImpl_
+                                                                                .name)),
+                                                        cb.upper(nameParameter),
+                                                        LIKE_ESCAPE),
                                                 cb.like(
-                                                        definitionRoot.get(
-                                                                PortletDefinitionImpl_.title),
-                                                        titleParameter)));
+                                                        cb.upper(
+                                                                definitionRoot.get(
+                                                                        PortletDefinitionImpl_
+                                                                                .title)),
+                                                        cb.upper(titleParameter),
+                                                        LIKE_ESCAPE)));
 
                                 return criteriaQuery;
                             }
@@ -141,11 +211,9 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
     }
 
     @Override
-    @DialectAwareTransactional(value = PostgreSQL81Dialect.class, exclude = false)
-    @PortalTransactionalReadOnly
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public IPortletDefinition getPortletDefinition(IPortletDefinitionId portletDefinitionId) {
-        Validate.notNull(portletDefinitionId, "portletDefinitionId can not be null");
+        Assert.notNull(portletDefinitionId, "portletDefinitionId can not be null");
 
         final long internalPortletDefinitionId = getNativePortletDefinitionId(portletDefinitionId);
 
@@ -154,11 +222,9 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
     }
 
     @Override
-    @DialectAwareTransactional(value = PostgreSQL81Dialect.class, exclude = false)
-    @PortalTransactionalReadOnly
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public IPortletDefinition getPortletDefinition(String portletDefinitionIdString) {
-        Validate.notNull(portletDefinitionIdString, "portletDefinitionIdString can not be null");
+        Assert.notNull(portletDefinitionIdString, "portletDefinitionIdString can not be null");
 
         PortletDefinitionImpl result = null; // default
 
@@ -174,10 +240,12 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
     }
 
     @Override
-    @DialectAwareTransactional(value = PostgreSQL81Dialect.class, exclude = false)
-    @PortalTransactionalReadOnly
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public IPortletDefinition getPortletDefinitionByFname(String fname) {
+        if (!FunctionalNameType.isValid(fname)) {
+            // The column's converter would refuse it with an exception
+            return null;
+        }
         final NaturalIdQuery<PortletDefinitionImpl> query =
                 this.createNaturalIdQuery(PortletDefinitionImpl.class);
         query.using(PortletDefinitionImpl_.fname, fname);
@@ -185,8 +253,6 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
     }
 
     @Override
-    @DialectAwareTransactional(value = PostgreSQL81Dialect.class, exclude = false)
-    @PortalTransactionalReadOnly
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public IPortletDefinition getPortletDefinitionByName(String name) {
         final TypedQuery<PortletDefinitionImpl> query =
@@ -198,16 +264,14 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
     }
 
     @Override
-    @DialectAwareTransactional(value = PostgreSQL81Dialect.class, exclude = false)
-    @PortalTransactionalReadOnly
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
-    public List<IPortletDefinition> searchForPortlets(String term, boolean allowPartial) {
+    public List<IPortletDefinition> searchForPortlets(String term, SearchMatch match) {
         final CriteriaQuery<PortletDefinitionImpl> criteriaQuery;
-        if (allowPartial) {
-            criteriaQuery = this.searchDefinitionByNameOrTitleQuery;
-            term = "%" + term.toUpperCase() + "%";
-        } else {
+        if (match == SearchMatch.EXACT || match == SearchMatch.EXACT_IGNORE_CASE) {
             criteriaQuery = this.findDefinitionByNameOrTitleQuery;
+        } else {
+            criteriaQuery = this.searchDefinitionByNameOrTitleQuery;
+            term = likePattern(term, match);
         }
 
         final TypedQuery<PortletDefinitionImpl> query = this.createCachedQuery(criteriaQuery);
@@ -215,13 +279,33 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
         query.setParameter("title", term);
 
         final List<PortletDefinitionImpl> portletDefinitions = query.getResultList();
+        if (match == SearchMatch.EXACT) {
+            return exactMatches(portletDefinitions, term);
+        }
         return new ArrayList<>(portletDefinitions);
+    }
+
+    /**
+     * The rows whose name or title equals {@code term}, case and trailing spaces included. MySQL,
+     * MariaDB and SQL Server compare strings ignoring case (and MariaDB and SQL Server ignoring
+     * trailing spaces) through their collations, so the database can't decide this the same way
+     * everywhere (MOD-I142).
+     */
+    static List<IPortletDefinition> exactMatches(
+            List<? extends IPortletDefinition> rows, String term) {
+        final List<IPortletDefinition> result = new ArrayList<>();
+        for (IPortletDefinition row : rows) {
+            if (term.equals(row.getName()) || term.equals(row.getTitle())) {
+                result.add(row);
+            }
+        }
+        return result;
     }
 
     @Override
     @PortalTransactional
     public void deletePortletDefinition(IPortletDefinition definition) {
-        Validate.notNull(definition, "definition can not be null");
+        Assert.notNull(definition, "definition can not be null");
 
         final IPortletDefinition persistentPortletDefinition;
         final EntityManager entityManager = this.getEntityManager();
@@ -235,39 +319,78 @@ public class JpaPortletDefinitionDao extends BasePortalJpaDao implements IPortle
     }
 
     @Override
-    @DialectAwareTransactional(value = PostgreSQL81Dialect.class, exclude = false)
-    @PortalTransactionalReadOnly
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
     public List<IPortletDefinition> getPortletDefinitions() {
-        final TypedQuery<PortletDefinitionImpl> query =
-                this.createCachedQuery(this.findAllPortletDefinitions);
-
-        final List<PortletDefinitionImpl> portletDefinitions = query.getResultList();
-        return new ArrayList<>(new LinkedHashSet<IPortletDefinition>(portletDefinitions));
+        // A query for the definitions fails when one of them is deleted before it was read as a
+        // whole, or when the cached result still has it. This reads the session and the cache
+        // first, then several definitions at a time, and gives null for one that is gone.
+        final List<Long> ids =
+                this.createCachedQuery(this.findAllPortletDefinitionIds).getResultList();
+        final List<IPortletDefinition> portletDefinitions =
+                new ArrayList<>(
+                        this.getEntityManager()
+                                .unwrap(Session.class)
+                                .findMultiple(
+                                        PortletDefinitionImpl.class,
+                                        ids,
+                                        SessionCheckMode.ENABLED,
+                                        CacheMode.NORMAL,
+                                        new BatchSize(DEFINITIONS_PER_STATEMENT)));
+        portletDefinitions.removeIf(Objects::isNull);
+        return portletDefinitions;
     }
 
     @Override
     @PortalTransactional
     public IPortletDefinition savePortletDefinition(IPortletDefinition portletDefinition) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
-        Validate.notNull(
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(
                 portletDefinition.getType(), "portletDefinition portlet type can not be null");
-        Validate.notEmpty(portletDefinition.getFName(), "portletDefinition fname can not be null");
-        Validate.notEmpty(portletDefinition.getName(), "portletDefinition name can not be null");
-        Validate.notEmpty(portletDefinition.getTitle(), "portletDefinition title can not be null");
+        Assert.hasLength(portletDefinition.getFName(), "portletDefinition fname can not be null");
+        Assert.hasLength(portletDefinition.getName(), "portletDefinition name can not be null");
+        Assert.hasLength(portletDefinition.getTitle(), "portletDefinition title can not be null");
         this.getEntityManager().persist(portletDefinition);
         return portletDefinition;
     }
 
     @Override
     @PortalTransactional
+    public void changeTranslations(
+            IPortletDefinition portletDefinition, Consumer<IPortletDefinition> change) {
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
+        final EntityManager entityManager = this.getEntityManager();
+        final long id = portletDefinition.getPortletDefinitionId().getLongId();
+        // Locks the row until the end of the transaction, on every database
+        entityManager
+                .createQuery(
+                        "UPDATE PortletDefinitionImpl d SET d.entityVersion = d.entityVersion"
+                                + " WHERE d.internalPortletDefinitionId = :id")
+                .setParameter("id", id)
+                .executeUpdate();
+        // Hibernate doesn't load a row that has no text, and would insert it again
+        entityManager
+                .createNativeQuery(
+                        "DELETE FROM UP_PORTLET_DEF_MDATA WHERE PORTLET_ID = :id"
+                                + " AND PORTLET_NAME IS NULL AND PORTLET_TITLE IS NULL"
+                                + " AND PORTLET_DESC IS NULL")
+                .setParameter("id", id)
+                .unwrap(NativeQuery.class)
+                .addSynchronizedEntityClass(PortletDefinitionImpl.class)
+                .executeUpdate();
+        final PortletDefinitionImpl stored = entityManager.find(PortletDefinitionImpl.class, id);
+        entityManager.refresh(stored);
+        change.accept(stored);
+    }
+
+    @Override
+    @PortalTransactional
     public IPortletDefinition mergePortletDefinition(IPortletDefinition portletDefinition) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
-        Validate.notNull(
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(
                 portletDefinition.getType(), "portletDefinition portlet type can not be null");
-        Validate.notEmpty(portletDefinition.getFName(), "portletDefinition fname can not be null");
-        Validate.notEmpty(portletDefinition.getName(), "portletDefinition name can not be null");
-        Validate.notEmpty(portletDefinition.getTitle(), "portletDefinition title can not be null");
+        Assert.hasLength(portletDefinition.getFName(), "portletDefinition fname can not be null");
+        Assert.hasLength(portletDefinition.getName(), "portletDefinition name can not be null");
+        Assert.hasLength(portletDefinition.getTitle(), "portletDefinition title can not be null");
         this.getEntityManager().merge(portletDefinition);
         return portletDefinition;
     }

@@ -14,33 +14,33 @@
  */
 package org.apereo.portal.tenants;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import javax.persistence.Cacheable;
-import javax.persistence.CollectionTable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.MapKeyColumn;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
+import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
+import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.Type;
 
 /** JPA-backed implementation of {@link ITenant}. */
 @Entity
 @Table(name = "UP_TENANT")
 @SequenceGenerator(name = "UP_TENANT_GEN", sequenceName = "UP_TENANT_SEQ", allocationSize = 1)
-@TableGenerator(name = "UP_TENANT_GEN", pkColumnValue = "UP_TENANT", allocationSize = 1)
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 /* package-private */ class JpaTenant implements ITenant {
@@ -55,17 +55,20 @@ import org.hibernate.annotations.Type;
     private String name;
 
     @Column(name = "TENANT_FNAME", unique = true, nullable = false, length = 128)
-    @Type(type = "fname")
+    @Convert(converter = FunctionalNameColumnConverter.class)
     private String fname;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @MapKeyColumn(name = "ATTR_NAME", nullable = false, length = 500)
     @Column(name = "ATTR_VALUE", nullable = false, length = 2000)
-    @Type(type = "nullSafeString") // only applies to map values
+    // Existing rows store the keys with the converter's "_" prefix too, because Hibernate 4
+    // applied the type of the values to them as well
+    @Convert(attributeName = "key", converter = NullSafeStringColumnConverter.class)
+    @Convert(attributeName = "value", converter = NullSafeStringColumnConverter.class)
     @CollectionTable(
             name = "UP_TENANT_ATTRIBUTES",
             joinColumns = @JoinColumn(name = "TENANT_ID", nullable = false))
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private Map<String, String> attributes = new HashMap<String, String>(0);
 

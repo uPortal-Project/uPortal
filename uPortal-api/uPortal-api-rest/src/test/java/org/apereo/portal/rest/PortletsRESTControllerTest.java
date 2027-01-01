@@ -5,17 +5,17 @@ import static org.apereo.portal.rest.PortletsRESTController.PortletPermissionTyp
 import static org.apereo.portal.rest.PortletsRESTController.PortletPermissionType.MANAGE;
 import static org.apereo.portal.rest.PortletsRESTController.PortletPermissionType.RENDER;
 import static org.apereo.portal.rest.PortletsRESTController.PortletPermissionType.SUBSCRIBE;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.given;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.UserPreferencesManager;
 import org.apereo.portal.layout.IUserLayout;
@@ -34,15 +34,19 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
-import org.springframework.web.servlet.ModelAndView;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class PortletsRESTControllerTest {
 
     @InjectMocks private PortletsRESTController portletsRESTController;
@@ -77,7 +81,7 @@ public class PortletsRESTControllerTest {
             new PortletDefinitionId(portletDefinitionId3Long);
     private List<IPortletDefinition> portletsFromRegistry;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         this.portletsFromRegistry = new ArrayList<>();
         this.userEntityIdentifier = new EntityIdentifier(entityIdentifierKey, IPerson.class);
@@ -100,11 +104,20 @@ public class PortletsRESTControllerTest {
     }
 
     @Test
+    public void getPortletsRejectsAnUnknownRequiredPermissionType() {
+        given(this.request.getParameter("requiredPermissionType")).willReturn("bogus");
+        assertThrows(
+                org.apereo.portal.InvalidInputException.class,
+                () -> this.portletsRESTController.getPortlets(this.request));
+    }
+
+    @Test
     public void testGetPortletsWithNoPermissionsTypeSpecifiedDefaultsToManagePermissionsType() {
         this.givenUserHasPermissionForPortlets(
                 this.user, MANAGE, this.portletDefinition1, this.portletDefinition3);
-        final ModelAndView mav = this.portletsRESTController.getPortlets(request);
-        this.verifyPortletResults(mav, this.portletDefinition1, this.portletDefinition3);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition1, this.portletDefinition3);
     }
 
     @Test
@@ -112,8 +125,9 @@ public class PortletsRESTControllerTest {
         this.givenRequestSpecifiesPermissionType(MANAGE);
         this.givenUserHasPermissionForPortlets(
                 this.user, MANAGE, this.portletDefinition1, this.portletDefinition3);
-        final ModelAndView mav = this.portletsRESTController.getPortlets(request);
-        this.verifyPortletResults(mav, this.portletDefinition1, this.portletDefinition3);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition1, this.portletDefinition3);
     }
 
     @Test
@@ -121,8 +135,9 @@ public class PortletsRESTControllerTest {
         this.givenRequestSpecifiesPermissionType(BROWSE);
         this.givenUserHasPermissionForPortlets(
                 this.user, BROWSE, this.portletDefinition1, this.portletDefinition3);
-        final ModelAndView mav = this.portletsRESTController.getPortlets(request);
-        this.verifyPortletResults(mav, this.portletDefinition1, this.portletDefinition3);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition1, this.portletDefinition3);
     }
 
     @Test
@@ -130,8 +145,9 @@ public class PortletsRESTControllerTest {
         this.givenRequestSpecifiesPermissionType(CONFIGURE);
         this.givenUserHasPermissionForPortlets(
                 this.user, CONFIGURE, this.portletDefinition1, this.portletDefinition3);
-        final ModelAndView mav = this.portletsRESTController.getPortlets(request);
-        this.verifyPortletResults(mav, this.portletDefinition1, this.portletDefinition3);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition1, this.portletDefinition3);
     }
 
     @Test
@@ -139,8 +155,9 @@ public class PortletsRESTControllerTest {
         this.givenRequestSpecifiesPermissionType(RENDER);
         this.givenUserHasPermissionForPortlets(
                 this.user, RENDER, this.portletDefinition1, this.portletDefinition3);
-        final ModelAndView mav = this.portletsRESTController.getPortlets(request);
-        this.verifyPortletResults(mav, this.portletDefinition1, this.portletDefinition3);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition1, this.portletDefinition3);
     }
 
     @Test
@@ -148,8 +165,9 @@ public class PortletsRESTControllerTest {
         this.givenRequestSpecifiesPermissionType(SUBSCRIBE);
         this.givenUserHasPermissionForPortlets(
                 this.user, SUBSCRIBE, this.portletDefinition1, this.portletDefinition3);
-        final ModelAndView mav = this.portletsRESTController.getPortlets(request);
-        this.verifyPortletResults(mav, this.portletDefinition1, this.portletDefinition3);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition1, this.portletDefinition3);
     }
 
     @Test
@@ -163,8 +181,9 @@ public class PortletsRESTControllerTest {
                 this.portletDefinition3);
         this.givenUserHasFavoritePortlets(
                 this.user, this.portletDefinition1, this.portletDefinition3);
-        final ModelAndView mav = this.portletsRESTController.getPortlets(request);
-        this.verifyPortletResults(mav, this.portletDefinition1, this.portletDefinition3);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition1, this.portletDefinition3);
     }
 
     @Test
@@ -177,8 +196,19 @@ public class PortletsRESTControllerTest {
                 this.portletDefinition2,
                 this.portletDefinition3);
         this.givenUserHasFavoritePortlets(this.user, this.portletDefinition1);
-        final ModelAndView mav = this.portletsRESTController.getPortlets(request);
-        this.verifyPortletResults(mav, this.portletDefinition2, this.portletDefinition3);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition2, this.portletDefinition3);
+    }
+
+    @Test
+    public void testGetPortletsWithAPortletWithoutALifecycleState() {
+        this.givenUserHasPermissionForPortlets(
+                this.user, MANAGE, this.portletDefinition1, this.portletDefinition3);
+        given(this.portletDefinition1.getLifecycleState()).willReturn(null);
+        final ResponseEntity<Map<String, ?>> answer =
+                this.portletsRESTController.getPortlets(request);
+        this.verifyPortletResults(answer, this.portletDefinition1, this.portletDefinition3);
     }
 
     private void setupMockPortletDefinition(
@@ -267,10 +297,11 @@ public class PortletsRESTControllerTest {
                 .willReturn(favoritePortlets);
     }
 
-    private void verifyPortletResults(ModelAndView mav, IPortletDefinition... expectedPortlets) {
-        assertNotNull(mav);
-        assertEquals("json", mav.getViewName());
-        final Map<String, Object> model = mav.getModel();
+    private void verifyPortletResults(
+            ResponseEntity<Map<String, ?>> answer, IPortletDefinition... expectedPortlets) {
+        assertNotNull(answer);
+        assertEquals(HttpStatus.OK, answer.getStatusCode());
+        final Map<String, ?> model = answer.getBody();
         assertNotNull(model);
         final List<PortletsRESTController.PortletTuple> portlets =
                 (List<PortletsRESTController.PortletTuple>) model.get("portlets");
@@ -284,7 +315,7 @@ public class PortletsRESTControllerTest {
             assertEquals(expectedPortlet.getDescription(), portletTuple.getDescription());
             assertEquals(expectedPortlet.getType().getName(), portletTuple.getType());
             assertEquals(
-                    expectedPortlet.getLifecycleState().toString(),
+                    Objects.toString(expectedPortlet.getLifecycleState(), null),
                     portletTuple.getLifecycleState());
             assertEquals(
                     expectedPortlet.getPortletDefinitionId().getStringId(), portletTuple.getId());

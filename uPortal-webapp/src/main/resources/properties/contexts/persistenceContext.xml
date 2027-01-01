@@ -22,10 +22,12 @@
 <beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xmlns="http://www.springframework.org/schema/beans"
   xmlns:aop="http://www.springframework.org/schema/aop"
+  xmlns:tx="http://www.springframework.org/schema/tx"
   xmlns:util="http://www.springframework.org/schema/util"
-  xsi:schemaLocation="http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop-3.1.xsd
-		http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-		http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd">
+  xsi:schemaLocation="http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop.xsd
+		http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+		http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd
+		http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
 
     <bean id="permissionStore" class="org.apereo.portal.security.provider.RDBMPermissionImpl"/>
 
@@ -60,7 +62,6 @@
             <aop:around method="doThreadContextClassLoaderUpdate" pointcut="execution(* org.apache.pluto.container.driver.PortletContextService.*(..))"/>
             <aop:around method="doThreadContextClassLoaderUpdate" pointcut="execution(* org.apache.pluto.container.PortletInvokerService.*(..))"/>
             <aop:around method="doThreadContextClassLoaderUpdate" pointcut="execution(* org.apache.pluto.container.NamespaceMapper.*(..))"/>
-            <aop:around method="doThreadContextClassLoaderUpdate" pointcut="execution(* org.apache.pluto.container.CCPPProfileService.*(..))"/>
             <aop:around method="doThreadContextClassLoaderUpdate" pointcut="execution(* org.apache.pluto.container.RequestDispatcherService.*(..))"/>
         </aop:aspect>
 
@@ -96,18 +97,48 @@
 
     <bean id="sqlNextExceptionLoggerAspect" class="org.apereo.portal.portlet.dao.jpa.SQLNextExceptionLoggerAspect" />
 
-    <bean id="PortalDbEntityManagerFactory" class="org.apereo.portal.jpa.EventingLocalContainerEntityManagerFactoryBean" depends-on="cacheManager">
+    <bean id="PortalDbEntityManagerFactory" class="org.apereo.portal.jpa.EventingLocalContainerEntityManagerFactoryBean">
         <property name="dataSource" ref="PortalDb" />
         <property name="jpaVendorAdapter" ref="jpaVendorAdapter" />
+        <property name="jpaDialect">
+            <bean class="org.apereo.portal.jpa.ReleasingHibernateJpaDialect" />
+        </property>
         <property name="persistenceUnitName">
             <util:constant static-field="org.apereo.portal.jpa.BasePortalJpaDao.PERSISTENCE_UNIT_NAME"/>
         </property>
         <property name="jpaProperties">
             <props>
-                <prop key="hibernate.cache.region.factory_class">org.hibernate.cache.ehcache.SpringBeanEhCacheRegionFactory</prop>
-                <prop key="org.apereo.portal.cache.CacheManagerName">uPortal.cacheManager</prop>
                 <prop key="persistenceUnitName">#{T(org.apereo.portal.jpa.BasePortalJpaDao).PERSISTENCE_UNIT_NAME}</prop>
             </props>
+        </property>
+        <!-- An instance, because the regions are the caches of this cache manager -->
+        <property name="jpaPropertyMap">
+            <map>
+                <!--
+                 | A request keeps its EntityManager open while its portlets render. Spring's default
+                 | (DELAYED_ACQUISITION_AND_HOLD) keeps a database connection for all that time too,
+                 | and whatever the request does through JDBC meanwhile takes a second one.
+                 +-->
+                <entry key="hibernate.connection.handling_mode" value="DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION" />
+                <!-- Keeps the connection while a query still reads its rows -->
+                <entry key="hibernate.transaction.coordinator_class">
+                    <bean class="org.apereo.portal.jpa.ReadingTransactionCoordinatorBuilder" />
+                </entry>
+                <!--
+                 | For Hibernate alone. Spring's transaction manager needs the pool itself, because
+                 | JDBC code joins a transaction by its data source.
+                 +-->
+                <entry key="jakarta.persistence.nonJtaDataSource">
+                    <bean class="org.apereo.portal.jpa.IsolationRestoringDataSource">
+                        <constructor-arg ref="PortalDb" />
+                    </bean>
+                </entry>
+                <entry key="hibernate.cache.region.factory_class">
+                    <bean class="org.apereo.portal.cache.hibernate.InvalidatingRegionFactory">
+                        <constructor-arg ref="cacheManager" />
+                    </bean>
+                </entry>
+            </map>
         </property>
     </bean>
 
@@ -132,19 +163,7 @@
         <property name="dataSource" ref="PortalDb" />
     </bean>
 
-    <!-- This mimics what <tx:annotation-driven/> does but uses our custom TransactionManagerCachingTransactionInterceptor -->
-    <bean id="org.springframework.transaction.annotation.AnnotationTransactionAttributeSource#0"
-            class="org.springframework.transaction.annotation.AnnotationTransactionAttributeSource"/>
-    <bean id="org.springframework.transaction.interceptor.TransactionInterceptor#0"
-            class="org.apereo.portal.spring.tx.DialectAwareTransactionInterceptor">
-        <property name="transactionAttributeSource" ref="org.springframework.transaction.annotation.AnnotationTransactionAttributeSource#0" />
-        <property name="transactionManagerBeanName" value="transactionManager" />
-    </bean>
-    <bean id="org.springframework.transaction.config.internalTransactionAdvisor"
-            class="org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor">
-        <property name="transactionAttributeSource" ref="org.springframework.transaction.annotation.AnnotationTransactionAttributeSource#0" />
-        <property name="adviceBeanName" value="org.springframework.transaction.interceptor.TransactionInterceptor#0" />
-    </bean>
+    <tx:annotation-driven/>
 
     <bean class="org.springframework.orm.jpa.support.PersistenceAnnotationBeanPostProcessor" />
 

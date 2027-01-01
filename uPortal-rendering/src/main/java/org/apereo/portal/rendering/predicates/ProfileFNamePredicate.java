@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.rendering.predicates;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.function.Predicate;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Required;
 import org.springframework.util.Assert;
 
 /**
@@ -30,7 +30,7 @@ import org.springframework.util.Assert;
  *
  * @since 4.2
  */
-public class ProfileFNamePredicate implements Predicate<HttpServletRequest> {
+public class ProfileFNamePredicate implements Predicate<HttpServletRequest>, InitializingBean {
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -70,13 +70,18 @@ public class ProfileFNamePredicate implements Predicate<HttpServletRequest> {
 
     @Autowired
     public void setUserInstanceManager(final IUserInstanceManager userInstanceManager) {
-        Assert.notNull(userInstanceManager);
+        Assert.notNull(userInstanceManager, "userInstanceManager must not be null");
         this.userInstanceManager = userInstanceManager;
     }
 
-    @Required
     public void setProfileFNameToMatch(final String profileFNameToMatch) {
         this.profileFNameToMatch = profileFNameToMatch;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(
+                this.profileFNameToMatch != null, "The property 'profileFNameToMatch' is required");
     }
 
     @Override

@@ -15,8 +15,8 @@
 package org.apereo.portal.rendering.xslt;
 
 import org.apereo.portal.utils.cache.resource.TemplatesBuilder;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
@@ -31,7 +31,7 @@ public class PipelineStylesheetTest {
     private ResourceLoader resourceLoader;
     private TemplatesBuilder templatesBuilder;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         this.resourceLoader = new ClassRelativeResourceLoader(getClass());
 

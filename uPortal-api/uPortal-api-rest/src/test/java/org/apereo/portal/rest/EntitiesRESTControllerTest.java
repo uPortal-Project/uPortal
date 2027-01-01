@@ -18,92 +18,110 @@
  */
 package org.apereo.portal.rest;
 
-import java.util.ArrayList;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.PermissionEvaluator;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 public class EntitiesRESTControllerTest {
-    public static final String ENTITY_TYPE = "entityType";
-    public static final String ENTITY_ID_101 = "entityId-101";
+
+    private final Authentication user = new TestingAuthenticationToken("jdoe", null);
 
     @InjectMocks private EntitiesRESTController entitiesRESTController;
 
     @Mock private IGroupListHelper groupListHelper;
 
-    @Mock private HttpServletRequest req;
+    @Mock private PermissionEvaluator permissionEvaluator;
 
-    @Mock private HttpServletResponse res;
-
-    @Before
-    public void setup() throws Exception {
+    @BeforeEach
+    public void setup() {
         entitiesRESTController = new EntitiesRESTController();
         MockitoAnnotations.initMocks(this);
+        SecurityContextHolder.getContext().setAuthentication(user);
     }
 
-    private JsonEntityBean buildJsonEntityBean() {
-        JsonEntityBean bean = new JsonEntityBean();
-        bean.setEntityType(ENTITY_TYPE);
-        bean.setId(ENTITY_ID_101);
-        bean.setName("test");
-        bean.setDescription("Testing bean");
+    @AfterEach
+    public void signOut() {
+        SecurityContextHolder.clearContext();
+    }
 
+    private static JsonEntityBean group(String id) {
+        final JsonEntityBean bean = new JsonEntityBean();
+        bean.setEntityType("group");
+        bean.setId(id);
+        return bean;
+    }
+
+    private JsonEntityBean visibleGroup(String id) {
+        final JsonEntityBean bean = group(id);
+        when(permissionEvaluator.hasPermission(user, bean, "VIEW")).thenReturn(true);
         return bean;
     }
 
     @Test
-    public void testFindEntity() {
-        Mockito.when(groupListHelper.getEntity(ENTITY_TYPE, ENTITY_ID_101, true))
-                .thenReturn(new JsonEntityBean());
-        JsonEntityBean entityBean =
-                entitiesRESTController.findEntity(req, res, ENTITY_TYPE, ENTITY_ID_101);
-        Assert.assertNotNull(entityBean);
+    public void userGetsAnEntityThatTheyMayView() {
+        final JsonEntityBean visible = visibleGroup("local.1");
+        when(groupListHelper.getEntity("group", "local.1", true)).thenReturn(visible);
+
+        assertEquals(
+                Map.of("jsonEntityBean", visible),
+                entitiesRESTController.findEntity(null, null, "group", "local.1").getBody());
     }
 
     @Test
-    public void testFindEntityNull() {
-        Mockito.when(groupListHelper.getEntity(null, null, true)).thenReturn(null);
-        JsonEntityBean entityBean = entitiesRESTController.findEntity(req, res, null, null);
-        Assert.assertNull(entityBean);
+    public void entityThatTheUserMayNotViewIsRefused() {
+        when(groupListHelper.getEntity("group", "local.2", true)).thenReturn(group("local.2"));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> entitiesRESTController.findEntity(null, null, "group", "local.2"));
     }
 
     @Test
-    public void testFindEntityEmpty() {
-        Mockito.when(groupListHelper.getEntity("", "", true)).thenReturn(null);
-        JsonEntityBean entityBean = entitiesRESTController.findEntity(req, res, "", "");
-        Assert.assertNull(entityBean);
+    public void unknownEntityIsRefused() {
+        assertThrows(
+                AccessDeniedException.class,
+                () -> entitiesRESTController.findEntity(null, null, "group", "none"));
     }
 
     @Test
-    public void testDoSearchNotFound() {
-        Mockito.when(groupListHelper.search(ENTITY_TYPE, "test"))
-                .thenReturn(Collections.emptySet());
-        List<String> entitytypes = new ArrayList<String>();
-        entitytypes.add(ENTITY_TYPE);
-        Set<JsonEntityBean> beans = entitiesRESTController.doSearch(req, res, "test", entitytypes);
-        Assert.assertTrue(beans.isEmpty());
+    public void searchLeavesOutWhatTheUserMayNotView() {
+        final JsonEntityBean visible = visibleGroup("local.1");
+        when(groupListHelper.search("group", "test")).thenReturn(Set.of(visible, group("local.2")));
+        when(groupListHelper.search("person", "test")).thenReturn(Set.of(group("local.3")));
+
+        assertEquals(
+                Map.of("jsonEntityBeanList", Set.of(visible)),
+                entitiesRESTController
+                        .doSearch(null, null, "test", List.of("group", "person"))
+                        .getBody());
     }
 
     @Test
-    public void testDoSearchFound() {
-        Set<JsonEntityBean> returnBeans = new HashSet<JsonEntityBean>();
-        returnBeans.add(buildJsonEntityBean());
-        Mockito.when(groupListHelper.search(ENTITY_TYPE, "test")).thenReturn(returnBeans);
-        List<String> entitytypes = new ArrayList<String>();
-        entitytypes.add(ENTITY_TYPE);
-        Set<JsonEntityBean> beans = entitiesRESTController.doSearch(req, res, "test", entitytypes);
-        Assert.assertEquals(1L, beans.size());
+    public void searchWithoutAResultIsAnEmptyList() {
+        when(groupListHelper.search(any(), eq("test"))).thenReturn(Collections.emptySet());
+
+        assertEquals(
+                Map.of("jsonEntityBeanList", Set.of()),
+                entitiesRESTController.doSearch(null, null, "test", List.of("group")).getBody());
     }
 }

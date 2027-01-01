@@ -1,0 +1,76 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+
+    Who has one permission for one target. The model has the PermissionEditor.View as "editor".
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content" class="permission-editor">
+    <h3 th:text="#{edit.assignment.for.name(${editor.activityName})}">Edit Assignment for View User</h3>
+    <p th:text="#{with.target.name(${editor.targetName})}">With target Amy</p>
+
+    <p th:if="${editor.assignments.isEmpty()}" class="alert theme-info" th:text="#{admin.permission-editor.nobody}">Nobody has it.</p>
+
+    <form method="post" th:action="@{|${adminPage.path}/permission|}">
+        <th:block th:replace="~{:: permission}"></th:block>
+        <th:block th:unless="${editor.assignments.isEmpty()}">
+            <ul th:replace="~{:: level(${editor.assignments})}"></ul>
+        </th:block>
+        <div class="buttons">
+            <button th:if="${editor.editable and !editor.assignments.isEmpty()}" type="submit" class="btn-solid theme-primary" th:text="#{save}">Save</button>
+            <button th:if="${editor.editable}" type="submit" class="btn-outline theme-primary"
+                    th:formaction="@{|${adminPage.path}/permission/principals|}" th:text="#{choose.principals}">Choose Principals</button>
+            <a class="btn-text theme-secondary" th:href="@{|${adminPage.path}${editor.permission.back}|}" th:text="#{back}">Back</a>
+        </div>
+    </form>
+</div>
+
+<th:block th:fragment="permission">
+    <input type="hidden" name="owner" th:value="${editor.permission.owner}">
+    <input type="hidden" name="activity" th:value="${editor.permission.activity}">
+    <input type="hidden" name="target" th:value="${editor.permission.target}">
+    <input type="hidden" name="back" th:value="${editor.permission.back}">
+    <input type="hidden" name="shown" th:if="${editor.shown}" th:value="${editor.shown}">
+</th:block>
+
+<!--/* The name labels the choice. A principal in two groups is in the tree twice, with its members at the first place */-->
+<ul th:fragment="level(assignments)" class="assignments">
+    <li th:each="assignment : ${assignments}">
+        <label th:if="${editor.editable}" class="assignment">
+            <span class="principal-name" th:text="${assignment.principal.name}">Everyone</span>
+            <small th:if="${assignment.membersAbove}" th:text="#{admin.permission-editor.members.above}">Members are listed above</small>
+            <select name="change" class="form-control">
+                <option th:value="${editor.change(assignment, 'INHERIT')}" th:selected="${editor.has(assignment, 'INHERIT')}" th:text="${#messages.msg(assignment.type.name() == 'INHERIT_GRANT' ? 'inherit.grant' : assignment.type.name() == 'INHERIT_DENY' ? 'inherit.deny' : 'inherit')}">Inherit</option>
+                <option th:value="${editor.change(assignment, 'GRANT')}" th:selected="${editor.has(assignment, 'GRANT')}" th:text="#{grant}">Grant</option>
+                <option th:value="${editor.change(assignment, 'DENY')}" th:selected="${editor.has(assignment, 'DENY')}" th:text="#{deny}">Deny</option>
+            </select>
+        </label>
+        <span th:unless="${editor.editable}" class="assignment">
+            <span class="principal-name" th:text="${assignment.principal.name}">Everyone</span>
+            <small th:if="${assignment.membersAbove}" th:text="#{admin.permission-editor.members.above}">Members are listed above</small>
+            <span th:text="${#messages.msg(assignment.type.name().toLowerCase().replace('_', '.'))}">Grant</span>
+        </span>
+        <th:block th:unless="${assignment.children.isEmpty()}">
+            <ul th:replace="~{:: level(${assignment.children})}"></ul>
+        </th:block>
+    </li>
+</ul>
+</body>
+</html>

@@ -41,9 +41,9 @@
 <!--
 | Portlet.
 ================================================-->
-<div class="card portlet grp-mgr view-selectgroups" role="section">
+<div class="card portlet grp-mgr view-selectgroups">
     <!--titlebar-->
-    <div class="card-header titlebar portlet-titlebar" role="sectionhead">
+    <div class="card-header titlebar portlet-titlebar">
         <h2 class="title" role="heading"><spring:message code="${pageTitleCode}" text="${pageTitleText}"/></h2>
         <h3 class="subtitle"><spring:message code="${pageSubtitleCode}" arguments="${pageSubtitleArgument}" text="${pageSubtitleText}"/></h3>
     </div>
@@ -119,7 +119,7 @@
                                                 <table class="table table-sm table-striped member-list"></table>
                                                 <p class="no-members" style="display:none"><spring:message code="no.member.subgroups"/></p>
                                                 <div id="${n}adHocCreate" class="col-md-4">
-                                                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#adhocGroupModal">Add Custom Group <i class="fa fa-plus-circle"></i></button>
+                                                    <button type="button" class="btn btn-primary btn-sm" data-up-dialog="adhocGroupModal">Add Custom Group <i class="fa fa-plus-circle"></i></button>
                                                 </div>
                                             </div>
                                         </c:when>
@@ -196,12 +196,12 @@
         </div><!--end:view-select-->
 
         <!-- Adhoc-Group Modal -->
-        <div class="modal fade" id="adhocGroupModal" tabindex="-1" role="dialog" aria-labelledby="adhocGroupModalLabel" aria-hidden="true">
+        <dialog class="modal up-dialog" id="adhocGroupModal" aria-labelledby="myModalLabel">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h4 class="modal-title" id="myModalLabel">Create/Edit Custom Group</h4>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-up-close aria-label="Close"></button>
                     </div> <!-- end .modal-header div -->
                     <div class="modal-body">
                         <form class="">
@@ -246,12 +246,12 @@
                         </form>
                     </div> <!-- end .modal-content div -->
                     <div class="modal-footer">
-                        <button id="${n}cancelAdHocButton" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close <i class="fa fa-times"></i></button>
-                        <button id="${n}saveAdHocButton" type="button" class="btn btn-primary" data-bs-dismiss="modal">Save changes <i class="fa fa-save"></i></button>
+                        <button id="${n}cancelAdHocButton" type="button" class="btn btn-secondary" data-up-close>Close <i class="fa fa-times"></i></button>
+                        <button id="${n}saveAdHocButton" type="button" class="btn btn-primary" data-up-close>Save changes <i class="fa fa-save"></i></button>
                     </div> <!-- end .modal-footer div -->
                 </div> <!-- end .modal-content div -->
             </div> <!-- end .modal-dialog div -->
-        </div><!--end adhocGroupModal -->
+        </dialog><!--end adhocGroupModal -->
     </div> <!-- end #content div -->
 </div><!--end portlet-->
 
@@ -291,8 +291,10 @@
          */
 
         $("#groupName").on('input', function () {
-            var nameRegex = /^[\w ]{5,500}$/;
-            if (nameRegex.test($(this).val())) {
+            // Any text but control characters, / and \, 5 to 500 code points (as PagsService)
+            var nameRegex = /^[^\p{Cc}\/\\]{5,500}$/u;
+            var name = $(this).val();
+            if (nameRegex.test(name) && name.trim().length > 0) {
                 $("#${n}saveAdHocButton").prop('disabled', false);
                 $(this).parent().removeClass("is-invalid");
             } else {
@@ -369,7 +371,7 @@
             setGroupDescription();
         };
 
-        $('#${n}chooseGroupsBody #adhocGroupModal').on('shown.bs.modal', resetAdHocDialog);
+        $('#${n}chooseGroupsBody #adhocGroupModal').on('up:open', resetAdHocDialog);
 
         setJSTreeEventListeners();
    });

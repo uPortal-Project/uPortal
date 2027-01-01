@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.json.rendering;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.character.stream.CharacterEventReader;
 import org.apereo.portal.character.stream.events.CharacterEvent;
 import org.apereo.portal.rendering.CharacterPipelineComponentWrapper;
@@ -29,7 +29,7 @@ public class JsonWrapperFilteringCharacterPipelineComponent
         extends CharacterPipelineComponentWrapper {
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.rendering.PipelineComponent#getCacheKey(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.rendering.PipelineComponent#getCacheKey(jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public CacheKey getCacheKey(HttpServletRequest request, HttpServletResponse response)
@@ -43,7 +43,7 @@ public class JsonWrapperFilteringCharacterPipelineComponent
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.rendering.PipelineComponent#getEventReader(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.rendering.PipelineComponent#getEventReader(jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public PipelineEventReader<CharacterEventReader, CharacterEvent> getEventReader(

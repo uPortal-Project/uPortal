@@ -14,14 +14,13 @@
  */
 package org.apereo.portal.portlet.registry;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.concurrent.Callable;
-import javax.servlet.http.HttpServletRequest;
-import net.sf.ehcache.Ehcache;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.layout.node.IUserLayoutChannelDescription;
@@ -42,20 +41,20 @@ import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /** */
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 public class PortletEntityRegistryImplTest extends BasePortalJpaDaoTest {
     @Autowired private IPortletTypeDao jpaPortletTypeDao;
@@ -98,7 +97,7 @@ public class PortletEntityRegistryImplTest extends BasePortalJpaDaoTest {
 
     @Mock private IPortalRequestUtils portalRequestUtils;
     @Mock private IPortletDefinitionRegistry portletDefinitionRegistry;
-    @Mock private Ehcache entityIdParseCache;
+    @Mock private Cache entityIdParseCache;
     @Mock private IUserInstanceManager userInstanceManager;
     @Mock private IUserInstance userInstance;
     @Mock private IUserPreferencesManager preferencesManager;
@@ -106,7 +105,7 @@ public class PortletEntityRegistryImplTest extends BasePortalJpaDaoTest {
     @Mock private IUserLayoutChannelDescription node;
     @Mock private IPerson person;
 
-    @Before
+    @BeforeEach
     public void onSetUp() throws Exception {
         MockitoAnnotations.initMocks(this);
 
@@ -165,7 +164,6 @@ public class PortletEntityRegistryImplTest extends BasePortalJpaDaoTest {
 
     // persistent with prefs & not in db - create new & update
     @Test
-    @Ignore // Hopelessly arcane issues troubleshooting org.hibernate.StaleObjectStateException
     public void testPersistentWithPrefsNotInDb() throws Throwable {
         final IPortletDefinitionId portDefId1 = this.createDefaultPorltetDefinition();
         final String nodeId = "u1l1n1";
@@ -324,7 +322,6 @@ public class PortletEntityRegistryImplTest extends BasePortalJpaDaoTest {
 
     // persistent with no prefs & not in db - noop
     @Test
-    @Ignore // Hopelessly arcane issues troubleshooting org.hibernate.StaleObjectStateException
     public void testPersistentNoPrefsNotInDb() throws Throwable {
         final IPortletDefinitionId portDefId1 = this.createDefaultPorltetDefinition();
         final String nodeId = "u1l1n1";

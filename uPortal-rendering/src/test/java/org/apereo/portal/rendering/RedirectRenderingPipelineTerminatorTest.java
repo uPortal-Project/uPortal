@@ -14,15 +14,16 @@
  */
 package org.apereo.portal.rendering;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.MockitoAnnotations.initMocks;
 
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 /**
@@ -36,7 +37,7 @@ public class RedirectRenderingPipelineTerminatorTest {
 
     @Mock private HttpServletResponse mockResponse;
 
-    @Before
+    @BeforeEach
     public void beforeTests() {
         initMocks(this);
     }
@@ -66,26 +67,29 @@ public class RedirectRenderingPipelineTerminatorTest {
      * @throws ServletException never, this would be a test failure.
      * @throws IOException never, this would be a test failure.
      */
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void throwsIllegalStateExceptionWhenRedirectToNotSet()
             throws ServletException, IOException {
 
         final RedirectRenderingPipelineTerminator unconfiguredTerminator =
                 new RedirectRenderingPipelineTerminator();
         // forget to setRedirectTo
-
-        unconfiguredTerminator.renderState(mockRequest, mockResponse);
+        assertThrows(
+                IllegalStateException.class,
+                () -> unconfiguredTerminator.renderState(mockRequest, mockResponse));
     }
 
     /**
      * Test that attempts to set the redirect path to null on a RedirectRenderingPipelineTerminator
      * are rebuffed with an IllegalArgumentException.
      */
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void throwsIllegalArgumentExceptionOnSettingRedirectPathToNull() {
 
         final RedirectRenderingPipelineTerminator badlyConfiguredTerminator =
                 new RedirectRenderingPipelineTerminator();
-        badlyConfiguredTerminator.setRedirectTo(null);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> badlyConfiguredTerminator.setRedirectTo(null));
     }
 }

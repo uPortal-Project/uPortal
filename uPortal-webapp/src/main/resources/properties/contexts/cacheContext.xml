@@ -23,26 +23,37 @@
     xmlns="http://www.springframework.org/schema/beans"
     xmlns:cache="http://www.springframework.org/schema/cache"
     xmlns:p="http://www.springframework.org/schema/p"
+    xmlns:util="http://www.springframework.org/schema/util"
     xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
-		http://www.springframework.org/schema/cache http://www.springframework.org/schema/cache/spring-cache.xsd">
+		http://www.springframework.org/schema/cache http://www.springframework.org/schema/cache/spring-cache.xsd
+		http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
 
-
-    <!-- This bean CANNOT be autowired or it will not function correctly -->
-    <bean class="org.apereo.portal.utils.cache.EhcacheManagerBeanConfigurer">
-        <property name="cacheManager" ref="cacheManager" />
-    </bean>
 
     <!--
-     | The per-cache settings are configured in /uportal-war/src/main/resources/properties/ehcache.xml.
-     | Note: In a Tomcat webapp environment, setting shared=true makes the CacheManager application-wide, not JVM-wide
-     | as Spring documentation suggests.  This allows all uPortal classes to look up the caches configured for uPortal.
+     | The portal's caches: the ones its code asks for by name and Hibernate's second-level cache
+     | regions (persistenceContext.xml, eventPersistenceContext.xml). cache-regions.properties lists
+     | them, and a site's properties change or add some. On a cluster, the servers send each other
+     | their cache removals through the portal's database. With
+     | org.apereo.portal.cache.cluster.transport=jgroups they go over the JGroups stack in jgroups.xml,
+     | which reads the system properties that systemPropertySetter sets and the table that authDao
+     | creates.
      +-->
-    <bean id="cacheManager" class="org.springframework.cache.ehcache.EhCacheManagerFactoryBean"
+    <bean id="cacheManager" class="org.apereo.portal.utils.cache.PortalCacheManagerFactoryBean"
           depends-on="systemPropertySetter, authDao"
-          p:shared="true"
-          p:configLocation="classpath:/properties/${org.apereo.portal.ehcache.filename:ehcache.xml}" />
-    <bean id="cacheManagerExpiredElementEvictor" class="org.apereo.portal.utils.cache.ExpiredElementEvictor">
-        <property name="cacheManager" ref="cacheManager"></property>
+          p:regions="classpath:/properties/cache-regions.properties"
+          p:clusterEnabled="${org.apereo.portal.cache.cluster.enabled:true}"
+          p:transport="${org.apereo.portal.cache.cluster.transport:database}"
+          p:dataSource-ref="PortalDb"
+          p:pollMillis="${org.apereo.portal.cache.cluster.database.pollInterval:500}"
+          p:clearOnMerge="${org.apereo.portal.cache.clearCachesOnMerge:true}"
+          p:formerEhcacheFile="${org.apereo.portal.ehcache.filename:}">
+        <property name="siteRegions">
+            <bean factory-bean="primaryPropertyPlaceholderConfigurer" factory-method="getPropertiesStartingWith">
+                <constructor-arg>
+                    <util:constant static-field="org.apereo.portal.utils.cache.PortalCacheManagerFactoryBean.REGION_PROPERTY_PREFIX" />
+                </constructor-arg>
+            </bean>
+        </property>
     </bean>
 
     <bean id="authDao" class="org.apereo.portal.jgroups.auth.JdbcAuthDao">
@@ -52,11 +63,7 @@
     <!--
      | Annotation based caching support
      +-->
-    <!-- The default bean name for cache-manager in <cache:annotation-driven is "cacheManager"; however, that is already
-     |   being used by the EhCacheManagerFactoryBean.
-     +-->
-    <bean id="ehCacheManager" class="org.springframework.cache.ehcache.EhCacheCacheManager" p:cache-manager-ref="cacheManager"/>
-    <cache:annotation-driven cache-manager="ehCacheManager"/>
+    <cache:annotation-driven cache-manager="cacheManager"/>
 
     <bean class="org.apereo.portal.utils.ResourceLoader">
         <property name="resourceUrlCache">
@@ -73,24 +80,28 @@
         </property>
     </bean>
 
-    <bean id="pageCachingFilter" class="org.apereo.portal.web.skin.AggregationAwareFilterBean">
-        <property name="filter">
-            <bean class="org.jasig.resourceserver.utils.cache.ConfigurablePageCachingFilter">
-                <constructor-arg ref="cacheManager"/>
-                <constructor-arg value="org.apereo.portal.utils.cache.ConfigurablePageCachingFilter.PAGE_CACHE"/>
-            </bean>
-        </property>
-    </bean>
-
     <bean id="CacheExpiresFilter" class="org.apereo.portal.web.skin.AggregationAwareFilterBean">
         <property name="filter">
-            <bean class="org.jasig.resourceserver.utils.filter.PathBasedCacheExpirationFilter">
+            <bean class="org.apereo.portal.utils.web.resource.PathBasedCacheExpirationFilter">
                 <property name="cacheMaxAges">
                     <map value-type="java.lang.Long">
+                        <!--
+                         | The first matching entry applies. A year only for scripts and stylesheets
+                         | whose names change with their content: the aggregator names each file by
+                         | the MD5 of its content.
+                         +-->
                         <entry key="/**/*.aggr.min.js" value="31536000"/>
                         <entry key="/**/*.aggr.min.css" value="31536000"/>
-                        <entry key="/**/*.min.js" value="31536000"/>
-                        <entry key="/**/*.min.css" value="31536000"/>
+                        <!-- Web component modules have content-hashed names (manifest.json does not) -->
+                        <entry key="/webcomponents/assets/**/*" value="31536000"/>
+                        <!--
+                         | Other scripts and stylesheets, such as the compiled skin CSS and the
+                         | libraries under /webjars, keep their names when their content changes:
+                         | browsers check them again on each use. The page cache that this filter
+                         | used to run behind sent max-age=0 for every script and stylesheet.
+                         +-->
+                        <entry key="/**/*.js" value="0"/>
+                        <entry key="/**/*.css" value="0"/>
                         <entry key="/rs/**/*" value="31536000"/>
                         <entry key="/**/*.jpg" value="1800"/>
                         <entry key="/**/*.gif" value="1800"/>

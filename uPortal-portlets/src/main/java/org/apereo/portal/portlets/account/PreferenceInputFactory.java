@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlets.account;
 
+import jakarta.xml.bind.JAXBElement;
 import java.util.List;
-import javax.xml.bind.JAXBElement;
 import javax.xml.namespace.QName;
 import org.apereo.portal.portletpublishing.xml.MultiChoiceDisplay;
 import org.apereo.portal.portletpublishing.xml.MultiChoicePreferenceInput;

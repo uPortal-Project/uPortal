@@ -14,13 +14,12 @@
  */
 package org.apereo.portal.events.aggr.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -31,7 +30,9 @@ import org.apereo.portal.events.aggr.AggregatedGroupConfig;
 import org.apereo.portal.events.aggr.AggregatedIntervalConfig;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.EventDateTimeUtils;
+import org.apereo.portal.events.aggr.IPortalEventAggregator;
 import org.apereo.portal.events.aggr.QuarterDetail;
+import org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregator;
 import org.apereo.portal.events.aggr.dao.IEventAggregationManagementDao;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupLookupDao;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
@@ -39,16 +40,14 @@ import org.apereo.portal.events.aggr.login.LoginPortalEventAggregator;
 import org.apereo.portal.groups.ICompositeGroupService;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
-import org.joda.time.DateMidnight;
-import org.joda.time.MonthDay;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.transaction.TransactionSystemException;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.transaction.UnexpectedRollbackException;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaAggrEventsTestContext.xml")
 public class JpaEventAggregationManagementDaoTest extends BaseAggrEventsJpaDaoTest {
 
@@ -137,6 +136,48 @@ public class JpaEventAggregationManagementDaoTest extends BaseAggrEventsJpaDaoTe
                         assertNull(loginAggregatedGroupConfig);
                     }
                 });
+    }
+
+    @Test
+    public void aGroupCanBeInTheConfigurationsOfTwoAggregators() throws Exception {
+        final IEntityGroup everyoneGroup = mock(IEntityGroup.class);
+        when(everyoneGroup.getServiceName()).thenReturn(new CompositeName("local"));
+        when(everyoneGroup.getName()).thenReturn("Everyone");
+        when(compositeGroupService.findGroup("local.0")).thenReturn(everyoneGroup);
+        final List<Class<? extends IPortalEventAggregator>> aggregators =
+                List.of(LoginPortalEventAggregator.class, ConcurrentUserAggregator.class);
+
+        for (final Class<? extends IPortalEventAggregator> aggregator : aggregators) {
+            this.execute(
+                    new CallableWithoutResult() {
+                        @Override
+                        protected void callWithoutResult() {
+                            final AggregatedGroupConfig config =
+                                    eventAggregationManagementDao.createAggregatedGroupConfig(
+                                            aggregator);
+                            final AggregatedGroupMapping group =
+                                    aggregatedGroupLookupDao.getGroupMapping("local.0");
+                            config.getIncluded().add(group);
+                            config.getExcluded().add(group);
+                            eventAggregationManagementDao.updateAggregatedGroupConfig(config);
+                        }
+                    });
+        }
+
+        for (final Class<? extends IPortalEventAggregator> aggregator : aggregators) {
+            this.execute(
+                    new CallableWithoutResult() {
+                        @Override
+                        protected void callWithoutResult() {
+                            final AggregatedGroupConfig config =
+                                    eventAggregationManagementDao.getAggregatedGroupConfig(
+                                            aggregator);
+                            assertEquals(1, config.getIncluded().size());
+                            assertEquals(1, config.getExcluded().size());
+                            eventAggregationManagementDao.deleteAggregatedGroupConfig(config);
+                        }
+                    });
+        }
     }
 
     @Test
@@ -229,13 +270,13 @@ public class JpaEventAggregationManagementDaoTest extends BaseAggrEventsJpaDaoTe
                         eventAggregationManagementDao.setQuarterDetails(
                                 Arrays.<QuarterDetail>asList(
                                         new QuarterDetailImpl(
-                                                new MonthDay(5, 1), new MonthDay(8, 1), 0),
+                                                MonthDay.of(5, 1), MonthDay.of(8, 1), 0),
                                         new QuarterDetailImpl(
-                                                new MonthDay(8, 1), new MonthDay(11, 1), 1),
+                                                MonthDay.of(8, 1), MonthDay.of(11, 1), 1),
                                         new QuarterDetailImpl(
-                                                new MonthDay(11, 1), new MonthDay(2, 1), 2),
+                                                MonthDay.of(11, 1), MonthDay.of(2, 1), 2),
                                         new QuarterDetailImpl(
-                                                new MonthDay(2, 1), new MonthDay(5, 1), 3)));
+                                                MonthDay.of(2, 1), MonthDay.of(5, 1), 3)));
                     }
                 });
     }
@@ -255,18 +296,18 @@ public class JpaEventAggregationManagementDaoTest extends BaseAggrEventsJpaDaoTe
 
                         academicTermDetails.add(
                                 new AcademicTermDetailImpl(
-                                        new DateMidnight(2012, 1, 1),
-                                        new DateMidnight(2012, 6, 1),
+                                        LocalDate.of(2012, 1, 1),
+                                        LocalDate.of(2012, 6, 1),
                                         "Spring 2012"));
                         academicTermDetails.add(
                                 new AcademicTermDetailImpl(
-                                        new DateMidnight(2012, 6, 1),
-                                        new DateMidnight(2012, 9, 1),
+                                        LocalDate.of(2012, 6, 1),
+                                        LocalDate.of(2012, 9, 1),
                                         "Summer 2012"));
                         academicTermDetails.add(
                                 new AcademicTermDetailImpl(
-                                        new DateMidnight(2012, 9, 1),
-                                        new DateMidnight(2013, 1, 1),
+                                        LocalDate.of(2012, 9, 1),
+                                        LocalDate.of(2013, 1, 1),
                                         "Fall 2012"));
 
                         eventAggregationManagementDao.setAcademicTermDetails(academicTermDetails);
@@ -284,8 +325,8 @@ public class JpaEventAggregationManagementDaoTest extends BaseAggrEventsJpaDaoTe
 
                             academicTermDetail.add(
                                     new AcademicTermDetailImpl(
-                                            new DateMidnight(2012, 1, 1),
-                                            new DateMidnight(2013, 6, 1),
+                                            LocalDate.of(2012, 1, 1),
+                                            LocalDate.of(2013, 6, 1),
                                             "Spring 2013"));
 
                             try {
@@ -299,8 +340,10 @@ public class JpaEventAggregationManagementDaoTest extends BaseAggrEventsJpaDaoTe
                     });
 
             fail();
-        } catch (TransactionSystemException e) {
-            // Expected
+        } catch (UnexpectedRollbackException e) {
+            // Expected: the transaction was marked rollback-only. Hibernate 5.6 rolls such a
+            // transaction back on commit without an exception of its own, and Spring reports the
+            // rollback. Hibernate 5.2 threw from the commit (JpaSystemException).
         }
 
         this.executeInTransaction(

@@ -15,6 +15,7 @@
 package org.apereo.portal.jpa;
 
 import com.google.common.collect.ImmutableMap;
+import jakarta.annotation.Resource;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -22,7 +23,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import javax.annotation.Resource;
 import org.apereo.portal.jpa.BasePortalJpaDao.PortalTransactional;
 import org.apereo.portal.version.VersionUtils;
 import org.apereo.portal.version.dao.VersionDao;

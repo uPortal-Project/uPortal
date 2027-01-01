@@ -16,12 +16,12 @@ package org.apereo.portal.layout;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableMap.Builder;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.IUserProfile;
@@ -828,14 +828,18 @@ public class StylesheetUserPreferencesServiceImpl implements IStylesheetUserPref
         session.removeAttribute(key);
     }
 
-    /** @return Map<nodeId, Map<name, value>> */
+    /**
+     * @return Map<nodeId, Map<name, value>>
+     */
     protected ConcurrentMap<String, Map<String, String>> getRequestLayoutAttributes(
             HttpServletRequest request, StylesheetPreferencesKey stylesheetPreferencesKey) {
         return PortalWebUtils.getMapRequestAttribute(
                 request, LAYOUT_ATTRIBUTES_KEY + stylesheetPreferencesKey.toString(), false);
     }
 
-    /** @return Map<nodeId, Map<name, value>> */
+    /**
+     * @return Map<nodeId, Map<name, value>>
+     */
     protected ConcurrentMap<String, Map<String, String>> getSessionLayoutAttributes(
             HttpSession session, StylesheetPreferencesKey stylesheetPreferencesKey) {
         return PortalWebUtils.getMapSessionAttribute(

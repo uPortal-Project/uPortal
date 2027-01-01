@@ -15,8 +15,8 @@
 package org.apereo.portal.portlets.account;
 
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.IsEqual.equalTo;
-import static org.junit.Assert.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -24,30 +24,30 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.activation.DataHandler;
+import jakarta.mail.BodyPart;
+import jakarta.mail.Message.RecipientType;
+import jakarta.mail.Multipart;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
 import java.net.URL;
 import java.util.Locale;
-import javax.activation.DataHandler;
-import javax.mail.BodyPart;
-import javax.mail.Message.RecipientType;
-import javax.mail.Multipart;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeMessage;
 import org.apache.commons.io.IOUtils;
 import org.apereo.portal.persondir.ILocalAccountPerson;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.stubbing.Answer;
 import org.springframework.context.MessageSource;
 import org.springframework.mail.javamail.JavaMailSender;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class EmailPasswordResetNotificationImplTest {
     @Mock MessageSource messageSource;
     @Mock JavaMailSender mailSender;
@@ -56,7 +56,7 @@ public class EmailPasswordResetNotificationImplTest {
     @InjectMocks
     EmailPasswordResetNotificationImpl service = new EmailPasswordResetNotificationImpl();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         // dummy up message source to just return the key value...
         when(messageSource.getMessage(anyString(), any(Object[].class), any(Locale.class)))
@@ -102,12 +102,17 @@ public class EmailPasswordResetNotificationImplTest {
 
         verify(mockedMimeMessage).setFrom(fromCaptor.capture());
         verify(mockedMimeMessage).addRecipient(eq(RecipientType.TO), toCaptor.capture());
-        verify(mockedMimeMessage).setSubject(eq(subject));
+        // the subject and body are encoded as UTF-8 (MOD-I275)
+        verify(mockedMimeMessage).setSubject(eq(subject), eq("UTF-8"));
         verify(mockedMimeMessage).setContent(bodyCaptor.capture());
 
         assertThat(fromCaptor.getValue().getAddress(), equalTo(fromAddress));
         assertThat(toCaptor.getValue().getAddress(), equalTo(toAddress));
         assertThat(getBodyHtml(bodyCaptor.getValue()), containsString(resetUrl));
+        final Multipart related = (Multipart) bodyCaptor.getValue().getBodyPart(0).getContent();
+        assertThat(
+                related.getBodyPart(0).getDataHandler().getContentType(),
+                equalTo("text/html;charset=UTF-8"));
     }
 
     private String getBodyHtml(Multipart msg) throws Exception {
@@ -115,7 +120,7 @@ public class EmailPasswordResetNotificationImplTest {
             BodyPart part = msg.getBodyPart(i);
             String type = part.getContentType();
 
-            if ("text/plain".equals(type) || "text/html".equals(type)) {
+            if (type.startsWith("text/plain") || type.startsWith("text/html")) {
                 DataHandler handler = part.getDataHandler();
                 String val = IOUtils.toString(handler.getInputStream());
                 return val;

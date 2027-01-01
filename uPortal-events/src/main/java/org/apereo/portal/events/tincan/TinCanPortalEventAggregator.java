@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.events.tincan;
 
+import jakarta.annotation.Resource;
 import java.util.List;
-import javax.annotation.Resource;
 import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.events.aggr.BasePortalEventAggregator;
 import org.apereo.portal.events.aggr.SimplePortalEventAggregator;

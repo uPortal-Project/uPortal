@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.utils.personalize;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.servlet.http.HttpSession;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.annotation.PostConstruct;
-import javax.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 import org.apereo.portal.security.IPerson;
 import org.springframework.beans.factory.annotation.Value;

@@ -17,10 +17,13 @@ package org.apereo.portal.layout.dlm;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpression;
@@ -256,19 +259,22 @@ public class PositionManager {
     /**
      * This method is responsible for preventing nodes with lower precedence from being located to
      * the left (lower sibling order) of nodes having a higher precedence and moveAllowed="false".
+     * They go to the right of it, in the order that they have.
      */
     static void applyLowerPrecedence(List<NodeInfo> order) {
         for (int i = 0; i < order.size(); i++) {
             NodeInfo ni = order.get(i);
             if (ni.getNode().getAttribute(Constants.ATT_MOVE_ALLOWED).equals("false")) {
-                for (int j = 0; j < i; j++) {
-                    NodeInfo lefty = order.get(j);
+                List<NodeInfo> lower = new ArrayList<>();
+                for (NodeInfo lefty : order.subList(0, i)) {
                     if (lefty.getPrecedence() == null
                             || lefty.getPrecedence().isLessThan(ni.getPrecedence())) {
-                        order.remove(j);
-                        order.add(i, lefty);
+                        lower.add(lefty);
                     }
                 }
+                order.removeAll(lower);
+                i -= lower.size();
+                order.addAll(i + 1, lower);
             }
         }
     }
@@ -402,8 +408,11 @@ public class PositionManager {
              */
             final XPathFactory xpathFactory = XPathFactory.newInstance();
             final XPath xpath = xpathFactory.newXPath();
-            final String findPlaceholderXpath =
-                    ".//*[local-name()='position' and @name='" + ni.getId() + "']";
+            // The id to find, in both expressions
+            final AtomicReference<String> id = new AtomicReference<>(ni.getId());
+            xpath.setXPathVariableResolver(
+                    name -> "id".equals(name.getLocalPart()) ? id.get() : null);
+            final String findPlaceholderXpath = ".//*[local-name()='position' and @name=$id]";
             final XPathExpression findPlaceholder = xpath.compile(findPlaceholderXpath);
             final NodeList findPlaceholderList =
                     (NodeList) findPlaceholder.evaluate(positionSet, XPathConstants.NODESET);
@@ -412,7 +421,9 @@ public class PositionManager {
                     LOG.warn(
                             "Node not found for XPathExpression=\""
                                     + findPlaceholderXpath
-                                    + "\" in positionSet="
+                                    + "\" with id="
+                                    + id
+                                    + " in positionSet="
                                     + XmlUtilitiesImpl.toString(positionSet));
                     return true;
                 case 1:
@@ -422,11 +433,16 @@ public class PositionManager {
                     LOG.warn(
                             "More than one node found for XPathExpression=\""
                                     + findPlaceholderXpath
-                                    + "\" in positionSet="
+                                    + "\" with id="
+                                    + id
+                                    + " in positionSet="
                                     + XmlUtilitiesImpl.toString(positionSet));
                     return true;
             }
             final Element placeholder = (Element) findPlaceholderList.item(0); // At last
+
+            final String unmaskPlaceholderXpath = ".//*[@ID=$id]";
+            final XPathExpression unmaskPlaceholder = xpath.compile(unmaskPlaceholderXpath);
 
             for (Element nextPlaceholder =
                             (Element)
@@ -451,9 +467,7 @@ public class PositionManager {
                  * Next task:  we have to find the non-placeholder representation of
                  * the nextSiblingPlaceholder within the compViewParent
                  */
-                final String unmaskPlaceholderXpath =
-                        ".//*[@ID='" + nextPlaceholder.getAttribute("name") + "']";
-                final XPathExpression unmaskPlaceholder = xpath.compile(unmaskPlaceholderXpath);
+                id.set(nextPlaceholder.getAttribute("name"));
                 final NodeList unmaskPlaceholderList =
                         (NodeList)
                                 unmaskPlaceholder.evaluate(compViewParent, XPathConstants.NODESET);
@@ -498,7 +512,9 @@ public class PositionManager {
                         LOG.warn(
                                 "More than one node found for XPathExpression=\""
                                         + unmaskPlaceholderXpath
-                                        + "\" in compViewParent");
+                                        + "\" with id="
+                                        + id
+                                        + " in compViewParent");
                         return true;
                 }
             }
@@ -597,25 +613,17 @@ public class PositionManager {
      * This method updates the positions recorded in a position set to reflect the ids of the nodes
      * in the composite view of the layout. Any position nodes already in existence are reused to
      * reduce database interaction needed to generate a new ID attribute. If any are left over after
-     * updating those position elements are removed. If no position set existed a new one is created
-     * for the parent. If no ILF nodes are found in the parent node then the position set as a whole
-     * is reclaimed.
+     * updating those position elements are removed. A node that the user doesn't see now keeps its
+     * place. If no position set existed a new one is created for the parent. If no ILF nodes are
+     * found in the parent node then the position set as a whole is reclaimed.
      */
     public static void updatePositionSet(Element compViewParent, Element plfParent, IPerson person)
             throws PortalException {
         if (LOG.isDebugEnabled()) LOG.debug("Updating Position Set");
 
-        if (compViewParent.getChildNodes().getLength() == 0) {
-            // no nodes to position. if set exists reclaim the space.
-            if (LOG.isDebugEnabled()) LOG.debug("No Nodes to position");
-            Element positions = getPositionSet(plfParent, person, false);
-            if (positions != null) plfParent.removeChild(positions);
-            return;
-        }
-        Element posSet = (Element) getPositionSet(plfParent, person, true);
-        Element position = (Element) posSet.getFirstChild();
-        Element viewNode = (Element) compViewParent.getFirstChild();
+        List<String> order = new ArrayList<>();
         boolean ilfNodesFound = false;
+        Element viewNode = (Element) compViewParent.getFirstChild();
 
         while (viewNode != null) {
             String ID = viewNode.getAttribute(Constants.ATT_ID);
@@ -630,21 +638,84 @@ public class PositionManager {
                     (type.equals("regular")
                             && // a regular, visible folder
                             hidden.equals("false"))) {
-                if (position != null) position.setAttribute(Constants.ATT_NAME, ID);
-                else position = createAndAppendPosition(ID, posSet, person);
-                position = (Element) position.getNextSibling();
+                order.add(ID);
             }
             viewNode = (Element) viewNode.getNextSibling();
         }
 
-        if (ilfNodesFound == false) // only plf nodes, no pos set needed
-        plfParent.removeChild(posSet);
-        else {
-            // reclaim any leftover positions
-            while (position != null) {
-                Element nextPos = (Element) position.getNextSibling();
-                posSet.removeChild(position);
-                position = nextPos;
+        Element posSet = getPositionSet(plfParent, person, false);
+        if (posSet != null && addNodesNotInView(order, posSet, compViewParent.getOwnerDocument())) {
+            ilfNodesFound = true;
+        }
+
+        if (!ilfNodesFound) { // only plf nodes, no pos set needed
+            if (posSet != null) plfParent.removeChild(posSet);
+            return;
+        }
+
+        if (posSet == null) posSet = getPositionSet(plfParent, person, true);
+        Element position = (Element) posSet.getFirstChild();
+        for (String ID : order) {
+            if (position != null) position.setAttribute(Constants.ATT_NAME, ID);
+            else position = createAndAppendPosition(ID, posSet, person);
+            position = (Element) position.getNextSibling();
+        }
+        // reclaim any leftover positions
+        while (position != null) {
+            Element nextPos = (Element) position.getNextSibling();
+            posSet.removeChild(position);
+            position = nextPos;
+        }
+    }
+
+    /**
+     * Puts the nodes that the position set has and the view doesn't into the order, each after the
+     * node that it followed. Those are nodes of fragments that the user doesn't see now (see {@link
+     * HiddenNodes}), without the ones that the user deleted.
+     */
+    private static boolean addNodesNotInView(List<String> order, Element posSet, Document view) {
+        Set<String> deleted = new HashSet<>();
+        NodeList deletes = posSet.getOwnerDocument().getElementsByTagName(Constants.ELM_DELETE);
+        for (int i = 0; i < deletes.getLength(); i++) {
+            deleted.add(((Element) deletes.item(i)).getAttribute(Constants.ATT_NAME));
+        }
+
+        boolean added = false;
+        int next = 0;
+        for (Node position = posSet.getFirstChild();
+                position != null;
+                position = position.getNextSibling()) {
+            String ID = ((Element) position).getAttribute(Constants.ATT_NAME);
+            if (order.contains(ID)) {
+                next = order.indexOf(ID) + 1;
+            } else if (ID.startsWith(Constants.FRAGMENT_ID_USER_PREFIX)
+                    && !deleted.contains(ID)
+                    && view.getElementById(ID) == null) {
+                order.add(next++, ID);
+                added = true;
+            }
+        }
+        return added;
+    }
+
+    /**
+     * Removes each place outside of the parent that the user gave the node before. The node's last
+     * parent in the view isn't always the only one that names it. With two of them, the later one
+     * in the plf would win, and not the user's last move.
+     */
+    static void removeOtherPositions(Element plfParent, String nodeId) {
+        NodeList positions =
+                plfParent.getOwnerDocument().getElementsByTagName(Constants.ELM_POSITION);
+        // Backwards, because the list gets shorter with each position that is removed
+        for (int i = positions.getLength() - 1; i >= 0; i--) {
+            Element position = (Element) positions.item(i);
+            Node positionSet = position.getParentNode();
+            if (positionSet.getParentNode() != plfParent
+                    && position.getAttribute(Constants.ATT_NAME).equals(nodeId)) {
+                positionSet.removeChild(position);
+                if (!positionSet.hasChildNodes()) {
+                    positionSet.getParentNode().removeChild(positionSet);
+                }
             }
         }
     }

@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.portlet.container;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apache.pluto.container.ContainerServices;
 import org.apache.pluto.container.PortletContainer;
 import org.apache.pluto.container.impl.PortletContainerImpl;
@@ -24,7 +24,9 @@ import org.apache.pluto.container.impl.PortletContainerImpl;
 /** uPortal specific extension to the Pluto {@link PortletContainer} */
 public class UportalPortletContainerImpl extends PortletContainerImpl {
 
-    /** @see PortletContainerImpl#PortletContainerImpl(String, ContainerServices) */
+    /**
+     * @see PortletContainerImpl#PortletContainerImpl(String, ContainerServices)
+     */
     public UportalPortletContainerImpl(String name, ContainerServices requiredServices) {
         super(name, requiredServices);
     }

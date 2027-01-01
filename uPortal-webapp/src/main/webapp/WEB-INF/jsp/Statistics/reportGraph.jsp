@@ -36,7 +36,7 @@
 <script type="text/javascript" src="${canvas2imageScriptPath}"></script>
 
 <!-- Portlet -->
-<div class="card portlet" role="section">
+<div class="card portlet">
   
   <!-- Portlet Body -->
   <div class="card-body portlet-body">
@@ -73,7 +73,7 @@
             <div id="${n}_chart" class="chart"></div>
         </div>
         
-        <form:form id="${n}_reportForm" commandName="reportRequest">
+        <form:form id="${n}_reportForm" modelAttribute="reportRequest">
             <p>
                 <spring:message code="generate.new.report" arguments="${reportNameStr}"/>
             </p>

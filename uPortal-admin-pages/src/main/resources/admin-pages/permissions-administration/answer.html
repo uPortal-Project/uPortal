@@ -1,0 +1,58 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <nav th:replace="~{permissions-administration/breadcrumbs :: trail(null, null)}"></nav>
+    <h3 th:if="${activity}" th:text="#{activityName.permissions.assigned.to.principalName(${activity.name}, ${name})}">View user permissions assigned to Amy</h3>
+    <h3 th:unless="${activity}" th:text="#{permissions.for.name(${name})}">Permissions assigned to Amy</h3>
+    <p th:unless="${allFrom.isEmpty()}" class="alert theme-info">
+        <span th:text="#{admin.permissions-administration.everything(${name}, ${allFrom})}">Amy may do everything.</span>
+        <a th:href="@{|${adminPage.path}/activity|(owner='UP_SYSTEM', activity='ALL_PERMISSIONS')}" th:text="#{admin.permissions-administration.everything.show}">Show the assignments</a>
+    </p>
+    <p th:if="${assignments.isEmpty() and allFrom.isEmpty()}" class="alert theme-info" th:text="#{admin.permissions-administration.none(${name})}">Amy doesn't have it.</p>
+    <div class="table-responsive" th:unless="${assignments.isEmpty()}">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col" th:text="#{owner}">Owner</th>
+                    <th scope="col" th:text="#{activity}">Activity</th>
+                    <th scope="col" th:text="#{target}">Target</th>
+                    <th scope="col" th:text="#{edit}">Edit</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="found : ${assignments}">
+                    <td th:text="${found.ownerName ?: found.ownerKey}">Users</td>
+                    <td><span th:text="${found.activityName ?: found.activityKey}">View user</span>
+                        <span th:if="${found.inherited}" th:text="|(#{inherited})|">(Inherited)</span></td>
+                    <td th:text="${found.targetName ?: found.targetKey}">Kim</td>
+                    <td><a th:href="@{|${adminPage.path}/permission|(owner=${found.ownerKey}, activity=${found.activityKey}, target=${found.targetKey}, back=${back})}">
+                        <span th:text="#{edit}">Edit</span>
+                        <span class="visually-hidden" th:text="|${found.activityName ?: found.activityKey}, ${found.targetName ?: found.targetKey}|">View user, Kim</span></a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p th:if="${activity}"><a th:href="@{|${adminPage.path}/lookup/answer|(principal=${principal})}" th:text="#{admin.permissions-administration.all(${name})}">All permissions of Amy</a></p>
+</div>
+</body>
+</html>

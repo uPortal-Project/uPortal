@@ -14,14 +14,15 @@
  */
 package org.apereo.portal.rendering;
 
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.function.Predicate;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Required;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.util.Assert;
 
 /**
  * A Rendering Pipeline that proceeds down one of two branches depending upon a Predicate.
@@ -34,7 +35,7 @@ import org.springframework.beans.factory.annotation.Required;
  *     same components/features in the uP5 style.
  */
 @Deprecated
-public class BranchingRenderingPipeline implements IPortalRenderingPipeline {
+public class BranchingRenderingPipeline implements IPortalRenderingPipeline, InitializingBean {
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -63,19 +64,23 @@ public class BranchingRenderingPipeline implements IPortalRenderingPipeline {
         }
     }
 
-    @Required
     public void setPredicate(Predicate<HttpServletRequest> predicate) {
         this.predicate = predicate;
     }
 
-    @Required
     public void setTruePipe(IPortalRenderingPipeline truePipe) {
         this.truePipe = truePipe;
     }
 
-    @Required
     public void setFalsePipe(IPortalRenderingPipeline falsePipe) {
         this.falsePipe = falsePipe;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(this.predicate != null, "The property 'predicate' is required");
+        Assert.state(this.truePipe != null, "The property 'truePipe' is required");
+        Assert.state(this.falsePipe != null, "The property 'falsePipe' is required");
     }
 
     @Override

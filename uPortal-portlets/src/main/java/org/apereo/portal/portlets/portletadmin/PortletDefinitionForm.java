@@ -15,8 +15,6 @@
 package org.apereo.portal.portlets.portletadmin;
 
 import java.io.Serializable;
-import java.text.ParseException;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -27,9 +25,6 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import org.apache.commons.collections.map.LazyMap;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.time.FastDateFormat;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionParameter;
@@ -51,16 +46,12 @@ import org.apereo.portal.portlets.BooleanAttributeFactory;
 import org.apereo.portal.portlets.StringListAttribute;
 import org.apereo.portal.portlets.StringListAttributeFactory;
 import org.apereo.portal.xml.PortletDescriptor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class PortletDefinitionForm implements Serializable {
 
     private static final String FRAMEWORK_PORTLET_URL = "/uPortal";
-    private static final FastDateFormat dateFormat = FastDateFormat.getInstance("M/d/yyyy");
 
     private static final long serialVersionUID = 892741367149099649L;
-    protected final transient Log log = LogFactory.getLog(getClass());
 
     /** Main portlet fields */
     private String id = null;
@@ -78,14 +69,8 @@ public class PortletDefinitionForm implements Serializable {
     /** Lifecycle information */
     private PortletLifecycleState lifecycleState = PortletLifecycleState.CREATED;
 
-    private Date publishDate;
-    private int publishHour = 12;
-    private int publishMinute = 0;
-    private int publishAmPm = 0;
-    private Date expirationDate;
-    private int expirationHour = 12;
-    private int expirationMinute = 0;
-    private int expirationAmPm = 0;
+    private Date publishDateTime;
+    private Date expirationDateTime;
     private String customMaintenanceMessage;
 
     /** Maintenance Scheduler information */
@@ -110,6 +95,7 @@ public class PortletDefinitionForm implements Serializable {
 
     private SortedSet<JsonEntityBean> categories = new TreeSet<>();
     private Set<String> permissions = new HashSet<>();
+    private Set<String> unknownPrincipals = new HashSet<>();
 
     /** Parameters and preferences */
     @SuppressWarnings("unchecked")
@@ -125,8 +111,6 @@ public class PortletDefinitionForm implements Serializable {
     private Map<String, BooleanAttribute> portletPreferenceReadOnly =
             LazyMap.decorate(
                     new HashMap<String, BooleanAttribute>(), new BooleanAttributeFactory());
-
-    private final Logger logger = LoggerFactory.getLogger(getClass());
 
     /** Default constructor */
     public PortletDefinitionForm() {}
@@ -169,22 +153,18 @@ public class PortletDefinitionForm implements Serializable {
          */
         final PortletLifecycleState lifecycleState = def.getLifecycleState();
         this.setLifecycleState(lifecycleState);
-        final IPortletLifecycleEntry lastLifecycleEntry =
-                def.getLifecycle().isEmpty()
-                        ? null
-                        : def.getLifecycle().get(def.getLifecycle().size() - 1);
-        if (lastLifecycleEntry != null
-                && !lastLifecycleEntry.getLifecycleState().equals(lifecycleState)) {
-            /*
-             * We're in one state, but there's a future date
-             * where we automatically switch to another.
-             */
-            switch (lastLifecycleEntry.getLifecycleState()) {
+        // We're in one state, but there can be future dates where we automatically switch to others
+        final Date now = new Date();
+        for (final IPortletLifecycleEntry entry : def.getLifecycle()) {
+            if (entry.getDate().before(now)) {
+                continue;
+            }
+            switch (entry.getLifecycleState()) {
                 case PUBLISHED:
-                    this.setPublishDateTime(lastLifecycleEntry.getDate());
+                    this.setPublishDateTime(entry.getDate());
                     break;
                 case EXPIRED:
-                    this.setExpirationDateTime(lastLifecycleEntry.getDate());
+                    this.setExpirationDateTime(entry.getDate());
                     break;
                 default:
                     // Other lifecycle states are not affected by this consideration
@@ -193,8 +173,6 @@ public class PortletDefinitionForm implements Serializable {
         // MAINTENANCE lifecycle state may leverage additional metadata
         final IPortletDefinitionParameter messageParam =
                 def.getParameter(PortletLifecycleState.CUSTOM_MAINTENANCE_MESSAGE_PARAMETER_NAME);
-        logger.debug(
-                "lastLifecycleEntry='{}'; messageParam='{}'", lastLifecycleEntry, messageParam);
         if (messageParam != null && StringUtils.isNotBlank(messageParam.getValue())) {
             setCustomMaintenanceMessage(messageParam.getValue());
         }
@@ -245,10 +223,16 @@ public class PortletDefinitionForm implements Serializable {
         }
 
         for (IPortletPreference pref : def.getPortletPreferences()) {
-            this.portletPreferences.put(pref.getName(), new StringListAttribute(pref.getValues()));
+            this.portletPreferences.put(pref.getName(), valuesOf(pref));
             this.portletPreferenceReadOnly.put(
                     pref.getName(), new BooleanAttribute(pref.isReadOnly()));
         }
+    }
+
+    /** The values that the form shows. A preference can have none, and an empty one is left out. */
+    static StringListAttribute valuesOf(IPortletPreference preference) {
+        final String[] values = preference.getValues();
+        return new StringListAttribute(values != null ? values : new String[0]);
     }
 
     /** Indicates whether this portlet has been previously published. */
@@ -439,22 +423,6 @@ public class PortletDefinitionForm implements Serializable {
         return lifecycleState;
     }
 
-    public Date getPublishDate() {
-        return publishDate;
-    }
-
-    public void setPublishDate(Date publishDate) {
-        this.publishDate = publishDate;
-    }
-
-    public Date getExpirationDate() {
-        return expirationDate;
-    }
-
-    public void setExpirationDate(Date expirationDate) {
-        this.expirationDate = expirationDate;
-    }
-
     public boolean isEditable() {
         return editable;
     }
@@ -592,6 +560,19 @@ public class PortletDefinitionForm implements Serializable {
         permissions.clear();
     }
 
+    /**
+     * The principal strings, such as {@code 12.local.9}, of those that have a permission on the
+     * portlet but weren't found when the form was made. The form doesn't show them, so a save keeps
+     * their permissions.
+     */
+    Set<String> getUnknownPrincipals() {
+        return Collections.unmodifiableSet(unknownPrincipals);
+    }
+
+    void addUnknownPrincipal(String principal) {
+        unknownPrincipals.add(principal);
+    }
+
     public SortedSet<JsonEntityBean> getCategories() {
         return Collections.unmodifiableSortedSet(categories);
     }
@@ -603,54 +584,6 @@ public class PortletDefinitionForm implements Serializable {
 
     public void addCategory(JsonEntityBean category) {
         categories.add(category);
-    }
-
-    public int getPublishHour() {
-        return publishHour;
-    }
-
-    public void setPublishHour(int publishHour) {
-        this.publishHour = publishHour;
-    }
-
-    public int getPublishMinute() {
-        return publishMinute;
-    }
-
-    public void setPublishMinute(int publishMinute) {
-        this.publishMinute = publishMinute;
-    }
-
-    public int getPublishAmPm() {
-        return publishAmPm;
-    }
-
-    public void setPublishAmPm(int publishAmPm) {
-        this.publishAmPm = publishAmPm;
-    }
-
-    public int getExpirationHour() {
-        return expirationHour;
-    }
-
-    public void setExpirationHour(int expirationHour) {
-        this.expirationHour = expirationHour;
-    }
-
-    public int getExpirationMinute() {
-        return expirationMinute;
-    }
-
-    public void setExpirationMinute(int expirationMinute) {
-        this.expirationMinute = expirationMinute;
-    }
-
-    public int getExpirationAmPm() {
-        return expirationAmPm;
-    }
-
-    public void setExpirationAmPm(int expirationAmPm) {
-        this.expirationAmPm = expirationAmPm;
     }
 
     public String getCustomMaintenanceMessage() {
@@ -717,131 +650,21 @@ public class PortletDefinitionForm implements Serializable {
         this.timezoneOffsetInHours = timezoneOffsetInHours;
     }
 
-    /**
-     * Return the full date and time at which this portlet should be automatically published. This
-     * value is built from the individual date/time fields.
-     *
-     * @return
-     */
+    /** When an approved portlet is published, or {@code null}. */
     public Date getPublishDateTime() {
-        if (getPublishDate() == null) {
-            return null;
-        }
-
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(getPublishDate());
-        cal.set(Calendar.HOUR, getPublishHour());
-        cal.set(Calendar.MINUTE, getPublishMinute());
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        cal.set(Calendar.AM_PM, getPublishAmPm());
-        return cal.getTime();
+        return publishDateTime;
     }
 
-    /**
-     * Return the full date and time at which this portlet should be automatically expired. This
-     * value is built from the individual date/time fields.
-     *
-     * @return
-     */
+    public void setPublishDateTime(Date publishDateTime) {
+        this.publishDateTime = publishDateTime;
+    }
+
+    /** When a published portlet expires, or {@code null}. */
     public Date getExpirationDateTime() {
-        if (getExpirationDate() == null) {
-            return null;
-        }
-
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(getExpirationDate());
-        cal.set(Calendar.HOUR, getExpirationHour());
-        cal.set(Calendar.MINUTE, getExpirationMinute());
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        cal.set(Calendar.AM_PM, getExpirationAmPm());
-        return cal.getTime();
+        return expirationDateTime;
     }
 
-    /**
-     * Get the expiration date as a string. This is just webflow workaround.
-     *
-     * @return the expiration date as a string
-     */
-    public String getExpirationDateString() {
-        if (expirationDate == null) {
-            return null;
-        }
-
-        return dateFormat.format(expirationDate);
-    }
-
-    /**
-     * Set the expiration date as a string.
-     *
-     * @param date the date string
-     * @throws ParseException if the string cannot be parsed
-     */
-    public void setExpirationDateString(String date) throws ParseException {
-        if (StringUtils.isBlank(date)) {
-            expirationDate = null;
-            return;
-        }
-
-        expirationDate = dateFormat.parse(date);
-    }
-
-    public void setPublishDateTime(Date publish) {
-        if (publish != null) {
-            setPublishDate(publish);
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(publish);
-            if (cal.get(Calendar.HOUR) == 0) {
-                setPublishHour(12);
-            } else {
-                setPublishHour(cal.get(Calendar.HOUR));
-            }
-            setPublishMinute(cal.get(Calendar.MINUTE));
-            setPublishAmPm(cal.get(Calendar.AM_PM));
-        }
-    }
-
-    /**
-     * Get the publish date as a string.
-     *
-     * @return the publish date as a string
-     */
-    public String getPublishDateString() {
-        if (publishDate == null) {
-            return null;
-        }
-
-        return dateFormat.format(publishDate);
-    }
-
-    /**
-     * Set the publish date as a string. This is just a webflow workaround.
-     *
-     * @param date the date string
-     * @throws ParseException if the date cannot be parsed
-     */
-    public void setPublishDateString(String date) throws ParseException {
-        if (StringUtils.isBlank(date)) {
-            publishDate = null;
-            return;
-        }
-
-        publishDate = dateFormat.parse(date);
-    }
-
-    public void setExpirationDateTime(Date expire) {
-        if (expire != null) {
-            setExpirationDate(expire);
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(expire);
-            if (cal.get(Calendar.HOUR) == 0) {
-                setExpirationHour(12);
-            } else {
-                setExpirationHour(cal.get(Calendar.HOUR));
-            }
-            setExpirationMinute(cal.get(Calendar.MINUTE));
-            setExpirationAmPm(cal.get(Calendar.AM_PM));
-        }
+    public void setExpirationDateTime(Date expirationDateTime) {
+        this.expirationDateTime = expirationDateTime;
     }
 }

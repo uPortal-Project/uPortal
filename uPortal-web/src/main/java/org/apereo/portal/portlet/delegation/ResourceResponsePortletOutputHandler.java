@@ -17,7 +17,7 @@ package org.apereo.portal.portlet.delegation;
 import java.util.Locale;
 import java.util.TimeZone;
 import javax.portlet.ResourceResponse;
-import org.apache.commons.lang.time.FastDateFormat;
+import org.apache.commons.lang3.time.FastDateFormat;
 import org.apereo.portal.portlet.rendering.PortletResourceOutputHandler;
 
 /** Delegates to a {@link ResourceResponse} */

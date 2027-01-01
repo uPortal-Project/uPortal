@@ -2,13 +2,19 @@ description = "Apereo uPortal Session"
 
 dependencies {
     implementation "org.springframework:spring-web:${springVersion}"
+    implementation "org.springframework.security:spring-security-web:${springSecurityVersion}"
     implementation "org.springframework.session:spring-session-data-redis:${springSessionVersion}"
+    implementation "org.springframework.data:spring-data-redis:${springDataRedisVersion}"
+    implementation "io.lettuce:lettuce-core:${lettuceVersion}"
+    implementation "org.slf4j:slf4j-api:${slf4jVersion}"
+    constraints {
+        implementation "io.projectreactor:reactor-core:${reactorVersion}"
+    }
 
     compileOnly "${servletApiDependency}"
 
     testImplementation "${servletApiDependency}"
-    testImplementation "com.github.stefanbirkner:system-rules:1.19.0"
+    testImplementation "ch.qos.logback:logback-classic:${logbackVersion}"
 
     testRuntimeOnly "org.slf4j:jcl-over-slf4j:${slf4jVersion}"
-    testRuntimeOnly "org.slf4j:slf4j-api:${slf4jVersion}"
 }

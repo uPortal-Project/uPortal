@@ -1,0 +1,150 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+html {
+  background-color: var(--up-body-background-color);
+  overflow-x: hidden; /* prevent horizontal scrollbar on desktop */
+  min-height: 100%; /* do not use height and width properties on both html and body elements -> bug on chrome and safari with scrollTop effect with overflow-x: hidden */
+  min-width: 100%;
+
+  &.touch {
+    .portal-navigation-dropdown::after {
+      content: "";
+      position: absolute;
+      inset: 0 -10px -10px;
+    }
+
+    @media screen {
+      @media (min-width: 576px) {
+        .portal-navigation-gripper::after {
+          content: "";
+          position: absolute;
+          inset: -10px -10px 0 0;
+        }
+
+        .portal-navigation-delete::after {
+          content: "";
+          position: absolute;
+          inset: -10px 0 0 -10px;
+        }
+      }
+    }
+  }
+
+  body {
+    --up-offcanvas-dark: color-mix(
+      in hsl,
+      var(--up-offcanvas-background-color),
+      hsl(none none 0%) 50%
+    );
+
+    background: linear-gradient(
+      calc(var(--up-direction) * -90deg),
+      var(--up-offcanvas-background-color) 0%,
+      var(--up-offcanvas-dark) 260px,
+      black 270px,
+      var(--up-offcanvas-background-color) 271px,
+      var(--up-offcanvas-background-color) 100%
+    );
+    overflow-x: hidden;
+
+    #wrapper {
+      background-color: var(--up-body-background-color);
+      background-image: var(--up-body-background-image);
+    }
+  }
+}
+
+/* ie9 fix */
+@media (max-width: 575px) {
+  html.no-csstransforms3d {
+    body {
+      background-color: var(--up-offcanvas-background-color);
+
+      .row-offcanvas {
+        /* When the sidebar is active */
+        &.active {
+          inset-inline-start: 270px;
+
+          .portal-nav {
+            z-index: 1;
+
+            #portalNavigation {
+              inset-inline-start: -280px;
+              z-index: 4 !important;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/* ie9, ie10, ie11 fix */
+@media (max-width: 575px) {
+  html.no-flexboxlegacy {
+    .row-offcanvas {
+      /* When the sidebar is active */
+      &.active {
+        #up-sticky-nav {
+          inset-inline-start: 270px;
+        }
+      }
+    }
+  }
+}
+
+a {
+  color: var(--up-portal-link-color);
+  text-decoration: none;
+
+  &:hover,
+  &:focus {
+    color: var(--up-portal-link-hover-color);
+    text-decoration: underline;
+  }
+}
+
+/* A link inside running text is underlined, so colour isn't the only thing that marks it (WCAG 1.4.1) */
+p a:not(.btn),
+footer a:not(.btn) {
+  text-decoration: underline;
+}
+
+/* In a right-to-left page, icons that point along the line face the other way (MOD-I234) */
+[dir="rtl"] {
+  .fa-angle-double-left,
+  .fa-angle-double-right,
+  .fa-angle-left,
+  .fa-angle-right,
+  .fa-arrow-circle-left,
+  .fa-arrow-circle-right,
+  .fa-arrow-left,
+  .fa-arrow-right,
+  .fa-caret-left,
+  .fa-caret-right,
+  .fa-chevron-left,
+  .fa-chevron-right,
+  .fa-long-arrow-left,
+  .fa-long-arrow-right,
+  .fa-sign-in,
+  .fa-sign-out {
+    transform: scaleX(-1);
+  }
+}

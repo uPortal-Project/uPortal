@@ -34,23 +34,24 @@ Le pipeline standard comprend (à ce jour) les composants suivants (étapes):
 1.  `analyticsIncorporationComponent`
 2.  `portletRenderingIncorporationComponent`
 3.  `portletRenderingInitiationCharacterComponent`
-4.  `themeCachingComponent`
-5.  `postSerializerLogger`
-6.  `staxSerializingComponent`
-7.  `postThemeTransformLogger`
-8.  `themeTransformComponent`
-9.  `preThemeTransformLogger`
-10. `themeAttributeIncorporationComponent`
-11. `portletRenderingInitiationComponent`
-12. `structureCachingComponent`
-13. `postStructureTransformLogger`
-14. `structureTransformComponent`
-15. `preStructureTransformLogger`
-16. `structureAttributeIncorporationComponent`
-17. `portletWindowAttributeIncorporationComponent`
-18. `dashboardWindowStateSettingsStAXComponent`
-19. `postUserLayoutStoreLogger`
-20. `userLayoutStoreComponent`
+4.  `csrfTokenIncorporationComponent`
+5.  `themeCachingComponent`
+6.  `postSerializerLogger`
+7.  `staxSerializingComponent`
+8.  `postThemeTransformLogger`
+9.  `themeTransformComponent`
+10. `preThemeTransformLogger`
+11. `themeAttributeIncorporationComponent`
+12. `portletRenderingInitiationComponent`
+13. `structureCachingComponent`
+14. `postStructureTransformLogger`
+15. `structureTransformComponent`
+16. `preStructureTransformLogger`
+17. `structureAttributeIncorporationComponent`
+18. `portletWindowAttributeIncorporationComponent`
+19. `dashboardWindowStateSettingsStAXComponent`
+20. `postUserLayoutStoreLogger`
+21. `userLayoutStoreComponent`
 
 L'ordre de traitement pour ces composants de pipeline est essentiellement _rétroactif_: du bas vers le haut.
 

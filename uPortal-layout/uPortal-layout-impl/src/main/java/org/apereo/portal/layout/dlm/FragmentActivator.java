@@ -23,9 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.constructs.blocking.CacheEntryFactory;
-import net.sf.ehcache.constructs.blocking.SelfPopulatingCache;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.AuthorizationException;
@@ -35,18 +32,23 @@ import org.apereo.portal.UserProfile;
 import org.apereo.portal.i18n.LocaleManager;
 import org.apereo.portal.i18n.LocaleManagerFactory;
 import org.apereo.portal.layout.IUserLayoutStore;
+import org.apereo.portal.layout.simple.RDBMUserLayoutStore;
 import org.apereo.portal.properties.PropertiesManager;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.PersonImpl;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-/** @since 2.5 */
+/**
+ * @since 2.5
+ */
 @Service
 public class FragmentActivator {
     private static final String NEWLY_CREATED_ATTR = "newlyCreated";
@@ -62,8 +64,8 @@ public class FragmentActivator {
                                 }
                             });
 
-    private Ehcache userViews;
-    private Ehcache userViewErrors;
+    private Cache userViews;
+    private Cache userViewErrors;
     private IUserIdentityStore identityStore;
     private IUserLayoutStore userLayoutStore;
     private ConfigurationLoader configurationLoader;
@@ -76,40 +78,14 @@ public class FragmentActivator {
     private static final Pattern EXPANDED_PATTERN = Pattern.compile(".*");
 
     @Autowired
-    public void setUserViewErrors(
-            @Qualifier("org.apereo.portal.layout.dlm.FragmentActivator.userViewErrors")
-                    Ehcache userViewErrors) {
-        this.userViewErrors = userViewErrors;
-    }
-
-    @Autowired
-    public void setUserViews(
-            @Qualifier("org.apereo.portal.layout.dlm.FragmentActivator.userViews")
-                    Ehcache userViews) {
+    public void setCacheManager(CacheManager cacheManager) {
         this.userViews =
-                new SelfPopulatingCache(
-                        userViews,
-                        new CacheEntryFactory() {
-                            @Override
-                            public Object createEntry(Object key) throws Exception {
-                                final UserViewKey userViewKey = (UserViewKey) key;
-
-                                // Check if there was an exception the last time a load attempt was
-                                // made and re-throw
-                                final net.sf.ehcache.Element exceptionElement =
-                                        userViewErrors.get(userViewKey);
-                                if (exceptionElement != null) {
-                                    throw (Exception) exceptionElement.getObjectValue();
-                                }
-
-                                try {
-                                    return activateFragment(userViewKey);
-                                } catch (Exception e) {
-                                    userViewErrors.put(new net.sf.ehcache.Element(userViewKey, e));
-                                    throw e;
-                                }
-                            }
-                        });
+                CacheLookup.requireCache(
+                        cacheManager, "org.apereo.portal.layout.dlm.FragmentActivator.userViews");
+        this.userViewErrors =
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.layout.dlm.FragmentActivator.userViewErrors");
     }
 
     @Autowired
@@ -241,8 +217,48 @@ public class FragmentActivator {
 
     public UserView getUserView(final FragmentDefinition fd, final Locale locale) {
         final UserViewKey userViewKey = new UserViewKey(fd.getOwnerId(), locale);
-        final net.sf.ehcache.Element userViewElement = this.userViews.get(userViewKey);
-        return (UserView) userViewElement.getObjectValue();
+        try {
+            // get with a loader blocks other requests for the same key while one loads it
+            return this.userViews.get(userViewKey, () -> loadUserView(userViewKey));
+        } catch (Cache.ValueRetrievalException e) {
+            // The cache sends removals, so the other servers drop their copy of the view after a
+            // failed or empty load too.
+            this.userViews.evict(userViewKey);
+            if (e.getCause() instanceof NoUserView) {
+                return null;
+            }
+            throw e;
+        }
+    }
+
+    private UserView loadUserView(UserViewKey userViewKey) throws Exception {
+        // Check if there was an exception the last time a load attempt was made and re-throw
+        final Exception lastError = userViewErrors.get(userViewKey, Exception.class);
+        if (lastError != null) {
+            throw lastError;
+        }
+
+        final UserView view;
+        try {
+            view = activateFragment(userViewKey);
+        } catch (Exception e) {
+            userViewErrors.put(userViewKey, e);
+            throw e;
+        }
+        if (view == null) {
+            // Not cached, so the next request tries again
+            throw new NoUserView();
+        }
+        return view;
+    }
+
+    /** Ends a load that found no view, without caching anything. */
+    private static final class NoUserView extends Exception {
+        private static final long serialVersionUID = 1L;
+
+        NoUserView() {
+            super(null, null, false, false);
+        }
     }
 
     /**
@@ -334,15 +350,25 @@ public class FragmentActivator {
                             owner, Collections.singletonList(locale));
             profile.setLocaleManager(localeManager);
 
-            // see if we have structure & theme stylesheets for this user yet.
-            // If not then fall back on system's selected stylesheets.
-            if (profile.getStructureStylesheetId() == 0 || profile.getThemeStylesheetId() == 0)
-                profile = userLayoutStore.getSystemProfileByFname(profile.getProfileFname());
-
+            // The owner's own profile, also if it has no stylesheets. The layout doesn't need them,
+            // and the owner doesn't have a layout under the system's profile.
             view.setProfileId(profile.getProfileId());
-            view.setLayoutId(profile.getLayoutId());
 
             layout = userLayoutStore.getFragmentLayout(owner, profile);
+            // The read gives the profile the id of the layout, if another profile had it
+            view.setLayoutId(profile.getLayoutId());
+            if (RDBMUserLayoutStore.isSystemLayout(layout)) {
+                // Not the id of the owner's layout: users can have changes to the nodes of that one
+                view.setLayoutId(0);
+                LOG.warn(
+                        "The owner '"
+                                + fragment.getOwnerId()
+                                + "' of fragment '"
+                                + fragment.getName()
+                                + "' has no layout. The fragment has the system's layout. Users with"
+                                + " changes to an earlier layout of the owner can't change theirs"
+                                + " until the owner saves one.");
+            }
             Element root = layout.getDocumentElement();
             root.setAttribute(
                     Constants.ATT_ID,
@@ -356,7 +382,8 @@ public class FragmentActivator {
                     "Anomaly occurred while loading layout for fragment '"
                             + fragment.getName()
                             + "'. The fragment will not be "
-                            + "available for inclusion into user layouts.",
+                            + "available for inclusion into user layouts. Users with changes to it"
+                            + " can't change their layouts until it is back.",
                     e);
         }
     }
@@ -465,7 +492,7 @@ public class FragmentActivator {
 
         for (final Locale locale : locales) {
             final UserViewKey userViewKey = new UserViewKey(ownerId, locale);
-            userViews.remove(userViewKey);
+            userViews.evict(userViewKey);
         }
     }
 }

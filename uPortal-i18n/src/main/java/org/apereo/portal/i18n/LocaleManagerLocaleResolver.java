@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.i18n;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.security.IPerson;
@@ -69,7 +69,7 @@ public class LocaleManagerLocaleResolver implements LocaleResolver {
     public void setLocale(HttpServletRequest request, HttpServletResponse response, Locale locale) {
         final IUserInstance userInstance = this.userInstanceManager.getUserInstance(request);
         final LocaleManager localeManager = userInstance.getLocaleManager();
-        localeManager.setSessionLocales(Collections.singletonList(locale));
+        SessionLocales.choose(request, localeManager, Collections.singletonList(locale));
 
         // if the current user is logged in, also update the persisted user locale
         final IUserInstance ui = userInstanceManager.getUserInstance(request);

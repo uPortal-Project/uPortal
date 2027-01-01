@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
@@ -28,6 +27,7 @@ import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletEntityDescriptor;
 import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.portlet.om.IPortletPreference;
+import org.springframework.util.Assert;
 
 /**
  * Portlet entity data that is not persisted. Used when the entity doesn't have any customizations.
@@ -40,8 +40,8 @@ class SessionPortletEntityImpl implements IPortletEntity, IPortletEntityDescript
 
     public SessionPortletEntityImpl(
             IPortletDefinition portletDefinition, PortletEntityData portletEntityData) {
-        Validate.notNull(portletDefinition, "portletDefinition cannot be null");
-        Validate.notNull(portletEntityData, "portletEntityData cannot be null");
+        Assert.notNull(portletDefinition, "portletDefinition cannot be null");
+        Assert.notNull(portletEntityData, "portletEntityData cannot be null");
 
         this.portletDefinition = portletDefinition;
         this.portletEntityData = portletEntityData;

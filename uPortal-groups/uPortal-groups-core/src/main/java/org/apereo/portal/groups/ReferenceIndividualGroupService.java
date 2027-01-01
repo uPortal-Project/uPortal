@@ -18,9 +18,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.concurrency.CachingException;
 import org.apereo.portal.concurrency.IEntityLock;
@@ -28,6 +30,8 @@ import org.apereo.portal.concurrency.LockingException;
 import org.apereo.portal.services.EntityCachingService;
 import org.apereo.portal.services.EntityLockService;
 import org.apereo.portal.services.GroupService;
+import org.apereo.portal.spring.locator.ApplicationContextLocator;
+import org.apereo.portal.utils.ReadAhead;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -72,11 +76,15 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
     @Override
     public void deleteGroup(IEntityGroup group) throws GroupsException {
         throwExceptionIfNotInternallyManaged();
+        final Set<IGroupMember> members = new HashSet<>(group.getChildren());
         synchronizeGroupMembersOnDelete(group);
         getGroupStore().delete(group);
+        // Again, because a reader may have cached the members' groups before the delete
+        ((GroupMemberImpl) group).invalidateInParentGroupsCache(members);
         if (cacheInUse()) {
             cacheRemove(group);
         }
+        publishMembersChanged(group);
     }
 
     /**
@@ -176,6 +184,7 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
         Collection groups = new ArrayList(10);
         IEntityGroup group = null;
         Iterator it = getGroupStore().findParentGroups(gm);
+        final boolean caches = cacheInUse() && !ReadAhead.covers(GroupMemberImpl.localKey(gm));
         while (it.hasNext()) {
             group = (IEntityGroup) it.next();
             if (group == null) {
@@ -183,7 +192,7 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
             } else {
                 group.setLocalGroupService(this);
                 groups.add(group);
-                if (cacheInUse()) {
+                if (caches) {
                     try {
                         if (getGroupFromCache(group.getEntityIdentifier().getKey()) == null) {
                             cacheAdd(group);
@@ -216,7 +225,7 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
             IEntityGroup group = getGroupFromCache(ent.getKey());
             if (group == null) {
                 group = primFindGroup(ent.getLocalKey());
-                if (group != null) {
+                if (group != null && !ReadAhead.covers(ent.getLocalKey())) {
                     cacheAdd(group);
                 }
             }
@@ -418,7 +427,9 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
         return serviceDescriptor;
     }
 
-    /** @exception GroupsException */
+    /**
+     * @exception GroupsException
+     */
     private void initialize() throws GroupsException {
         String eMsg = null;
         String svcName = getServiceDescriptor().getName();
@@ -454,7 +465,8 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
                         "ReferenceIndividualGroupService.initialize(): Failed to instantiate group store ("
                                 + svcName
                                 + "): "
-                                + e;
+                                + e
+                                + describeMissingClass(e, svcName);
                 log.error(eMsg);
                 throw new GroupsException(eMsg, e);
             }
@@ -474,8 +486,11 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
                 entityFactory = entityStoreFactory.newEntityStore();
             } catch (Exception e) {
                 eMsg =
-                        "ReferenceIndividualGroupService.initialize(): Failed to instantiate entity store "
-                                + e;
+                        "ReferenceIndividualGroupService.initialize(): Failed to instantiate entity store ("
+                                + svcName
+                                + "): "
+                                + e
+                                + describeMissingClass(e, svcName);
                 log.error(eMsg);
                 throw new GroupsException(eMsg, e);
             }
@@ -494,12 +509,29 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
                 entitySearcher = entitySearcherFactory.newEntitySearcher();
             } catch (Exception e) {
                 eMsg =
-                        "ReferenceIndividualGroupService.initialize(): Failed to instantiate entity searcher "
-                                + e;
+                        "ReferenceIndividualGroupService.initialize(): Failed to instantiate entity searcher ("
+                                + svcName
+                                + "): "
+                                + e
+                                + describeMissingClass(e, svcName);
                 log.error(eMsg);
                 throw new GroupsException(eMsg, e);
             }
         }
+    }
+
+    /** What an administrator has to do when a class of the service isn't there. */
+    private static String describeMissingClass(Exception e, String serviceName) {
+        if (!(e instanceof ClassNotFoundException)) {
+            return "";
+        }
+        final String advice =
+                ". uPortal doesn't have this class. Remove or replace the service '"
+                        + serviceName
+                        + "' in compositeGroupServices.xml. Until then, the portal has no groups.";
+        return String.valueOf(e.getMessage()).startsWith("org.apereo.portal.groups.ldap.")
+                ? advice + " See docs/MOVE-LDAP-GROUPS.md."
+                : advice;
     }
 
     /** Answers if the group can be updated or deleted in the store. */
@@ -743,5 +775,15 @@ public class ReferenceIndividualGroupService extends ReferenceCompositeGroupServ
                 cacheUpdate(gmi);
             }
         }
+
+        if (!egi.getAddedMembers().isEmpty() || !egi.getRemovedMembers().isEmpty()) {
+            publishMembersChanged(group);
+        }
+    }
+
+    /** Call it after the commit and after the caches of groups forgot the old members. */
+    private void publishMembersChanged(IEntityGroup group) {
+        ApplicationContextLocator.getApplicationContext()
+                .publishEvent(new GroupMembersChangedEvent(this, group.getKey()));
     }
 }

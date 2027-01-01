@@ -39,12 +39,15 @@ public final class SafeFilenameUtils {
     private static Map<Pattern, String> REPLACEMENT_PAIRS =
             ImmutableMap.<Pattern, String>builder()
                     .put(Pattern.compile("/|\\\\"), ".")
-                    .put(Pattern.compile("[~`@\\|\\s#$\\*]"), "_")
+                    .put(Pattern.compile("[~`@\\|\\s#$\\*:<>\"?]"), "_")
                     .build();
 
     private SafeFilenameUtils() {}
 
-    /** Makes 'safe' filename */
+    /**
+     * Makes a name that is valid on Windows too. It allows none of {@code : < > " ?}, and keys of
+     * groups from other stores have colons.
+     */
     public static String makeSafeFilename(String filename) {
         // Replace invalid characters
         for (final Map.Entry<Pattern, String> pair : REPLACEMENT_PAIRS.entrySet()) {

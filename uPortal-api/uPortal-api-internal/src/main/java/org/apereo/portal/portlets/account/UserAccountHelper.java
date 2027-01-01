@@ -14,8 +14,14 @@
  */
 package org.apereo.portal.portlets.account;
 
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -24,15 +30,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import javax.annotation.Resource;
+import java.util.UUID;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import javax.servlet.http.HttpServletRequest;
-import org.apache.commons.lang.RandomStringUtils;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.IUserIdentityStore;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.i18n.ILocaleStore;
@@ -45,19 +53,22 @@ import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.portletpublishing.xml.Preference;
 import org.apereo.portal.portlets.StringListAttribute;
 import org.apereo.portal.security.IAuthorizationPrincipal;
+import org.apereo.portal.security.IPermissionStore;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.IPortalPasswordService;
+import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.url.IPortalUrlBuilder;
 import org.apereo.portal.url.IPortalUrlProvider;
 import org.apereo.portal.url.IPortletUrlBuilder;
 import org.apereo.portal.url.UrlType;
-import org.apereo.services.persondir.IPersonAttributes;
+import org.apereo.portal.utils.BlankText;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 @Component("userAccountHelper")
@@ -65,6 +76,23 @@ public class UserAccountHelper {
 
     protected final Log log = LogFactory.getLog(getClass());
     private static final String PORTLET_FNAME_LOGIN = "login";
+
+    /** The local account attribute that holds the password reset token. */
+    static final String ATTR_LOGIN_TOKEN = "loginToken";
+
+    /**
+     * The local account attribute that holds when the reset token was issued (an ISO-8601 instant).
+     */
+    static final String ATTR_LOGIN_TOKEN_ISSUED = "loginTokenIssued";
+
+    /** Attributes of a local account that pages neither show nor edit. */
+    public static final Set<String> INTERNAL_ATTRIBUTES =
+            Set.of("password", ATTR_LOGIN_TOKEN, ATTR_LOGIN_TOKEN_ISSUED);
+
+    /** The column {@code UP_PERSON_DIR.USER_NAME}. */
+    static final int MAX_USERNAME_LENGTH = 100;
+
+    private static final String LOCAL_GROUP_SERVICE = "local";
 
     private ILocaleStore localeStore;
     private LocaleManagerFactory localeManagerFactory;
@@ -76,7 +104,12 @@ public class UserAccountHelper {
     private IPersonManager personManager;
     private IGroupListHelper groupListHelper;
     private IPasswordResetNotification passwordResetNotification;
+    private PersonAttributeSource personAttributeDao;
+    private IUserIdentityStore userIdentityStore;
+    private IPermissionStore permissionStore;
     private String loginPortletFolderName = "welcome";
+    private Duration resetTokenLifetime = Duration.ofHours(1);
+    private Clock clock = Clock.systemUTC();
 
     @Autowired
     public void setLocaleStore(ILocaleStore localeStore) {
@@ -128,9 +161,44 @@ public class UserAccountHelper {
         this.passwordResetNotification = passwordResetNotification;
     }
 
+    @Resource(name = "personAttributeDao")
+    public void setPersonAttributeDao(PersonAttributeSource personAttributeDao) {
+        this.personAttributeDao = personAttributeDao;
+    }
+
+    @Autowired
+    public void setUserIdentityStore(IUserIdentityStore userIdentityStore) {
+        this.userIdentityStore = userIdentityStore;
+    }
+
+    @Autowired
+    public void setPermissionStore(IPermissionStore permissionStore) {
+        this.permissionStore = permissionStore;
+    }
+
     @Value("${org.apereo.portal.folder.login-layout:welcome}")
     public void setLoginPortletFolderName(String loginPortletFolderName) {
         this.loginPortletFolderName = loginPortletFolderName;
+    }
+
+    /**
+     * How long a password reset token works after it is issued, as an ISO-8601 duration such as
+     * PT1H.
+     */
+    @Value("${org.apereo.portal.portlets.account.resetTokenLifetime:PT1H}")
+    public void setResetTokenLifetime(String resetTokenLifetime) {
+        final Duration lifetime = Duration.parse(resetTokenLifetime);
+        if (lifetime.isZero() || lifetime.isNegative()) {
+            throw new IllegalArgumentException(
+                    "org.apereo.portal.portlets.account.resetTokenLifetime must be positive: "
+                            + resetTokenLifetime);
+        }
+        this.resetTokenLifetime = lifetime;
+    }
+
+    /** The clock that dates reset tokens; tests set a fixed one. */
+    void setClock(Clock clock) {
+        this.clock = clock;
     }
 
     public PersonForm getNewAccountForm() {
@@ -169,7 +237,7 @@ public class UserAccountHelper {
         return form;
     }
 
-    protected boolean isLocalAccount(String username) {
+    public boolean isLocalAccount(String username) {
         ILocalAccountPerson person = accountDao.getPerson(username);
         if (person != null) {
             return true;
@@ -188,30 +256,96 @@ public class UserAccountHelper {
         return parents;
     }
 
+    /** The number of the portal's own groups that have the person as a direct member. */
+    public long countStoredMemberships(String target) {
+        return GroupService.getEntity(target, IPerson.class).getParentGroups().stream()
+                .filter(group -> LOCAL_GROUP_SERVICE.equals(group.getServiceName().toString()))
+                .count();
+    }
+
     public boolean canEditUser(IPerson currentUser, String target) {
+        // Only a local account can be edited
+        return isLocalAccount(target) && hasEditPermission(currentUser, target);
+    }
 
-        // first check to see if this is a local user
-        if (!isLocalAccount(target)) {
-            return false;
-        }
-
-        EntityIdentifier ei = currentUser.getEntityIdentifier();
-        IAuthorizationPrincipal ap =
-                AuthorizationServiceFacade.instance().newPrincipal(ei.getKey(), ei.getType());
-
+    /**
+     * Whether the user has the permission to edit the target, who may have no local account. Such a
+     * person still has other data in the portal, such as a layout.
+     */
+    public boolean hasEditPermission(IPerson currentUser, String target) {
+        final IAuthorizationPrincipal ap = getPrincipal(currentUser);
         // if the target represents the current user, determine if they can
         // edit their own account
-        if (currentUser.getName().equals(target)
-                && ap.hasPermission("UP_USERS", "EDIT_USER", "SELF")) {
+        return (currentUser.getName().equals(target)
+                        && ap.hasPermission("UP_USERS", "EDIT_USER", "SELF"))
+                || ap.hasPermission("UP_USERS", "EDIT_USER", target);
+    }
+
+    /**
+     * What keeps a new local account from getting this user name, as the key of a message, or null
+     * when nothing does. The name has to be new to the portal and to the person directory.
+     */
+    public String getNewUsernameProblem(String username) {
+        if (BlankText.looksBlank(username)) {
+            return "please.enter.username";
+        }
+        if (BlankText.hasInvisible(username)) {
+            return "username.invisible.character";
+        }
+        if (BlankText.hasBlankEnd(username)) {
+            return "username.space.at.end";
+        }
+        if (username.length() > MAX_USERNAME_LENGTH) {
+            return "username.too.long";
+        }
+        if (username.equalsIgnoreCase(PersonFactory.createSystemPerson().getUserName())
+                || PersonFactory.getGuestUsernames().stream()
+                        .anyMatch(guest -> guest.trim().equalsIgnoreCase(username))) {
+            return "username.reserved";
+        }
+        if (isLocalAccount(username)) {
+            return "username.in.use";
+        }
+        if (accountDao.existsIgnoringCase(username)) {
+            return "username.differs.in.case.only";
+        }
+        if (isKnownPerson(username)) {
+            return "username.known";
+        }
+        return hasStoredRights(username) ? "username.in.use" : null;
+    }
+
+    /** A name that still has permissions or group memberships counts as taken. */
+    private boolean hasStoredRights(String username) {
+        final String principal =
+                getPrincipal(new EntityIdentifier(username, IPerson.class)).getPrincipalString();
+        return permissionStore.select(null, principal, null, null, null).length > 0
+                || countStoredMemberships(username) > 0;
+    }
+
+    private boolean isKnownPerson(String username) {
+        if (userIdentityStore.getPortalUserId(username) != null) {
             return true;
         }
-
-        // otherwise determine if the user has permission to edit the account
-        else if (ap.hasPermission("UP_USERS", "EDIT_USER", target)) {
-            return true;
-        } else {
+        if (personAttributeDao.getPerson(username) == null) {
             return false;
         }
+        // An attribute source of a site can answer for every name, also for a random one. Then
+        // only the portal's own users count.
+        return personAttributeDao.getPerson(UUID.randomUUID().toString()) == null;
+    }
+
+    /** Whether the user may create a local account with this user name. */
+    public boolean canCreateUser(IPerson currentUser, String username) {
+        return getPrincipal(currentUser).hasPermission("UP_USERS", "EDIT_USER", username);
+    }
+
+    private static IAuthorizationPrincipal getPrincipal(IPerson person) {
+        return getPrincipal(person.getEntityIdentifier());
+    }
+
+    private static IAuthorizationPrincipal getPrincipal(EntityIdentifier ei) {
+        return AuthorizationServiceFacade.instance().newPrincipal(ei.getKey(), ei.getType());
     }
 
     /**
@@ -236,7 +370,7 @@ public class UserAccountHelper {
     }
 
     public List<GroupedPersonAttribute> groupPersonAttributes(
-            final IPersonAttributes user, final HttpServletRequest request) {
+            final PersonAttributes user, final HttpServletRequest request) {
 
         // get the locale for the current user
         final Locale locale = getCurrentUserLocale(request);
@@ -280,8 +414,8 @@ public class UserAccountHelper {
 
     public boolean canDeleteUser(IPerson currentUser, String target) {
 
-        // first check to see if this is a local user
-        if (!isLocalAccount(target)) {
+        // Only a local account can be deleted, and nobody deletes their own
+        if (!isLocalAccount(target) || currentUser.getName().equalsIgnoreCase(target)) {
             return false;
         }
 
@@ -308,27 +442,43 @@ public class UserAccountHelper {
         log.info("Account " + person.getName() + " successfully deleted");
     }
 
+    /**
+     * Creates a local account with the user name, the password and those attributes of the form
+     * that the user may edit.
+     *
+     * @throws NewUsernameException if a new account can't have the name ({@link
+     *     #getNewUsernameProblem}), also when another request has just created it
+     * @throws RuntimeException if the user may not create the account
+     */
+    public void createAccount(IPerson currentUser, PersonForm form) {
+        final String username = form.getUsername();
+        if (!canCreateUser(currentUser, username)) {
+            throw new RuntimeException(
+                    "Current user "
+                            + currentUser.getName()
+                            + " does not have permissions to create person "
+                            + username);
+        }
+        saveAccount(currentUser, createPerson(username), form);
+    }
+
+    /** One at a time, because no key of the database compares names without their case. */
+    private synchronized ILocalAccountPerson createPerson(String username) {
+        final String problem = getNewUsernameProblem(username);
+        if (problem != null) {
+            throw new NewUsernameException(username, problem, null);
+        }
+        try {
+            return accountDao.createPerson(username);
+        } catch (DataIntegrityViolationException e) {
+            // Another server of the cluster was faster
+            throw new NewUsernameException(username, "username.in.use", e);
+        }
+    }
+
     public void updateAccount(IPerson currentUser, PersonForm form) {
 
-        ILocalAccountPerson account;
-
-        // if this is a new user, create an account object with the specified
-        // username
-        if (form.getId() < 0) {
-            account = accountDao.getPerson(form.getUsername());
-            if (account == null) {
-                /*
-                 * Should there be a permissions check to verify
-                 * the user is allowed to create new users?
-                 */
-                account = accountDao.createPerson(form.getUsername());
-            }
-        }
-
-        // otherwise, get the existing account from the database
-        else {
-            account = accountDao.getPerson(form.getId());
-        }
+        final ILocalAccountPerson account = accountDao.getPerson(form.getId());
 
         /*
          * SANITY CHECK #1:  Is the user permitted to modify this account?
@@ -344,10 +494,12 @@ public class UserAccountHelper {
                             + account.getName());
         }
 
+        saveAccount(currentUser, account, form);
+    }
+
+    private void saveAccount(IPerson currentUser, ILocalAccountPerson account, PersonForm form) {
         // Used w/ check #2
-        EntityIdentifier ei = currentUser.getEntityIdentifier();
-        IAuthorizationPrincipal ap =
-                AuthorizationServiceFacade.instance().newPrincipal(ei.getKey(), ei.getType());
+        IAuthorizationPrincipal ap = getPrincipal(currentUser);
 
         // update the account attributes to match those specified in the form
         List<Preference> editableAttributes = getEditableUserAttributes(currentUser);
@@ -379,7 +531,8 @@ public class UserAccountHelper {
         if (StringUtils.isNotBlank(form.getPassword())) {
             account.setPassword(passwordService.encryptPassword(form.getPassword()));
             account.setLastPasswordChange(new Date());
-            account.removeAttribute("loginToken");
+            account.removeAttribute(ATTR_LOGIN_TOKEN);
+            account.removeAttribute(ATTR_LOGIN_TOKEN_ISSUED);
         }
 
         accountDao.updateAccount(account);
@@ -387,26 +540,63 @@ public class UserAccountHelper {
     }
 
     public String getRandomToken() {
-        String token = RandomStringUtils.randomAlphanumeric(20);
+        String token = RandomStringUtils.secure().nextAlphanumeric(20);
         return token;
+    }
+
+    /**
+     * Give the account a new password reset token, dated now. The caller saves the account. A token
+     * works for the reset token lifetime after this.
+     */
+    public void issueLoginToken(ILocalAccountPerson account) {
+        account.setAttribute(ATTR_LOGIN_TOKEN, getRandomToken());
+        account.setAttribute(ATTR_LOGIN_TOKEN_ISSUED, clock.instant().toString());
+    }
+
+    /**
+     * Whether the token is the account's reset token but too old to use. A token without an issue
+     * time, such as one issued before uPortal 6.0, counts as expired.
+     */
+    public boolean isLoginTokenExpired(String username, String token) {
+        final ILocalAccountPerson person = accountDao.getPerson(username);
+        return person != null
+                && token != null
+                && token.equals(person.getAttributeValue(ATTR_LOGIN_TOKEN))
+                && !isLoginTokenCurrent(person);
+    }
+
+    private boolean isLoginTokenCurrent(ILocalAccountPerson person) {
+        final Object issued = person.getAttributeValue(ATTR_LOGIN_TOKEN_ISSUED);
+        if (issued == null) {
+            return false;
+        }
+        try {
+            return !clock.instant()
+                    .isAfter(Instant.parse(issued.toString()).plus(resetTokenLifetime));
+        } catch (DateTimeParseException e) {
+            return false;
+        }
     }
 
     public boolean validateLoginToken(String username, String token) {
         ILocalAccountPerson person = accountDao.getPerson(username);
         if (person != null) {
-            Object recordedToken = person.getAttributeValue("loginToken");
+            Object recordedToken = person.getAttributeValue(ATTR_LOGIN_TOKEN);
             if (recordedToken != null && recordedToken.equals(token)) {
+                if (!isLoginTokenCurrent(person)) {
+                    if (log.isInfoEnabled()) {
+                        log.info("Expired security token for user:  " + username);
+                    }
+                    return false;
+                }
                 if (log.isInfoEnabled()) {
                     log.info("Successfully validated security token for user:  " + username);
                 }
                 return true;
             } else {
+                // Never log a token: the recorded one would let a log reader reset the account
                 if (log.isInfoEnabled()) {
-                    log.info(
-                            "Unable to validate security token;  recordedToken="
-                                    + recordedToken
-                                    + ", submitted token="
-                                    + token);
+                    log.info("Unable to validate security token for user:  " + username);
                 }
             }
         } else {
@@ -417,10 +607,46 @@ public class UserAccountHelper {
         return false;
     }
 
+    /**
+     * Forgot Password: give the user name's local account a new reset token and email it a link.
+     * The caller shows the same page whatever happens here, so that the page does not tell anyone
+     * which accounts exist. Nothing is sent to an unknown user name or an account without an email
+     * address, and a failed send is logged at ERROR for administrators.
+     */
+    public void requestPasswordReset(HttpServletRequest request, String username) {
+        final ILocalAccountPerson account =
+                StringUtils.isBlank(username) ? null : accountDao.getPerson(username.trim());
+        if (account == null) {
+            // The user name is not logged: people sometimes type a password into that field
+            log.debug("Forgot Password: no local account has the user name given");
+            return;
+        }
+        final Object mail = account.getAttributeValue(ILocalAccountPerson.ATTR_MAIL);
+        if (mail == null || StringUtils.isBlank(mail.toString())) {
+            log.warn(
+                    "Forgot Password: account "
+                            + account.getName()
+                            + " has no email address, so no reset email was sent");
+            return;
+        }
+        issueLoginToken(account);
+        accountDao.updateAccount(account);
+        try {
+            sendLoginToken(request, account);
+        } catch (RuntimeException e) {
+            // The page stays the same, so this is how administrators learn
+            log.error(
+                    "Unable to send the password reset email for account " + account.getName(), e);
+        }
+    }
+
     public void sendLoginToken(HttpServletRequest request, ILocalAccountPerson account) {
         sendLoginToken(request, account, passwordResetNotification);
     }
 
+    /**
+     * @throws RuntimeException if the notification can't be sent
+     */
     public void sendLoginToken(
             HttpServletRequest request,
             ILocalAccountPerson account,
@@ -434,7 +660,7 @@ public class UserAccountHelper {
         IPortletUrlBuilder portletUrlBuilder = builder.getTargetedPortletUrlBuilder();
         portletUrlBuilder.addParameter("username", account.getName());
         portletUrlBuilder.addParameter(
-                "loginToken", (String) account.getAttributeValue("loginToken"));
+                "loginToken", (String) account.getAttributeValue(ATTR_LOGIN_TOKEN));
         portletUrlBuilder.setPortletMode(PortletMode.VIEW);
         portletUrlBuilder.setWindowState(WindowState.MAXIMIZED);
 
@@ -450,7 +676,7 @@ public class UserAccountHelper {
 
             notification.sendNotification(url, account, locale);
         } catch (MalformedURLException e) {
-            log.error(e);
+            throw new IllegalStateException("The request has no address for a link", e);
         }
     }
 
@@ -479,7 +705,8 @@ public class UserAccountHelper {
             ILocalAccountPerson account = accountDao.getPerson(username);
             account.setPassword(passwordService.encryptPassword(password));
             account.setLastPasswordChange(new Date());
-            account.removeAttribute("loginToken");
+            account.removeAttribute(ATTR_LOGIN_TOKEN);
+            account.removeAttribute(ATTR_LOGIN_TOKEN_ISSUED);
             accountDao.updateAccount(account);
             if (log.isInfoEnabled()) {
                 log.info("Password created for account:  " + account);

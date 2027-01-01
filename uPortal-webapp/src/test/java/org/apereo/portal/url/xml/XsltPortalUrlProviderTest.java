@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.url.xml;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -45,21 +45,21 @@ import org.apereo.portal.url.UrlType;
 import org.apereo.portal.xml.ResourceLoaderURIResolver;
 import org.custommonkey.xmlunit.Diff;
 import org.custommonkey.xmlunit.XMLUnit;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassRelativeResourceLoader;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.util.xml.FixedXMLEventStreamReader;
 import org.springframework.util.xml.SimpleTransformErrorListener;
+import org.springframework.util.xml.StaxUtils;
 
 /** */
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class XsltPortalUrlProviderTest {
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -75,7 +75,7 @@ public class XsltPortalUrlProviderTest {
     private Templates xslTemplate;
     private String expected;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         final ResourceLoaderURIResolver resolver =
                 new ResourceLoaderURIResolver(new ClassRelativeResourceLoader(getClass()));
@@ -90,7 +90,7 @@ public class XsltPortalUrlProviderTest {
         final XMLEventReader eventReader =
                 xmlInputFactory.createXMLEventReader(
                         this.getClass().getResourceAsStream("test.xml"));
-        final XMLStreamReader streamReader = new FixedXMLEventStreamReader(eventReader);
+        final XMLStreamReader streamReader = StaxUtils.createEventStreamReader(eventReader);
         xmlSource = new StAXSource(streamReader);
 
         xslTemplate =
@@ -126,7 +126,7 @@ public class XsltPortalUrlProviderTest {
 
         XMLUnit.setIgnoreWhitespace(true);
         Diff d = new Diff(expected, result);
-        assertTrue("Transformation result differs from what's expected" + d, d.similar());
+        assertTrue(d.similar(), "Transformation result differs from what's expected" + d);
     }
 
     @Test
@@ -158,7 +158,7 @@ public class XsltPortalUrlProviderTest {
 
         XMLUnit.setIgnoreWhitespace(true);
         Diff d = new Diff(expected, result);
-        assertTrue("Transformation result differs from what's expected" + d, d.similar());
+        assertTrue(d.similar(), "Transformation result differs from what's expected" + d);
     }
 
     @Test
@@ -200,7 +200,7 @@ public class XsltPortalUrlProviderTest {
 
         XMLUnit.setIgnoreWhitespace(true);
         Diff d = new Diff(expected, result);
-        assertTrue("Transformation result differs from what's expected" + d, d.similar());
+        assertTrue(d.similar(), "Transformation result differs from what's expected" + d);
     }
 
     @Test
@@ -257,6 +257,27 @@ public class XsltPortalUrlProviderTest {
 
         XMLUnit.setIgnoreWhitespace(true);
         Diff d = new Diff(expected, result);
-        assertTrue("Transformation result differs from what's expected" + d, d.similar());
+        assertTrue(d.similar(), "Transformation result differs from what's expected" + d);
+    }
+
+    /** The registry has no window for a portlet that the user may not use. */
+    @Test
+    public void testPortletUrlWithoutPermission() {
+        final MockHttpServletRequest request = new MockHttpServletRequest();
+
+        for (String[] target : new String[][] {{"fname", ""}, {"", "n1"}}) {
+            final IPortletUrlBuilder url =
+                    xsltPortalUrlProvider.getPortletUrlBuilder(
+                            request,
+                            portalUrlBuilder,
+                            target[0],
+                            target[1],
+                            "maximized",
+                            "",
+                            "",
+                            "");
+            XsltPortalUrlProvider.addParameter(url, "name", "value");
+        }
+        verifyNoMoreInteractions(portalUrlBuilder);
     }
 }

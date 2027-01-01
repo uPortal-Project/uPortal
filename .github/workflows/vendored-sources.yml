@@ -1,0 +1,53 @@
+name: Vendored sources
+#
+# uPortal has copies of Apache Pluto (uPortal-pluto) and of Spring's Portlet MVC
+# (uPortal-spring-portlet) in its source. Each module's verify-import.sh downloads the official
+# sources: from Maven Central the -sources jars and Pluto's source release, with their SHA-256 checked,
+# and from GitHub the tests of Spring, with the commit checked. It compares the differences with the
+# recorded ones in expected-import.diff. So a change to a copy has to change that file too.
+#
+# It runs only when a copy or the check changes, because it needs Maven Central and GitHub, and the
+# result can't change otherwise.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'uPortal-pluto/**'
+      - 'uPortal-spring-portlet/**'
+      - '.github/scripts/vendored-source.sh'
+      - '.github/workflows/vendored-sources.yml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'uPortal-pluto/**'
+      - 'uPortal-spring-portlet/**'
+      - '.github/scripts/vendored-source.sh'
+      - '.github/workflows/vendored-sources.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
+  # run. Only a newer push to a pull request cancels the older run.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  verify:
+    name: ${{ matrix.module }}
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [uPortal-pluto, uPortal-spring-portlet]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the copy with its upstream source
+        env:
+          MODULE: ${{ matrix.module }}
+        run: '"$MODULE/verify-import.sh"'

@@ -16,14 +16,13 @@ package org.apereo.portal.utils.cache;
 
 import java.io.Serializable;
 import java.util.Map;
-import net.sf.ehcache.Ehcache;
 
 /**
  * Interface for a cache factory that returns a cache that externally acts like a map. Underlying
  * caches don't have to be a map, but they must be wrapped in the map interface if they do not.
  *
- * @deprecated Inject the {@link Ehcache} instances directly into spring managed beans
- *     using @Qualifier to specify the cache name
+ * @deprecated Inject Spring's {@link org.springframework.cache.CacheManager} and look the cache up
+ *     with {@link CacheLookup}
  */
 public interface CacheFactory {
 

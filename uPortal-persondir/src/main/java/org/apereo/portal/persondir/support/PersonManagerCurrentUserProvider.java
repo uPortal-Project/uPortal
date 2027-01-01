@@ -14,17 +14,16 @@
  */
 package org.apereo.portal.persondir.support;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.apereo.services.persondir.support.ICurrentUserProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** Provides the username of the current portal user */
-public class PersonManagerCurrentUserProvider implements ICurrentUserProvider {
+public class PersonManagerCurrentUserProvider {
     protected final Log logger = LogFactory.getLog(this.getClass());
 
     private IPersonManager personManager;
@@ -33,19 +32,23 @@ public class PersonManagerCurrentUserProvider implements ICurrentUserProvider {
     public IPersonManager getPersonManager() {
         return personManager;
     }
-    /** @param personManager the personManager to set */
+
+    /**
+     * @param personManager the personManager to set
+     */
     @Autowired
     public void setPersonManager(IPersonManager personManager) {
         this.personManager = personManager;
     }
 
-    /** @param portalRequestUtils the portalRequestUtils to set */
+    /**
+     * @param portalRequestUtils the portalRequestUtils to set
+     */
     @Autowired
     public void setPortalRequestUtils(IPortalRequestUtils portalRequestUtils) {
         this.portalRequestUtils = portalRequestUtils;
     }
 
-    @Override
     public String getCurrentUserName() {
         final HttpServletRequest portalRequest;
         try {

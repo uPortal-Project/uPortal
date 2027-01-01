@@ -16,12 +16,12 @@ package org.apereo.portal.security.provider.cas.clearpass;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
+import org.apereo.cas.client.util.CommonUtils;
+import org.apereo.cas.client.util.XmlUtils;
+import org.apereo.cas.client.validation.Assertion;
 import org.apereo.portal.security.IOpaqueCredentials;
 import org.apereo.portal.security.provider.NotSoOpaqueCredentials;
 import org.apereo.portal.security.provider.cas.CasAssertionSecurityContext;
-import org.jasig.cas.client.util.CommonUtils;
-import org.jasig.cas.client.util.XmlUtils;
-import org.jasig.cas.client.validation.Assertion;
 import org.springframework.util.Assert;
 
 public class PasswordCachingCasAssertionSecurityContext extends CasAssertionSecurityContext {

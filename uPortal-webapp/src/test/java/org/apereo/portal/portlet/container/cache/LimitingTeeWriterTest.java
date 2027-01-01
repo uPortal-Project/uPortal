@@ -17,8 +17,8 @@ package org.apereo.portal.portlet.container.cache;
 import java.io.IOException;
 import org.apache.commons.io.output.NullWriter;
 import org.apache.commons.io.output.StringBuilderWriter;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 /** Tests for {@link LimitingTeeWriter}. */
 public class LimitingTeeWriterTest {
@@ -31,8 +31,8 @@ public class LimitingTeeWriterTest {
                 new LimitingTeeWriter(content.length(), NullWriter.NULL_WRITER, stringWriter);
         writer.write(content);
 
-        Assert.assertFalse(writer.isLimitReached());
-        Assert.assertEquals(content, stringWriter.toString());
+        Assertions.assertFalse(writer.isLimitReached());
+        Assertions.assertEquals(content, stringWriter.toString());
     }
 
     @Test
@@ -43,11 +43,11 @@ public class LimitingTeeWriterTest {
                 new LimitingTeeWriter(content.length() - 1, NullWriter.NULL_WRITER, stringWriter);
         writer.write(content);
 
-        Assert.assertTrue(writer.isLimitReached());
-        Assert.assertEquals("", stringWriter.toString());
+        Assertions.assertTrue(writer.isLimitReached());
+        Assertions.assertEquals("", stringWriter.toString());
         // try to write more and see no results
         writer.write("a");
-        Assert.assertEquals("", stringWriter.toString());
+        Assertions.assertEquals("", stringWriter.toString());
     }
 
     @Test
@@ -66,17 +66,17 @@ public class LimitingTeeWriterTest {
         // write the first few chars
         writer.write(content.substring(0, 5));
         // verify content successfully buffered
-        Assert.assertFalse(writer.isLimitReached());
-        Assert.assertEquals(content.substring(0, 5), stringWriter.toString());
+        Assertions.assertFalse(writer.isLimitReached());
+        Assertions.assertEquals(content.substring(0, 5), stringWriter.toString());
 
         // now write the remainder
         writer.write(content.substring(5, content.length()));
 
-        Assert.assertTrue(writer.isLimitReached());
-        Assert.assertEquals("", stringWriter.toString());
+        Assertions.assertTrue(writer.isLimitReached());
+        Assertions.assertEquals("", stringWriter.toString());
         // try to write more and see no results
         writer.write("a");
-        Assert.assertEquals("", stringWriter.toString());
+        Assertions.assertEquals("", stringWriter.toString());
     }
 
     @Test
@@ -87,13 +87,13 @@ public class LimitingTeeWriterTest {
                 new LimitingTeeWriter(content.length() - 1, NullWriter.NULL_WRITER, stringWriter);
         writer.write(content);
 
-        Assert.assertTrue(writer.isLimitReached());
-        Assert.assertEquals("", stringWriter.toString());
+        Assertions.assertTrue(writer.isLimitReached());
+        Assertions.assertEquals("", stringWriter.toString());
 
         writer.resetByteCount();
 
         // try to write more and see results
         writer.write("a");
-        Assert.assertEquals("a", stringWriter.toString());
+        Assertions.assertEquals("a", stringWriter.toString());
     }
 }

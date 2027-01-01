@@ -17,15 +17,15 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.permission.target.IPermissionTarget.TargetType;
-import org.apereo.services.persondir.IPersonAttributeDao;
 
 public class UserAttributesTargetProviderImpl implements IPermissionTargetProvider {
 
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
 
-    /** The {@link IPersonAttributeDao} used to perform lookups. */
-    public void setPersonAttributeDao(IPersonAttributeDao personLookupDao) {
+    /** The {@link PersonAttributeSource} used to perform lookups. */
+    public void setPersonAttributeDao(PersonAttributeSource personLookupDao) {
         this.personAttributeDao = personLookupDao;
     }
 
@@ -37,7 +37,7 @@ public class UserAttributesTargetProviderImpl implements IPermissionTargetProvid
     @Override
     public Collection<IPermissionTarget> searchTargets(String term) {
         term = term.toLowerCase();
-        final Set<String> attributes = personAttributeDao.getAvailableQueryAttributes(null);
+        final Set<String> attributes = personAttributeDao.getSearchableNames();
         final List<IPermissionTarget> matches = new ArrayList<IPermissionTarget>();
         for (String attribute : attributes) {
             if (attribute.toLowerCase().contains(term)) {

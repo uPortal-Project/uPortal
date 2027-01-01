@@ -17,7 +17,7 @@ package org.apereo.portal.utils;
 import java.util.ArrayList;
 import java.util.Formatter;
 import java.util.List;
-import org.jvnet.jaxb2_commons.lang.Validate;
+import org.jvnet.jaxb.lang.Validate;
 
 /** */
 public class TableFormatter {
@@ -43,15 +43,23 @@ public class TableFormatter {
             return "%" + this.flags + padding + this.conversion;
         }
 
-        /** @return the value */
+        /**
+         * @return the value
+         */
         public T getValue() {
             return value;
         }
-        /** @return the flags */
+
+        /**
+         * @return the flags
+         */
         public String getFlags() {
             return flags;
         }
-        /** @return the conversion */
+
+        /**
+         * @return the conversion
+         */
         public String getConversion() {
             return conversion;
         }

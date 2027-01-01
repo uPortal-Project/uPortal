@@ -14,10 +14,9 @@
  */
 package org.apereo.portal.layout.dlm.providers;
 
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.servlet.http.HttpServletRequest;
 import org.apereo.portal.layout.dlm.Evaluator;
 import org.apereo.portal.layout.dlm.EvaluatorFactory;
 import org.apereo.portal.layout.profile.IProfileMapper;
@@ -26,13 +25,9 @@ import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.dom4j.DocumentHelper;
 import org.dom4j.Element;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.springframework.context.ApplicationContext;
 
 @Entity
-@Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 public class ProfileEvaluator extends Evaluator {
 
     @Column(name = "PROFILE_FNAME")

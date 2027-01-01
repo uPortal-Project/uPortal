@@ -21,7 +21,7 @@ import java.util.Set;
 import javax.portlet.PortalContext;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /**
  * Provides basic information about uPortal and features it supports. The class will function with
@@ -37,36 +37,48 @@ public class PortalContextImpl implements PortalContext {
         this.portalVersion = portalVersion;
     }
 
-    /** @return the portalProperties, will not be null. */
+    /**
+     * @return the portalProperties, will not be null.
+     */
     public Properties getPortalProperties() {
         return portalProperties;
     }
 
-    /** @param portalProperties the portalProperties to set, can not be null. */
+    /**
+     * @param portalProperties the portalProperties to set, can not be null.
+     */
     public void setPortalProperties(Properties portalProperties) {
-        Validate.notNull(portalProperties, "portalProperties can not be null");
+        Assert.notNull(portalProperties, "portalProperties can not be null");
         this.portalProperties = portalProperties;
     }
 
-    /** @return the portletModes, will not be null. */
+    /**
+     * @return the portletModes, will not be null.
+     */
     public Set<PortletMode> getPortletModes() {
         return portletModes;
     }
 
-    /** @param portletModes the portletModes to set, can not be null. */
+    /**
+     * @param portletModes the portletModes to set, can not be null.
+     */
     public void setPortletModes(Set<PortletMode> portletModes) {
-        Validate.notNull(portletModes, "portletModes can not be null");
+        Assert.notNull(portletModes, "portletModes can not be null");
         this.portletModes = portletModes;
     }
 
-    /** @return the windowStates, will not be null. */
+    /**
+     * @return the windowStates, will not be null.
+     */
     public Set<WindowState> getWindowStates() {
         return windowStates;
     }
 
-    /** @param windowStates the windowStates to set, can not be null. */
+    /**
+     * @param windowStates the windowStates to set, can not be null.
+     */
     public void setWindowStates(Set<WindowState> windowStates) {
-        Validate.notNull(windowStates, "windowStates can not be null");
+        Assert.notNull(windowStates, "windowStates can not be null");
         this.windowStates = windowStates;
     }
 
@@ -83,7 +95,7 @@ public class PortalContextImpl implements PortalContext {
      */
     @Override
     public String getProperty(String name) {
-        Validate.notNull(name, "Property name can not be null");
+        Assert.notNull(name, "Property name can not be null");
         return this.portalProperties.getProperty(name);
     }
 

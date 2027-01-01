@@ -57,19 +57,6 @@ This list of component group services is processed by the composite, or "root" s
     <caching_enabled>false</caching_enabled>
   </service>
 
-<!--  Uncomment to configure an LDAP group service component.  Be sure to edit LDAPGroupStoreConfig.xml with your values. -->
-<!--
-  <service>
-    <name>ldap</name>
-    <service_factory>org.apereo.portal.groups.ReferenceIndividualGroupServiceFactory</service_factory>
-    <entity_store_factory>org.apereo.portal.groups.ldap.LDAPEntityStoreFactory</entity_store_factory>
-    <group_store_factory>org.apereo.portal.groups.ldap.LDAPGroupStoreFactory</group_store_factory>
-    <entity_searcher_factory>org.apereo.portal.groups.ldap.LDAPEntitySearcherFactory</entity_searcher_factory>
-    <internally_managed>false</internally_managed>
-    <caching_enabled>false</caching_enabled>
-  </service>
--->
-
 <!-- Uncomment to configure a file system group service component.  Change groupsRoot as appropriate. -->
 <!--
   <service groupsRoot="C:/groups">
@@ -84,8 +71,8 @@ This list of component group services is processed by the composite, or "root" s
 -->
 
 <!--
- | Uncomment to configure a SmartLdap group service component.  Be sure to edit
- | SmartLdapGroupStoreConfig.xml to apply your settings.
+ | Uncomment to configure a SmartLdap group service component.  Its settings are the
+ | ldap.smartLdap.* properties.  See portal.properties.
  |
  | SmartLdapGroupStore is a GaP implementation that recognizes groups defined in
  | an LDAP directory and makes them available in the portal.  You can read about
@@ -110,6 +97,12 @@ This list of component group services is processed by the composite, or "root" s
  | GrouperEntityGroupStore is a GaP implementation that recognizes groups defined
  | on a Grouper server and makes them available in the portal.  You can read about
  | this technology here:  https://wiki.jasig.org/display/UPM43/Grouper
+ |
+ | When Grouper does not answer, the store waits out a pause rather than call it for every group
+ | on every page.  Set grouperClient.webService.httpSocketTimeoutMillis to 10000 in
+ | grouper.client.properties so a sign-in during an outage waits about ten seconds, not the 90
+ | second default, and set uportal.grouper.failurePauseSeconds in that file to change the 30
+ | second pause (0 turns it off).
  +-->
 <!--
   <service>

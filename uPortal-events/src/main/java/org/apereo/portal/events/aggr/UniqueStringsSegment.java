@@ -14,26 +14,25 @@
  */
 package org.apereo.portal.events.aggr;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
-import javax.persistence.Cacheable;
-import javax.persistence.CollectionTable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.Inheritance;
-import javax.persistence.InheritanceType;
-import javax.persistence.JoinColumn;
-import javax.persistence.PostLoad;
-import javax.persistence.PreUpdate;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
@@ -51,10 +50,6 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
         name = "UP_UNIQUE_STR_SEGMENT_GEN",
         sequenceName = "UP_UNIQUE_STR_SEGMENT_SEQ",
         allocationSize = 1000)
-@TableGenerator(
-        name = "UP_UNIQUE_STR_SEGMENT_GEN",
-        pkColumnValue = "UP_UNIQUE_STR_SEGMENT_PROP",
-        allocationSize = 1000)
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public final class UniqueStringsSegment {
@@ -67,7 +62,7 @@ public final class UniqueStringsSegment {
     @CollectionTable(
             name = "UP_UNIQUE_STR_SEGMENT__UIDS",
             joinColumns = @JoinColumn(name = "UNIQUE_STR_SEGMENT_ID"))
-    @Column(name = "UNIQUE_STR", nullable = false, updatable = false, length = 255)
+    @Column(name = "UNIQUE_STR", nullable = false, length = 255)
     @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     private final Set<String> uniqueStrings = new HashSet<String>();
 

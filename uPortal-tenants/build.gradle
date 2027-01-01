@@ -8,9 +8,7 @@ dependencies {
     api project(':uPortal-api:uPortal-api-internal')
     api project(':uPortal-io:uPortal-io-types')
 
-    implementation "javax.mail:mail:${javaxMailVersion}"
-
-    annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}" // Required for javac -s
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}" // Required for javac -s
     compileOnly "${servletApiDependency}"
 }
 
@@ -29,6 +27,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }

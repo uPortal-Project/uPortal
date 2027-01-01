@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.groups.pags.testers;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
 import org.apereo.portal.properties.PropertiesManager;
 import org.slf4j.Logger;
@@ -32,15 +32,12 @@ public class PropertyInvertedRegexTester extends InvertedRegexTester {
 
     private Logger logger = LoggerFactory.getLogger(this.getClass());
 
-    /** @since 4.3 */
+    /**
+     * @since 4.3
+     */
     public PropertyInvertedRegexTester(IPersonAttributesGroupTestDefinition definition) {
         super(definition);
         setPattern(definition.getAttributeName(), definition.getTestValue());
-    }
-
-    @Override
-    public boolean test(String att) {
-        return !pattern.matcher(att).matches();
     }
 
     private void setPattern(String attribute, String propertyName) {

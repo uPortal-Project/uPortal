@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.rendering;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import javax.xml.transform.OutputKeys;
 import org.apereo.portal.character.stream.CharacterEventReader;
 import org.apereo.portal.character.stream.events.CharacterDataEvent;
@@ -66,6 +66,9 @@ public class DynamicRenderingPipeline implements IPortalRenderingPipeline {
         res.setHeader("Cache-Control", "no-cache, max-age=0, must-revalidate");
         res.setDateHeader("Expires", 0);
 
+        // Whether the request had a session before its page began to render.
+        final boolean hadSession = req.getSession(false) != null;
+
         final long startTime = System.nanoTime();
 
         final PipelineEventReader<CharacterEventReader, CharacterEvent> pipelineEventReader =
@@ -102,8 +105,21 @@ public class DynamicRenderingPipeline implements IPortalRenderingPipeline {
         final long executionTime = System.nanoTime() - startTime;
         final IPortalRequestInfo portalRequestInfo =
                 this.urlSyntaxProvider.getPortalRequestInfo(req);
-        this.portalEventFactory.publishPortalRenderEvent(
-                req, this, req.getPathInfo(), executionTime, portalRequestInfo);
+        try {
+            this.portalEventFactory.publishPortalRenderEvent(
+                    req, this, req.getPathInfo(), executionTime, portalRequestInfo);
+        } catch (RuntimeException e) {
+            // The page has already gone out. If a sign-out ended the session while it was
+            // streaming, publishing the render event needs a session it can no longer get, so
+            // leave the event out rather than fail the request; any other failure is rethrown.
+            if (SignOutDuringRender.sessionEndedAfterCommit(hadSession, req, res)) {
+                logger.debug(
+                        "A sign-out ended the session while its page was streaming; no render event is published for this page",
+                        e);
+            } else {
+                throw e;
+            }
+        }
     }
 
     /** Determine the media type to use for the response */

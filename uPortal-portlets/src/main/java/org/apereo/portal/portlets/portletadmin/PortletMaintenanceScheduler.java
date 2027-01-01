@@ -38,7 +38,7 @@ public class PortletMaintenanceScheduler {
                     Optional<Date> stopDate = this.retrieveMaintenanceStopDate(portletDef, now);
                     Optional<Date> restartDate =
                             this.retrieveMaintenanceRestartDate(portletDef, now);
-                    if (portletDef.getLifecycleState().equals(PortletLifecycleState.PUBLISHED)) {
+                    if (portletDef.getLifecycleState() == PortletLifecycleState.PUBLISHED) {
                         stopDate.ifPresent(
                                 sd -> {
                                     if (sd.before(now)) {
@@ -67,7 +67,7 @@ public class PortletMaintenanceScheduler {
                                 });
                     }
                     ;
-                    if (portletDef.getLifecycleState().equals(PortletLifecycleState.MAINTENANCE)) {
+                    if (portletDef.getLifecycleState() == PortletLifecycleState.MAINTENANCE) {
                         restartDate.ifPresent(
                                 rd -> {
                                     if (rd.before(now)) {

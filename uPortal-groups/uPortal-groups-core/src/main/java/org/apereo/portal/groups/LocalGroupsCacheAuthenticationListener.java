@@ -15,15 +15,21 @@
 package org.apereo.portal.groups;
 
 import java.util.Set;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.Element;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.UserRemovedEvent;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.IAuthenticationListener;
+import org.apereo.portal.spring.locator.EntityTypesLocator;
+import org.apereo.portal.utils.cache.CacheLookup;
+import org.apereo.portal.utils.cache.SourceAwareCache;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,27 +38,46 @@ import org.springframework.stereotype.Component;
  * similar function for other strategies). This purge is necessary so they can be evaluated afresh;
  * depending on authentication parameters, there could be a different result.
  *
+ * <p>It comes after the ones with an order, because the groups are made of what those clear.
+ *
  * @since 5.0
  */
 @Component
+@Order(Ordered.LOWEST_PRECEDENCE)
 public class LocalGroupsCacheAuthenticationListener implements IAuthenticationListener {
 
-    private Cache parentGroupsCache;
+    private SourceAwareCache parentGroupsCache;
 
-    private Cache childrenCache;
+    private SourceAwareCache childrenCache;
+
+    /** The groups of a person as the group store read them */
+    private Cache storedGroupsCache;
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Autowired
-    @Qualifier(value = "org.apereo.portal.groups.GroupMemberImpl.parentGroups")
-    public void setParentGroupsCache(Cache parentGroupsCache) {
+    public void setCacheManager(CacheManager cacheManager) {
+        setParentGroupsCache(
+                SourceAwareCache.require(
+                        cacheManager, "org.apereo.portal.groups.GroupMemberImpl.parentGroups"));
+        setChildrenCache(
+                SourceAwareCache.require(
+                        cacheManager, "org.apereo.portal.groups.EntityGroupImpl.children"));
+        setStoredGroupsCache(
+                CacheLookup.requireCache(
+                        cacheManager, RDBMEntityGroupStore.PARENT_GROUP_BY_ENTITY_CACHE_NAME));
+    }
+
+    public void setParentGroupsCache(SourceAwareCache parentGroupsCache) {
         this.parentGroupsCache = parentGroupsCache;
     }
 
-    @Autowired
-    @Qualifier(value = "org.apereo.portal.groups.EntityGroupImpl.children")
-    public void setChildrenCache(Cache childrenCache) {
+    public void setChildrenCache(SourceAwareCache childrenCache) {
         this.childrenCache = childrenCache;
+    }
+
+    public void setStoredGroupsCache(Cache storedGroupsCache) {
+        this.storedGroupsCache = storedGroupsCache;
     }
 
     @Override
@@ -70,21 +95,46 @@ public class LocalGroupsCacheAuthenticationListener implements IAuthenticationLi
          * parent-to-children.  We need to flush both.
          */
         final EntityIdentifier ei = user.getEntityIdentifier();
-        final Element parentGroupsElement = parentGroupsCache.get(ei);
-        if (parentGroupsElement != null) {
+        final Cache.ValueWrapper cached = parentGroupsCache.get(ei);
+        forgetGroups(ei);
+        @SuppressWarnings("unchecked")
+        final Set<IEntityGroup> parentGroups =
+                cached == null ? null : (Set<IEntityGroup>) cached.get();
+        if (parentGroups != null) {
             // We have some flushing work to do...
-            final Set<IEntityGroup> parentGroups =
-                    (Set<IEntityGroup>) parentGroupsElement.getObjectValue();
             for (IEntityGroup group : parentGroups) {
                 final EntityIdentifier uei = group.getUnderlyingEntityIdentifier();
-                childrenCache.remove(uei);
+                childrenCache.evict(uei);
             }
-            parentGroupsCache.remove(ei);
             logger.debug(
                     "Purged the following local group cache entries for authenticated user '{}' in {}ms:  {}",
                     user.getUserName(),
                     Long.toBinaryString(System.currentTimeMillis() - timestamp),
                     parentGroups);
         }
+    }
+
+    /** Runs after the commit, so that a reader can't cache the old members again. */
+    @EventListener
+    public void userRemoved(UserRemovedEvent event) {
+        forgetGroups(new EntityIdentifier(event.getUserName(), IPerson.class));
+        for (final String groupId : event.getGroupIds()) {
+            childrenCache.evict(
+                    new CompositeEntityIdentifier(
+                            groupId, ICompositeGroupService.GROUP_ENTITY_TYPE));
+        }
+    }
+
+    /** The stored groups first, because the parent groups are made of them. */
+    private void forgetGroups(EntityIdentifier user) {
+        final Integer type =
+                EntityTypesLocator.getEntityTypes().getEntityIDFromType(user.getType());
+        final String key = RDBMEntityGroupStore.parentGroupEntityCacheKey(user.getKey(), type);
+        ParentGroupsCacheGuard.memberChanged(
+                user.getKey(),
+                () -> {
+                    storedGroupsCache.evict(key);
+                    parentGroupsCache.evict(user);
+                });
     }
 }

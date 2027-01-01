@@ -16,6 +16,8 @@ package org.apereo.portal.io.xml;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableSet;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import jakarta.annotation.PostConstruct;
 import java.io.BufferedInputStream;
 import java.io.BufferedWriter;
 import java.io.File;
@@ -24,12 +26,15 @@ import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -48,7 +53,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
-import javax.annotation.PostConstruct;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
@@ -63,8 +67,10 @@ import javax.xml.transform.stream.StreamSource;
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.ArchiveInputStream;
 import org.apache.commons.compress.archivers.ar.ArArchiveInputStream;
+import org.apache.commons.compress.archivers.cpio.CpioArchiveEntry;
 import org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream;
 import org.apache.commons.compress.archivers.jar.JarArchiveInputStream;
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.compressors.CompressorInputStream;
@@ -75,13 +81,14 @@ import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.input.CloseShieldInputStream;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.tika.detect.DefaultDetector;
 import org.apache.tika.detect.Detector;
 import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.metadata.TikaCoreProperties;
 import org.apache.tika.mime.MediaType;
+import org.apache.tika.parser.ParseContext;
 import org.apache.tools.ant.DirectoryScanner;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.utils.AntPatternFileFilter;
@@ -121,6 +128,8 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
     private static final MediaType MT_CPIO = MediaType.application("x-cpio");
     private static final MediaType MT_AR = MediaType.application("x-archive");
     private static final MediaType MT_TAR = MediaType.application("x-tar");
+    // What GNU tar, the tar of Linux, writes
+    private static final MediaType MT_GNU_TAR = MediaType.application("x-gtar");
     private static final MediaType MT_BZIP2 = MediaType.application("x-bzip2");
     private static final MediaType MT_GZIP = MediaType.application("gzip");
     private static final MediaType MT_PACK200 = MediaType.application("x-java-pack200");
@@ -220,7 +229,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
     }
 
     /** Ant path matching patterns that files must match to be included */
-    @javax.annotation.Resource(name = "dataFileIncludes")
+    @jakarta.annotation.Resource(name = "dataFileIncludes")
     public void setDataFileIncludes(Set<String> dataFileIncludes) {
         this.dataFileIncludes = dataFileIncludes;
     }
@@ -458,7 +467,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
                 final ArchiveInputStream archiveStream =
                         new ArArchiveInputStream(bufferedResourceStream);
                 importDataArchive(archive, archiveStream, options);
-            } else if (MT_TAR.equals(type)) {
+            } else if (MT_TAR.equals(type) || MT_GNU_TAR.equals(type)) {
                 final ArchiveInputStream archiveStream =
                         new TarArchiveInputStream(bufferedResourceStream);
                 importDataArchive(archive, archiveStream, options);
@@ -503,12 +512,12 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
         try {
             ArchiveEntry archiveEntry;
             while ((archiveEntry = resourceStream.getNextEntry()) != null) {
-                final File entryFile = new File(tempDir, archiveEntry.getName());
+                final File entryFile = resolveEntry(tempDir, archiveEntry);
                 if (!archiveEntry.isDirectory()) {
                     entryFile.getParentFile().mkdirs();
-                    IOUtils.copy(
-                            new CloseShieldInputStream(resourceStream),
-                            new FileOutputStream(entryFile));
+                    try (OutputStream entryStream = new FileOutputStream(entryFile)) {
+                        IOUtils.copy(resourceStream, entryStream);
+                    }
                 }
             }
 
@@ -526,6 +535,51 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
         }
     }
 
+    /**
+     * The file for an entry of an archive. The entry can't be a link, and its path has to be
+     * relative and inside the directory.
+     */
+    @VisibleForTesting
+    @SuppressFBWarnings(
+            value = "PATH_TRAVERSAL_IN",
+            justification = "The method accepts only a file inside the directory")
+    static File resolveEntry(File directory, ArchiveEntry entry) throws IOException {
+        final String name = entry.getName();
+        // Files and not Paths, which can't have letters that the locale of the JVM doesn't have
+        final File root = directory.getCanonicalFile();
+        // Checked first, as Windows can't resolve a name with a drive in another directory
+        final boolean absolute = name.startsWith("/") || new File(name).isAbsolute();
+        final File file = absolute ? null : new File(root, name).getCanonicalFile();
+        if (file == null
+                || !(file.equals(root)
+                        || file.getPath().startsWith(root.getPath() + File.separator))) {
+            throw new IllegalArgumentException(
+                    "The archive entry '"
+                            + withoutControlCharacters(name)
+                            + "' has a path outside the directory that the archive is unpacked to");
+        }
+        if (isLink(entry)) {
+            throw new IllegalArgumentException(
+                    "The archive entry '"
+                            + withoutControlCharacters(name)
+                            + "' is a link, which can't be imported");
+        }
+        return file;
+    }
+
+    /** A name for one line of the log */
+    private static String withoutControlCharacters(String name) {
+        return name.replaceAll("[\\p{Cc}\\p{Zl}\\p{Zp}]", "?");
+    }
+
+    private static boolean isLink(ArchiveEntry entry) {
+        if (entry instanceof TarArchiveEntry) {
+            final TarArchiveEntry tarEntry = (TarArchiveEntry) entry;
+            return tarEntry.isSymbolicLink() || tarEntry.isLink();
+        }
+        return entry instanceof CpioArchiveEntry && ((CpioArchiveEntry) entry).isSymbolicLink();
+    }
+
     @VisibleForTesting
     MediaType getMediaType(BufferedInputStream inputStream, String fileName) throws IOException {
         IOException detectionException = null;
@@ -535,7 +589,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
             final Metadata metadata = new Metadata();
             metadata.set(TikaCoreProperties.RESOURCE_NAME_KEY, fileName);
 
-            final MediaType type = detector.detect(tikaInputStream, metadata);
+            final MediaType type = detector.detect(tikaInputStream, metadata, new ParseContext());
             logger.debug("Determined '{}' for '{}'", type, fileName);
             return type;
         } catch (IOException e) {
@@ -583,7 +637,8 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
         try {
             reportWriter =
                     new PrintWriter(
-                            new PeriodicFlushingBufferedWriter(500, new FileWriter(importReport)));
+                            new PeriodicFlushingBufferedWriter(
+                                    500, new FileWriter(importReport, StandardCharsets.UTF_8)));
         } catch (IOException e) {
             throw new RuntimeException("Failed to create FileWriter for: " + importReport, e);
         }
@@ -610,10 +665,17 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
 
             // Import the data files
             for (final PortalDataKey portalDataKey : this.dataKeyImportOrder) {
-                final Queue<Resource> files = dataToImport.remove(portalDataKey);
-                if (files == null) {
+                final Queue<Resource> scannedFiles = dataToImport.remove(portalDataKey);
+                if (scannedFiles == null) {
                     continue;
                 }
+
+                // The scan returns the files in the order of the file system. Sorted by path, the
+                // same data gets the same ids on every server. Ids can still vary with more files
+                // of one type than the queue of the thread pool holds (500 by default), because
+                // the pool then starts more threads.
+                final List<Resource> files = new ArrayList<>(scannedFiles);
+                files.sort(Comparator.comparing(ResourceUtils::getResourceUri));
 
                 final Queue<ImportFuture<?>> importFutures = new LinkedList<>();
                 final List<FutureHolder<?>> failedFutures = new LinkedList<>();
@@ -622,9 +684,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
                 logger.info("Importing {} files of type {}", fileCount, portalDataKey);
                 reportWriter.println(portalDataKey + "," + fileCount);
 
-                while (!files.isEmpty()) {
-                    final Resource file = files.poll();
-
+                for (final Resource file : files) {
                     // Check for completed futures on every iteration, needed to fail as fast as
                     // possible on an import exception
                     final List<FutureHolder<?>> newFailed =
@@ -1017,12 +1077,16 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
         final File exportReport = new File(logDirectory, "data-export.txt");
         final PrintWriter reportWriter;
         try {
-            reportWriter = new PrintWriter(new BufferedWriter(new FileWriter(exportReport)));
+            reportWriter =
+                    new PrintWriter(
+                            new BufferedWriter(
+                                    new FileWriter(exportReport, StandardCharsets.UTF_8)));
         } catch (IOException e) {
             throw new RuntimeException("Failed to create FileWriter for: " + exportReport, e);
         }
 
         try {
+            final List<String> failedTypes = new LinkedList<>();
             for (final String typeId : typeIds) {
                 final List<FutureHolder<?>> failedFutures = new LinkedList<>();
 
@@ -1035,8 +1099,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
                 for (final IPortalData data : dataForType) {
                     final String dataId = data.getDataId();
 
-                    // Check for completed futures on every iteration, needed to fail as fast as
-                    // possible on an import exception
+                    // Check for completed futures on every iteration, to log a failure early
                     final List<FutureHolder<?>> newFailed =
                             waitForFutures(exportFutures, reportWriter, logDirectory, false);
                     failedFutures.addAll(newFailed);
@@ -1072,15 +1135,17 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
 
                 reportWriter.flush();
 
-                if (failOnError && !failedFutures.isEmpty()) {
-                    throw new RuntimeException(
-                            failedFutures.size()
-                                    + " "
-                                    + typeId
-                                    + " entities failed to export.\n"
-                                    + "\tPer-entity exception logs and a full report can be found in "
-                                    + logDirectory.toURI()); // location clickable in some shells
+                if (!failedFutures.isEmpty()) {
+                    failedTypes.add(failedFutures.size() + " " + typeId);
                 }
+            }
+
+            if (failOnError && !failedTypes.isEmpty()) {
+                throw new RuntimeException(
+                        String.join(", ", failedTypes)
+                                + " entities failed to export.\n"
+                                + "\tPer-entity exception logs and a full report can be found in "
+                                + logDirectory.toURI()); // location clickable in some shells
             }
         } catch (InterruptedException e) {
             throw new RuntimeException("Interrupted while waiting for entities to export", e);
@@ -1114,7 +1179,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
     }
 
     @Override
-    public void deleteData(String typeId, String dataId) {
+    public boolean deleteData(String typeId, String dataId) {
         final IDataDeleter<Object> dataDeleter = this.portalDataDeleters.get(typeId);
         if (dataDeleter == null) {
             throw new IllegalArgumentException("No IDataDeleter exists for: " + typeId);
@@ -1126,6 +1191,7 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
         } else {
             logger.info("No data " + dataId + " of type " + typeId + " exists to delete");
         }
+        return data != null;
     }
 
     /**
@@ -1193,7 +1259,10 @@ public class JaxbPortalDataHandlerService implements IPortalDataHandlerService {
                                                 + ".txt");
                         final File dataReportFile = new File(reportDirectory, dataReportName);
                         final PrintWriter dataReportWriter =
-                                new PrintWriter(new BufferedWriter(new FileWriter(dataReportFile)));
+                                new PrintWriter(
+                                        new BufferedWriter(
+                                                new FileWriter(
+                                                        dataReportFile, StandardCharsets.UTF_8)));
                         try {
                             dataReportWriter.println(
                                     "FAIL: "

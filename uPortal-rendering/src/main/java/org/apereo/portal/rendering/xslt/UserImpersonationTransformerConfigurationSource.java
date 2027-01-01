@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.rendering.xslt;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Properties;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.utils.cache.CacheKey;
 import org.slf4j.Logger;

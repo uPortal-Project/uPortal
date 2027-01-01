@@ -18,7 +18,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 public class StringListAttribute implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -39,7 +39,9 @@ public class StringListAttribute implements Serializable {
         this.value = values;
     }
 
-    /** @return the value */
+    /**
+     * @return the value
+     */
     public List<String> getValue() {
         return value;
     }
@@ -63,7 +65,9 @@ public class StringListAttribute implements Serializable {
         return result;
     }
 
-    /** @param value the value to set */
+    /**
+     * @param value the value to set
+     */
     public void setValue(List<String> value) {
         removeAllEmptyItems(value);
         this.value = value;

@@ -28,6 +28,20 @@ up.jQuery(function() {
         'configUrl': '<portlet:renderURL portletMode="CONFIG" windowState="maximized" />',
         'lightboxConfigUrl': '<portlet:renderURL portletMode="CONFIG" windowState="EXCLUSIVE" />'
     };
+    // The Portal Administration page has a hidden link for these settings in its shadow root
+    var adminPage = document.querySelector('.up-admin-page');
+    var skinSettings = adminPage && adminPage.shadowRoot && adminPage.shadowRoot.querySelector('.skin-settings');
+    if (skinSettings) {
+        var link = skinSettings.querySelector('a');
+        // Not configUrl. In the maximized state the settings take the place of the skin's CSS.
+        link.href = link.dataset.lightboxUrl = up.dynamicSkinManagement.lightboxConfigUrl;
+        skinSettings.hidden = false;
+        // The sentence that there is nothing to open
+        var noTools = adminPage.shadowRoot.querySelector('.no-tools');
+        if (noTools) {
+            noTools.hidden = true;
+        }
+    }
 });
 </script>
 </c:if>

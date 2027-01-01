@@ -16,16 +16,18 @@ package org.apereo.portal.spring.security.preauth;
 
 import static org.mockito.Mockito.when;
 
-import javax.servlet.FilterChain;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.IdentitySwapperManager;
 import org.apereo.portal.security.oauth.IdTokenFactory;
-import org.junit.Before;
+import org.apereo.portal.security.oauth.SignIns;
+import org.apereo.portal.url.ReplacedSessionIds;
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -50,12 +52,14 @@ public abstract class PortalPreAuthenticatedProcessingFilterTestBase {
     @Mock SecurityContext initialContext;
     @Mock AuthenticationManager authenticationManager;
     @Mock IdTokenFactory idTokenFactory;
+    @Mock SignIns signIns;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock IdentitySwapperManager identitySwapperManager;
+    @Mock ReplacedSessionIds replacedSessionIds;
 
     String username;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         this.username = "testuser";
@@ -63,6 +67,7 @@ public abstract class PortalPreAuthenticatedProcessingFilterTestBase {
         filter.setApplicationEventPublisher(eventPublisher);
         filter.setIdentitySwapperManager(identitySwapperManager);
         filter.setIdTokenFactory(idTokenFactory);
+        filter.setSignIns(signIns);
         filter.afterPropertiesSet();
 
         when(request.getSession(false)).thenReturn(session);

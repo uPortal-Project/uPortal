@@ -23,8 +23,8 @@
        xmlns="http://www.springframework.org/schema/beans"
        xmlns:util="http://www.springframework.org/schema/util"
        xsi:schemaLocation="
-           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd">
+           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
 
     <!--
      | File-name patterns that a candidate file must match one of when doing a bulk import
@@ -113,112 +113,135 @@
             </set>
         </property>
     </bean>
-    <bean id="entity26Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="entity26Importer" class="org.apereo.portal.io.xml.entitytype.EntityTypeImporter">
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.entitytype.EntityTypePortalDataType.IMPORT_26_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-entity-type_v2-6" />
+        <property name="entityTypes" ref="entityTypes" />
     </bean>
-    <bean id="entity32Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="entity32Importer" class="org.apereo.portal.io.xml.entitytype.EntityTypeImporter">
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.entitytype.EntityTypePortalDataType.IMPORT_32_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-entity-type_v3-2" />
+        <property name="entityTypes" ref="entityTypes" />
     </bean>
-    <bean id="profile32Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="profile32Importer" class="org.apereo.portal.io.xml.layout.ProfileImporter">
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.layout.ProfilePortalDataType.IMPORT_32_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-profile_v3-2" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
+        <property name="counterStore" ref="counterStore" />
+        <property name="stylesheetDescriptorDao" ref="stylesheetDescriptorDao" />
+        <property name="stylesheetUserPreferencesDao" ref="stylesheetUserPreferencesDao" />
+        <property name="forceDefaultStructure" value="${org.apereo.portal.io.forceDefaultStructure}" />
+        <property name="defaultStructureName" value="${org.apereo.portal.io.defaultStructureName}" />
+        <property name="forceDefaultTheme" value="${org.apereo.portal.io.forceDefaultTheme}" />
+        <property name="defaultThemeName" value="${org.apereo.portal.io.defaultThemeName}" />
     </bean>
-    <bean id="group26Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="group26Importer" class="org.apereo.portal.io.xml.group.GroupImporter">
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.GroupPortalDataType.IMPORT_26_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-group_v2-6" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
+        <property name="counterStore" ref="counterStore" />
     </bean>
-    <bean id="groupMembershipGroup30Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="groupMembershipGroup30Importer" class="org.apereo.portal.io.xml.group.GroupImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.GroupMembershipPortalDataType.IMPORT_GROUP_30_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-group_membership_v3-0-GROUP" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
+        <property name="counterStore" ref="counterStore" />
     </bean>
-    <bean id="groupMembershipMembers30Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="groupMembershipMembers30Importer" class="org.apereo.portal.io.xml.group.GroupMembersImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.GroupMembershipPortalDataType.IMPORT_MEMBERS_30_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-group_membership_v3-0-MEMBERS" />
     </bean>
-    <bean id="groupMembershipGroup32Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="groupMembershipGroup32Importer" class="org.apereo.portal.io.xml.group.GroupImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.GroupMembershipPortalDataType.IMPORT_GROUP_32_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-group_membership_v3-2-GROUP" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
+        <property name="counterStore" ref="counterStore" />
     </bean>
-    <bean id="groupMembershipMembers32Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="groupMembershipMembers32Importer" class="org.apereo.portal.io.xml.group.GroupMembersImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.GroupMembershipPortalDataType.IMPORT_MEMBERS_32_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-group_membership_v3-2-MEMBERS" />
     </bean>
-    <bean id="groupMembershipGroup50Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="groupMembershipGroup50Importer" class="org.apereo.portal.io.xml.group.GroupImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.GroupMembershipPortalDataType.IMPORT_GROUP_50_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-group_membership_v5-0-GROUP" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
+        <property name="counterStore" ref="counterStore" />
     </bean>
-    <bean id="groupMembershipMembers50Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="groupMembershipMembers50Importer" class="org.apereo.portal.io.xml.group.GroupMembersImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.GroupMembershipPortalDataType.IMPORT_MEMBERS_50_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-group_membership_v5-0-MEMBERS" />
     </bean>
-    <bean id="pagsGroupMembershipGroup41Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="pagsImportHelper" class="org.apereo.portal.io.xml.pags.PersonAttributesGroupImportHelper">
+        <constructor-arg ref="personAttributesGroupDefinitionDao" />
+        <constructor-arg ref="personAttributesGroupTestDefinitionDao" />
+        <constructor-arg ref="personAttributesGroupTestGroupDefinitionDao" />
+    </bean>
+    <bean id="pagsGroupMembershipGroup41Importer" class="org.apereo.portal.io.xml.pags.PagsGroupImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.pags.PersonAttributesGroupStorePortalDataType.IMPORT_PAGS_GROUP_41_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-pags-group_v4-1-GROUP" />
+        <constructor-arg ref="pagsImportHelper" />
     </bean>
-    <bean id="pagsGroupMembershipMembers41Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="pagsGroupMembershipMembers41Importer" class="org.apereo.portal.io.xml.pags.PagsGroupMembersImporter">
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.pags.PersonAttributesGroupStorePortalDataType.IMPORT_PAGS_MEMBERS_41_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-pags-group_v4-1-MEMBERS" />
+        <constructor-arg ref="pagsImportHelper" />
     </bean>
 
-    <bean id="membership26Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="membership26Importer" class="org.apereo.portal.io.xml.group.MembershipImporter">
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.group.MembershipPortalDataType.IMPORT_26_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-membership_v2-6" />
     </bean>
-    <bean id="permissionSet31Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="permissionSet31Importer" class="org.apereo.portal.io.xml.permission.PermissionSetImporter">
+        <property name="authorizationService" ref="authorizationService" />
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.permission.PermissionSetPortalDataType.IMPORT_31_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-permission_set_v3-1" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
     </bean>
-    <bean id="permissionSet50Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="permissionSet50Importer" class="org.apereo.portal.io.xml.permission.PermissionSetImporter">
+        <property name="authorizationService" ref="authorizationService" />
         <property name="threadSafe" value="false" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.permission.PermissionSetPortalDataType.IMPORT_50_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-permission_set_v5-0" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
     </bean>
-    <bean id="permission26Importer" class="org.apereo.portal.io.xml.crn.CernunnosDataImporter">
+    <bean id="permission26Importer" class="org.apereo.portal.io.xml.permission.PermissionImporter">
+        <property name="authorizationService" ref="authorizationService" />
         <property name="dataKeys">
             <util:constant static-field="org.apereo.portal.io.xml.permission.PermissionPortalDataType.IMPORT_26_DATA_KEY"/>
         </property>
-        <property name="task" ref="import-permission_v2-6" />
+        <property name="dataSource" ref="PortalDb" />
+        <property name="transactionManager" ref="transactionManager" />
     </bean>
     <bean id="fragmentDefinition31Importer" class="org.apereo.portal.io.xml.dlm.FragmentDefinitionImporter" />
 
@@ -299,10 +322,9 @@
     <!--
      | Legacy Export classes for portal entities
      +-->
-    <bean id="entityTypeExporter" class="org.apereo.portal.io.xml.crn.CernunnosDataExporter">
-        <property name="idAttributeName" value="NAME"/>
+    <bean id="entityTypeExporter" class="org.apereo.portal.io.xml.entitytype.EntityTypeExporter">
+        <property name="dataSource" ref="PortalDb" />
         <property name="portalDataType" ref="entityTypePortalDataType"/>
-        <property name="task" ref="export-entity-type" />
         <property name="portalDataRetriever">
             <bean class="org.apereo.portal.io.xml.crn.SqlPortalDataFunction">
                 <property name="dataSource" ref="PortalDb" />
@@ -313,10 +335,10 @@
             </bean>
         </property>
     </bean>
-    <bean id="groupMembershipExporter" class="org.apereo.portal.io.xml.crn.CernunnosDataExporter">
-        <property name="idAttributeName" value="GROUP_NAME"/>
+    <bean id="groupMembershipExporter" class="org.apereo.portal.io.xml.group.GroupMembershipExporter">
+        <property name="dataSource" ref="PortalDb" />
+        <property name="userIncluded" ref="isUserIncluded" />
         <property name="portalDataType" ref="groupMembershipPortalDataType"/>
-        <property name="task" ref="export-group_membership" />
         <property name="portalDataRetriever">
             <bean class="org.apereo.portal.io.xml.crn.SqlPortalDataFunction">
                 <property name="dataSource" ref="PortalDb" />
@@ -332,10 +354,10 @@
         <property name="portalDataType" ref="personAttributesGroupStorePortalDataType"/>
         <property name="portalDataRetriever" ref="personAttributesGroupStoreDataFunction" />
     </bean>
-    <bean id="permissionSetExporter" class="org.apereo.portal.io.xml.crn.CernunnosDataExporter">
-        <property name="idAttributeName" value="SET_KEY"/>
+    <bean id="permissionSetExporter" class="org.apereo.portal.io.xml.permission.PermissionSetExporter">
+        <property name="dataSource" ref="PortalDb" />
+        <property name="userIncluded" ref="isUserIncluded" />
         <property name="portalDataType" ref="permissionSetPortalDataType"/>
-        <property name="task" ref="export-permission_sets" />
         <property name="portalDataRetriever">
             <bean class="org.apereo.portal.io.xml.permission.PermissionSetsDataFunction">
                 <property name="dataSource" ref="PortalDb" />
@@ -345,10 +367,11 @@
             <bean class="org.apereo.portal.io.xml.permission.PermissionSetsFilenameFunction" />
         </property>
     </bean>
-    <bean id="profileExporter" class="org.apereo.portal.io.xml.crn.CernunnosDataExporter">
-        <property name="idAttributeName" value="PROFILE_KEY"/>
+    <bean id="profileExporter" class="org.apereo.portal.io.xml.layout.ProfileExporter">
+        <property name="dataSource" ref="PortalDb" />
+        <property name="stylesheetDescriptorDao" ref="stylesheetDescriptorDao" />
+        <property name="stylesheetUserPreferencesDao" ref="stylesheetUserPreferencesDao" />
         <property name="portalDataType" ref="profilePortalDataType"/>
-        <property name="task" ref="export-profile" />
         <property name="portalDataRetriever">
             <bean class="org.apereo.portal.io.xml.layout.ProfilesDataFunction">
                 <property name="dataSource" ref="PortalDb" />
@@ -372,242 +395,7 @@
     </bean>
 
     <!--
-     | Cernunnos Import Tasks
-     +-->
-    <bean id="import-membership_v2-6" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-membership_v2-6.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-group_membership_v5-0-GROUP" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/apereo/portal/io/import-group_membership_v5-0.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="GROUP" />
-            </util:map>
-        </property>
-    </bean>
-    <bean id="import-group_membership_v5-0-MEMBERS" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/apereo/portal/io/import-group_membership_v5-0.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="MEMBERS" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-group_membership_v3-2-GROUP" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-group_membership_v3-2.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="GROUP" />
-            </util:map>
-        </property>
-    </bean>
-    <bean id="import-group_membership_v3-2-MEMBERS" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-group_membership_v3-2.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="MEMBERS" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-group_membership_v3-0-GROUP" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-group_membership_v3-0.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="GROUP" />
-            </util:map>
-        </property>
-    </bean>
-    <bean id="import-group_membership_v3-0-MEMBERS" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-group_membership_v3-0.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="MEMBERS" />
-            </util:map>
-        </property>
-    </bean>
-    <bean id="import-pags-group_v4-1-GROUP" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-pags-group_v4-1.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="GROUP" />
-                <entry key="jpaPersonAttributesGroupDefinitionDao" value-ref="personAttributesGroupDefinitionDao" />
-                <entry key="jpaPersonAttributesGroupTestDefinitionDao" value-ref="personAttributesGroupTestDefinitionDao" />
-                <entry key="jpaPersonAttributesGroupTestGroupDefinitionDao" value-ref="personAttributesGroupTestGroupDefinitionDao" />
-            </util:map>
-        </property>
-    </bean>
-    <bean id="import-pags-group_v4-1-MEMBERS" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-pags-group_v4-1.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="IMPORT_ACTION" value="MEMBERS" />
-                <entry key="jpaPersonAttributesGroupDefinitionDao" value-ref="personAttributesGroupDefinitionDao" />
-                <entry key="jpaPersonAttributesGroupTestDefinitionDao" value-ref="personAttributesGroupTestDefinitionDao" />
-                <entry key="jpaPersonAttributesGroupTestGroupDefinitionDao" value-ref="personAttributesGroupTestGroupDefinitionDao" />
-            </util:map>
-        </property>
-    </bean>
-    <bean id="import-group_v2-6" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-group_v2-6.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-permission_set_v3-1" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-permission_set_v3-1.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-permission_set_v5-0" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/apereo/portal/io/import-permission_set_v5-0.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-permission_v2-6" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-permission_v2-6.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-entity-type_v2-6" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-entity-type_v2-6.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="entityTypesSingleton" value-ref="entityTypes" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-entity-type_v3-2" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-entity-type_v3-2.crn"/>
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="entityTypesSingleton" value-ref="entityTypes" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="import-profile_v3-2" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath://org/jasig/portal/io/import-profile_v3-2.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="stylesheetDescriptorDao" value-ref="stylesheetDescriptorDao" />
-                <entry key="stylesheetUserPreferencesDao" value-ref="stylesheetUserPreferencesDao" />
-                <entry key="user_profile_structure_force"           value="${org.apereo.portal.io.forceDefaultStructure}" />
-                <entry key="user_profile_structure_name_default"    value="${org.apereo.portal.io.defaultStructureName}" />
-                <entry key="user_profile_theme_force"               value="${org.apereo.portal.io.forceDefaultTheme}" />
-                <entry key="user_profile_theme_name_default"        value="${org.apereo.portal.io.defaultThemeName}" />
-            </util:map>
-        </property>
-    </bean>
-
-    <!--
-     | Cernunnos Export Tasks
-     +-->
-    <bean id="export-permission_sets" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-permission_sets.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="isUserIncluded" value-ref="isUserIncluded" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="export-group_membership" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-group_membership.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="isUserIncluded" value-ref="isUserIncluded" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="export-entity-type" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-entity-type.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="export-profile" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-profile.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="stylesheetDescriptorDao" value-ref="stylesheetDescriptorDao" />
-                <entry key="stylesheetUserPreferencesDao" value-ref="stylesheetUserPreferencesDao" />
-            </util:map>
-        </property>
-    </bean>
-
-    <bean id="export-fragment-definition" class="org.danann.cernunnos.runtime.PojoTask">
-        <property name="location" value="classpath:/org/apereo/portal/io/export-fragment-definition.crn" />
-        <property name="requestAttributes">
-            <util:map>
-                <entry key="SqlAttributes.DATA_SOURCE" value-ref="PortalDb" />
-                <entry key="SqlAttributes.TRANSACTION_MANAGER" value-ref="transactionManager" />
-                <entry key="fragmentDefinitionDao">
-                    <ref bean="fragmentDefinitionDao"/>
-                </entry>
-            </util:map>
-        </property>
-    </bean>
-
-    <!--
-     | Nested Tasks
+     | The users whose permissions and memberships are exported
      +-->
     <bean id="isUserIncluded" class="org.apereo.portal.io.PropertiesFilesIsIncludedUser">
         <property name="userNamesMap">

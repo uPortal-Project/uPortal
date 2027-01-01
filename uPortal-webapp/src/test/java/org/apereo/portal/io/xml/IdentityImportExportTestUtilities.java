@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.common.base.Function;
 import java.io.IOException;
@@ -62,7 +62,7 @@ public final class IdentityImportExportTestUtilities {
         final T dataImport = (T) unmarshaller.unmarshal(source);
 
         // Make sure the data was unmarshalled
-        assertNotNull("Unmarshalled import data was null", dataImport);
+        assertNotNull(dataImport, "Unmarshalled import data was null");
 
         // Import the data
         dataImporter.importData(dataImport);
@@ -82,7 +82,7 @@ public final class IdentityImportExportTestUtilities {
                         });
 
         // Make sure the data was exported
-        assertNotNull("Exported data was null", dataExport);
+        assertNotNull(dataExport, "Exported data was null");
         if (resource.getFilename().equals("test_4-0.stylesheet-descriptor.xml")) {
             Collections.sort(
                     ((ExternalStylesheetDescriptor) dataExport)
@@ -102,7 +102,7 @@ public final class IdentityImportExportTestUtilities {
         try {
             XMLUnit.setIgnoreWhitespace(true);
             Diff d = new Diff(new StringReader(importData), new StringReader(resultString));
-            assertTrue("Export result differs from import" + d, d.similar());
+            assertTrue(d.similar(), "Export result differs from import" + d);
         } catch (Exception e) {
             throw new XmlTestException(
                     "Failed to assert similar between import XML and export XML", resultString, e);

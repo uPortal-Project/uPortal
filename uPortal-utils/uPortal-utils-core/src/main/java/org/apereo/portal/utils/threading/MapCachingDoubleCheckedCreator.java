@@ -18,9 +18,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.locks.ReadWriteLock;
-import org.apache.commons.lang.Validate;
-import org.apache.commons.lang.builder.ToStringBuilder;
-import org.apache.commons.lang.builder.ToStringStyle;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+import org.springframework.util.Assert;
 
 /**
  * Implementation of DoubleCheckedCreator that stores what it creates in a backing Map. Subclasses
@@ -35,9 +35,11 @@ public abstract class MapCachingDoubleCheckedCreator<K, T> extends DoubleChecked
         this.objectCache = new HashMap<K, T>();
     }
 
-    /** @param cache The Map to store created instances in */
+    /**
+     * @param cache The Map to store created instances in
+     */
     public MapCachingDoubleCheckedCreator(Map<K, T> cache) {
-        Validate.notNull(cache, "cache can not be null");
+        Assert.notNull(cache, "cache can not be null");
         this.objectCache = cache;
     }
 
@@ -48,11 +50,13 @@ public abstract class MapCachingDoubleCheckedCreator<K, T> extends DoubleChecked
     public MapCachingDoubleCheckedCreator(Map<K, T> cache, ReadWriteLock readWriteLock) {
         super(readWriteLock);
 
-        Validate.notNull(cache, "cache can not be null");
+        Assert.notNull(cache, "cache can not be null");
         this.objectCache = cache;
     }
 
-    /** @return A read-only view of the underlying Map used to cache created objects */
+    /**
+     * @return A read-only view of the underlying Map used to cache created objects
+     */
     public final Map<K, T> getCacheMap() {
         return Collections.unmodifiableMap(this.objectCache);
     }
@@ -100,7 +104,9 @@ public abstract class MapCachingDoubleCheckedCreator<K, T> extends DoubleChecked
         return this.objectCache.get(key);
     }
 
-    /** @see java.lang.Object#toString() */
+    /**
+     * @see java.lang.Object#toString()
+     */
     @Override
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)

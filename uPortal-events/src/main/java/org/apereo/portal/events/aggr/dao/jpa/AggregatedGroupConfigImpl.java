@@ -14,22 +14,20 @@
  */
 package org.apereo.portal.events.aggr.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.JoinTable;
-import javax.persistence.OneToMany;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.AggregatedGroupConfig;
 import org.apereo.portal.events.aggr.IPortalEventAggregator;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
@@ -39,6 +37,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.NaturalId;
+import org.springframework.util.Assert;
 
 /** */
 @Entity
@@ -46,10 +45,6 @@ import org.hibernate.annotations.NaturalId;
 @SequenceGenerator(
         name = "UP_EVENT_AGGR_CONF_GROUPS_GEN",
         sequenceName = "UP_EVENT_AGGR_CONF_GROUPS_SEQ",
-        allocationSize = 1)
-@TableGenerator(
-        name = "UP_EVENT_AGGR_CONF_GROUPS_GEN",
-        pkColumnValue = "UP_EVENT_AGGR_CONF_GROUPS",
         allocationSize = 1)
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
@@ -72,26 +67,26 @@ public class AggregatedGroupConfigImpl
     @Column(name = "AGGREGATOR_TYPE", nullable = false, updatable = false)
     private final Class<? extends IPortalEventAggregator> aggregatorType;
 
-    @OneToMany(targetEntity = AggregatedGroupMappingImpl.class, fetch = FetchType.EAGER)
+    @ManyToMany(targetEntity = AggregatedGroupMappingImpl.class, fetch = FetchType.EAGER)
     @JoinTable(
             name = "UP_EVENT_AGGR_CONF_GROUPS_INC",
             joinColumns = @JoinColumn(name = "UP_EVENT_AGGR_CONF_GROUPS_ID"),
             inverseJoinColumns = @JoinColumn(name = "GROUP_ID"))
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private final Set<AggregatedGroupMapping> includedGroups;
 
-    @OneToMany(targetEntity = AggregatedGroupMappingImpl.class, fetch = FetchType.EAGER)
+    @ManyToMany(targetEntity = AggregatedGroupMappingImpl.class, fetch = FetchType.EAGER)
     @JoinTable(
             name = "UP_EVENT_AGGR_CONF_GROUPS_EXC",
             joinColumns = @JoinColumn(name = "UP_EVENT_AGGR_CONF_GROUPS_ID"),
             inverseJoinColumns = @JoinColumn(name = "GROUP_ID"))
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private final Set<AggregatedGroupMapping> excludedGroups;
 
     @SuppressWarnings("unused")
-    private AggregatedGroupConfigImpl() {
+    protected AggregatedGroupConfigImpl() {
         this.id = -1;
         this.aggregatorType = null;
         this.includedGroups = null;
@@ -99,7 +94,7 @@ public class AggregatedGroupConfigImpl
     }
 
     AggregatedGroupConfigImpl(Class<? extends IPortalEventAggregator> aggregatorType) {
-        Validate.notNull(aggregatorType);
+        Assert.notNull(aggregatorType, "aggregatorType must not be null");
         this.id = -1;
         this.aggregatorType = aggregatorType;
         this.includedGroups = new LinkedHashSet<AggregatedGroupMapping>();

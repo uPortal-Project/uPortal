@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.security;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import javax.portlet.PortletRequest;
 import javax.portlet.PortletSession;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import org.apereo.portal.EntityIdentifier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -32,8 +32,12 @@ public class IdentitySwapperManagerImpl implements IdentitySwapperManager {
             IdentitySwapperManagerImpl.class.getName() + ".SWAP_TARGET_PROFILE";
     private static final String SWAP_ORIGINAL_UID =
             IdentitySwapperManagerImpl.class.getName() + ".SWAP_ORIGINAL_UID";
+    private static final String SWAP_ORIGINAL_USER_ID =
+            IdentitySwapperManagerImpl.class.getName() + ".SWAP_ORIGINAL_USER_ID";
     private static final String SWAP_ORIGINAL_AUTH =
             IdentitySwapperManagerImpl.class.getName() + ".SWAP_ORIGINAL_AUTH";
+
+    private static final String DEFAULT_PROFILE = "default";
 
     private IAuthorizationService authorizationService;
 
@@ -72,7 +76,7 @@ public class IdentitySwapperManagerImpl implements IdentitySwapperManager {
     @Override
     public void impersonateUser(
             PortletRequest portletRequest, String currentUserName, String targetUsername) {
-        impersonateUser(portletRequest, currentUserName, targetUsername, "default");
+        impersonateUser(portletRequest, currentUserName, targetUsername, DEFAULT_PROFILE);
     }
 
     @Override
@@ -90,6 +94,23 @@ public class IdentitySwapperManagerImpl implements IdentitySwapperManager {
         portletSession.setAttribute(
                 SWAP_TARGET_UID, targetUsername, PortletSession.APPLICATION_SCOPE);
         portletSession.setAttribute(SWAP_TARGET_PROFILE, profile, PortletSession.APPLICATION_SCOPE);
+    }
+
+    @Override
+    public void impersonateUser(
+            HttpSession session, String currentUserName, String targetUsername) {
+        impersonateUser(session, currentUserName, targetUsername, DEFAULT_PROFILE);
+    }
+
+    @Override
+    public void impersonateUser(
+            HttpSession session, String currentUserName, String targetUsername, String profile) {
+        if (!canImpersonateUser(currentUserName, targetUsername)) {
+            throw new RuntimeAuthorizationException(
+                    currentUserName, IPermission.IMPERSONATE_USER_ACTIVITY, targetUsername);
+        }
+        session.setAttribute(SWAP_TARGET_UID, targetUsername);
+        session.setAttribute(SWAP_TARGET_PROFILE, profile);
     }
 
     @Override
@@ -115,6 +136,16 @@ public class IdentitySwapperManagerImpl implements IdentitySwapperManager {
     @Override
     public String getOriginalUsername(HttpSession session) {
         return (String) session.getAttribute(SWAP_ORIGINAL_UID);
+    }
+
+    @Override
+    public void setOriginalUserId(HttpSession session, int userId) {
+        session.setAttribute(SWAP_ORIGINAL_USER_ID, userId);
+    }
+
+    @Override
+    public Integer getOriginalUserId(HttpSession session) {
+        return (Integer) session.getAttribute(SWAP_ORIGINAL_USER_ID);
     }
 
     @Override

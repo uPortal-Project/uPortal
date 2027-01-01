@@ -1,0 +1,2 @@
+/1/3/2/2 channel fname="fixture-rich-content" hidden="false" immutable="false" unremovable="false"
+/1/4/1/1 channel fname="phd-comics" hidden="false" immutable="false" unremovable="false"

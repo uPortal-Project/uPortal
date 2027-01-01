@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.rendering;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.character.stream.CharacterEventReader;
 import org.apereo.portal.character.stream.FilteringCharacterEventReader;
 import org.apereo.portal.character.stream.events.CharacterEvent;
@@ -38,7 +38,7 @@ public class LoggingCharacterComponent extends CharacterPipelineComponentWrapper
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.rendering.PipelineComponent#getEventReader(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.rendering.PipelineComponent#getEventReader(jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public PipelineEventReader<CharacterEventReader, CharacterEvent> getEventReader(

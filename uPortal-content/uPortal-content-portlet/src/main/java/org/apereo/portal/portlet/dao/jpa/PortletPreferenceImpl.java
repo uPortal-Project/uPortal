@@ -14,54 +14,45 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.JoinTable;
-import javax.persistence.Lob;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
-import javax.persistence.Version;
-import org.apache.commons.lang.builder.EqualsBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.pluto.container.PortletPreference;
 import org.apache.pluto.container.om.portlet.Preference;
-import org.apereo.portal.dao.usertype.NullSafeStringColumnMapper;
+import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
 import org.apereo.portal.portlet.om.IPortletPreference;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.Index;
-import org.hibernate.annotations.IndexColumn;
-import org.hibernate.annotations.Type;
 
 /** */
 @Entity
-@Table(name = "UP_PORTLET_PREF")
-@org.hibernate.annotations.Table(
-        appliesTo = "UP_PORTLET_PREF",
-        indexes = @Index(name = "IDX_UPP_PREFS_ID", columnNames = "PORTLET_PREFS_ID"))
+@Table(
+        name = "UP_PORTLET_PREF",
+        indexes = {@Index(name = "IDX_UPP_PREFS_ID", columnList = "PORTLET_PREFS_ID")})
 @SequenceGenerator(
         name = "UP_PORTLET_PREF_GEN",
         sequenceName = "UP_PORTLET_PREF_SEQ",
         allocationSize = 10)
-@TableGenerator(
-        name = "UP_PORTLET_PREF_GEN",
-        pkColumnValue = "UP_PORTLET_PREF",
-        allocationSize = 10)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
     private static final String NULL_MARKER = "NULL";
 
@@ -74,9 +65,14 @@ public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
     @Column(name = "ENTITY_VERSION")
     private final long entityVersion;
 
+    /*
+     * PREF_NAME and PREF_VALUE are long VARCHAR columns, read and written as strings. Their type
+     * follows from the length: varchar(100000) on HSQLDB and PostgreSQL, longtext on MySQL and
+     * MariaDB, nvarchar(max) on SQL Server, clob on Oracle. They used to be annotated as LOBs as
+     * well, which the @Type overrode; Hibernate drops string @Type and would then turn them into
+     * CLOB columns (oid on PostgreSQL).
+     */
     @Column(name = "PREF_NAME", length = 100000)
-    @Type(type = "org.hibernate.type.StringType")
-    @Lob
     private String name = null;
 
     @Column(name = "READ_ONLY", nullable = false)
@@ -84,11 +80,9 @@ public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
 
     @ElementCollection(fetch = FetchType.EAGER, targetClass = String.class)
     @JoinTable(name = "UP_PORTLET_PREF_VALUES", joinColumns = @JoinColumn(name = "PORTLET_PREF_ID"))
-    @IndexColumn(name = "VALUE_ORDER")
-    @Lob
+    @OrderColumn(name = "VALUE_ORDER")
     @Column(name = "PREF_VALUE", length = 100000)
-    @Type(type = "org.hibernate.type.StringType")
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private List<String> values = new ArrayList<>(0);
 
@@ -138,7 +132,10 @@ public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
         this.name = preference.getName();
         this.readOnly = preference.isReadOnly();
 
-        this.setValues(preference.getValues().toArray(new String[] {}));
+        // A <preference> without <value> in portlet.xml has no value (PLT.17.1): null values, so
+        // that getValues(key, def) answers the default, as it does in Pluto's own container
+        final List<String> values = preference.getValues();
+        this.setValues(values == null || values.isEmpty() ? null : values.toArray(new String[] {}));
     }
 
     public PortletPreferenceImpl(String name, boolean readOnly, String... values) {
@@ -213,18 +210,18 @@ public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
             this.valuesArray = null;
             this.values = null;
             this.nullValues = true;
-        } else if (this.values == null) {
-            this.values = new ArrayList<>(Arrays.asList(values));
-            this.nullValues = false;
-            this.valuesArray = values.clone();
         } else {
             this.nullValues = false;
-            this.values.clear();
+            if (this.values == null) {
+                this.values = new ArrayList<>(values.length);
+            } else {
+                this.values.clear();
+            }
             for (final String value : values) {
                 if (value == null) {
                     this.values.add(NULL_MARKER);
                 } else {
-                    this.values.add(NullSafeStringColumnMapper.NOT_NULL_PREFIX + value);
+                    this.values.add(NullSafeStringColumnConverter.NOT_NULL_PREFIX + value);
                 }
             }
             this.valuesArray = values.clone();
@@ -240,7 +237,9 @@ public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
         return new PortletPreferenceImpl(this);
     }
 
-    /** @see java.lang.Object#equals(Object) */
+    /**
+     * @see java.lang.Object#equals(Object)
+     */
     @Override
     public boolean equals(Object object) {
         if (object == this) {
@@ -257,7 +256,9 @@ public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
                 .isEquals();
     }
 
-    /** @see java.lang.Object#hashCode() */
+    /**
+     * @see java.lang.Object#hashCode()
+     */
     @Override
     public int hashCode() {
         return new HashCodeBuilder(-1904185833, -1222355625)

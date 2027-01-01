@@ -5,6 +5,7 @@ dependencies {
     implementation project(':uPortal-rdbm')
 
     implementation "com.google.guava:guava:${guavaVersion}"
+    implementation "org.springframework:spring-jdbc:${springVersion}"
 	// https://mvnrepository.com/artifact/org.mockito/mockito-core
 	testImplementation 'org.mockito:mockito-core:3.12.4'
 

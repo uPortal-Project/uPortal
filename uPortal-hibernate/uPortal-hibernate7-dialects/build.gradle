@@ -1,0 +1,7 @@
+description = "Apereo uPortal dialects for Hibernate 7"
+
+dependencies {
+    compileOnly "org.hibernate.orm:hibernate-core:${hibernateVersion}"
+
+    testImplementation "org.hibernate.orm:hibernate-core:${hibernateVersion}"
+}

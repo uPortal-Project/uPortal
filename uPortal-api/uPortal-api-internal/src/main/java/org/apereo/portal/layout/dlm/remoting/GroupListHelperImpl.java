@@ -18,12 +18,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.InvalidInputException;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IEntityNameFinder;
 import org.apereo.portal.groups.IGroupMember;
@@ -37,10 +38,14 @@ import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.services.EntityNameFinderService;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
+import org.apereo.portal.utils.ReadAhead;
 
 public class GroupListHelperImpl implements IGroupListHelper {
 
     private static final String PRINCIPAL_SEPARATOR = "\\.";
+
+    /** The number of the entity type, then the key */
+    private static final Pattern PRINCIPAL = Pattern.compile("\\d{1,9}\\..+", Pattern.DOTALL);
 
     private static final Log log = LogFactory.getLog(GroupListHelperImpl.class);
 
@@ -59,7 +64,7 @@ public class GroupListHelperImpl implements IGroupListHelper {
 
         EntityEnum entityEnum = EntityEnum.getEntityEnum(entityType);
         if (entityEnum == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     String.format("Parameter entityType has an unknown value of [%s]", entityType));
         }
 
@@ -297,7 +302,7 @@ public class GroupListHelperImpl implements IGroupListHelper {
         // get the EntityEnum for the specified entity type
         EntityEnum entityEnum = EntityEnum.getEntityEnum(entityType);
         if (entityEnum == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     String.format("Parameter entityType has an unknown value of [%s]", entityType));
         }
         // if the entity type is a group, use the group service's findGroup method
@@ -310,8 +315,7 @@ public class GroupListHelperImpl implements IGroupListHelper {
             } else {
                 JsonEntityBean jsonBean = new JsonEntityBean(entity, entityEnum);
                 if (populateChildren) {
-                    Iterator<IGroupMember> members = entity.getChildren().iterator();
-                    jsonBean = populateChildren(jsonBean, members);
+                    jsonBean = populateChildren(jsonBean, entity.getChildren());
                 }
                 if (jsonBean.getEntityType().isGroup()
                         || EntityEnum.PERSON.equals(jsonBean.getEntityType())) {
@@ -378,6 +382,10 @@ public class GroupListHelperImpl implements IGroupListHelper {
         if (principalString == null) {
             throw new IllegalArgumentException("Parameter cannot be null.");
         }
+        if (!PRINCIPAL.matcher(principalString).matches()) {
+            // Not the principal of any entity
+            return null;
+        }
         // split the principal string into its type and key components
         String[] parts = principalString.split(PRINCIPAL_SEPARATOR, 2);
         String key = parts[1];
@@ -386,6 +394,10 @@ public class GroupListHelperImpl implements IGroupListHelper {
         // get the EntityEnum type for the entity id number
         @SuppressWarnings("unchecked")
         Class type = EntityTypesLocator.getEntityTypes().getEntityTypeFromID(typeId);
+        if (type == null) {
+            // No entity has this number
+            return null;
+        }
         String entityType = "person";
         if (IEntityGroup.class.isAssignableFrom(type)) {
             entityType = "group";
@@ -425,20 +437,24 @@ public class GroupListHelperImpl implements IGroupListHelper {
      * (person, group, or category), and adds them as children to the current bean.
      *
      * @param jsonBean Entity bean to which the children are added
-     * @param children An Iterator containing IGroupMember elements. Usually obtained from
-     *     entity.getMembers().
+     * @param children The members of the group, usually from entity.getChildren()
      * @return jsonBean with the children populated
      */
-    private JsonEntityBean populateChildren(
-            JsonEntityBean jsonBean, Iterator<IGroupMember> children) {
+    private JsonEntityBean populateChildren(JsonEntityBean jsonBean, Set<IGroupMember> children) {
 
-        while (children.hasNext()) {
+        final List<String> usernames = new ArrayList<>();
+        for (IGroupMember member : children) {
+            if (!member.isGroup() && IPerson.class.equals(member.getLeafType())) {
+                usernames.add(member.getKey());
+            }
+        }
 
-            IGroupMember member = children.next();
-
-            // add the entity bean to the list of children
-            JsonEntityBean jsonChild = getEntity(member);
-            jsonBean.addChild(jsonChild);
+        try (ReadAhead ahead = ReadAhead.of(usernames)) {
+            for (IGroupMember member : children) {
+                // add the entity bean to the list of children
+                JsonEntityBean jsonChild = getEntity(member);
+                jsonBean.addChild(jsonChild);
+            }
         }
 
         // mark this entity bean as having had it's child list initialized

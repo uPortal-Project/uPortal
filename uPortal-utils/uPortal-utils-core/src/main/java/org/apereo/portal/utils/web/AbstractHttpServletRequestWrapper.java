@@ -14,6 +14,23 @@
  */
 package org.apereo.portal.utils.web;
 
+import jakarta.servlet.AsyncContext;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletConnection;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletMapping;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpUpgradeHandler;
+import jakarta.servlet.http.Part;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -22,22 +39,7 @@ import java.util.Collection;
 import java.util.Enumeration;
 import java.util.Locale;
 import java.util.Map;
-import javax.servlet.AsyncContext;
-import javax.servlet.DispatcherType;
-import javax.servlet.RequestDispatcher;
-import javax.servlet.ServletContext;
-import javax.servlet.ServletException;
-import javax.servlet.ServletInputStream;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletRequestWrapper;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
-import javax.servlet.http.HttpUpgradeHandler;
-import javax.servlet.http.Part;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /**
  * A custom HttpServletRequest wrapper that does NOT extend {@link HttpServletRequestWrapper} to
@@ -49,7 +51,7 @@ public abstract class AbstractHttpServletRequestWrapper implements HttpServletRe
     private final HttpServletRequest httpServletRequest;
 
     public AbstractHttpServletRequestWrapper(HttpServletRequest httpServletRequest) {
-        Validate.notNull(httpServletRequest, "request can not be null");
+        Assert.notNull(httpServletRequest, "request can not be null");
         this.httpServletRequest = httpServletRequest;
     }
 
@@ -203,11 +205,6 @@ public abstract class AbstractHttpServletRequestWrapper implements HttpServletRe
     }
 
     @Override
-    public String getRealPath(String path) {
-        return this.getServletContext().getRealPath(path);
-    }
-
-    @Override
     public String getRemoteAddr() {
         return this.httpServletRequest.getRemoteAddr();
     }
@@ -285,12 +282,6 @@ public abstract class AbstractHttpServletRequestWrapper implements HttpServletRe
     @Override
     public boolean isRequestedSessionIdFromCookie() {
         return this.httpServletRequest.isRequestedSessionIdFromCookie();
-    }
-
-    /** @see HttpServletRequest#isRequestedSessionIdFromUrl() */
-    @Override
-    public boolean isRequestedSessionIdFromUrl() {
-        return this.isRequestedSessionIdFromURL();
     }
 
     @Override
@@ -403,5 +394,26 @@ public abstract class AbstractHttpServletRequestWrapper implements HttpServletRe
     public <T extends HttpUpgradeHandler> T upgrade(Class<T> aClass)
             throws IOException, ServletException {
         return this.httpServletRequest.upgrade(aClass);
+    }
+
+    @Override
+    public String getRequestId() {
+        return this.httpServletRequest.getRequestId();
+    }
+
+    @Override
+    public String getProtocolRequestId() {
+        return this.httpServletRequest.getProtocolRequestId();
+    }
+
+    @Override
+    public ServletConnection getServletConnection() {
+        return this.httpServletRequest.getServletConnection();
+    }
+
+    // Has a default in the API, which would answer for this wrapper and not for the request
+    @Override
+    public HttpServletMapping getHttpServletMapping() {
+        return this.httpServletRequest.getHttpServletMapping();
     }
 }

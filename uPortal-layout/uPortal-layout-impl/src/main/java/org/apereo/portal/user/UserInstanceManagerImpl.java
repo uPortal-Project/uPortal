@@ -14,12 +14,12 @@
  */
 package org.apereo.portal.user;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Locale;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.IUserProfile;
@@ -29,6 +29,7 @@ import org.apereo.portal.UserPreferencesManager;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManager;
 import org.apereo.portal.i18n.LocaleManagerFactory;
+import org.apereo.portal.i18n.SessionLocales;
 import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.layout.UserLayoutManagerFactory;
@@ -205,7 +206,10 @@ public class UserInstanceManagerImpl implements IUserInstanceManager {
     protected LocaleManager getLocaleManager(HttpServletRequest request, IPerson person) {
         final String acceptLanguage = request.getHeader("Accept-Language");
         final Locale[] userLocales = localeStore.getUserLocales(person);
-        return localeManagerFactory.createLocaleManager(person, Arrays.asList(userLocales));
+        final LocaleManager localeManager =
+                localeManagerFactory.createLocaleManager(person, Arrays.asList(userLocales));
+        SessionLocales.restore(request, localeManager);
+        return localeManager;
     }
 
     protected String getUserAgent(HttpServletRequest request) {
@@ -233,12 +237,16 @@ public class UserInstanceManagerImpl implements IUserInstanceManager {
 
         private transient IUserInstance ui = null;
 
-        /** @return Returns the userInstance. */
+        /**
+         * @return Returns the userInstance.
+         */
         protected IUserInstance getUserInstance() {
             return this.ui;
         }
 
-        /** @param userInstance The userInstance to set. */
+        /**
+         * @param userInstance The userInstance to set.
+         */
         protected void setUserInstance(IUserInstance userInstance) {
             this.ui = userInstance;
         }

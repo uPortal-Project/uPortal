@@ -14,14 +14,15 @@
  */
 package org.apereo.portal.rendering;
 
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.function.Predicate;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Required;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.util.Assert;
 
 /**
  * Offers an alternative to the "standard" rendering pipeline if certain conditions (encapsulated in
@@ -35,7 +36,8 @@ import org.springframework.beans.factory.annotation.Required;
  *
  * @since 5.0
  */
-public class RenderingPipelineBranchPoint implements Comparable<RenderingPipelineBranchPoint> {
+public class RenderingPipelineBranchPoint
+        implements Comparable<RenderingPipelineBranchPoint>, InitializingBean {
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -55,14 +57,18 @@ public class RenderingPipelineBranchPoint implements Comparable<RenderingPipelin
         this.order = order;
     }
 
-    @Required
     public void setPredicate(Predicate<HttpServletRequest> predicate) {
         this.predicate = predicate;
     }
 
-    @Required
     public void setAlternatePipe(IPortalRenderingPipeline alternatePipe) {
         this.alternatePipe = alternatePipe;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(this.predicate != null, "The property 'predicate' is required");
+        Assert.state(this.alternatePipe != null, "The property 'alternatePipe' is required");
     }
 
     /**

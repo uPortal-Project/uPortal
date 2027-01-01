@@ -23,10 +23,12 @@ import edu.internet2.middleware.grouperClient.api.GcGroupDelete;
 import edu.internet2.middleware.grouperClient.api.GcGroupSave;
 import edu.internet2.middleware.grouperClient.api.GcHasMember;
 import edu.internet2.middleware.grouperClient.util.GrouperClientUtils;
+import edu.internet2.middleware.grouperClient.ws.GcWebServiceError;
 import edu.internet2.middleware.grouperClient.ws.StemScope;
 import edu.internet2.middleware.grouperClient.ws.beans.WsFindGroupsResults;
 import edu.internet2.middleware.grouperClient.ws.beans.WsGetGroupsResult;
 import edu.internet2.middleware.grouperClient.ws.beans.WsGetGroupsResults;
+import edu.internet2.middleware.grouperClient.ws.beans.WsGetMembersResult;
 import edu.internet2.middleware.grouperClient.ws.beans.WsGetMembersResults;
 import edu.internet2.middleware.grouperClient.ws.beans.WsGetSubjectsResults;
 import edu.internet2.middleware.grouperClient.ws.beans.WsGroup;
@@ -35,15 +37,23 @@ import edu.internet2.middleware.grouperClient.ws.beans.WsGroupToSave;
 import edu.internet2.middleware.grouperClient.ws.beans.WsHasMemberResult;
 import edu.internet2.middleware.grouperClient.ws.beans.WsHasMemberResults;
 import edu.internet2.middleware.grouperClient.ws.beans.WsQueryFilter;
+import edu.internet2.middleware.grouperClient.ws.beans.WsResponseBean;
+import edu.internet2.middleware.grouperClient.ws.beans.WsResultMeta;
 import edu.internet2.middleware.grouperClient.ws.beans.WsStemLookup;
 import edu.internet2.middleware.grouperClient.ws.beans.WsSubject;
 import edu.internet2.middleware.grouperClient.ws.beans.WsSubjectLookup;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
-import org.apache.commons.lang.StringUtils;
+import java.util.Objects;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
@@ -60,6 +70,10 @@ import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.groups.ILockableEntityGroup;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
+import org.apereo.portal.utils.SourceFailures;
+import org.apereo.portal.utils.SourceGate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * GrouperEntityGroupStore provides an implementation of the group store interface capable of
@@ -82,6 +96,122 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
         }
     }
 
+    /** Key in grouper.client.properties for the failure pause, in seconds; 30 default, 0 off. */
+    private static final String FAILURE_PAUSE_SECONDS = "uportal.grouper.failurePauseSeconds";
+
+    /** The gate logs through slf4j, so the store keeps an slf4j logger for it. */
+    private static final Logger GATE_LOG = LoggerFactory.getLogger(GrouperEntityGroupStore.class);
+
+    /**
+     * After a call cannot reach Grouper or gets no answer in time, the store asks Grouper again
+     * only every failurePauseSeconds, through a {@link SourceGate}. During the pause each read
+     * skips the call, answers as a failed read does today (no groups, null) and still notes the
+     * failure, so a user's saved layout is kept, as SmartLdapGroupStore does for a directory that
+     * stops answering. The default is 30 seconds; set {@value #FAILURE_PAUSE_SECONDS} in
+     * grouper.client.properties to change it, read the way {@code uportal.stem} is read from that
+     * file. Zero or less turns the pause off.
+     */
+    private volatile long failurePauseSeconds = readFailurePauseSeconds();
+
+    public void setFailurePauseSeconds(long failurePauseSeconds) {
+        this.failurePauseSeconds = failurePauseSeconds;
+    }
+
+    private static long readFailurePauseSeconds() {
+        final String value = GrouperClientUtils.propertiesValue(FAILURE_PAUSE_SECONDS, false);
+        if (!StringUtils.isBlank(value)) {
+            try {
+                return Long.parseLong(value.trim());
+            } catch (NumberFormatException e) {
+                LOGGER.warn(
+                        "Ignoring a non-numeric "
+                                + FAILURE_PAUSE_SECONDS
+                                + " in grouper.client.properties: "
+                                + value);
+            }
+        }
+        return 30;
+    }
+
+    /** The clock the gate reads, in nanoseconds; replaced by a test clock in the unit tests. */
+    private volatile LongSupplier nanoTime = System::nanoTime;
+
+    /* package-private, for testing */ void setNanoTime(LongSupplier nanoTime) {
+        this.nanoTime = nanoTime;
+    }
+
+    private volatile SourceGate gate;
+
+    /** The one gate for this store, built on first use so a test's clock and pause are in place. */
+    private SourceGate gate() {
+        SourceGate g = gate;
+        if (g == null) {
+            synchronized (this) {
+                g = gate;
+                if (g == null) {
+                    g =
+                            new SourceGate(
+                                    "Grouper",
+                                    Duration.ofSeconds(failurePauseSeconds),
+                                    () -> nanoTime.getAsLong(),
+                                    GATE_LOG,
+                                    failure -> !reachedGrouper(failure));
+                    gate = g;
+                }
+            }
+        }
+        return g;
+    }
+
+    /**
+     * Thrown to skip a Grouper call while the gate holds it out; a read handles it as a failure.
+     */
+    private static final class GrouperGated extends RuntimeException {
+        GrouperGated() {
+            super("Grouper call skipped: the store is waiting out a recent failure to reach it");
+        }
+    }
+
+    /**
+     * Runs a Grouper web services call through the gate. While the gate holds Grouper out after a
+     * failure to reach it, the call is skipped and {@link GrouperGated} is thrown, which each read
+     * handles the way it handles any failure: it notes the "Grouper" source and answers with
+     * nothing, so saved layouts are kept. The question is closed in every case, so an Error cannot
+     * leave the gate stuck.
+     */
+    private <T> T runGrouper(Supplier<T> call) {
+        final SourceGate.Question question = gate().ask();
+        if (question == null) {
+            throw new GrouperGated();
+        }
+        try (question) {
+            try {
+                final T result = call.get();
+                question.answered();
+                return result;
+            } catch (RuntimeException e) {
+                question.failed(e);
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * True when the throwable is Grouper itself answering, even with an error about one group or
+     * subject, rather than a failure to reach it. grouperClient judges a call by its X-Grouper
+     * headers, so a 502, 503 or 504, or an HTML page, from a proxy in front of a Grouper that is
+     * down comes back as a GcWebServiceError that carries no Grouper result, and counts as a
+     * failure to reach Grouper.
+     */
+    private static boolean reachedGrouper(Throwable e) {
+        if (!(e instanceof GcWebServiceError)) {
+            return false;
+        }
+        final Object response = ((GcWebServiceError) e).getContainerResponseObject();
+        return response instanceof WsResponseBean
+                && ((WsResponseBean) response).getResultMetadata() != null;
+    }
+
     /* (non-Javadoc)
      * @see org.apereo.portal.groups.IEntityGroupStore#contains(org.apereo.portal.groups.IEntityGroup, org.apereo.portal.groups.IGroupMember)
      */
@@ -98,10 +228,10 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
         GcHasMember gcHasMember = new GcHasMember();
         gcHasMember.assignGroupName(groupContainerName);
         gcHasMember.addSubjectLookup(new WsSubjectLookup(null, "g:gsa", groupMemberName));
-        WsHasMemberResults wsHasMemberResults = gcHasMember.execute();
+        WsHasMemberResults wsHasMemberResults = runGrouper(gcHasMember::execute);
         if (GrouperClientUtils.length(wsHasMemberResults.getResults()) == 1) {
             WsHasMemberResult wsHasMemberResult = wsHasMemberResults.getResults()[0];
-            return StringUtils.equals(
+            return Objects.equals(
                     "IS_MEMBER", wsHasMemberResult.getResultMetadata().getResultCode());
         }
         return false;
@@ -138,12 +268,13 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             return group;
 
         } catch (Exception e) {
-            LOGGER.warn(
+            noteFailure(e);
+            LOGGER.debug(
                     "Exception while attempting to retrieve "
                             + "group with key "
                             + key
-                            + " from Grouper web services: "
-                            + e.getMessage());
+                            + " from Grouper web services",
+                    e);
             return null;
         }
     }
@@ -193,7 +324,7 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
 
         try {
 
-            WsGetGroupsResults results = getGroups.execute();
+            WsGetGroupsResults results = runGrouper(getGroups::execute);
 
             if (results == null
                     || results.getResults() == null
@@ -218,12 +349,13 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             }
 
         } catch (Exception e) {
-            LOGGER.warn(
+            noteFailure(e);
+            LOGGER.debug(
                     "Exception while attempting to retrieve "
                             + "parents for entity with key "
                             + key
-                            + " from Grouper web services: "
-                            + e.getMessage());
+                            + " from Grouper web services",
+                    e);
             return Collections.<IEntityGroup>emptyList().iterator();
         }
 
@@ -247,7 +379,7 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             GcGetMembers getGroupsMembers = new GcGetMembers();
             getGroupsMembers.addGroupName(group.getLocalKey());
             getGroupsMembers.assignIncludeSubjectDetail(true);
-            WsGetMembersResults results = getGroupsMembers.execute();
+            WsGetMembersResults results = runGrouper(getGroupsMembers::execute);
 
             if (results == null
                     || results.getResults() == null
@@ -264,7 +396,7 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             for (WsSubject gInfo : gInfos) {
 
                 // if the member is not a group (aka person)
-                if (!StringUtils.equals(gInfo.getSourceId(), "g:gsa")) {
+                if (!Objects.equals(gInfo.getSourceId(), "g:gsa")) {
 
                     if (LOGGER.isDebugEnabled()) {
                         LOGGER.debug(
@@ -285,12 +417,13 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             return members.iterator();
 
         } catch (Exception e) {
-            LOGGER.warn(
+            noteFailure(e);
+            LOGGER.debug(
                     "Exception while attempting to retrieve "
                             + "member entities of group with key "
                             + group.getKey()
-                            + " from Grouper web services: "
-                            + e.getMessage());
+                            + " from Grouper web services",
+                    e);
             return Collections.<IGroupMember>emptyList().iterator();
         }
     }
@@ -334,7 +467,7 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             gcGetMembers.assignIncludeSubjectDetail(true);
             gcGetMembers.addSourceId("g:gsa");
 
-            WsGetMembersResults results = gcGetMembers.execute();
+            WsGetMembersResults results = runGrouper(gcGetMembers::execute);
 
             if (results == null
                     || results.getResults() == null
@@ -366,12 +499,13 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             return members.iterator();
 
         } catch (Exception e) {
-            LOGGER.warn(
+            noteFailure(e);
+            LOGGER.debug(
                     "Exception while attempting to retrieve "
                             + "member groups of group with key "
                             + group.getKey()
-                            + " from Grouper web services: "
-                            + e.getMessage());
+                            + " from Grouper web services",
+                    e);
             return Collections.<IGroupMember>emptyList().iterator();
         }
     }
@@ -412,7 +546,7 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             }
             filter.setGroupName(query);
             groupSearch.assignQueryFilter(filter);
-            WsFindGroupsResults results = groupSearch.execute();
+            WsFindGroupsResults results = runGrouper(groupSearch::execute);
 
             if (results != null && results.getGroupResults() != null) {
                 for (WsGroup g : results.getGroupResults()) {
@@ -432,14 +566,14 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             return groups.toArray(new EntityIdentifier[groups.size()]);
 
         } catch (Exception e) {
-            LOGGER.warn(
+            noteFailure(e);
+            LOGGER.debug(
                     "Exception while attempting to retrieve "
                             + "search results for query "
                             + query
                             + " and entity type "
-                            + leaftype.getCanonicalName()
-                            + " : "
-                            + e.getMessage());
+                            + leaftype.getCanonicalName(),
+                    e);
             return new EntityIdentifier[] {};
         }
     }
@@ -464,7 +598,8 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
 
             GcGetSubjects subjects = new GcGetSubjects();
             subjects.assignIncludeSubjectDetail(true);
-            WsGetSubjectsResults results = subjects.assignSearchString(query).execute();
+            WsGetSubjectsResults results =
+                    runGrouper(() -> subjects.assignSearchString(query).execute());
 
             if (results != null && results.getWsSubjects() != null) {
 
@@ -477,19 +612,21 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
             return entityIdentifiers.toArray(new EntityIdentifier[entityIdentifiers.size()]);
 
         } catch (Exception e) {
-            LOGGER.warn(
+            noteFailure(e);
+            LOGGER.debug(
                     "Exception while attempting to retrieve "
                             + "search results for query "
                             + query
                             + " and entity type "
-                            + type.getCanonicalName()
-                            + " : "
-                            + e.getMessage());
+                            + type.getCanonicalName(),
+                    e);
             return new EntityIdentifier[] {};
         }
     }
 
-    /** @see IEntityStore#newInstance(java.lang.String, java.lang.Class) */
+    /**
+     * @see IEntityStore#newInstance(java.lang.String, java.lang.Class)
+     */
     @Override
     @SuppressWarnings("unchecked")
     public IEntity newInstance(String key, Class type) throws GroupsException {
@@ -528,7 +665,7 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
 
             GcFindGroups gcFindGroups = new GcFindGroups();
             gcFindGroups.addGroupName(key);
-            WsFindGroupsResults results = gcFindGroups.execute();
+            WsFindGroupsResults results = runGrouper(gcFindGroups::execute);
 
             // if no results were returned, return null
             if (results != null
@@ -545,6 +682,36 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
         }
 
         return wsGroup;
+    }
+
+    /** An answer that a person or group isn't there is no failure. */
+    static void noteFailure(Exception e) {
+        if (!(e instanceof GcWebServiceError)
+                || !isNotFound(((GcWebServiceError) e).getContainerResponseObject())) {
+            SourceFailures.add("Grouper", e);
+        }
+    }
+
+    private static boolean isNotFound(Object response) {
+        final Stream<WsResultMeta> results;
+        if (response instanceof WsGetGroupsResults
+                && ((WsGetGroupsResults) response).getResults() != null) {
+            results =
+                    Arrays.stream(((WsGetGroupsResults) response).getResults())
+                            .map(WsGetGroupsResult::getResultMetadata);
+        } else if (response instanceof WsGetMembersResults
+                && ((WsGetMembersResults) response).getResults() != null) {
+            results =
+                    Arrays.stream(((WsGetMembersResults) response).getResults())
+                            .map(WsGetMembersResult::getResultMetadata);
+        } else {
+            return false;
+        }
+        return results.anyMatch(
+                result ->
+                        result != null
+                                && ("SUBJECT_NOT_FOUND".equals(result.getResultCode())
+                                        || "GROUP_NOT_FOUND".equals(result.getResultCode())));
     }
 
     /**
@@ -585,7 +752,9 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
         }
     }
 
-    /** @see IEntityGroupStore#update(IEntityGroup) */
+    /**
+     * @see IEntityGroupStore#update(IEntityGroup)
+     */
     @Override
     public void update(IEntityGroup group) throws GroupsException {
 
@@ -611,7 +780,9 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
         updateMembers(group);
     }
 
-    /** @see IEntityGroupStore#updateMembers(IEntityGroup) */
+    /**
+     * @see IEntityGroupStore#updateMembers(IEntityGroup)
+     */
     @Override
     public void updateMembers(IEntityGroup group) throws GroupsException {
 
@@ -628,7 +799,9 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
         gcAddMember.execute();
     }
 
-    /** @see IEntityGroupStore#delete(IEntityGroup) */
+    /**
+     * @see IEntityGroupStore#delete(IEntityGroup)
+     */
     @Override
     public void delete(IEntityGroup group) throws GroupsException {
 
@@ -636,7 +809,9 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
         new GcGroupDelete().addGroupLookup(new WsGroupLookup(groupName, null)).execute();
     }
 
-    /** @see IEntityGroupStore#findLockable(java.lang.String) */
+    /**
+     * @see IEntityGroupStore#findLockable(java.lang.String)
+     */
     @Override
     public ILockableEntityGroup findLockable(String key) throws GroupsException {
         throw new UnsupportedOperationException(

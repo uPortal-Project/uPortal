@@ -45,13 +45,13 @@
                     <list>
                         <!-- Enable a MAXIMUM of 1 of the following interceptors -->
                         <!-- -->
-                        <bean class="org.springframework.web.client.interceptors.BasicAuthInterceptor">
+                        <bean class="org.apereo.portal.spring.web.client.interceptors.BasicAuthInterceptor">
                             <property name="id" value="scorm-cloud-lrs"/>
                         </bean>
                         <!-- -->
 
                         <!--
-                        <bean class="org.springframework.web.client.interceptors.ZeroLeggedOAuthInterceptor">
+                        <bean class="org.apereo.portal.spring.web.client.interceptors.ZeroLeggedOAuthInterceptor">
                             <property name="id" value="scorm-cloud-lrs"/>
                         </bean>
                         -->
@@ -79,7 +79,7 @@
       -->
     <!--
     <task:scheduled-tasks scheduler="uPortalTaskScheduler">
-        <task:scheduled ref="scormCloudTinCanBatchProvider" method="sendBatch" fixed-delay="${org.apereo.portal.tincan-api.batch-scheduler.delayMS:2000}"/>
+        <task:scheduled ref="scormCloudTinCanBatchProvider" method="sendBatch" fixed-delay="${org.apereo.portal.tincan-api.batch-scheduler.delayMS:2000}" initial-delay="120000"/>
     </task:scheduled-tasks>
     -->
 
@@ -96,13 +96,13 @@
                     <list>
                         <!-- Enable a MAXIMUM of 1 of the following interceptors -->
                         <!-- -->
-                        <bean class="org.springframework.web.client.interceptors.BasicAuthInterceptor">
+                        <bean class="org.apereo.portal.spring.web.client.interceptors.BasicAuthInterceptor">
                             <property name="id" value="scorm-cloud-lrs"/>
                         </bean>
                         <!-- -->
 
                         <!--
-                        <bean class="org.springframework.web.client.interceptors.ZeroLeggedOAuthInterceptor">
+                        <bean class="org.apereo.portal.spring.web.client.interceptors.ZeroLeggedOAuthInterceptor">
                             <property name="id" value="scorm-cloud-lrs"/>
                         </bean>
                         -->

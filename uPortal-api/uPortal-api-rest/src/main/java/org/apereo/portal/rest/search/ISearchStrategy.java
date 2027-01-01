@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.rest.search;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
-import javax.servlet.http.HttpServletRequest;
 
 /**
  * Spring-managed beans that implement this interface provide search results to the {@link

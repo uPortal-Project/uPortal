@@ -23,7 +23,7 @@ import javax.portlet.PortletPreferences;
 import javax.portlet.PortletRequest;
 import javax.portlet.ReadOnlyException;
 import javax.portlet.ValidatorException;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

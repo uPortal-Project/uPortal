@@ -49,7 +49,7 @@ The codebase has **39 submodules** organized in a multi-module Gradle build:
 | Group | Modules | Purpose |
 |-------|---------|---------|
 | **Core** | `core`, `concurrency`, `rdbm`, `spring` | Foundation interfaces and infrastructure |
-| **Groups** (7) | `groups-core`, `-local`, `-ldap`, `-filesystem`, `-pags`, `-grouper`, `-smartldap` | Pluggable group/membership providers |
+| **Groups** (6) | `groups-core`, `-local`, `-filesystem`, `-pags`, `-grouper`, `-smartldap` | Pluggable group/membership providers |
 | **Security** (7) | `security-core`, `-authn`, `-mvc`, `-permissions`, `-services`, `-xslt`, `-filters` | Authentication and authorization |
 | **Layout** (2) | `layout-core`, `layout-impl` | Distributed Layout Management (DLM) |
 | **Rendering** (1) | `rendering` | Request processing pipeline |
@@ -97,8 +97,8 @@ foundation to portlet APIs. This must be extracted for uPortal 7.
 
 ### 2. Groups
 
-**Modules:** `groups-core`, `groups-local`, `groups-ldap`, `groups-filesystem`, `groups-pags`,
-`groups-grouper`, `groups-smartldap`
+**Modules:** `groups-core`, `groups-local`, `groups-filesystem`, `groups-pags`, `groups-grouper`,
+`groups-smartldap`
 
 Already well-structured with a clean SPI pattern. Each provider depends only on `groups-core`.
 
@@ -288,7 +288,7 @@ progressive enhancement.
 ### Frontend Build Pipeline
 
 ```
-Node.js 20.15.1 (auto-downloaded by Gradle)
+Node.js (nodejsVersion in gradle.properties, auto-downloaded by Gradle)
   |
   +-- LESS --> lessc 4.2.0 --> defaultSkin.css
   +-- JS linting --> ESLint 9.0.0 + Prettier 3.5.0
@@ -647,7 +647,6 @@ portlet container.
 |--------|-----------|
 | `groups-core` | `content-portlet`, `rdbm` |
 | `groups-local` | `groups-core` |
-| `groups-ldap` | `groups-core` |
 | `groups-filesystem` | `groups-core` |
 | `groups-pags` | `groups-core`, `layout-core`, `security-core`, `url` |
 | `groups-grouper` | `groups-core` |

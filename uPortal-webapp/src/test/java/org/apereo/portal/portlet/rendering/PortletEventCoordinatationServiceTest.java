@@ -14,39 +14,43 @@
  */
 package org.apereo.portal.portlet.rendering;
 
-import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import javax.portlet.Event;
 import javax.xml.namespace.QName;
-import net.sf.ehcache.Ehcache;
 import org.apache.pluto.container.om.portlet.EventDefinition;
 import org.apache.pluto.container.om.portlet.EventDefinitionReference;
 import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
 import org.apereo.portal.mock.portlet.om.MockPortletDefinitionId;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.cache.Cache;
 
-/** */
-@Ignore // Breaks on move to Gradle
-@RunWith(MockitoJUnitRunner.class)
+/** Which portlets an event is for, by the names in their portlet.xml. */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class PortletEventCoordinatationServiceTest {
     @InjectMocks
-    private PortletEventCoordinatationService portletEventCoordinatationService =
-            new PortletEventCoordinatationService();
+    private PortletEventCoordinationHelper portletEventCoordinationHelper =
+            new PortletEventCoordinationHelper();
 
-    @Mock private Ehcache supportedEventCache;
+    @Mock private Cache supportedEventCache;
     @Mock private IPortletDefinitionRegistry portletDefinitionRegistry;
 
     @Test
@@ -72,21 +76,19 @@ public class PortletEventCoordinatationServiceTest {
 
         when(event.getQName()).thenReturn(searchRequestName);
 
-        when(searchRequestEventDefinitionReference.getQualifiedName(anyString()))
+        when(searchRequestEventDefinitionReference.getQualifiedName(any()))
                 .thenReturn(searchRequestName);
         when(searchRequestEventDefinitionReference.getQName()).thenReturn(searchRequestName);
 
-        when(searchResultsEventDefinitionReference.getQualifiedName(anyString()))
+        when(searchResultsEventDefinitionReference.getQualifiedName(any()))
                 .thenReturn(searchResultsName);
         when(searchResultsEventDefinitionReference.getQName()).thenReturn(searchResultsName);
 
         when(searchRequestEventDefinition.getQName()).thenReturn(searchRequestName);
-        when(searchRequestEventDefinition.getQualifiedName(anyString()))
-                .thenReturn(searchRequestName);
+        when(searchRequestEventDefinition.getQualifiedName(any())).thenReturn(searchRequestName);
 
         when(searchResultsEventDefinition.getQName()).thenReturn(searchResultsName);
-        when(searchResultsEventDefinition.getQualifiedName(anyString()))
-                .thenReturn(searchResultsName);
+        when(searchResultsEventDefinition.getQualifiedName(any())).thenReturn(searchResultsName);
 
         when(this.portletDefinitionRegistry.getParentPortletApplicationDescriptor(
                         portletDefinitionId))
@@ -105,8 +107,56 @@ public class PortletEventCoordinatationServiceTest {
                 .thenReturn((List) supportedProcessingEvents);
 
         final boolean supportsEvent =
-                portletEventCoordinatationService.portletEventCoordinationHelper.supportsEvent(
-                        event, portletDefinitionId);
+                portletEventCoordinationHelper.supportsEvent(event, portletDefinitionId);
         assertTrue(supportsEvent);
+    }
+
+    /** The portlet's portlet.xml names the event in another way than the sender does. */
+    @Test
+    public void anEventIsKnownByItsAliasAndInTheDefaultNamespace() {
+        final QName sent = new QName("urn:mail", "saved");
+
+        assertTrue(supports(sent, new QName("urn:other", "stored"), "urn:x", "urn:other|stored"));
+        assertTrue(supports(sent, new QName("saved"), "urn:mail"));
+        assertFalse(supports(sent, new QName("saved"), "urn:news"));
+        assertFalse(supports(sent, new QName("urn:mail", "deleted"), "urn:mail"));
+    }
+
+    @Test
+    public void aPortletThatIsNotDeployedKnowsNoEvent() {
+        final Event event = mock(Event.class);
+        when(event.getQName()).thenReturn(new QName("saved"));
+
+        assertFalse(
+                portletEventCoordinationHelper.supportsEvent(
+                        event, new MockPortletDefinitionId(2)));
+    }
+
+    private static long lastId = 100;
+
+    private boolean supports(
+            QName sent, QName inPortletXml, String defaultNamespace, String... aliases) {
+        final Event event = mock(Event.class);
+        when(event.getQName()).thenReturn(sent);
+        final EventDefinition definition = mock(EventDefinition.class);
+        when(definition.getQualifiedName(defaultNamespace)).thenReturn(sent);
+        when(definition.getAliases())
+                .thenReturn(
+                        Arrays.stream(aliases)
+                                .map(alias -> alias.split("\\|"))
+                                .map(parts -> new QName(parts[0], parts[1]))
+                                .collect(Collectors.toList()));
+        final PortletApplicationDefinition application = mock(PortletApplicationDefinition.class);
+        when(application.getDefaultNamespace()).thenReturn(defaultNamespace);
+        doReturn(Collections.singletonList(definition)).when(application).getEventDefinitions();
+        final EventDefinitionReference reference = mock(EventDefinitionReference.class);
+        when(reference.getQualifiedName(defaultNamespace)).thenReturn(inPortletXml);
+        final PortletDefinition portlet = mock(PortletDefinition.class);
+        doReturn(Collections.singletonList(reference)).when(portlet).getSupportedProcessingEvents();
+        final MockPortletDefinitionId id = new MockPortletDefinitionId(lastId++);
+        when(portletDefinitionRegistry.getParentPortletApplicationDescriptor(id))
+                .thenReturn(application);
+        when(portletDefinitionRegistry.getParentPortletDescriptor(id)).thenReturn(portlet);
+        return portletEventCoordinationHelper.supportsEvent(event, id);
     }
 }

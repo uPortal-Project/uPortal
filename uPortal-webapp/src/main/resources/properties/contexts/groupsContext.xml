@@ -21,116 +21,53 @@
 -->
 <beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.springframework.org/schema/beans"
     xmlns:aop="http://www.springframework.org/schema/aop"
-    xsi:schemaLocation="http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop-3.1.xsd
-        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd">
+    xsi:schemaLocation="http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop.xsd
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
 
     <bean id="compositeGroupService" class="org.apereo.portal.services.GroupService" factory-method="getCompositeGroupService" lazy-init="true">
         <aop:scoped-proxy/>
     </bean>
 
     <!--
+     | SmartLDAP reads groups from an LDAP directory. Its settings are the ldap.smartLdap.* properties,
+     | described in portal.properties. To use it, set them in uPortal.properties and uncomment the
+     | smartldap service in compositeGroupServices.xml.
+     |
      | NOTE:  The smartLdapGroupStore bean MUST specify lazy-init="false" (even though it's normally
      | the default), because the LazyInitByDefaultBeanDefinitionDocumentReader will re-set the default
      | to 'true' in the context of command line tools.  If SmartLDAP is in use (i.e. configured in
      | compositeGroupServices.xml), the bean MUST be initialized before GroupService attempts to use it.
      +-->
     <bean id="smartLdapGroupStore" class="org.apereo.portal.groups.smartldap.SmartLdapGroupStore" lazy-init="false" depends-on="defaultLdapContext">
-
         <!--
-         | This property is the ContextSource instance that will be used to connect to LDAP.  Uncomment the
-         | following to use the LDAP settings in ldapContext.xml for user attributes, or supply your own.
+         | The connection of ldapContext.xml, which the user attributes use as well. For another one,
+         | supply a ContextSource of your own.
          +-->
-        <!--
         <property name="ldapContext" ref="defaultLdapContext"/>
-        -->
-
+        <property name="baseGroupDn" value="${ldap.smartLdap.baseGroupDn:}"/>
+        <property name="filter" value="${ldap.smartLdap.filter:(objectCategory=group)}"/>
+        <property name="personGroupsFrom" value="${ldap.smartLdap.personGroupsFrom:memberOf}"/>
+        <property name="memberOfAttributeName" value="${ldap.smartLdap.memberOfAttributeName:memberOf}"/>
+        <property name="personDnAttributeName" value="${ldap.smartLdap.personDnAttributeName:distinguishedName}"/>
+        <property name="personFilter" value="${ldap.smartLdap.personFilter:}"/>
+        <property name="personBaseDn" value="${ldap.smartLdap.personBaseDn:}"/>
+        <property name="childGroupKeyRegex" value="${ldap.smartLdap.childGroupKeyRegex:}"/>
+        <property name="groupTreeSeparator" value="${ldap.smartLdap.groupTreeSeparator::}"/>
+        <property name="displayPersonMembers" value="${ldap.smartLdap.displayPersonMembers:false}"/>
+        <property name="resolveMemberGroups" value="${ldap.smartLdap.resolveMemberGroups:false}"/>
+        <property name="resolveDn" value="${ldap.smartLdap.resolveDn:}"/>
+        <property name="pageSize" value="${ldap.smartLdap.pageSize:500}"/>
+        <property name="groupsTreeRefreshIntervalSeconds" value="${ldap.smartLdap.groupsTreeRefreshIntervalSeconds:900}"/>
+        <property name="groupsTreeFailurePauseSeconds" value="${ldap.smartLdap.groupsTreeFailurePauseSeconds:10}"/>
+        <property name="personFailurePauseSeconds" value="${ldap.smartLdap.personFailurePauseSeconds:10}"/>
         <!--
-         | This property identifies the name of the Person Attribute that
-         | lists the SmartLdap groups each person is a member of.
-         +-->
-        <property name="memberOfAttributeName" value="memberOf"/>
-
-        <!--
-         | BaseDn that will be passed to the search (not to the context).
-         |
-         | WARNING:  If you get an error like this...
-         |   ...PartialResultException: [LDAP: error code 10...
-         | it probably means your baseGroupDn isn't correct!
-         +-->
-        <property name="baseGroupDn" value="OU=Membership,DC=unicon,DC=net"/>
-
-        <!--
-         | This parameter is used to extract the id path of the groups
-         | from their dn. The id path is expected to be catched from the first group
-         | of the regex.
-         +-->
-        <property name="childGroupKeyRegex" value="cn=(.*),OU=Membership,DC=unicon,DC=net"/>
-
-        <!--
-         | This parameter is used to avoid performance problems with large people's members groups
-         | on groups manager. Default value is false, so comment to disable.
-         +-->
-        <!--
-        <property name="displayPersonMembers" value="true" />
-        -->
-        <!--
-         | Group Tree Separator is used to set the char that is used to compose
-         | Group Id in grouper that represent each tree paths.
-         | Override it if the default value ":" doesn't match
-        -->
-        <!--<property name="groupTreeSeparator" value=":" />-->
-
-        <!--
-         | LDAP query string that will be passed to the search.
-         +-->
-        <property name="filter" value="(objectCategory=group)"/>
-
-        <!--
-         | Period, in seconds, after which SmartLdap will drop and re-init the groups
-         | tree.  A value of zero or less (negative) disables this feature.
-         +-->
-        <property name="groupsTreeRefreshIntervalSeconds" value="900"/>
-
-        <!--
-         | These next 2 properties tell smartLdap whether to gather additional groups that
-         | are members of groups returned by the first baseGroupDn and filter, and where to
-         | look if so.
-         |
-         |   - resolveMemberGroups=[true|false]
-         |   - resolveDn={a different, broader baseGroupDn than the one above}
-         |
-         | Here's how it works:  smartLdap will first collect all groups under the
-         | baseGroupDn specified above.  If 'resolveMemberGroups' is enabled, it will
-         | also search for additional groups (found within the 'resolveDn' specified
-         | here) that are members of groups in the first collection.
-         +-->
-        <property name="resolveMemberGroups" value="false"/>
-        <property name="resolveDn" value=""/><!--Used with resolveMemberGroups -->
-
-        <!--
-         | This property identifies the org.springframework.ldap.core.AttributesMapper
-         | implementation used in reading the groups records from LDAP.
+         | The org.springframework.ldap.core.AttributesMapper that reads the entry of a group.
          +-->
         <property name="attributesMapper">
             <bean id="attributesMapper" class="org.apereo.portal.groups.smartldap.SimpleAttributesMapper">
-                <!--
-                 | Name of the group attribute that tells you its key.
-                 +-->
-                <property name="keyAttributeName">
-                    <value>distinguishedName</value>
-                </property>
-                <!--
-                 | Name of the group attribute that tells you its name.
-                 +-->
-                <property name="groupNameAttributeName">
-                    <value>cn</value>
-                </property>
-                <!--
-                 | Name of the group attribute that lists its members.
-                 +-->
-                <property name="membershipAttributeName">
-                    <value>member</value>
-                </property>
+                <property name="keyAttributeName" value="${ldap.smartLdap.keyAttributeName:distinguishedName}"/>
+                <property name="groupNameAttributeName" value="${ldap.smartLdap.groupNameAttributeName:cn}"/>
+                <property name="membershipAttributeName" value="${ldap.smartLdap.membershipAttributeName:member}"/>
             </bean>
         </property>
     </bean>

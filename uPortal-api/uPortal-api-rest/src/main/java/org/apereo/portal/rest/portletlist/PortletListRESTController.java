@@ -3,9 +3,9 @@ package org.apereo.portal.rest.portletlist;
 import static org.springframework.web.bind.annotation.RequestMethod.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apereo.portal.dao.portletlist.IPortletList;
 import org.apereo.portal.dao.portletlist.jpa.PortletList;
@@ -152,10 +152,9 @@ public class PortletListRESTController {
             // attacks
             try {
                 if (!StringUtils.isEmpty(input.getOwnerUsername()))
-                    InputValidator.validateAsWordCharacters(
-                            input.getOwnerUsername(), "ownerUsername");
+                    InputValidator.validateAsUserName(input.getOwnerUsername(), "ownerUsername");
                 if (!StringUtils.isEmpty(input.getName()))
-                    InputValidator.validateAsWordCharacters(input.getName(), "name");
+                    InputValidator.validateAsText(input.getName(), "name");
             } catch (IllegalArgumentException iae) {
                 log.warn("IllegalArgumentException thrown - {}", iae.getMessage(), iae);
                 return prepareResponse(
@@ -293,9 +292,9 @@ public class PortletListRESTController {
             if (!StringUtils.isEmpty(portletListUuid))
                 InputValidator.validateAsWordCharacters(portletListUuid, "Portlet List UUID");
             if (!StringUtils.isEmpty(input.getOwnerUsername()))
-                InputValidator.validateAsWordCharacters(input.getOwnerUsername(), "ownerUsername");
+                InputValidator.validateAsUserName(input.getOwnerUsername(), "ownerUsername");
             if (!StringUtils.isEmpty(input.getName()))
-                InputValidator.validateAsWordCharacters(input.getName(), "name");
+                InputValidator.validateAsText(input.getName(), "name");
         } catch (IllegalArgumentException iae) {
             log.warn("IllegalArgumentException thrown - {}", iae.getMessage(), iae);
             return prepareResponse(

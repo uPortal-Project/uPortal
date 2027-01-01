@@ -24,6 +24,7 @@ import java.util.Set;
 import org.apereo.portal.layout.dlm.ConfigurationLoader;
 import org.apereo.portal.layout.dlm.FragmentActivator;
 import org.apereo.portal.layout.dlm.FragmentDefinition;
+import org.apereo.portal.layout.dlm.MissingGroupException;
 import org.apereo.portal.layout.dlm.UserView;
 import org.apereo.portal.security.IPerson;
 import org.slf4j.Logger;
@@ -76,6 +77,13 @@ public class FragmentDefinitionUtils implements IFragmentDefinitionUtils {
 
     @Override
     public List<FragmentDefinition> getFragmentDefinitionsApplicableToPerson(final IPerson person) {
+        return this.getFragmentDefinitionsApplicableToPerson(
+                person, new ArrayList<FragmentDefinition>());
+    }
+
+    @Override
+    public List<FragmentDefinition> getFragmentDefinitionsApplicableToPerson(
+            final IPerson person, final Collection<FragmentDefinition> undecided) {
         final List<FragmentDefinition> result = new ArrayList<FragmentDefinition>();
         final List<FragmentDefinition> definitions = this.configurationLoader.getFragments();
         logger.debug("About to check applicability of {} fragments", definitions.size());
@@ -85,8 +93,12 @@ public class FragmentDefinitionUtils implements IFragmentDefinitionUtils {
                 logger.debug(
                         "Checking applicability of the following fragment: {}",
                         fragmentDefinition.getName());
-                if (fragmentDefinition.isApplicable(person)) {
-                    result.add(fragmentDefinition);
+                try {
+                    if (fragmentDefinition.isInAudience(person)) {
+                        result.add(fragmentDefinition);
+                    }
+                } catch (MissingGroupException e) {
+                    undecided.add(fragmentDefinition);
                 }
             }
         }
@@ -121,7 +133,10 @@ public class FragmentDefinitionUtils implements IFragmentDefinitionUtils {
         final List<UserView> userViews =
                 this.getFragmentDefinitionUserViews(fragmentDefinitions, locale);
         for (UserView userView : userViews) {
-            result.add(userView.getLayout());
+            // An owner without a layout, or one that can't be read
+            if (userView.getLayout() != null) {
+                result.add(userView.getLayout());
+            }
         }
         return result;
     }

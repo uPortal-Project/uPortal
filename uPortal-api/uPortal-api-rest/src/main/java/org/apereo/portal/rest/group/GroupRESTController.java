@@ -14,21 +14,23 @@
  */
 package org.apereo.portal.rest.group;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.services.GroupService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.servlet.ModelAndView;
 
 @Controller
 public class GroupRESTController {
@@ -41,7 +43,7 @@ public class GroupRESTController {
     }
 
     @RequestMapping(value = "/groups", method = RequestMethod.GET)
-    public ModelAndView getUsersGroup(HttpServletRequest request) {
+    public ResponseEntity<Map<String, ?>> getUsersGroup(HttpServletRequest request) {
         IPerson person = personManager.getPerson(request);
         Set<Entity> groups = Collections.emptySet();
         if (person != null) {
@@ -56,6 +58,6 @@ public class GroupRESTController {
             }
         }
 
-        return new ModelAndView("json", "groups", groups);
+        return JsonAnswer.of("groups", groups);
     }
 }

@@ -16,14 +16,14 @@ package org.apereo.portal.portlet.rendering.worker;
 
 import com.google.common.base.Function;
 import com.google.common.collect.Maps;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.atomic.AtomicInteger;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.events.PortletHungCompleteEvent;
 import org.apereo.portal.events.PortletHungEvent;
@@ -48,6 +48,7 @@ public class HungWorkerAnalyzer
         implements ApplicationListener<PortalEvent>,
                 InitializingBean,
                 IPortletExecutionInterceptor,
+                HungWorkerCounter,
                 HungWorkerAnalyzerMXBean {
     protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -74,7 +75,9 @@ public class HungWorkerAnalyzer
 
     private double percentPermittedErrantByFname = .1;
 
-    /** @deprecated use {@link #setPercentPermittedErrantByFname(double)} */
+    /**
+     * @deprecated use {@link #setPercentPermittedErrantByFname(double)}
+     */
     @Value("${org.apereo.portal.portlet.numberPermittedErrantByFname:}")
     @Deprecated
     public void setNumberPermittedErrantByFname(Integer numberPermittedErrantByFname) {
@@ -135,7 +138,8 @@ public class HungWorkerAnalyzer
         }
     }
 
-    protected void countHungWorker(IPortletExecutionWorker<?> worker) {
+    @Override
+    public void countHungWorker(IPortletExecutionWorker<?> worker) {
         final String portletFname = worker.getPortletFname();
         AtomicInteger count = this.hungPortletCounts.get(portletFname);
         if (count == null) {
@@ -149,7 +153,8 @@ public class HungWorkerAnalyzer
         logState(portletFname, hungWorkerCount);
     }
 
-    protected void countHungCompleteWorker(IPortletExecutionWorker<?> worker) {
+    @Override
+    public void countHungCompleteWorker(IPortletExecutionWorker<?> worker) {
         final String portletFname = worker.getPortletFname();
         final AtomicInteger count = this.hungPortletCounts.get(portletFname);
         if (count != null) {

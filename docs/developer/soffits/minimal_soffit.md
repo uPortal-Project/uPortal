@@ -61,7 +61,7 @@ repositories {
 
 [...]
 
-compile('org.jasig.portal:uPortal-soffit-renderer:5.0.0-SNAPSHOT')
+implementation 'org.jasig.portal:uPortal-soffit-renderer:5.0.0-SNAPSHOT'
 ```
 
 Maven Example (`pom.xml`):
@@ -71,6 +71,25 @@ Maven Example (`pom.xml`):
     <groupId>org.jasig.portal</groupId>
     <artifactId>uPortal-soffit-renderer</artifactId>
     <version>5.0.0-SNAPSHOT</version>
+</dependency>
+```
+
+With Spring Boot 4, add `spring-web` as well.  Without it, a build with Maven or with Spring Boot's
+dependency management plugin for Gradle leaves out `commons-logging`, and the application stops with
+`NoClassDefFoundError: org/apache/commons/logging/LogFactory`.
+
+Gradle Example (`build.gradle`):
+
+``` gradle
+implementation 'org.springframework:spring-web'
+```
+
+Maven Example (`pom.xml`):
+
+``` xml
+<dependency>
+    <groupId>org.springframework</groupId>
+    <artifactId>spring-web</artifactId>
 </dependency>
 ```
 

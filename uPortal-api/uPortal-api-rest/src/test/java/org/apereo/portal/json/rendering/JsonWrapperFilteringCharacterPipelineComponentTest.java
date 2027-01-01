@@ -14,7 +14,8 @@
  */
 package org.apereo.portal.json.rendering;
 
-import junit.framework.Assert;
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.apereo.portal.character.stream.CharacterEventReader;
 import org.apereo.portal.character.stream.events.CharacterEvent;
 import org.apereo.portal.rendering.PipelineComponent;
@@ -22,8 +23,8 @@ import org.apereo.portal.rendering.PipelineComponentWrapper;
 import org.apereo.portal.rendering.PipelineEventReader;
 import org.apereo.portal.rendering.PipelineEventReaderImpl;
 import org.apereo.portal.utils.cache.CacheKey;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
@@ -37,7 +38,7 @@ public class JsonWrapperFilteringCharacterPipelineComponentTest {
     private MockHttpServletResponse res;
     @Mock private PipelineComponent wrappedComponent;
 
-    @Before
+    @BeforeEach
     public void setup() {
         jsonWrapperFilteringCharacterPipelineComponent =
                 new JsonWrapperFilteringCharacterPipelineComponent();
@@ -48,10 +49,12 @@ public class JsonWrapperFilteringCharacterPipelineComponentTest {
         MockitoAnnotations.initMocks(this);
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testGetEventReaderNull() {
         jsonWrapperFilteringCharacterPipelineComponent.setWrappedComponent(null);
-        Assert.assertNull(jsonWrapperFilteringCharacterPipelineComponent.getEventReader(req, res));
+        assertThrows(
+                IllegalStateException.class,
+                () -> jsonWrapperFilteringCharacterPipelineComponent.getEventReader(req, res));
     }
 
     @Test
@@ -66,10 +69,11 @@ public class JsonWrapperFilteringCharacterPipelineComponentTest {
         Mockito.verify(wrappedComponent).getEventReader(req, res);
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testGetCacheKeyNull() {
-        CacheKey cacheKey = jsonWrapperFilteringCharacterPipelineComponent.getCacheKey(req, res);
-        Assert.assertNull(cacheKey);
+        assertThrows(
+                IllegalStateException.class,
+                () -> jsonWrapperFilteringCharacterPipelineComponent.getCacheKey(req, res));
     }
 
     @Test
@@ -78,6 +82,6 @@ public class JsonWrapperFilteringCharacterPipelineComponentTest {
         Mockito.when(wrappedComponent.getCacheKey(req, res))
                 .thenReturn(Mockito.mock(CacheKey.class));
         CacheKey cacheKey = jsonWrapperFilteringCharacterPipelineComponent.getCacheKey(req, res);
-        Assert.assertNotNull(cacheKey);
+        assertNotNull(cacheKey);
     }
 }

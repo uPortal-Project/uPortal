@@ -14,12 +14,12 @@
  */
 package org.apereo.portal.layout.node;
 
+import jakarta.servlet.http.HttpSession;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Hashtable;
 import java.util.Map;
-import javax.servlet.http.HttpSession;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.portlet.om.IPortletDefinition;

@@ -31,9 +31,10 @@ import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.groups.IEntity;
 import org.apereo.portal.groups.IEntityGroup;
-import org.apereo.portal.groups.IEntityNameFinder;
 import org.apereo.portal.groups.IGroupConstants;
 import org.apereo.portal.groups.IGroupMember;
+import org.apereo.portal.io.ExactGroupName;
+import org.apereo.portal.io.MissingGroup;
 import org.apereo.portal.io.xml.AbstractJaxbDataHandler;
 import org.apereo.portal.io.xml.IPortalData;
 import org.apereo.portal.io.xml.IPortalDataType;
@@ -56,7 +57,6 @@ import org.apereo.portal.security.IUpdatingPermissionManager;
 import org.apereo.portal.security.PermissionHelper;
 import org.apereo.portal.security.SystemPerson;
 import org.apereo.portal.services.AuthorizationServiceFacade;
-import org.apereo.portal.services.EntityNameFinderService;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.utils.SafeFilenameUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -117,6 +117,9 @@ public class PortletDefinitionImporterExporter
     public void importData(ExternalPortletDefinition portletRep) {
 
         final IPortletDefinition def = portletDefinitionUnmarshaller.unmarshall(portletRep);
+        if (def == null) {
+            return; // A channel that is no portlet
+        }
 
         final List<PortletCategory> categories = new ArrayList<>();
         for (String categoryName : portletRep.getCategories()) {
@@ -189,8 +192,9 @@ public class PortletDefinitionImporterExporter
             return null;
         }
 
-        ExternalPortletDefinition result = convert(def);
-        this.portletDefinitionDao.deletePortletDefinition(def);
+        // Without the permissions, so that a missing group can't prevent the delete
+        ExternalPortletDefinition result = convertWithoutPermissions(def);
+        delete(def);
         return result;
     }
 
@@ -312,18 +316,25 @@ public class PortletDefinitionImporterExporter
                 portletDefinitionDao.getPortletDefinition(
                         portletDefinition.getPortletDefinitionId());
 
+        delete(portletDef);
+    }
+
+    /** Deletes the portlet with its categories, permissions and ratings. */
+    private void delete(IPortletDefinition portletDef) {
         // Delete existing category memberships for this portlet
-        String portletDefinitionId = portletDefinition.getPortletDefinitionId().getStringId();
+        String portletDefinitionId = portletDef.getPortletDefinitionId().getStringId();
         IEntity channelDefEntity =
                 GroupService.getEntity(portletDefinitionId, IPortletDefinition.class);
-        for (IEntityGroup group : channelDefEntity.getAncestorGroups()) {
-            group.removeChild(channelDefEntity);
-            group.update();
+        synchronized (this.groupUpdateLock) {
+            for (IEntityGroup group : channelDefEntity.getAncestorGroups()) {
+                group.removeChild(channelDefEntity);
+                group.update();
+            }
         }
 
         // Delete permissions records that refer to this portlet
         AuthorizationServiceFacade authService = AuthorizationServiceFacade.instance();
-        String target = PermissionHelper.permissionTargetIdForPortletDefinition(portletDefinition);
+        String target = PermissionHelper.permissionTargetIdForPortletDefinition(portletDef);
         IUpdatingPermissionManager upm =
                 authService.newUpdatingPermissionManager(IPermission.PORTAL_SUBSCRIBE);
         IPermission[] oldPermissions = upm.getPermissionsForTarget(target);
@@ -366,7 +377,7 @@ public class PortletDefinitionImporterExporter
         return calendar;
     }
 
-    protected ExternalPortletDefinition convert(IPortletDefinition def) {
+    private ExternalPortletDefinition convertWithoutPermissions(IPortletDefinition def) {
         ExternalPortletDefinition rep = new ExternalPortletDefinition();
 
         rep.setFname(def.getFName());
@@ -440,6 +451,12 @@ public class PortletDefinitionImporterExporter
         }
         Collections.sort(categoryList);
 
+        return rep;
+    }
+
+    protected ExternalPortletDefinition convert(IPortletDefinition def) {
+        final ExternalPortletDefinition rep = convertWithoutPermissions(def);
+
         // handle the SUBSCRIBER_ACTIVITY perm separately...
         final List<String> groupList = rep.getGroups();
         final List<String> userList = rep.getUsers();
@@ -484,18 +501,30 @@ public class PortletDefinitionImporterExporter
 
         for (IAuthorizationPrincipal principal : principals) {
             IGroupMember member = authService.getGroupMember(principal);
-            if (member.isGroup()) {
-                final EntityNameFinderService entityNameFinderService =
-                        EntityNameFinderService.instance();
-                final IEntityNameFinder nameFinder =
-                        entityNameFinderService.getNameFinder(member.getType());
-                try {
-                    groupList.add(nameFinder.getName(member.getKey()));
-                    permAdded = true;
-                } catch (Exception e) {
-                    throw new RuntimeException(
-                            "Could not find group name for entity: " + member.getKey(), e);
+            if (member == null) {
+                if (!MissingGroup.isDeleted(principal.getKey())) {
+                    throw new IllegalStateException(
+                            "Can't export portlet "
+                                    + def.getFName()
+                                    + ": its "
+                                    + permDef.getActivity()
+                                    + " permission is for the group "
+                                    + principal.getKey()
+                                    + ", which can't be found. Export the portlet when the"
+                                    + " source of the group answers, or remove the permission if"
+                                    + " the group was deleted.");
                 }
+                logger.warn(
+                        "Exported portlet {} without the {} permission of the group {}, which was"
+                                + " deleted",
+                        def.getFName(),
+                        permDef.getActivity(),
+                        principal.getKey());
+                continue;
+            }
+            if (member.isGroup()) {
+                groupList.add(ExactGroupName.textFor((IEntityGroup) member, IPerson.class));
+                permAdded = true;
             } else {
                 if (userList != null) {
                     userList.add(member.getKey());

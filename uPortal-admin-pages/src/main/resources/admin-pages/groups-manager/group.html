@@ -1,0 +1,48 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <h3 th:text="${group.name}">Students</h3>
+    <p th:unless="${#strings.isEmpty(group.description)}" th:text="${group.description}">Everybody who studies here</p>
+    <p th:unless="${#strings.isEmpty(group.creatorId)}" th:text="#{admin.groups-manager.created.by(${group.creatorId})}">Created by admin</p>
+    <ul class="list-unstyled buttons">
+        <li th:if="${canEdit}"><a th:href="@{|${adminPage.path}/group/details|(key=${group.key})}" th:text="#{edit}">Edit</a></li>
+        <li th:if="${canViewPermissions}"><a th:href="@{|${adminPage.path}/group/permissions|(key=${group.key})}" th:text="#{view.permissions}">View Permissions</a></li>
+        <li th:if="${canDelete}"><a th:href="@{|${adminPage.path}/group/delete|(key=${group.key})}" th:text="#{delete}">Delete</a></li>
+        <li th:if="${canCreateMember}"><a th:href="@{|${adminPage.path}/group/new|(parent=${group.key})}" th:text="#{create.member.group}">Create Member Group</a></li>
+    </ul>
+
+    <h4 th:text="#{members}">Members</h4>
+    <p th:if="${group.members.isEmpty()}" th:text="#{no.members}">No Members</p>
+    <ul class="group-member">
+        <li th:each="member : ${members}">
+            <a th:if="${member.entityType.group}" th:href="@{|${adminPage.path}/group|(key=${member.id})}" th:text="${member.name}">Staff</a>
+            <span th:unless="${member.entityType.group}" th:text="${member.name ?: member.id}">Amy</span>
+        </li>
+    </ul>
+    <p th:if="${hiddenCount > 0}" th:text="#{admin.groups-manager.hidden(${hiddenCount})}">2 more that you may not view</p>
+    <p th:if="${canEdit}"><a th:href="@{|${adminPage.path}/group/members|(key=${group.key})}" th:text="#{edit.members}">Edit Members</a></p>
+
+    <p><a class="btn-solid theme-primary" th:href="@{${adminPage.path}}" th:text="#{done}">Done</a></p>
+</div>
+</body>
+</html>

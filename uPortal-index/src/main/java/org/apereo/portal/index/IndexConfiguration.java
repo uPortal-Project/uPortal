@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.index;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.servlet.ServletContext;
 import java.io.IOException;
 import java.nio.file.Paths;
-import javax.annotation.PostConstruct;
-import javax.servlet.ServletContext;
 import org.apache.lucene.store.ByteBuffersDirectory;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;

@@ -14,14 +14,15 @@
  */
 package org.apereo.portal.io.xml.layout;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.StringReader;
 import java.util.Set;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
 import org.apereo.portal.io.xml.PortalDataKey;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class LayoutPortalDataTypeTest {
 
@@ -51,14 +52,14 @@ public class LayoutPortalDataTypeTest {
                     lpdt.postProcessPortalDataKey(
                             sysId, REGULAR_LAYOUT_DATA_KEY, fragmentLayoutReader);
             assertEquals(
-                    "postProcessPortalDataKey() returned the wrong number of results.  Expected 1, was "
-                            + keys.size(),
                     keys.size(),
-                    1);
+                    1,
+                    "postProcessPortalDataKey() returned the wrong number of results.  Expected 1, was "
+                            + keys.size());
             assertTrue(
+                    keys.contains(FRAGMENT_LAYOUT_DATA_KEY),
                     "postProcessPortalDataKey() failed to detect a fragment layout for systemId="
-                            + sysId,
-                    keys.contains(FRAGMENT_LAYOUT_DATA_KEY));
+                            + sysId);
         }
 
         XMLEventReader regularLayoutReader =
@@ -69,14 +70,14 @@ public class LayoutPortalDataTypeTest {
                     lpdt.postProcessPortalDataKey(
                             sysId, REGULAR_LAYOUT_DATA_KEY, regularLayoutReader);
             assertEquals(
-                    "postProcessPortalDataKey() returned the wrong number of results.  Expected 1, was "
-                            + keys.size(),
                     keys.size(),
-                    1);
+                    1,
+                    "postProcessPortalDataKey() returned the wrong number of results.  Expected 1, was "
+                            + keys.size());
             assertTrue(
+                    keys.contains(REGULAR_LAYOUT_DATA_KEY),
                     "postProcessPortalDataKey() failed to detect a fragment layout for systemId="
-                            + sysId,
-                    keys.contains(REGULAR_LAYOUT_DATA_KEY));
+                            + sysId);
         }
     }
 }

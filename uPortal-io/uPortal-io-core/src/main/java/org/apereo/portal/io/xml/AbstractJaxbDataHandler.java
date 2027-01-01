@@ -56,10 +56,10 @@ public abstract class AbstractJaxbDataHandler<T>
     @Override
     public void afterPropertiesSet() throws Exception {
         final Map<String, Object> properties = new LinkedHashMap<>();
-        properties.put(javax.xml.bind.Marshaller.JAXB_ENCODING, "UTF-8");
-        properties.put(javax.xml.bind.Marshaller.JAXB_FORMATTED_OUTPUT, true);
+        properties.put(jakarta.xml.bind.Marshaller.JAXB_ENCODING, "UTF-8");
+        properties.put(jakarta.xml.bind.Marshaller.JAXB_FORMATTED_OUTPUT, true);
         if (this.schemaLocation != null) {
-            properties.put(javax.xml.bind.Marshaller.JAXB_SCHEMA_LOCATION, this.schemaLocation);
+            properties.put(jakarta.xml.bind.Marshaller.JAXB_SCHEMA_LOCATION, this.schemaLocation);
         }
 
         this.jaxb2Marshaller.setMarshallerProperties(properties);

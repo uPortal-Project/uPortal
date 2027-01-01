@@ -14,28 +14,26 @@
  */
 package org.apereo.portal.concurrency.caching;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:requestCacheAspectTestContext.xml")
 public class RequestCacheAspectTest {
     @Autowired private IPortalRequestUtils portalRequestUtils;
     @Autowired private CacheTestInterface cacheTestInterface;
 
-    @Before
+    @BeforeEach
     public void setup() {
         reset(portalRequestUtils);
         cacheTestInterface.reset();

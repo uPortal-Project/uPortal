@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.portlets.portletadmin.xmlsupport;
 
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.Unmarshaller;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.MissingResourceException;
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
-import javax.xml.bind.Unmarshaller;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -61,7 +61,7 @@ public class XmlChannelPublishingDefinitionDao
         unmarshaller = context.createUnmarshaller();
     }
 
-    @javax.annotation.Resource(name = "cpdCache")
+    @jakarta.annotation.Resource(name = "cpdCache")
     public void setCpdCache(Map<Integer, PortletPublishingDefinition> cpdCache) {
         this.cpdCache = cpdCache;
     }

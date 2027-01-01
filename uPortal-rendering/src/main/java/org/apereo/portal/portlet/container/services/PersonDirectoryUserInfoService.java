@@ -14,17 +14,19 @@
  */
 package org.apereo.portal.portlet.container.services;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.portlet.PortletRequest;
-import javax.servlet.http.HttpServletRequest;
 import org.apache.pluto.container.PortletContainerException;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.UserInfoService;
 import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.UserAttribute;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletWindow;
@@ -32,58 +34,79 @@ import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.portlet.registry.IPortletEntityRegistry;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.url.IPortalRequestUtils;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** Ties the IPersonAttributeDao to the Pluto UserInfoService */
+/** Ties the PersonAttributeSource to the Pluto UserInfoService */
 public class PersonDirectoryUserInfoService implements UserInfoService {
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private IPortletWindowRegistry portletWindowRegistry;
     private IPortletEntityRegistry portletEntityRegistry;
     private IPortletDefinitionRegistry portletDefinitionRegistry;
     private IPortalRequestUtils portalRequestUtils;
 
-    /** @param portalRequestUtils the portalRequestUtils to set */
+    /**
+     * @param portalRequestUtils the portalRequestUtils to set
+     */
     @Autowired
     public void setPortalRequestUtils(IPortalRequestUtils portalRequestUtils) {
         this.portalRequestUtils = portalRequestUtils;
     }
 
-    /** @return the portletEntityRegistry */
+    /**
+     * @return the portletEntityRegistry
+     */
     public IPortletEntityRegistry getPortletEntityRegistry() {
         return this.portletEntityRegistry;
     }
-    /** @param portletEntityRegistry the portletEntityRegistry to set */
+
+    /**
+     * @param portletEntityRegistry the portletEntityRegistry to set
+     */
     @Autowired
     public void setPortletEntityRegistry(IPortletEntityRegistry portletEntityRegistry) {
         this.portletEntityRegistry = portletEntityRegistry;
     }
-    /** @return the personAttributeDao */
-    public IPersonAttributeDao getPersonAttributeDao() {
+
+    /**
+     * @return the personAttributeDao
+     */
+    public PersonAttributeSource getPersonAttributeDao() {
         return this.personAttributeDao;
     }
-    /** @param personAttributeDao the personAttributeDao to set */
+
+    /**
+     * @param personAttributeDao the personAttributeDao to set
+     */
     @Autowired
-    public void setPersonAttributeDao(IPersonAttributeDao personAttributeDao) {
+    public void setPersonAttributeDao(PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
-    /** @return the portletWindowRegistry */
+    /**
+     * @return the portletWindowRegistry
+     */
     public IPortletWindowRegistry getPortletWindowRegistry() {
         return this.portletWindowRegistry;
     }
-    /** @param portletWindowRegistry the portletWindowRegistry to set */
+
+    /**
+     * @param portletWindowRegistry the portletWindowRegistry to set
+     */
     @Autowired
     public void setPortletWindowRegistry(IPortletWindowRegistry portletWindowRegistry) {
         this.portletWindowRegistry = portletWindowRegistry;
     }
 
-    /** @return the portletDefinitionRegistry */
+    /**
+     * @return the portletDefinitionRegistry
+     */
     public IPortletDefinitionRegistry getPortletDefinitionRegistry() {
         return this.portletDefinitionRegistry;
     }
-    /** @param portletDefinitionRegistry the portletDefinitionRegistry to set */
+
+    /**
+     * @param portletDefinitionRegistry the portletDefinitionRegistry to set
+     */
     @Autowired
     public void setPortletDefinitionRegistry(IPortletDefinitionRegistry portletDefinitionRegistry) {
         this.portletDefinitionRegistry = portletDefinitionRegistry;
@@ -123,8 +146,7 @@ public class PersonDirectoryUserInfoService implements UserInfoService {
             String remoteUser, HttpServletRequest httpServletRequest, IPortletWindow portletWindow)
             throws PortletContainerException {
         // Get the list of user attributes the portal knows about the user
-        final IPersonAttributes personAttributes =
-                this.personAttributeDao.getPerson(remoteUser, null);
+        final PersonAttributes personAttributes = this.personAttributeDao.getPerson(remoteUser);
         if (personAttributes == null) {
             return Collections.emptyMap();
         }
@@ -145,7 +167,7 @@ public class PersonDirectoryUserInfoService implements UserInfoService {
      * @return The Map to use for the USER_INFO attribute
      */
     protected Map<String, String> generateUserInfo(
-            final IPersonAttributes personAttributes,
+            final PersonAttributes personAttributes,
             final List<? extends UserAttribute> expectedUserAttributes,
             HttpServletRequest httpServletRequest) {
         final Map<String, String> portletUserAttributes =

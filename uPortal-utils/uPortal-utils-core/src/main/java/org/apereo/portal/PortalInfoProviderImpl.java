@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.utils.RandomTokenGenerator;
 import org.apereo.portal.utils.threading.ReadResult;
 import org.apereo.portal.utils.threading.ReadWriteCallback;
@@ -46,7 +46,9 @@ public class PortalInfoProviderImpl implements IPortalInfoProvider, ReadWriteCal
     private String resolvedServerName;
     private String resolvedUniqueServerName;
 
-    /** @param serverName A specific server name for {@link #getServerName()} to return */
+    /**
+     * @param serverName A specific server name for {@link #getServerName()} to return
+     */
     @Value("${org.apereo.portal.PortalInfoProvider.serverName:}")
     public void setServerName(String serverName) {
         this.serverName = StringUtils.trimToNull(serverName);

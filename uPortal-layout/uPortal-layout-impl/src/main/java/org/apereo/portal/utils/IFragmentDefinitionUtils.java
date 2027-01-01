@@ -36,6 +36,13 @@ public interface IFragmentDefinitionUtils {
 
     List<FragmentDefinition> getFragmentDefinitionsApplicableToPerson(final IPerson person);
 
+    /**
+     * @param undecided gets the fragments that are left out because a group of their audience is
+     *     missing. The person may still have been in the audience.
+     */
+    List<FragmentDefinition> getFragmentDefinitionsApplicableToPerson(
+            final IPerson person, final Collection<FragmentDefinition> undecided);
+
     List<UserView> getFragmentDefinitionUserViews(final Locale locale);
 
     List<UserView> getFragmentDefinitionUserViews(

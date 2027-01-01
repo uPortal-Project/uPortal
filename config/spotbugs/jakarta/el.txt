@@ -1,0 +1,2 @@
+jakarta/el/ExpressionFactory.createValueExpression(Ljakarta/el/ELContext;Ljava/lang/String;Ljava/lang/Class;)Ljakarta/el/ValueExpression;:1
+jakarta/el/ExpressionFactory.createMethodExpression(Ljakarta/el/ELContext;Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Class;)Ljakarta/el/MethodExpression;:2

@@ -1,0 +1,60 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <form th:action="@{${adminPage.path}}" method="get">
+        <div class="form-field">
+            <label class="form-label" for="kind" th:text="#{translator.portlet.or.message}">Portlet or Message</label>
+            <select id="kind" name="kind" class="form-control">
+                <option value="portlet" th:text="#{portlet}">Portlet</option>
+                <option th:if="${messagesAllowed}" value="message" th:selected="${kind == 'message'}"
+                        th:text="#{message}">Message</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="language" th:text="#{translator.language}">Language</label>
+            <select id="language" name="language" class="form-control">
+                <option th:each="one : ${languages}" th:value="${one.code}"
+                        th:selected="${one.code == language.code}" th:text="${one.displayName}">French</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-solid theme-primary" th:text="#{admin.translator.show}">Show</button>
+    </form>
+    <h3 th:text="#{admin.translator.into(${language.displayName})}">Translations into French</h3>
+    <p th:if="${codes != null}">
+        <a class="btn-outline theme-primary" th:href="@{|${adminPage.path}/message/{language}|(language=${language.code})}"
+           th:text="#{add.message}">Add Message</a></p>
+    <p th:if="${portlets != null and portlets.empty}"
+       th:text="#{admin.translator.no-portlets}">The list is empty because you have no right to manage a portlet.</p>
+    <ul th:unless="${#lists.isEmpty(portlets)}">
+        <li th:each="portlet : ${portlets}"><a
+                th:href="@{|${adminPage.path}/portlet/{language}/{fname}|(language=${language.code},fname=${portlet.fName})}"
+                th:text="${portlet.title}">Calendar</a></li>
+    </ul>
+    <ul th:unless="${#lists.isEmpty(codes)}">
+        <li th:each="code : ${codes}"><a
+                th:href="@{|${adminPage.path}/message/{language}|(language=${language.code},code=${code})}"
+                th:text="${code}">sign.in</a></li>
+    </ul>
+</div>
+</body>
+</html>

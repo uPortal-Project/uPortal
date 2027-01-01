@@ -18,6 +18,20 @@ import com.google.common.base.Function;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.ImmutableSet.Builder;
 import com.google.common.collect.Sets;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.metamodel.EntityType;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -26,15 +40,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.persistence.EntityManager;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.JoinType;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
 import org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl;
 import org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl_;
 import org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl;
@@ -43,9 +48,6 @@ import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl;
 import org.apereo.portal.jpa.BaseAggrEventsJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
-import org.joda.time.DateTime;
-import org.joda.time.LocalDate;
-import org.joda.time.LocalTime;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
@@ -79,6 +81,15 @@ public abstract class JpaBaseAggregationDao<
     protected ParameterExpression<LocalDate> endDate;
     protected ParameterExpression<LocalTime> startTime;
     protected ParameterExpression<LocalTime> endTime;
+
+    /**
+     * The id of an aggregation, the last sort key of the ordered queries, so that rows tied on
+     * their date and time come back in the same order on every database (MOD-I191)
+     */
+    protected static Path<?> id(Root<?> root) {
+        final EntityType<?> model = root.getModel();
+        return root.get(model.getId(model.getIdType().getJavaType()).getName());
+    }
 
     public JpaBaseAggregationDao(Class<T> aggregationEntityType) {
         this.aggregationEntityType = aggregationEntityType;
@@ -259,7 +270,8 @@ public abstract class JpaBaseAggregationDao<
                                         keyPredicates.toArray(new Predicate[keyPredicates.size()]));
                                 criteriaQuery.orderBy(
                                         cb.desc(dd.get(DateDimensionImpl_.date)),
-                                        cb.desc(td.get(TimeDimensionImpl_.time)));
+                                        cb.desc(td.get(TimeDimensionImpl_.time)),
+                                        cb.asc(id(ba)));
 
                                 return criteriaQuery;
                             }
@@ -292,7 +304,8 @@ public abstract class JpaBaseAggregationDao<
                                                 cb.greaterThanOrEqualTo(
                                                         dd.get(DateDimensionImpl_.date), startDate),
                                                 cb.lessThan(
-                                                        dd.get(DateDimensionImpl_.date), endDate)));
+                                                        dd.get(DateDimensionImpl_.date),
+                                                        endPlusOneDate)));
                                 keyPredicates.add(
                                         cb.or( // Restrict start of range by time as well
                                                 cb.greaterThan(
@@ -303,8 +316,7 @@ public abstract class JpaBaseAggregationDao<
                                 keyPredicates.add(
                                         cb.or( // Restrict end of range by time as well
                                                 cb.lessThan(
-                                                        dd.get(DateDimensionImpl_.date),
-                                                        endPlusOneDate),
+                                                        dd.get(DateDimensionImpl_.date), endDate),
                                                 cb.lessThan(
                                                         td.get(TimeDimensionImpl_.time), endTime)));
                                 keyPredicates.add(
@@ -363,8 +375,8 @@ public abstract class JpaBaseAggregationDao<
 
     @Override
     public final List<T> getAggregations(
-            DateTime start,
-            DateTime end,
+            ZonedDateTime start,
+            ZonedDateTime end,
             K key,
             AggregatedGroupMapping... aggregatedGroupMappings) {
         Set<K> keys = new HashSet<K>();
@@ -374,8 +386,8 @@ public abstract class JpaBaseAggregationDao<
 
     @Override
     public final List<T> getAggregations(
-            DateTime start,
-            DateTime end,
+            ZonedDateTime start,
+            ZonedDateTime end,
             Set<K> keys,
             AggregatedGroupMapping... aggregatedGroupMappings) {
         if (!start.isBefore(end)) {
@@ -473,7 +485,7 @@ public abstract class JpaBaseAggregationDao<
 
     @Override
     public Collection<T> getUnclosedAggregations(
-            DateTime start, DateTime end, AggregationInterval interval) {
+            ZonedDateTime start, ZonedDateTime end, AggregationInterval interval) {
         if (!start.isBefore(end)) {
             throw new IllegalArgumentException("Start must be before End: " + start + " - " + end);
         }

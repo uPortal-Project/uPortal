@@ -14,15 +14,14 @@
  */
 package org.apereo.portal.web.skin;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -31,11 +30,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import javax.servlet.http.HttpServletRequest;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
-import org.junit.Before;
-import org.junit.Test;
+import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentFragment;
@@ -62,7 +60,7 @@ public class ResourcesElementsXsltcHelperTest {
     private NodeList shared;
     private ResourcesElementsXsltcHelper helper;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final Document document =
                 DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
@@ -89,10 +87,10 @@ public class ResourcesElementsXsltcHelperTest {
         assertEquals(ELEMENTS, first.getLength());
         assertEquals(ELEMENTS, second.getLength());
         for (int i = 0; i < ELEMENTS; i++) {
-            assertTrue("element " + i, shared.item(i).isEqualNode(first.item(i)));
-            assertTrue("element " + i, shared.item(i).isEqualNode(second.item(i)));
-            assertNotSame("element " + i, shared.item(i), first.item(i));
-            assertNotSame("element " + i, first.item(i), second.item(i));
+            assertTrue(shared.item(i).isEqualNode(first.item(i)), "element " + i);
+            assertTrue(shared.item(i).isEqualNode(second.item(i)), "element " + i);
+            assertNotSame(shared.item(i), first.item(i), "element " + i);
+            assertNotSame(first.item(i), second.item(i), "element " + i);
         }
     }
 

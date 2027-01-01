@@ -15,22 +15,32 @@
 package org.apereo.portal.index;
 
 import com.google.common.hash.Hashing;
+import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import javax.annotation.PostConstruct;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
 import org.apache.lucene.document.TextField;
+import org.apache.lucene.index.DirectoryReader;
+import org.apache.lucene.index.IndexFileNames;
+import org.apache.lucene.index.IndexFormatTooOldException;
 import org.apache.lucene.index.IndexWriter;
 import org.apache.lucene.index.IndexWriterConfig;
+import org.apache.lucene.index.SegmentInfos;
 import org.apache.lucene.index.Term;
+import org.apache.lucene.search.BooleanClause;
+import org.apache.lucene.search.BooleanQuery;
+import org.apache.lucene.search.MatchAllDocsQuery;
+import org.apache.lucene.search.TermInSetQuery;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
+import org.apache.lucene.util.BytesRef;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionParameter;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
@@ -76,9 +86,10 @@ public class PortalSearchIndexer {
                 .setCommitOnClose(true)
                 .setOpenMode(IndexWriterConfig.OpenMode.CREATE_OR_APPEND);
 
-        try (IndexWriter indexWriter = new IndexWriter(directory, indexWriterConfig)) {
+        try (IndexWriter indexWriter = openIndex(indexWriterConfig)) {
             final List<IPortletDefinition> portlets = portletRegistry.getAllPortletDefinitions();
             portlets.forEach(portlet -> indexPortlet(portlet, indexWriter));
+            removeOtherPortlets(portlets, indexWriter);
         } catch (Exception e) {
             logger.error("Unable to update index", e);
         }
@@ -92,10 +103,53 @@ public class PortalSearchIndexer {
         return directory instanceof FSDirectory;
     }
 
+    /**
+     * Opens the index to write to it. Lucene can't open an index that is too old for it, not even
+     * to replace it, so such an index is deleted first. Everything in it comes from the database,
+     * and the caller writes it again.
+     */
+    private IndexWriter openIndex(IndexWriterConfig config) throws IOException {
+        try {
+            if (DirectoryReader.indexExists(directory)) {
+                SegmentInfos.readLatestCommit(directory);
+            }
+        } catch (IndexFormatTooOldException e) {
+            logger.info("Replacing the search index of an older version of Lucene");
+            logger.debug("The search index is too old", e);
+            // Without these files, the writer starts a new index and deletes the rest of the old
+            // one
+            for (String file : directory.listAll()) {
+                if (file.startsWith(IndexFileNames.SEGMENTS)) {
+                    directory.deleteFile(file);
+                }
+            }
+        }
+        return new IndexWriter(directory, config);
+    }
+
+    /** Unique identifier, hashed to eliminate special character concerns, such as hyphens */
+    private static String hashFname(IPortletDefinition portlet) {
+        return Hashing.sha256().hashString(portlet.getFName(), StandardCharsets.UTF_8).toString();
+    }
+
+    /** Removes the portlets that were deleted since they were indexed. */
+    private void removeOtherPortlets(List<IPortletDefinition> portlets, IndexWriter indexWriter)
+            throws IOException {
+        final List<BytesRef> ids =
+                portlets.stream()
+                        .map(portlet -> new BytesRef(hashFname(portlet)))
+                        .collect(Collectors.toList());
+        indexWriter.deleteDocuments(
+                new BooleanQuery.Builder()
+                        .add(new MatchAllDocsQuery(), BooleanClause.Occur.MUST)
+                        .add(
+                                new TermInSetQuery(LUCENE_DOC_ID_FIELD, ids),
+                                BooleanClause.Occur.MUST_NOT)
+                        .build());
+    }
+
     private void indexPortlet(IPortletDefinition portlet, IndexWriter indexWriter) {
-        // Unique identifier, hashed to eliminate special character concerns, such as hyphens
-        final String fnameHash =
-                Hashing.sha256().hashString(portlet.getFName(), StandardCharsets.UTF_8).toString();
+        final String fnameHash = hashFname(portlet);
         try {
             final Document doc = new Document();
             doc.add(new TextField(LUCENE_DOC_ID_FIELD, fnameHash, Field.Store.YES));

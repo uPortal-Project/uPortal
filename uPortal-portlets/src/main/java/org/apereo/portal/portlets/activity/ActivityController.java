@@ -14,13 +14,17 @@
  */
 package org.apereo.portal.portlets.activity;
 
-import com.google.visualization.datasource.base.TypeMismatchException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.portlet.PortletPreferences;
 import javax.portlet.PortletRequest;
 import org.apereo.portal.events.aggr.AggregationInterval;
@@ -40,12 +44,10 @@ import org.apereo.portal.events.aggr.login.LoginAggregationKeyImpl;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.GroupService;
-import org.joda.time.DateMidnight;
-import org.joda.time.DateTime;
+import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.portlet.bind.annotation.RenderMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
@@ -69,9 +71,11 @@ public class ActivityController {
     private static final int YESTERDAY = 3;
 
     private AggregatedGroupLookupDao aggregatedGroupLookupDao;
-    private SearchRequestAggregationDao<SearchRequestAggregation> searchRequestAggregationDao;
-    private ConcurrentUserAggregationDao<ConcurrentUserAggregation> concurrentUserAggregationDao;
-    private LoginAggregationDao<LoginAggregation> loginAggregationDao;
+    private SearchRequestAggregationDao<? extends SearchRequestAggregation>
+            searchRequestAggregationDao;
+    private ConcurrentUserAggregationDao<? extends ConcurrentUserAggregation>
+            concurrentUserAggregationDao;
+    private LoginAggregationDao<? extends LoginAggregation> loginAggregationDao;
 
     @Autowired
     public void setAggregatedGroupLookupDao(AggregatedGroupLookupDao aggregatedGroupLookupDao) {
@@ -80,23 +84,26 @@ public class ActivityController {
 
     @Autowired
     public void setSearchRequestAggregationDao(
-            SearchRequestAggregationDao<SearchRequestAggregation> searchRequestAggregationDao) {
+            SearchRequestAggregationDao<? extends SearchRequestAggregation>
+                    searchRequestAggregationDao) {
         this.searchRequestAggregationDao = searchRequestAggregationDao;
     }
 
     @Autowired
     public void setConcurrentUserAggregationDao(
-            ConcurrentUserAggregationDao<ConcurrentUserAggregation> concurrentUserAggregationDao) {
+            ConcurrentUserAggregationDao<? extends ConcurrentUserAggregation>
+                    concurrentUserAggregationDao) {
         this.concurrentUserAggregationDao = concurrentUserAggregationDao;
     }
 
     @Autowired
-    public void setLoginAggregationDao(LoginAggregationDao<LoginAggregation> loginAggregationDao) {
+    public void setLoginAggregationDao(
+            LoginAggregationDao<? extends LoginAggregation> loginAggregationDao) {
         this.loginAggregationDao = loginAggregationDao;
     }
 
     @RenderMapping
-    public ModelAndView summary(PortletRequest request) throws TypeMismatchException {
+    public ModelAndView summary(PortletRequest request) {
         final Map<String, Object> model = new HashMap<String, Object>();
         final PortalActivity now = buildPortalActivity(request, NOW);
         final PortalActivity today = buildPortalActivity(request, TODAY);
@@ -122,35 +129,35 @@ public class ActivityController {
 
     private PortalActivity buildPortalActivity(PortletRequest request, int timeframe) {
         PortletPreferences prefs = request.getPreferences();
-        DateTime begin, end;
+        ZonedDateTime begin, end;
         final AggregationInterval interval;
         final List<PortalGroupActivity> groupActivities = new ArrayList<PortalGroupActivity>();
 
         switch (timeframe) {
             case NOW:
                 {
-                    end = new DateTime();
+                    end = ZonedDateTime.now();
                     begin = end.minusHours(1);
                     interval = AggregationInterval.FIVE_MINUTE;
                     break;
                 }
             case TODAY:
                 {
-                    begin = new DateMidnight().toDateTime();
+                    begin = LocalDate.now().atStartOfDay(ZoneId.systemDefault());
                     end = begin.plusDays(1);
                     interval = AggregationInterval.DAY;
                     break;
                 }
             case YESTERDAY:
                 {
-                    end = new DateMidnight().toDateTime().minusSeconds(1);
+                    end = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).minusSeconds(1);
                     begin = end.minusDays(1);
                     interval = AggregationInterval.DAY;
                     break;
                 }
             default:
                 {
-                    end = new DateTime();
+                    end = ZonedDateTime.now();
                     begin = end.minusHours(1);
                     interval = AggregationInterval.HOUR;
                     break;
@@ -172,32 +179,44 @@ public class ActivityController {
 
         switch (timeframe) {
             case NOW:
+                final Set<ConcurrentUserAggregationKey> keys =
+                        new HashSet<ConcurrentUserAggregationKey>();
                 for (AggregatedGroupMapping group :
                         concurrentUserAggregationDao.getAggregatedGroupMappings()) {
+                    keys.add(new ConcurrentUserAggregationKeyImpl(interval, group));
+                }
 
-                    ConcurrentUserAggregationKey key =
-                            new ConcurrentUserAggregationKeyImpl(interval, group);
-                    final List<ConcurrentUserAggregation> aggregations =
-                            concurrentUserAggregationDao.getAggregations(begin, end, key);
+                // The DAO needs at least one key, and nothing has been aggregated yet
+                if (keys.isEmpty()) {
+                    break;
+                }
 
-                    // NB:  We only care about the most recent entry (??)
-                    if (aggregations.size() != 0) {
-                        final ConcurrentUserAggregation aggregation = aggregations.get(0);
-                        int groupTotal = aggregation.getConcurrentUsers();
-                        absTotal += aggregation.getConcurrentUsers();
-                        if (group.getGroupName().equalsIgnoreCase(masterGroup)) {
-                            masterTotal = groupTotal;
-                        } else {
-                            subTotal += groupTotal;
-                        }
+                final List<? extends ConcurrentUserAggregation> concurrentUsers =
+                        concurrentUserAggregationDao.getAggregations(begin, end, keys);
 
-                        if (!group.getGroupName().equals(masterGroup)) {
-                            if (displayGroups.isEmpty()
-                                    || displayGroups.contains(group.getGroupName())) {
-                                final PortalGroupActivity groupActivity =
-                                        new PortalGroupActivity(group.getGroupName(), groupTotal);
-                                groupActivities.add(groupActivity);
-                            }
+                for (ConcurrentUserAggregation aggregation : concurrentUsers) {
+                    // NB:  Newest first. We only care about the newest interval that any group has.
+                    // A group without users in it has no entry there, and its older counts can't be
+                    // compared with the other groups' counts.
+                    if (!aggregation.getDateTime().equals(concurrentUsers.get(0).getDateTime())) {
+                        break;
+                    }
+
+                    final AggregatedGroupMapping group = aggregation.getAggregatedGroup();
+                    int groupTotal = aggregation.getConcurrentUsers();
+                    absTotal += groupTotal;
+                    if (group.getGroupName().equalsIgnoreCase(masterGroup)) {
+                        masterTotal = groupTotal;
+                    } else {
+                        subTotal += groupTotal;
+                    }
+
+                    if (!group.getGroupName().equals(masterGroup)) {
+                        if (displayGroups.isEmpty()
+                                || displayGroups.contains(group.getGroupName())) {
+                            final PortalGroupActivity groupActivity =
+                                    new PortalGroupActivity(group.getGroupName(), groupTotal);
+                            groupActivities.add(groupActivity);
                         }
                     }
                 }
@@ -211,7 +230,7 @@ public class ActivityController {
                         loginAggregationDao.getAggregatedGroupMappings()) {
 
                     final LoginAggregationKey key = new LoginAggregationKeyImpl(interval, group);
-                    final List<LoginAggregation> aggregations =
+                    final List<? extends LoginAggregation> aggregations =
                             loginAggregationDao.getAggregations(begin, end, key);
 
                     // NB:  We only care about the most recent entry (??)
@@ -254,8 +273,8 @@ public class ActivityController {
     }
 
     private List<SearchInfo> getPopularSearchTerms() {
-        DateTime end = new DateTime();
-        DateTime begin = end.minusDays(1);
+        ZonedDateTime end = ZonedDateTime.now();
+        ZonedDateTime begin = end.minusDays(1);
         final IEntityGroup everyone = GroupService.getRootGroup(IPerson.class);
         final AggregatedGroupMapping group =
                 aggregatedGroupLookupDao.getGroupMapping(everyone.getKey());

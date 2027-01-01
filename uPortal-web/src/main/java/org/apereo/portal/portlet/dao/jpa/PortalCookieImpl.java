@@ -14,70 +14,63 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.Set;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToMany;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
 import org.apereo.portal.portlet.om.IPortalCookie;
 import org.apereo.portal.portlet.om.IPortletCookie;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.Index;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
-import org.hibernate.annotations.Type;
-import org.joda.time.DateTime;
 
 /** JPA annotated {@link IPortalCookie} annotation. */
 @Entity
-@Table(name = "UP_PORTAL_COOKIES")
+@Table(
+        name = "UP_PORTAL_COOKIES",
+        indexes = {@Index(name = "IDX_UP_PRTL_CK_EXP", columnList = "EXPIRES")})
 @SequenceGenerator(
         name = "UP_PORTAL_COOKIES_GEN",
         sequenceName = "UP_PORTAL_COOKIES_SEQ",
         allocationSize = 100)
-@TableGenerator(
-        name = "UP_PORTAL_COOKIES_GEN",
-        pkColumnValue = "UP_PORTAL_COOKIES",
-        allocationSize = 100)
-@org.hibernate.annotations.Table(
-        appliesTo = "UP_PORTAL_COOKIES",
-        indexes =
-                @Index(
-                        name = "IDX_UP_PRTL_CK_EXP",
-                        columnNames = {"EXPIRES"}))
 @NaturalIdCache(region = "org.apereo.portal.portlet.dao.jpa.PortalCookieImpl-NaturalId")
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class PortalCookieImpl implements IPortalCookie {
     @Id
     @GeneratedValue(generator = "UP_PORTAL_COOKIES_GEN")
     @Column(name = "PORTAL_COOKIE_ID")
     private final long internalPortalCookieId;
 
+    /**
+     * Never negative: Hibernate takes a portal cookie with the version of a new object for one that
+     * isn't stored, also while it reads the portal cookie together with its portlet cookies.
+     */
     @Version
     @Column(name = "ENTITY_VERSION")
     private final long entityVersion;
 
     @Column(name = "CREATED", nullable = false, updatable = false)
-    @Type(type = "dateTime")
-    private DateTime created;
+    private Instant created;
 
     @Column(name = "EXPIRES", nullable = false, updatable = true)
-    @Type(type = "dateTime")
-    private DateTime expires;
+    private Instant expires;
 
     @NaturalId
     @Column(name = "COOKIE_VALUE", length = 100, nullable = false)
@@ -89,65 +82,79 @@ class PortalCookieImpl implements IPortalCookie {
             fetch = FetchType.EAGER,
             orphanRemoval = true)
     @JoinColumn(name = "PORTAL_COOKIE_ID")
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private Set<IPortletCookie> portletCookies;
 
     /** For ORM internal use only */
     @SuppressWarnings("unused")
-    private PortalCookieImpl() {
+    protected PortalCookieImpl() {
         this.internalPortalCookieId = -1;
-        this.entityVersion = -1;
-        this.created = DateTime.now();
+        this.entityVersion = 0;
+        this.created = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         this.expires = null;
         this.value = null;
         this.portletCookies = new HashSet<IPortletCookie>();
     }
 
-    /** @param value */
-    PortalCookieImpl(String value, DateTime expiration) {
+    /**
+     * @param value
+     */
+    PortalCookieImpl(String value, Instant expiration) {
         this.internalPortalCookieId = -1;
-        this.entityVersion = -1;
+        this.entityVersion = 0;
 
         this.value = value;
 
-        this.created = DateTime.now();
+        this.created = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         this.expires = expiration;
         this.portletCookies = new HashSet<IPortletCookie>();
     }
 
-    /** @return the internalPortalCookieId */
+    /**
+     * @return the internalPortalCookieId
+     */
     public long getInternalPortalCookieId() {
         return internalPortalCookieId;
     }
 
-    /** @return the created */
+    /**
+     * @return the created
+     */
     @Override
-    public DateTime getCreated() {
+    public Instant getCreated() {
         return created;
     }
 
-    /** @return the expires */
+    /**
+     * @return the expires
+     */
     @Override
-    public DateTime getExpires() {
+    public Instant getExpires() {
         return expires;
     }
 
-    /** @return the value */
+    /**
+     * @return the value
+     */
     @Override
     public String getValue() {
         return value;
     }
 
-    /** @return the portletCookies */
+    /**
+     * @return the portletCookies
+     */
     @Override
     public Set<IPortletCookie> getPortletCookies() {
         return portletCookies;
     }
 
-    /** @param expires the expires to set */
+    /**
+     * @param expires the expires to set
+     */
     @Override
-    public void setExpires(DateTime expires) {
+    public void setExpires(Instant expires) {
         this.expires = expires;
     }
 

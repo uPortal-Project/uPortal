@@ -14,39 +14,43 @@
  */
 package org.apereo.portal.layout.dlm;
 
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.DiscriminatorColumn;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.Inheritance;
-import javax.persistence.InheritanceType;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import org.apereo.portal.security.IPerson;
 import org.dom4j.Element;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
-/** @since 2.5 */
+/**
+ * @since 2.5
+ */
 @Entity
 @Table(name = "UP_DLM_EVALUATOR")
 @SequenceGenerator(
         name = "UP_DLM_EVALUATOR_GEN",
         sequenceName = "UP_DLM_EVALUATOR_SEQ",
         allocationSize = 1)
-@TableGenerator(
-        name = "UP_DLM_EVALUATOR_GEN",
-        pkColumnValue = "UP_DLM_EVALUATOR",
-        allocationSize = 1)
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "EVALUATOR_TYPE")
 public abstract class Evaluator {
+
+    /**
+     * The id of an evaluator that isn't stored. It has to be the default of a long: this class is
+     * abstract, so Hibernate can't create one to see which id a new object has, and takes one with
+     * another id for a detached object.
+     */
+    private static final long UNSAVED_ID = 0L;
 
     @Id
     @GeneratedValue(generator = "UP_DLM_EVALUATOR_GEN")
@@ -58,12 +62,15 @@ public abstract class Evaluator {
     private final long entityVersion;
 
     public Evaluator() {
-        evaluatorId = -1L;
+        evaluatorId = UNSAVED_ID;
         entityVersion = -1;
     }
 
+    /**
+     * @return the id, or -1 if the evaluator isn't stored
+     */
     public long getId() {
-        return evaluatorId;
+        return evaluatorId == UNSAVED_ID ? -1L : evaluatorId;
     }
 
     public abstract boolean isApplicable(IPerson person);

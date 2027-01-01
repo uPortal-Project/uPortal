@@ -14,7 +14,11 @@
  */
 package org.apereo.portal;
 
-import junit.framework.TestCase;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Testcase for PortalException. The PortalException implementation of initCause() catches the
@@ -22,34 +26,26 @@ import junit.framework.TestCase;
  * illegal state (cause already init'ed). Therefore PortalException.initCause() should never throw
  * anything and should always return a reference to the PortalException.
  */
-public class PortalExceptionTest extends TestCase {
+public class PortalExceptionTest {
 
-    /*
-     * @see TestCase#setUp()
-     */
-    @Override
-    protected void setUp() throws Exception {
-        super.setUp();
-    }
+    @BeforeEach
+    public void setUp() throws Exception {}
 
-    /*
-     * @see TestCase#tearDown()
-     */
-    @Override
-    protected void tearDown() throws Exception {
-        super.tearDown();
-    }
+    @AfterEach
+    public void tearDown() throws Exception {}
 
     /**
      * Test that calling the deprecated legacy method setRecordedException(null) does not throw any
      * exceptions.
      */
+    @Test
     public void testSetNullRecordedException() {
         PortalException pe = new PortalException("Dummy message");
         pe.initCause(null);
     }
 
     /** Test that setRecordedException populates the Throwable.getCause() of a PortalException. */
+    @Test
     public void testSetRecordedException() {
         PortalException pe = new PortalException("Dummy message");
         Exception cause = new Exception();

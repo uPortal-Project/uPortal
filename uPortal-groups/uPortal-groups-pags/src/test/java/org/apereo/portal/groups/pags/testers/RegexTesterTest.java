@@ -15,8 +15,8 @@
 package org.apereo.portal.groups.pags.testers;
 
 import org.apereo.portal.groups.pags.TestPersonAttributesGroupTestDefinition;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 public class RegexTesterTest {
 
@@ -26,11 +26,11 @@ public class RegexTesterTest {
                 new RegexTester(
                         new TestPersonAttributesGroupTestDefinition(
                                 "fakeAttribute", "^02([A-D])*"));
-        Assert.assertTrue(tester.test("02A"));
-        Assert.assertTrue(tester.test("02ABCD"));
-        Assert.assertFalse(tester.test("A02D"));
-        Assert.assertTrue(tester.test("02"));
-        Assert.assertFalse(tester.test("02MisMatch"));
-        Assert.assertFalse(tester.test("PatternWillNeverMatch"));
+        Assertions.assertTrue(tester.test("02A"));
+        Assertions.assertTrue(tester.test("02ABCD"));
+        Assertions.assertFalse(tester.test("A02D"));
+        Assertions.assertTrue(tester.test("02"));
+        Assertions.assertFalse(tester.test("02MisMatch"));
+        Assertions.assertFalse(tester.test("PatternWillNeverMatch"));
     }
 }

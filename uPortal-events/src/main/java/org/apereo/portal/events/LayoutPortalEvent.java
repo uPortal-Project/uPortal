@@ -15,10 +15,12 @@
 package org.apereo.portal.events;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.security.IPerson;
+import org.springframework.util.Assert;
 
-/** @since 2.6 */
+/**
+ * @since 2.6
+ */
 public abstract class LayoutPortalEvent extends PortalEvent {
     private static final long serialVersionUID = 1L;
 
@@ -36,24 +38,30 @@ public abstract class LayoutPortalEvent extends PortalEvent {
 
     LayoutPortalEvent(PortalEventBuilder portalEventBuilder, IPerson layoutOwner, long layoutId) {
         super(portalEventBuilder);
-        Validate.notNull(layoutOwner, "layoutOwner");
+        Assert.notNull(layoutOwner, "layoutOwner");
 
         this.layoutId = layoutId;
         this.layoutOwnerPerson = layoutOwner;
         this.layoutOwner = this.layoutOwnerPerson.getUserName();
     }
 
-    /** @return the layoutId */
+    /**
+     * @return the layoutId
+     */
     public long getLayoutId() {
         return this.layoutId;
     }
 
-    /** @return the layoutOwner */
+    /**
+     * @return the layoutOwner
+     */
     public String getLayoutOwner() {
         return this.layoutOwner;
     }
 
-    /** @return the layoutOwnerPerson, may be null, if so fall back to {@link #getLayoutOwner()} */
+    /**
+     * @return the layoutOwnerPerson, may be null, if so fall back to {@link #getLayoutOwner()}
+     */
     public IPerson getLayoutOwnerPerson() {
         return this.layoutOwnerPerson;
     }

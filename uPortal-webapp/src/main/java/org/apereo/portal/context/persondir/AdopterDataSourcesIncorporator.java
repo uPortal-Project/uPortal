@@ -14,15 +14,17 @@
  */
 package org.apereo.portal.context.persondir;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.annotation.PostConstruct;
-import javax.annotation.Resource;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.MergingPersonAttributeDaoImpl;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.persondir.source.MergingAttributeSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +33,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 /**
- * This component finds beans defined by adopters that implement <code>IPersonAttributeDao</code>
+ * This component finds beans defined by adopters that implement <code>PersonAttributeSource</code>
  * and incorporates them into the uPortal Person Directory (a.k.a. User Attribute) subsystem. Beans
  * defined by uPortal itself will typically be "utility" objects -- caching, merging, etc. Beans
  * defined by adopters will typically integrate with their data sources -- LDAP, RDBMS, etc. Beans
@@ -46,20 +48,21 @@ public class AdopterDataSourcesIncorporator {
 
     /** This is the bean within the Person Directory stack whose childrden we must manipulate. */
     @Resource(name = "mergingPersonAttributeDao")
-    private MergingPersonAttributeDaoImpl mergingPersonAttributeDao;
+    private MergingAttributeSource mergingPersonAttributeDao;
 
     /**
      * These are the children of <code>mergingPersonAttributeDao</code> defined by uPortal itself.
-     * We need to find beans that implement <code>IPersonAttributeDao</code> defined by adopters and
-     * add them to this list (at the end). Finally, we need to provide the complete list to the
-     * <code>mergingPersonAttributeDao</code>.
+     * We need to find beans that implement <code>PersonAttributeSource</code> defined by adopters
+     * and add them to this list (at the end, by their <code>order</code> and then in the order of
+     * their definition, because the first source that has an attribute decides its value). Finally,
+     * we need to provide the complete list to the <code>mergingPersonAttributeDao</code>.
      */
     @Resource(name = "innerMergedPersonAttributeDaoList")
-    private List<IPersonAttributeDao> innerMergedPersonAttributeDaoList;
+    private List<PersonAttributeSource> innerMergedPersonAttributeDaoList;
 
     @Autowired
     @Qualifier("personAttributeDao")
-    private IPersonAttributeDao rootPersonAttributeDao;
+    private PersonAttributeSource rootPersonAttributeDao;
 
     /**
      * Together with the <code>rootPersonAttributeDao</code>, this collection is how we
@@ -67,7 +70,7 @@ public class AdopterDataSourcesIncorporator {
      */
     @Autowired
     @Qualifier("uPortalInternal")
-    private Set<IPersonAttributeDao> uPortalInternalPersonAttributeDaos;
+    private Set<PersonAttributeSource> uPortalInternalPersonAttributeDaos;
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -75,20 +78,22 @@ public class AdopterDataSourcesIncorporator {
     public void init() {
 
         /*
-         * Identify IPersonAttributeDao beans defined by adopters.
+         * Identify PersonAttributeSource beans defined by adopters.
          */
-        final Set<IPersonAttributeDao> adopterDaos = new HashSet<>();
-        final Map<String, IPersonAttributeDao> allDaos =
-                applicationContext.getBeansOfType(IPersonAttributeDao.class);
-        for (Map.Entry<String, IPersonAttributeDao> y : allDaos.entrySet()) {
+        final Set<PersonAttributeSource> adopterDaos = new LinkedHashSet<>();
+        final Map<String, PersonAttributeSource> allDaos =
+                applicationContext.getBeansOfType(PersonAttributeSource.class);
+        final Map<PersonAttributeSource, String> names = new IdentityHashMap<>();
+        for (Map.Entry<String, PersonAttributeSource> y : allDaos.entrySet()) {
+            names.put(y.getValue(), y.getKey());
             logger.debug(
-                    "Evaluating IPersonAttributeDao bean with id='{}' to see if it's uPortal "
+                    "Evaluating PersonAttributeSource bean with id='{}' to see if it's uPortal "
                             + "internal or adopter-defined",
                     y.getKey());
             if (!rootPersonAttributeDao.equals(y.getValue())
                     && !uPortalInternalPersonAttributeDaos.contains(y.getValue())) {
                 logger.info(
-                        "Identified adopter-defined IPersonAttributeDao bean with id='{}';  this "
+                        "Identified adopter-defined PersonAttributeSource bean with id='{}';  this "
                                 + "bean will be added to Person Directory configuration",
                         y.getKey());
                 adopterDaos.add(y.getValue());
@@ -98,9 +103,12 @@ public class AdopterDataSourcesIncorporator {
         /*
          * Combine adopterDaos with innerMergedPersonAttributeDaoList and finish the mergingPersonAttributeDao.
          */
-        final List<IPersonAttributeDao> finalList =
+        final List<PersonAttributeSource> finalList =
                 new ArrayList<>(innerMergedPersonAttributeDaoList);
-        finalList.addAll(adopterDaos);
-        mergingPersonAttributeDao.setPersonAttributeDaos(finalList);
+        adopterDaos.stream()
+                .sorted(Comparator.comparingInt(PersonAttributeSource::getOrder))
+                .forEach(finalList::add);
+        mergingPersonAttributeDao.setSources(finalList);
+        mergingPersonAttributeDao.setSourceNames(names);
     }
 }

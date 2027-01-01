@@ -29,9 +29,11 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="urn:org:jgroups http://www.jgroups.org/schema/JGroups-3.6.xsd">
 
-    <!-- bind_addr can be set via environment properties -->
-    <!-- initial_hosts can be set with other nodes. Format = IP[port],... -->
-    <TCP bind_port="${jgroups.tcp.bind_port:7800}"
+    <!-- The servers of a cluster open connections to each other's bind_addr on two ports: the
+         bind_port of TCP and the start_port of FD_SOCK. When a port is taken, the next free one
+         of 50 is used. The properties are described in portal.properties. -->
+    <TCP bind_addr="${jgroups.bind_addr,uPortal.cacheManager.jgroups.bind_addr:NON_LOOPBACK}"
+         bind_port="${jgroups.tcp.bind_port,uPortal.cacheManager.jgroups.tcp.bind_port:7800}"
          recv_buf_size="${jgroups.tcp.recv_buf_size:20M}"
          send_buf_size="${jgroups.tcp.send_buf_size:640K}"
          max_bundle_size="64K"
@@ -46,8 +48,10 @@
          table creation, which we handle with Hibernate via dbloader.
          clear_table_on_view_change has the coordinator wipe the table on
          each view change so live members re-register and rows left behind
-         by abruptly terminated (e.g. kill -9) nodes do not accumulate. -->
-    <JDBC_PING
+         by abruptly terminated (e.g. kill -9) nodes do not accumulate.
+         This is JGroups' JDBC_PING, except that a server which starts writes its row before it
+         reads the others' rows. Servers that start together then find each other. -->
+    <org.apereo.portal.cache.invalidation.AnnouncingJdbcPing
             connection_url="${jgroups.connection.url}"
             connection_username="${jgroups.connection.username}"
             connection_password="${jgroups.connection.password}"
@@ -58,7 +62,9 @@
     <MERGE3  min_interval="5000"
              max_interval="30000"
     />
-    <FD_SOCK />
+    <FD_SOCK bind_addr="${jgroups.bind_addr,uPortal.cacheManager.jgroups.bind_addr:NON_LOOPBACK}"
+             start_port="${uPortal.cacheManager.jgroups.fd_sock.start_port:7900}"
+    />
     <FD timeout="3000" max_tries="3" />
     <VERIFY_SUSPECT timeout="1500" />
     <BARRIER />
@@ -80,7 +86,14 @@
     <pbcast.STABLE desired_avg_gossip="50000"
                    max_bytes="4M"
     />
-    <pbcast.GMS print_local_addr="true" join_timeout="1000" max_join_attempts="4" />
+    <!-- A node that gives up on its JOIN forms a cluster of its own and drops the other nodes'
+         messages, cache invalidations included, until MERGE3 merges the two. The coordinator
+         answers a JOIN only once it has the new node's address, and in a two-node test
+         (uPortal-start tests/cluster) the answer came after the fourth attempt had timed out.
+         A late answer is accepted at the next attempt. A node restarting alone after a crash
+         reads its old coordinator row in JGROUPSPING and spends join_timeout x
+         max_join_attempts on JOINs to that dead address before it starts on its own. -->
+    <pbcast.GMS print_local_addr="true" join_timeout="1000" max_join_attempts="8" />
     <MFC max_credits="2M"
          min_threshold="0.4"
     />

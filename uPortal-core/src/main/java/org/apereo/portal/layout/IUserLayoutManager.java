@@ -27,12 +27,16 @@ import org.w3c.dom.Document;
 public interface IUserLayoutManager {
     /** Represents a <folder> layout element */
     public static final String FOLDER = "folder";
+
     /** Represents <channel> layout element */
     public static final String CHANNEL = "channel";
+
     /** Represents <channel-header> layout element */
     public static final String CHANNEL_HEADER = "channel-header";
+
     /** Represents <parameter> layout element */
     public static final String PARAMETER = "parameter";
+
     /** Represents an ID element attribute */
     public static final String ID_ATTR = "ID";
 
@@ -46,7 +50,9 @@ public interface IUserLayoutManager {
      */
     public IUserLayout getUserLayout() throws PortalException;
 
-    /** @return An XMLEventReader for the user's layout structure */
+    /**
+     * @return An XMLEventReader for the user's layout structure
+     */
     public XMLEventReader getUserLayoutReader();
 
     /** Calls {@link #loadUserLayout(boolean)} passing false. */
@@ -67,7 +73,38 @@ public interface IUserLayoutManager {
      */
     public void saveUserLayout() throws PortalException;
 
-    /** @return The set of all channels the user is subscribed to */
+    /**
+     * Whether the layout can't be changed for now, because it has changes to a fragment that can't
+     * be read. If the last answer was yes, this reads the layout again, so ask only before a
+     * change.
+     */
+    default boolean isFragmentMissing() throws PortalException {
+        return false;
+    }
+
+    /**
+     * Keeps the layout that this manager works on, until the answer is closed. Without it, a
+     * manager may read the layout again at any call, when another request of the user has replaced
+     * it. A change in more than one step then misses its first steps.
+     *
+     * <p>What isn't saved when the answer is closed is dropped. When a change keeps the layout
+     * inside of another change, the outer one goes on keeping it.
+     *
+     * <p>Only for a change. A page reads the layout once.
+     */
+    default KeptLayout keepLayout() {
+        return () -> {};
+    }
+
+    /** See {@link #keepLayout()}. */
+    interface KeptLayout extends AutoCloseable {
+        @Override
+        void close();
+    }
+
+    /**
+     * @return The set of all channels the user is subscribed to
+     */
     public Set<String> getAllSubscribedChannels();
 
     /**

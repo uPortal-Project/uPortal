@@ -14,21 +14,21 @@
  */
 package org.apereo.portal.events.aggr.concuser;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.io.Serializable;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.Inheritance;
-import javax.persistence.InheritanceType;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToOne;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.BaseAggregationImpl;
 import org.apereo.portal.events.aggr.DateDimension;
@@ -39,34 +39,24 @@ import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.Index;
 import org.hibernate.annotations.NaturalIdCache;
 
 /** */
 @Entity
-@Table(name = "UP_CONCURRENT_USER_AGGR")
+@Table(
+        name = "UP_CONCURRENT_USER_AGGR",
+        indexes = {
+            @Index(
+                    name = "IDX_UP_CONC_USER_AGGR_DTI",
+                    columnList = "DATE_DIMENSION_ID, TIME_DIMENSION_ID, AGGR_INTERVAL"),
+            @Index(name = "IDX_UP_CONC_USER_INTRVL", columnList = "AGGR_INTERVAL"),
+            @Index(name = "IDX_UP_CONC_USER_GRP", columnList = "AGGR_GROUP_ID")
+        })
 @Inheritance(strategy = InheritanceType.JOINED)
 @SequenceGenerator(
         name = "UP_CONCURRENT_USER_AGGR_GEN",
         sequenceName = "UP_CONCURRENT_USER_AGGR_SEQ",
         allocationSize = 1000)
-@TableGenerator(
-        name = "UP_CONCURRENT_USER_AGGR_GEN",
-        pkColumnValue = "UP_CONCURRENT_USER_AGGR_PROP",
-        allocationSize = 1000)
-@org.hibernate.annotations.Table(
-        appliesTo = "UP_CONCURRENT_USER_AGGR",
-        indexes = {
-            @Index(
-                    name = "IDX_UP_CONC_USER_AGGR_DTI",
-                    columnNames = {"DATE_DIMENSION_ID", "TIME_DIMENSION_ID", "AGGR_INTERVAL"}),
-            @Index(
-                    name = "IDX_UP_CONC_USER_INTRVL",
-                    columnNames = {"AGGR_INTERVAL"}),
-            @Index(
-                    name = "IDX_UP_CONC_USER_GRP",
-                    columnNames = {"AGGR_GROUP_ID"})
-        })
 @NaturalIdCache(
         region = "org.apereo.portal.events.aggr.concuser.ConcurrentUserAggregationImpl-NaturalId")
 @Cacheable
@@ -97,7 +87,7 @@ public final class ConcurrentUserAggregationImpl
     @Transient private ConcurrentUserAggregationDiscriminator aggregationDiscriminator;
 
     @SuppressWarnings("unused")
-    private ConcurrentUserAggregationImpl() {
+    protected ConcurrentUserAggregationImpl() {
         super();
         this.id = -1;
     }

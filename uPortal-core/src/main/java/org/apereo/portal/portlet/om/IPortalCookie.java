@@ -14,28 +14,36 @@
  */
 package org.apereo.portal.portlet.om;
 
+import java.time.Instant;
 import java.util.Set;
-import org.joda.time.DateTime;
 
 /** Interface describing the parent cookie used to relate all Portlet Cookies to one HTTP Cookie. */
 public interface IPortalCookie {
 
-    /** @return the unique value for this cookie */
+    /**
+     * @return the unique value for this cookie
+     */
     String getValue();
 
-    /** @return the timestamp when this cookie was created */
-    DateTime getCreated();
+    /**
+     * @return the timestamp when this cookie was created
+     */
+    Instant getCreated();
 
-    /** @return the timestamp when this cookie is due to expire */
-    DateTime getExpires();
+    /**
+     * @return the timestamp when this cookie is due to expire
+     */
+    Instant getExpires();
 
     /**
      * Update the expiration timestamp.
      *
      * @param expires
      */
-    void setExpires(DateTime expires);
+    void setExpires(Instant expires);
 
-    /** @return the set of {@link IPortletCookie}s linked to this instance */
+    /**
+     * @return the set of {@link IPortletCookie}s linked to this instance
+     */
     Set<IPortletCookie> getPortletCookies();
 }

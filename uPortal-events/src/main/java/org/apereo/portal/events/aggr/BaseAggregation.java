@@ -15,35 +15,47 @@
 package org.apereo.portal.events.aggr;
 
 import java.io.Serializable;
+import java.time.ZonedDateTime;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
-import org.joda.time.DateTime;
 
 /** Base of all aggregations which includes time, date, interval, group, and duration */
 public interface BaseAggregation<
                 K extends BaseAggregationKey, D extends BaseGroupedAggregationDiscriminator>
         extends Serializable {
     /**
-     * @return The {@link DateTime} the aggregation is for, short cut for getting the same info from
-     *     {@link #getDateDimension()} and {@link #getTimeDimension()}
+     * @return The {@link ZonedDateTime} the aggregation is for, short cut for getting the same info
+     *     from {@link #getDateDimension()} and {@link #getTimeDimension()}
      */
-    DateTime getDateTime();
+    ZonedDateTime getDateTime();
 
-    /** @return The day the aggregation is for */
+    /**
+     * @return The day the aggregation is for
+     */
     DateDimension getDateDimension();
 
-    /** @return The time of day the aggregation is for */
+    /**
+     * @return The time of day the aggregation is for
+     */
     TimeDimension getTimeDimension();
 
-    /** @return The interval the aggregation is for */
+    /**
+     * @return The interval the aggregation is for
+     */
     AggregationInterval getInterval();
 
-    /** @return The group this aggregation is for, null if it is for all users */
+    /**
+     * @return The group this aggregation is for, null if it is for all users
+     */
     AggregatedGroupMapping getAggregatedGroup();
 
-    /** @return Duration in minutes of the aggregated time span */
+    /**
+     * @return Duration in minutes of the aggregated time span
+     */
     int getDuration();
 
-    /** @return The key for this aggregation */
+    /**
+     * @return The key for this aggregation
+     */
     K getAggregationKey();
 
     /**

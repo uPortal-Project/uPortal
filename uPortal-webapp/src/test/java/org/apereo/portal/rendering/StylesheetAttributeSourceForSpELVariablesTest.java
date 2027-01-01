@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.rendering;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -22,13 +22,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import javax.xml.namespace.QName;
 import javax.xml.stream.events.Attribute;
 import javax.xml.stream.events.StartElement;
@@ -40,9 +40,9 @@ import org.apereo.portal.layout.om.ILayoutAttributeDescriptor;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.spring.spel.IPortalSpELService;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -79,7 +79,7 @@ public class StylesheetAttributeSourceForSpELVariablesTest {
 
     @InjectMocks private MyStylesheetAttributeSource source = new MyStylesheetAttributeSource();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         this.layoutAttributeName = "studentId";
@@ -101,7 +101,7 @@ public class StylesheetAttributeSourceForSpELVariablesTest {
         given(this.qName.getLocalPart()).willReturn(this.localEventName);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {}
 
     @Test

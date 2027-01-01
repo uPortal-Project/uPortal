@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.layout;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.layout.IStylesheetUserPreferencesService.PreferencesScope;
@@ -37,13 +37,15 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.IFragmentDefinitionUtils;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 /** */
 public class StylesheetUserPreferencesServiceImplTest {
 
-    /** @throws Exception */
+    /**
+     * @throws Exception
+     */
     @Test
     public void testThemeStylesheetUserPreferences() throws Exception {
         // Setup mocks

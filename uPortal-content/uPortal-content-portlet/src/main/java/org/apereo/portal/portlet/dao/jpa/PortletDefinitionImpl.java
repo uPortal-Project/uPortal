@@ -14,6 +14,35 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapKey;
+import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
+import jakarta.persistence.PostRemove;
+import jakarta.persistence.PostUpdate;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -22,36 +51,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.CollectionTable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Embedded;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.MapKey;
-import javax.persistence.MapKeyColumn;
-import javax.persistence.OneToMany;
-import javax.persistence.OneToOne;
-import javax.persistence.OrderBy;
-import javax.persistence.PostLoad;
-import javax.persistence.PostPersist;
-import javax.persistence.PostRemove;
-import javax.persistence.PostUpdate;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
-import javax.persistence.Version;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
 import org.apereo.portal.portlet.marketplace.IMarketplaceRating;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
@@ -63,27 +67,28 @@ import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.apereo.portal.security.IPerson;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.Index;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
-import org.hibernate.annotations.Type;
+import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
 /** Concrete JPA-managed implementation of {@link IPortletDefinition} . */
 @Entity
-@Table(name = "UP_PORTLET_DEF")
+@Table(
+        name = "UP_PORTLET_DEF",
+        indexes = {@Index(name = "IDX_PORTLET_DEF__TITLE", columnList = "PORTLET_TITLE")})
 @SequenceGenerator(
         name = "UP_PORTLET_DEF_GEN",
         sequenceName = "UP_PORTLET_DEF_SEQ",
         allocationSize = 5)
-@TableGenerator(name = "UP_PORTLET_DEF_GEN", pkColumnValue = "UP_PORTLET_DEF", allocationSize = 5)
 @NaturalIdCache(region = "org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl-NaturalId")
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public class PortletDefinitionImpl implements IPortletDefinition {
 
     /*
@@ -115,6 +120,8 @@ public class PortletDefinitionImpl implements IPortletDefinition {
             cascade = {CascadeType.ALL},
             fetch = FetchType.LAZY,
             orphanRemoval = true)
+    // A delete fills this set. It must not fill the sets of others with it
+    @BatchSize(size = 1)
     private Set<IPortletEntity> portletEntities = null;
 
     @OneToOne(
@@ -136,11 +143,10 @@ public class PortletDefinitionImpl implements IPortletDefinition {
     /** The "fName" of a portlet is its human-assigned unique identifier. */
     @NaturalId(mutable = true)
     @Column(name = "PORTLET_FNAME", length = 255, nullable = false)
-    @Type(type = "fname")
+    @Convert(converter = FunctionalNameColumnConverter.class)
     private String fname;
 
     @Column(name = "PORTLET_TITLE", length = 128, nullable = false)
-    @Index(name = "IDX_PORTLET_DEF__TITLE")
     private String title;
 
     @ManyToOne(targetEntity = PortletTypeImpl.class, optional = false)
@@ -177,9 +183,9 @@ public class PortletDefinitionImpl implements IPortletDefinition {
             fetch = FetchType.EAGER,
             orphanRemoval = true)
     @JoinColumn(name = "PORTLET_DEF_ID", nullable = false)
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.SELECT) // FM JOIN does BAD things to collections that support duplicates
-    @OrderBy("ENTRY_DATE ASC")
+    @OrderBy("ENTRY_DATE ASC, ENTRY_ID ASC")
     private List<IPortletLifecycleEntry> lifecycleEntries = new ArrayList<>();
 
     /**
@@ -193,14 +199,14 @@ public class PortletDefinitionImpl implements IPortletDefinition {
             orphanRemoval = true)
     @JoinColumn(name = "PORTLET_DEF_ID", nullable = false)
     @MapKey(name = "name")
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private Map<String, IPortletDefinitionParameter> parameters = new LinkedHashMap<>();
 
     @ElementCollection(fetch = FetchType.EAGER, targetClass = PortletLocalizationData.class)
     @CollectionTable(name = "UP_PORTLET_DEF_MDATA", joinColumns = @JoinColumn(name = "PORTLET_ID"))
     @MapKeyColumn(name = "LOCALE", length = 64)
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private final Map<String, PortletLocalizationData> localizations = new LinkedHashMap<>();
 
@@ -223,7 +229,7 @@ public class PortletDefinitionImpl implements IPortletDefinition {
 
     /** Used by the ORM layer to create instances of the object. */
     @SuppressWarnings("unused")
-    private PortletDefinitionImpl() {
+    protected PortletDefinitionImpl() {
         this.internalPortletDefinitionId = -1;
         this.entityVersion = -1;
         this.portletPreferences = null;
@@ -237,14 +243,14 @@ public class PortletDefinitionImpl implements IPortletDefinition {
             String applicationId,
             String portletName,
             boolean isFramework) {
-        Validate.notNull(portletType);
-        Validate.notNull(name);
-        Validate.notNull(fname);
-        Validate.notNull(title);
+        Assert.notNull(portletType, "portletType must not be null");
+        Assert.notNull(name, "name must not be null");
+        Assert.notNull(fname, "fname must not be null");
+        Assert.notNull(title, "title must not be null");
         if (!isFramework) {
-            Validate.notNull(applicationId);
+            Assert.notNull(applicationId, "applicationId must not be null");
         }
-        Validate.notNull(portletName);
+        Assert.notNull(portletName, "portletName must not be null");
 
         this.internalPortletDefinitionId = -1;
         this.entityVersion = -1;
@@ -269,14 +275,14 @@ public class PortletDefinitionImpl implements IPortletDefinition {
             String portletName,
             boolean isFramework,
             IPortletDefinitionId Id) {
-        Validate.notNull(portletType);
-        Validate.notNull(name);
-        Validate.notNull(fname);
-        Validate.notNull(title);
+        Assert.notNull(portletType, "portletType must not be null");
+        Assert.notNull(name, "name must not be null");
+        Assert.notNull(fname, "fname must not be null");
+        Assert.notNull(title, "title must not be null");
         if (!isFramework) {
-            Validate.notNull(applicationId);
+            Assert.notNull(applicationId, "applicationId must not be null");
         }
-        Validate.notNull(portletName);
+        Assert.notNull(portletName, "portletName must not be null");
 
         this.internalPortletDefinitionId = Id.getLongId();
         this.entityVersion = -1;
@@ -310,7 +316,9 @@ public class PortletDefinitionImpl implements IPortletDefinition {
 
     // ** APIs for portlet definitions **//
 
-    /** @return the rating */
+    /**
+     * @return the rating
+     */
     @Override
     public Double getRating() {
         return rating;
@@ -323,24 +331,34 @@ public class PortletDefinitionImpl implements IPortletDefinition {
      */
     @Override
     public void setRating(Double rating) {
-        Validate.notNull(rating, "Rating cannot be null.  Maybe you meant 0?");
+        Assert.notNull(rating, "Rating cannot be null.  Maybe you meant 0?");
         if (rating > IMarketplaceRating.MAX_RATING || rating < IMarketplaceRating.MIN_RATING) {
             throw new IllegalArgumentException();
         }
         this.rating = rating;
     }
 
-    /** @return the count of users that rated this portlet. Will not return null */
+    /**
+     * @return the count of users that rated this portlet. Will not return null
+     */
     @Override
     public Long getUsersRated() {
         return usersRated == null ? 0 : usersRated;
     }
 
-    /** @param usersRated - Number of users that rated this portlet. */
+    /**
+     * @param usersRated - Number of users that rated this portlet.
+     */
     @Override
     public void setUsersRated(Long usersRated) {
-        Validate.isTrue(usersRated > -1L, "Number of Users that rated shouldn't be under zero");
+        Assert.isTrue(usersRated > -1L, "Number of Users that rated shouldn't be under zero");
         this.usersRated = usersRated;
+    }
+
+    /** Makes the portlet one that nobody has rated, as after its creation. */
+    public void clearRating() {
+        this.rating = null;
+        this.usersRated = null;
     }
 
     /* (non-Javadoc)
@@ -551,32 +569,32 @@ public class PortletDefinitionImpl implements IPortletDefinition {
 
     @Override
     public void addLocalizedDescription(String locale, String chanDesc) {
-        PortletLocalizationData localeData = localizations.get(locale);
-        if (localeData == null) {
-            localeData = new PortletLocalizationData();
-        }
-        localeData.setDescription(chanDesc);
-        localizations.put(locale, localeData);
+        localize(locale, localeData -> localeData.setDescription(chanDesc));
     }
 
     @Override
     public void addLocalizedName(String locale, String chanName) {
-        PortletLocalizationData localeData = localizations.get(locale);
-        if (localeData == null) {
-            localeData = new PortletLocalizationData();
-        }
-        localeData.setName(chanName);
-        localizations.put(locale, localeData);
+        localize(locale, localeData -> localeData.setName(chanName));
     }
 
     @Override
     public void addLocalizedTitle(String locale, String chanTitle) {
-        PortletLocalizationData localeData = localizations.get(locale);
-        if (localeData == null) {
-            localeData = new PortletLocalizationData();
+        localize(locale, localeData -> localeData.setTitle(chanTitle));
+    }
+
+    /** Keeps no entry without a text, because Hibernate stores its row but doesn't load it. */
+    private void localize(String locale, Consumer<PortletLocalizationData> change) {
+        final PortletLocalizationData localeData =
+                localizations.getOrDefault(locale, new PortletLocalizationData());
+        change.accept(localeData);
+        // Oracle stores an empty text as null
+        if (StringUtils.hasLength(localeData.getTitle())
+                || StringUtils.hasLength(localeData.getName())
+                || StringUtils.hasLength(localeData.getDescription())) {
+            localizations.put(locale, localeData);
+        } else {
+            localizations.remove(locale);
         }
-        localeData.setTitle(chanTitle);
-        localizations.put(locale, localeData);
     }
 
     @Override
@@ -686,7 +704,10 @@ public class PortletDefinitionImpl implements IPortletDefinition {
 
     @Override
     public void updateLifecycleState(PortletLifecycleState lifecycleState, IPerson user) {
-        updateLifecycleState(lifecycleState, user, new Date());
+        // MySQL rounds a fraction of a second up. The entry would begin in the future, and the
+        // portlet couldn't be seen until then
+        updateLifecycleState(
+                lifecycleState, user, Date.from(Instant.now().truncatedTo(ChronoUnit.SECONDS)));
     }
 
     /**

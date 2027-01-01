@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.rest.layout;
 
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.layout.IStylesheetUserPreferencesService;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.rendering.IPortalRenderingPipeline;
@@ -29,10 +29,17 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 
+/**
+ * The first version of the layout as JSON: the portlets of each tab, without their columns.
+ *
+ * @deprecated Use /api/v4-3/dlm/layout.json. It has the regions, the columns and more about each
+ *     portlet
+ */
+@Deprecated
 @Controller
 public class LayoutJsonV1RenderingController {
 
-    public static final String STRUCTURE_STYLESHEET_NAME = "DLMMobileColumns";
+    public static final String STRUCTURE_STYLESHEET_NAME = "DLMTabsColumnsJS";
     public static final String THEME_STYLESHEET_NAME = "JsonLayout";
     public static final String URL = "/v1/dlm/layout.json";
 

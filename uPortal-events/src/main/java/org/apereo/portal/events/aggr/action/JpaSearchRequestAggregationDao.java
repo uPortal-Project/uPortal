@@ -16,18 +16,20 @@ package org.apereo.portal.events.aggr.action;
 
 import com.google.common.base.Function;
 import com.google.common.collect.ImmutableSet;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.time.LocalDate;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.JoinType;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.BaseAggregationImpl_;
 import org.apereo.portal.events.aggr.DateDimension;
@@ -38,8 +40,6 @@ import org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl_;
 import org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl;
 import org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl_;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
-import org.joda.time.DateTime;
-import org.joda.time.LocalDate;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -109,7 +109,8 @@ public class JpaSearchRequestAggregationDao
                                         keyPredicates.toArray(new Predicate[keyPredicates.size()]));
                                 criteriaQuery.orderBy(
                                         cb.desc(dd.get(DateDimensionImpl_.date)),
-                                        cb.desc(td.get(TimeDimensionImpl_.time)));
+                                        cb.desc(td.get(TimeDimensionImpl_.time)),
+                                        cb.asc(id(ba)));
 
                                 return criteriaQuery;
                             }
@@ -163,8 +164,8 @@ public class JpaSearchRequestAggregationDao
 
     @Override
     public final List<SearchRequestAggregationImpl> getAggregations(
-            DateTime start,
-            DateTime end,
+            ZonedDateTime start,
+            ZonedDateTime end,
             AggregationInterval interval,
             AggregatedGroupMapping aggregatedGroupMapping,
             AggregatedGroupMapping... aggregatedGroupMappings) {

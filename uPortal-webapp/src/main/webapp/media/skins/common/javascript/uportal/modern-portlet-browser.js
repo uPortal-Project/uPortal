@@ -8,7 +8,7 @@ class PortletBrowser {
     constructor(container, gallery, options = {}) {
         this.container = container;
         this.gallery = gallery;
-        this.options = {buttonText: 'Add', buttonAction: 'add', ...options};
+        this.options = {buttonAction: 'add', ...options};
         this.registry = null;
         this.dragManager = null;
         this.state = {
@@ -61,8 +61,15 @@ class PortletBrowser {
         if (searchInput) {
             searchInput.addEventListener('input', (event_) => {
                 const query = event_.target.value.trim();
-                this.state.portletRegex = query ? new RegExp(query, 'i') : null;
-                this.portletView.refresh();
+                // The term is text, not a pattern: escape (, [ and the rest.
+                // The u flag folds case across scripts.
+                this.state.portletRegex = query
+                    ? new RegExp(
+                          query.replaceAll(/[$()*+./?[\\\]^{|}]/g, '\\$&'),
+                          'iu'
+                      )
+                    : null;
+                this.portletView.showFirstPage();
             });
         }
     }
@@ -70,13 +77,13 @@ class PortletBrowser {
     onCategorySelect(category) {
         this.state.currentCategory = category.id;
         this.categoryView.refresh();
-        this.portletView.refresh();
+        this.portletView.showFirstPage();
     }
 
     onPortletSelect(portlet) {
         if (this.options.buttonAction === 'use') {
             // "Use It" functionality - redirect to portlet's maximized view
-            window.location = `/uPortal/p/${portlet.fname}`;
+            window.location = `${this.gallery.options.portalContext}/p/${portlet.fname}`;
             return;
         }
 
@@ -84,33 +91,14 @@ class PortletBrowser {
         this.addPortletToPage(portlet);
     }
 
+    /** The user dropped the portlet before another one, or into a column */
     onPortletDrop(portlet, method, targetID) {
-        // Handle drag and drop portlet addition
-        const options = {
+        this.saveNewPortlet({
             action: 'addPortlet',
             channelID: portlet.id,
             elementID: targetID,
             position: method,
-        };
-
-        // Use the existing persistence component
-        if (window.up && window.up.LayoutPreferencesPersistence) {
-            const persistence = window.up.LayoutPreferencesPersistence(
-                document.body,
-                {
-                    saveLayoutUrl: '/uPortal/api/layout',
-                }
-            );
-
-            persistence.update(options, (data) => {
-                if (data.error) {
-                    console.error('Error adding portlet:', data.error);
-                } else {
-                    // Reload page to show new portlet
-                    window.location.reload();
-                }
-            });
-        }
+        });
     }
 
     addPortletToPage(portlet) {
@@ -142,22 +130,25 @@ class PortletBrowser {
             options.elementID = getActiveTabId();
         }
 
-        // Use the modern persistence component
+        this.saveNewPortlet(options);
+    }
+
+    async saveNewPortlet(options) {
         const persistence = new window.ModernLayoutPreferencesPersistence(
             document.body,
             {
-                saveLayoutUrl: '/uPortal/api/layout',
+                saveLayoutUrl: this.gallery.options.layoutPersistenceUrl,
             }
         );
 
-        persistence.update(options, (data) => {
-            if (data.error) {
-                console.error('Error adding portlet:', data.error);
-            } else {
-                // Reload page to show new portlet
-                window.location.reload();
-            }
-        });
+        try {
+            await persistence.update(options);
+        } catch {
+            // The user has seen the message by now
+            return;
+        }
+        // Reload page to show new portlet
+        window.location.reload();
     }
 }
 
@@ -171,7 +162,7 @@ class PortletRegistry {
     async load() {
         return new Promise((resolve) => {
             up.jQuery.ajax({
-                url: '/uPortal/api/portletList',
+                url: this.url,
                 success: (data) => {
                     this.processRegistryData(data);
                     resolve();
@@ -282,7 +273,7 @@ class CategoryListView {
 
         // Build categories list
         const categories = [
-            {id: '', name: 'ALL', description: 'All Categories'},
+            {id: '', name: this.browser.gallery.messages.allCategories},
             ...this.browser.registry
                 .getAllCategories()
                 .filter(
@@ -415,6 +406,12 @@ class PortletListView {
         this.renderPagination(portlets.length);
     }
 
+    /** For another search or category, whose list can be shorter than the page shown now */
+    showFirstPage() {
+        this.currentPage = 0;
+        this.refresh();
+    }
+
     getFilteredPortlets() {
         let portlets = this.browser.state.currentCategory
             ? this.browser.registry.getMemberPortlets(
@@ -470,9 +467,9 @@ class PortletListView {
 
         portletElement.innerHTML = `
             <div class="ri-wrapper portlet-wrapper">
-                <a class="ri-utility portlet-thumb-gripper" href="#" title="Drag to add content"><span>Drag Handle</span></a>
+                <a class="ri-utility portlet-thumb-gripper" href="#"><span></span></a>
                 <a href="#" class="ri-link portlet-thumb-link">
-                    <span>${this.browser.options.buttonText}</span>
+                    <span></span>
                 </a>
                 <div class="ri-content portlet-thumb-content ui-helper-clearfix">
                     <div class="ri-titlebar portlet-thumb-titlebar">${portlet.title}</div>
@@ -482,8 +479,12 @@ class PortletListView {
             </div>
         `;
 
+        portletElement.querySelector('.portlet-thumb-gripper').title =
+            this.browser.gallery.messages.dragToAdd;
         const linkElement = portletElement.querySelector('.portlet-thumb-link');
         if (linkElement) {
+            linkElement.querySelector('span').textContent =
+                this.browser.options.buttonText;
             linkElement.addEventListener('click', (event_) => {
                 event_.preventDefault();
                 this.browser.onPortletSelect(portlet);

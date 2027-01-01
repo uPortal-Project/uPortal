@@ -14,10 +14,12 @@
  */
 package org.apereo.portal.json.rendering;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.util.regex.MatchResult;
 import javax.xml.stream.events.StartElement;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -27,22 +29,28 @@ public class JsonLayoutPlaceholderEventSourceTest {
     private MockHttpServletRequest req;
     private MockHttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() {
         jsonLayoutPlaceholderEventSource = new JsonLayoutPlaceholderEventSource();
         res = new MockHttpServletResponse();
         req = new MockHttpServletRequest();
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testGenerateCharacterEventsNull() {
         MatchResult result = null;
-        jsonLayoutPlaceholderEventSource.generateCharacterEvents(req, result, null);
+        assertThrows(
+                NullPointerException.class,
+                () -> jsonLayoutPlaceholderEventSource.generateCharacterEvents(req, result, null));
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testGenerateCharacterEvents() {
         StartElement startElement = null;
-        jsonLayoutPlaceholderEventSource.generateCharacterEvents(req, startElement, null);
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        jsonLayoutPlaceholderEventSource.generateCharacterEvents(
+                                req, startElement, null));
     }
 }

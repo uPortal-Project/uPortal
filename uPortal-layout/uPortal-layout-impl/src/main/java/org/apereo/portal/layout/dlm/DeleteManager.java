@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.layout.dlm;
 
+import java.util.HashSet;
+import java.util.Set;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.PortalException;
@@ -51,8 +53,16 @@ public class DeleteManager {
     /**
      * Get the delete set if any from the plf and process each delete command removing any that fail
      * from the delete set so that the delete set is self cleaning.
+     *
+     * <p>A fragment's node that the user moved is still in the fragment's folder at this point, as
+     * only the position set of the folder it was moved to records the move. If the user deleted the
+     * fragment's folder, that node is put into <code>movedNodes</code>, for the position set to
+     * place it.
+     *
+     * @param movedNodes an element of the ilf that isn't part of the user's layout
      */
-    static void applyAndUpdateDeleteSet(Document plf, Document ilf, IntegrationResult result) {
+    static void applyAndUpdateDeleteSet(
+            Document plf, Document ilf, Element movedNodes, IntegrationResult result) {
 
         Element dSet = null;
         try {
@@ -64,9 +74,10 @@ public class DeleteManager {
         if (dSet == null) return;
 
         NodeList deletes = dSet.getChildNodes();
+        Set<String> positionedIds = getPositionedIds(plf, deletes);
 
         for (int i = deletes.getLength() - 1; i >= 0; i--) {
-            if (applyDelete((Element) deletes.item(i), ilf) == false) {
+            if (applyDelete((Element) deletes.item(i), ilf, positionedIds, movedNodes) == false) {
                 dSet.removeChild(deletes.item(i));
                 result.setChangedPLF(true);
             } else {
@@ -85,7 +96,8 @@ public class DeleteManager {
      * If the delete is disallowed or the target element no longer exists in the document the delete
      * command fails and returns false.
      */
-    private static boolean applyDelete(Element delete, Document ilf) {
+    private static boolean applyDelete(
+            Element delete, Document ilf, Set<String> positionedIds, Element movedNodes) {
         String nodeID = delete.getAttribute(Constants.ATT_NAME);
 
         Element e = ilf.getElementById(nodeID);
@@ -95,10 +107,48 @@ public class DeleteManager {
         String deleteAllowed = e.getAttribute(Constants.ATT_DELETE_ALLOWED);
         if (deleteAllowed.equals("false")) return false;
 
+        keepPositionedNodes(e, positionedIds, movedNodes);
+
         Element p = (Element) e.getParentNode();
         e.setIdAttribute(Constants.ATT_ID, false);
         p.removeChild(e);
         return true;
+    }
+
+    /**
+     * The ids in the position sets of the plf, without those of the nodes that the user deleted.
+     */
+    private static Set<String> getPositionedIds(Document plf, NodeList deletes) {
+        Set<String> ids = new HashSet<>();
+        NodeList positions = plf.getElementsByTagName(Constants.ELM_POSITION);
+        for (int i = 0; i < positions.getLength(); i++) {
+            ids.add(((Element) positions.item(i)).getAttribute(Constants.ATT_NAME));
+        }
+        for (int i = 0; i < deletes.getLength(); i++) {
+            ids.remove(((Element) deletes.item(i)).getAttribute(Constants.ATT_NAME));
+        }
+        return ids;
+    }
+
+    /**
+     * Takes the nodes with one of the ids out of the folder. A node inside such a node stays in it:
+     * its own position set finds it there.
+     */
+    private static void keepPositionedNodes(
+            Element folder, Set<String> positionedIds, Element movedNodes) {
+        Node child = folder.getFirstChild();
+        while (child != null) {
+            Node next = child.getNextSibling();
+            if (child instanceof Element) {
+                Element element = (Element) child;
+                if (positionedIds.contains(element.getAttribute(Constants.ATT_ID))) {
+                    movedNodes.appendChild(element);
+                } else {
+                    keepPositionedNodes(element, positionedIds, movedNodes);
+                }
+            }
+            child = next;
+        }
     }
 
     /**
@@ -152,6 +202,7 @@ public class DeleteManager {
         Element delSet = getDeleteSet(plf, person, true);
         addDeleteDirective(compViewNode, elementID, person, plf, delSet);
     }
+
     /**
      * This method does the actual work of adding a delete directive and then recursively calling
      * itself for any incoporated children that need to be deleted as well.

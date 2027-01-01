@@ -23,10 +23,10 @@
     xmlns:util="http://www.springframework.org/schema/util"
     xmlns:tx="http://www.springframework.org/schema/tx"
     xmlns:aop="http://www.springframework.org/schema/aop"
-    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-                        http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx-3.1.xsd
-                        http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop-3.1.xsd
-                        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd">
+    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                        http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
+                        http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop.xsd
+                        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
                         
     <bean id="uPortalLockExecutor" class="org.springframework.scheduling.concurrent.ThreadPoolExecutorFactoryBean">
         <qualifier value="uPortalLockExecutor" />
@@ -49,7 +49,10 @@
     </bean>
 
     <bean id="clusterLockDao" class="org.apereo.portal.concurrency.locking.JpaClusterLockDao">
-        <property name="abandonedLockAge" value="PT0.100S" />
+        <!-- Longer than the whole seconds that MySQL and MariaDB keep the lock times in, and than
+             the lock service's one-second update rate. At 100 ms a lock looked abandoned as soon
+             as it was taken, and the threads of the concurrent tests took it over. -->
+        <property name="abandonedLockAge" value="PT60S" />
     </bean>
     
     <bean id="portalInfoProvider" class="org.apereo.portal.spring.MockitoFactoryBean">

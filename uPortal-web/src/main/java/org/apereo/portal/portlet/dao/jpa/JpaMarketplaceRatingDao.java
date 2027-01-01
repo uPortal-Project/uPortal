@@ -15,19 +15,19 @@
 package org.apereo.portal.portlet.dao.jpa;
 
 import com.google.common.base.Function;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import javax.persistence.EntityManager;
-import javax.persistence.Query;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Path;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-import org.apache.commons.lang.Validate;
+import org.apereo.portal.IUserDataRemover;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.portlet.dao.IMarketplaceRatingDao;
@@ -39,10 +39,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository("marketplaceRatingDAO")
 @Qualifier("persistence")
-public class JpaMarketplaceRatingDao extends BasePortalJpaDao implements IMarketplaceRatingDao {
+public class JpaMarketplaceRatingDao extends BasePortalJpaDao
+        implements IMarketplaceRatingDao, IUserDataRemover {
 
     private static final String CLEAR_RATINGS_JPQL =
             "DELETE FROM MarketplaceRatingImpl m "
@@ -86,7 +88,7 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao implements IMarket
     @PortalTransactional
     public IMarketplaceRating createOrUpdateRating(
             IMarketplaceRating marketplaceRatingImplementation) {
-        Validate.notNull(marketplaceRatingImplementation, "MarketplaceRatingImpl must not be null");
+        Assert.notNull(marketplaceRatingImplementation, "MarketplaceRatingImpl must not be null");
         final EntityManager entityManager = this.getEntityManager();
         IMarketplaceRating temp =
                 this.getRating(marketplaceRatingImplementation.getMarketplaceRatingPK());
@@ -106,24 +108,17 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao implements IMarket
     public IMarketplaceRating createOrUpdateRating(
             int rating, String userName, String review, IPortletDefinition portletDefinition) {
         MarketplaceRatingImpl temp = new MarketplaceRatingImpl();
-        PortletDefinitionImpl tempPortlet =
-                new PortletDefinitionImpl(
-                        portletDefinition.getType(),
-                        portletDefinition.getFName(),
-                        portletDefinition.getName(),
-                        portletDefinition.getTitle(),
-                        portletDefinition.getPortletDescriptorKey().getWebAppName(),
-                        portletDefinition.getPortletDescriptorKey().getPortletName(),
-                        portletDefinition.getPortletDescriptorKey().isFrameworkPortlet(),
-                        portletDefinition.getPortletDefinitionId());
-        MarketplaceRatingPK tempPK = new MarketplaceRatingPK(userName, tempPortlet);
+        MarketplaceRatingPK tempPK =
+                new MarketplaceRatingPK(userName, reference(portletDefinition));
         temp.setMarketplaceRatingPK(tempPK);
         temp.setRating(rating);
         temp.setReview(review);
         return this.createOrUpdateRating(temp);
     }
 
-    /** @return List of all ratings */
+    /**
+     * @return List of all ratings
+     */
     @Override
     @PortalTransactionalReadOnly
     @OpenEntityManager(unitName = PERSISTENCE_UNIT_NAME)
@@ -166,17 +161,8 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao implements IMarket
     @Override
     @PortalTransactional
     public IMarketplaceRating getRating(String userName, IPortletDefinition portletDefinition) {
-        PortletDefinitionImpl tempPortlet =
-                new PortletDefinitionImpl(
-                        portletDefinition.getType(),
-                        portletDefinition.getFName(),
-                        portletDefinition.getName(),
-                        portletDefinition.getTitle(),
-                        portletDefinition.getPortletDescriptorKey().getWebAppName(),
-                        portletDefinition.getPortletDescriptorKey().getPortletName(),
-                        portletDefinition.getPortletDescriptorKey().isFrameworkPortlet(),
-                        portletDefinition.getPortletDefinitionId());
-        MarketplaceRatingPK tempPK = new MarketplaceRatingPK(userName, tempPortlet);
+        MarketplaceRatingPK tempPK =
+                new MarketplaceRatingPK(userName, reference(portletDefinition));
         return this.getRating(tempPK);
     }
 
@@ -240,7 +226,7 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao implements IMarket
     @Override
     @PortalTransactional
     public void deleteRating(IMarketplaceRating marketplaceRatingImplementation) {
-        Validate.notNull(
+        Assert.notNull(
                 marketplaceRatingImplementation, "marketplaceRatingImplementation can not be null");
         final IMarketplaceRating persistentMarketplaceRatingImpl;
         final EntityManager entityManager = this.getEntityManager();
@@ -255,7 +241,7 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao implements IMarket
     @Override
     @PortalTransactional
     public void clearRatingsForPortlet(IPortletDefinition portletDefinition) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
         final EntityManager em = getEntityManager();
         final Query query = em.createQuery(CLEAR_RATINGS_JPQL);
         query.setParameter("portletDefinition", portletDefinition);
@@ -302,5 +288,36 @@ public class JpaMarketplaceRatingDao extends BasePortalJpaDao implements IMarket
                 }
             }
         }
+
+        // The portlets whose last rating is gone. Not an UPDATE, which would drop all definitions
+        // from the cache at each run, also when there is nothing to change.
+        em.createQuery(
+                        "SELECT d FROM PortletDefinitionImpl d"
+                                + " WHERE (d.rating IS NOT NULL OR d.usersRated IS NOT NULL)"
+                                + "   AND NOT EXISTS (SELECT m.rating FROM MarketplaceRatingImpl m"
+                                + "     WHERE m.marketplaceRatingPK.portletDefinition = d)",
+                        PortletDefinitionImpl.class)
+                .getResultList()
+                .forEach(PortletDefinitionImpl::clearRating);
+    }
+
+    @Override
+    @PortalTransactional
+    public void removeUserData(String userName) {
+        getEntityManager()
+                .createQuery(
+                        "DELETE FROM MarketplaceRatingImpl m"
+                                + " WHERE m.marketplaceRatingPK.userName = :userName")
+                .setParameter("userName", userName)
+                .executeUpdate();
+    }
+
+    /**
+     * The definition by its id, without reading it. A new object with the id of a stored definition
+     * would not do: Hibernate refuses it, because it has an id but no version.
+     */
+    private PortletDefinitionImpl reference(IPortletDefinition portletDefinition) {
+        final String id = portletDefinition.getPortletDefinitionId().getStringId();
+        return this.getEntityManager().getReference(PortletDefinitionImpl.class, Long.valueOf(id));
     }
 }

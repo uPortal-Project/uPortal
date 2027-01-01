@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.delegation;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.concurrent.ConcurrentMap;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.api.portlet.DelegationRequest;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.url.IPortalRequestUtils;

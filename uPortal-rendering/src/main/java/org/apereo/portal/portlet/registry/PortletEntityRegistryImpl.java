@@ -14,7 +14,8 @@
  */
 package org.apereo.portal.portlet.registry;
 
-import com.google.common.base.Function;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -23,11 +24,6 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import javax.portlet.WindowState;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.PortalException;
@@ -57,13 +53,17 @@ import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.ConcurrentMapUtils;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.utils.web.PortalWebUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.orm.hibernate3.HibernateOptimisticLockingFailureException;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.util.WebUtils;
 
@@ -79,8 +79,6 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
 
     private static final String PORTLET_ENTITY_DATA_ATTRIBUTE =
             PortletEntityRegistryImpl.class.getName() + ".PORTLET_ENTITY_DATA";
-    private static final String PORTLET_ENTITY_ATTRIBUTE =
-            PortletEntityRegistryImpl.class.getName() + ".PORTLET_ENTITY.thread-";
     private static final String PORTLET_ENTITY_LOCK_MAP_ATTRIBUTE =
             PortletEntityRegistryImpl.class.getName() + ".PORTLET_ENTITY_LOCK_MAP_ATTRIBUTE";
     private static final String PORTLET_DEFINITION_LOOKUP_MAP_ATTRIBUTE =
@@ -93,7 +91,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
     private IPortletDefinitionRegistry portletDefinitionRegistry;
     private IPortalRequestUtils portalRequestUtils;
     private IStylesheetDescriptorDao stylesheetDescriptorDao;
-    private Ehcache entityIdParseCache;
+    private Cache entityIdParseCache;
 
     @Autowired
     public void setStylesheetDescriptorDao(IStylesheetDescriptorDao stylesheetDescriptorDao) {
@@ -101,9 +99,14 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
     }
 
     @Autowired
-    public void setEntityIdParseCache(
-            @Qualifier("org.apereo.portal.portlet.dao.jpa.PortletEntityImpl.idParseCache")
-                    Ehcache entityIdParseCache) {
+    public void setCacheManager(CacheManager cacheManager) {
+        this.setEntityIdParseCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.portlet.dao.jpa.PortletEntityImpl.idParseCache"));
+    }
+
+    public void setEntityIdParseCache(Cache entityIdParseCache) {
         this.entityIdParseCache = entityIdParseCache;
     }
 
@@ -133,13 +136,9 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
     @Override
     public IPortletEntity getPortletEntity(
             HttpServletRequest request, IPortletEntityId portletEntityId) {
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
-        // Sync on the request map to make sure duplicate IPortletEntitys aren't ever created
-        final PortletEntityCache<IPortletEntity> portletEntityCache =
-                this.getPortletEntityMap(request);
-
-        return this.getPortletEntity(request, portletEntityCache, portletEntityId, null, -1);
+        return this.getPortletEntity(request, portletEntityId, null, -1);
     }
 
     /* (non-Javadoc)
@@ -156,8 +155,8 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
     @Override
     public IPortletEntity getOrCreateDefaultPortletEntity(
             HttpServletRequest request, IPortletDefinitionId portletDefinitionId) {
-        Validate.notNull(request, "HttpServletRequest cannot be null");
-        Validate.notNull(portletDefinitionId, "portletDefinitionId cannot be null");
+        Assert.notNull(request, "HttpServletRequest cannot be null");
+        Assert.notNull(portletDefinitionId, "portletDefinitionId cannot be null");
 
         final IPortletDefinition portletDefinition =
                 this.getPortletDefinition(request, portletDefinitionId);
@@ -231,11 +230,8 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
             IPortletDefinitionId portletDefinitionId,
             String layoutNodeId,
             int userId) {
-        final PortletEntityCache<IPortletEntity> portletEntityCache = getPortletEntityMap(request);
-
         // Try just getting an existing entity first
-        IPortletEntity portletEntity =
-                this.getPortletEntity(request, portletEntityCache, null, layoutNodeId, userId);
+        IPortletEntity portletEntity = this.getPortletEntity(request, null, layoutNodeId, userId);
 
         // Found an existing entity!
         if (portletEntity != null) {
@@ -254,22 +250,14 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
             this.deletePortletEntity(request, portletEntity, false);
         }
 
-        // Create the entity data object and store it in the session map (if not already there)
-        final PortletEntityCache<PortletEntityData> portletEntityDataMap =
-                this.getPortletEntityDataMap(request);
-
+        // Create the entity data object and store it in the session (if not already there)
         final IPortletEntityId portletEntityId =
                 this.createConsistentPortletEntityId(portletDefinitionId, layoutNodeId, userId);
         PortletEntityData portletEntityData =
                 new PortletEntityData(portletEntityId, portletDefinitionId, layoutNodeId, userId);
-        portletEntityData = portletEntityDataMap.storeIfAbsentEntity(portletEntityData);
+        portletEntityData = this.storeIfAbsentPortletEntityData(request, portletEntityData);
 
-        portletEntity = wrapPortletEntityData(portletEntityData);
-
-        // Stick the wrapper in the request map
-        portletEntity = portletEntityCache.storeIfAbsentEntity(portletEntity);
-
-        return portletEntity;
+        return wrapPortletEntityData(portletEntityData);
     }
 
     @Override
@@ -332,7 +320,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
      */
     @Override
     public void storePortletEntity(HttpServletRequest request, final IPortletEntity portletEntity) {
-        Validate.notNull(portletEntity, "portletEntity can not be null");
+        Assert.notNull(portletEntity, "portletEntity can not be null");
 
         final IUserInstance userInstance = this.userInstanceManager.getUserInstance(request);
         final IPerson person = userInstance.getPerson();
@@ -356,7 +344,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
                 if (shouldBePersisted) {
                     try {
                         this.portletEntityDao.updatePortletEntity(persistentEntity);
-                    } catch (HibernateOptimisticLockingFailureException e) {
+                    } catch (ObjectOptimisticLockingFailureException e) {
                         // Check if this exception is from the entity being deleted from under us.
                         final boolean exists =
                                 this.portletEntityDao.portletEntityExists(
@@ -391,7 +379,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
             } else if (portletEntity instanceof SessionPortletEntityImpl) {
                 // There are preferences on the interim entity, create an store it
                 if (shouldBePersisted) {
-                    // Remove the session scoped entity from the request and session caches
+                    // Remove the session scoped entity from the session cache
                     this.deletePortletEntity(request, portletEntity, false);
 
                     final IPortletEntity persistentEntity =
@@ -425,15 +413,9 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
                                         + ". The passed entity has no preferences so the persistent version will be deleted");
                         this.deletePortletEntity(request, existingPersistentEntity, false);
 
-                        // Add to request cache
-                        final PortletEntityCache<IPortletEntity> portletEntityMap =
-                                this.getPortletEntityMap(request);
-                        portletEntityMap.storeIfAbsentEntity(portletEntity);
-
                         // Add to session cache
-                        final PortletEntityCache<PortletEntityData> portletEntityDataMap =
-                                this.getPortletEntityDataMap(request);
-                        portletEntityDataMap.storeIfAbsentEntity(
+                        this.storeIfAbsentPortletEntityData(
+                                request,
                                 ((SessionPortletEntityImpl) portletEntity).getPortletEntityData());
                     }
                 }
@@ -576,20 +558,13 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
         return persistentEntity;
     }
 
-    /** Delete a portlet entity, removes it from the request, session and persistent stores */
+    /** Delete a portlet entity, removes it from the session and persistent stores */
     protected void deletePortletEntity(
             HttpServletRequest request, IPortletEntity portletEntity, boolean cacheOnly) {
         final IPortletEntityId portletEntityId = portletEntity.getPortletEntityId();
 
-        // Remove from request cache
-        final PortletEntityCache<IPortletEntity> portletEntityMap =
-                this.getPortletEntityMap(request);
-        portletEntityMap.removeEntity(portletEntityId);
-
         // Remove from session cache
-        final PortletEntityCache<PortletEntityData> portletEntityDataMap =
-                this.getPortletEntityDataMap(request);
-        portletEntityDataMap.removeEntity(portletEntityId);
+        this.removePortletEntityData(request, portletEntityId);
 
         if (!cacheOnly && portletEntity instanceof PersistentPortletEntityWrapper) {
             final IPortletEntity persistentEntity =
@@ -597,7 +572,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
 
             try {
                 this.portletEntityDao.deletePortletEntity(persistentEntity);
-            } catch (HibernateOptimisticLockingFailureException e) {
+            } catch (ObjectOptimisticLockingFailureException e) {
                 this.logger.warn(
                         "This persistent portlet has already been deleted: "
                                 + persistentEntity
@@ -615,60 +590,36 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
     /** Lookup the portlet entity by layoutNodeId and userId */
     protected IPortletEntity getPortletEntity(
             HttpServletRequest request,
-            PortletEntityCache<IPortletEntity> portletEntityCache,
             IPortletEntityId portletEntityId,
             String layoutNodeId,
             int userId) {
 
         IPortletEntity portletEntity;
 
-        // First look in the request map
-        if (portletEntityId != null) {
-            portletEntity = portletEntityCache.getEntity(portletEntityId);
-        } else {
-            portletEntity = portletEntityCache.getEntity(layoutNodeId, userId);
-        }
-
-        if (portletEntity != null) {
-            logger.trace(
-                    "Found IPortletEntity {} in request cache", portletEntity.getPortletEntityId());
-            return portletEntity;
-        }
-
-        // Didn't find it, next look in the session map
-        final PortletEntityCache<PortletEntityData> portletEntityDataMap =
-                this.getPortletEntityDataMap(request);
+        // First look in the session
         final PortletEntityData portletEntityData;
         if (portletEntityId != null) {
-            portletEntityData = portletEntityDataMap.getEntity(portletEntityId);
+            portletEntityData = this.getPortletEntityData(request, portletEntityId);
         } else {
-            portletEntityData = portletEntityDataMap.getEntity(layoutNodeId, userId);
+            portletEntityData = this.getPortletEntityData(request, layoutNodeId, userId);
         }
 
-        if (portletEntityData != null) {
+        if (portletEntityData != null
+                && this.portletDefinitionRegistry.getPortletDefinition(
+                                portletEntityData.getPortletDefinitionId())
+                        == null) {
+            // The portlet was deleted, and its layout node can have another portlet now
+            this.removePortletEntityData(request, portletEntityData.getPortletEntityId());
+        } else if (portletEntityData != null) {
 
-            // Stick the entity wrapper in the request map (if it wasn't already added by another
-            // thread)
-            portletEntity =
-                    portletEntityCache.storeIfAbsentEntity(
-                            portletEntityData.getPortletEntityId(),
-                            new Function<IPortletEntityId, IPortletEntity>() {
-                                @Override
-                                public IPortletEntity apply(IPortletEntityId input) {
-                                    // Found a session stored entity, wrap it to make it a real
-                                    // IPortletEntity
-                                    logger.trace(
-                                            "Found PortletEntityData {} in session cache, caching wrapper in the request",
-                                            portletEntityData.getPortletEntityId());
-
-                                    return wrapPortletEntityData(portletEntityData);
-                                }
-                            });
-
-            return portletEntity;
+            // Found a session stored entity, wrap it to make it a real IPortletEntity
+            logger.trace(
+                    "Found PortletEntityData {} in session cache",
+                    portletEntityData.getPortletEntityId());
+            return wrapPortletEntityData(portletEntityData);
         }
 
-        // Still didn't find it, look in the persistent store
+        // Didn't find it, look in the persistent store
         if (portletEntityId != null) {
             if (portletEntityId instanceof PortletEntityIdImpl) {
                 final PortletEntityIdImpl consistentPortletEntityId =
@@ -691,26 +642,11 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
             final IPortletEntityId consistentPortletEntityId =
                     this.createConsistentPortletEntityId(portletEntity);
 
-            final IPortletEntity anonPortletEntity = portletEntity;
-
-            // Stick the entity wrapper in the request map (if it wasn't already added by another
-            // thread)
-            portletEntity =
-                    portletEntityCache.storeIfAbsentEntity(
-                            consistentPortletEntityId,
-                            new Function<IPortletEntityId, IPortletEntity>() {
-                                @Override
-                                public IPortletEntity apply(IPortletEntityId input) {
-                                    logger.trace(
-                                            "Found persistent IPortletEntity {}, mapped id to {}, caching the wrapper in the request",
-                                            anonPortletEntity.getPortletEntityId(),
-                                            consistentPortletEntityId);
-                                    return new PersistentPortletEntityWrapper(
-                                            anonPortletEntity, consistentPortletEntityId);
-                                }
-                            });
-
-            return portletEntity;
+            logger.trace(
+                    "Found persistent IPortletEntity {}, mapped id to {}",
+                    portletEntity.getPortletEntityId(),
+                    consistentPortletEntityId);
+            return new PersistentPortletEntityWrapper(portletEntity, consistentPortletEntityId);
         }
 
         // Didn't find an entity, just return null
@@ -732,12 +668,12 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
 
     protected IPortletEntityId parseConsistentPortletEntityId(
             HttpServletRequest request, String consistentEntityIdString) {
-        Validate.notNull(consistentEntityIdString, "consistentEntityIdString can not be null");
+        Assert.notNull(consistentEntityIdString, "consistentEntityIdString can not be null");
 
         // Check in the cache first
-        final Element element = this.entityIdParseCache.get(consistentEntityIdString);
-        if (element != null) {
-            final Object value = element.getObjectValue();
+        final Cache.ValueWrapper cached = this.entityIdParseCache.get(consistentEntityIdString);
+        if (cached != null) {
+            final Object value = cached.get();
             if (value != null) {
                 return (IPortletEntityId) value;
             }
@@ -815,7 +751,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
                 createConsistentPortletEntityId(portletDefinitionId, layoutNodeId, userId);
 
         // Cache the resolution
-        this.entityIdParseCache.put(new Element(consistentEntityIdString, portletEntityId));
+        this.entityIdParseCache.put(consistentEntityIdString, portletEntityId);
 
         return portletEntityId;
     }
@@ -831,40 +767,65 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
         return PortalWebUtils.getMapSessionAttribute(session, PORTLET_ENTITY_LOCK_MAP_ATTRIBUTE);
     }
 
-    protected PortletEntityCache<IPortletEntity> getPortletEntityMap(HttpServletRequest request) {
-        request = portalRequestUtils.getOriginalPortletOrPortalRequest(request);
-
-        // create the thread specific cache name
-        final String entityMapAttribute = PORTLET_ENTITY_ATTRIBUTE + Thread.currentThread().getId();
-
-        // No need to do this in a request attribute mutex since the map is scoped to a specific
-        // thread
-        @SuppressWarnings("unchecked")
-        PortletEntityCache<IPortletEntity> cache =
-                (PortletEntityCache<IPortletEntity>) request.getAttribute(entityMapAttribute);
-        if (cache == null) {
-            cache = new PortletEntityCache<IPortletEntity>(false);
-            request.setAttribute(PORTLET_ENTITY_ATTRIBUTE, cache);
-        }
-
-        return cache;
+    private HttpSession getPortalSession(HttpServletRequest request) {
+        return this.portalRequestUtils.getOriginalPortalRequest(request).getSession();
     }
 
-    protected PortletEntityCache<PortletEntityData> getPortletEntityDataMap(
-            HttpServletRequest request) {
-        request = portalRequestUtils.getOriginalPortalRequest(request);
-        final HttpSession session = request.getSession();
-        final Object mutex = WebUtils.getSessionMutex(session);
-        synchronized (mutex) {
-            @SuppressWarnings("unchecked")
-            PortletEntityCache<PortletEntityData> cache =
-                    (PortletEntityCache<PortletEntityData>)
-                            session.getAttribute(PORTLET_ENTITY_DATA_ATTRIBUTE);
-            if (cache == null) {
-                cache = new PortletEntityCache<PortletEntityData>();
-                session.setAttribute(PORTLET_ENTITY_DATA_ATTRIBUTE, cache);
+    /**
+     * Each entity has a session attribute of its own. A session that is kept outside of the servlet
+     * container gets only the attributes that a request sets. With one attribute for all entities,
+     * two requests at once would each write the entities that they had read, and could bring back
+     * one that the other had removed. It would hide the preferences in the database.
+     */
+    private static String getPortletEntityDataAttribute(String layoutNodeId, int userId) {
+        return PORTLET_ENTITY_DATA_ATTRIBUTE + "." + userId + "." + layoutNodeId;
+    }
+
+    private PortletEntityData getPortletEntityData(
+            HttpServletRequest request, String layoutNodeId, int userId) {
+        return (PortletEntityData)
+                this.getPortalSession(request)
+                        .getAttribute(getPortletEntityDataAttribute(layoutNodeId, userId));
+    }
+
+    private PortletEntityData getPortletEntityData(
+            HttpServletRequest request, IPortletEntityId portletEntityId) {
+        if (!(portletEntityId instanceof PortletEntityIdImpl)) {
+            return null;
+        }
+        final PortletEntityIdImpl id = (PortletEntityIdImpl) portletEntityId;
+        final PortletEntityData data =
+                this.getPortletEntityData(request, id.getLayoutNodeId(), id.getUserId());
+        // The layout node can have had another portlet before
+        return data != null && portletEntityId.equals(data.getPortletEntityId()) ? data : null;
+    }
+
+    private PortletEntityData storeIfAbsentPortletEntityData(
+            HttpServletRequest request, PortletEntityData portletEntityData) {
+        final HttpSession session = this.getPortalSession(request);
+        synchronized (WebUtils.getSessionMutex(session)) {
+            final PortletEntityData existing =
+                    this.getPortletEntityData(request, portletEntityData.getPortletEntityId());
+            if (existing != null) {
+                return existing;
             }
-            return cache;
+            session.setAttribute(
+                    getPortletEntityDataAttribute(
+                            portletEntityData.getLayoutNodeId(), portletEntityData.getUserId()),
+                    portletEntityData);
+            return portletEntityData;
+        }
+    }
+
+    private void removePortletEntityData(
+            HttpServletRequest request, IPortletEntityId portletEntityId) {
+        final HttpSession session = this.getPortalSession(request);
+        synchronized (WebUtils.getSessionMutex(session)) {
+            final PortletEntityData data = this.getPortletEntityData(request, portletEntityId);
+            if (data != null) {
+                session.removeAttribute(
+                        getPortletEntityDataAttribute(data.getLayoutNodeId(), data.getUserId()));
+            }
         }
     }
 

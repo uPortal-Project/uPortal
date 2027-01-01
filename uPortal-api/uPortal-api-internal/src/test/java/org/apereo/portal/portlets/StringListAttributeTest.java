@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.portlets;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class StringListAttributeTest {
 
@@ -41,8 +41,8 @@ public class StringListAttributeTest {
         for (String[] blank : blankScenarios) {
             StringListAttribute sla = new StringListAttribute(blank);
             assertTrue(
-                    "StringListAttribute should be blank for values:  " + Arrays.toString(blank),
-                    sla.isBlank());
+                    sla.isBlank(),
+                    "StringListAttribute should be blank for values:  " + Arrays.toString(blank));
         }
     }
 
@@ -60,9 +60,9 @@ public class StringListAttributeTest {
         for (String[] nonBlank : nonBlankScenarios) {
             StringListAttribute sla = new StringListAttribute(nonBlank);
             assertFalse(
+                    sla.isBlank(),
                     "StringListAttribute should NOT be blank for values:  "
-                            + Arrays.toString(nonBlank),
-                    sla.isBlank());
+                            + Arrays.toString(nonBlank));
         }
     }
 }

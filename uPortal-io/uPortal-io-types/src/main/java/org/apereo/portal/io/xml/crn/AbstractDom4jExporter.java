@@ -31,34 +31,49 @@ import org.dom4j.Element;
 import org.dom4j.io.DocumentSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Required;
 import org.springframework.oxm.Marshaller;
 import org.springframework.oxm.XmlMappingException;
+import org.springframework.util.Assert;
 
 /** Base class used for exporting DOM4j data */
 public abstract class AbstractDom4jExporter
-        implements IDataExporter<Tuple<String, Element>>, Marshaller {
+        implements IDataExporter<Tuple<String, Element>>, Marshaller, InitializingBean {
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
     private XmlUtilities xmlUtilities;
     private IPortalDataType portalDataType;
     private Function<IPortalDataType, Iterable<? extends IPortalData>> portalDataRetriever;
+    private Function<Tuple<String, Element>, String> fileNameFunction;
 
     @Autowired
     public void setXmlUtilities(XmlUtilities xmlUtilities) {
         this.xmlUtilities = xmlUtilities;
     }
 
-    @Required
     public void setPortalDataType(IPortalDataType portalDataType) {
         this.portalDataType = portalDataType;
     }
 
-    @Required
     public void setPortalDataRetriever(
             Function<IPortalDataType, Iterable<? extends IPortalData>> portalDataRetriever) {
         this.portalDataRetriever = portalDataRetriever;
+    }
+
+    /**
+     * An optional function that resolves the filename for each exported node. If not specified the
+     * default data id used.
+     */
+    public void setFileNameFunction(Function<Tuple<String, Element>, String> fileNameFunction) {
+        this.fileNameFunction = fileNameFunction;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(this.portalDataType != null, "The property 'portalDataType' is required");
+        Assert.state(
+                this.portalDataRetriever != null, "The property 'portalDataRetriever' is required");
     }
 
     /* (non-Javadoc)
@@ -97,7 +112,8 @@ public abstract class AbstractDom4jExporter
      */
     @Override
     public String getFileName(Tuple<String, Element> data) {
-        return SafeFilenameUtils.makeSafeFilename(data.first);
+        return SafeFilenameUtils.makeSafeFilename(
+                fileNameFunction == null ? data.first : fileNameFunction.apply(data));
     }
 
     /* (non-Javadoc)

@@ -15,15 +15,16 @@
 package org.apereo.portal.tenants;
 
 import com.google.common.base.Function;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Root;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import javax.persistence.EntityManager;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Root;
+import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.springframework.stereotype.Repository;
 
@@ -100,14 +101,22 @@ import org.springframework.stereotype.Repository;
 
     @Override
     public ITenant getTenantByFName(String fname) {
+        // A query with an invalid fname fails with a PersistenceException. No tenant can have one,
+        // so the answer is the same as for an fname that no tenant has.
+        if (!FunctionalNameType.isValid(fname)) {
+            throw tenantNotFound(fname);
+        }
         final TypedQuery<JpaTenant> query = createCachedQuery(tenantByFNameQuery);
         query.setParameter(fnameParameter, fname);
         final List<JpaTenant> list = query.getResultList();
         if (list.size() == 0) {
-            final String msg = "Tenant not found with fname:  " + fname;
-            throw new IllegalArgumentException(msg);
+            throw tenantNotFound(fname);
         }
         return list.get(0);
+    }
+
+    private static IllegalArgumentException tenantNotFound(String fname) {
+        return new IllegalArgumentException("Tenant not found with fname:  " + fname);
     }
 
     @Override
@@ -148,6 +157,8 @@ import org.springframework.stereotype.Repository;
             throw new IllegalArgumentException(msg);
         }
 
-        getEntityManager().remove(tenant);
+        // The rollback of an earlier step in the same request detaches the tenant
+        final EntityManager entityManager = getEntityManager();
+        entityManager.remove(entityManager.contains(tenant) ? tenant : entityManager.merge(tenant));
     }
 }

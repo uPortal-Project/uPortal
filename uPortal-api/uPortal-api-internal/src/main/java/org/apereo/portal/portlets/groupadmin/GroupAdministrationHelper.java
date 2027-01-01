@@ -14,6 +14,11 @@
  */
 package org.apereo.portal.portlets.groupadmin;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
@@ -28,6 +33,7 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.RuntimeAuthorizationException;
 import org.apereo.portal.services.AuthorizationServiceFacade;
 import org.apereo.portal.services.GroupService;
+import org.apereo.portal.utils.ReadAhead;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -86,12 +92,77 @@ public class GroupAdministrationHelper {
         form.setType(groupListHelper.getEntityType(group).toString());
 
         // add child groups to our group form bean
-        for (IGroupMember child : group.getChildren()) {
-            JsonEntityBean childBean = groupListHelper.getEntity(child);
-            form.addMember(childBean);
+        final Set<IGroupMember> children = group.getChildren();
+        try (ReadAhead ahead = ReadAhead.of(children.stream().map(IGroupMember::getKey).toList())) {
+            for (IGroupMember child : children) {
+                JsonEntityBean childBean = groupListHelper.getEntity(child);
+                form.addMember(childBean);
+            }
         }
 
         return form;
+    }
+
+    /** Whether the key is of a group of people, and not of a category or of nothing. */
+    public boolean isGroupOfPeople(String key) {
+        final IEntityGroup group = GroupService.findGroup(key);
+        return group != null && IPerson.class.equals(group.getLeafType());
+    }
+
+    /**
+     * Whether the store of the group can change it. A group from PAGS or LDAP, for example, can't
+     * be changed.
+     */
+    public boolean isEditable(String key) {
+        final IEntityGroup group = GroupService.findGroup(key);
+        return group != null && group.isEditable();
+    }
+
+    /** Whether the stores of the group and of the groups that it is in can change them. */
+    public boolean isDeletable(String key) {
+        final IEntityGroup group = GroupService.findGroup(key);
+        return group != null
+                && group.isEditable()
+                && group.getParentGroups().stream().allMatch(IEntityGroup::isEditable);
+    }
+
+    /**
+     * Those that can't be members of the group, because they are the group itself or contain it. A
+     * new group can't have them as members either when this group is its parent.
+     */
+    public List<JsonEntityBean> findCircularMembers(
+            String key, Collection<JsonEntityBean> members) {
+        final IEntityGroup group = GroupService.findGroup(key);
+        return members.stream()
+                .filter(member -> member.getEntityType().isGroup())
+                .filter(
+                        member -> {
+                            final IEntityGroup candidate = GroupService.findGroup(member.getId());
+                            return candidate != null
+                                    && (candidate.equals(group) || candidate.deepContains(group));
+                        })
+                .collect(Collectors.toList());
+    }
+
+    private static void check(boolean possible, String key) {
+        if (!possible) {
+            throw new IllegalStateException("This change of the group isn't possible: " + key);
+        }
+    }
+
+    private static List<IGroupMember> getMembers(Collection<JsonEntityBean> entities) {
+        final List<IGroupMember> members = new ArrayList<>();
+        for (JsonEntityBean entity : entities) {
+            final EntityEnum type = entity.getEntityType();
+            final IGroupMember member =
+                    type.isGroup()
+                            ? GroupService.findGroup(entity.getId())
+                            : GroupService.getGroupMember(entity.getId(), type.getClazz());
+            if (member != null) {
+                members.add(member);
+            }
+        }
+        return members;
     }
 
     /**
@@ -106,6 +177,7 @@ public class GroupAdministrationHelper {
             throw new RuntimeAuthorizationException(
                     deleter, IPermission.DELETE_GROUP_ACTIVITY, key);
         }
+        check(isDeletable(key), key);
 
         log.info("Deleting group with key " + key);
 
@@ -135,6 +207,7 @@ public class GroupAdministrationHelper {
             throw new RuntimeAuthorizationException(
                     updater, IPermission.EDIT_GROUP_ACTIVITY, groupForm.getKey());
         }
+        check(isEditable(groupForm.getKey()), groupForm.getKey());
 
         if (log.isDebugEnabled()) {
             log.debug("Updating group for group form [" + groupForm.toString() + "]");
@@ -151,45 +224,34 @@ public class GroupAdministrationHelper {
     }
 
     /**
-     * Update the members of an existing group in the group store.
+     * Update the members of an existing group in the group store. Members that are in neither list
+     * stay as they are, so that a change that someone else made isn't lost. Everything is checked
+     * before the first change, because the group is shared with the rest of the portal.
      *
-     * @param groupForm Form representing the new group configuration
+     * @param key key of the group
+     * @param added who becomes a member
+     * @param removed who isn't a member any more
      * @param updater Updating user
      */
-    public void updateGroupMembers(GroupForm groupForm, IPerson updater) {
+    public void updateGroupMembers(
+            String key,
+            Collection<JsonEntityBean> added,
+            Collection<JsonEntityBean> removed,
+            IPerson updater) {
 
-        if (!canEditGroup(updater, groupForm.getKey())) {
-            throw new RuntimeAuthorizationException(
-                    updater, IPermission.EDIT_GROUP_ACTIVITY, groupForm.getKey());
+        if (!canEditGroup(updater, key)) {
+            throw new RuntimeAuthorizationException(updater, IPermission.EDIT_GROUP_ACTIVITY, key);
         }
+        check(isEditable(key) && findCircularMembers(key, added).isEmpty(), key);
 
-        if (log.isDebugEnabled()) {
-            log.debug("Updating group members for group form [" + groupForm.toString() + "]");
-        }
+        log.debug("Updating members of group " + key);
 
-        // find the current version of this group entity
-        IEntityGroup group = GroupService.findGroup(groupForm.getKey());
+        final IEntityGroup group = GroupService.findGroup(key);
+        final List<IGroupMember> toRemove = getMembers(removed);
+        final List<IGroupMember> toAdd = getMembers(added);
+        toRemove.stream().filter(group::contains).forEach(group::removeChild);
+        toAdd.forEach(group::addChild);
 
-        // clear the current group membership list
-        for (IGroupMember child : group.getChildren()) {
-            group.removeChild(child);
-        }
-
-        // add all the group membership information from the group form
-        // to the group
-        for (JsonEntityBean child : groupForm.getMembers()) {
-            EntityEnum type = EntityEnum.getEntityEnum(child.getEntityTypeAsString());
-            if (type.isGroup()) {
-                IEntityGroup member = GroupService.findGroup(child.getId());
-                group.addChild(member);
-            } else {
-                IGroupMember member = GroupService.getGroupMember(child.getId(), type.getClazz());
-                group.addChild(member);
-            }
-        }
-
-        // save the group, updating both its basic information and group
-        // membership
         group.updateMembers();
     }
 
@@ -207,6 +269,10 @@ public class GroupAdministrationHelper {
             throw new RuntimeAuthorizationException(
                     creator, IPermission.CREATE_GROUP_ACTIVITY, groupForm.getKey());
         }
+        check(
+                isEditable(parent.getId())
+                        && findCircularMembers(parent.getId(), groupForm.getMembers()).isEmpty(),
+                parent.getId());
 
         if (log.isDebugEnabled()) {
             log.debug(

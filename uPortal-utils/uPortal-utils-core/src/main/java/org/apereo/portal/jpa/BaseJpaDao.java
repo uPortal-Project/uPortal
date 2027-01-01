@@ -15,18 +15,22 @@
 package org.apereo.portal.jpa;
 
 import com.google.common.base.Function;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.metamodel.Attribute;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Root;
-import javax.persistence.metamodel.Attribute;
-import org.hibernate.LockOptions;
-import org.hibernate.NaturalIdLoadAccess;
+import java.util.function.Supplier;
+import org.hibernate.KeyType;
+import org.hibernate.ReadOnlyMode;
 import org.hibernate.Session;
+import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.InitializingBean;
@@ -108,8 +112,8 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
     }
 
     /**
-     * Important common logic for creating and configuring JPA queries cached in EhCache. This step
-     * is important for the sake of scalability.
+     * Important common logic for creating and configuring cached JPA queries. This step is
+     * important for the sake of scalability.
      *
      * @param criteriaQuery The criteria to create a cached query from
      */
@@ -136,8 +140,25 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
                     "The DAO Method that calls createNaturalIdQuery must be annotated with @OpenEntityManager or @Transactional",
                     e);
         }
-        final NaturalIdLoadAccess naturalIdLoadAccess = session.byNaturalId(entityType);
-        return new NaturalIdQuery<>(entityType, naturalIdLoadAccess);
+        return new NaturalIdQuery<>(entityType, session);
+    }
+
+    /**
+     * Runs a load and then lets the session give its connection back, unless a transaction is open.
+     * Hibernate does that by itself after {@link Session#find} by id, {@link Session#findMultiple}
+     * and a query, but not after a find with {@link KeyType#NATURAL}. The session of a request
+     * would keep the connection while the portlets render, and JDBC code would need another one.
+     */
+    protected static <R> R loadAndRelease(Session session, Supplier<R> load) {
+        boolean loaded = false;
+        try {
+            final R result = load.get();
+            loaded = true;
+            return result;
+        } finally {
+            // Not a cast: this can be the proxy of a shared EntityManager
+            session.unwrap(SharedSessionContractImplementor.class).afterOperation(loaded);
+        }
     }
 
     /**
@@ -171,37 +192,38 @@ public abstract class BaseJpaDao implements InitializingBean, ApplicationContext
      */
     public static final class NaturalIdQuery<T> {
         private final Class<T> type;
-        private final NaturalIdLoadAccess naturalIdLoadAccess;
+        private final Session session;
+        private final Map<String, Object> naturalId = new HashMap<>();
 
-        public NaturalIdQuery(Class<T> type, NaturalIdLoadAccess naturalIdLoadAccess) {
+        public NaturalIdQuery(Class<T> type, Session session) {
             this.type = type;
-            this.naturalIdLoadAccess = naturalIdLoadAccess;
+            this.session = session;
         }
 
-        /** @see NaturalIdLoadAccess#with(LockOptions) */
-        public NaturalIdQuery<T> with(LockOptions lockOptions) {
-            naturalIdLoadAccess.with(lockOptions);
+        /** Set a naturalId parameter using the JPA2 MetaModel API */
+        public <P> NaturalIdQuery<T> using(Attribute<? super T, P> attribute, P value) {
+            naturalId.put(attribute.getName(), value);
             return this;
         }
 
         /**
-         * Set a naturalId parameter using the JPA2 MetaModel API
+         * Without a mode, Hibernate would ignore the default of the session, which Spring sets to
+         * read-only in a read-only transaction.
          *
-         * @see NaturalIdLoadAccess#using(String, Object)
+         * @return the entity, or null if there is none
+         * @see KeyType#NATURAL
          */
-        public <P> NaturalIdQuery<T> using(Attribute<? super T, P> attribute, P value) {
-            naturalIdLoadAccess.using(attribute.getName(), value);
-            return this;
-        }
-
-        /** @see NaturalIdLoadAccess#getReference() */
-        public T getReference() {
-            return type.cast(naturalIdLoadAccess.getReference());
-        }
-
-        /** @see NaturalIdLoadAccess#load() */
         public T load() {
-            return type.cast(naturalIdLoadAccess.load());
+            return loadAndRelease(
+                    session,
+                    () ->
+                            session.find(
+                                    type,
+                                    naturalId,
+                                    KeyType.NATURAL,
+                                    session.isDefaultReadOnly()
+                                            ? ReadOnlyMode.READ_ONLY
+                                            : ReadOnlyMode.READ_WRITE));
         }
     }
 }

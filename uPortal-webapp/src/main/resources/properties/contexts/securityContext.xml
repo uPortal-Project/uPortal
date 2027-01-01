@@ -23,28 +23,82 @@
        xmlns="http://www.springframework.org/schema/beans"
        xmlns:security="http://www.springframework.org/schema/security"
        xsi:schemaLocation="
-           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.2.xsd
-           http://www.springframework.org/schema/security http://www.springframework.org/schema/security/spring-security-4.2.xsd">
-
-    <!--
-     | Spring-managed Security
-     +-->
-    <security:global-method-security />
+           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/security http://www.springframework.org/schema/security/spring-security.xsd">
 
     <!-- Spring Security pre-authentication -->
-    <security:http auto-config='true'>
+    <security:http auto-config='true'
+                   use-authorization-manager="true"
+                   filter-all-dispatcher-types="true"
+                   security-context-explicit-save="true"
+                   security-context-repository-ref="securityContextRepository">
         <security:custom-filter position="PRE_AUTH_FILTER" ref="portalPreAuthenticationFilter" />
-        <security:intercept-url pattern="**" />
-        <security:session-management session-authentication-strategy-ref="sessionAuthenticationStrategy" />
+        <!-- The portal's own permissions decide who may do what, not the URL.  AuthorizationFilter
+             refuses a URL without a rule to a user who isn't signed in. -->
+        <security:intercept-url pattern="**" access="permitAll" />
+        <!-- A filter that authenticates a user calls the session strategy itself.  /Login starts a new
+             session, and a bearer token doesn't sign a user in to a session. -->
+        <security:session-management session-authentication-strategy-ref="sessionAuthenticationStrategy"
+                                     authentication-strategy-explicit-invocation="true" />
+        <security:request-cache ref="requestCache" />
+        <!-- The value of Spring Security 5.  Version 6 would send 0. -->
+        <security:headers>
+            <security:xss-protection header-value="1; mode=block" />
+        </security:headers>
         <!-- Apply Spring Security's baked-in CSRF solution to most non-GET, non-HEAD requests -->
-        <security:csrf request-matcher-ref="portalCsrfSecurityRequestMatcher"/>
+        <security:csrf request-matcher-ref="portalCsrfSecurityRequestMatcher"
+                       request-handler-ref="csrfTokenRequestHandler" />
     </security:http>
 
+    <bean id="httpFirewall" class="org.apereo.portal.spring.security.PortalHttpFirewall" />
+    <security:http-firewall ref="httpFirewall" />
+
+    <!-- Spring Security finds this bean by its name.  A URL that its firewall refuses, such as one with
+         an encoded semicolon, answers 400.  Without the bean the exception leads to the page for 500. -->
+    <bean id="requestRejectedHandler"
+        class="org.springframework.security.web.firewall.HttpStatusRequestRejectedHandler" />
+
     <bean id="sessionAuthenticationStrategy" class="org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy" />
+
+    <!-- Keeps a GET request that needs a sign-in, to repeat it afterwards.  Only a request with this
+         parameter, which the redirect to the kept request has, is looked up in the session. -->
+    <bean id="requestCache" class="org.springframework.security.web.savedrequest.HttpSessionRequestCache">
+        <property name="matchingRequestParameterName" value="continue" />
+        <property name="requestMatcher">
+            <bean class="org.springframework.security.web.util.matcher.RegexRequestMatcher">
+                <constructor-arg value=".*" />
+                <constructor-arg value="GET" />
+            </bean>
+        </property>
+    </bean>
+
+    <!-- With an attribute name set, the token is read from the session, or created, only when a page,
+         a URL or a protected request needs it.  Each request gets another text for the same token,
+         and a submitted token may have any of these texts. -->
+    <bean id="csrfTokenRequestHandler" class="org.apereo.portal.security.csrf.SharedCsrfTokenRequestHandler">
+        <constructor-arg>
+            <bean class="org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler">
+                <property name="csrfRequestAttributeName" value="_csrf" />
+            </bean>
+        </constructor-arg>
+    </bean>
+
+    <!-- The code that authenticates a user saves the security context here.  Nothing saves a changed
+         context at the end of a request (Spring Security 6 behaves the same way). -->
+    <bean id="securityContextRepository"
+        class="org.springframework.security.web.context.DelegatingSecurityContextRepository">
+        <constructor-arg>
+            <list>
+                <bean class="org.springframework.security.web.context.RequestAttributeSecurityContextRepository" />
+                <bean class="org.springframework.security.web.context.HttpSessionSecurityContextRepository" />
+            </list>
+        </constructor-arg>
+    </bean>
 
     <bean id="portalPreAuthenticationFilter"
         class="org.apereo.portal.spring.security.preauth.PortalPreAuthenticatedProcessingFilter">
         <property name="authenticationManager" ref="authenticationManager" />
+        <property name="securityContextRepository" ref="securityContextRepository" />
     </bean>
 
     <bean id="preAuthProvider"
@@ -57,30 +111,11 @@
     </security:authentication-manager>
 
     <!--  String encryption service -->
-    <bean id="stringEncryptionService" class="org.apereo.portal.security.JasyptPBEStringEncryptionServiceImpl">
-        <property name="stringEncryptor">
-            <bean class="org.jasypt.encryption.pbe.StandardPBEStringEncryptor">
-
-                <!-- Before using the string encryption service you should first set a password.  The default
-                     password works but is not secure.
-                -->
-                <property name="password" value="${org.apereo.portal.portlets.passwordEncryptionKey}"/>
-
-                <!--
-                    Example BouncyCastle-powered AES encryption
-
-                    To use AES encryption, uncomment the following section, add
-                    the unrestricted JCE provider files to your JVM, and add
-                    the JVM-version-appropriate BouncyCastle dependency to uPortal
-                -->
-                <!--
-                <property name="algorithm" value="PBEWITHSHA256AND128BITAES-CBC-BC"/>
-                <property name="provider">
-                    <bean class="org.bouncycastle.jce.provider.BouncyCastleProvider"/>
-                </property>
-                -->
-            </bean>
-        </property>
+    <bean id="stringEncryptionService" class="org.apereo.portal.security.PasswordBasedStringEncryptionService">
+        <!-- Encrypts with AES-256-GCM and a key made from this password.  Set
+             org.apereo.portal.portlets.passwordEncryptionKey to a long random value of your own.
+        -->
+        <property name="password" value="${org.apereo.portal.portlets.passwordEncryptionKey}"/>
     </bean>
 
     <!-- These are used in CasAssertionSecurityContext.  Putting them here just to avoid
@@ -128,26 +163,44 @@
     </bean>
 
     <!--
-     | Spring-managed instance of EhcacheBackedProxyGrantingTicketStorageImpl.  This setup allows us
+     | Spring-managed instance of ProxyGrantingTicketStorageImpl, which keeps the tickets in memory.  This setup allows us
      | to configure CAS authentication in the preferred approach. This bean is needed to share the proxyGrantingTicket
      | strategy for the ProxyTicketValidationFilter following.
      +-->
-    <bean id="proxyGrantingTicketStorage" class="org.jasig.cas.client.proxy.ProxyGrantingTicketStorageImpl" />
+    <bean id="proxyGrantingTicketStorage" class="org.apereo.cas.client.proxy.ProxyGrantingTicketStorageImpl" />
+
+    <!--
+     | How long to wait for the CAS server, in milliseconds, when the portal checks a ticket or asks for
+     | a proxy ticket. The user who signs in waits too. 0 is no limit.
+     +-->
+    <bean id="casConnectionFactory" class="org.apereo.portal.security.provider.cas.TimeLimitedConnectionFactory">
+        <constructor-arg index="0" value="${cas.ticketValidationFilter.ticketValidator.connectTimeout:5000}" />
+        <constructor-arg index="1" value="${cas.ticketValidationFilter.ticketValidator.readTimeout:10000}" />
+    </bean>
 
     <!--
      | Spring-managed instance of Cas20ProxyReceivingTicketValidationFilter.  This setup allows us
      | to configure CAS authentication in the preferred, externalizable way.  (It means we can
      | source configuration settings from the primaryPropertyPlaceholderConfigurer.)
      +-->
-    <bean name="ticketValidationFilter" class="org.jasig.cas.client.validation.Cas20ProxyReceivingTicketValidationFilter">
+    <bean name="ticketValidationFilter" class="org.apereo.cas.client.validation.Cas20ProxyReceivingTicketValidationFilter">
         <property name="serverName" value="${portal.allServerNames}" />
         <property name="encodeServiceUrl" value="${cas.ticketValidationFilter.encodeServiceUrl:true}" />
         <property name="proxyReceptorUrl" value="${cas.ticketValidationFilter.proxyReceptorUrl:}" />
         <property name="ticketValidator">
-            <bean class="org.jasig.cas.client.validation.Cas20ServiceTicketValidator">
+            <bean class="org.apereo.cas.client.validation.Cas20ServiceTicketValidator">
                 <constructor-arg index="0" value="${cas.ticketValidationFilter.ticketValidator.server}" />
                 <property name="proxyGrantingTicketStorage" ref="proxyGrantingTicketStorage" />
                 <property name="proxyCallbackUrl" value="${cas.ticketValidationFilter.ticketValidator.proxyCallbackUrl:}" />
+                <property name="URLConnectionFactory" ref="casConnectionFactory" />
+                <!-- The validator makes its own before it knows the connection factory -->
+                <property name="proxyRetriever">
+                    <bean class="org.apereo.cas.client.proxy.Cas20ProxyRetriever">
+                        <constructor-arg index="0" value="${cas.ticketValidationFilter.ticketValidator.server}" />
+                        <constructor-arg index="1"><null /></constructor-arg>
+                        <constructor-arg index="2" ref="casConnectionFactory" />
+                    </bean>
+                </property>
             </bean>
         </property>
         <!--
@@ -168,7 +221,7 @@
         <property name="enable" value="${cas.enable.redirect.guest.to.login:false}" />
     </bean>
 
-    <bean name="casInnerAuthenticationFilter" class="org.jasig.cas.client.authentication.AuthenticationFilter">
+    <bean name="casInnerAuthenticationFilter" class="org.apereo.cas.client.authentication.AuthenticationFilter">
         <property name="casServerLoginUrl" value="${cas.authenticationFilter.cas.login.url}" />
         <property name="serverName" value="${portal.allServerNames}" />
         <property name="gateway" value="false" />

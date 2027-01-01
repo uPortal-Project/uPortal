@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.portlets.account.selfedit;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.security.IPortalPasswordService;

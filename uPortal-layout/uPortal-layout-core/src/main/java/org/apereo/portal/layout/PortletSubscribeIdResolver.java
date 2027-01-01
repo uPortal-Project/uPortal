@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.layout;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -26,7 +26,9 @@ import org.w3c.dom.NodeList;
 public class PortletSubscribeIdResolver implements INodeIdResolver {
     private final String fname;
 
-    /** @param fname Functional name of portlet whose subscribe id to search for. */
+    /**
+     * @param fname Functional name of portlet whose subscribe id to search for.
+     */
     public PortletSubscribeIdResolver(String fname) {
         this.fname = fname;
     }

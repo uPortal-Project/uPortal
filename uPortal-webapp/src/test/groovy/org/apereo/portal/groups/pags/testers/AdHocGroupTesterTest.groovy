@@ -18,9 +18,11 @@
  */
 package org.apereo.portal.groups.pags.testers
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
-class AdHocGroupTesterTest extends GroovyTestCase {
+import static org.junit.jupiter.api.Assertions.assertEquals
+
+class AdHocGroupTesterTest {
 
     @Test
     void testGroupsHash() {

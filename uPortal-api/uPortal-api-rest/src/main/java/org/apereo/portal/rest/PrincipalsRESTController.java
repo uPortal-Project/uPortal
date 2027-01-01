@@ -14,21 +14,25 @@
  */
 package org.apereo.portal.rest;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import java.util.Map;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.ModelAndView;
 
 /** PrincipalsRESTController provides a REST endpoint for searching uPortal principals. */
 @Controller
@@ -53,7 +57,7 @@ public class PrincipalsRESTController {
     @PreAuthorize(
             "hasPermission('ALL', 'java.lang.String', new org.apereo.portal.spring.security.evaluator.AuthorizableActivity('UP_PERMISSIONS', 'VIEW_PERMISSIONS'))")
     @RequestMapping(value = "/permissions/principals.json", method = RequestMethod.GET)
-    public ModelAndView getPrincipals(
+    public ResponseEntity<Map<String, ?>> getPrincipals(
             @RequestParam(value = "q") String query,
             HttpServletRequest request,
             HttpServletResponse response)
@@ -63,18 +67,17 @@ public class PrincipalsRESTController {
          *  Add groups and people matching the search query to the JSON model
          */
 
-        ModelAndView mv = new ModelAndView();
+        Map<String, Object> answer = new LinkedHashMap<>();
         List<JsonEntityBean> groups = new ArrayList<JsonEntityBean>();
         groups.addAll(listHelper.search(EntityEnum.GROUP.toString(), query));
         Collections.sort(groups);
-        mv.addObject("groups", groups);
+        answer.put("groups", groups);
 
         List<JsonEntityBean> people = new ArrayList<JsonEntityBean>();
         people.addAll(listHelper.search(EntityEnum.PERSON.toString(), query));
         Collections.sort(people);
-        mv.addObject("people", people);
-        mv.setViewName("json");
+        answer.put("people", people);
 
-        return mv;
+        return JsonAnswer.of(HttpStatus.OK, answer);
     }
 }

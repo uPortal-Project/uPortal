@@ -14,23 +14,24 @@
  */
 package org.apereo.portal.rest;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.ModelAndView;
 
 @Controller
 public class PeopleRESTController {
@@ -50,7 +51,7 @@ public class PeopleRESTController {
     }
 
     @RequestMapping(value = "/people.json", method = RequestMethod.GET)
-    public ModelAndView getPeople(
+    public ResponseEntity<Map<String, ?>> getPeople(
             @RequestParam("searchTerms[]") List<String> searchTerms,
             HttpServletRequest request,
             HttpServletResponse response) {
@@ -70,17 +71,13 @@ public class PeopleRESTController {
             }
         }
 
-        List<IPersonAttributes> people = lookupHelper.searchForPeople(person, query);
+        List<PersonAttributes> people = lookupHelper.searchForPeople(person, query);
 
-        ModelAndView mv = new ModelAndView();
-        mv.addObject("people", people);
-        mv.setViewName("json");
-
-        return mv;
+        return JsonAnswer.of("people", people);
     }
 
     @RequestMapping(value = "/people/{username}.json", method = RequestMethod.GET)
-    public ModelAndView getPerson(
+    public ResponseEntity<Map<String, ?>> getPerson(
             @PathVariable String username,
             HttpServletRequest request,
             HttpServletResponse response) {
@@ -91,12 +88,8 @@ public class PeopleRESTController {
             return null;
         }
 
-        final IPersonAttributes person = lookupHelper.findPerson(searcher, username);
+        final PersonAttributes person = lookupHelper.findPerson(searcher, username);
 
-        final ModelAndView mv = new ModelAndView();
-        mv.addObject("person", person);
-        mv.setViewName("json");
-
-        return mv;
+        return JsonAnswer.of("person", person);
     }
 }

@@ -14,11 +14,17 @@
  */
 package org.apereo.portal.events.aggr;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.google.common.base.Function;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -31,8 +37,8 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import javax.naming.CompositeName;
-import org.apache.commons.lang.mutable.MutableInt;
-import org.apache.commons.lang.mutable.MutableObject;
+import org.apache.commons.lang3.mutable.MutableInt;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.apereo.portal.concurrency.CallableWithoutResult;
 import org.apereo.portal.concurrency.FunctionWithoutResult;
 import org.apereo.portal.events.aggr.dao.DateDimensionDao;
@@ -43,11 +49,7 @@ import org.apereo.portal.groups.ICompositeGroupService;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
 import org.apereo.portal.utils.Tuple;
-import org.joda.time.DateMidnight;
-import org.joda.time.DateTime;
-import org.joda.time.DateTimeZone;
-import org.joda.time.LocalTime;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** */
@@ -63,7 +65,9 @@ public abstract class JpaBaseAggregationDaoTest<
     @Autowired protected ICompositeGroupService compositeGroupService;
     @Autowired protected AggregationIntervalHelper aggregationIntervalHelper;
 
-    /** @return The private aggregation DAO to use */
+    /**
+     * @return The private aggregation DAO to use
+     */
     protected abstract BaseAggregationPrivateDao<T, K> getAggregationDao();
 
     /**
@@ -97,8 +101,9 @@ public abstract class JpaBaseAggregationDaoTest<
         when(entityGroupB.getName()).thenReturn("Group B");
         when(compositeGroupService.findGroup("local.1")).thenReturn(entityGroupB);
 
-        final DateTime instant =
-                new DateTime(1326734644000l, DateTimeZone.UTC); // just a random time
+        final ZonedDateTime instant =
+                java.time.Instant.ofEpochMilli(1326734644000L)
+                        .atZone(ZoneOffset.UTC); // just a random time
 
         // Create required date and time dimensions
         populateDateTimeDimensions(instant.minusHours(2), instant.plusHours(2), null);
@@ -165,7 +170,7 @@ public abstract class JpaBaseAggregationDaoTest<
                         foundAggrs.putAll(hourGroup);
 
                         assertEquals(
-                                "Aggregations not created as expected", createdAggrs, foundAggrs);
+                                createdAggrs, foundAggrs, "Aggregations not created as expected");
                     }
                 });
 
@@ -247,7 +252,7 @@ public abstract class JpaBaseAggregationDaoTest<
                         foundAggrs.putAll(hourGroup);
 
                         assertEquals(
-                                "Aggregations not updated as expected", updatedAggrs, foundAggrs);
+                                updatedAggrs, foundAggrs, "Aggregations not updated as expected");
                     }
                 });
 
@@ -327,9 +332,9 @@ public abstract class JpaBaseAggregationDaoTest<
                         foundAggrs.putAll(hourGroup);
 
                         assertEquals(
-                                "Aggregations not completed as expected",
                                 completeAggrs,
-                                foundAggrs);
+                                foundAggrs,
+                                "Aggregations not completed as expected");
                     }
                 });
     }
@@ -349,13 +354,15 @@ public abstract class JpaBaseAggregationDaoTest<
         final MutableInt aggrs = new MutableInt();
 
         // Create 2 days of login aggregates ... every 5 minutes
-        final DateTime start =
-                new DateTime(1326734644000l, DateTimeZone.UTC).minuteOfDay().roundFloorCopy();
-        final DateTime end = start.plusDays(2);
+        final ZonedDateTime start =
+                java.time.Instant.ofEpochMilli(1326734644000L)
+                        .atZone(ZoneOffset.UTC)
+                        .truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
+        final ZonedDateTime end = start.plusDays(2);
         final AggregationInterval interval = AggregationInterval.FIVE_MINUTE;
 
-        final MutableObject startObj = new MutableObject();
-        final MutableObject endObj = new MutableObject();
+        final MutableObject<ZonedDateTime> startObj = new MutableObject<>();
+        final MutableObject<ZonedDateTime> endObj = new MutableObject<>();
 
         this.executeInTransaction(
                 new CallableWithoutResult() {
@@ -377,8 +384,11 @@ public abstract class JpaBaseAggregationDaoTest<
                                             Tuple<DateDimension, TimeDimension> input) {
                                         final TimeDimension td = input.second;
                                         final DateDimension dd = input.first;
-                                        final DateTime instant =
-                                                td.getTime().toDateTime(dd.getDate());
+                                        final ZonedDateTime instant =
+                                                ZonedDateTime.of(
+                                                        dd.getDate(),
+                                                        td.getTime(),
+                                                        ZoneId.systemDefault());
 
                                         if (startObj.getValue() == null) {
                                             startObj.setValue(instant);
@@ -434,8 +444,9 @@ public abstract class JpaBaseAggregationDaoTest<
                         final AggregatedGroupMapping groupB =
                                 aggregatedGroupLookupDao.getGroupMapping("local.1");
 
-                        final DateTime queryStart = start.toDateMidnight().toDateTime();
-                        final DateTime queryEnd = queryStart.plusDays(1).minusSeconds(1);
+                        final ZonedDateTime queryStart =
+                                start.truncatedTo(java.time.temporal.ChronoUnit.DAYS);
+                        final ZonedDateTime queryEnd = queryStart.plusDays(1).minusSeconds(1);
 
                         final List<T> baseAggregations =
                                 getAggregationDao()
@@ -459,9 +470,9 @@ public abstract class JpaBaseAggregationDaoTest<
                         final AggregatedGroupMapping groupB =
                                 aggregatedGroupLookupDao.getGroupMapping("local.1");
 
-                        final DateTime queryStart =
-                                start.toDateMidnight().minusDays(1).toDateTime();
-                        final DateTime queryEnd = queryStart.plusDays(2).minusSeconds(1);
+                        final ZonedDateTime queryStart =
+                                start.truncatedTo(java.time.temporal.ChronoUnit.DAYS).minusDays(1);
+                        final ZonedDateTime queryEnd = queryStart.plusDays(2).minusSeconds(1);
 
                         final List<T> baseAggregations =
                                 getAggregationDao()
@@ -652,13 +663,15 @@ public abstract class JpaBaseAggregationDaoTest<
         final MutableInt aggrs = new MutableInt();
 
         // Create 10 minutes of aggregations
-        final DateTime start =
-                new DateTime(1326734644000l, DateTimeZone.UTC).minuteOfDay().roundFloorCopy();
-        final DateTime end = start.plusMinutes(10);
+        final ZonedDateTime start =
+                java.time.Instant.ofEpochMilli(1326734644000L)
+                        .atZone(ZoneOffset.UTC)
+                        .truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
+        final ZonedDateTime end = start.plusMinutes(10);
         final AggregationInterval interval = AggregationInterval.FIVE_MINUTE;
 
-        final MutableObject startObj = new MutableObject();
-        final MutableObject endObj = new MutableObject();
+        final MutableObject<ZonedDateTime> startObj = new MutableObject<>();
+        final MutableObject<ZonedDateTime> endObj = new MutableObject<>();
 
         this.executeInTransaction(
                 new CallableWithoutResult() {
@@ -678,8 +691,11 @@ public abstract class JpaBaseAggregationDaoTest<
                                             Tuple<DateDimension, TimeDimension> input) {
                                         final TimeDimension td = input.second;
                                         final DateDimension dd = input.first;
-                                        final DateTime instant =
-                                                td.getTime().toDateTime(dd.getDate());
+                                        final ZonedDateTime instant =
+                                                ZonedDateTime.of(
+                                                        dd.getDate(),
+                                                        td.getTime(),
+                                                        ZoneId.systemDefault());
 
                                         if (startObj.getValue() == null) {
                                             startObj.setValue(instant);
@@ -734,7 +750,7 @@ public abstract class JpaBaseAggregationDaoTest<
                         assertEquals(2, aggregations.size());
 
                         for (final T baseAggregationImpl : aggregations) {
-                            final DateTime instant = baseAggregationImpl.getDateTime();
+                            final ZonedDateTime instant = baseAggregationImpl.getDateTime();
                             final AggregationIntervalInfo intervalInfo =
                                     aggregationIntervalHelper.getIntervalInfo(interval, instant);
                             updateAggregation(intervalInfo, baseAggregationImpl, r);
@@ -760,13 +776,15 @@ public abstract class JpaBaseAggregationDaoTest<
         final MutableInt aggrs = new MutableInt();
 
         // Create 10 minutes of aggregations
-        final DateTime start =
-                new DateTime(1326734644000l, DateTimeZone.UTC).minuteOfDay().roundFloorCopy();
-        final DateTime end = start.plusMinutes(10);
+        final ZonedDateTime start =
+                java.time.Instant.ofEpochMilli(1326734644000L)
+                        .atZone(ZoneOffset.UTC)
+                        .truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
+        final ZonedDateTime end = start.plusMinutes(10);
         final AggregationInterval interval = AggregationInterval.FIVE_MINUTE;
 
-        final MutableObject startObj = new MutableObject();
-        final MutableObject endObj = new MutableObject();
+        final MutableObject<ZonedDateTime> startObj = new MutableObject<>();
+        final MutableObject<ZonedDateTime> endObj = new MutableObject<>();
 
         this.executeInTransaction(
                 new CallableWithoutResult() {
@@ -788,8 +806,11 @@ public abstract class JpaBaseAggregationDaoTest<
                                             Tuple<DateDimension, TimeDimension> input) {
                                         final TimeDimension td = input.second;
                                         final DateDimension dd = input.first;
-                                        final DateTime instant =
-                                                td.getTime().toDateTime(dd.getDate());
+                                        final ZonedDateTime instant =
+                                                ZonedDateTime.of(
+                                                        dd.getDate(),
+                                                        td.getTime(),
+                                                        ZoneId.systemDefault());
 
                                         if (startObj.getValue() == null) {
                                             startObj.setValue(instant);
@@ -871,10 +892,75 @@ public abstract class JpaBaseAggregationDaoTest<
                 });
     }
 
+    /** The portal closes one interval at a time, and most of them start and end on the same day */
+    @Test
+    public final void unclosedAggregationIsFoundByTheBoundsOfItsOwnInterval() throws Exception {
+        final ZonedDateTime start =
+                ZonedDateTime.of(
+                        LocalDate.of(2026, 3, 10), LocalTime.of(10, 0), ZoneId.systemDefault());
+        populateDateTimeDimensions(start, start.plusHours(1), null);
+        final IEntityGroup group = mock(IEntityGroup.class);
+        when(group.getServiceName()).thenReturn(new CompositeName("local"));
+        when(group.getName()).thenReturn("Group A");
+        when(compositeGroupService.findGroup("local.0")).thenReturn(group);
+
+        for (final AggregationInterval interval :
+                new AggregationInterval[] {AggregationInterval.MINUTE, AggregationInterval.HOUR}) {
+            final AggregationIntervalInfo info =
+                    this.executeInTransaction(
+                            new Callable<AggregationIntervalInfo>() {
+                                @Override
+                                public AggregationIntervalInfo call() {
+                                    final AggregationIntervalInfo info =
+                                            aggregationIntervalHelper.getIntervalInfo(
+                                                    interval, start.plusMinutes(7));
+                                    final AggregatedGroupMapping group =
+                                            aggregatedGroupLookupDao.getGroupMapping("local.0");
+                                    final T aggregation =
+                                            getAggregationDao()
+                                                    .createAggregation(
+                                                            createAggregationKey(info, group));
+                                    updateAggregation(info, aggregation, new Random(0));
+                                    getAggregationDao().updateAggregation(aggregation);
+                                    return info;
+                                }
+                            });
+            assertEquals(info.getStart().toLocalDate(), info.getEnd().toLocalDate());
+
+            final Duration length = Duration.between(info.getStart(), info.getEnd());
+            assertEquals(0, closeFrom(info.getStart().minus(length), info), interval + " before");
+            assertEquals(0, closeFrom(info.getEnd(), info), interval + " after");
+            assertEquals(1, closeFrom(info.getStart(), info), interval + " itself");
+            assertEquals(0, closeFrom(info.getStart(), info), interval + " once closed");
+        }
+    }
+
+    /** Closes what is unclosed in an interval as long as this one, and returns how many */
+    private int closeFrom(final ZonedDateTime from, final AggregationIntervalInfo info) {
+        final Duration length = Duration.between(info.getStart(), info.getEnd());
+        return this.executeInTransaction(
+                new Callable<Integer>() {
+                    @Override
+                    public Integer call() {
+                        final Collection<T> unclosed =
+                                getAggregationDao()
+                                        .getUnclosedAggregations(
+                                                from,
+                                                from.plus(length),
+                                                info.getAggregationInterval());
+                        for (final T aggregation : unclosed) {
+                            aggregation.intervalComplete(info.getTotalDuration());
+                            getAggregationDao().updateAggregation(aggregation);
+                        }
+                        return unclosed.size();
+                    }
+                });
+    }
+
     /** Populate date & time dimensions in an interval range executing a callback for each pair */
     public final <RT> List<RT> populateDateTimeDimensions(
-            final DateTime start,
-            final DateTime end,
+            final ZonedDateTime start,
+            final ZonedDateTime end,
             final Function<Tuple<DateDimension, TimeDimension>, RT> newDimensionHandler) {
 
         return this.executeInTransaction(
@@ -884,10 +970,11 @@ public abstract class JpaBaseAggregationDaoTest<
                         final List<RT> results = new LinkedList<RT>();
                         final SortedMap<LocalTime, TimeDimension> times =
                                 new TreeMap<LocalTime, TimeDimension>();
-                        final SortedMap<DateMidnight, DateDimension> dates =
-                                new TreeMap<DateMidnight, DateDimension>();
+                        final SortedMap<LocalDate, DateDimension> dates =
+                                new TreeMap<LocalDate, DateDimension>();
 
-                        DateTime nextDateTime = start.minuteOfDay().roundFloorCopy();
+                        ZonedDateTime nextDateTime =
+                                start.truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
                         while (nextDateTime.isBefore(end)) {
 
                             // get/create TimeDimension
@@ -899,7 +986,7 @@ public abstract class JpaBaseAggregationDaoTest<
                             }
 
                             // get/create DateDimension
-                            final DateMidnight dateMidnight = nextDateTime.toDateMidnight();
+                            final LocalDate dateMidnight = nextDateTime.toLocalDate();
                             DateDimension dd = dates.get(dateMidnight);
                             if (dd == null) {
                                 dd = dateDimensionDao.createDateDimension(dateMidnight, 0, null);

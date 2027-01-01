@@ -1,12 +1,12 @@
 package org.apereo.portal.aggr.analytics;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.apereo.portal.events.AnalyticsPortalEvent;
 import org.apereo.portal.events.LoginEvent;
 import org.apereo.portal.events.aggr.analytics.AnalyticsEventAggregator;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class AnalyticsEventAggregatorTests {
 

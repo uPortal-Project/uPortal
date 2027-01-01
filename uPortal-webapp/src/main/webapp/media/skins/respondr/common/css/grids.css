@@ -1,0 +1,148 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+.portal {
+  .up-grid {
+    /*
+     * Leverage css flex to make the height of all elements in the row match.
+     */
+    &.up-matching-height {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+
+      /*
+       * A grid layout which will always provide an absolute and constant width
+       * for portlet size, while allowing the number of columns presented to
+       * dynamically vary.
+       */
+      &.up-constant-width-variable-columns .up-portlet {
+        width: var(--up-flex-constant-width);
+        max-width: 100%;
+      }
+
+      /*
+       * A grid layout which will always have a constant max number of portlets in a row, e.g.
+       * class="up-grid up-matching-height up-constant-columns up-col-xs-2 up-col-sm-3 up-col-lg-5"
+       */
+      &.up-constant-columns {
+        --up-columns: 1;
+
+        @media (min-width: 576px) {
+          &.up-col-xs-1,
+          &.up-col-sm-1 {
+            --up-columns: 1;
+          }
+
+          &.up-col-xs-2,
+          &.up-col-sm-2 {
+            --up-columns: 2;
+          }
+
+          &.up-col-xs-3,
+          &.up-col-sm-3 {
+            --up-columns: 3;
+          }
+
+          &.up-col-xs-4,
+          &.up-col-sm-4 {
+            --up-columns: 4;
+          }
+
+          &.up-col-xs-5,
+          &.up-col-sm-5 {
+            --up-columns: 5;
+          }
+
+          &.up-col-xs-6,
+          &.up-col-sm-6 {
+            --up-columns: 6;
+          }
+        }
+
+        @media (min-width: 768px) {
+          &.up-col-md-1 {
+            --up-columns: 1;
+          }
+
+          &.up-col-md-2 {
+            --up-columns: 2;
+          }
+
+          &.up-col-md-3 {
+            --up-columns: 3;
+          }
+
+          &.up-col-md-4 {
+            --up-columns: 4;
+          }
+
+          &.up-col-md-5 {
+            --up-columns: 5;
+          }
+
+          &.up-col-md-6 {
+            --up-columns: 6;
+          }
+        }
+
+        @media (min-width: 992px) {
+          &.up-col-lg-1 {
+            --up-columns: 1;
+          }
+
+          &.up-col-lg-2 {
+            --up-columns: 2;
+          }
+
+          &.up-col-lg-3 {
+            --up-columns: 3;
+          }
+
+          &.up-col-lg-4 {
+            --up-columns: 4;
+          }
+
+          &.up-col-lg-5 {
+            --up-columns: 5;
+          }
+
+          &.up-col-lg-6 {
+            --up-columns: 6;
+          }
+        }
+
+        .up-portlet-wrapper,
+        .fl-reorderer-dropMarker {
+          width: calc(100% / var(--up-columns));
+        }
+
+        .up-portlet-wrapper-inner {
+          margin: 10px;
+          height: 100%;
+
+          .up-portlet-content-wrapper {
+            /* total height of wrapper inner - titlebar height */
+            height: calc(100% - 34px);
+          }
+        }
+      }
+    }
+  }
+}

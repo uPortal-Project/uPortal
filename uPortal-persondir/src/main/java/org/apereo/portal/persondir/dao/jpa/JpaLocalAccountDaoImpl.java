@@ -15,32 +15,34 @@
 package org.apereo.portal.persondir.dao.jpa;
 
 import com.google.common.base.Function;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Parameter;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CollectionJoin;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.ListJoin;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import javax.persistence.EntityManager;
-import javax.persistence.Parameter;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CollectionJoin;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.JoinType;
-import javax.persistence.criteria.ListJoin;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.persondir.LocalAccountQuery;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository("localAccountDao")
 public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAccountDao {
@@ -62,11 +64,9 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
                                         cb.createQuery(LocalAccountPersonImpl.class);
                                 final Root<LocalAccountPersonImpl> accountRoot =
                                         criteriaQuery.from(LocalAccountPersonImpl.class);
-                                accountRoot
-                                        .fetch(LocalAccountPersonImpl_.attributes, JoinType.LEFT)
-                                        .fetch(
-                                                LocalAccountPersonAttributeImpl_.values,
-                                                JoinType.LEFT);
+                                // Joining the values too would repeat an attribute for each
+                                accountRoot.fetch(
+                                        LocalAccountPersonImpl_.attributes, JoinType.LEFT);
                                 criteriaQuery.select(accountRoot);
 
                                 return criteriaQuery;
@@ -82,11 +82,9 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
                                         cb.createQuery(LocalAccountPersonImpl.class);
                                 final Root<LocalAccountPersonImpl> accountRoot =
                                         criteriaQuery.from(LocalAccountPersonImpl.class);
-                                accountRoot
-                                        .fetch(LocalAccountPersonImpl_.attributes, JoinType.LEFT)
-                                        .fetch(
-                                                LocalAccountPersonAttributeImpl_.values,
-                                                JoinType.LEFT);
+                                // Joining the values too would repeat an attribute for each
+                                accountRoot.fetch(
+                                        LocalAccountPersonImpl_.attributes, JoinType.LEFT);
                                 criteriaQuery.select(accountRoot);
                                 criteriaQuery.where(
                                         cb.equal(
@@ -141,6 +139,18 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
     }
 
     @Override
+    public boolean existsIgnoringCase(String username) {
+        return this.getEntityManager()
+                        .createQuery(
+                                "SELECT COUNT(a) FROM LocalAccountPersonImpl a"
+                                        + " WHERE LOWER(a.name) = :name",
+                                Long.class)
+                        .setParameter("name", username.toLowerCase(Locale.ROOT))
+                        .getSingleResult()
+                > 0;
+    }
+
+    @Override
     public List<ILocalAccountPerson> getAllAccounts() {
         final TypedQuery<LocalAccountPersonImpl> query =
                 this.createCachedQuery(this.findAllAccountsQuery);
@@ -152,17 +162,39 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
     @Override
     @PortalTransactional
     public ILocalAccountPerson updateAccount(ILocalAccountPerson account) {
-        Validate.notNull(account, "account can not be null");
+        Assert.notNull(account, "account can not be null");
 
         this.getEntityManager().persist(account);
 
         return account;
     }
 
+    /**
+     * One statement compares and stores, so that a sign-in can't bring an old password back or fail
+     * because someone else changes the account. The entity's version stays, for the same reason: a
+     * form that is open on the account can still be saved.
+     */
+    @Override
+    @PortalTransactional
+    public boolean upgradePasswordHash(ILocalAccountPerson account, String hash) {
+        Assert.notNull(account, "account can not be null");
+        Assert.hasLength(hash, "hash can not be empty");
+
+        return this.getEntityManager()
+                        .createQuery(
+                                "UPDATE LocalAccountPersonImpl a SET a.password = :hash"
+                                        + " WHERE a.id = :id AND a.password = :oldHash")
+                        .setParameter("hash", hash)
+                        .setParameter("id", account.getId())
+                        .setParameter("oldHash", account.getPassword())
+                        .executeUpdate()
+                > 0;
+    }
+
     @Override
     @PortalTransactional
     public void deleteAccount(ILocalAccountPerson account) {
-        Validate.notNull(account, "definition can not be null");
+        Assert.notNull(account, "definition can not be null");
 
         final EntityManager entityManager = this.getEntityManager();
 
@@ -227,7 +259,9 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
                         this.createParameterExpression(String.class, "attrValue" + paramCount);
 
                 params.put(nameParam, entry.getKey());
-                params.put(valueParam, "%" + value.toLowerCase() + "%");
+                // A stored value starts with the prefix of NullSafeStringColumnConverter, which
+                // Hibernate doesn't add to the pattern. The first wildcard stands for it.
+                params.put(valueParam, "_%" + value.toLowerCase() + "%");
 
                 // Build the and(eq, like) predicate and add it to the list of predicates for the
                 // where clause
@@ -257,6 +291,47 @@ public class JpaLocalAccountDaoImpl extends BasePortalJpaDao implements ILocalAc
 
         final List<LocalAccountPersonImpl> accounts = jpaQuery.getResultList();
         return new ArrayList<ILocalAccountPerson>(accounts);
+    }
+
+    @Override
+    public List<ILocalAccountPerson> getPeopleByName(Collection<String> names) {
+        // In a session of its own: the one of the request would keep these accounts, and answer
+        // with them when they are read again after a change
+        final EntityManager entityManager =
+                this.getEntityManager().getEntityManagerFactory().createEntityManager();
+        final List<LocalAccountPersonImpl> people;
+        try {
+            // The attributes first, and with their values: one query for all of it would put an
+            // attribute into the account once for each value
+            entityManager
+                    .createQuery(
+                            "SELECT a FROM LocalAccountPersonAttributeImpl a LEFT JOIN FETCH a.values"
+                                    + " WHERE a.id IN (SELECT b.id FROM LocalAccountPersonImpl p"
+                                    + " JOIN p.attributes b WHERE p.name IN (:names))",
+                            LocalAccountPersonAttributeImpl.class)
+                    .setParameter("names", names)
+                    .getResultList();
+            people =
+                    entityManager
+                            .createQuery(
+                                    "SELECT p FROM LocalAccountPersonImpl p"
+                                            + " LEFT JOIN FETCH p.attributes"
+                                            + " WHERE p.name IN (:names)",
+                                    LocalAccountPersonImpl.class)
+                            .setParameter("names", names)
+                            .getResultList();
+        } finally {
+            entityManager.close();
+        }
+
+        // getPeople joins the values, so it finds nobody without one
+        final List<ILocalAccountPerson> withValues = new ArrayList<>();
+        for (final LocalAccountPersonImpl person : people) {
+            if (person.getAttributes().values().stream().anyMatch(values -> !values.isEmpty())) {
+                withValues.add(person);
+            }
+        }
+        return withValues;
     }
 
     @Override

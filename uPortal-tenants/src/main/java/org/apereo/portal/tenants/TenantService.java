@@ -14,6 +14,9 @@
  */
 package org.apereo.portal.tenants;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -22,9 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
-import javax.annotation.PostConstruct;
-import javax.annotation.Resource;
-import javax.servlet.http.HttpServletRequest;
+import org.apache.commons.lang3.SerializationUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apereo.portal.events.IPortalTenantEventFactory;
@@ -42,7 +43,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class TenantService {
 
-    private static final String TENANT_NAME_VALIDATOR_REGEX = "^[\\w ]{5,32}$";
+    /**
+     * A tenant name is text people read: letters, combining marks, digits and spaces in any script,
+     * 5 to 32 characters counted as code points (MOD-D49)
+     */
+    private static final String TENANT_NAME_VALIDATOR_REGEX = "^[\\p{L}\\p{M}\\p{N} ]{5,32}$";
+
+    private static final String TENANT_NAME_RULE =
+            "names have 5 to 32 letters, digits or spaces, in any script";
     private static final Pattern TENANT_NAME_VALIDATOR_PATTERN =
             Pattern.compile(TENANT_NAME_VALIDATOR_REGEX);
     private static final String TENANT_FNAME_VALIDATOR_REGEX = "^[a-z_0-9]{5,32}$";
@@ -64,7 +72,9 @@ public class TenantService {
 
     @Autowired private IPortalTenantEventFactory tenantEventFactory;
 
-    /** @since 4.3 */
+    /**
+     * @since 4.3
+     */
     @PostConstruct
     public void init() {
         Map<String, ITenantManagementAction> map = new HashMap<>();
@@ -81,7 +91,9 @@ public class TenantService {
         operationsListenerAvailableActions = Collections.unmodifiableMap(map);
     }
 
-    /** @since 4.3 */
+    /**
+     * @since 4.3
+     */
     public ITenant getTenantByFName(final String fname) {
         // Assertions
         if (StringUtils.isBlank(fname)) {
@@ -118,14 +130,14 @@ public class TenantService {
         // Input validation
         Validate.validState(
                 TENANT_NAME_VALIDATOR_PATTERN.matcher(name).matches(),
-                "Invalid tenant name '%s'  -- names must match %s .",
+                "Invalid tenant name '%s' -- %s.",
                 name,
-                TENANT_NAME_VALIDATOR_REGEX);
+                TENANT_NAME_RULE);
         Validate.validState(
                 TENANT_FNAME_VALIDATOR_PATTERN.matcher(fname).matches(),
-                "Invalid tenant fname '%s'  -- fnames must match %s .",
-                fname,
-                TENANT_FNAME_VALIDATOR_REGEX);
+                "Invalid tenant fname '%s' -- fnames have 5 to 32 of the characters a-z, 0-9"
+                        + " and _.",
+                fname);
 
         // Create the concrete tenant object
         final ITenant result = tenantDao.instantiate();
@@ -176,8 +188,15 @@ public class TenantService {
         return result;
     }
 
+    /**
+     * The tenant has the new attributes in the database only when no listener aborts. The listeners
+     * therefore get a copy: the persistence context would store a change to the tenant itself with
+     * the next transaction of any listener.
+     *
+     * @return the copy with the new attributes
+     */
     public ITenant updateTenant(
-            final ITenant tenant,
+            final ITenant storedTenant,
             final Map<String, String> attributes,
             final List<TenantOperationResponse> responses) {
 
@@ -188,6 +207,7 @@ public class TenantService {
          * ITenantOperationsListener objects.
          */
 
+        final ITenant tenant = SerializationUtils.clone(storedTenant);
         for (Map.Entry<String, String> y : attributes.entrySet()) {
             tenant.setAttribute(y.getKey(), y.getValue());
         }
@@ -287,7 +307,9 @@ public class TenantService {
         return new HashSet<ITenantManagementAction>(operationsListenerAvailableActions.values());
     }
 
-    /** @since 4.3 */
+    /**
+     * @since 4.3
+     */
     public ITenantManagementAction getAction(final String fname) {
         // Assertions
         if (StringUtils.isBlank(fname)) {
@@ -303,21 +325,23 @@ public class TenantService {
     }
 
     /**
-     * Returns true if a tenant with the specified name exists, otherwise false.
+     * Returns true if a tenant with the specified name exists, otherwise false. Case and spaces
+     * around the name don't count, and neither does a difference that the database ignores.
      *
      * @since 4.3
      */
     public boolean nameExists(final String name) {
-        boolean result = false; // default
-        try {
-            final ITenant tenant = this.tenantDao.getTenantByName(name);
-            result = tenant != null;
-        } catch (IllegalArgumentException iae) {
-            // This exception is completely fine;  it simply
-            // means there is no tenant with this name.
-            result = false;
+        final String trimmed = name.trim();
+        if (tenantDao.getAllTenants().stream()
+                .anyMatch(tenant -> tenant.getName().trim().equalsIgnoreCase(trimmed))) {
+            return true;
         }
-        return result;
+        try {
+            return tenantDao.getTenantByName(trimmed) != null;
+        } catch (IllegalArgumentException e) {
+            // There is no such tenant
+            return false;
+        }
     }
 
     /**
@@ -346,9 +370,9 @@ public class TenantService {
     public void validateName(final String name) {
         Validate.validState(
                 TENANT_NAME_VALIDATOR_PATTERN.matcher(name).matches(),
-                "Invalid tenant name '%s'  -- names must match %s .",
+                "Invalid tenant name '%s' -- %s.",
                 name,
-                TENANT_NAME_VALIDATOR_REGEX);
+                TENANT_NAME_RULE);
     }
 
     /**
@@ -359,9 +383,9 @@ public class TenantService {
     public void validateFname(final String fname) {
         Validate.validState(
                 TENANT_FNAME_VALIDATOR_PATTERN.matcher(fname).matches(),
-                "Invalid tenant fname '%s'  -- fnames must match %s .",
-                fname,
-                TENANT_FNAME_VALIDATOR_REGEX);
+                "Invalid tenant fname '%s' -- fnames have 5 to 32 of the characters a-z, 0-9"
+                        + " and _.",
+                fname);
     }
 
     /**

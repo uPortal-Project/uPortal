@@ -2,7 +2,8 @@ description = "Apereo uPortal Useful Dialects for hibernate 4"
 
 
 dependencies {
-    compileOnly "org.hibernate:hibernate-core:${hibernateVersion}"
+    // Portlets package this module with their own Hibernate, so it stays on 5.6
+    compileOnly "org.hibernate:hibernate-core-jakarta:${hibernate5Version}"
     compileOnly "org.slf4j:jcl-over-slf4j:${slf4jVersion}"
 }
 

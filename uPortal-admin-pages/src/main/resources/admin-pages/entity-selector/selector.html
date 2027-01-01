@@ -1,0 +1,122 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<!--/*
+    Choosing people, groups, categories or portlets. The model has the EntitySelector.View as
+    "selector". Each button posts to "path", which starts after the page's own path, with one of the
+    parameters add, remove, next, back and cancel. The browsed group and the search are sent along, so that the answer can redirect to them.
+
+        <div th:replace="~{entity-selector/selector :: selector('/drafts/1/members', #{title}, #{subtitle}, #{next}, true)}">
+*/-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="selector(path, title, subtitle, next, back)" class="entity-selector"
+     th:with="selection=${selector.selection}">
+    <h3 th:text="${title}">Select Group</h3>
+    <p th:text="${subtitle}">Select a group to manage</p>
+
+    <div class="entity-selector-columns">
+        <div class="entity-browser">
+            <form method="get" th:action="@{|${adminPage.path}${path}|}" role="search" class="entity-search">
+                <input type="hidden" name="entity" th:if="${selector.entity}" th:value="${selector.key(selector.entity)}">
+                <input type="search" name="q" class="form-control" th:value="${selector.query}"
+                       th:aria-label="#{enter.name}" th:placeholder="#{enter.name}">
+                <button type="submit" class="btn-outline theme-primary" th:text="#{go}">Go</button>
+            </form>
+
+            <form method="post" th:action="@{|${adminPage.path}${path}|}">
+                <input type="hidden" name="entity" th:if="${selector.entity}" th:value="${selector.key(selector.entity)}">
+                <input type="hidden" name="q" th:if="${selector.query}" th:value="${selector.query}">
+
+                <th:block th:if="${selector.query}">
+                    <h4 th:text="#{admin.entity-selector.results(${selector.query})}">Results for “students”</h4>
+                    <p th:if="${selector.results.isEmpty()}" class="alert theme-info" role="status" th:text="#{no.members}">No results</p>
+                    <table th:unless="${selector.results.isEmpty()}" class="table search-list">
+                        <tr th:each="member : ${selector.results}"><th:block th:replace="~{:: row(${member}, false)}"></th:block></tr>
+                    </table>
+                </th:block>
+
+                <th:block th:if="${selector.entity}">
+                    <h4 class="title"><span th:text="${selector.name(selector.entity)}">Everyone</span>
+                        <button th:replace="~{:: choice(${selector.entity})}">Add to Selection</button></h4>
+                    <p th:unless="${selector.atRoot}">
+                        <a th:href="@{|${adminPage.path}${path}|(entity=${selection.root})}" th:text="#{admin.entity-selector.top}">Back to the top group</a>
+                    </p>
+                    <div th:each="type : ${selector.members}" th:class="${type.key}">
+                        <h5 th:text="#{|admin.entity-selector.${type.key}|}">Groups</h5>
+                        <table th:unless="${type.value.isEmpty()}" class="table member-list">
+                            <tr th:each="member : ${type.value}"><th:block th:replace="~{:: row(${member}, ${member.entityType.group})}"></th:block></tr>
+                        </table>
+                        <p th:if="${type.value.isEmpty()}" class="no-members" th:text="#{|admin.entity-selector.${type.key}.none|}">No subgroups</p>
+                    </div>
+                </th:block>
+            </form>
+            <p th:if="${selector.customGroups}">
+                <a th:href="@{|${adminPage.path}/custom-group|(parent=${selector.entity.id}, from=${path})}"
+                   th:text="#{admin.custom-group.add(${selector.name(selector.entity)})}">Add a custom group to Everyone</a>
+            </p>
+        </div>
+
+        <form method="post" th:action="@{|${adminPage.path}${path}|}" class="entity-selection">
+            <input type="hidden" name="entity" th:if="${selector.entity}" th:value="${selector.key(selector.entity)}">
+            <input type="hidden" name="q" th:if="${selector.query}" th:value="${selector.query}">
+            <h4 class="title" th:text="${selection.multiple} ? #{your.selections} : #{your.selection}">Your Selection</h4>
+            <p th:if="${selectionMissing}" class="alert theme-danger" role="alert" tabindex="-1" autofocus
+               th:text="#{admin.entity-selector.missing}">Choose one first.</p>
+            <div class="selection-basket">
+                <p th:if="${selection.empty}" th:text="#{nothing.selected}">Nothing selected</p>
+                <p th:if="${selector.hiddenCount > 0}" th:text="#{admin.entity-selector.hidden(${selector.hiddenCount})}">2 more that you may not view</p>
+                <ul th:unless="${selector.chosen.isEmpty()}">
+                    <li th:each="chosen : ${selector.chosen}">
+                        <span th:text="${chosen.value}">Everyone</span>
+                        <button type="submit" class="btn-text theme-secondary btn-sm" name="remove" th:value="${chosen.key}">
+                            <span th:text="#{remove}">Remove</span>
+                            <span class="visually-hidden" th:text="${chosen.value}">Everyone</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="buttons">
+                <button th:if="${back}" type="submit" class="btn-outline theme-secondary" name="back" th:text="#{back}">Back</button>
+                <button type="submit" class="btn-solid theme-primary" name="next" th:text="${next}">Next</button>
+                <button type="submit" class="btn-text theme-secondary" name="cancel" th:text="#{cancel}">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!--/* A member's name, with a link into a group, and the button that chooses it */-->
+<th:block th:fragment="row(member, browse)">
+    <td><a th:if="${browse}" th:href="@{|${adminPage.path}${path}|(entity=${selector.key(member)})}" th:text="${selector.name(member)}">Students</a>
+        <span th:unless="${browse}" th:text="${selector.name(member)}">Amy</span></td>
+    <td class="entity-choice"><button th:replace="~{:: choice(${member})}">Add to Selection</button></td>
+</th:block>
+
+<!--/* The button has the keyboard focus after it was used, because the page is a new one */-->
+<button th:fragment="choice(member)" type="submit" th:if="${selection.canSelect(member)}"
+        th:with="chosen=${selection.isSelected(member)}"
+        class="btn-sm" th:classappend="${chosen} ? 'btn-outline theme-danger' : 'btn-outline theme-primary'"
+        th:name="${chosen} ? 'remove' : 'add'" th:value="${selector.key(member)}"
+        th:autofocus="${selector.key(member) == lastChoice}">
+    <span th:text="${chosen} ? #{admin.entity-selector.remove} : #{admin.entity-selector.add}">Add to Selection</span>
+    <span class="visually-hidden" th:text="${selector.name(member)}">Everyone</span>
+</button>
+</body>
+</html>

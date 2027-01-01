@@ -1,0 +1,328 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <h3 th:text="${isNew} ? #{register.new.portlet} : #{edit.portlet}">Edit Portlet</h3>
+    <form method="post" th:action="@{|${adminPage.path}/draft/${draft}|}" th:object="${details}" novalidate class="portlet-config">
+        <!--/* The Enter key in a field presses the form's first button */-->
+        <button type="submit" name="save" class="visually-hidden" tabindex="-1" aria-hidden="true" th:text="#{save}">Save</button>
+        <div th:if="${#fields.hasErrors('*')}" class="alert theme-danger" role="alert">
+            <p th:text="#{admin.portlet-administration.errors}">The portlet was not saved. Correct the fields that are marked.</p>
+            <p th:each="error : ${#fields.globalErrors()}" th:text="${error}">The parameter is too long</p>
+        </div>
+
+        <div class="form-columns">
+        <section>
+            <h4 th:text="#{summary.information}">Summary Information</h4>
+            <div class="form-field">
+                <label for="title" th:text="#{portlet.title}">portlet.title</label>
+                <input type="text" id="title" name="title" class="form-control" th:value="${details.title}" autocomplete="off"
+                       th:aria-invalid="${#fields.hasErrors('title') ? 'true' : null}" th:autofocus="${#fields.hasErrors('title')}"
+                       th:aria-describedby="${#fields.hasErrors('title') ? 'title-error' : 'title-hint'}">
+                <p th:replace="~{:: errors('title')}">Wrong</p>
+                <p id="title-hint" class="form-text" th:text="#{portlet.title.tooltip}">Hint</p>
+            </div>
+            <div class="form-field">
+                <label for="name" th:text="#{portlet.name}">portlet.name</label>
+                <input type="text" id="name" name="name" class="form-control" th:value="${details.name}" autocomplete="off"
+                       th:aria-invalid="${#fields.hasErrors('name') ? 'true' : null}" th:autofocus="${#fields.hasErrors('name')}"
+                       th:aria-describedby="${#fields.hasErrors('name') ? 'name-error' : 'name-hint'}">
+                <p th:replace="~{:: errors('name')}">Wrong</p>
+                <p id="name-hint" class="form-text" th:text="#{portlet.name.title.mismatch}">Hint</p>
+            </div>
+            <div class="form-field">
+                <label for="fname" th:text="#{portlet.functional.name}">portlet.functional.name</label>
+                <input type="text" id="fname" name="fname" class="form-control" th:value="${details.fname}" autocomplete="off"
+                       th:aria-invalid="${#fields.hasErrors('fname') ? 'true' : null}" th:autofocus="${#fields.hasErrors('fname')}"
+                       th:aria-describedby="${#fields.hasErrors('fname') ? 'fname-error' : 'fname-hint'}">
+                <p th:replace="~{:: errors('fname')}">Wrong</p>
+                <p id="fname-hint" class="form-text" th:text="#{portlet.functional.name.tooltip}">Hint</p>
+            </div>
+            <div class="form-field">
+                <label for="description" th:text="#{portlet.description}">portlet.description</label>
+                <input type="text" id="description" name="description" class="form-control" th:value="${details.description}" autocomplete="off"
+                       th:aria-invalid="${#fields.hasErrors('description') ? 'true' : null}" th:autofocus="${#fields.hasErrors('description')}"
+                       th:aria-describedby="${#fields.hasErrors('description') ? 'description-error' : 'description-hint'}">
+                <p th:replace="~{:: errors('description')}">Wrong</p>
+                <p id="description-hint" class="form-text" th:text="#{portlet.description.tooltip}">Hint</p>
+            </div>
+        </section>
+
+        <fieldset>
+            <legend th:text="#{portlet.controls}">Portlet Controls</legend>
+            <div class="form-field">
+                <input type="checkbox" class="check" id="hasHelp" name="hasHelp" value="true" th:checked="${details.hasHelp}">
+                <label for="hasHelp" th:text="#{admin.portlet-administration.has.help}">hasHelp</label>
+            </div>
+            <div class="form-field">
+                <input type="checkbox" class="check" id="editable" name="editable" value="true" th:checked="${details.editable}">
+                <label for="editable" th:text="#{admin.portlet-administration.editable}">editable</label>
+            </div>
+            <div class="form-field">
+                <input type="checkbox" class="check" id="configurable" name="configurable" value="true" th:checked="${details.configurable}">
+                <label for="configurable" th:text="#{admin.portlet-administration.configurable}">configurable</label>
+            </div>
+            <div class="form-field">
+                <input type="checkbox" class="check" id="hasAbout" name="hasAbout" value="true" th:checked="${details.hasAbout}">
+                <label for="hasAbout" th:text="#{admin.portlet-administration.has.about}">hasAbout</label>
+            </div>
+        </fieldset>
+        </div>
+
+        <p th:if="${supportsConfig and !configurable}" class="alert theme-warning" th:text="#{admin.portlet-administration.configuration.needs}">You need more permissions.</p>
+        <p th:if="${supportsConfig and configurable}" class="alert theme-info" th:text="#{this.portlet.supports.rich.config.message}">You can configure it after saving.</p>
+
+        <details th:open="${isNew or #fields.hasErrors('timeout') or !#fields.globalErrors().isEmpty()}">
+            <summary th:text="#{admin.portlet-administration.advanced}">Advanced Options</summary>
+            <div class="form-field">
+                <label for="timeout" th:text="#{portlet.timeout}">portlet.timeout</label>
+                <input type="text" id="timeout" name="timeout" class="form-control" th:value="${details.timeout}" autocomplete="off" inputmode="numeric"
+                       th:aria-invalid="${#fields.hasErrors('timeout') ? 'true' : null}" th:autofocus="${#fields.hasErrors('timeout')}"
+                       th:aria-describedby="${#fields.hasErrors('timeout') ? 'timeout-error' : 'timeout-hint'}">
+                <p th:replace="~{:: errors('timeout')}">Wrong</p>
+                <p id="timeout-hint" class="form-text" th:text="#{portlet.timeout.tooltip}">Hint</p>
+            </div>
+            <th:block th:unless="${defaults.isEmpty()}">
+                <h4 th:text="#{portlet.xml.preferences}">portlet.xml Preferences</h4>
+                <p th:text="#{default.preferences.provided.by.portlet.descriptor}">Defaults of the portlet</p>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col" th:text="#{preference}">Preference</th>
+                            <th scope="col" th:text="#{values}">Values</th>
+                            <th scope="col" th:text="#{read.only.prevents.user.customization}">Read-only</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="preference : ${defaults}">
+                            <td th:text="${preference.name}">maxStories</td>
+                            <td><div th:each="value : ${preference.values}" th:text="${value}">5</div></td>
+                            <td th:text="${preference.readOnly} ? #{admin.portlet-administration.read.only.yes} : #{admin.portlet-administration.read.only.no}">No</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </th:block>
+            <section th:each="section, sectionRow : ${sections}">
+                <h4 th:text="${#messages.msgOrNull(section.name) ?: section.name}">Display Settings</h4>
+                <p th:text="${section.description}">How the portlet looks</p>
+                <th:block th:each="field, row : ${section.fields}">
+                    <div th:replace="~{:: setting(${field}, |setting-${sectionRow.index}-${row.index}|)}"></div>
+                </th:block>
+            </section>
+        </details>
+
+        <section class="portlet-preferences">
+            <h4 th:text="#{preferences}">Preferences</h4>
+            <th:block th:each="field, row : ${preferences}">
+                <div th:replace="~{:: setting(${field}, |preference-${row.index}|)}"></div>
+            </th:block>
+            <div class="form-field">
+                <label for="newPreference" th:text="#{preference.name}">Preference Name</label>
+                <div class="date-and-time">
+                    <input type="text" id="newPreference" name="newPreference" class="form-control" autocomplete="off" th:autofocus="${focused == 'newPreference'}">
+                    <button type="submit" class="btn-outline theme-primary" name="addPreference" th:text="#{add.preference}">Add Preference</button>
+                </div>
+            </div>
+        </section>
+
+        <div class="form-columns">
+        <section>
+            <h4 th:text="#{principals}">Principals</h4>
+            <button type="submit" class="btn-outline theme-primary" name="principals" th:text="#{edit.principals}">Edit Principals</button>
+            <p th:if="${principals.isEmpty() and hiddenPrincipals == 0}" class="alert theme-warning" th:text="#{admin.portlet-administration.no.principals}">Nobody can see the portlet.</p>
+            <table th:unless="${principals.isEmpty()}" class="table permissions-options-table">
+                <thead>
+                    <tr>
+                        <th scope="col" th:text="#{name}">Name</th>
+                        <th scope="col" th:text="#{edit.browse}">Browse?</th>
+                        <th scope="col" th:text="#{edit.subscribe}">Subscribe?</th>
+                        <th scope="col" th:if="${supportsConfig}" th:text="#{edit.configure}">Configure?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="principal, row : ${principals}" th:with="key=${principal.typeAndIdHash}">
+                        <th scope="row">
+                            <input type="hidden" name="shownPrincipal" th:value="${key}">
+                            <span th:id="|principal-${row.index}|" th:text="${principal.name ?: principal.id}">Everyone</span>
+                        </th>
+                        <td><input type="checkbox" class="check" th:name="|${key}_BROWSE|" th:checked="${permissions.contains(key + '_BROWSE')}" th:aria-label="|#{edit.browse} ${principal.name ?: principal.id}|"></td>
+                        <td><input type="checkbox" class="check" th:name="|${key}_SUBSCRIBE|" th:checked="${permissions.contains(key + '_SUBSCRIBE')}" th:aria-label="|#{edit.subscribe} ${principal.name ?: principal.id}|"></td>
+                        <td th:if="${supportsConfig}"><input type="checkbox" class="check" th:name="|${key}_PORTLET_MODE_CONFIG|" th:checked="${permissions.contains(key + '_PORTLET_MODE_CONFIG')}" th:aria-label="|#{edit.configure} ${principal.name ?: principal.id}|"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p th:if="${hiddenPrincipals > 0}" th:text="#{admin.portlet-administration.hidden(${hiddenPrincipals})}">2 more</p>
+            <dl class="form-text" th:unless="${principals.isEmpty()}">
+                <dt th:text="#{edit.browse}">Browse?</dt>
+                <dd th:text="#{edit.browse.tooltip}">Find the portlet</dd>
+                <dt th:text="#{edit.subscribe}">Subscribe?</dt>
+                <dd th:text="#{edit.subscribe.tooltip}">Use the portlet</dd>
+                <dt th:if="${supportsConfig}" th:text="#{edit.configure}">Configure?</dt>
+                <dd th:if="${supportsConfig}" th:text="#{edit.configure.tooltip}">Configure the portlet</dd>
+            </dl>
+        </section>
+
+        <section>
+            <h4 th:text="#{categories}">Categories</h4>
+            <button type="submit" class="btn-outline theme-primary" name="categories" th:text="#{edit.categories}">Edit Categories</button>
+            <ul th:unless="${categories.isEmpty()}" class="config-list">
+                <li th:each="category : ${categories}" th:text="${category.name}">News</li>
+            </ul>
+            <p th:if="${hiddenCategories > 0}" th:text="#{admin.portlet-administration.hidden(${hiddenCategories})}">2 more</p>
+        </section>
+        </div>
+
+        <section>
+            <h4 id="lifecycle" th:text="#{lifecycle.management}">Lifecycle Management</h4>
+            <p th:if="${locked}" class="alert theme-warning" th:text="#{admin.portlet-administration.locked}">You may not change a portlet in this state.</p>
+            <p th:if="${!locked and states.isEmpty()}" class="alert theme-warning" th:text="#{admin.portlet-administration.no.states}">Choose a category first.</p>
+            <div th:unless="${states.isEmpty()}" class="lifecycle">
+                <div role="radiogroup" aria-labelledby="lifecycle">
+                    <div class="form-field" th:each="state : ${states}">
+                        <input type="radio" class="radio" name="state" th:id="|lifecycle-${state}|" th:value="${state}" th:checked="${details.state == state}"
+                               th:aria-describedby="|lifecycle-${state}-description|">
+                        <label th:for="|lifecycle-${state}|" th:text="${#messages.msg('lifecycle.name.' + state)}">Published</label>
+                        <p class="form-text" th:id="|lifecycle-${state}-description|" th:text="${#messages.msg('lifecycle.description.' + state)}">In production</p>
+                    </div>
+                </div>
+                <p th:replace="~{:: errors('state')}">Wrong</p>
+
+                <!--/* The stylesheet shows only the dates of the state that is chosen */-->
+                <th:block th:if="${#strings.toString(states).contains('PUBLISHED')}">
+                <fieldset class="planned for-approved">
+                    <legend th:text="#{auto.publish.optional}">auto.publish.optional</legend>
+                    <div class="date-and-time">
+                        <input type="date" id="publishDate" name="publishDate" class="form-control" th:value="${details.publishDate}" th:aria-label="#{admin.portlet-administration.date}"
+                               th:aria-invalid="${#fields.hasErrors('publishDate') ? 'true' : null}" th:autofocus="${#fields.hasErrors('publishDate')}"
+                               th:aria-describedby="${#fields.hasErrors('publishDate') ? 'publishDate-error' : 'publishDate-hint'}">
+                        <input type="time" name="publishTime" class="form-control" th:value="${details.publishTime}" th:aria-label="#{admin.portlet-administration.time}">
+                    </div>
+                    <p th:replace="~{:: errors('publishDate')}">Wrong</p>
+                    <p id="publishDate-hint" class="form-text" th:text="#{admin.portlet-administration.publish.hint(${zone})}">Hint</p>
+                </fieldset>
+                </th:block>
+                <th:block th:if="${#strings.toString(states).contains('EXPIRED')}">
+                <fieldset class="planned for-approved for-published">
+                    <legend th:text="#{auto.expire.optional}">auto.expire.optional</legend>
+                    <div class="date-and-time">
+                        <input type="date" id="expirationDate" name="expirationDate" class="form-control" th:value="${details.expirationDate}" th:aria-label="#{admin.portlet-administration.date}"
+                               th:aria-invalid="${#fields.hasErrors('expirationDate') ? 'true' : null}" th:autofocus="${#fields.hasErrors('expirationDate')}"
+                               th:aria-describedby="${#fields.hasErrors('expirationDate') ? 'expirationDate-error' : 'expirationDate-hint'}">
+                        <input type="time" name="expirationTime" class="form-control" th:value="${details.expirationTime}" th:aria-label="#{admin.portlet-administration.time}">
+                    </div>
+                    <p th:replace="~{:: errors('expirationDate')}">Wrong</p>
+                    <p id="expirationDate-hint" class="form-text" th:text="#{admin.portlet-administration.expire.hint(${zone})}">Hint</p>
+                </fieldset>
+                </th:block>
+                <div th:if="${planned}" class="planned for-published">
+                    <p th:text="#{admin.portlet-administration.planned(${planned.stopDate}, ${planned.stopTime}, ${zone})}">Maintenance starts tomorrow.</p>
+                    <div class="form-field">
+                        <input type="checkbox" class="check" id="cancelMaintenance" name="cancelMaintenance" value="true" th:checked="${details.cancelMaintenance}">
+                        <label for="cancelMaintenance" th:text="#{admin.portlet-administration.cancel.maintenance}">Cancel this maintenance</label>
+                    </div>
+                </div>
+                <div th:if="${#strings.toString(states).contains('MAINTENANCE')}" class="planned for-maintenance">
+                <div class="form-field">
+                    <label for="maintenanceMessage" th:text="#{custom.maintenance.message}">custom.maintenance.message</label>
+                    <input type="text" id="maintenanceMessage" name="maintenanceMessage" class="form-control" th:value="${details.maintenanceMessage}" autocomplete="off"
+                       th:aria-invalid="${#fields.hasErrors('maintenanceMessage') ? 'true' : null}" th:autofocus="${#fields.hasErrors('maintenanceMessage')}"
+                       th:aria-describedby="${#fields.hasErrors('maintenanceMessage') ? 'maintenanceMessage-error' : null}">
+                    <p th:replace="~{:: errors('maintenanceMessage')}">Wrong</p>
+                </div>
+                <fieldset class="planned ">
+                    <legend th:text="#{admin.portlet-administration.stop}">admin.portlet-administration.stop</legend>
+                    <div class="date-and-time">
+                        <input type="date" id="stopDate" name="stopDate" class="form-control" th:value="${details.stopDate}" th:aria-label="#{admin.portlet-administration.date}"
+                               th:aria-invalid="${#fields.hasErrors('stopDate') ? 'true' : null}" th:autofocus="${#fields.hasErrors('stopDate')}"
+                               th:aria-describedby="${#fields.hasErrors('stopDate') ? 'stopDate-error' : 'stopDate-hint'}">
+                        <input type="time" name="stopTime" class="form-control" th:value="${details.stopTime}" th:aria-label="#{admin.portlet-administration.time}">
+                    </div>
+                    <p th:replace="~{:: errors('stopDate')}">Wrong</p>
+                    <p id="stopDate-hint" class="form-text" th:text="#{admin.portlet-administration.stop.hint(${zone})}">Hint</p>
+                </fieldset>
+                <fieldset class="planned ">
+                    <legend th:text="#{admin.portlet-administration.restart}">admin.portlet-administration.restart</legend>
+                    <div class="date-and-time">
+                        <input type="date" id="restartDate" name="restartDate" class="form-control" th:value="${details.restartDate}" th:aria-label="#{admin.portlet-administration.date}"
+                               th:aria-invalid="${#fields.hasErrors('restartDate') ? 'true' : null}" th:autofocus="${#fields.hasErrors('restartDate')}"
+                               th:aria-describedby="${#fields.hasErrors('restartDate') ? 'restartDate-error' : 'restartDate-hint'}">
+                        <input type="time" name="restartTime" class="form-control" th:value="${details.restartTime}" th:aria-label="#{admin.portlet-administration.time}">
+                    </div>
+                    <p th:replace="~{:: errors('restartDate')}">Wrong</p>
+                    <p id="restartDate-hint" class="form-text" th:text="#{admin.portlet-administration.restart.hint(${zone})}">Hint</p>
+                </fieldset>
+                </div>
+            </div>
+        </section>
+
+        <div class="buttons">
+            <th:block th:unless="${states.isEmpty()}">
+                <button type="submit" class="btn-solid theme-primary" name="save" th:text="#{save}">Save</button>
+                <button th:if="${supportsConfig and configurable}" type="submit" class="btn-outline theme-primary" name="configure" th:text="#{save.and.configure}">Save and Configure</button>
+            </th:block>
+            <button th:if="${isNew}" type="submit" class="btn-outline theme-secondary" name="back" th:text="#{back}">Back</button>
+            <button type="submit" class="btn-text theme-secondary" name="cancel" th:text="#{cancel}">Cancel</button>
+        </div>
+    </form>
+</div>
+
+<p th:fragment="errors(field)" th:if="${#fields.hasErrors(field)}" th:id="|${field}-error|" class="field-error">
+    <span th:each="error : ${#fields.errors(field)}" th:text="${error}">Please enter a title</span>
+</p>
+
+<!--/* A parameter or a preference. "shown" tells the server that the form had this field */-->
+<div th:fragment="setting(field, id)" class="setting" th:with="label=${#messages.msgOrNull(field.label) ?: field.label}, many=${field.kind.name() == 'TEXTS' or field.kind.name() == 'RADIOS' or field.kind.name() == 'CHECKBOXES'}">
+    <input type="hidden" name="shown" th:value="${field.name}">
+    <div th:unless="${many}" class="form-field">
+        <label th:for="${id}" th:text="${label}">URL</label>
+        <input th:if="${field.kind.name() == 'TEXT'}" type="text" class="form-control" th:id="${id}" th:name="${field.name}" th:value="${field.value}" th:aria-describedby="${field.description} ? |${id}-hint|">
+        <textarea th:if="${field.kind.name() == 'TEXTAREA'}" class="form-control" rows="5" th:id="${id}" th:name="${field.name}" th:text="${field.inTextArea(field.value)}" th:aria-describedby="${field.description} ? |${id}-hint|"></textarea>
+        <select th:if="${field.kind.name() == 'SELECT'}" class="form-control" th:id="${id}" th:name="${field.name}" th:aria-describedby="${field.description} ? |${id}-hint|">
+            <option th:if="${field.missingBlank}" value="" th:text="#{admin.portlet-administration.not.set}">Not set (default)</option>
+            <option th:each="option : ${field.options}" th:value="${option.key}" th:selected="${option.key == field.value}" th:text="${#messages.msgOrNull(option.value) ?: option.value}">true</option>
+        </select>
+        <p th:if="${field.description}" class="form-text" th:id="|${id}-hint|" th:text="${field.description}">What it does</p>
+    </div>
+    <fieldset th:if="${many}">
+        <legend th:text="${label}">Regions</legend>
+        <p th:if="${field.description}" class="form-text" th:text="${field.description}">What it does</p>
+        <th:block th:if="${field.kind.name() == 'TEXTS'}">
+            <textarea th:each="value, row : ${field.valuesAndBlank}" class="form-control" th:rows="${field.rowsOf(value)}" th:name="${field.name}" th:text="${field.inTextArea(value)}"
+                      th:aria-label="#{admin.portlet-administration.value(${label}, ${row.count})}" th:autofocus="${row.last and focused == field.key}"></textarea>
+            <p class="form-text" th:text="#{admin.portlet-administration.empty.values}">Empty values are left out.</p>
+        </th:block>
+        <div th:if="${field.kind.name() != 'TEXTS'}" class="form-field" th:each="option, row : ${field.options}">
+            <input th:type="${field.kind.name() == 'RADIOS' ? 'radio' : 'checkbox'}" th:class="${field.kind.name() == 'RADIOS' ? 'radio' : 'check'}" th:id="|${id}-${row.index}|" th:name="${field.name}" th:value="${option.key}" th:checked="${field.values.contains(option.key)}">
+            <label th:for="|${id}-${row.index}|" th:text="${#messages.msgOrNull(option.value) ?: option.value}">true</label>
+        </div>
+    </fieldset>
+    <div th:if="${field.lockable}" class="form-field">
+        <input type="checkbox" class="check" value="true" th:id="|${id}-read-only|" th:name="${field.readOnlyName}" th:checked="${field.readOnly}">
+        <label th:for="|${id}-read-only|"><span th:text="#{read.only.prevents.user.customization}">Read-only</span> <span class="visually-hidden" th:text="${label}">URL</span></label>
+    </div>
+    <div th:if="${field.kind.name() == 'TEXTS'}" class="buttons">
+        <button type="submit" class="btn-text theme-primary btn-sm" name="addValue" th:value="${field.key}"><span th:text="#{add.value}">Add Value</span> <span class="visually-hidden" th:text="${label}">URL</span></button>
+        <button th:if="${id.startsWith('preference')}" type="submit" class="btn-text theme-danger btn-sm" name="removePreference" th:value="${field.key}"><span th:text="#{setParameters.deleteButton}">Delete Preference</span> <span class="visually-hidden" th:text="${label}">URL</span></button>
+    </div>
+</div>
+</body>
+</html>

@@ -67,9 +67,12 @@ public class ClassicMaxInactiveStrategy implements IMaxInactiveStrategy {
             if (p.getType().equals(IPermission.PERMISSION_TYPE_GRANT)) {
                 try {
                     Integer grantEntry = Integer.valueOf(p.getTarget());
-                    if (rulingGrant == null
+                    if (grantEntry == 0) {
+                        // The session would end at once, and nobody could sign in
+                        log.warn("Ignoring a MAX_INACTIVE GRANT entry with a target of 0");
+                    } else if (rulingGrant == null
                             || grantEntry < 0 /* Any negative number trumps all */
-                            || rulingGrant < grantEntry) {
+                            || (rulingGrant > 0 && rulingGrant < grantEntry)) {
                         rulingGrant = grantEntry;
                     }
                 } catch (NumberFormatException nfe) {
@@ -81,7 +84,13 @@ public class ClassicMaxInactiveStrategy implements IMaxInactiveStrategy {
             } else if (p.getType().equals(IPermission.PERMISSION_TYPE_DENY)) {
                 try {
                     Integer denyEntry = Integer.valueOf(p.getTarget());
-                    if (rulingDeny == null || rulingDeny > denyEntry) {
+                    if (denyEntry <= 0) {
+                        // A negative value means that the session never times out, which is no
+                        // limit, and with 0 the session would end at once
+                        log.warn(
+                                "Ignoring a MAX_INACTIVE DENY entry with a target of {}",
+                                denyEntry);
+                    } else if (rulingDeny == null || rulingDeny > denyEntry) {
                         rulingDeny = denyEntry;
                     }
                 } catch (NumberFormatException nfe) {
@@ -95,35 +104,13 @@ public class ClassicMaxInactiveStrategy implements IMaxInactiveStrategy {
             }
         }
 
-        if (rulingDeny != null && rulingDeny < 0) {
-            // Negative MaxInactiveInterval values mean the session never
-            // times out, so a negative DENY is somewhat nonsensical... just
-            // clear it.
-            log.warn(
-                    "A MAX_INACTIVE DENY entry improperly specified a negative target:  "
-                            + rulingDeny);
-            rulingDeny = null;
+        // With neither, the container settings govern
+        if (rulingDeny == null) {
+            return rulingGrant;
         }
-        if (rulingGrant != null || rulingDeny != null) {
-            // We only want to intervene if there's some actual value
-            // specified... otherwise we'll just let the container settings
-            // govern.
-            int maxInactive =
-                    rulingGrant != null
-                            ? rulingGrant
-                            : 0; // If rulingGrant is null, rulingDeny won't be...
-            if (rulingDeny != null) {
-                // Applying DENY entries is tricky b/c GRANT entries may be negative...
-                int limit = rulingDeny;
-                if (maxInactive >= 0) {
-                    maxInactive = limit < maxInactive ? limit : maxInactive;
-                } else {
-                    // The best grant was negative (unlimited), so go with limit...
-                    maxInactive = limit;
-                }
-            }
-            return maxInactive;
-        }
-        return null;
+        // A negative GRANT is unlimited, so the DENY is the limit there too
+        return rulingGrant == null || rulingGrant < 0
+                ? rulingDeny
+                : Integer.valueOf(Math.min(rulingGrant, rulingDeny));
     }
 }

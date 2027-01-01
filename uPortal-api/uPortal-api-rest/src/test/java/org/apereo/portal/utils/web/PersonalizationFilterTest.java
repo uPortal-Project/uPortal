@@ -14,21 +14,21 @@
  */
 package org.apereo.portal.utils.web;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
 import org.apereo.portal.utils.personalize.PersonalizerImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -41,7 +41,7 @@ public class PersonalizationFilterTest {
     private MockHttpServletRequest req;
     private MockHttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() {
         res = new MockHttpServletResponse();
         req = new MockHttpServletRequest();
@@ -57,7 +57,7 @@ public class PersonalizationFilterTest {
         ReflectionTestUtils.setField(personalizationFilter, "enableFilter", true);
         FilterChain chain = new MockFilterChain();
         personalizationFilter.doFilter(req, res, chain);
-        Assert.assertEquals(0, res.getContentLength());
+        Assertions.assertEquals(0, res.getContentLength());
     }
 
     @Test
@@ -66,7 +66,106 @@ public class PersonalizationFilterTest {
         ReflectionTestUtils.setField(personalizationFilter, "enableFilter", false);
         FilterChain chain = new MockFilterChain();
         personalizationFilter.doFilter(req, res, chain);
-        Assert.assertEquals(0, res.getContentLength());
+        Assertions.assertEquals(0, res.getContentLength());
+    }
+
+    /** What the client gets for this answer of the API. */
+    private String answer(boolean enabled, String method, String type, String text)
+            throws Exception {
+        req.setMethod(method);
+        ReflectionTestUtils.setField(personalizationFilter, "enableFilter", enabled);
+        personalizationFilter.setPersonalizer(mockPersonalizer());
+        personalizationFilter.doFilter(
+                req,
+                res,
+                (request, response) -> {
+                    response.setContentType(type);
+                    response.getWriter().write(text);
+                });
+        return res.getContentAsString();
+    }
+
+    @Test
+    public void jsonGetsTheAttributesOfTheUser() throws Exception {
+        Assertions.assertEquals(
+                "{\"title\":\"Mail of user1\"}",
+                answer(
+                        true,
+                        "GET",
+                        "application/json;charset=UTF-8",
+                        "{\"title\":\"Mail of {{apereo.username}}\"}"));
+        Assertions.assertEquals(res.getContentAsByteArray().length, res.getContentLength());
+    }
+
+    @Test
+    public void anUnknownAttributeStaysAsItIsWritten() throws Exception {
+        final String json = "{\"title\":\"{{apereo.none}} {{other}}\"}";
+        Assertions.assertEquals(json, answer(true, "GET", "application/json", json));
+    }
+
+    @Test
+    public void nothingIsReplacedIfTheFilterIsOff() throws Exception {
+        final String json = "{\"title\":\"{{apereo.username}}\"}";
+        Assertions.assertEquals(json, answer(false, "GET", "application/json", json));
+    }
+
+    @Test
+    public void theAnswerToAPostIsLeftAlone() throws Exception {
+        final String json = "{\"title\":\"{{apereo.username}}\"}";
+        Assertions.assertEquals(json, answer(true, "POST", "application/json", json));
+    }
+
+    @Test
+    public void withoutAPersonTheJsonIsSentAsItIs() throws Exception {
+        personalizationFilter.setPersonManager(mockPersonManager(req, null));
+        final String json = "{\"title\":\"{{apereo.username}}\"}";
+        Assertions.assertEquals(json, answer(true, "GET", "application/json", json));
+    }
+
+    /** GET /api/entity/... writes XML without a type. */
+    @Test
+    public void anAnswerThatIsNotJsonIsSentAsItIs() throws Exception {
+        res.setCharacterEncoding("UTF-8");
+        final String xml = "<title>{{apereo.username}} \u00f1\u20ac</title>";
+        Assertions.assertEquals(xml, answer(true, "GET", "application/xml", xml));
+        Assertions.assertEquals("application/xml;charset=UTF-8", res.getContentType());
+    }
+
+    @Test
+    public void anAnswerWithoutATypeIsSentAsItIs() throws Exception {
+        Assertions.assertEquals("<title/>", answer(true, "GET", null, "<title/>"));
+    }
+
+    @Test
+    public void theLengthOfJsonIsItsNumberOfBytes() throws Exception {
+        res.setCharacterEncoding("UTF-8");
+        final String json = "{\"title\":\"\u00f1\u20ac {{apereo.username}}\"}";
+        Assertions.assertEquals(
+                "{\"title\":\"\u00f1\u20ac user1\"}",
+                answer(true, "GET", "application/json;charset=UTF-8", json));
+        Assertions.assertEquals(res.getContentAsByteArray().length, res.getContentLength());
+    }
+
+    /** Spring's converters write to the stream, which the filter doesn't change. */
+    @Test
+    public void anAnswerWrittenAsBytesIsSentAsItIs() throws Exception {
+        final byte[] bytes = "{\"title\":\"{{apereo.username}}\"}".getBytes("UTF-8");
+        for (String type : Arrays.asList("application/json", "application/jwt")) {
+            res = new MockHttpServletResponse();
+            req.setMethod("GET");
+            ReflectionTestUtils.setField(personalizationFilter, "enableFilter", true);
+            personalizationFilter.setPersonalizer(mockPersonalizer());
+            personalizationFilter.doFilter(
+                    req,
+                    res,
+                    (request, response) -> {
+                        response.setContentType(type);
+                        response.setContentLength(bytes.length);
+                        response.getOutputStream().write(bytes);
+                    });
+            Assertions.assertArrayEquals(bytes, res.getContentAsByteArray());
+            Assertions.assertEquals(bytes.length, res.getContentLength());
+        }
     }
 
     // Utility classes.  Was not configuring correctly to bring in from uportal-utils test files

@@ -17,7 +17,7 @@ package org.apereo.portal.io.xml;
 import javax.xml.namespace.QName;
 import javax.xml.stream.events.Attribute;
 import javax.xml.stream.events.StartElement;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -25,10 +25,11 @@ import org.w3c.dom.Node;
 /** Describes the type and version of a portal data XML file. */
 public class PortalDataKey {
     /**
-     * The XML Attribute on the root element that contains the cernunnos script that denotes the
-     * file version. Used for data files from 3.2 and earlier.
+     * The XML Attribute on the root element with the name of the format, which looks like the path
+     * of a script. Used for data files from 3.2 and earlier.
      */
     public static final QName SCRIPT_ATTRIBUTE_NAME = new QName("script");
+
     /** The version of the data file, used for data files form 4.0 and later. */
     public static final QName VERSION_ATTRIBUTE_NAME = new QName("version");
 
@@ -84,7 +85,7 @@ public class PortalDataKey {
     }
 
     public PortalDataKey(QName name, String script, String version) {
-        Validate.notNull(name);
+        Assert.notNull(name, "name must not be null");
         this.name = name;
         this.script = script;
         this.version = version;

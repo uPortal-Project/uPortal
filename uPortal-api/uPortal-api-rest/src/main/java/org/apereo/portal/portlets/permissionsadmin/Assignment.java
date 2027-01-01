@@ -15,6 +15,7 @@
 package org.apereo.portal.portlets.permissionsadmin;
 
 import java.io.Serializable;
+import java.util.Comparator;
 import java.util.Set;
 import java.util.TreeSet;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
@@ -28,6 +29,7 @@ public class Assignment implements Comparable<Assignment>, Serializable {
     private final JsonEntityBean principal;
     private Type type;
     private final Set<Assignment> children = new TreeSet<Assignment>();
+    private boolean membersAbove;
 
     /*
      * Public API.
@@ -87,9 +89,16 @@ public class Assignment implements Comparable<Assignment>, Serializable {
         return this;
     }
 
+    /**
+     * By name. The id tells people with the same name apart, or the set of children has only one.
+     */
     @Override
     public int compareTo(Assignment a) {
-        return this.principal.getName().compareTo(a.principal.getName());
+        // A person has no name while the person directory is down
+        final int byName =
+                Comparator.nullsLast(Comparator.<String>naturalOrder())
+                        .compare(this.principal.getName(), a.principal.getName());
+        return byName != 0 ? byName : this.principal.getId().compareTo(a.principal.getId());
     }
 
     public Set<Assignment> getChildren() {
@@ -106,6 +115,15 @@ public class Assignment implements Comparable<Assignment>, Serializable {
 
     public void setType(Type type) {
         this.type = type;
+    }
+
+    /** Whether this group has members that are only at an earlier place in the tree. */
+    public boolean isMembersAbove() {
+        return membersAbove;
+    }
+
+    public void setMembersAbove(boolean membersAbove) {
+        this.membersAbove = membersAbove;
     }
 
     public Assignment findDescendantOrSelfIfExists(JsonEntityBean principal) {

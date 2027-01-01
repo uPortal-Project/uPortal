@@ -15,13 +15,13 @@
 package org.apereo.portal.jgroups.auth;
 
 import com.google.common.collect.ImmutableMap;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
 import java.io.Serializable;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collections;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Id;
 import javax.sql.DataSource;
 import org.apereo.portal.utils.JdbcUtils;
 import org.apereo.portal.utils.RandomTokenGenerator;
@@ -49,9 +49,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class JdbcAuthDao implements AuthDao, InitializingBean {
     /**
      * This class is ONLY used to provide for creation of the table/index required by the {@link
-     * JdbcAuthDao}. Due to the JPA -> Hibernate -> Ehcache -> JGroups -> DAO_PING -> JdbcAuthDao
-     * reference chain this class CANNOT directly reference the JPA entity manager or transaction
-     * manager
+     * JdbcAuthDao}. Due to the JPA -> Hibernate -> cache manager -> JGroups -> DAO_PING ->
+     * JdbcAuthDao reference chain this class CANNOT directly reference the JPA entity manager or
+     * transaction manager
      */
     @Entity(name = Table.NAME)
     public static class Table implements Serializable {
@@ -102,7 +102,7 @@ public class JdbcAuthDao implements AuthDao, InitializingBean {
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
-    private int authTokenLength = 1000;
+    private volatile int authTokenLength = 1000;
     private JdbcOperations jdbcOperations;
     private NamedParameterJdbcOperations namedParameterJdbcOperations;
     private volatile boolean ready = false;
@@ -157,7 +157,7 @@ public class JdbcAuthDao implements AuthDao, InitializingBean {
                                 throws SQLException, DataAccessException {
                             // This is horribly hacky but we can't rely on the main uPortal TM
                             // directly or we get
-                            // into a circular dependency loop from JPA to Ehcache to jGroups and
+                            // into a circular dependency loop from JPA to the caches to jGroups and
                             // back to JPA
                             final DataSource ds = new SingleConnectionDataSource(con, true);
                             final PlatformTransactionManager ptm =

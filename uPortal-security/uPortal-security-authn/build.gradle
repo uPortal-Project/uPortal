@@ -5,11 +5,22 @@ dependencies {
     implementation project(':uPortal-security:uPortal-security-core')
     implementation project(':uPortal-spring')
 
-    implementation("org.jasig.cas.client:cas-client-core:${casClientVersion}") {
+    implementation("org.apereo.cas.client:cas-client-core:${casClientVersion}") {
         exclude group: 'org.opensaml', module: 'opensaml'
+        // Replaced by its successor, below
+        exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15on'
+    }
+    // For cas-client-core, which reads private keys with it
+    runtimeOnly "org.bouncycastle:bcpkix-jdk18on:${bouncyVersion}"
+    constraints {
+        // cas-client-core asks for an older one
+        implementation "com.nimbusds:nimbus-jose-jwt:${nimbusJoseJwtVersion}"
     }
 
-    compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
-    compileOnly "${portletApiDependency}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
+    testImplementation "${servletApiDependency}"
+
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
 }

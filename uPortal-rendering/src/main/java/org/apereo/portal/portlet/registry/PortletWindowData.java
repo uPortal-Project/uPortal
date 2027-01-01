@@ -19,15 +19,17 @@ import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.portlet.PortletUtils;
 import org.apereo.portal.portlet.om.IPortletEntityId;
 import org.apereo.portal.portlet.om.IPortletWindowDescriptor;
 import org.apereo.portal.portlet.om.IPortletWindowId;
+import org.springframework.util.Assert;
 
 /** Serializable persistent portlet window data. This class MUST be thread safe. */
 class PortletWindowData implements IPortletWindowDescriptor, Serializable {
@@ -42,6 +44,9 @@ class PortletWindowData implements IPortletWindowDescriptor, Serializable {
     private transient volatile WindowState windowState = WindowState.NORMAL;
     private volatile Integer expirationCache = null;
 
+    /** Whether the stored session doesn't have the current values yet. */
+    private transient volatile boolean changed;
+
     /**
      * @param portletWindowId The unique identifier for this PortletWindow
      * @param portletEntityId The unique identifier of the parent IPortletEntity
@@ -52,8 +57,8 @@ class PortletWindowData implements IPortletWindowDescriptor, Serializable {
             IPortletWindowId portletWindowId,
             IPortletEntityId portletEntityId,
             IPortletWindowId delegationParentId) {
-        Validate.notNull(portletWindowId, "portletWindowId can not be null");
-        Validate.notNull(portletEntityId, "portletEntityId can not be null");
+        Assert.notNull(portletWindowId, "portletWindowId can not be null");
+        Assert.notNull(portletEntityId, "portletEntityId can not be null");
 
         this.portletWindowId = portletWindowId;
         this.portletEntityId = portletEntityId;
@@ -80,7 +85,8 @@ class PortletWindowData implements IPortletWindowDescriptor, Serializable {
      * @see org.apereo.portal.portlet.om.IPortletWindowData#setRenderParameters(java.util.Map)
      */
     public void setRenderParameters(Map<String, String[]> renderParameters) {
-        Validate.notNull(renderParameters, "renderParameters can not be null");
+        Assert.notNull(renderParameters, "renderParameters can not be null");
+        this.changed |= !sameParameters(this.renderParameters, renderParameters);
         this.renderParameters = renderParameters;
     }
 
@@ -95,7 +101,8 @@ class PortletWindowData implements IPortletWindowDescriptor, Serializable {
      * @see org.apereo.portal.portlet.om.IPortletWindowData#setPublicRenderParameters(java.util.Map)
      */
     public void setPublicRenderParameters(Map<String, String[]> publicRenderParameters) {
-        Validate.notNull(publicRenderParameters, "publicRenderParameters can not be null");
+        Assert.notNull(publicRenderParameters, "publicRenderParameters can not be null");
+        this.changed |= !sameParameters(this.publicRenderParameters, publicRenderParameters);
         this.publicRenderParameters = publicRenderParameters;
     }
 
@@ -110,7 +117,8 @@ class PortletWindowData implements IPortletWindowDescriptor, Serializable {
      * @see org.apereo.portal.portlet.om.IPortletWindowData#setPortletMode(javax.portlet.PortletMode)
      */
     public void setPortletMode(PortletMode portletMode) {
-        Validate.notNull(portletMode, "PortletMode can not be null");
+        Assert.notNull(portletMode, "PortletMode can not be null");
+        this.changed |= !portletMode.equals(this.portletMode);
         this.portletMode = portletMode;
     }
 
@@ -125,7 +133,8 @@ class PortletWindowData implements IPortletWindowDescriptor, Serializable {
      * @see org.apereo.portal.portlet.om.IPortletWindowData#setWindowState(javax.portlet.WindowState)
      */
     public void setWindowState(WindowState windowState) {
-        Validate.notNull(windowState, "WindowState can not be null");
+        Assert.notNull(windowState, "WindowState can not be null");
+        this.changed |= !windowState.equals(this.windowState);
         this.windowState = windowState;
     }
 
@@ -140,7 +149,21 @@ class PortletWindowData implements IPortletWindowDescriptor, Serializable {
      * @see org.apereo.portal.portlet.om.IPortletWindowData#setExpirationCache(java.lang.Integer)
      */
     public void setExpirationCache(Integer expirationCache) {
+        this.changed |= !Objects.equals(this.expirationCache, expirationCache);
         this.expirationCache = expirationCache;
+    }
+
+    /** Returns whether a value changed since the last call. */
+    boolean takeChanged() {
+        final boolean result = this.changed;
+        this.changed = false;
+        return result;
+    }
+
+    private static boolean sameParameters(Map<String, String[]> a, Map<String, String[]> b) {
+        return a.keySet().equals(b.keySet())
+                && a.entrySet().stream()
+                        .allMatch(entry -> Arrays.equals(entry.getValue(), b.get(entry.getKey())));
     }
 
     /* (non-Javadoc)

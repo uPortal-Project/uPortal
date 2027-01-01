@@ -14,16 +14,16 @@
  */
 package org.apereo.portal.rest.search;
 
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.annotation.Resource;
-import javax.servlet.http.HttpServletRequest;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -60,9 +60,9 @@ public class PeopleSearchStrategy implements ISearchStrategy {
             queryPplAttrMap.put(attr, query);
         }
 
-        final List<IPersonAttributes> people = lookupHelper.searchForPeople(user, queryPplAttrMap);
+        final List<PersonAttributes> people = lookupHelper.searchForPeople(user, queryPplAttrMap);
         if (people != null) {
-            for (IPersonAttributes p : people) {
+            for (PersonAttributes p : people) {
                 result.add(p.getAttributes());
             }
         }

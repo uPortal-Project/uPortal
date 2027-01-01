@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.hibernate;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.util.Collection;
 import java.util.Collections;
-import javax.annotation.PostConstruct;
-import javax.annotation.PreDestroy;
 import org.apereo.portal.hibernate.DelegatingHibernateIntegrator.HibernateConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -28,7 +28,7 @@ public final class HibernateConfigurationAwareInjector {
     private Collection<HibernateConfigurationAware> hibernateConfigurationAwareBeans =
             Collections.emptySet();
 
-    @Autowired
+    @Autowired(required = false)
     public void setHibernateConfigurationAwareBeans(
             Collection<HibernateConfigurationAware> hibernateConfigurationAwareBeans) {
         this.hibernateConfigurationAwareBeans = hibernateConfigurationAwareBeans;

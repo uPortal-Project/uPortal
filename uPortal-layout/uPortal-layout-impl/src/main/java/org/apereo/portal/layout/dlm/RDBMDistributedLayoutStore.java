@@ -23,22 +23,27 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.sf.ehcache.Ehcache;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.*;
 import org.apereo.portal.io.xml.IPortalDataHandlerService;
 import org.apereo.portal.jdbc.RDBMServices;
 import org.apereo.portal.layout.LayoutStructure;
 import org.apereo.portal.layout.StructureParameter;
 import org.apereo.portal.layout.StylesheetUserPreferencesImpl;
+import org.apereo.portal.layout.TransientUserLayoutManagerWrapper;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
@@ -56,10 +61,13 @@ import org.apereo.portal.properties.PropertiesManager;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.provider.BrokenSecurityContext;
 import org.apereo.portal.security.provider.PersonImpl;
+import org.apereo.portal.services.SignInAttributes;
 import org.apereo.portal.utils.DocumentFactory;
 import org.apereo.portal.utils.IFragmentDefinitionUtils;
 import org.apereo.portal.utils.MapPopulator;
+import org.apereo.portal.utils.SourceFailures;
 import org.apereo.portal.utils.Tuple;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.xml.XmlUtilitiesImpl;
 import org.dom4j.Namespace;
 import org.dom4j.io.DOMReader;
@@ -70,8 +78,10 @@ import org.dom4j.io.XMLWriter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.CacheManager;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.transaction.annotation.Transactional;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -91,13 +101,27 @@ import org.w3c.dom.NodeList;
 public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
     private static final Pattern VALID_PATHREF_PATTERN = Pattern.compile(".+\\:/.+");
+
+    /** The owner, the path of the folder and the position of a portlet in a pathref */
+    private static final Pattern PORTLET_PATHREF_PATTERN =
+            Pattern.compile("([^:]+):(.+)/channel(?:\\[(\\d+)\\])?");
+
     private static final String BAD_PATHREF_MESSAGE = "## DLM: ORPHANED DATA ##";
     public static final String DEFAULT_LAYOUT_OWNER_PROPERTY =
             "org.apereo.portal.layout.dlm.defaultLayoutOwner";
 
     private FragmentActivator fragmentActivator;
 
-    private Ehcache fragmentNodeInfoCache;
+    private org.springframework.cache.Cache fragmentNodeInfoCache;
+
+    /**
+     * By owner and folder, where an export of uPortal 5 counts a deleted portlet that the import
+     * leaves out. Known for the layouts imported since the start of the portal.
+     */
+    private final Map<String, Map<String, ShiftedFolder>> shiftedPaths = new ConcurrentHashMap<>();
+
+    /** The names of the fragments with a warning in the log since their last successful load */
+    private final Set<String> fragmentsNotLoaded = ConcurrentHashMap.newKeySet();
 
     private boolean errorOnMissingPortlet = true;
     private boolean errorOnMissingUser = true;
@@ -125,6 +149,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
     private IPortalDataHandlerService portalDataHandlerService;
     private IFragmentDefinitionUtils fragmentUtils;
 
+    private SignInAttributes signInAttributes;
     @Autowired private NodeReferenceFactory nodeReferenceFactory;
 
     @Autowired
@@ -137,8 +162,12 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         this.portalDataHandlerService = portalDataHandlerService;
     }
 
+    /**
+     * The entities as they are stored. The "transient" DAO needs the layout of the user who sends
+     * the current request, and an export or import from the command line has no request.
+     */
     @Autowired
-    public void setPortletEntityDao(@Qualifier("transient") IPortletEntityDao portletEntityDao) {
+    public void setPortletEntityDao(@Qualifier("persistence") IPortletEntityDao portletEntityDao) {
         this.portletEntityDao = portletEntityDao;
     }
 
@@ -154,15 +183,24 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
     }
 
     @Autowired
+    public void setSignInAttributes(SignInAttributes signInAttributes) {
+        this.signInAttributes = signInAttributes;
+    }
+
+    @Autowired
     public void setFragmentDefinitionUtils(IFragmentDefinitionUtils utils) {
         this.fragmentUtils = utils;
     }
 
     @Autowired
-    public void setFragmentNodeInfoCache(
-            @Qualifier(
-                            "org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache")
-                    Ehcache fragmentNodeInfoCache) {
+    public void setCacheManager(CacheManager cacheManager) {
+        setFragmentNodeInfoCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        "org.apereo.portal.layout.dlm.RDBMDistributedLayoutStore.fragmentNodeInfoCache"));
+    }
+
+    public void setFragmentNodeInfoCache(org.springframework.cache.Cache fragmentNodeInfoCache) {
         this.fragmentNodeInfoCache = fragmentNodeInfoCache;
     }
 
@@ -202,6 +240,9 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                         fragmentDefinition.getName());
                 continue;
             }
+            if (userView.getLayout() == null) {
+                continue;
+            }
             final Node copy = layout.importNode(userView.getLayout().getDocumentElement(), true);
             layout.appendChild(copy);
             layouts.put(fragmentDefinition.getOwnerId(), layout);
@@ -219,6 +260,10 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             IUserProfile profile,
             long stylesheetDescriptorId,
             Set<String> fragmentNames) {
+        if (isReadOnly(profile)) {
+            // Reading them can store the user's preferences, and profiles of the fragments' owners
+            return new StylesheetUserPreferencesImpl();
+        }
         final boolean isFragmentOwner = this.isFragmentOwner(person);
 
         final Locale locale = profile.getLocaleManager().getLocales().get(0);
@@ -241,6 +286,11 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                 logger.warn(
                         "No UserView is present for fragment {} it will be skipped when loading distributed stylesheet user preferences",
                         fragmentDefinition.getName());
+                continue;
+            }
+
+            // An owner without a layout still signs in, and has no nodes for these preferences
+            if (userView.getLayout() == null) {
                 continue;
             }
 
@@ -347,13 +397,23 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             throw new IllegalArgumentException(msg);
         }
 
+        // COUNT(*) always returns a row (MOD-I225)
         final int struct_count =
-                jdbcOperations.queryForObject(
-                        "SELECT COUNT(*) FROM up_layout_struct WHERE user_id = ?",
-                        Integer.class,
-                        person.getID());
+                Objects.requireNonNull(
+                        jdbcOperations.queryForObject(
+                                "SELECT COUNT(*) FROM up_layout_struct WHERE user_id = ?",
+                                Integer.class,
+                                person.getID()),
+                        "No COUNT(*) from UP_LAYOUT_STRUCT");
         return struct_count == 0 ? false : true;
     }
+
+    private static final Pattern FRAGMENT_NODE_ID =
+            Pattern.compile(
+                    Constants.FRAGMENT_ID_USER_PREFIX
+                            + "([0-9]+)"
+                            + Constants.FRAGMENT_ID_LAYOUT_PREFIX
+                            + "[0-9]+[ns][0-9]+");
 
     @Override
     public org.dom4j.Element exportLayout(IPerson person, IUserProfile profile) {
@@ -411,6 +471,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         }
 
         if (layout != null) {
+            this.removeSyntheticIds(person, layout);
             layout.addAttribute("script", "classpath://org/jasig/portal/io/import-layout_v3-2.crn");
             layout.addAttribute("username", userName);
         }
@@ -481,22 +542,28 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
         // (2) Remove locale info...
         final Iterator<org.dom4j.Attribute> locale =
-                (Iterator<org.dom4j.Attribute>) layoutDoc.selectNodes("//@locale").iterator();
+                (Iterator<org.dom4j.Attribute>)
+                        (Iterator<?>) layoutDoc.selectNodes("//@locale").iterator();
         while (locale.hasNext()) {
             final org.dom4j.Attribute loc = locale.next();
             loc.getParent().remove(loc);
         }
 
         // (3) Scrub unnecessary channel information...
-        for (final Iterator<org.dom4j.Element> orphanedChannels =
+        for (final Iterator<org.dom4j.Element> channels =
                         (Iterator<org.dom4j.Element>)
-                                layoutDoc.selectNodes("//channel[@fname = '']").iterator();
-                orphanedChannels.hasNext(); ) {
-            // These elements represent UP_LAYOUT_STRUCT rows where the
-            // CHAN_ID field was not recognized by ChannelRegistryStore;
-            // best thing to do is remove the elements...
-            final org.dom4j.Element ch = orphanedChannels.next();
-            ch.getParent().remove(ch);
+                                (Iterator<?>) layoutDoc.selectNodes("//channel").iterator();
+                channels.hasNext(); ) {
+            // The placeholder of a portlet that getStructure didn't find
+            final org.dom4j.Element ch = channels.next();
+            if (MissingPortletDefinition.FNAME.equals(ch.valueOf("@fname"))) {
+                logger.warn(
+                        "The export of the layout of user '{}' leaves out the node {}. Its portlet"
+                                + " was deleted or isn't approved.",
+                        person.getUserName(),
+                        ch.valueOf("@ID"));
+                removeWithReferences(ch, layoutDoc.getRootElement());
+            }
         }
         final List<String> channelAttributeWhitelist =
                 Arrays.asList(
@@ -511,7 +578,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                             "dlm:deleteAllowed"
                         });
         final Iterator<org.dom4j.Element> channels =
-                (Iterator<org.dom4j.Element>) layoutDoc.selectNodes("//channel").iterator();
+                (Iterator<org.dom4j.Element>)
+                        (Iterator<?>) layoutDoc.selectNodes("//channel").iterator();
         while (channels.hasNext()) {
             final org.dom4j.Element oldCh = channels.next();
             final org.dom4j.Element parent = oldCh.getParent();
@@ -528,9 +596,11 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         }
 
         // (4) Convert internal DLM noderefs to external form (pathrefs)...
+        final Set<String> ownersOfMissingNodes = new LinkedHashSet<>();
+        final Set<String> ownersOfChangesLeftOut = new LinkedHashSet<>();
         for (final Iterator<org.dom4j.Attribute> origins =
                         (Iterator<org.dom4j.Attribute>)
-                                layoutDoc.selectNodes("//@dlm:origin").iterator();
+                                (Iterator<?>) layoutDoc.selectNodes("//@dlm:origin").iterator();
                 origins.hasNext(); ) {
             final org.dom4j.Attribute org = origins.next();
             final Pathref dlmPathref =
@@ -549,11 +619,12 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                             person.getAttribute(IPerson.USERNAME),
                             org.getValue());
                 }
+                this.addOwnerOf(org.getValue(), ownersOfMissingNodes);
             }
         }
         for (final Iterator<org.dom4j.Attribute> it =
                         (Iterator<org.dom4j.Attribute>)
-                                layoutDoc.selectNodes("//@dlm:target").iterator();
+                                (Iterator<?>) layoutDoc.selectNodes("//@dlm:target").iterator();
                 it.hasNext(); ) {
             final org.dom4j.Attribute target = it.next();
             final Pathref dlmPathref =
@@ -572,11 +643,13 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                             person.getAttribute(IPerson.USERNAME),
                             target.getValue());
                 }
+                this.addOwnerOf(target.getValue(), ownersOfChangesLeftOut);
+                target.getParent().detach();
             }
         }
         for (final Iterator<org.dom4j.Attribute> names =
                         (Iterator<org.dom4j.Attribute>)
-                                layoutDoc.selectNodes("//dlm:*/@name").iterator();
+                                (Iterator<?>) layoutDoc.selectNodes("//dlm:*/@name").iterator();
                 names.hasNext(); ) {
             final org.dom4j.Attribute n = names.next();
             if (n.getValue() == null || n.getValue().trim().length() == 0) {
@@ -605,9 +678,147 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                             person.getAttribute(IPerson.USERNAME),
                             n.getValue());
                 }
+                if (namesANode(n.getParent())) {
+                    this.addOwnerOf(n.getValue(), ownersOfChangesLeftOut);
+                    n.getParent().detach();
+                } else {
+                    this.addOwnerOf(n.getValue(), ownersOfMissingNodes);
+                }
             }
         }
+        if (!ownersOfMissingNodes.isEmpty()) {
+            logger.warn(
+                    "The exported layout of user '{}' is damaged. Its import fails or loses changes."
+                            + " It has changes to nodes that the layouts of these users don't have"
+                            + " now: {}",
+                    person.getUserName(),
+                    ownersOfMissingNodes);
+        }
+        ownersOfChangesLeftOut.removeAll(ownersOfMissingNodes);
+        if (!ownersOfChangesLeftOut.isEmpty()) {
+            logger.warn(
+                    "The export of the layout of user '{}' leaves out changes to nodes that the"
+                            + " layouts of these users don't have any more: {}",
+                    person.getUserName(),
+                    ownersOfChangesLeftOut);
+        }
 
+        return layoutDoc.getRootElement();
+    }
+
+    /** Removes a channel, and the elements that refer to it, such as its position. */
+    private static void removeWithReferences(
+            final org.dom4j.Element channel, final org.dom4j.Element layout) {
+        final String nodeId = channel.valueOf("@ID");
+        channel.detach();
+        if (nodeId.isEmpty()) {
+            return;
+        }
+        for (final org.dom4j.Node node : layout.selectNodes("//dlm:*")) {
+            if (nodeId.equals(node.valueOf("@name"))) {
+                node.detach();
+            }
+        }
+    }
+
+    /** Whether the name of the element is the id of a node, or its path in a file. */
+    private static boolean namesANode(final org.dom4j.Element element) {
+        return Constants.ELM_POSITION.equals(element.getQualifiedName())
+                || Constants.ELM_DELETE.equals(element.getQualifiedName());
+    }
+
+    /**
+     * uPortal 5 left the second of two deleted portlets in a row in the layout of a fragment's
+     * owner, also when they are in two folders. The paths in the exports of the subscribers count
+     * it.
+     */
+    private void rememberShiftedPaths(final String owner, final org.dom4j.Element layout) {
+        final Map<org.dom4j.Element, ShiftedFolder> folders = new LinkedHashMap<>();
+        boolean previousLeftOut = false;
+        for (final org.dom4j.Node channel : layout.selectNodes("//channel")) {
+            final String fname = channel.valueOf("@fname");
+            final boolean deleted = MissingPortletDefinition.FNAME.equals(fname);
+            if (deleted && !previousLeftOut) {
+                previousLeftOut = true;
+                continue;
+            }
+            previousLeftOut = false;
+            final ShiftedFolder folder =
+                    folders.computeIfAbsent(channel.getParent(), key -> new ShiftedFolder());
+            folder.fnames.add(fname);
+            if (deleted && folder.from == null) {
+                folder.from = folder.fnames.size();
+            }
+        }
+        final Map<String, ShiftedFolder> shifted = new HashMap<>();
+        folders.forEach(
+                (element, folder) -> {
+                    if (folder.from != null) {
+                        shifted.put(withoutFirstPositions(element.getUniquePath()), folder);
+                    }
+                });
+        if (shifted.isEmpty()) {
+            this.shiftedPaths.remove(owner);
+        } else {
+            this.shiftedPaths.put(owner, shifted);
+        }
+    }
+
+    /** A folder with a deleted portlet that the paths of the subscribers count */
+    private static final class ShiftedFolder {
+        private final List<String> fnames = new ArrayList<>();
+        private Integer from;
+    }
+
+    /**
+     * Whether the path can mean one portlet in an export of uPortal 5 and another in one of this
+     * version. The fname decides if the folder has it once. Logs a warning, because the import
+     * drops the change.
+     */
+    private boolean isAmbiguous(
+            final String user, final String pathref, final String fname, final String change) {
+        final Matcher matcher = PORTLET_PATHREF_PATTERN.matcher(pathref);
+        if (!matcher.matches() || matcher.group(1).equals(user)) {
+            return false;
+        }
+        final ShiftedFolder folder =
+                this.shiftedPaths
+                        .getOrDefault(matcher.group(1), Collections.emptyMap())
+                        .get(withoutFirstPositions(matcher.group(2)));
+        final int position = matcher.group(3) == null ? 1 : Integer.parseInt(matcher.group(3));
+        if (folder == null
+                || position < folder.from
+                || (fname != null && Collections.frequency(folder.fnames, fname) == 1)) {
+            return false;
+        }
+        logger.warn(
+                "The import of the layout of user '{}' drops a change to the portlet {}, because"
+                        + " the file can mean another portlet: {}",
+                user,
+                pathref,
+                change);
+        return true;
+    }
+
+    private static String withoutFirstPositions(final String path) {
+        return path.replace("[1]", "");
+    }
+
+    private void addOwnerOf(final String nodeId, final Set<String> owners) {
+        final Matcher fragmentNode = FRAGMENT_NODE_ID.matcher(nodeId);
+        if (fragmentNode.matches()) {
+            final int ownerId = Integer.parseInt(fragmentNode.group(1));
+            final String owner = this.userIdentityStore.getPortalUserName(ownerId);
+            owners.add(owner != null ? owner : "id " + ownerId);
+        }
+    }
+
+    /**
+     * Removes the database ids from a non-fragment owner's exported layout. The import gives the
+     * nodes new ones. Runs after the portlet preferences are matched to their nodes, which needs
+     * the ids.
+     */
+    private void removeSyntheticIds(IPerson person, org.dom4j.Element layout) {
         // Remove synthetic Ids, but from non-fragment owners only...
         if (!this.isFragmentOwner(person)) {
 
@@ -620,7 +831,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             // (5) Remove dlm:plfID...
             for (final Iterator<org.dom4j.Attribute> plfid =
                             (Iterator<org.dom4j.Attribute>)
-                                    layoutDoc.selectNodes("//@dlm:plfID").iterator();
+                                    (Iterator<?>) layout.selectNodes("//@dlm:plfID").iterator();
                     plfid.hasNext(); ) {
                 final org.dom4j.Attribute plf = plfid.next();
                 plf.getParent().remove(plf);
@@ -629,14 +840,12 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             // (6) Remove database Ids...
             for (final Iterator<org.dom4j.Attribute> ids =
                             (Iterator<org.dom4j.Attribute>)
-                                    layoutDoc.selectNodes("//@ID").iterator();
+                                    (Iterator<?>) layout.selectNodes("//@ID").iterator();
                     ids.hasNext(); ) {
                 final org.dom4j.Attribute a = ids.next();
                 a.getParent().remove(a);
             }
         }
-
-        return layoutDoc.getRootElement();
     }
 
     /**
@@ -793,7 +1002,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         int nextId = 1;
         for (final Iterator<org.dom4j.Element> it =
                         (Iterator<org.dom4j.Element>)
-                                layout.selectNodes("folder | dlm:* | channel").iterator();
+                                (Iterator<?>)
+                                        layout.selectNodes("folder | dlm:* | channel").iterator();
                 it.hasNext(); ) {
             nextId = this.addIdAttributesIfNecessary(it.next(), nextId);
         }
@@ -804,12 +1014,16 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         // (4) Convert external DLM pathrefs to internal form (noderefs)...
         for (final Iterator<org.dom4j.Attribute> itr =
                         (Iterator<org.dom4j.Attribute>)
-                                layout.selectNodes("//@dlm:origin").iterator();
+                                (Iterator<?>) layout.selectNodes("//@dlm:origin").iterator();
                 itr.hasNext(); ) {
             final org.dom4j.Attribute a = itr.next();
+            // Only a portlet has one
+            final String fname = a.getParent().attributeValue("fname");
             final Noderef dlmNoderef =
-                    nodeReferenceFactory.getNoderefFromPathref(
-                            ownerUsername, a.getValue(), null, true, layout);
+                    isAmbiguous(ownerUsername, a.getValue(), fname, "dlm:origin")
+                            ? null
+                            : nodeReferenceFactory.getNoderefFromPathref(
+                                    ownerUsername, a.getValue(), fname, true, layout);
             if (dlmNoderef != null) {
                 // Change the value only if we have a valid pathref...
                 a.setValue(dlmNoderef.toString());
@@ -822,18 +1036,24 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         }
         for (final Iterator<org.dom4j.Attribute> itr =
                         (Iterator<org.dom4j.Attribute>)
-                                layout.selectNodes("//@dlm:target").iterator();
+                                (Iterator<?>) layout.selectNodes("//@dlm:target").iterator();
                 itr.hasNext(); ) {
             final org.dom4j.Attribute a = itr.next();
             final Noderef dlmNoderef =
-                    nodeReferenceFactory.getNoderefFromPathref(
-                            ownerUsername, a.getValue(), null, true, layout);
+                    isAmbiguous(
+                                    ownerUsername,
+                                    a.getValue(),
+                                    null,
+                                    a.getParent().attributeValue("name"))
+                            ? null
+                            : nodeReferenceFactory.getNoderefFromPathref(
+                                    ownerUsername, a.getValue(), null, true, layout);
             // Put in the correct value, or at least insure the value is between 1 and 35 characters
             a.setValue(dlmNoderef != null ? dlmNoderef.toString() : BAD_PATHREF_MESSAGE);
         }
         for (final Iterator<org.dom4j.Attribute> names =
                         (Iterator<org.dom4j.Attribute>)
-                                layout.selectNodes("//dlm:*/@name").iterator();
+                                (Iterator<?>) layout.selectNodes("//dlm:*/@name").iterator();
                 names.hasNext(); ) {
             final org.dom4j.Attribute a = names.next();
             final String value = a.getValue().trim();
@@ -844,14 +1064,26 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                  * the name attribute of some dlm:* elements, which seems to go
                  * unused intentionally in some circumstances
                  */
+                if (namesANode(a.getParent()) && !value.isEmpty()) {
+                    // A node id of the portal that wrote the file can be another node here
+                    logger.warn(
+                            "The import of the layout of user '{}' drops a {} of an unknown node: {}",
+                            ownerUsername,
+                            a.getParent().getQualifiedName(),
+                            value);
+                    a.getParent().detach();
+                }
                 continue;
             }
             final org.dom4j.Attribute fname = a.getParent().attribute("fname");
             Noderef dlmNoderef = null;
             if (fname != null) {
-                dlmNoderef =
-                        nodeReferenceFactory.getNoderefFromPathref(
-                                ownerUsername, value, fname.getValue(), false, layout);
+                if (!isAmbiguous(
+                        ownerUsername, value, fname.getValue(), a.getParent().getQualifiedName())) {
+                    dlmNoderef =
+                            nodeReferenceFactory.getNoderefFromPathref(
+                                    ownerUsername, value, fname.getValue(), false, layout);
+                }
                 // Remove the fname attribute now that we're done w/ it...
                 fname.getParent().remove(fname);
             } else {
@@ -863,9 +1095,33 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             a.setValue(dlmNoderef != null ? dlmNoderef.toString() : BAD_PATHREF_MESSAGE);
         }
 
+        // The paths of the preferences count the channels that the next step removes
+        final Map<org.dom4j.Element, Noderef> preferenceNodes = new LinkedHashMap<>();
+        if (preferencesElement != null) {
+            for (final org.dom4j.Node node : preferencesElement.selectNodes("entry")) {
+                final org.dom4j.Element entry = (org.dom4j.Element) node;
+                final String path = entry.attributeValue("entity");
+                final String fname = entry.attributeValue("channel");
+                preferenceNodes.put(
+                        entry,
+                        isAmbiguous(
+                                        ownerUsername,
+                                        path,
+                                        fname,
+                                        "preference " + entry.attributeValue("name"))
+                                ? null
+                                : nodeReferenceFactory.getNoderefFromPathref(
+                                        ownerUsername, path, fname, false, layout));
+            }
+        }
+
+        this.rememberShiftedPaths(ownerUsername, layout);
+
         // (3) Restore chanID attributes on <channel> elements...
+        final Set<String> removedNodes = new HashSet<>();
         for (final Iterator<org.dom4j.Element> it =
-                        (Iterator<org.dom4j.Element>) layout.selectNodes("//channel").iterator();
+                        (Iterator<org.dom4j.Element>)
+                                (Iterator<?>) layout.selectNodes("//channel").iterator();
                 it.hasNext(); ) {
             final org.dom4j.Element c = it.next();
             final String fname = c.valueOf("@fname");
@@ -879,12 +1135,14 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                                 + c.valueOf("@ID")
                                 + " from layout for "
                                 + ownerUsername;
-                if (errorOnMissingPortlet) {
+                // Exports of uPortal 5 have a placeholder for a deleted portlet
+                if (errorOnMissingPortlet && !MissingPortletDefinition.FNAME.equals(fname)) {
                     throw new IllegalArgumentException(msg);
                 } else {
-                    logger.warn(msg);
+                    logger.warn("{}. The import leaves it out.", msg);
                     // Remove the bad channel node
-                    c.getParent().remove(c);
+                    removedNodes.add(c.valueOf("@ID"));
+                    removeWithReferences(c, layout);
                 }
             } else {
                 c.addAttribute("chanID", String.valueOf(cd.getPortletDefinitionId().getStringId()));
@@ -909,7 +1167,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             // From this point forward we need the user's PLF set as DLM expects it...
             for (final Iterator<org.dom4j.Text> it =
                             (Iterator<org.dom4j.Text>)
-                                    layout.selectNodes("descendant::text()").iterator();
+                                    (Iterator<?>)
+                                            layout.selectNodes("descendant::text()").iterator();
                     it.hasNext(); ) {
                 // How many years have we used Java & XML, and this still isn't easy?
                 final org.dom4j.Text txt = it.next();
@@ -948,17 +1207,16 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     new LinkedHashSet<>(
                             this.portletEntityDao.getPortletEntitiesForUser(ownerUserId));
 
-            final List<org.dom4j.Element> entries = preferencesElement.selectNodes("entry");
-            for (final org.dom4j.Element entry : entries) {
-                final String dlmPathRef = entry.attributeValue("entity");
+            for (final Map.Entry<org.dom4j.Element, Noderef> preference :
+                    preferenceNodes.entrySet()) {
+                final org.dom4j.Element entry = preference.getKey();
+                final Noderef dlmNoderef = preference.getValue();
                 final String fname = entry.attributeValue("channel");
                 final String prefName = entry.attributeValue("name");
 
-                final Noderef dlmNoderef =
-                        nodeReferenceFactory.getNoderefFromPathref(
-                                person.getUserName(), dlmPathRef, fname, false, layout);
-
-                if (dlmNoderef != null && fname != null) {
+                if (dlmNoderef != null
+                        && fname != null
+                        && !removedNodes.contains(dlmNoderef.toString())) {
                     final IPortletEntity portletEntity =
                             this.getPortletEntity(fname, dlmNoderef.toString(), ownerUserId);
                     oldPortletEntities.remove(portletEntity);
@@ -966,7 +1224,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     final List<IPortletPreference> portletPreferences =
                             portletEntity.getPortletPreferences();
 
-                    final List<org.dom4j.Element> valueElements = entry.selectNodes("value");
+                    final List<org.dom4j.Element> valueElements =
+                            (List<org.dom4j.Element>) (List<?>) entry.selectNodes("value");
                     final List<String> values = new ArrayList<>(valueElements.size());
                     for (final org.dom4j.Element valueElement : valueElements) {
                         values.add(valueElement.getText());
@@ -982,6 +1241,13 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
             // Delete all portlet preferences for entities that were not imported
             for (final IPortletEntity portletEntity : oldPortletEntities) {
+                // An export can't have the preferences of a portlet that isn't in the layout
+                if (portletEntity
+                        .getLayoutNodeId()
+                        .startsWith(TransientUserLayoutManagerWrapper.SUBSCRIBE_PREFIX)) {
+                    continue;
+                }
+
                 portletEntity.setPortletPreferences(null);
 
                 if (portletEntityRegistry.shouldBePersisted(portletEntity)) {
@@ -1031,7 +1297,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         final IStylesheetDescriptor stylesheetDescriptor =
                 this.stylesheetDescriptorDao.getStylesheetDescriptor(structureStylesheetId);
         final List<org.dom4j.Element> structureAttributes =
-                layout.selectNodes("//" + nodeType + "-attribute");
+                (List<org.dom4j.Element>)
+                        (List<?>) layout.selectNodes("//" + nodeType + "-attribute");
 
         IStylesheetUserPreferences ssup =
                 this.stylesheetUserPreferencesDao.getStylesheetUserPreferences(
@@ -1159,7 +1426,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         // Now check children...
         for (final Iterator<org.dom4j.Element> itr =
                         (Iterator<org.dom4j.Element>)
-                                e.selectNodes("folder | channel | dlm:*").iterator();
+                                (Iterator<?>) e.selectNodes("folder | channel | dlm:*").iterator();
                 itr.hasNext(); ) {
             final org.dom4j.Element child = itr.next();
             idAfterThisOne = this.addIdAttributesIfNecessary(child, idAfterThisOne);
@@ -1199,7 +1466,12 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
         final Cache<Tuple<String, String>, Document> layoutCache = getLayoutImportExportCache();
         if (layoutCache != null) {
-            key = new Tuple<>(person.getUserName(), profile.getProfileFname());
+            // A read-only profile can have another layout than the stored one of the same name
+            final String name =
+                    isReadOnly(profile)
+                            ? profile.getProfileFname() + " layout " + profile.getLayoutId()
+                            : profile.getProfileFname();
+            key = new Tuple<>(person.getUserName(), name);
             layoutDoc = layoutCache.getIfPresent(key);
             if (layoutDoc != null) {
                 return (Document) layoutDoc.cloneNode(true);
@@ -1210,7 +1482,9 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         Element layout = layoutDoc.getDocumentElement();
         layout.setAttribute(Constants.NS_DECL, Constants.NS_URI);
 
-        if (layoutCache != null && key != null) {
+        // The user can get a layout at any time, and the cache lives as long as the portal. A copy
+        // wouldn't have the mark either.
+        if (layoutCache != null && key != null && !isSystemLayout(layoutDoc)) {
             layoutCache.put(key, (Document) layoutDoc.cloneNode(true));
         }
 
@@ -1226,6 +1500,18 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
      * elements that they have been allowed to changed.
      */
     private DistributedUserLayout _getUserLayout(IPerson person, IUserProfile profile) {
+        try (SourceFailures.Recorder failures = SourceFailures.record()) {
+            this.signInAttributes.complete(person);
+            return this._getUserLayout(person, profile, failures, true);
+        }
+    }
+
+    /**
+     * @param again whether to read and merge once more when the user's own layout is saved by
+     *     another request in the meantime
+     */
+    private DistributedUserLayout _getUserLayout(
+            IPerson person, IUserProfile profile, SourceFailures.Recorder failures, boolean again) {
 
         final String userName = (String) person.getAttribute("username");
         final FragmentDefinition ownedFragment =
@@ -1234,7 +1520,11 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         final Set<String> fragmentNames = new LinkedHashSet<>();
 
         final Document ILF;
+        // Else the person has it from before, maybe with a change that isn't saved yet
+        final boolean readNow = person.getAttribute(Constants.PLF) == null;
         final Document PLF = this.getPLF(person, profile);
+        boolean fragmentMissing = false;
+        boolean incomplete = false;
 
         // If this user is an owner then ownedFragment will be non null. For
         // fragment owners and owners of any default layout from which a
@@ -1247,7 +1537,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
             final Element ownerDocument = layoutNode.getOwnerDocument().getDocumentElement();
             final NodeList channelNodes = ownerDocument.getElementsByTagName("channel");
-            for (int i = 0; i < channelNodes.getLength(); i++) {
+            // Backwards, because the list gets shorter with each channel that is removed
+            for (int i = channelNodes.getLength() - 1; i >= 0; i--) {
                 Element channelNode = (Element) channelNodes.item(i);
                 final Node chanIdNode = channelNode.getAttributeNode("chanID");
                 if (chanIdNode == null
@@ -1270,26 +1561,210 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             }
         } else {
             final Locale locale = profile.getLocaleManager().getLocales().get(0);
+            final List<FragmentDefinition> undecidedFragmentDefinitions = new ArrayList<>();
             final List<FragmentDefinition> applicableFragmentDefinitions =
-                    this.fragmentUtils.getFragmentDefinitionsApplicableToPerson(person);
+                    this.fragmentUtils.getFragmentDefinitionsApplicableToPerson(
+                            person, undecidedFragmentDefinitions);
             final List<Document> applicableLayouts =
                     this.fragmentUtils.getFragmentDefinitionUserViewLayouts(
                             applicableFragmentDefinitions, locale);
+            // The merge changes the PLF
+            final Document readPLF = (Document) PLF.cloneNode(true);
             final IntegrationResult integrationResult = new IntegrationResult();
-            ILF = this.createCompositeILF(person, PLF, applicableLayouts, integrationResult);
+            fragmentMissing =
+                    this.hasChangesToMissingFragment(PLF, applicableFragmentDefinitions, locale);
+            ILF = ILFBuilder.constructILF(PLF, applicableLayouts, person);
+            // Without an answer of a source, or with a deleted group in the audience, the page may
+            // lack something that the user has again later
+            incomplete = !failures.isEmpty() || !undecidedFragmentDefinitions.isEmpty();
+            // The merge drops changes to nodes that it doesn't find. Those to a missing fragment
+            // stay in the user's own layout, in this session and in the database. So do changes to
+            // a node that the user doesn't see now, as long as it is in its fragment. The user sees
+            // them again when the fragment applies again, for example.
+            final Set<String> gone = HiddenNodes.getNotShown(PLF, ILF);
+            final boolean hidden = this.removeHiddenNodes(gone, locale);
+            if (hidden && !fragmentMissing && !gone.isEmpty()) {
+                HiddenNodes.removeChanges(PLF.getDocumentElement(), gone);
+                integrationResult.setChangedPLF(true);
+            }
+            final Document mergedPLF =
+                    fragmentMissing || hidden ? (Document) PLF.cloneNode(true) : PLF;
+            this.mergePLFintoILF(
+                    person,
+                    mergedPLF,
+                    ILF,
+                    mergedPLF == PLF ? integrationResult : new IntegrationResult());
             // push optimizations made during merge back into db.
-            if (integrationResult.isChangedPLF()) {
-                if (logger.isDebugEnabled()) {
-                    logger.debug(
-                            "Saving PLF for {} due to changes during merge.",
-                            person.getAttribute(IPerson.USERNAME));
-                }
-                super.setUserLayout(person, profile, PLF, false);
+            if (integrationResult.isChangedPLF()
+                    && !isReadOnly(profile)
+                    && !this.savePLFIfUnchanged(person, profile, PLF, readPLF)
+                    && readNow
+                    && again) {
+                // The next change of the user starts from the person's PLF, so it needs the new one
+                person.setAttribute(Constants.PLF, (List<Object>) null);
+                return this._getUserLayout(person, profile, failures, false);
             }
             fragmentNames.addAll(
                     this.fragmentUtils.getFragmentNames(applicableFragmentDefinitions));
         }
-        return this.createDistributedUserLayout(person, profile, ILF, fragmentNames);
+        return this.createDistributedUserLayout(
+                person, profile, ILF, fragmentNames, fragmentMissing, incomplete);
+    }
+
+    /**
+     * Whether the user's own layout names nodes of a fragment that has no layout now: the owner's
+     * layout can't be read, or the system's was read in its place, as after a reset. That one has
+     * the layout id 0 in a fragment (see FragmentActivator). Changes to it don't count.
+     */
+    private boolean hasChangesToMissingFragment(
+            final Document plf, final List<FragmentDefinition> fragments, final Locale locale) {
+        for (final UserView userView :
+                this.fragmentUtils.getFragmentDefinitionUserViews(fragments, locale)) {
+            if ((userView.getLayout() == null || userView.getLayoutId() == 0)
+                    && hasChanges(plf, userView, "[1-9][0-9]*")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Takes the nodes that are in their fragment out of the ids, and returns whether there were
+     * any. A fragment without a layout of its owner can have them all.
+     *
+     * <p>If a fragment can't be checked, all ids are taken out: they name an owner by the user id,
+     * and such a fragment doesn't give that id. That is so for a fragment that can't be loaded, and
+     * for one without an audience, which an administrator may have switched off for a while.
+     */
+    private boolean removeHiddenNodes(final Set<String> ids, final Locale locale) {
+        if (ids.isEmpty()) {
+            return false;
+        }
+        final int all = ids.size();
+        final List<FragmentDefinition> definitions = this.fragmentUtils.getFragmentDefinitions();
+        // Without a load: the view of such a fragment isn't cached, so each read would try again
+        if (definitions.stream().anyMatch(FragmentDefinition::isNoAudienceIncluded)) {
+            ids.clear();
+            return true;
+        }
+        for (final FragmentDefinition definition : definitions) {
+            final UserView userView = this.getUserViewToCheck(definition, locale);
+            if (userView == null) {
+                ids.clear();
+                return true;
+            }
+            final String owner =
+                    Constants.FRAGMENT_ID_USER_PREFIX
+                            + userView.getUserId()
+                            + Constants.FRAGMENT_ID_LAYOUT_PREFIX;
+            final Document layout = userView.getLayout();
+            final boolean ownersLayout = layout != null && userView.getLayoutId() != 0;
+            ids.removeIf(
+                    id ->
+                            id.startsWith(owner)
+                                    && (!ownersLayout || layout.getElementById(id) != null));
+        }
+        return ids.size() < all;
+    }
+
+    /** The fragment's view, or null if it can't be loaded. That may not fail other users' pages. */
+    private UserView getUserViewToCheck(final FragmentDefinition definition, final Locale locale) {
+        try {
+            return this.getUserViewOrWarn(definition, locale);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The fragment's view. The log gets one warning if it can't be loaded, not one for each try.
+     */
+    private UserView getUserViewOrWarn(final FragmentDefinition definition, final Locale locale) {
+        try {
+            final UserView userView = this.fragmentUtils.getUserView(definition, locale);
+            this.fragmentsNotLoaded.remove(definition.getName());
+            return userView;
+        } catch (RuntimeException e) {
+            if (this.fragmentsNotLoaded.add(definition.getName())) {
+                logger.warn(
+                        "The fragment '{}' can't be loaded. Until it can, the portal keeps all"
+                                + " changes to fragments that users don't see now.",
+                        definition.getName(),
+                        e);
+            }
+            throw e;
+        }
+    }
+
+    private static boolean hasChanges(
+            final Document plf, final UserView userView, final String layoutId) {
+        final Pattern nodeId =
+                Pattern.compile(
+                        Constants.FRAGMENT_ID_USER_PREFIX
+                                + userView.getUserId()
+                                + Constants.FRAGMENT_ID_LAYOUT_PREFIX
+                                + layoutId
+                                + "[a-z][0-9]+");
+        return hasAttributeValue(plf.getDocumentElement(), nodeId);
+    }
+
+    private static boolean hasAttributeValue(final Element element, final Pattern value) {
+        final NamedNodeMap attributes = element.getAttributes();
+        for (int i = 0; i < attributes.getLength(); i++) {
+            if (value.matcher(attributes.item(i).getNodeValue()).matches()) {
+                return true;
+            }
+        }
+        for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child instanceof Element && hasAttributeValue((Element) child, value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Saves what a merge changed, unless the stored layout is no longer the one that was read. Each
+     * load of a layout merges: each request with sessions in Redis, else one that finds no layout
+     * in the cache. Without the comparison, a load during a change of the user would take the
+     * change back.
+     *
+     * <p>The comparison sees what others have committed up to now, because the transaction is READ
+     * COMMITTED. In a transaction of the caller this method joins that one, with its isolation.
+     * With REPEATABLE READ the comparison can see the layout as it was when that transaction first
+     * read.
+     *
+     * @return false if the stored layout was another one, and nothing was saved
+     */
+    private boolean savePLFIfUnchanged(
+            final IPerson person,
+            final IUserProfile profile,
+            final Document PLF,
+            final Document readPLF) {
+        return Boolean.TRUE.equals(
+                transactionOperations.execute(
+                        status -> {
+                            // First, so that a save that runs now is over before the layout is read
+                            jdbcOperations.execute(
+                                    (ConnectionCallback<Object>)
+                                            con -> {
+                                                lockUserProfiles(con, person.getID());
+                                                return null;
+                                            });
+                            final Document stored = this._safeGetUserLayout(person, profile);
+                            final boolean unchanged =
+                                    stored.getDocumentElement()
+                                            .isEqualNode(readPLF.getDocumentElement());
+                            logger.debug(
+                                    unchanged
+                                            ? "Saving PLF for {} due to changes during merge."
+                                            : "Not saving PLF for {}, because it changed since it was read.",
+                                    person.getUserName());
+                            if (unchanged) {
+                                super.setUserLayout(person, profile, PLF, false);
+                            }
+                            return unchanged;
+                        }));
     }
 
     private Document getPLF(final IPerson person, final IUserProfile profile) {
@@ -1307,16 +1782,12 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         return PLF;
     }
 
-    /**
-     * Creates a composite ILF (incorporated layouts fragment) by first using the applicable
-     * fragment layouts, then merging in the PLF (personal layout fragment).
-     */
-    private Document createCompositeILF(
+    /** Merges the PLF (personal layout fragment) into the ILF (incorporated layouts fragment). */
+    private void mergePLFintoILF(
             final IPerson person,
             final Document PLF,
-            final List<Document> applicableLayouts,
+            final Document ILF,
             final IntegrationResult integrationResult) {
-        final Document ILF = ILFBuilder.constructILF(PLF, applicableLayouts, person);
         PLFIntegrator.mergePLFintoILF(PLF, ILF, integrationResult);
         if (logger.isDebugEnabled()) {
             logger.debug(
@@ -1328,14 +1799,15 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     person.getAttribute(IPerson.USERNAME),
                     XmlUtilitiesImpl.toString(ILF));
         }
-        return ILF;
     }
 
     private DistributedUserLayout createDistributedUserLayout(
             final IPerson person,
             final IUserProfile profile,
             final Document ILF,
-            final Set<String> fragmentNames) {
+            final Set<String> fragmentNames,
+            final boolean fragmentMissing,
+            final boolean incomplete) {
         final int structureStylesheetId = profile.getStructureStylesheetId();
         final IStylesheetUserPreferences distributedStructureStylesheetUserPreferences =
                 this.loadDistributedStylesheetUserPreferences(
@@ -1349,7 +1821,9 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         return new DistributedUserLayout(
                 ILF,
                 distributedStructureStylesheetUserPreferences,
-                distributedThemeStylesheetUserPreferences);
+                distributedThemeStylesheetUserPreferences,
+                fragmentMissing,
+                incomplete);
     }
 
     /**
@@ -1358,7 +1832,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
      */
     @Override
     public Document getFragmentLayout(IPerson person, IUserProfile profile) {
-
+        requireImportedLayout(person, profile);
         return this._safeGetUserLayout(person, profile);
     }
 
@@ -1373,30 +1847,16 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
     }
 
     /**
-     * Replaces the layout Document stored on a fragment definition with a new version. This is
-     * called when a fragment owner updates their layout.
+     * Loads the fragment again from the stored layout. This is called when a fragment owner updates
+     * their layout, which is saved already, so a fragment that can't be loaded doesn't fail that. A
+     * fragment without an audience has nothing to load.
      */
-    private void updateCachedLayout(
-            Document layout, IUserProfile profile, FragmentDefinition fragment) {
+    private void updateCachedLayout(IUserProfile profile, FragmentDefinition fragment) {
         final Locale locale = profile.getLocaleManager().getLocales().get(0);
-        // need to make a copy that we can fragmentize
-        layout = (Document) layout.cloneNode(true);
-
-        // Fix later to handle multiple profiles
-        final Element root = layout.getDocumentElement();
-        final UserView userView = this.fragmentUtils.getUserView(fragment, locale);
-        if (userView == null) {
-            throw new IllegalStateException(
-                    "No UserView found for fragment: " + fragment.getName());
-        }
-
-        root.setAttribute(
-                Constants.ATT_ID,
-                Constants.FRAGMENT_ID_USER_PREFIX
-                        + userView.getUserId()
-                        + Constants.FRAGMENT_ID_LAYOUT_PREFIX
-                        + "1");
         try {
+            // Without this load, the next line does nothing if this server hasn't had the fragment
+            // in this locale yet, and the other servers keep the old one
+            this.fragmentUtils.getUserView(fragment, locale);
             this.fragmentActivator.clearChacheForOwner(fragment.getOwnerId());
             this.fragmentUtils.getUserView(fragment, locale);
         } catch (final Exception e) {
@@ -1491,7 +1951,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     this.fragmentUtils.getFragmentDefinitionByOwner(person);
 
             if (fragment != null) {
-                this.updateCachedLayout(plf, profile, fragment);
+                this.updateCachedLayout(profile, fragment);
             }
         }
     }
@@ -1512,18 +1972,25 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         final List<FragmentDefinition> fragments = this.fragmentUtils.getFragmentDefinitions();
         final Locale defaultLocale = localeManagerFactory.getPortalLocales().get(0);
 
-        final net.sf.ehcache.Element element = this.fragmentNodeInfoCache.get(sId);
-        FragmentNodeInfo info =
-                element != null ? (FragmentNodeInfo) element.getObjectValue() : null;
+        FragmentNodeInfo info = this.fragmentNodeInfoCache.get(sId, FragmentNodeInfo.class);
 
         if (info == null) {
+            RuntimeException notLoaded = null;
             for (final FragmentDefinition fragmentDefinition : fragments) {
-                final UserView userView =
-                        this.fragmentUtils.getUserView(fragmentDefinition, defaultLocale);
+                final UserView userView;
+                try {
+                    userView = this.getUserViewOrWarn(fragmentDefinition, defaultLocale);
+                } catch (RuntimeException e) {
+                    notLoaded = e;
+                    continue;
+                }
                 if (userView == null) {
                     logger.warn(
                             "No UserView is present for fragment {} it will be skipped when fragment node information",
                             fragmentDefinition.getName());
+                    continue;
+                }
+                if (userView.getLayout() == null) {
                     continue;
                 }
 
@@ -1535,9 +2002,13 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     } else {
                         info = new FragmentNodeInfo(node);
                     }
-                    this.fragmentNodeInfoCache.put(new net.sf.ehcache.Element(sId, info));
+                    this.fragmentNodeInfoCache.put(sId, info);
                     break;
                 }
+            }
+            if (info == null && notLoaded != null) {
+                // It may be a node of that fragment. Callers take null for one without restrictions
+                throw notLoaded;
             }
         }
         return info;
@@ -1733,8 +2204,9 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             portletDef =
                     this.portletDefinitionRegistry.getPortletDefinition(String.valueOf(chanId));
             if (portletDef == null) {
-                // Portlet doesn't exist any more, drop the layout node
-                return 0;
+                // Portlet doesn't exist any more: drop the layout node, and save the nodes after
+                // it in its folder in its place
+                return this.saveStructure(node.getNextSibling(), structStmt, parmStmt);
             }
         }
 
@@ -1805,7 +2277,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                     } else {
                         // override only for adhoc or if diff from chan def
                         final IPortletDefinitionParameter cp = portletDef.getParameter(parmName);
-                        if (cp == null || !cp.getValue().equals(parmValue)) {
+                        if (cp == null || !Objects.toString(cp.getValue(), "").equals(parmValue)) {
                             parmStmt.clearParameters();
                             parmStmt.setInt(1, saveStructId);
                             parmStmt.setString(2, parmName);
@@ -1890,11 +2362,22 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         person.setID(userId);
         person.setSecurityContext(new BrokenSecurityContext());
 
+        // FragmentActivator reads the layout of this profile too, so its layout id must be the same
         final IUserProfile profile =
-                this.getUserProfileByFname(person, UserProfile.DEFAULT_PROFILE_FNAME);
+                this.getReadOnlyProfile(person, UserProfile.DEFAULT_PROFILE_FNAME);
+        requireImportedLayout(person, profile);
         final DistributedUserLayout userLayout = this.getUserLayout(person, profile);
+        final boolean ownerWithoutLayout =
+                this.isFragmentOwner(userName) && isSystemLayout(getPLF(person));
 
-        return new Tuple<>(userName, userLayout);
+        return new Tuple<>(
+                userName,
+                new DistributedUserLayout(
+                        userLayout.getLayout(),
+                        userLayout.getDistributedStructureStylesheetUserPreferences(),
+                        userLayout.getDistributedThemeStylesheetUserPreferences(),
+                        ownerWithoutLayout,
+                        false));
     }
 
     private static final List<FormOfLayoutCorruption> KNOWN_FORMS_OF_LAYOUT_CORRUPTION =
@@ -1914,7 +2397,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
                                     @Override
                                     public String getMessage() {
                                         return "one <channel> element inside another";
-                                    };
+                                    }
                                 }
                             }));
 }

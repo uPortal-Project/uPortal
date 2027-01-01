@@ -14,6 +14,9 @@
  */
 package org.apereo.portal.utils.web;
 
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -21,9 +24,6 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
-import javax.servlet.ServletOutputStream;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.io.output.CountingOutputStream;
 import org.apache.commons.io.output.NullOutputStream;
 import org.apache.commons.io.output.NullWriter;
@@ -179,15 +179,6 @@ public class PortletHttpServletResponseWrapper extends AbstractHttpServletRespon
     }
 
     @Override
-    public void setStatus(int sc, String sm) {
-        this.logger.warn(
-                "Ignoring call to HttpServletResponse.setStatus({}, {}) from {}",
-                sc,
-                sm,
-                portletWindow);
-    }
-
-    @Override
     public void addCookie(Cookie cookie) {
         this.logger.warn(
                 "Ignoring call to HttpServletResponse.addCookie({}) from {}",
@@ -215,6 +206,17 @@ public class PortletHttpServletResponseWrapper extends AbstractHttpServletRespon
         this.logger.warn(
                 "Ignoring call to HttpServletResponse.sendRedirect({}) from {}",
                 location,
+                portletWindow);
+    }
+
+    /** The method that every other sendRedirect of Servlet 6.1 calls. */
+    @Override
+    public void sendRedirect(String location, int sc, boolean clearBuffer) {
+        this.logger.warn(
+                "Ignoring call to HttpServletResponse.sendRedirect({}, {}, {}) from {}",
+                location,
+                sc,
+                clearBuffer,
                 portletWindow);
     }
 

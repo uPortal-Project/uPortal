@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.portlet.rendering;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import javax.portlet.CacheControl;
 import javax.portlet.Event;
@@ -21,8 +23,6 @@ import javax.portlet.PortletException;
 import javax.portlet.PortletMode;
 import javax.portlet.PortletRequest;
 import javax.portlet.PortletSession;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.pluto.container.PortletContainer;
@@ -105,7 +105,10 @@ public class PortletRendererImpl implements IPortletRenderer {
     public void setPortletDelegationLocator(PortletDelegationLocator portletDelegationLocator) {
         this.portletDelegationLocator = portletDelegationLocator;
     }
-    /** @param portletCacheControlService the portletCacheControlService to set */
+
+    /**
+     * @param portletCacheControlService the portletCacheControlService to set
+     */
     @Autowired
     public void setPortletCacheControlService(
             IPortletCacheControlService portletCacheControlService) {
@@ -177,7 +180,7 @@ public class PortletRendererImpl implements IPortletRenderer {
      * invoke the corresponding request handling methods of the portlet like processAction,or processEvent.
      *
      * (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletRenderer#doEvent(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, javax.portlet.Event)
+     * @see org.apereo.portal.portlet.rendering.IPortletRenderer#doEvent(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, javax.portlet.Event)
      */
     @Override
     public long doEvent(
@@ -388,7 +391,9 @@ public class PortletRendererImpl implements IPortletRenderer {
                 boolean targeted,
                 boolean cached);
 
-        /** @return The {@link PortletRequest#RENDER_PART} name */
+        /**
+         * @return The {@link PortletRequest#RENDER_PART} name
+         */
         public final String getRenderPart() {
             return renderPart;
         }
@@ -857,7 +862,7 @@ public class PortletRendererImpl implements IPortletRenderer {
 
     /*
      * (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletRenderer#doReset(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletRenderer#doReset(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public void doReset(

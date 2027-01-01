@@ -10,15 +10,13 @@ dependencies {
     api project(':uPortal-utils:uPortal-utils-core')
 
     implementation "com.google.guava:guava:${guavaVersion}"
-    implementation("dom4j:dom4j:${dom4jVersion}"){
-        exclude group: 'xml-apis', module: 'xml-apis'
-    }
+    implementation "org.dom4j:dom4j:${dom4jVersion}"
 
-    testImplementation "${portletApiDependency}"
+    testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
     testImplementation "${servletApiDependency}"
 
-    compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
-    annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}"
     compileOnly "${servletApiDependency}"
 
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
@@ -40,6 +38,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }

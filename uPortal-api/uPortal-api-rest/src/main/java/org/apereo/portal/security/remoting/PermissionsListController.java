@@ -14,12 +14,13 @@
  */
 package org.apereo.portal.security.remoting;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import java.util.regex.Pattern;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.groups.IEntityGroup;
@@ -46,6 +47,9 @@ import org.springframework.web.servlet.ModelAndView;
 public class PermissionsListController extends AbstractPermissionsController {
 
     private static final String PRINCIPAL_SEPARATOR = "\\.";
+
+    /** The number of the entity type, then the key. The store can't read anything else. */
+    private static final Pattern PRINCIPAL = Pattern.compile("\\d{1,9}\\..+", Pattern.DOTALL);
 
     protected final Log log = LogFactory.getLog(getClass());
 
@@ -95,6 +99,12 @@ public class PermissionsListController extends AbstractPermissionsController {
             return null;
         }
 
+        // The store reads a principal as its type number and key; anything else is no principal
+        if (principalParam != null && !PRINCIPAL.matcher(principalParam).matches()) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return null;
+        }
+
         IPermission[] result =
                 permissionStore.select(
                         ownerParam, principalParam, activityParam, targetParam, null);
@@ -115,8 +125,14 @@ public class PermissionsListController extends AbstractPermissionsController {
         }
 
         List<Map<String, String>> result = new ArrayList<Map<String, String>>(data.length);
+        int withoutPrincipal = 0;
         for (IPermission p : data) {
             JsonEntityBean bean = getEntityBean(p.getPrincipal());
+            if (bean == null) {
+                // A group that was deleted leaves its permissions behind
+                withoutPrincipal++;
+                continue;
+            }
 
             Map<String, String> entry = new HashMap<String, String>();
             entry.put("owner", p.getOwner());
@@ -162,6 +178,12 @@ public class PermissionsListController extends AbstractPermissionsController {
             entry.put("targetName", targetName);
 
             result.add(entry);
+        }
+        if (withoutPrincipal > 0) {
+            log.debug(
+                    "Skipped "
+                            + withoutPrincipal
+                            + " permissions of people or groups that don't exist any more");
         }
 
         return result;

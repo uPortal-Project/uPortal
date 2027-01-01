@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.soffit.renderer;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -22,9 +24,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.annotation.PostConstruct;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.soffit.model.v1_0.Bearer;
 import org.apereo.portal.soffit.model.v1_0.Definition;
 import org.apereo.portal.soffit.model.v1_0.PortalRequest;
@@ -32,6 +31,7 @@ import org.apereo.portal.soffit.model.v1_0.Preferences;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 
@@ -41,7 +41,7 @@ import org.springframework.context.ApplicationContext;
  *
  * @since 5.0
  */
-public class ModelAttributeService {
+public class ModelAttributeService implements SmartInitializingSingleton {
 
     @Autowired private ApplicationContext applicationContext;
 
@@ -49,8 +49,12 @@ public class ModelAttributeService {
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
-    @PostConstruct
-    public void init() {
+    /**
+     * Looks at every bean of the context, this one and those that need it included. So it can't run
+     * while this bean is being created.
+     */
+    @Override
+    public void afterSingletonsInstantiated() {
         /*
          * Gather classes & methods that reference @SoffitMoldelAttribute
          */

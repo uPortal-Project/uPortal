@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.events.tincan;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.util.List;
-import javax.annotation.PostConstruct;
-import javax.annotation.PreDestroy;
 import org.apereo.portal.events.tincan.providers.ITinCanAPIProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

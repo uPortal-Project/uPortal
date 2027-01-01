@@ -16,18 +16,21 @@ package org.apereo.portal.spring.security.preauth;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.layout.profile.ProfileSelectionEvent;
 import org.apereo.portal.portlets.swapper.IdentitySwapperPrincipal;
@@ -36,18 +39,31 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.ISecurityContextFactory;
 import org.apereo.portal.security.IdentitySwapperManager;
+import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.mvc.LoginController;
 import org.apereo.portal.security.oauth.IdTokenFactory;
+import org.apereo.portal.security.oauth.SignIns;
 import org.apereo.portal.services.Authentication;
 import org.apereo.portal.services.PersonService;
 import org.apereo.portal.spring.security.PortalPersonUserDetails;
+import org.apereo.portal.url.ReplacedSessionIds;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.context.DeferredSecurityContext;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.AbstractPreAuthenticatedProcessingFilter;
+import org.springframework.security.web.context.HttpRequestResponseHolder;
+import org.springframework.security.web.context.NullSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.session.HttpSessionDestroyedEvent;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * PortalPreAuthenticatedProcessingFilter enables Spring Security pre-authentication in uPortal by
@@ -88,6 +104,14 @@ public class PortalPreAuthenticatedProcessingFilter
 
     private IdTokenFactory idTokenFactory;
 
+    private ReplacedSessionIds replacedSessionIds;
+
+    private SignIns signIns;
+
+    /** The superclass has the same field, private and without a getter. */
+    private SecurityContextRepository securityContextRepository =
+            new NullSecurityContextRepository();
+
     @Autowired
     public void setIdentitySwapperManager(IdentitySwapperManager identitySwapperManager) {
         this.identitySwapperManager = identitySwapperManager;
@@ -111,6 +135,26 @@ public class PortalPreAuthenticatedProcessingFilter
     @Autowired
     public void setIdTokenFactory(IdTokenFactory idTokenFactory) {
         this.idTokenFactory = idTokenFactory;
+    }
+
+    @Autowired
+    public void setReplacedSessionIds(ReplacedSessionIds replacedSessionIds) {
+        this.replacedSessionIds = replacedSessionIds;
+    }
+
+    @Autowired
+    public void setSignIns(SignIns signIns) {
+        this.signIns = signIns;
+    }
+
+    /**
+     * Where the security context is kept between requests. Must be the repository that the filter
+     * chain reads the context from. Nothing saves a changed context at the end of a request.
+     */
+    @Override
+    public void setSecurityContextRepository(SecurityContextRepository securityContextRepository) {
+        super.setSecurityContextRepository(new ExistingSession(securityContextRepository));
+        this.securityContextRepository = securityContextRepository;
     }
 
     /**
@@ -161,6 +205,7 @@ public class PortalPreAuthenticatedProcessingFilter
             throws IOException, ServletException {
 
         final HttpServletRequest httpServletRequest = (HttpServletRequest) request;
+        final HttpServletResponse httpServletResponse = (HttpServletResponse) response;
 
         // Set up some DEBUG logging for performance troubleshooting
         final long timestamp = System.currentTimeMillis();
@@ -188,17 +233,22 @@ public class PortalPreAuthenticatedProcessingFilter
                 SecurityContextHolder.clearContext();
             }
             logForLoginPath(currentPath);
-            doPortalAuthentication((HttpServletRequest) request, originalAuthentication);
+            doPortalAuthentication(httpServletRequest, httpServletResponse, originalAuthentication);
             chain.doFilter(request, response);
         } else if (logoutPath.equals(currentPath)) {
             SecurityContextHolder.clearContext();
+            // A sign-out from a swapped identity keeps the session. Take the context out of it.
+            securityContextRepository.saveContext(
+                    SecurityContextHolder.createEmptyContext(),
+                    httpServletRequest,
+                    httpServletResponse);
             logForLogoutPath(currentPath);
             chain.doFilter(request, response);
         }
         // otherwise, call the base class logic
         else {
             logForNonLoginOrLogoutPath(currentPath);
-            super.doFilter(request, response, chain);
+            doFilterForUser(httpServletRequest, response, chain);
         }
 
         if (logger.isDebugEnabled()) {
@@ -210,15 +260,107 @@ public class PortalPreAuthenticatedProcessingFilter
         }
     }
 
+    /**
+     * The user of the session sent the request, if the session has one. Otherwise a bearer token
+     * can name the user, for this request only: it doesn't sign a user in to a session.
+     */
+    private void doFilterForUser(
+            HttpServletRequest request, ServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+        final HttpSession session = request.getSession(false);
+        boolean signedIn = false;
+        if (session != null) {
+            try {
+                final IPerson person = personManager.getPerson(request);
+                if (person != null && !person.isGuest()) {
+                    signIns.setCurrent(request, session, person.getName());
+                    signedIn = true;
+                }
+            } catch (IllegalStateException e) {
+                if (request.getSession(false) == session) {
+                    throw e;
+                }
+                // The session has just ended: the request goes on as one without a session
+                SecurityContextHolder.clearContext();
+            }
+        }
+        if (signedIn) {
+            super.doFilter(request, response, chain);
+            return;
+        }
+        final TokenRequest tokenRequest = tokenRequest(request);
+        if (tokenRequest == null) {
+            super.doFilter(request, response, chain);
+            return;
+        }
+
+        // The context of a guest's session, if there is one
+        SecurityContextHolder.clearContext();
+        // Session-scoped beans, and code without a request at hand, use the one that Spring has
+        final RequestAttributes original = RequestContextHolder.getRequestAttributes();
+        final ServletRequestAttributes attributes = new ServletRequestAttributes(tokenRequest);
+        RequestContextHolder.setRequestAttributes(attributes);
+        try {
+            super.doFilter(tokenRequest, response, chain);
+        } finally {
+            RequestContextHolder.setRequestAttributes(original);
+            attributes.requestCompleted();
+            if (!request.isAsyncStarted()) {
+                if (tokenRequest.isSessionUsed()) {
+                    // The caches and the portlets' sessions that belong to it end with it
+                    eventPublisher.publishEvent(
+                            new HttpSessionDestroyedEvent(tokenRequest.getSession()));
+                }
+                tokenRequest.getSession().invalidate();
+            }
+        }
+    }
+
+    /** The request as one of the user that its token names, or null if it names none. */
+    private @Nullable TokenRequest tokenRequest(HttpServletRequest request) {
+        final Jws<Claims> token = idTokenFactory.getUserInfo(request);
+        if (token == null
+                || PersonFactory.getGuestUsernames().contains(token.getPayload().getSubject())) {
+            return null;
+        }
+        final Claims claims = token.getPayload();
+        final TokenRequest result =
+                new TokenRequest(request, claims.getSubject(), secondsLeft(claims));
+        signIns.setCurrent(result, idTokenFactory.getSignInId(claims), claims.getSubject());
+        return result;
+    }
+
+    private static int secondsLeft(Claims claims) {
+        final Date expires = claims.getExpiration();
+        return expires == null
+                ? 1
+                : (int) Math.max(1L, (expires.getTime() - System.currentTimeMillis()) / 1000L);
+    }
+
+    /**
+     * Gives the session another id if it has the one that the request came with. Tomcat also gives
+     * that id to a session that has just been started, when another web application has a session
+     * with it and the session cookie is for all applications ({@code sessionCookiePath="/"}).
+     */
+    private static void useNewSessionId(HttpServletRequest request) {
+        final String requestedId = request.getRequestedSessionId();
+        final HttpSession session = request.getSession(false);
+        if (requestedId != null && session != null && requestedId.equals(session.getId())) {
+            final String newId = request.changeSessionId();
+            if (requestedId.equals(newId)) {
+                throw new IllegalStateException("The session kept the id of the request");
+            }
+        }
+    }
+
     @Override
     protected Object getPreAuthenticatedCredentials(HttpServletRequest request) {
 
         /*
          * First consult the Authorization header
          */
-        final String bearerToken = idTokenFactory.getBearerToken(request);
-        if (StringUtils.isNotBlank(bearerToken)) {
-            return bearerToken;
+        if (request instanceof TokenRequest) {
+            return idTokenFactory.getBearerToken(request);
         }
 
         // if there's no session, the user hasn't yet visited the login servlet and we should just
@@ -228,9 +370,9 @@ public class PortalPreAuthenticatedProcessingFilter
             return null;
         }
         // otherwise, use the person's current SecurityContext as the credentials
-        final IPerson person = personManager.getPerson(request);
+        final IPerson person = getPersonOf(session, request);
         logger.debug("getPreAuthenticatedCredentials -- person=[{}]", person);
-        return person.getSecurityContext();
+        return person == null ? null : person.getSecurityContext();
     }
 
     @Override
@@ -239,9 +381,8 @@ public class PortalPreAuthenticatedProcessingFilter
         /*
          * First consult the Authorization header
          */
-        final Jws<Claims> userinfo = idTokenFactory.getUserInfo(request);
-        if (userinfo != null) {
-            final String username = userinfo.getPayload().getSubject();
+        if (request instanceof TokenRequest) {
+            final String username = ((TokenRequest) request).getUsername();
             logger.debug(
                     "Processing authentication for username='{}' based on OIDC Id token in the {} header",
                     username,
@@ -255,17 +396,32 @@ public class PortalPreAuthenticatedProcessingFilter
          */
         final HttpSession session = request.getSession(false);
         if (session != null) {
-            final IPerson person = personManager.getPerson(request);
+            final IPerson person = getPersonOf(session, request);
             logger.debug("getPreAuthenticatedPrincipal -- person=[{}]", person);
-            return new PortalPersonUserDetails(person);
+            return person == null ? null : new PortalPersonUserDetails(person);
         }
 
         // Neither mechanism produced a principal
         return null;
     }
 
+    /**
+     * @return null if the session has just ended
+     */
+    private @Nullable IPerson getPersonOf(HttpSession session, HttpServletRequest request) {
+        try {
+            return personManager.getPerson(request);
+        } catch (IllegalStateException e) {
+            if (request.getSession(false) == session) {
+                throw e;
+            }
+            return null;
+        }
+    }
+
     private void doPortalAuthentication(
             final HttpServletRequest request,
+            final HttpServletResponse response,
             final org.springframework.security.core.Authentication originalAuthentication) {
 
         IdentitySwapHelper identitySwapHelper = null;
@@ -284,6 +440,7 @@ public class PortalPreAuthenticatedProcessingFilter
         }
 
         HttpSession s = request.getSession(true);
+        useNewSessionId(request);
         IPerson person = null;
         try {
             final HashMap<String, String> principals;
@@ -305,6 +462,16 @@ public class PortalPreAuthenticatedProcessingFilter
 
             // Attempt to authenticate using the incoming request
             authenticationService.authenticate(request, principals, credentials, person);
+            if (person != null && !person.isGuest()) {
+                signIns.start(s);
+            }
+
+            // The authentication restored by a return from a swapped identity goes into the new
+            // session. Otherwise there is none yet, and the next request adds it.
+            final SecurityContext securityContext = SecurityContextHolder.getContext();
+            if (securityContext.getAuthentication() != null) {
+                securityContextRepository.saveContext(securityContext, request, response);
+            }
         } catch (Exception e) {
             // Log the exception
             logger.error("Exception authenticating the request", e);
@@ -312,6 +479,7 @@ public class PortalPreAuthenticatedProcessingFilter
             request.getSession(false).invalidate();
             // Add the authentication failure
             request.getSession(true).setAttribute(LoginController.AUTH_ERROR_KEY, Boolean.TRUE);
+            useNewSessionId(request);
         }
 
         publishProfileSelectionEvent(person, request, identitySwapHelper);
@@ -324,17 +492,19 @@ public class PortalPreAuthenticatedProcessingFilter
     class IdentitySwapHelper {
         private String originalUsername;
         private String personName;
+        private int personId;
         private String targetProfile;
         private String targetUsername;
         private org.springframework.security.core.Authentication originalAuthenticationForSwap;
         private org.springframework.security.core.Authentication originalAuthenticationForUnswap;
 
-        IdentitySwapHelper(final HttpSession s, final String personName) {
+        IdentitySwapHelper(final HttpSession s, final IPerson person) {
             // must pull out session data during creation because session may later be invalidated
             this.originalAuthenticationForUnswap =
                     identitySwapperManager.getOriginalAuthentication(s);
             this.originalUsername = identitySwapperManager.getOriginalUsername(s);
-            this.personName = personName;
+            this.personName = person.getName();
+            this.personId = person.getID();
             this.targetUsername = identitySwapperManager.getTargetUsername(s);
             this.targetProfile = identitySwapperManager.getTargetProfile(s);
         }
@@ -380,6 +550,10 @@ public class PortalPreAuthenticatedProcessingFilter
             return null;
         }
 
+        public int getSwapFromUserId() {
+            return personId;
+        }
+
         public String getTargetProfile() {
             return targetProfile;
         }
@@ -398,12 +572,19 @@ public class PortalPreAuthenticatedProcessingFilter
             HttpSession s = request.getSession(false);
             if (s != null) {
                 final IPerson person = personManager.getPerson(request);
-                identitySwapHelper = new IdentitySwapHelper(s, person.getName());
+                identitySwapHelper = new IdentitySwapHelper(s, person);
                 if (identitySwapHelper.isSwapRequest()) {
                     identitySwapHelper.setOriginalAuthenticationForSwap(originalAuth);
                 }
                 logger.debug("Invalidating the impersonated session in un-swapping.");
-                s.invalidate();
+                // Requests sent with the old id before this answer arrives must not start a
+                // session of their own (ReplacedSessionFilter)
+                replacedSessionIds.add(s.getId());
+                try {
+                    signIns.end(s);
+                } finally {
+                    s.invalidate();
+                }
             }
         } catch (IllegalStateException ise) {
             // ISE indicates session was already invalidated.
@@ -427,6 +608,8 @@ public class PortalPreAuthenticatedProcessingFilter
                     identitySwapHelper.getSwapFromUid(),
                     identitySwapHelper.getSwapToUid(),
                     identitySwapHelper.getOriginalAuthenticationForSwap());
+            identitySwapperManager.setOriginalUserId(
+                    session, identitySwapHelper.getSwapFromUserId());
         } else {
             msgFormat = "Reverting swapped identity from '%s' to '%s'";
             if (identitySwapHelper.getOriginalAuthenticationForUnswap() != null) {
@@ -572,5 +755,54 @@ public class PortalPreAuthenticatedProcessingFilter
             ApplicationEventPublisher anApplicationEventPublisher) {
         super.setApplicationEventPublisher(anApplicationEventPublisher);
         this.eventPublisher = anApplicationEventPublisher;
+    }
+
+    /**
+     * Saves the context to the session that the user comes from. If this session has ended
+     * meanwhile, the context isn't saved, and doesn't start another session.
+     */
+    private static final class ExistingSession implements SecurityContextRepository {
+
+        private final SecurityContextRepository repository;
+
+        ExistingSession(SecurityContextRepository repository) {
+            this.repository = repository;
+        }
+
+        @Override
+        public void saveContext(
+                SecurityContext context, HttpServletRequest request, HttpServletResponse response) {
+            repository.saveContext(
+                    context,
+                    new HttpServletRequestWrapper(request) {
+                        @Override
+                        public HttpSession getSession() {
+                            return super.getSession(false);
+                        }
+
+                        @Override
+                        public HttpSession getSession(boolean create) {
+                            return super.getSession(false);
+                        }
+                    },
+                    response);
+        }
+
+        @Override
+        @Deprecated
+        @SuppressWarnings("deprecation")
+        public SecurityContext loadContext(HttpRequestResponseHolder holder) {
+            return repository.loadContext(holder);
+        }
+
+        @Override
+        public DeferredSecurityContext loadDeferredContext(HttpServletRequest request) {
+            return repository.loadDeferredContext(request);
+        }
+
+        @Override
+        public boolean containsContext(HttpServletRequest request) {
+            return repository.containsContext(request);
+        }
     }
 }

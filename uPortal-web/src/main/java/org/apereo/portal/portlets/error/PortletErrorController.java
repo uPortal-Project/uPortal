@@ -14,16 +14,19 @@
  */
 package org.apereo.portal.portlets.error;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import javax.portlet.ActionRequest;
 import javax.portlet.ActionResponse;
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.exception.ExceptionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletEntity;
@@ -63,27 +66,41 @@ public class PortletErrorController {
     private IPortletRenderer portletRenderer;
     private IPortalUrlProvider portalUrlProvider;
 
-    /** @param userInstanceManager the userInstanceManager to set */
+    /**
+     * @param userInstanceManager the userInstanceManager to set
+     */
     @Autowired
     public void setUserInstanceManager(IUserInstanceManager userInstanceManager) {
         this.userInstanceManager = userInstanceManager;
     }
-    /** @param portalRequestUtils the portalRequestUtils to set */
+
+    /**
+     * @param portalRequestUtils the portalRequestUtils to set
+     */
     @Autowired
     public void setPortalRequestUtils(IPortalRequestUtils portalRequestUtils) {
         this.portalRequestUtils = portalRequestUtils;
     }
-    /** @param portletWindowRegistry the portletWindowRegistry to set */
+
+    /**
+     * @param portletWindowRegistry the portletWindowRegistry to set
+     */
     @Autowired
     public void setPortletWindowRegistry(IPortletWindowRegistry portletWindowRegistry) {
         this.portletWindowRegistry = portletWindowRegistry;
     }
-    /** @param portletRenderer the portletRenderer to set */
+
+    /**
+     * @param portletRenderer the portletRenderer to set
+     */
     @Autowired
     public void setPortletRenderer(IPortletRenderer portletRenderer) {
         this.portletRenderer = portletRenderer;
     }
-    /** @param portalUrlProvider the portalUrlProvider to set */
+
+    /**
+     * @param portalUrlProvider the portalUrlProvider to set
+     */
     @Autowired
     public void setPortalUrlProvider(IPortalUrlProvider portalUrlProvider) {
         this.portalUrlProvider = portalUrlProvider;
@@ -109,7 +126,7 @@ public class PortletErrorController {
         Exception cause =
                 (Exception) request.getAttribute(REQUEST_ATTRIBUTE__CURRENT_EXCEPTION_CAUSE);
         model.addAttribute("exception", cause);
-        final String rootCauseMessage = ExceptionUtils.getRootCauseMessage(cause);
+        final String rootCauseMessage = ExceptionUtils.getMessage(rootCause(cause));
         model.addAttribute("rootCauseMessage", rootCauseMessage);
 
         // Maintenance Mode?
@@ -148,6 +165,21 @@ public class PortletErrorController {
         }
         // no admin privileges, return generic view
         return "/jsp/PortletError/generic";
+    }
+
+    /**
+     * The exception at the end of the chain of causes. A database driver can put the reason in the
+     * next exception of an {@link SQLException} and not in its cause, so that one comes first.
+     */
+    private static Throwable rootCause(Throwable throwable) {
+        final List<Throwable> chain = new ArrayList<>();
+        Throwable next = throwable;
+        while (next != null && !chain.contains(next)) {
+            chain.add(next);
+            final Throwable nextSql = next instanceof SQLException e ? e.getNextException() : null;
+            next = nextSql != null ? nextSql : next.getCause();
+        }
+        return chain.isEmpty() ? null : chain.get(chain.size() - 1);
     }
 
     /**

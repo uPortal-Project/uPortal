@@ -27,8 +27,8 @@ import org.apereo.portal.spring.locator.LocalAccountDaoLocator;
 import org.apereo.portal.spring.locator.PortalPasswordServiceLocator;
 
 /**
- * This is an implementation of a SecurityContext that checks a user's credentials against an MD5
- * hashed password entry.
+ * This is an implementation of a SecurityContext that checks a user's credentials against the
+ * hashed password of a local account.
  */
 public class SimpleSecurityContext extends ChainingSecurityContext implements ISecurityContext {
 
@@ -68,15 +68,27 @@ public class SimpleSecurityContext extends ChainingSecurityContext implements IS
                 // retrieve the account from the local user store
                 ILocalAccountPerson account = accountStore.getPerson(this.myPrincipal.UID);
 
-                if (account != null) {
+                final String loginPassword =
+                        new String(this.myOpaqueCredentials.credentialstring, UTF_8);
+                final String hash = account == null ? null : account.getPassword();
+                // Also without an account, so that the answer takes the same time
+                final boolean valid = passwordService.validatePassword(loginPassword, hash);
 
-                    // get the account password as an ASCII string
-                    String loginPassword =
-                            new String(this.myOpaqueCredentials.credentialstring, UTF_8);
+                if (account != null) {
 
                     // if the password provided at login matches the hashed
                     // account password, authenticate the user
-                    if (passwordService.validatePassword(loginPassword, account.getPassword())) {
+                    if (valid) {
+                        if (passwordService.isUpgradeNeeded(hash)) {
+                            upgrade(
+                                    accountStore,
+                                    account,
+                                    passwordService.encryptPassword(loginPassword));
+                        }
+
+                        // Some databases find "sam" for "Sam". Groups, permissions and caches
+                        // go by the name, so the session gets the one of the account
+                        this.myPrincipal.UID = account.getName();
 
                         // set the full name for this user
                         String fullName = (String) account.getAttributeValue("displayName");
@@ -105,5 +117,23 @@ public class SimpleSecurityContext extends ChainingSecurityContext implements IS
         // Ok...we are now ready to authenticate all of our subcontexts.
         super.authenticate();
         return;
+    }
+
+    /** The password was right, so a problem here doesn't stop the sign-in. The next one retries. */
+    private void upgrade(ILocalAccountDao accountStore, ILocalAccountPerson account, String hash) {
+        try {
+            if (accountStore.upgradePasswordHash(account, hash)) {
+                log.info(
+                        "Replaced the stored password hash of "
+                                + this.myPrincipal.UID
+                                + " with a PBKDF2 hash");
+            }
+        } catch (RuntimeException e) {
+            log.warn(
+                    "The stored password hash of "
+                            + this.myPrincipal.UID
+                            + " could not be replaced",
+                    e);
+        }
     }
 }

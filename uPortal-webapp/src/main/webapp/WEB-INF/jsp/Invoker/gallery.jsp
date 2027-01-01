@@ -50,7 +50,7 @@
                             <div class="categories-wrapper active">
                                <div class="portlet-search-view">
                                     <form class="portlet-search-form">
-                                        <input id="portletSearch" name="portletSearch" class="portlet-search-input" type="text" placeholder="Search for stuff" />
+                                        <input id="portletSearch" name="portletSearch" class="portlet-search-input" type="text" placeholder="<spring:message code="search.for.stuff"/>" />
                                     </form>
                                 </div>
                                 <div class="categories">
@@ -146,7 +146,7 @@
                             <div class="categories-wrapper active">
                                 <div class="portlet-search-view">
                                     <form class="portlet-search-form">
-                                        <input class="portlet-search-input" type="text" placeholder="Search for stuff" />
+                                        <input class="portlet-search-input" type="text" placeholder="<spring:message code="search.for.stuff"/>" />
                                     </form>
                                 </div>
                                 <div class="categories">

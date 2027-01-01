@@ -14,12 +14,13 @@
  */
 package org.apereo.portal.layout.dlm;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Transient;
 import java.util.LinkedList;
 import java.util.List;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Transient;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.layout.dlm.providers.EvaluatorGroup;
@@ -28,17 +29,15 @@ import org.apereo.portal.xml.XmlUtilitiesImpl;
 import org.dom4j.DocumentHelper;
 import org.dom4j.Namespace;
 import org.dom4j.QName;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-/** @since 2.5 */
+/**
+ * @since 2.5
+ */
 @Entity
-@Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 public class FragmentDefinition extends EvaluatorGroup {
 
     /**
@@ -53,6 +52,9 @@ public class FragmentDefinition extends EvaluatorGroup {
     private static final String cDefaultLayoutOwnerId = "fragmentTemplate";
 
     private static final Log LOG = LogFactory.getLog(FragmentDefinition.class);
+
+    /** The missing groups that the log has. Every sign-in evaluates the fragments. */
+    private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     @Column(name = "FRAGMENT_NAME")
     private final String name;
@@ -70,7 +72,7 @@ public class FragmentDefinition extends EvaluatorGroup {
 
     /** No-arg constructor required by JPA/Hibernate. */
     @SuppressWarnings("unused")
-    private FragmentDefinition() {
+    protected FragmentDefinition() {
         this.name = null;
     }
 
@@ -294,10 +296,24 @@ public class FragmentDefinition extends EvaluatorGroup {
         }
     }
 
+    /** A person whom only a missing group could have let in doesn't get the fragment. */
     @Override
     public boolean isApplicable(IPerson p) {
+        try {
+            return isInAudience(p);
+        } catch (MissingGroupException e) {
+            return false;
+        }
+    }
+
+    /**
+     * @throws MissingGroupException if the answer depends on a missing group. The person doesn't
+     *     get the fragment then, but may still have been in its audience.
+     */
+    public boolean isInAudience(IPerson p) {
 
         boolean isApplicable = false;
+        MissingGroupException missing = null;
         if (LOG.isInfoEnabled())
             LOG.info(
                     ">>>> calling " + name + ".isApplicable( " + p.getAttribute("username") + " )");
@@ -306,9 +322,14 @@ public class FragmentDefinition extends EvaluatorGroup {
                 LOG.debug("isApplicable()=false due to evaluators collection being null");
             } else {
                 for (Evaluator v : evaluators) {
-                    if (v.isApplicable(p)) {
-                        isApplicable = true;
-                        break;
+                    try {
+                        if (v.isApplicable(p)) {
+                            isApplicable = true;
+                            break;
+                        }
+                    } catch (MissingGroupException e) {
+                        report(e);
+                        missing = e.and(missing);
                     }
                 }
             }
@@ -332,7 +353,24 @@ public class FragmentDefinition extends EvaluatorGroup {
                             + isApplicable);
         }
 
+        if (!isApplicable && missing != null) {
+            throw missing;
+        }
         return isApplicable;
+    }
+
+    private void report(MissingGroupException e) {
+        for (final String group : e.getGroups()) {
+            if (REPORTED.add(name + ": " + group)) {
+                LOG.warn(
+                        "The audience of the fragment '"
+                                + name
+                                + "' can't be told for everyone. "
+                                + group
+                                + ". If it was deleted, import the fragment's definition with another"
+                                + " audience.");
+            }
+        }
     }
 
     private String loadAttribute(String name, NamedNodeMap atts, boolean required, Element e) {

@@ -15,10 +15,11 @@
 package org.apereo.portal.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupConstants;
@@ -51,13 +52,15 @@ public class PagsRESTController {
      Tried to use ResponseEntities but the ran into conflicts when using <mvc:annotation-driven/>
     */
 
+    private static final String SERVER_ERROR =
+            "The server could not complete the request. Its log has the cause.";
+
     @Autowired private PagsService pagsService;
 
     @Autowired private IPersonManager personManager;
 
     @Autowired private ObjectMapper objectMapper;
 
-    @SuppressWarnings("unused")
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @RequestMapping(
@@ -79,8 +82,7 @@ public class PagsRESTController {
         try {
             decodedPagsGroupName = URLDecoder.decode(pagsGroupName, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            res.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return "{ 'error': '" + e.toString() + "' }";
+            return serverError(res, SERVER_ERROR, e);
         }
 
         IPerson person = personManager.getPerson(request);
@@ -111,15 +113,14 @@ public class PagsRESTController {
             decodedParentGroupName = URLDecoder.decode(parentGroupName, "UTF-8");
         } catch (UnsupportedEncodingException e) {
             res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            return "{ 'error': '" + e.getMessage() + "' }";
+            return error("The group name could not be read");
         }
 
         IPersonAttributesGroupDefinition inpt;
         try {
             inpt = objectMapper.readValue(json, PersonAttributesGroupDefinitionImpl.class);
         } catch (Exception e) {
-            res.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return "{ 'error': '" + e.getMessage() + "' }"; // should be escaped
+            return unreadableJson(res, e);
         }
 
         // Obtain a real reference to the parent group
@@ -130,7 +131,7 @@ public class PagsRESTController {
                         IPerson.class);
         if (eids.length == 0) {
             res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            return "{ 'error': 'Parent group does not exist: " + decodedParentGroupName + "' }";
+            return error("Parent group does not exist: " + decodedParentGroupName);
         }
         IEntityGroup parentGroup =
                 (IEntityGroup) GroupService.getGroupMember(eids[0]); // Names must be unique
@@ -155,14 +156,12 @@ public class PagsRESTController {
             pagsService.updatePagsDefinition(person, result);
         } catch (RuntimeAuthorizationException rae) {
             res.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            return "{ 'error': 'not authorized' }";
+            return error("not authorized");
         } catch (IllegalArgumentException iae) {
             res.setStatus(HttpServletResponse.SC_CONFLICT);
-            return "{ 'error': '" + iae.getMessage() + "' }";
+            return error(iae.getMessage());
         } catch (Exception e) {
-            e.printStackTrace();
-            res.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return "{ 'error': '" + e.getMessage() + "' }";
+            return serverError(res, SERVER_ERROR, e);
         }
         return respondPagsGroupJson(res, result, person, HttpServletResponse.SC_CREATED);
     }
@@ -187,24 +186,22 @@ public class PagsRESTController {
         try {
             name = URLDecoder.decode(pagsGroupName, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            res.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return "{ 'error': '" + e.toString() + "' }";
+            return serverError(res, SERVER_ERROR, e);
         }
 
         IPersonAttributesGroupDefinition inpt;
         try {
             inpt = objectMapper.readValue(json, PersonAttributesGroupDefinitionImpl.class);
         } catch (Exception e) {
-            res.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return "{ 'error': '" + e.toString() + "' }"; // should be escaped
+            return unreadableJson(res, e);
         }
         if (inpt == null) {
             res.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            return "{ 'error': 'Not found' }";
+            return error("Not found");
         }
         if (!name.equals(inpt.getName())) {
-            res.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return "{ 'error': 'Group name in URL parameter must match name in JSON payload' }";
+            res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            return error("Group name in URL parameter must match name in JSON payload");
         }
 
         IPerson person = personManager.getPerson(req);
@@ -214,7 +211,7 @@ public class PagsRESTController {
                     pagsService.getPagsDefinitionByName(person, name);
             if (currentDef == null) {
                 res.setStatus(HttpServletResponse.SC_NOT_FOUND);
-                return "{ 'error': 'Not found' }";
+                return error("Not found");
             }
             /*
              * Copy over the information being passed in to the JPA-managed
@@ -234,13 +231,12 @@ public class PagsRESTController {
             result = pagsService.updatePagsDefinition(person, currentDef);
         } catch (IllegalArgumentException iae) {
             res.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            return "{ 'error': '" + iae.getMessage() + "' }"; // should be escaped
+            return error(iae.getMessage());
         } catch (RuntimeAuthorizationException rae) {
             res.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            return "{ 'error': 'not authorized' }";
+            return error("not authorized");
         } catch (Exception e) {
-            res.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return "{ 'error': '" + e.toString() + "' }";
+            return serverError(res, SERVER_ERROR, e);
         }
         return respondPagsGroupJson(res, result, person, HttpServletResponse.SC_ACCEPTED);
     }
@@ -256,14 +252,30 @@ public class PagsRESTController {
             int status) {
         if (pagsGroup == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            return "{ 'error': 'Not Found' }";
+            return error("Not Found");
         }
         try {
             response.setStatus(status);
             return objectMapper.writeValueAsString(pagsGroup);
         } catch (Exception e) {
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return "{ 'error': '" + e.toString() + "' }";
+            return serverError(response, SERVER_ERROR, e);
         }
+    }
+
+    private static String error(String message) {
+        return JsonNodeFactory.instance.objectNode().put("error", message).toString();
+    }
+
+    private String unreadableJson(HttpServletResponse response, Exception e) {
+        logger.warn("Failed to read the JSON of a PAGS request", e);
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        return error("The JSON of the group could not be read");
+    }
+
+    /** Logs the exception, and answers 500 with a text that doesn't depend on it */
+    private String serverError(HttpServletResponse response, String message, Exception e) {
+        logger.error("Failed to answer a PAGS request", e);
+        response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        return error(message);
     }
 }

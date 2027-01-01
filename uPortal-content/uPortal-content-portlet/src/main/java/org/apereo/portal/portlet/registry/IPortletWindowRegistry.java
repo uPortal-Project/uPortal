@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.registry;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
 import javax.xml.stream.events.StartElement;
 import org.apache.pluto.container.PortletWindow;
 import org.apereo.portal.layout.IUserLayoutManager;

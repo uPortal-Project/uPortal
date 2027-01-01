@@ -86,5 +86,11 @@
         $("#${n}entityType").change(updateLink);
         $("#${n}sysid").change(updateLink);
 
+        // The form can be filled in already: by a user who was faster than this script, or by the
+        // browser after "back"
+        if ($("#${n}sysid").val()) {
+            updateLink();
+        }
+
     });
 </script>

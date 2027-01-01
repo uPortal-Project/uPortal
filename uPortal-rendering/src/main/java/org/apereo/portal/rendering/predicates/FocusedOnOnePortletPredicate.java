@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.rendering.predicates;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.function.Predicate;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.url.IPortalRequestInfo;
 import org.apereo.portal.url.IUrlSyntaxProvider;
 import org.apereo.portal.url.UrlState;

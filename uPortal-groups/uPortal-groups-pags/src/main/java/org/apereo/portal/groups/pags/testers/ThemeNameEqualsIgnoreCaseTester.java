@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.groups.pags.testers;
 
-import javax.servlet.http.HttpServletRequest;
-import org.apache.commons.lang.StringUtils;
+import jakarta.servlet.http.HttpServletRequest;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.groups.pags.IPersonTester;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
@@ -48,7 +48,9 @@ public class ThemeNameEqualsIgnoreCaseTester implements IPersonTester {
     private final IUserLayoutStore userLayoutStore;
     private final IStylesheetDescriptorDao stylesheetDescriptorDao;
 
-    /** @since 4.3 */
+    /**
+     * @since 4.3
+     */
     public ThemeNameEqualsIgnoreCaseTester(IPersonAttributesGroupTestDefinition definition) {
         final String themeTestValue = definition.getTestValue();
         assert StringUtils.isNotBlank(themeTestValue);

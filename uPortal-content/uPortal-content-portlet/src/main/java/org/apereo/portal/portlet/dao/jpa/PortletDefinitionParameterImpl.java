@@ -14,15 +14,14 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
 import java.io.Serializable;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
 import org.apereo.portal.portlet.om.IPortletDefinitionParameter;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -34,12 +33,8 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
         name = "UP_PORTLET_DEF_PARAM_GEN",
         sequenceName = "UP_PORTLET_DEF_PARAM_SEQ",
         allocationSize = 5)
-@TableGenerator(
-        name = "UP_PORTLET_DEF_PARAM_GEN",
-        pkColumnValue = "UP_PORTLET_DEF_PARAM",
-        allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public class PortletDefinitionParameterImpl implements IPortletDefinitionParameter, Serializable {
     private static final long serialVersionUID = 1L;
 

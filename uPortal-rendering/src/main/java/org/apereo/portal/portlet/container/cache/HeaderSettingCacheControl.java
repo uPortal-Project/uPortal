@@ -15,7 +15,7 @@
 package org.apereo.portal.portlet.container.cache;
 
 import javax.portlet.CacheControl;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.portlet.rendering.PortletResourceOutputHandler;
 
 /**
@@ -26,6 +26,7 @@ public class HeaderSettingCacheControl implements CacheControl {
     private final CacheControl cacheControl;
     private final PortletResourceOutputHandler portletResourceOutputHandler;
     private final long lastModified = System.currentTimeMillis();
+    private boolean headersSet = false;
 
     public HeaderSettingCacheControl(
             CacheControl cacheControl, PortletResourceOutputHandler portletResourceOutputHandler) {
@@ -34,6 +35,17 @@ public class HeaderSettingCacheControl implements CacheControl {
     }
 
     private void setCacheHeaders(int time, boolean publicScope) {
+        if (time == 0) {
+            // Pluto has set the expiration time of portlet.xml, and the portlet doesn't want it
+            if (this.headersSet) {
+                this.portletResourceOutputHandler.setHeader("Last-Modified", null);
+                this.portletResourceOutputHandler.setHeader("Cache-Control", null);
+                this.portletResourceOutputHandler.setHeader("Expires", null);
+                this.headersSet = false;
+            }
+            return;
+        }
+        this.headersSet = true;
         PortletCachingHeaderUtils.setCachingHeaders(
                 time, publicScope, lastModified, this.portletResourceOutputHandler);
     }

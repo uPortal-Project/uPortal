@@ -38,12 +38,9 @@ class ModernLayoutDraggableManager {
     }
 
     initializeDraggables() {
-        // Handle both gallery portlets and page portlets
+        // Only the gallery's portlets. PortletReorderer moves the ones on the page.
         const galleryPortlets = this.container.querySelectorAll(
             '.portlet-list .portlet'
-        );
-        const pagePortlets = document.querySelectorAll(
-            '[id*=portlet_].movable'
         );
 
         // Initialize gallery portlets (for Add Stuff functionality)
@@ -86,42 +83,6 @@ class ModernLayoutDraggableManager {
                 this.enableDropZones();
 
                 event_.dataTransfer.effectAllowed = 'copy';
-                event_.dataTransfer.setData('text/plain', title);
-            });
-
-            item.addEventListener('dragend', () => {
-                this.disableDropZones();
-                this.currentDragData = null;
-            });
-        }
-
-        // Initialize page portlets (for moving existing portlets)
-        for (const item of pagePortlets) {
-            if (item.draggable) continue; // Already initialized
-
-            const dragHandle = item.querySelector('.grab-handle');
-            if (!dragHandle) continue;
-
-            // Make item draggable
-            item.draggable = true;
-            item.classList.add('draggable-portlet');
-
-            const titleElement = item.querySelector(
-                '.up-portlet-titlebar .up-portlet-title'
-            );
-            const title = titleElement ? titleElement.textContent : 'Portlet';
-
-            item.addEventListener('dragstart', (event_) => {
-                this.currentDragData = {
-                    id: window.up.defaultNodeIdExtractor(item),
-                    title: title,
-                    element: item,
-                };
-
-                // Enable drop zones
-                this.enableDropZones();
-
-                event_.dataTransfer.effectAllowed = 'move';
                 event_.dataTransfer.setData('text/plain', title);
             });
 
@@ -284,49 +245,13 @@ class ModernLayoutDraggableManager {
         if (dropTarget) {
             dropTarget.classList.add('layout-draggable-target-dropped');
 
-            // Determine target ID and method
-            let targetID, method;
-
-            const portlets = column.querySelectorAll('[id*=portlet_]');
-            if (portlets.length > 0) {
-                const movablePortlets = column.querySelectorAll(
-                    '[id*=portlet_].movable, [id*=portlet_].up-fragment-admin'
-                );
-                if (movablePortlets.length > 0) {
-                    // Check siblings around drop target
-                    const previousSibling = dropTarget.previousElementSibling;
-                    const nextSibling = dropTarget.nextElementSibling;
-
-                    if (
-                        previousSibling &&
-                        previousSibling.id &&
-                        previousSibling.id.includes('portlet_')
-                    ) {
-                        targetID =
-                            window.up.defaultNodeIdExtractor(previousSibling);
-                        method = 'appendAfter';
-                    } else if (
-                        nextSibling &&
-                        nextSibling.id &&
-                        nextSibling.id.includes('portlet_')
-                    ) {
-                        targetID =
-                            window.up.defaultNodeIdExtractor(nextSibling);
-                        method = 'insertBefore';
-                    } else {
-                        targetID = window.up.defaultNodeIdExtractor(column);
-                        method = 'appendAfter';
-                    }
-                } else {
-                    // All portlets are locked
-                    targetID = window.up.defaultNodeIdExtractor(column);
-                    method = 'appendAfter';
-                }
-            } else {
-                // Empty column
-                targetID = window.up.defaultNodeIdExtractor(column);
-                method = 'appendAfter';
-            }
+            // Before the portlet that follows, or else at the end of the column
+            const nextSibling = dropTarget.nextElementSibling;
+            const beforePortlet = nextSibling?.id.includes('portlet_');
+            const targetID = window.up.defaultNodeIdExtractor(
+                beforePortlet ? nextSibling : column
+            );
+            const method = beforePortlet ? 'insertBefore' : 'appendAfter';
 
             // Fire drop event
             if (this.options.onDropTarget) {

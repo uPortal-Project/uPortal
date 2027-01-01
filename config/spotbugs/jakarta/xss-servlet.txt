@@ -1,0 +1,4 @@
+jakarta/servlet/http/HttpServletResponse.sendError(ILjava/lang/String;)V:0
+jakarta/servlet/http/HttpServletResponseWrapper.sendError(ILjava/lang/String;)V:0
+jakarta/servlet/ServletOutputStream.print(Ljava/lang/String;)V:0
+jakarta/servlet/ServletOutputStream.println(Ljava/lang/String;)V:0

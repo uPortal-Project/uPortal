@@ -18,6 +18,8 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
+import jakarta.annotation.PostConstruct;
+import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,12 +27,13 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import javax.annotation.PostConstruct;
 import javax.crypto.SecretKey;
-import javax.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.StringUtils;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.security.IPerson;
@@ -40,8 +43,7 @@ import org.apereo.portal.soffit.service.AbstractJwtService;
 import org.apereo.portal.soffit.service.JwtEncryptor;
 import org.apereo.portal.soffit.service.JwtSignatureAlgorithmFactory;
 import org.apereo.portal.url.IAuthUrlCustomizer;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,10 +63,13 @@ public class IdTokenFactory {
 
     private static final String LIST_SEPARATOR = ",";
 
+    /** The claim with the id of a sign-in, which OpenID Connect calls the session id. */
+    static final String SIGN_IN_CLAIM = "sid";
+
     @Value("${portal.protocol.server.context}")
     private String issuer;
 
-    @Autowired private IPersonAttributeDao personAttributeDao;
+    @Autowired private PersonAttributeSource personAttributeDao;
 
     @Value(
             "${"
@@ -203,6 +208,8 @@ public class IdTokenFactory {
 
     @Autowired private JwtEncryptor jwtEncryptor;
 
+    @Autowired private SignIns signIns;
+
     @Autowired
     @Qualifier("oidcIssuerUrlCustomizer")
     private IAuthUrlCustomizer issuerUrlCustomizer;
@@ -276,8 +283,8 @@ public class IdTokenFactory {
     public String createUserInfo(
             HttpServletRequest request,
             String username,
-            Set<String> claimsToInclude,
-            Set<String> groupsToInclude) {
+            @Nullable Set<String> claimsToInclude,
+            @Nullable Set<String> groupsToInclude) {
 
         final Date now = new Date();
         final Date expires = new Date(now.getTime() + (timeoutSeconds * 1000L));
@@ -288,13 +295,16 @@ public class IdTokenFactory {
                 Jwts.builder()
                         .issuer(iss)
                         .subject(username)
+                        // One audience as a JSON string, as jjwt 0.11 and uPortal 5 wrote it
                         .audience()
-                        .add(iss)
-                        .and()
+                        .single(iss)
                         .expiration(expires)
                         .issuedAt(now);
 
-        final IPersonAttributes person = personAttributeDao.getPerson(username, null);
+        final PersonAttributes person =
+                Objects.requireNonNull(
+                        personAttributeDao.getPerson(username),
+                        "No source of attributes knows the user of the token");
 
         // Attribute mappings
         mappings.stream()
@@ -338,6 +348,12 @@ public class IdTokenFactory {
                 .filter(claim -> claim.getClaimValue() != null)
                 .forEach(claim -> builder.claim(claim.getClaimName(), claim.getClaimValue()));
 
+        // After the custom claims, so that none of them takes its place
+        final String signIn = signIns.getCurrentId(username);
+        if (signIn != null) {
+            builder.claim(SIGN_IN_CLAIM, signIn);
+        }
+
         final String result =
                 builder.signWith(secretKey, algorithmFactory.getAlgorithm()).compact();
 
@@ -352,12 +368,12 @@ public class IdTokenFactory {
      * @return A fully-parsed JWT if a valid bearer token is present in the <code>Authorization
      *     </code> header, otherwise <code>null</code>
      */
-    public Jws<Claims> getUserInfo(HttpServletRequest request) {
+    public @Nullable Jws<Claims> getUserInfo(HttpServletRequest request) {
         final String bearerToken = getBearerToken(request);
         return StringUtils.isNotBlank(bearerToken) ? parseBearerToken(bearerToken) : null;
     }
 
-    public String getBearerToken(HttpServletRequest request) {
+    public @Nullable String getBearerToken(HttpServletRequest request) {
         final String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         logger.debug("{} header value:  {}", HttpHeaders.AUTHORIZATION, authorization);
         return StringUtils.isNotBlank(authorization)
@@ -366,10 +382,16 @@ public class IdTokenFactory {
                 : null;
     }
 
-    public Jws<Claims> parseBearerToken(String bearerToken) {
+    public @Nullable Jws<Claims> parseBearerToken(String bearerToken) {
         try {
             final String jwt = jwtEncryptor.decryptIfInvalidFormat(bearerToken);
-            return Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(jwt);
+            final Jws<Claims> result =
+                    Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(jwt);
+            final String signIn = getSignInId(result.getPayload());
+            if (signIn == null || !signIns.hasEnded(signIn)) {
+                return result;
+            }
+            logger.debug("The sign-in of the bearer token has ended");
         } catch (Exception e) {
             logger.warn("Unsupported bearerToken:  {}", bearerToken);
             logger.debug("Stack trace", e);
@@ -377,7 +399,18 @@ public class IdTokenFactory {
         return null;
     }
 
-    private boolean includeClaim(String claimName, Set<String> claimsToInclude) {
+    /**
+     * The sign-in that a bearer token belongs to.
+     *
+     * @return null if there is none, as for a token of an {@link OAuthClient}
+     * @see SignIns
+     * @since 6.0
+     */
+    public @Nullable String getSignInId(Claims claims) {
+        return claims.get(SIGN_IN_CLAIM) instanceof String id ? id : null;
+    }
+
+    private boolean includeClaim(String claimName, @Nullable Set<String> claimsToInclude) {
         boolean result = true; // default
         if (claimsToInclude != null && !claimsToInclude.contains(claimName)) {
             /*
@@ -389,7 +422,7 @@ public class IdTokenFactory {
         return result;
     }
 
-    private boolean includeGroup(IEntityGroup group, Set<String> groupsToInclude) {
+    private boolean includeGroup(IEntityGroup group, @Nullable Set<String> groupsToInclude) {
         boolean result = groupsWhitelist.contains(group.getName()); // default
         if (result && groupsToInclude != null && !groupsToInclude.contains(group.getName())) {
             /*
@@ -473,9 +506,9 @@ public class IdTokenFactory {
     private static final class CustomClaim {
 
         private final String claimName;
-        private final Object claimValue;
+        private final @Nullable Object claimValue;
 
-        public CustomClaim(String claimName, Object claimValue) {
+        public CustomClaim(String claimName, @Nullable Object claimValue) {
             this.claimName = claimName;
             this.claimValue = claimValue;
         }
@@ -484,7 +517,7 @@ public class IdTokenFactory {
             return claimName;
         }
 
-        public Object getClaimValue() {
+        public @Nullable Object getClaimValue() {
             return claimValue;
         }
     }

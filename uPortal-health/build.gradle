@@ -2,6 +2,9 @@ description = "Apereo uPortal Health Check"
 
 dependencies {
     implementation project(':uPortal-spring')
+    implementation project(':uPortal-utils:uPortal-utils-cache')
 
     compileOnly "${servletApiDependency}"
+
+    testImplementation "${servletApiDependency}"
 }

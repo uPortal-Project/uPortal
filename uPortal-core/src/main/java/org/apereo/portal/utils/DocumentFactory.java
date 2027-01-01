@@ -14,8 +14,6 @@
  */
 package org.apereo.portal.utils;
 
-import java.io.IOException;
-import java.io.InputStream;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -23,9 +21,6 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.utils.threading.SingletonDoubleCheckedCreator;
 import org.w3c.dom.Document;
-import org.xml.sax.EntityResolver;
-import org.xml.sax.InputSource;
-import org.xml.sax.SAXException;
 
 /** Produces an empty Document implementation */
 public final class DocumentFactory {
@@ -46,26 +41,6 @@ public final class DocumentFactory {
      */
     public static Document getThreadDocument() {
         return getThreadDocumentBuilder().newDocument();
-    }
-
-    public static Document getDocumentFromStream(InputStream stream, String publicId)
-            throws IOException, SAXException {
-        DocumentBuilder builder = getThreadDocumentBuilder();
-        InputSource source = new InputSource(stream);
-        source.setPublicId(publicId);
-        Document doc = builder.parse(source);
-        return doc;
-    }
-
-    public static Document getDocumentFromStream(
-            InputStream stream, EntityResolver er, String publicId)
-            throws IOException, SAXException {
-        DocumentBuilder builder = getThreadDocumentBuilder();
-        builder.setEntityResolver(er);
-        InputSource source = new InputSource(stream);
-        source.setPublicId(publicId);
-        Document doc = builder.parse(source);
-        return doc;
     }
 
     /**

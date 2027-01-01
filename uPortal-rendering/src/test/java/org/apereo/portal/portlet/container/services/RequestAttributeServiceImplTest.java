@@ -25,6 +25,8 @@ import java.util.Map;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.om.portlet.impl.PortletAppType;
 import org.apache.pluto.container.om.portlet.impl.UserAttributeType;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.portlet.om.IPortletEntity;
@@ -32,10 +34,8 @@ import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.portlet.rendering.IPortletRenderer;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.support.NamedPersonImpl;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 /** */
@@ -47,8 +47,8 @@ public class RequestAttributeServiceImplTest {
         PortletWindow plutoPortletWindow = mock(PortletWindow.class);
 
         RequestAttributeServiceImpl service = new RequestAttributeServiceImpl();
-        Assert.assertNull(service.getAttribute(httpServletRequest, plutoPortletWindow, null));
-        Assert.assertNull(
+        Assertions.assertNull(service.getAttribute(httpServletRequest, plutoPortletWindow, null));
+        Assertions.assertNull(
                 service.getAttribute(httpServletRequest, plutoPortletWindow, "someotherattribute"));
     }
 
@@ -63,7 +63,8 @@ public class RequestAttributeServiceImplTest {
 
         Map<String, List<Object>> attributes = new HashMap<String, List<Object>>();
         attributes.put("attribute1", Arrays.asList(new Object[] {"value1", "value2", "value3"}));
-        NamedPersonImpl personAttributes = new NamedPersonImpl("username", attributes);
+        SimplePersonAttributes personAttributes =
+                new SimplePersonAttributes("username", attributes);
 
         PortletWindow plutoPortletWindow = mock(PortletWindow.class);
         IPortletWindow portletWindow = mock(IPortletWindow.class);
@@ -74,8 +75,8 @@ public class RequestAttributeServiceImplTest {
         IPortletDefinitionId portletDefinitionId = mock(IPortletDefinitionId.class);
         when(portletDefinition.getPortletDefinitionId()).thenReturn(portletDefinitionId);
 
-        IPersonAttributeDao personAttributeDao = mock(IPersonAttributeDao.class);
-        when(personAttributeDao.getPerson("username", null)).thenReturn(personAttributes);
+        PersonAttributeSource personAttributeDao = mock(PersonAttributeSource.class);
+        when(personAttributeDao.getPerson("username")).thenReturn(personAttributes);
 
         IPortletWindowRegistry portletWindowRegistry = mock(IPortletWindowRegistry.class);
         when(portletWindowRegistry.convertPortletWindow(httpServletRequest, plutoPortletWindow))
@@ -102,15 +103,15 @@ public class RequestAttributeServiceImplTest {
                         httpServletRequest,
                         plutoPortletWindow,
                         IPortletRenderer.MULTIVALUED_USERINFO_MAP_ATTRIBUTE);
-        Assert.assertNotNull(attribute);
-        Assert.assertTrue(attribute instanceof Map);
+        Assertions.assertNotNull(attribute);
+        Assertions.assertTrue(attribute instanceof Map);
 
         @SuppressWarnings("unchecked")
         Map<String, List<Object>> attributeMap = (Map<String, List<Object>>) attribute;
         List<Object> values = attributeMap.get("attribute1");
-        Assert.assertEquals(3, values.size());
-        Assert.assertTrue(values.contains("value1"));
-        Assert.assertTrue(values.contains("value2"));
-        Assert.assertTrue(values.contains("value3"));
+        Assertions.assertEquals(3, values.size());
+        Assertions.assertTrue(values.contains("value1"));
+        Assertions.assertTrue(values.contains("value2"));
+        Assertions.assertTrue(values.contains("value3"));
     }
 }

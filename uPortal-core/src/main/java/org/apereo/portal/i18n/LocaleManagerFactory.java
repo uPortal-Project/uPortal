@@ -14,12 +14,12 @@
  */
 package org.apereo.portal.i18n;
 
+import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.StringTokenizer;
-import javax.annotation.PostConstruct;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.security.IPerson;
 import org.slf4j.Logger;

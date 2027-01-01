@@ -14,23 +14,22 @@
  */
 package org.apereo.portal.version.dao.jpa;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
 import org.apereo.portal.version.AbstractVersion;
 import org.apereo.portal.version.om.Version;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
-import org.hibernate.annotations.Type;
 
 @Entity
 @Table(name = "UP_VERSION")
 @SequenceGenerator(name = "UP_VERSION_GEN", sequenceName = "UP_VERSION_SEQ", allocationSize = 1)
-@TableGenerator(name = "UP_VERSION_GEN", pkColumnValue = "UP_VERSION", allocationSize = 1)
 @NaturalIdCache(region = "org.apereo.portal.version.dao.jpa.VersionImpl-NaturalId")
 class VersionImpl extends AbstractVersion {
     private static final long serialVersionUID = 1L;
@@ -40,13 +39,13 @@ class VersionImpl extends AbstractVersion {
     @Column(name = "VERSION_ID")
     private final long id;
 
-    @javax.persistence.Version
+    @jakarta.persistence.Version
     @Column(name = "ENTITY_VERSION")
     private final long entityVersion;
 
     @NaturalId
     @Column(name = "PRODUCT", length = 128, nullable = false)
-    @Type(type = "fname")
+    @Convert(converter = FunctionalNameColumnConverter.class)
     private final String product;
 
     @Column(name = "MAJOR_VER", nullable = false)
@@ -62,7 +61,7 @@ class VersionImpl extends AbstractVersion {
     private Integer local;
 
     @SuppressWarnings("unused")
-    private VersionImpl() {
+    protected VersionImpl() {
         this.id = -1;
         this.entityVersion = -1;
         this.product = null;

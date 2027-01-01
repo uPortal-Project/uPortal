@@ -20,11 +20,12 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Element;
+import java.util.function.Supplier;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.EntityImpl;
 import org.apereo.portal.groups.EntityTestingGroupImpl;
 import org.apereo.portal.groups.GroupsException;
@@ -35,6 +36,7 @@ import org.apereo.portal.groups.IEntitySearcher;
 import org.apereo.portal.groups.IEntityStore;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.groups.ILockableEntityGroup;
+import org.apereo.portal.groups.ParentGroupsCacheGuard;
 import org.apereo.portal.groups.pags.IPersonTester;
 import org.apereo.portal.groups.pags.PagsGroup;
 import org.apereo.portal.groups.pags.TestGroup;
@@ -45,10 +47,12 @@ import org.apereo.portal.security.provider.RestrictedPerson;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.spring.locator.PersonAttributeDaoLocator;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
+import org.apereo.portal.utils.SourceFailures;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
 
 /**
@@ -82,20 +86,31 @@ public class EntityPersonAttributesGroupStore
                 applicationContext.getBean(
                         "personAttributesGroupDefinitionDao",
                         IPersonAttributesGroupDefinitionDao.class);
-        CacheManager cacheManager = applicationContext.getBean("cacheManager", CacheManager.class);
+        CacheManager cacheManager = applicationContext.getBean(CacheManager.class);
         this.entityGroupCache =
-                cacheManager.getCache(
+                CacheLookup.requireCache(
+                        cacheManager,
                         "org.apereo.portal.groups.pags.dao.EntityPersonAttributesGroupStore.entityGroup");
         this.pagsGroupCache =
-                cacheManager.getCache(
+                CacheLookup.requireCache(
+                        cacheManager,
                         "org.apereo.portal.groups.pags.dao.EntityPersonAttributesGroupStore.pagsGroup");
         this.membershipCache =
-                cacheManager.getCache(
+                CacheLookup.requireCache(
+                        cacheManager,
                         "org.apereo.portal.groups.pags.dao.EntityPersonAttributesGroupStore.membership");
     }
 
     @Override
     public boolean contains(IEntityGroup group, IGroupMember member) {
+        return contains(group, member, () -> convertEntityToGroupDef(group));
+    }
+
+    /**
+     * @param definition reads the definition of the group, if the answer isn't in the cache
+     */
+    private boolean contains(
+            IEntityGroup group, IGroupMember member, Supplier<PagsGroup> definition) {
 
         /*
          * This method has the potential to be called A LOT, especially if
@@ -120,8 +135,9 @@ public class EntityPersonAttributesGroupStore
         final MembershipCacheKey cacheKey =
                 new MembershipCacheKey(
                         group.getEntityIdentifier(), member.getUnderlyingEntityIdentifier());
-        Element element = membershipCache.get(cacheKey);
-        if (element == null) {
+        final Boolean cached = membershipCache.get(cacheKey, Boolean.class);
+        final boolean answer;
+        if (cached == null) {
 
             logger.debug(
                     "Checking if group {} contains member {}/{}",
@@ -129,22 +145,23 @@ public class EntityPersonAttributesGroupStore
                     member.getKey(),
                     member.getLeafType().getSimpleName());
 
-            boolean answer = false; // default
-            final PagsGroup groupDef = convertEntityToGroupDef(group);
+            boolean computed = false; // default
+            final PagsGroup groupDef = definition.get();
             if (member.isGroup()) {
                 final String key = ((IEntityGroup) member).getLocalKey();
-                answer = groupDef.hasMember(key);
+                computed = groupDef.hasMember(key);
             } else {
-                try {
-                    final IPersonAttributeDao pa =
-                            PersonAttributeDaoLocator.getPersonAttributeDao();
-                    final IPersonAttributes personAttributes = pa.getPerson(member.getKey(), null);
-
-                    if (personAttributes != null) {
-                        final RestrictedPerson rp = PersonFactory.createRestrictedPerson();
-                        rp.setAttributes(personAttributes.getAttributes());
-                        answer = groupDef.contains(rp);
+                // Not cached if a source of attributes didn't answer, or if the person signed in
+                final long changes = ParentGroupsCacheGuard.changes();
+                try (SourceFailures.Recorder failures = SourceFailures.record()) {
+                    final boolean passes = passesTests(groupDef, member);
+                    if (failures.isEmpty()) {
+                        ParentGroupsCacheGuard.runIfUnchanged(
+                                member.getKey(),
+                                () -> membershipCache.put(cacheKey, passes),
+                                changes);
                     }
+                    return passes;
                 } catch (Exception ex) {
                     logger.error(
                             "Exception acquiring attributes for member "
@@ -156,16 +173,29 @@ public class EntityPersonAttributesGroupStore
                     return false;
                 }
             }
-            element = new Element(cacheKey, answer);
-            membershipCache.put(element);
+            membershipCache.put(cacheKey, computed);
+            answer = computed;
+        } else {
+            answer = cached;
         }
         logger.debug(
                 "Answering if group {} contains member {}/{} : {}",
                 group.getName(),
                 member.getKey(),
                 member.getLeafType().getSimpleName(),
-                (Boolean) element.getObjectValue());
-        return (Boolean) element.getObjectValue();
+                answer);
+        return answer;
+    }
+
+    private static boolean passesTests(PagsGroup groupDef, IGroupMember member) {
+        final PersonAttributeSource pa = PersonAttributeDaoLocator.getPersonAttributeDao();
+        final PersonAttributes personAttributes = pa.getPerson(member.getKey());
+        if (personAttributes == null) {
+            return false;
+        }
+        final RestrictedPerson rp = PersonFactory.createRestrictedPerson();
+        rp.setAttributes(personAttributes.getAttributes());
+        return groupDef.contains(rp);
     }
 
     private PagsGroup convertEntityToGroupDef(IEntityGroup group) {
@@ -176,18 +206,18 @@ public class EntityPersonAttributesGroupStore
     private IEntityGroup convertPagsGroupToEntity(IPersonAttributesGroupDefinition group) {
 
         final String cacheKey = group.getName();
-        Element element = entityGroupCache.get(cacheKey);
+        final IEntityGroup cached = entityGroupCache.get(cacheKey, IEntityGroup.class);
 
-        if (element == null) {
+        if (cached == null) {
             final IEntityGroup entityGroup =
                     new EntityTestingGroupImpl(group.getName(), IPERSON_CLASS);
             entityGroup.setName(group.getName());
             entityGroup.setDescription(group.getDescription());
-            element = new Element(cacheKey, entityGroup);
-            entityGroupCache.put(element);
+            entityGroupCache.put(cacheKey, entityGroup);
+            return entityGroup;
         }
 
-        return (IEntityGroup) element.getObjectValue();
+        return cached;
     }
 
     @Override
@@ -259,7 +289,8 @@ public class EntityPersonAttributesGroupStore
         List<IEntityGroup> results = new ArrayList<IEntityGroup>();
         for (IPersonAttributesGroupDefinition pagsGroup : pagsGroups) {
             IEntityGroup group = convertPagsGroupToEntity(pagsGroup);
-            if (contains(group, member)) {
+            // Not by the name of the group, which is a query for each definition
+            if (contains(group, member, () -> initGroupDef(pagsGroup))) {
                 results.add(group);
             }
         }
@@ -352,7 +383,9 @@ public class EntityPersonAttributesGroupStore
             case STARTS_WITH_CI:
                 for (IPersonAttributesGroupDefinition pagsGroup : pagsGroups) {
                     IEntityGroup g = convertPagsGroupToEntity(pagsGroup);
-                    if (g.getName().toUpperCase().startsWith(query.toUpperCase())) {
+                    if (g.getName()
+                            .toUpperCase(Locale.ROOT)
+                            .startsWith(query.toUpperCase(Locale.ROOT))) {
                         results.add(g.getEntityIdentifier());
                     }
                 }
@@ -368,7 +401,9 @@ public class EntityPersonAttributesGroupStore
             case ENDS_WITH_CI:
                 for (IPersonAttributesGroupDefinition pagsGroup : pagsGroups) {
                     IEntityGroup g = convertPagsGroupToEntity(pagsGroup);
-                    if (g.getName().toUpperCase().endsWith(query.toUpperCase())) {
+                    if (g.getName()
+                            .toUpperCase(Locale.ROOT)
+                            .endsWith(query.toUpperCase(Locale.ROOT))) {
                         results.add(g.getEntityIdentifier());
                     }
                 }
@@ -384,7 +419,8 @@ public class EntityPersonAttributesGroupStore
             case CONTAINS_CI:
                 for (IPersonAttributesGroupDefinition pagsGroup : pagsGroups) {
                     IEntityGroup g = convertPagsGroupToEntity(pagsGroup);
-                    if (g.getName().toUpperCase().indexOf(query.toUpperCase()) != -1) {
+                    if (g.getName().toUpperCase(Locale.ROOT).indexOf(query.toUpperCase(Locale.ROOT))
+                            != -1) {
                         results.add(g.getEntityIdentifier());
                     }
                 }
@@ -424,9 +460,9 @@ public class EntityPersonAttributesGroupStore
     }
 
     private PagsGroup initGroupDef(IPersonAttributesGroupDefinition group) {
-        Element element = this.pagsGroupCache.get(group.getName());
-        if (element != null) {
-            return (PagsGroup) element.getObjectValue();
+        final PagsGroup cached = this.pagsGroupCache.get(group.getName(), PagsGroup.class);
+        if (cached != null) {
+            return cached;
         }
         PagsGroup groupDef = new PagsGroup();
         groupDef.setKey(group.getName());
@@ -454,8 +490,7 @@ public class EntityPersonAttributesGroupStore
             }
             groupDef.addTestGroup(tg);
         }
-        element = new Element(group.getName(), groupDef);
-        this.pagsGroupCache.put(element);
+        this.pagsGroupCache.put(group.getName(), groupDef);
         return groupDef;
     }
 

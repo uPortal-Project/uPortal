@@ -15,15 +15,16 @@
 package org.apereo.portal.permission.dao.jpa;
 
 import com.google.common.base.Function;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.JoinType;
-import javax.persistence.criteria.Root;
+import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.permission.IPermissionActivity;
@@ -89,6 +90,10 @@ public class JpaPermissionOwnerDao extends BasePortalJpaDao implements IPermissi
     @OpenEntityManager(unitName = BasePortalJpaDao.PERSISTENCE_UNIT_NAME)
     @Override
     public IPermissionOwner getPermissionOwner(String fname) {
+        if (!FunctionalNameType.isValid(fname)) {
+            // The column's converter would refuse it with an exception
+            return null;
+        }
         final NaturalIdQuery<PermissionOwnerImpl> query =
                 this.createNaturalIdQuery(PermissionOwnerImpl.class);
         query.using(PermissionOwnerImpl_.fname, fname);
@@ -125,7 +130,9 @@ public class JpaPermissionOwnerDao extends BasePortalJpaDao implements IPermissi
         return findActivity(permissionOwner, activityFname);
     }
 
-    @PortalTransactionalReadOnly
+    // No transaction: each permission check calls this, and a commit visits every entity that the
+    // request has loaded
+    @OpenEntityManager(unitName = BasePortalJpaDao.PERSISTENCE_UNIT_NAME)
     @Override
     public IPermissionActivity getPermissionActivity(String ownerFname, String activityFname) {
         final IPermissionOwner permissionOwner = this.getPermissionOwner(ownerFname);

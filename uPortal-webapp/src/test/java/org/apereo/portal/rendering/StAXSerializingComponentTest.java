@@ -14,26 +14,23 @@
  */
 package org.apereo.portal.rendering;
 
-import static junit.framework.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.google.common.collect.ImmutableList;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.events.StartElement;
 import javax.xml.stream.events.XMLEvent;
-import net.sf.ehcache.Ehcache;
 import org.apereo.portal.character.stream.CharacterEventReader;
 import org.apereo.portal.character.stream.CharacterEventSource;
 import org.apereo.portal.character.stream.PortletContentPlaceholderEventSource;
@@ -51,23 +48,22 @@ import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.utils.Tuple;
 import org.apereo.portal.utils.cache.CacheKey;
 import org.apereo.portal.xml.XmlUtilities;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /** */
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class StAXSerializingComponentTest {
     @InjectMocks
     private StAXSerializingComponent staxSerializingComponent = new StAXSerializingComponent();
 
     @Mock private XmlUtilities xmlUtilities;
-    @Mock private Ehcache stringCache;
 
     @Test
     public void testSerializing() throws Exception {
@@ -132,29 +128,29 @@ public class StAXSerializingComponentTest {
         while (expectedEventsItr.hasNext()) {
             eventCount++;
             assertTrue(
+                    eventItr.hasNext(),
                     "The number of events returned by the eventReader less than the expected event count of: "
                             + expectedEvents.size()
                             + " was: "
-                            + eventCount,
-                    eventItr.hasNext());
+                            + eventCount);
 
             final CharacterEvent expectedEvent = expectedEventsItr.next();
             final CharacterEvent event = eventItr.next();
             assertEquals(
+                    expectedEvent,
+                    event,
                     "Events at index "
                             + eventCount
                             + " do not match\n"
                             + expectedEvent
                             + "\n"
-                            + event,
-                    expectedEvent,
-                    event);
+                            + event);
         }
 
         assertFalse(
+                eventItr.hasNext(),
                 "The number of events returned by the eventReader is more than the expected event count of: "
-                        + expectedEvents.size(),
-                eventItr.hasNext());
+                        + expectedEvents.size());
     }
 
     private List<? extends CharacterEvent> getExpectedEvents() {

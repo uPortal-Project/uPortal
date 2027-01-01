@@ -8,9 +8,12 @@ dependencies {
     implementation "org.springframework:spring-webmvc:${springVersion}"
     implementation "org.springframework.security:spring-security-web:${springSecurityVersion}"
 
-    testImplementation "junit:junit:${junitVersion}"
     testImplementation "org.mockito:mockito-core:${mockitoVersion}"
     testImplementation "${servletApiDependency}"
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-core:${tomcatEmbedVersion}"
+    testRuntimeOnly "org.apache.tomcat.embed:tomcat-embed-jasper:${tomcatEmbedVersion}"
+    testRuntimeOnly "org.slf4j:jcl-over-slf4j:${slf4jVersion}"
+    testRuntimeOnly "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
 
     compileOnly "${servletApiDependency}"
 }

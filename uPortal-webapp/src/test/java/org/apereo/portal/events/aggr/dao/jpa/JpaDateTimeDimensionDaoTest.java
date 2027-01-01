@@ -14,10 +14,9 @@
  */
 package org.apereo.portal.events.aggr.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import org.apereo.portal.concurrency.CallableWithoutResult;
@@ -25,14 +24,13 @@ import org.apereo.portal.events.aggr.DateDimension;
 import org.apereo.portal.events.aggr.dao.DateDimensionDao;
 import org.apereo.portal.events.aggr.dao.TimeDimensionDao;
 import org.apereo.portal.test.BaseAggrEventsJpaDaoTest;
-import org.joda.time.DateMidnight;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaAggrEventsTestContext.xml")
 public class JpaDateTimeDimensionDaoTest extends BaseAggrEventsJpaDaoTest {
 
@@ -66,7 +64,7 @@ public class JpaDateTimeDimensionDaoTest extends BaseAggrEventsJpaDaoTest {
                 new CallableWithoutResult() {
                     @Override
                     protected void callWithoutResult() {
-                        DateMidnight date = new DateMidnight(2012, 1, 1);
+                        LocalDate date = LocalDate.of(2012, 1, 1);
 
                         for (int i = 0; i < 7; i++) {
                             dateDimensionDao.createDateDimension(date, 0, null);
@@ -79,7 +77,7 @@ public class JpaDateTimeDimensionDaoTest extends BaseAggrEventsJpaDaoTest {
                 new CallableWithoutResult() {
                     @Override
                     protected void callWithoutResult() {
-                        DateMidnight date = new DateMidnight(2012, 1, 1);
+                        LocalDate date = LocalDate.of(2012, 1, 1);
                         final DateDimension dateDimension =
                                 dateDimensionDao.getDateDimensionByDate(date);
                         assertNotNull(dateDimension);
@@ -101,8 +99,8 @@ public class JpaDateTimeDimensionDaoTest extends BaseAggrEventsJpaDaoTest {
                 new CallableWithoutResult() {
                     @Override
                     protected void callWithoutResult() {
-                        final DateMidnight start = new DateMidnight(2012, 1, 2);
-                        final DateMidnight end = new DateMidnight(2012, 1, 6);
+                        final LocalDate start = LocalDate.of(2012, 1, 2);
+                        final LocalDate end = LocalDate.of(2012, 1, 6);
                         final List<DateDimension> dateDimensions =
                                 dateDimensionDao.getDateDimensionsBetween(start, end);
 

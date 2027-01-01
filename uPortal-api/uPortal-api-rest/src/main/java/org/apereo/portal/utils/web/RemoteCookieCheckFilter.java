@@ -14,25 +14,29 @@
  */
 package org.apereo.portal.utils.web;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.FilterConfig;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
-import javax.servlet.Filter;
-import javax.servlet.FilterChain;
-import javax.servlet.FilterConfig;
-import javax.servlet.ServletException;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import org.apereo.portal.rest.RemoteCookieCheckController;
 
+/**
+ * Sends a browser without a session cookie to {@link RemoteCookieCheckController}, which finds out
+ * whether it takes cookies. The query string of {@code /Login} goes along in the address. The
+ * session can't hold it, because another request of the browser may replace the session on the way.
+ */
 public class RemoteCookieCheckFilter implements Filter {
     public static final String COOKIE_NAME = "JSESSIONID";
-    public static final String REFERER_ATTRIBUTE = "COOKIE_CHECK_REFERER";
 
     // Set of User-Agent header values that will not be forced through the cookie check.
     private Set<Pattern> regexIgnoredUserAgents = new HashSet<>();
@@ -41,43 +45,48 @@ public class RemoteCookieCheckFilter implements Filter {
     public void init(FilterConfig filterConfig) throws ServletException {}
 
     @Override
+    @SuppressFBWarnings(
+            value = "HRS_REQUEST_PARAMETER_TO_HTTP_HEADER",
+            justification = "A line break ends the request line, so the raw query string has none")
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest httpServletRequest = (HttpServletRequest) request;
         if (!"POST".equals(httpServletRequest.getMethod())) {
-            boolean cookieFound = false;
-            Cookie[] cookies = httpServletRequest.getCookies();
-
-            if (cookies != null) {
-                for (Cookie cookie : cookies) {
-                    if (cookie.getName().equalsIgnoreCase(COOKIE_NAME)) {
-                        cookieFound = true;
-                        break;
-                    }
-                }
-            }
-
             String userAgent = ((HttpServletRequest) request).getHeader("User-Agent");
-            if (!cookieFound && !userAgentInIgnoreList(userAgent)) {
-                final HttpSession session = httpServletRequest.getSession(true);
+            if (!hasSessionCookie(httpServletRequest) && !userAgentInIgnoreList(userAgent)) {
+                // Sets the cookie that the check looks for
+                httpServletRequest.getSession(true);
 
-                String requestURI = httpServletRequest.getRequestURI();
-                final String queryString = httpServletRequest.getQueryString();
-                if (queryString != null) {
-                    requestURI += "?" + queryString;
-                }
-
-                session.setAttribute(REFERER_ATTRIBUTE, requestURI);
                 String url =
                         httpServletRequest.getContextPath()
                                 + "/api"
                                 + RemoteCookieCheckController.COOKIE_CHECK_REQUEST_MAPPING;
+                final String queryString = httpServletRequest.getQueryString();
+                if (queryString != null) {
+                    url += "?" + queryString;
+                }
                 ((HttpServletResponse) response).sendRedirect(url);
                 return;
             }
         }
 
         chain.doFilter(request, response);
+    }
+
+    /** The cookie has another name when the sessions aren't Tomcat's, such as those in Redis. */
+    public static boolean hasSessionCookie(HttpServletRequest request) {
+        if (request.getRequestedSessionId() != null) {
+            return true;
+        }
+        final Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if (cookie.getName().equalsIgnoreCase(COOKIE_NAME)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean userAgentInIgnoreList(String userAgent) {

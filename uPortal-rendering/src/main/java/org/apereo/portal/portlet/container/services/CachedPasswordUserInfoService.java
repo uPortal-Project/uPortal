@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.portlet.container.services;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.portlet.PortletRequest;
-import javax.servlet.http.HttpServletRequest;
-import org.apache.commons.lang.Validate;
 import org.apache.pluto.container.PortletContainerException;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.UserInfoService;
@@ -43,6 +43,7 @@ import org.apereo.portal.user.IUserInstanceManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.Assert;
 
 public class CachedPasswordUserInfoService implements UserInfoService {
 
@@ -53,52 +54,75 @@ public class CachedPasswordUserInfoService implements UserInfoService {
     private IPortalRequestUtils portalRequestUtils;
     private IStringEncryptionService stringEncryptionService;
     protected final Logger log = LoggerFactory.getLogger(getClass());
+    private final AtomicBoolean decryptionFailed = new AtomicBoolean();
 
-    /** @param portalRequestUtils the portalRequestUtils to set */
+    /**
+     * @param portalRequestUtils the portalRequestUtils to set
+     */
     @Autowired(required = true)
     public void setPortalRequestUtils(IPortalRequestUtils portalRequestUtils) {
-        Validate.notNull(portalRequestUtils);
+        Assert.notNull(portalRequestUtils, "portalRequestUtils must not be null");
         this.portalRequestUtils = portalRequestUtils;
     }
 
     /** The default name of the preferences attribute used to pass the PT to the portlet. */
     private String passwordKey = "password";
 
-    /** @return the UserInstanceManager */
+    /**
+     * @return the UserInstanceManager
+     */
     public IUserInstanceManager getUserInstanceManager() {
         return userInstanceManager;
     }
-    /** @param userInstanceManager the UserInstanceManager */
+
+    /**
+     * @param userInstanceManager the UserInstanceManager
+     */
     @Autowired(required = true)
     public void setUserInstanceManager(IUserInstanceManager userInstanceManager) {
         this.userInstanceManager = userInstanceManager;
     }
 
-    /** @return the portletEntityRegistry */
+    /**
+     * @return the portletEntityRegistry
+     */
     public IPortletEntityRegistry getPortletEntityRegistry() {
         return this.portletEntityRegistry;
     }
-    /** @param portletEntityRegistry the portletEntityRegistry to set */
+
+    /**
+     * @param portletEntityRegistry the portletEntityRegistry to set
+     */
     @Autowired(required = true)
     public void setPortletEntityRegistry(IPortletEntityRegistry portletEntityRegistry) {
         this.portletEntityRegistry = portletEntityRegistry;
     }
 
-    /** @return the portletWindowRegistry */
+    /**
+     * @return the portletWindowRegistry
+     */
     public IPortletWindowRegistry getPortletWindowRegistry() {
         return this.portletWindowRegistry;
     }
-    /** @param portletWindowRegistry the portletWindowRegistry to set */
+
+    /**
+     * @param portletWindowRegistry the portletWindowRegistry to set
+     */
     @Autowired(required = true)
     public void setPortletWindowRegistry(IPortletWindowRegistry portletWindowRegistry) {
         this.portletWindowRegistry = portletWindowRegistry;
     }
 
-    /** @return the portletDefinitionRegistry */
+    /**
+     * @return the portletDefinitionRegistry
+     */
     public IPortletDefinitionRegistry getPortletDefinitionRegistry() {
         return this.portletDefinitionRegistry;
     }
-    /** @param portletDefinitionRegistry the portletDefinitionRegistry to set */
+
+    /**
+     * @param portletDefinitionRegistry the portletDefinitionRegistry to set
+     */
     @Autowired(required = true)
     public void setPortletDefinitionRegistry(IPortletDefinitionRegistry portletDefinitionRegistry) {
         this.portletDefinitionRegistry = portletDefinitionRegistry;
@@ -109,7 +133,7 @@ public class CachedPasswordUserInfoService implements UserInfoService {
         this.stringEncryptionService = stringEncryptionService;
     }
 
-    private boolean decryptPassword = false;
+    private volatile boolean decryptPassword = false;
 
     /**
      * Set whether the password should be decrypted before adding it to the user info map.
@@ -120,11 +144,16 @@ public class CachedPasswordUserInfoService implements UserInfoService {
         this.decryptPassword = decryptPassword;
     }
 
-    /** @return name of the key to save the password under */
+    /**
+     * @return name of the key to save the password under
+     */
     public String getPasswordKey() {
         return passwordKey;
     }
-    /** @param passwordKey name of the key to save the password under */
+
+    /**
+     * @param passwordKey name of the key to save the password under
+     */
     public void setPasswordKey(String passwordKey) {
         this.passwordKey = passwordKey;
     }
@@ -153,12 +182,13 @@ public class CachedPasswordUserInfoService implements UserInfoService {
             final IPerson person = userInstance.getPerson();
             final ISecurityContext context = person.getSecurityContext();
 
-            // if it is, attempt to request a password
-            String password = getPassword(context);
+            // if it is, attempt to request a password (a person without a security context, such
+            // as one created from an OIDC ID token, has none)
+            String password = context != null ? getPassword(context) : null;
             log.debug(password != null ? "Have a non-null password" : "password was null");
             if (this.decryptPassword && password != null) {
                 log.debug("Attempting to decrypt password");
-                password = stringEncryptionService.decrypt(password);
+                password = decrypt(password);
                 log.debug(
                         "Password decryption complete, password is length {}",
                         password != null ? password.length() : "is null");
@@ -172,6 +202,25 @@ public class CachedPasswordUserInfoService implements UserInfoService {
             }
         }
         return userInfo;
+    }
+
+    /**
+     * @return null if the text can't be decrypted, such as after a change of the key. The portlet
+     *     then gets no password, as when none is cached
+     */
+    private String decrypt(String password) {
+        try {
+            return stringEncryptionService.decrypt(password);
+        } catch (RuntimeException e) {
+            if (decryptionFailed.getAndSet(true)) {
+                log.debug("A cached password can't be decrypted", e);
+            } else {
+                log.warn(
+                        "A cached password can't be decrypted, so portlets don't get it. The user's"
+                                + " next sign-in caches it again. More of these are logged at DEBUG");
+            }
+            return null;
+        }
     }
 
     /**

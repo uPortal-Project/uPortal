@@ -15,6 +15,7 @@
 package org.apereo.portal.layout.profile.dao.jpa;
 
 import org.apache.commons.lang3.Validate;
+import org.apereo.portal.IUserDataRemover;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.jpa.OpenEntityManager;
 import org.apereo.portal.layout.profile.IProfileSelection;
@@ -27,7 +28,8 @@ import org.apereo.portal.layout.profile.dao.IProfileSelectionDao;
  */
 // deliberately not annotated as Repository to avoid annotation-driven instantiation,
 // instead adopters wishing to store profile selections via JPA can explicitly configure.
-public class ProfileSelectionDaoImpl extends BasePortalJpaDao implements IProfileSelectionDao {
+public class ProfileSelectionDaoImpl extends BasePortalJpaDao
+        implements IProfileSelectionDao, IUserDataRemover {
 
     @Override
     @PortalTransactional
@@ -84,5 +86,14 @@ public class ProfileSelectionDaoImpl extends BasePortalJpaDao implements IProfil
         query.using(ProfileSelection_.userName, userName);
 
         return query.load();
+    }
+
+    @Override
+    @PortalTransactional
+    public void removeUserData(String userName) {
+        final IProfileSelection selection = readProfileSelectionForUser(userName);
+        if (selection != null) {
+            deleteProfileSelection(selection);
+        }
     }
 }

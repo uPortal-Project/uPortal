@@ -15,7 +15,6 @@
 package org.apereo.portal.groups.local.searchers;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,12 +22,11 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IBasicEntity;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.GroupsException;
 import org.apereo.portal.groups.local.ITypedEntitySearcher;
 import org.apereo.portal.security.IPerson;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.IUsernameAttributeProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -38,15 +36,11 @@ public class PersonDirectorySearcher implements ITypedEntitySearcher {
     private static final Log log = LogFactory.getLog(PersonDirectorySearcher.class);
 
     private final Class<? extends IBasicEntity> personEntityType = IPerson.class;
-    private final IPersonAttributeDao personAttributeDao;
-    private final IUsernameAttributeProvider usernameAttributeProvider;
+    private final PersonAttributeSource personAttributeDao;
 
     @Autowired
-    public PersonDirectorySearcher(
-            IPersonAttributeDao personAttributeDao,
-            IUsernameAttributeProvider usernameAttributeProvider) {
+    public PersonDirectorySearcher(PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
-        this.usernameAttributeProvider = usernameAttributeProvider;
     }
 
     @Override
@@ -55,12 +49,13 @@ public class PersonDirectorySearcher implements ITypedEntitySearcher {
         query = transformQuery(query, method);
         log.debug("Searching for a person directory account matching query string " + query);
 
-        final String usernameAttribute = this.usernameAttributeProvider.getUsernameAttribute();
-        final Map<String, Object> queryMap = Collections.singletonMap(usernameAttribute, query);
-        final Set<IPersonAttributes> results = this.personAttributeDao.getPeople(queryMap, null);
+        final Set<PersonAttributes> results =
+                this.personAttributeDao
+                        .search(Map.of(PersonAttributeSource.USERNAME, List.of(query)))
+                        .people();
         // create an array of EntityIdentifiers from the search results
         final List<EntityIdentifier> entityIdentifiers = new ArrayList<>(results.size());
-        for (final IPersonAttributes personAttributes : results) {
+        for (final PersonAttributes personAttributes : results) {
             entityIdentifiers.add(
                     new EntityIdentifier(personAttributes.getName(), this.personEntityType));
         }
@@ -76,13 +71,13 @@ public class PersonDirectorySearcher implements ITypedEntitySearcher {
                 return query;
             case STARTS_WITH:
             case STARTS_WITH_CI:
-                return query + IPersonAttributeDao.WILDCARD;
+                return query + PersonAttributeSource.WILDCARD;
             case ENDS_WITH:
             case ENDS_WITH_CI:
-                return IPersonAttributeDao.WILDCARD + query;
+                return PersonAttributeSource.WILDCARD + query;
             case CONTAINS:
             case CONTAINS_CI:
-                return IPersonAttributeDao.WILDCARD + query + IPersonAttributeDao.WILDCARD;
+                return PersonAttributeSource.WILDCARD + query + PersonAttributeSource.WILDCARD;
             default:
                 throw new GroupsException("Unknown search type");
         }

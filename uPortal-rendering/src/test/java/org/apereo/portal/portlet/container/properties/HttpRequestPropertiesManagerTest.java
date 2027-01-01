@@ -14,37 +14,37 @@
  */
 package org.apereo.portal.portlet.container.properties;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import com.google.common.collect.ImmutableMap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import junit.framework.TestCase;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.utils.MultivaluedMapPopulator;
 import org.easymock.EasyMock;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 /** */
-public class HttpRequestPropertiesManagerTest extends TestCase {
+public class HttpRequestPropertiesManagerTest {
     private HttpRequestPropertiesManager httpRequestPropertiesManager;
 
-    /* (non-Javadoc)
-     * @see junit.framework.TestCase#setUp()
-     */
-    @Override
-    protected void setUp() throws Exception {
+    @BeforeEach
+    public void setUp() throws Exception {
         this.httpRequestPropertiesManager = new HttpRequestPropertiesManager();
     }
 
-    /* (non-Javadoc)
-     * @see junit.framework.TestCase#tearDown()
-     */
-    @Override
-    protected void tearDown() throws Exception {
+    @AfterEach
+    public void tearDown() throws Exception {
         this.httpRequestPropertiesManager = null;
     }
 
+    @Test
     public void testGetRequestProperties() {
         final MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("1.2.3.4");
@@ -67,7 +67,7 @@ public class HttpRequestPropertiesManagerTest extends TestCase {
 
         final Map<String, List<String>> properties = populator.getMap();
 
-        assertNotNull("properties Map should not be null", properties);
+        assertNotNull(properties, "properties Map should not be null");
 
         final Map<String, List<String>> expected =
                 ImmutableMap.of(

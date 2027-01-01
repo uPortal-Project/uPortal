@@ -14,9 +14,8 @@
  */
 package org.apereo.portal.portlet.registry;
 
+import jakarta.servlet.ServletContext;
 import java.util.List;
-import javax.servlet.ServletContext;
-import org.apache.commons.lang.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.pluto.container.PortletContainerException;
@@ -26,11 +25,13 @@ import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
 import org.apereo.portal.concurrency.caching.RequestCache;
 import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
+import org.apereo.portal.portlet.dao.IPortletDefinitionDao.SearchMatch;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.utils.Tuple;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.web.context.ServletContextAware;
 
 /**
@@ -46,20 +47,31 @@ public class PortletDefinitionRegistryImpl
     private PortalDriverContainerServices portalDriverContainerServices;
     private ServletContext servletContext;
 
-    /** @return the portletDefinitionDao */
+    /**
+     * @return the portletDefinitionDao
+     */
     public IPortletDefinitionDao getPortletDefinitionDao() {
         return this.portletDefinitionDao;
     }
-    /** @param portletDefinitionDao the portletDefinitionDao to set */
+
+    /**
+     * @param portletDefinitionDao the portletDefinitionDao to set
+     */
     @Autowired
     public void setPortletDefinitionDao(IPortletDefinitionDao portletDefinitionDao) {
         this.portletDefinitionDao = portletDefinitionDao;
     }
-    /** @return */
+
+    /**
+     * @return
+     */
     public PortalDriverContainerServices getPortalDriverContainerServices() {
         return portalDriverContainerServices;
     }
-    /** @param portalDriverContainerServices */
+
+    /**
+     * @param portalDriverContainerServices
+     */
     @Autowired
     public void setPortalDriverContainerServices(
             PortalDriverContainerServices portalDriverContainerServices) {
@@ -67,7 +79,7 @@ public class PortletDefinitionRegistryImpl
     }
 
     /* (non-Javadoc)
-     * @see org.springframework.web.context.ServletContextAware#setServletContext(javax.servlet.ServletContext)
+     * @see org.springframework.web.context.ServletContextAware#setServletContext(jakarta.servlet.ServletContext)
      */
     @Override
     public void setServletContext(ServletContext servletContext) {
@@ -79,21 +91,21 @@ public class PortletDefinitionRegistryImpl
      */
     @Override
     public IPortletDefinition getPortletDefinition(IPortletDefinitionId portletDefinitionId) {
-        Validate.notNull(portletDefinitionId, "portletDefinitionId can not be null");
+        Assert.notNull(portletDefinitionId, "portletDefinitionId can not be null");
 
         return this.portletDefinitionDao.getPortletDefinition(portletDefinitionId);
     }
 
     @Override
     public IPortletDefinition getPortletDefinition(String portletDefinitionIdString) {
-        Validate.notNull(portletDefinitionIdString, "portletDefinitionId can not be null");
+        Assert.notNull(portletDefinitionIdString, "portletDefinitionId can not be null");
 
         return this.portletDefinitionDao.getPortletDefinition(portletDefinitionIdString);
     }
 
     @Override
     public IPortletDefinition getPortletDefinitionByFname(String fname) {
-        Validate.notNull(fname, "portletFname can not be null");
+        Assert.notNull(fname, "portletFname can not be null");
 
         return this.portletDefinitionDao.getPortletDefinitionByFname(fname);
     }
@@ -101,14 +113,14 @@ public class PortletDefinitionRegistryImpl
     @Override
     @RequestCache
     public IPortletDefinition getPortletDefinitionByName(String name) {
-        Validate.notNull(name, "portletFname can not be null");
+        Assert.notNull(name, "portletFname can not be null");
 
         return this.portletDefinitionDao.getPortletDefinitionByName(name);
     }
 
     @Override
-    public List<IPortletDefinition> searchForPortlets(String term, boolean allowPartial) {
-        return this.portletDefinitionDao.searchForPortlets(term, allowPartial);
+    public List<IPortletDefinition> searchForPortlets(String term, SearchMatch match) {
+        return this.portletDefinitionDao.searchForPortlets(term, match);
     }
 
     @Override
@@ -121,7 +133,7 @@ public class PortletDefinitionRegistryImpl
      */
     @Override
     public IPortletDefinition savePortletDefinition(IPortletDefinition portletDefinition) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
         return this.portletDefinitionDao.savePortletDefinition(portletDefinition);
     }
 

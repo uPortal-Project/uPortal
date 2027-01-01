@@ -14,16 +14,16 @@
  */
 package org.apereo.portal.web.skin;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collections;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.rendering.xslt.TransformerConfigurationSourceAdapter;
 import org.apereo.portal.utils.cache.CacheKey;
-import org.jasig.resourceserver.aggr.om.Resources;
-import org.jasig.resourceserver.utils.aggr.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.ResourcesElementsProvider;
+import org.apereo.portal.utils.web.resource.om.Resources;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentFragment;

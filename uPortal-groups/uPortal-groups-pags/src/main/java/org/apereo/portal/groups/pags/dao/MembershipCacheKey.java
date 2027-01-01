@@ -15,12 +15,25 @@
 package org.apereo.portal.groups.pags.dao;
 
 import java.io.Serializable;
+import java.util.Collections;
+import java.util.Set;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.utils.cache.CacheEntryTag;
+import org.apereo.portal.utils.cache.SimpleCacheEntryTag;
+import org.apereo.portal.utils.cache.TaggedCacheEntry;
 
-/** @since 5.0 */
-/* package-private */ final class MembershipCacheKey implements Serializable {
+/**
+ * A group and a member of it. The member's key is the entry's tag, so that a person's entries can
+ * be removed when they sign in.
+ *
+ * @since 5.0
+ */
+/* package-private */ final class MembershipCacheKey implements Serializable, TaggedCacheEntry {
 
     private static final long serialVersionUID = 1L;
+
+    /** Not the type "username", so that a sign-out doesn't remove these entries. */
+    private static final String TAG_TYPE = "pagsMember";
 
     private final EntityIdentifier groupId;
     private final EntityIdentifier memberId;
@@ -30,8 +43,18 @@ import org.apereo.portal.EntityIdentifier;
         this.memberId = memberId;
     }
 
-    public EntityIdentifier getMemberId() {
-        return memberId;
+    /**
+     * @param memberKey the key of the member's {@link EntityIdentifier}
+     */
+    static CacheEntryTag memberTag(String memberKey) {
+        return new SimpleCacheEntryTag<>(TAG_TYPE, memberKey);
+    }
+
+    @Override
+    public Set<CacheEntryTag> getTags() {
+        return memberId == null
+                ? Collections.emptySet()
+                : Collections.singleton(memberTag(memberId.getKey()));
     }
 
     @Override

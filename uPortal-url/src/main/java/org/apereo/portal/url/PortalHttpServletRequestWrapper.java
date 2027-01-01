@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.url;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.security.Principal;
 import java.util.Collections;
 import java.util.Enumeration;
@@ -23,9 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
@@ -37,6 +36,7 @@ import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.web.AbstractHttpServletRequestWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /**
  * Portal wide request wrapper. Provides portal specific information for request parameters,
@@ -44,14 +44,15 @@ import org.slf4j.LoggerFactory;
  */
 public class PortalHttpServletRequestWrapper extends AbstractHttpServletRequestWrapper {
     /**
-     * {@link javax.servlet.http.HttpServletRequest} attribute that this {@link HttpServletRequest}
-     * object will be available.
+     * {@link jakarta.servlet.http.HttpServletRequest} attribute that this {@link
+     * HttpServletRequest} object will be available.
      */
     public static final String ATTRIBUTE__HTTP_SERVLET_REQUEST =
             PortalHttpServletRequestWrapper.class.getName() + ".PORTAL_HTTP_SERVLET_REQUEST";
+
     /**
-     * {@link javax.servlet.http.HttpServletRequest} attribute that the {@link HttpServletResponse}
-     * object will be available.
+     * {@link jakarta.servlet.http.HttpServletRequest} attribute that the {@link
+     * HttpServletResponse} object will be available.
      */
     public static final String ATTRIBUTE__HTTP_SERVLET_RESPONSE =
             PortalHttpServletRequestWrapper.class.getName() + ".PORTAL_HTTP_SERVLET_RESPONSE";
@@ -72,8 +73,8 @@ public class PortalHttpServletRequestWrapper extends AbstractHttpServletRequestW
             HttpServletResponse response,
             IUserInstanceManager userInstanceManager) {
         super(request);
-        Validate.notNull(response);
-        Validate.notNull(userInstanceManager);
+        Assert.notNull(response, "response must not be null");
+        Assert.notNull(userInstanceManager, "userInstanceManager must not be null");
 
         this.httpServletResponse = response;
         this.userInstanceManager = userInstanceManager;

@@ -14,15 +14,19 @@
  */
 package org.apereo.portal.spring;
 
-import org.apereo.portal.utils.PortalApplicationContextLocator;
-import org.junit.Ignore;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@Ignore // Breaks on move to Gradle
+import org.apereo.portal.utils.PortalApplicationContextLocator;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+
+@Disabled // Breaks on move to Gradle
 public class LazyPortalApplicationContextTest {
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testLazyLoadingPortalApplicationContext() throws Exception {
-        PortalApplicationContextLocator.getApplicationContext();
+        assertThrows(
+                IllegalStateException.class,
+                () -> PortalApplicationContextLocator.getApplicationContext());
     }
 }

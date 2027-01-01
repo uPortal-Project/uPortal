@@ -1,5 +1,137 @@
 ## Next Release
 
+- **uPortal needs Java 21 and Tomcat 11.** It runs on Spring 7.1 and
+  Hibernate 7.4, and uses the `jakarta` packages in place of `javax`. The
+  classes are compiled with `--release 21` and `-parameters`, so the
+  compiler rejects newer APIs whichever JDK runs the build. uPortal-start
+  runs the portal and its data tools on JDK 21. See
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **Portlet Administration is an admin page** at
+  `/uPortal/admin/portlet-admin`, without Spring Web Flow and JavaScript.
+  See "Portlet Administration is an admin page" in `UPGRADING-6.0.md`.
+  In its form, a parameter can be cleared, a portlet planned for noon or
+  midnight is published at that time, and a portlet with planned
+  maintenance is published until it starts.
+- **JDK 21 or newer is required to build uPortal, with Gradle 9.8.1**
+  (from 6.9.4). CI builds and tests on JDK 21 and 25, and `.sdkmanrc` pins
+  Temurin 25. The Gradle wrapper is the recommended entry point and
+  verifies the distribution's SHA-256. The build no longer declares
+  `jcenter()`; only `mavenCentral()` is consulted. The unmaintained
+  `org.openrepose` JAXB plugin was replaced with an Ant-based XJC task in
+  `uPortal-io-jaxb`. The unmaintained `com.github.kt3k.coveralls` plugin
+  was removed, so there is no `./gradlew coveralls` task any more: CI runs
+  `./gradlew build jacocoAggregateReport` and uploads the aggregate JaCoCo
+  report with the Coveralls GitHub Action. Jars are now built reproducibly
+  (fixed entry dates); the war keeps real file dates so servlet containers
+  still notice changed JSPs. Plugins: `nebula.lint` 17.8.0 → 21.3.0 (its
+  `duplicate-dependency-class` rule is no longer run),
+  `net.ltgt.errorprone` 4.4.0 → 5.1.1 with Error Prone 2.50.0,
+  `com.github.spotbugs` 4.8.0 → 6.5.12, `net.researchgate.release` 3.1.0 →
+  3.2.0, CodeNarc 4.0.0, JaCoCo 0.8.15.
+- **Artifacts are published with `maven-publish`** instead of the
+  legacy `maven` plugin (removed in Gradle 7). `./gradlew install` and
+  `./gradlew release` work as before, and the `ossrhUsername`,
+  `ossrhPassword`, `ossrhUrl` and `ossrhUrlSnapshot` properties keep
+  their names. Same coordinates and files (POM, jar or war, sources,
+  javadoc, signatures). POM changes: test-scoped dependencies are no
+  longer listed; `runtimeOnly` dependencies (for example `jjwt-impl` in
+  `uPortal-security-core` and `uPortal-soffit-core`) are now listed with
+  `runtime` scope; `uPortal-security-filters` lists `slf4j-api` as
+  `runtime`; the developer organization is `uPortal Developers`.
+- **Java formatter switched from the sherter google-java-format plugin
+  to Spotless 8.10.4 with google-java-format 1.36.1.** The previous plugin
+  (`com.github.sherter.google-java-format` 0.9) was last released in 2019
+  and cannot run google-java-format on JDK 16+. Spotless keeps the AOSP
+  style and still runs as part of `check`. Use `./gradlew spotlessCheck`
+  to verify and `./gradlew spotlessApply` to format; the old
+  `./gradlew verGJF` and `./gradlew goJF` commands keep working. The
+  sources were reformatted (javadoc and blank-line layout only; 409
+  files). Rebase open branches with `./gradlew spotlessApply` before
+  resolving conflicts, and run
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs` so `git blame`
+  skips the reformat.
+- **Test libraries:** Mockito 4.11 → 5.24 (loaded as a `-javaagent` by
+  the test tasks; `mockito-inline` is no longer needed), and the Groovy
+  tests in `uPortal-webapp` now compile and run with Spock 2.5.
+- **Groovy 3.0 → 5.1**, one version (`groovyVersion`) for the war,
+  `uPortal-tools` and the tests. See `UPGRADING-6.0.md` for scripts of
+  your own.
+- **The portal runs on JDK 24 and newer without a JVM option for XSLT.**
+  Since JDK 24 the JDK's default `jaxp.properties` disables XSLT
+  extension functions, which uPortal's theme, security helper and
+  import-upgrade stylesheets call. uPortal turns them on for its own
+  stylesheets. If your code compiles such a stylesheet with a
+  `TransformerFactory` of its own, set
+  `-Djdk.xml.enableExtensionFunctions=true` (for example in
+  `CATALINA_OPTS`).
+- **SpotBugs and FindSecBugs are a CI gate.** One CI job runs
+  `./gradlew spotbugsMain` (effort max, medium threshold) and fails
+  on any finding that isn't in the module's baseline under
+  `config/spotbugs/baseline/`; `build` doesn't run SpotBugs. See
+  [Static Analysis](developer/other/STATIC_ANALYSIS.md).
+- **JSpecify nullness annotations, checked by NullAway.** Every module
+  now has an `api` dependency on `org.jspecify:jspecify`. Packages marked
+  `@NullMarked` are checked by NullAway (JSpecify mode) when production
+  code compiles, and a violation fails the build. Their methods that
+  return or accept null are annotated `@Nullable`.
+- **Hibernate ORM 4.2.21 → 7.4.** `hibernate-entitymanager` is now part of
+  `hibernate-core`, whose group is `org.hibernate.orm`. Adopters with code
+  or settings that touch Hibernate directly should read
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **SLF4J 1.7.36 → 2.0.20.** Logback needs SLF4J 2. The jars
+  `jcl-over-slf4j`, `jul-to-slf4j` and `log4j-over-slf4j` in the web
+  application have the same version, and so do the published POMs. SLF4J 2
+  doesn't find a logging library that was made for SLF4J 1.7, such as
+  `slf4j-log4j12`.
+- **dom4j 1.6.1 → 2.2.0**, now `org.dom4j:dom4j`. The packages are the
+  same. Exclude `dom4j:dom4j` if a library in your overlay brings it.
+  dom4j doesn't load external DTDs, and leaves out their entities
+  without an error: see [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **CC/PP support removed.** The API (`javax.ccpp`) has no Jakarta release.
+  The request attribute `PortletRequest.CCPP_PROFILE` is always null, as it
+  was in 5.17 without a CC/PP library. If you added such a library, remove
+  it. `CCPPProfileService` is gone from Pluto's container API. See
+  "The portal uses Jakarta EE" in [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **Unused libraries removed.** `spring-ldap-core-tiger`,
+  `webjars-locator-core`, `classgraph` and `xml-apis` are no longer in
+  the web application. An overlay that uses one must declare it.
+- **Joda-Time removed from the database mappings and the event
+  aggregation API.** The event, event aggregation and cookie entities
+  map `java.time` types, and Joda-Time, Jadira's Joda-Time types and
+  `jackson-datatype-joda` are no longer in the web application. The
+  stored values stay the same. The API changes,
+  and the JVM zone ids that Joda-Time read differently, are in
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **Jadira Usertype and `global.hbm.xml` removed.** The fname columns and
+  the strings stored with a `_` prefix use JPA attribute converters. The
+  stored values stay the same. The `qname`, `json`,
+  `stats_json` and `windowState` types, which no mapping used, are gone.
+  An overlay that uses one of the six type names, or has its own
+  `hibernate*.cfg.xml`, must change: see
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **uPortal 6.0 has a schema of its own.** Ids come from sequences on
+  MariaDB and SQL Server, timestamps have microseconds, SQL Server stores
+  text as `nvarchar`, and Oracle has `boolean` columns. Keys have readable
+  names, and some that the mappings always declared now exist. The copy tool
+  fills the schema from a 5.17 database; an upgrade in place isn't
+  supported. See "The database schema of 6.0" in
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **PostgreSQL: the data of events is text.** 5.17 stores
+  `UP_RAW_EVENTS.EVENT_DATA` and `UP_ANALYTICS_EVENTS.EVENT_DATA` as large
+  objects and keeps their OIDs in `text` columns, where `vacuumlo` misses
+  them and deletes the data. 6.0 stores the text itself. Do not run
+  `vacuumlo` on a 5.17 database; see
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
+- **On a cluster, a cached query sees what another node changed.** Hibernate's table timestamps
+  for the portal database are copied to the other nodes, and the `.Query` caches don't
+  send their removals. See [UPGRADING-6.0.md](UPGRADING-6.0.md).
+
+- **User Administration is a server-rendered page** at
+  `/uPortal/admin/user-administration` in place of a Web Flow portlet.
+  Links to the portlet lead to it. See "User Administration is an admin
+  page" in [UPGRADING-6.0.md](UPGRADING-6.0.md) for the permission that
+  each action needs and for what a site that changed the JSPs has to do.
+
 ## v5.17.3
 
 - substantial frontend modernization landed in [#2915](https://github.com/uPortal-Project/uPortal/pull/2915):

@@ -196,6 +196,10 @@
     <primary-key>LAYOUT_ID</primary-key>
     <primary-key>USER_ID</primary-key>
     <primary-key>STRUCT_ID</primary-key>
+    <index>
+        <name>IDX_UP_LAYOUT_STRUCT__USER</name>
+        <column-ref>USER_ID</column-ref>
+    </index>
   </table>
 
   <table sinceMajor="2" sinceMinor="1">
@@ -357,6 +361,12 @@
     <not-null>MEMBER_SERVICE</not-null>
     <not-null>MEMBER_KEY</not-null>
     <not-null>MEMBER_IS_GROUP</not-null>
+    <index>
+        <name>IDX_UP_GROUP_MEMBERSHIP__KEY</name>
+        <column-ref>MEMBER_KEY</column-ref>
+        <column-ref>MEMBER_SERVICE</column-ref>
+        <column-ref>MEMBER_IS_GROUP</column-ref>
+    </index>
   </table>
 
   <!-- Used by the EntityCachingService to synchronize caches on multiple servers. -->
@@ -436,6 +446,53 @@
     <primary-key>cluster_name</primary-key>
     <not-null>own_addr</not-null>
     <not-null>cluster_name</not-null>
+  </table>
+
+  <!-- Used by DatabaseInvalidationTransport -->
+  <table sinceMajor="6" sinceMinor="0">
+    <name>UP_CACHE_SERVER</name>
+    <desc>Each row is a running server that sends its cache removals through the database.</desc>
+    <columns>
+      <column> <name>SERVER_ID</name>       <type>VARCHAR</type>     <param>36</param>
+        <desc>Random, new at each start of the server</desc>
+      </column>
+      <column> <name>LAST_BATCH</name>       <type>INTEGER</type>
+        <desc>The number of the last batch in UP_CACHE_BATCH that the server sent</desc>
+      </column>
+      <column> <name>HEARTBEAT</name>       <type>INTEGER</type>
+        <desc>A counter that shows that the server runs, -1 after an orderly end, or -2 if not all was sent</desc>
+      </column>
+    </columns>
+    <primary-key>SERVER_ID</primary-key>
+    <not-null>SERVER_ID</not-null>
+    <not-null>LAST_BATCH</not-null>
+    <not-null>HEARTBEAT</not-null>
+  </table>
+
+  <table sinceMajor="6" sinceMinor="0">
+    <name>UP_CACHE_BATCH</name>
+    <desc>The cache removals of the last minute, until each server has read them.</desc>
+    <columns>
+      <column> <name>SERVER_ID</name>       <type>VARCHAR</type>     <param>36</param>
+        <desc>The server that sent the batch</desc>
+      </column>
+      <column> <name>BATCH</name>       <type>INTEGER</type>
+        <desc>Counts from 1 for each server</desc>
+      </column>
+      <column> <name>PART</name>       <type>INTEGER</type>
+        <desc>Counts the rows of a batch that is too long for one, from 0</desc>
+      </column>
+      <column> <name>DATA</name>       <type>VARBINARY</type>     <param>30000</param>
+        <desc>The batch, as InvalidationBatch writes it</desc>
+      </column>
+    </columns>
+    <primary-key>SERVER_ID</primary-key>
+    <primary-key>BATCH</primary-key>
+    <primary-key>PART</primary-key>
+    <not-null>SERVER_ID</not-null>
+    <not-null>BATCH</not-null>
+    <not-null>PART</not-null>
+    <not-null>DATA</not-null>
   </table>
 
 </tables>

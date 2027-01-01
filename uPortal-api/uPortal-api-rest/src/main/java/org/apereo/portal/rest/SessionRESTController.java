@@ -14,14 +14,15 @@
  */
 package org.apereo.portal.rest;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import org.apereo.portal.events.IPortalEventFactory;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.IdentitySwapperManager;
@@ -29,10 +30,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.servlet.ModelAndView;
 
 @Controller
 public class SessionRESTController {
@@ -65,13 +67,12 @@ public class SessionRESTController {
     }
 
     @RequestMapping(value = "/session.json", method = RequestMethod.GET)
-    public ModelAndView isAuthenticated(HttpServletRequest request, HttpServletResponse response) {
-        final ModelAndView mv = new ModelAndView();
-
+    public ResponseEntity<Map<String, ?>> isAuthenticated(
+            HttpServletRequest request, HttpServletResponse response) {
         HttpSession session = request.getSession(false);
 
         if (session == null) {
-            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return JsonAnswer.of(HttpStatus.NOT_FOUND, Map.of());
         } else {
             final IPerson person = personManager.getPerson(request);
             final String key = portalEventFactory.getPortalEventSessionId(request, person);
@@ -100,10 +101,7 @@ public class SessionRESTController {
                 logger.warn("Wasn't able to get server information", e);
                 attributes.put("serverName", "unknown");
             }
-            mv.addObject("person", attributes);
+            return JsonAnswer.of("person", attributes);
         }
-
-        mv.setViewName("json");
-        return mv;
     }
 }

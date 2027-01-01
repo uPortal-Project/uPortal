@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+-->
+<portlet-publishing-definition xmlns="https://source.jasig.org/schemas/uportal/portlet-publishing">
+    <portlet-descriptor xmlns:up="https://source.jasig.org/schemas/uportal">
+        <up:webAppName>/News</up:webAppName>
+        <up:portletName>news</up:portletName>
+    </portlet-descriptor>
+    <step>
+        <name>display.settings</name>
+        <description>How it looks</description>
+        <parameter><name>iconUrl</name><label>display.icon.url</label><description>The icon</description><single-text-parameter-input display="text"/></parameter>
+        <parameter><name>notes</name><label>Notes</label><single-text-parameter-input display="textarea"/></parameter>
+        <parameter><name>secret</name><label>Secret</label><single-text-parameter-input display="hidden"><default>kept</default></single-text-parameter-input></parameter>
+        <parameter><name>chromeStyle</name><label>chrome.style</label><single-choice-parameter-input><default>default</default><option value="default" label="default"/><option value="no-chrome" label="no-chrome"/></single-choice-parameter-input></parameter>
+        <parameter><name>quick</name><label>Quick</label><single-choice-parameter-input display="radio"><option value="y" label="Y"/><option value="n" label="N"/></single-choice-parameter-input></parameter>
+    </step>
+    <step>
+        <name>Feed</name>
+        <description>Where it reads</description>
+        <preference><name>url</name><label>url</label><single-text-preference-input display="text"/></preference>
+        <preference><name>hidden</name><label>Hidden</label><single-text-preference-input display="hidden"><default>also kept</default></single-text-preference-input></preference>
+        <preference><name>feeds</name><label>Feeds</label><multi-text-preference-input display="text"><default>a</default><default>b</default></multi-text-preference-input></preference>
+        <preference><name>view</name><label>View</label><single-choice-preference-input display="select"><default>tab</default><option value="tab" label="Tabs"/><option value="all" label="All"/></single-choice-preference-input></preference>
+        <preference><name>days</name><label>Days</label><multi-choice-preference-input display="checkbox"><default>mon</default><option value="mon" label="Monday"/><option value="tue" label="Tuesday"/></multi-choice-preference-input></preference>
+    </step>
+</portlet-publishing-definition>

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.groups.pags.testers;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.groups.pags.dao.IPersonAttributesGroupTestDefinition;
 import org.apereo.portal.properties.PropertiesManager;
 import org.slf4j.Logger;
@@ -31,7 +31,9 @@ import org.slf4j.LoggerFactory;
 public class PropertyRegexTester extends RegexTester {
     private Logger logger = LoggerFactory.getLogger(this.getClass());
 
-    /** @since 4.3 */
+    /**
+     * @since 4.3
+     */
     public PropertyRegexTester(IPersonAttributesGroupTestDefinition definition) {
         super(definition);
         setPattern(definition.getAttributeName(), definition.getTestValue());

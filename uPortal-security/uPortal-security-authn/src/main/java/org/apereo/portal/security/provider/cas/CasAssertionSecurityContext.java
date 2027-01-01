@@ -16,6 +16,7 @@ package org.apereo.portal.security.provider.cas;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
+import jakarta.xml.bind.DatatypeConverter;
 import java.io.File;
 import java.nio.file.Files;
 import java.security.KeyFactory;
@@ -26,13 +27,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.crypto.Cipher;
-import javax.xml.bind.DatatypeConverter;
+import org.apereo.cas.client.util.AssertionHolder;
+import org.apereo.cas.client.validation.Assertion;
+import org.apereo.portal.persondir.support.IAdditionalDescriptors;
 import org.apereo.portal.security.PortalSecurityException;
 import org.apereo.portal.security.provider.ChainingSecurityContext;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
-import org.apereo.services.persondir.support.IAdditionalDescriptors;
-import org.jasig.cas.client.util.AssertionHolder;
-import org.jasig.cas.client.validation.Assertion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -78,6 +78,7 @@ public class CasAssertionSecurityContext extends ChainingSecurityContext
         if (decryptCredentialToPassword) {
             String decryptCredentialToPasswordPrivateKey =
                     applicationContext.getBean(DECRYPT_CRED_TO_PWD_KEY, String.class);
+            algorithm = applicationContext.getBean(DECRYPT_CRED_TO_PWD_ALG, String.class);
             if (key == null) {
                 try {
                     key = getPrivateKeyFromFile(decryptCredentialToPasswordPrivateKey);
@@ -98,7 +99,6 @@ public class CasAssertionSecurityContext extends ChainingSecurityContext
                             e);
                 }
             }
-            algorithm = applicationContext.getBean(DECRYPT_CRED_TO_PWD_ALG, String.class);
         }
     }
 

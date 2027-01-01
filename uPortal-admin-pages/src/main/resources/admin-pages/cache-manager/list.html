@@ -1,0 +1,58 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <h3 th:text="#{admin.cache-manager.available}">Available Caches</h3>
+    <p th:text="#{admin.cache-manager.intro}">Select a cache to view statistics or clear its contents.</p>
+    <p>
+        <a class="btn-solid theme-primary" th:href="@{|${adminPage.path}/empty-all|}"
+           th:text="#{admin.cache-manager.empty-all}">Empty All Caches</a>
+    </p>
+    <table class="table table-long-names" role="table">
+        <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader" th:text="#{name}">Name</th>
+                <th scope="col" role="columnheader" th:text="#{admin.cache-manager.used}">Percent Used</th>
+                <th scope="col" role="columnheader" th:text="#{admin.cache-manager.effectiveness}">Effectiveness</th>
+                <th scope="col" role="columnheader" th:text="#{admin.cache-manager.flush}">Flush</th>
+            </tr>
+        </thead>
+        <tbody role="rowgroup">
+            <tr role="row" th:each="cache : ${caches}">
+                <td role="cell"><a th:href="@{|${adminPage.path}/statistics|(cache=${cache.key})}"
+                                    th:text="${cache.key}">org.example.cache</a></td>
+                <td role="cell">
+                    <span th:text="${#numbers.formatPercent(cache.value.usage, 2, 0)}">05%</span>
+                    <small th:text="|(${cache.value.size} / ${cache.value.maxSize})|">(5 / 100)</small>
+                </td>
+                <td role="cell">
+                    <span th:text="${#numbers.formatPercent(cache.value.effectiveness, 2, 0)}">75%</span>
+                    <small th:text="#{admin.cache-manager.hits-and-misses(${#strings.toString(cache.value.hits)}, ${#strings.toString(cache.value.misses)})}">(3 hits, 1 misses)</small>
+                </td>
+                <td role="cell"><a th:href="@{|${adminPage.path}/empty|(cache=${cache.key})}"
+                       th:text="#{admin.cache-manager.flush}">Flush</a></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

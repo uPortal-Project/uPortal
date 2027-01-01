@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.portlets.statistics;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.apereo.portal.portlets.statistics.ReportTitleAndColumnDescriptionStrategy.TitleAndCount;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class DefaultStatisticsReportLabellingStrategyTest {
 
@@ -31,7 +31,7 @@ public class DefaultStatisticsReportLabellingStrategyTest {
     TitleAndCount pete2;
     BaseReportForm form;
 
-    @Before
+    @BeforeEach
     public void setup() {
         object = new DefaultStatisticsReportLabellingStrategy();
         bob1 = new TitleAndCount("bob", 1);

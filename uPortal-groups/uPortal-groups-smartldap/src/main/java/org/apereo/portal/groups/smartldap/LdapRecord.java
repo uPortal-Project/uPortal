@@ -27,12 +27,18 @@ public final class LdapRecord {
     // Instance Members.
     private final IEntityGroup group;
     private final List<String> keysOfChildren;
+    private final List<String> members;
+    private final String dn;
 
     /*
      * Public API.
      */
 
     public LdapRecord(IEntityGroup group, List<String> keysOfChildren) {
+        this(group, keysOfChildren, keysOfChildren);
+    }
+
+    private LdapRecord(IEntityGroup group, List<String> keysOfChildren, List<String> members) {
         // Assertions.
         if (group == null) {
             String msg = "Argument 'group' cannot be null.";
@@ -54,11 +60,18 @@ public final class LdapRecord {
         // Instance Members.
         this.group = group;
         this.keysOfChildren = Collections.unmodifiableList(keysOfChildren);
+        this.members = members;
+        this.dn = DnSpelling.normalize(group.getKey());
+    }
+
+    /** The same group and members, with other children, as after childGroupKeyRegex. */
+    public LdapRecord withKeysOfChildren(List<String> keysOfChildren) {
+        return new LdapRecord(group, keysOfChildren, members);
     }
 
     /**
      * <strong>NOTE</strong> two instances of {@link LdapRecord} are equal if the groups they
-     * contain share the same key.
+     * contain share the same key, or if their keys are spellings of the same DN.
      */
     @Override
     public boolean equals(Object o) {
@@ -67,7 +80,7 @@ public final class LdapRecord {
         }
         LdapRecord lr = (LdapRecord) o;
         // NB:  There is code that relies on this definition of equals()
-        return lr.getGroup().getKey().equals(getGroup().getKey());
+        return lr.dn.equals(dn);
     }
 
     public IEntityGroup getGroup() {
@@ -78,8 +91,13 @@ public final class LdapRecord {
         return keysOfChildren;
     }
 
+    /** What the directory lists as members of the group: people and groups. */
+    List<String> getMembers() {
+        return members;
+    }
+
     @Override
     public int hashCode() {
-        return getGroup().getKey().hashCode();
+        return dn.hashCode();
     }
 }

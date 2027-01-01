@@ -20,17 +20,18 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.web.servlet.ModelAndView;
 
 public class SessionRESTControllerTest {
 
@@ -46,7 +47,7 @@ public class SessionRESTControllerTest {
 
     private MockHttpServletResponse res;
 
-    @Before
+    @BeforeEach
     public void setup() {
         PersonFactory fac = new PersonFactory();
         fac.init();
@@ -67,12 +68,10 @@ public class SessionRESTControllerTest {
         Mockito.when(portalEventFactory.getPortalEventSessionId(req, person)).thenReturn("id");
         req.setSession(null);
 
-        ModelAndView modelAndView = sessionRESTController.isAuthenticated(req, res);
-        Map<String, Object> attributes =
-                (Map<String, Object>) modelAndView.getModel().get("person");
+        ResponseEntity<Map<String, ?>> answer = sessionRESTController.isAuthenticated(req, res);
 
-        Assert.assertEquals(404, res.getStatus());
-        Assert.assertNull(modelAndView.getModel().get("person"));
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, answer.getStatusCode());
+        Assertions.assertNull(answer.getBody().get("person"));
     }
 
     @Test
@@ -88,9 +87,8 @@ public class SessionRESTControllerTest {
         session.setAttribute("session", "true");
         req.setSession(session);
 
-        ModelAndView modelAndView = sessionRESTController.isAuthenticated(req, res);
-        Map<String, Object> attributes =
-                (Map<String, Object>) modelAndView.getModel().get("person");
-        Assert.assertEquals(USER_NAME, attributes.get("userName"));
+        ResponseEntity<Map<String, ?>> answer = sessionRESTController.isAuthenticated(req, res);
+        Map<String, Object> attributes = (Map<String, Object>) answer.getBody().get("person");
+        Assertions.assertEquals(USER_NAME, attributes.get("userName"));
     }
 }

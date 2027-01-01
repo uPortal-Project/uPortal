@@ -14,27 +14,32 @@
  */
 package org.apereo.portal.i18n.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.util.Locale;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
+import org.apereo.portal.dao.usertype.LocaleColumnConverter;
 import org.apereo.portal.i18n.Message;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
-import org.hibernate.annotations.Index;
 import org.hibernate.annotations.NaturalId;
 import org.springframework.util.Assert;
 
 @Entity
-@Table(name = "UP_MESSAGE")
+@Table(
+        name = "UP_MESSAGE",
+        indexes = {
+            @Index(name = "IDX_MESSAGE__CODE", columnList = "CODE"),
+            @Index(name = "IDX_MESSAGE__LOCALE", columnList = "LOCALE")
+        })
 @SequenceGenerator(name = "UP_MESSAGE_GEN", sequenceName = "UP_MESSAGE_SEQ", allocationSize = 5)
-@TableGenerator(name = "UP_MESSAGE_GEN", pkColumnValue = "UP_MESSAGE", allocationSize = 5)
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 class MessageImpl implements Message, Serializable {
@@ -48,12 +53,11 @@ class MessageImpl implements Message, Serializable {
 
     @NaturalId
     @Column(name = "CODE", length = 128, nullable = false)
-    @Index(name = "IDX_MESSAGE__CODE")
     private final String code;
 
     @NaturalId
+    @Convert(converter = LocaleColumnConverter.class)
     @Column(name = "LOCALE", length = 64, nullable = false)
-    @Index(name = "IDX_MESSAGE__LOCALE")
     private final Locale locale;
 
     @Column(name = "VALUE", length = 1024, nullable = false)
@@ -61,15 +65,15 @@ class MessageImpl implements Message, Serializable {
 
     /** Used via reflection */
     @SuppressWarnings("unused")
-    private MessageImpl() {
+    protected MessageImpl() {
         this.code = null;
         this.locale = null;
     }
 
     MessageImpl(String code, Locale locale, String value) {
-        Assert.notNull(code);
-        Assert.notNull(locale);
-        Assert.notNull(value);
+        Assert.notNull(code, "code must not be null");
+        Assert.notNull(locale, "locale must not be null");
+        Assert.notNull(value, "value must not be null");
 
         this.code = code;
         this.locale = locale;
@@ -120,7 +124,7 @@ class MessageImpl implements Message, Serializable {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj == null) return false;
-        if (obj instanceof Message) return false;
+        if (!(obj instanceof Message)) return false;
         Message other = (Message) obj;
         if (this.code == null) {
             if (other.getCode() != null) return false;

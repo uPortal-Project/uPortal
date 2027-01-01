@@ -14,13 +14,13 @@
  */
 package org.apereo.portal.url;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.apache.commons.lang.math.NumberUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.slf4j.Logger;
@@ -55,10 +55,15 @@ public class UrlCanonicalizingFilter extends OncePerRequestFilter {
         this.servletFactoryService = servletFactoryService;
     }
 
-    @Autowired(required = false)
+    /**
+     * Where a guest who opens a page that needs a login is sent, with the page appended. The portal
+     * configures it in mvcContext.xml: the {@code loginRefUrlEncoder} that {@code
+     * login.refUrlEncoder} selects. Without one, guests get the canonical URL.
+     */
     public void setLoginRefUrlEncoder(LoginRefUrlEncoder loginRefUrlEncoder) {
         this.loginRefUrlEncoder = loginRefUrlEncoder;
     }
+
     /** Maximum number of consecutive redirects that are allowed. Defaults to 5. */
     public void setMaximumRedirects(int maximumRedirects) {
         this.maximumRedirects = maximumRedirects;

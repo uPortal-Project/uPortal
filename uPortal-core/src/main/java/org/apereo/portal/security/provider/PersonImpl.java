@@ -20,9 +20,9 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import org.apache.commons.lang.builder.EqualsBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.security.IPerson;
@@ -33,9 +33,12 @@ import org.apereo.portal.security.PersonFactory;
 public class PersonImpl implements IPerson {
     private static final long serialVersionUID = 1L;
 
-    protected ConcurrentMap<String, List<Object>> userAttributes = null;
+    /** For the changes of the map of any person. They are rare and short. */
+    private static final Object ATTRIBUTES_LOCK = new Object();
+
+    protected volatile ConcurrentMap<String, List<Object>> userAttributes = null;
     protected String m_FullName = null;
-    protected int m_ID = -1;
+    protected volatile int m_ID = -1;
     protected ISecurityContext m_securityContext = null;
     protected EntityIdentifier m_eid = new EntityIdentifier(null, IPerson.class);
 
@@ -122,14 +125,16 @@ public class PersonImpl implements IPerson {
 
     @Override
     public void setAttribute(String key, List<Object> value) {
-        if (userAttributes == null) {
-            userAttributes = new ConcurrentHashMap<String, List<Object>>();
-        }
+        synchronized (ATTRIBUTES_LOCK) {
+            if (userAttributes == null) {
+                userAttributes = new ConcurrentHashMap<String, List<Object>>();
+            }
 
-        if (value != null) {
-            userAttributes.put(key, value);
-        } else {
-            userAttributes.remove(key);
+            if (value != null) {
+                userAttributes.put(key, value);
+            } else {
+                userAttributes.remove(key);
+            }
         }
 
         if (key.equals(IPerson.USERNAME)) {
@@ -139,16 +144,28 @@ public class PersonImpl implements IPerson {
     }
 
     /**
-     * Sets the specified attributes. Uses {@link #setAttribute(String, Object)} to set each.
+     * Sets the specified attributes, all in one step: a reader sees none of them or all.
      *
      * @see IPerson#setAttributes(java.util.Map)
      */
     @Override
     public void setAttributes(final Map<String, List<Object>> attrs) {
-        for (final Entry<String, List<Object>> attrEntry : attrs.entrySet()) {
-            final String key = attrEntry.getKey();
-            final List<Object> value = attrEntry.getValue();
-            setAttribute(key, value);
+        synchronized (ATTRIBUTES_LOCK) {
+            final ConcurrentMap<String, List<Object>> all = new ConcurrentHashMap<>();
+            if (userAttributes != null) {
+                all.putAll(userAttributes);
+            }
+            for (final Entry<String, List<Object>> attrEntry : attrs.entrySet()) {
+                if (attrEntry.getValue() != null) {
+                    all.put(attrEntry.getKey(), attrEntry.getValue());
+                } else {
+                    all.remove(attrEntry.getKey());
+                }
+            }
+            userAttributes = all;
+        }
+        if (attrs.containsKey(IPerson.USERNAME)) {
+            setAttribute(IPerson.USERNAME, attrs.get(IPerson.USERNAME));
         }
         /*
          * This is the method used by Authentication.authenticate() -- and

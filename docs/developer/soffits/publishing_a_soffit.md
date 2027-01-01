@@ -15,7 +15,14 @@ Follow these steps to view your soffit in uPortal.
    with the URL of your soffit, _e.g._ `http://localhost:8090/soffit/my-soffit`
    running independently (outside Tomcat) or
    `http://localhost:8080/my-porject/soffit/my-soffit` running inside Tomcat
-6. Click _Save_
+6. Set each of these preferences to `true` if your soffit uses the object that it
+   names. The portal sends none of them otherwise. See
+   [Sharing Data Model Objects with a Soffit](soffit_data_model.md#sharing-data-model-objects-with-a-soffit):
+   * `org.apereo.portal.soffit.connector.SoffitConnectorController.includeAuthorization`
+   * `org.apereo.portal.soffit.connector.SoffitConnectorController.includePortalRequest`
+   * `org.apereo.portal.soffit.connector.SoffitConnectorController.includePreferences`
+   * `org.apereo.portal.soffit.connector.SoffitConnectorController.includeDefinition`
+7. Click _Save_
 
 After completing these steps, you should be able to find your soffit using the
 Search interface or add it to your layout with the Personalization Gallery.

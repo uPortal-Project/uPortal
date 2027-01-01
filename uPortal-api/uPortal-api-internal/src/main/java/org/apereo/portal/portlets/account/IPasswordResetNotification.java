@@ -30,6 +30,8 @@ public interface IPasswordResetNotification {
      * @param resetUrl URL to use to reset the users password
      * @param account The account associated with the URL
      * @param locale the locale of the user making the reset request
+     * @throws RuntimeException if the user can't be notified. The caller logs it, so its message
+     *     must not contain the URL.
      */
     void sendNotification(URL resetUrl, ILocalAccountPerson account, Locale locale);
 }

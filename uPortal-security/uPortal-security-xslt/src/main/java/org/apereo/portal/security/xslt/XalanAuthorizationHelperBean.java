@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.security.xslt;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.groups.IEntity;
@@ -40,7 +40,9 @@ public class XalanAuthorizationHelperBean implements IXalanAuthorizationHelper {
     private IPortalRequestUtils portalRequestUtils;
     private IPersonManager personManager;
 
-    /** @param portletDefinitionRegistry the portletDefinitionRegistry to set */
+    /**
+     * @param portletDefinitionRegistry the portletDefinitionRegistry to set
+     */
     @Autowired
     public void setPortletDefinitionRegistry(IPortletDefinitionRegistry portletDefinitionRegistry) {
         this.portletDefinitionRegistry = portletDefinitionRegistry;

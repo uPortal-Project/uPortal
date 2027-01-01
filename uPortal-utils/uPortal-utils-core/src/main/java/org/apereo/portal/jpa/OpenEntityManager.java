@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.jpa;
 
+import jakarta.persistence.EntityManager;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-import javax.persistence.EntityManager;
 import org.springframework.orm.jpa.support.OpenEntityManagerInViewFilter;
 
 /**

@@ -14,15 +14,20 @@
  */
 package org.apereo.portal.layout.dlm.remoting;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Vector;
@@ -55,9 +60,10 @@ import org.apereo.portal.security.provider.PersonImpl;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -121,7 +127,7 @@ public class UpdatePreferencesServletTest {
     private final String userLayoutRootId = "1";
     private FavoritesUtils favoritesUtils;
 
-    @Before
+    @BeforeEach
     public void setup() {
         updatePreferencesServlet = new UpdatePreferencesServlet();
         res = new MockHttpServletResponse();
@@ -212,24 +218,27 @@ public class UpdatePreferencesServletTest {
         when(newFavoritedPortletChannelDescription.getId()).thenReturn(idForPortletBeingFavorited);
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testRemoveElement() throws IOException {
         when(userInstanceManager.getUserInstance(req)).thenReturn(null);
-        updatePreferencesServlet.removeElement(req, res);
+        assertThrows(
+                NullPointerException.class, () -> updatePreferencesServlet.removeElement(req, res));
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         closeable.close();
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testRemoveByFNameNullForUserInstanceNotFound() throws IOException {
         when(userInstanceManager.getUserInstance(req)).thenReturn(null);
-        updatePreferencesServlet.removeByFName(req, res, "fname");
+        assertThrows(
+                NullPointerException.class,
+                () -> updatePreferencesServlet.removeByFName(req, res, "fname"));
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testRemoveByFName() throws IOException {
         IPerson person = new PersonImpl();
         person.setUserName("jDoe");
@@ -237,28 +246,43 @@ public class UpdatePreferencesServletTest {
         IUserInstance userInstance = new UserInstance(person, null, null);
 
         when(userInstanceManager.getUserInstance(req)).thenReturn(userInstance);
-        updatePreferencesServlet.removeByFName(req, res, "fname");
+        assertThrows(
+                NullPointerException.class,
+                () -> updatePreferencesServlet.removeByFName(req, res, "fname"));
     }
 
-    @Test(expected = NullPointerException.class)
+    /** The layout manager here has no nodes, so the node to move is missing */
+    @Test
     public void testMovePortletAjax() {
         req.setLocalName("en-US");
-        updatePreferencesServlet.movePortletAjax(req, res, "sourceId", "prevNodeIs", "nextNodeId");
+        final ModelAndView view =
+                updatePreferencesServlet.movePortletAjax(
+                        req, res, "sourceId", "prevNodeIs", "nextNodeId");
+        assertEquals(400, res.getStatus());
+        assertEquals(
+                Collections.singletonMap("error", "Unable to locate node with id: sourceId"),
+                view.getModel());
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testMoveElement() throws IOException {
         req.setLocalName("en-US");
         when(userInstanceManager.getUserInstance(req)).thenReturn(null);
-        updatePreferencesServlet.moveElement(req, res, "sourceId", "get", "elementId");
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        updatePreferencesServlet.moveElement(
+                                req, res, "sourceId", "get", "elementId"));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testAddFavoriteWithNullPortletId() throws IOException {
         updatePreferencesServlet.setPortletDefinitionRegistry(new PortletDefinitionRegistryImpl());
         updatePreferencesServlet.setPersonEntityService(
                 this.createPersonEntityService(personEntity));
-        updatePreferencesServlet.addFavorite(null, req, res);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> updatePreferencesServlet.addFavorite(null, req, res));
     }
 
     @Test
@@ -312,7 +336,7 @@ public class UpdatePreferencesServletTest {
         verify(messageSource).getMessage(eq("success.remove.portlet"), any(), any(), any());
     }
 
-    @Test(expected = NullPointerException.class)
+    @Test
     public void testRemoveFavorite() throws IOException {
         req.setLocalName("en-US");
         IPerson person = new PersonImpl();
@@ -320,15 +344,19 @@ public class UpdatePreferencesServletTest {
         person.setFullName("john doe");
         IUserInstance userInstance = new UserInstance(person, null, null);
         when(userInstanceManager.getUserInstance(req)).thenReturn(userInstance);
-        updatePreferencesServlet.removeFavorite("channelId", req, res);
+        assertThrows(
+                NullPointerException.class,
+                () -> updatePreferencesServlet.removeFavorite("channelId", req, res));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testRemoveFavoriteWithNullPortletId() throws IOException {
         updatePreferencesServlet.setPortletDefinitionRegistry(new PortletDefinitionRegistryImpl());
         updatePreferencesServlet.setPersonEntityService(
                 this.createPersonEntityService(personEntity));
-        updatePreferencesServlet.removeFavorite(null, req, res);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> updatePreferencesServlet.removeFavorite(null, req, res));
     }
 
     @Test
@@ -348,6 +376,128 @@ public class UpdatePreferencesServletTest {
         verify(messageSource).getMessage(eq("success.remove.portlet"), any(), any(), any());
     }
 
+    private static String repeat(String s, int times) {
+        return new String(new char[times]).replace("\0", s);
+    }
+
+    /** UP_LAYOUT_STRUCT.NAME holds 35 characters; 35 emoji are 70 UTF-16 chars (MOD-I272) */
+    @Test
+    public void testRenameTabAcceptsNamesUpToTheColumnSize() throws IOException {
+        final IUserLayoutFolderDescription tab = mock(IUserLayoutFolderDescription.class);
+        when(ulm.getNode("s1")).thenReturn(tab);
+        when(ulm.canUpdateNode(tab)).thenReturn(true);
+        req.setParameter("tabId", "s1");
+        req.setParameter("tabName", repeat("\uD83D\uDE00", 35));
+        updatePreferencesServlet.renameTab(req, res);
+        assertEquals(200, res.getStatus());
+        verify(tab).setName(repeat("\uD83D\uDE00", 35));
+    }
+
+    @Test
+    public void testRenameTabRefusesNamesLongerThanTheColumn() throws IOException {
+        final IUserLayoutFolderDescription tab = mock(IUserLayoutFolderDescription.class);
+        when(ulm.getNode("s1")).thenReturn(tab);
+        when(ulm.canUpdateNode(tab)).thenReturn(true);
+        req.setParameter("tabId", "s1");
+        req.setParameter("tabName", repeat("t", 36));
+        updatePreferencesServlet.renameTab(req, res);
+        assertEquals(400, res.getStatus());
+        verify(ulm, never()).updateNode(any());
+    }
+
+    @Test
+    public void testAddTabRefusesNamesLongerThanTheColumn() throws IOException {
+        updatePreferencesServlet.setPersonEntityService(
+                this.createPersonEntityService(personEntity));
+        when(authPrincipal.hasPermission(
+                        IPermission.PORTAL_SYSTEM,
+                        IPermission.ADD_TAB_ACTIVITY,
+                        IPermission.ALL_TARGET))
+                .thenReturn(true);
+        req.setParameter("tabName", repeat("t", 36));
+        updatePreferencesServlet.addTab(req, res, new String[] {"100"});
+        assertEquals(400, res.getStatus());
+        verify(ulm, never()).addNode(any(), any(), any());
+    }
+
+    private void allowAddTab() {
+        updatePreferencesServlet.setPersonEntityService(
+                this.createPersonEntityService(personEntity));
+        when(authPrincipal.hasPermission(
+                        IPermission.PORTAL_SYSTEM,
+                        IPermission.ADD_TAB_ACTIVITY,
+                        IPermission.ALL_TARGET))
+                .thenReturn(true);
+    }
+
+    @Test
+    public void testAddTabRefusesAWidthThatIsNoPercentage() throws IOException {
+        allowAddTab();
+        for (final String width : new String[] {repeat("5", 5000), "wide", "", "-1"}) {
+            res = new MockHttpServletResponse();
+            updatePreferencesServlet.addTab(req, res, new String[] {"50", width});
+            assertEquals(400, res.getStatus());
+        }
+        verify(ulm, never()).addNode(any(), any(), any());
+        verify(ulm, never()).saveUserLayout();
+    }
+
+    /** The tab and its columns are saved together, so a failing column leaves no empty tab. */
+    @Test
+    public void testAddTabSavesNothingWhenAColumnFails() throws IOException {
+        allowAddTab();
+        when(ulm.getRootFolderId()).thenReturn("root");
+        when(ulm.addNode(any(), eq("root"), any())).then(returnsFirstArg());
+        when(ulm.addNode(any(), eq("tbd"), any()))
+                .then(returnsFirstArg())
+                .thenThrow(new IllegalStateException("from the test"));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> updatePreferencesServlet.addTab(req, res, new String[] {"50", "50"}));
+
+        verify(ulm, never()).saveUserLayout();
+        verify(ulm).loadUserLayout(true);
+    }
+
+    @Test
+    public void testAddTabSavesTheTabWithItsColumnsOnce() throws IOException {
+        allowAddTab();
+        when(ulm.addNode(any(), any(), any())).then(returnsFirstArg());
+
+        updatePreferencesServlet.addTab(req, res, new String[] {"50", "50"});
+
+        assertEquals(200, res.getStatus());
+        final InOrder order = inOrder(ulm);
+        order.verify(ulm, times(3)).addNode(any(), any(), any());
+        order.verify(ulm).saveUserLayout();
+        verify(ulm, times(1)).saveUserLayout();
+    }
+
+    /** A refused delete ends the action, which answers 403 with the error text. */
+    @Test
+    public void testRemoveFavoriteStopsAtARefusedDelete() throws IOException {
+        when(messageSource.getMessage(any(), any(), any(), any()))
+                .then(invocation -> invocation.getArgument(0));
+        final IUserLayoutChannelDescription copy = mock(IUserLayoutChannelDescription.class);
+        when(copy.getFunctionalName()).thenReturn(favoritedPortlet1Fname);
+        when(copy.getChannelPublishId()).thenReturn(favoritedPortlet1Id);
+        when(copy.getChannelSubscribeId()).thenReturn("1112");
+        final FavoritesUtils twoCopies = mock(FavoritesUtils.class);
+        when(twoCopies.getFavoritePortletLayoutNodes(any()))
+                .thenReturn(Arrays.asList(favoritedPortlet1ChannelDescription, copy));
+        updatePreferencesServlet.setFavoritesUtils(twoCopies);
+        when(ulm.deleteNode(getFavoritedPortlet1SubscribeId)).thenReturn(false);
+
+        final ModelAndView answer =
+                updatePreferencesServlet.removeFavorite(favoritedPortlet1Id, req, res);
+
+        assertEquals(403, res.getStatus());
+        assertEquals("error.remove.favorite", answer.getModel().get("response"));
+        verify(ulm, never()).deleteNode("1112");
+        verify(ulm, never()).saveUserLayout();
+    }
+
     private UpdatePreferencesServlet.IPersonEntityService createPersonEntityService(
             IEntity personEntity) {
         return new UpdatePreferencesServlet.IPersonEntityService() {
@@ -356,6 +506,34 @@ public class UpdatePreferencesServletTest {
                 return personEntity;
             }
         };
+    }
+
+    @Test
+    public void addsNoFavoriteForAnUnknownPortlet() throws IOException {
+        when(userInstanceManager.getUserInstance(req)).thenReturn(userInstance);
+        when(userInstance.getPerson()).thenReturn(person);
+        when(userInstance.getPreferencesManager()).thenReturn(upm);
+        when(upm.getUserLayoutManager()).thenReturn(ulm);
+
+        updatePreferencesServlet.addFavorite("x", req, res);
+
+        assertEquals(400, res.getStatus());
+    }
+
+    @Test
+    public void answersAGuest401() throws IOException {
+        when(userInstanceManager.getUserInstance(req)).thenReturn(userInstance);
+        when(userInstance.getPerson()).thenReturn(person);
+        when(person.isGuest()).thenReturn(true);
+        when(userInstance.getPreferencesManager()).thenReturn(upm);
+        when(upm.getUserLayoutManager()).thenReturn(ulm);
+
+        updatePreferencesServlet.addFavorite("x", req, res);
+        assertEquals(401, res.getStatus());
+
+        res = new MockHttpServletResponse();
+        updatePreferencesServlet.addTab(req, res, new String[] {"50", "50"});
+        assertEquals(401, res.getStatus());
     }
 
     private Enumeration<String> createNodeIdsEnumeration(String... nodeIds) {

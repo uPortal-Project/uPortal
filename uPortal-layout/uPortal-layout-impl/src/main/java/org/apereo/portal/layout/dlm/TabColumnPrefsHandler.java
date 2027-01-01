@@ -75,8 +75,15 @@ public class TabColumnPrefsHandler {
                 .getAttribute(Constants.ATT_ID)
                 .startsWith(Constants.FRAGMENT_ID_USER_PREFIX)) {
             // ilf node being inserted
-            if (LOG.isInfoEnabled())
-                LOG.info("ilf node being moved, only update new parent pos set");
+            if (LOG.isInfoEnabled()) LOG.info("ilf node being moved, update new parent pos set");
+            // the user's changes to the node go along, or they would be deleted with the old parent
+            Document plf = (Document) person.getAttribute(Constants.PLF);
+            Element plfNode = plf.getElementById(compViewNode.getAttribute(Constants.ATT_ID));
+            if (plfNode != null && plfNode.getParentNode() != plfParent) {
+                plfParent.appendChild(plfNode);
+            }
+            PositionManager.removeOtherPositions(
+                    plfParent, compViewNode.getAttribute(Constants.ATT_ID));
             PositionManager.updatePositionSet(compViewParent, plfParent, person);
         } else {
             // plf node

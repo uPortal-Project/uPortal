@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.security.provider.cas.clearpass;
 
+import org.apereo.cas.client.util.CommonUtils;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.ISecurityContextFactory;
-import org.jasig.cas.client.util.CommonUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 

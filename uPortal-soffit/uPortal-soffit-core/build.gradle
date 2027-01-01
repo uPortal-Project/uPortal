@@ -2,14 +2,18 @@ description = "Apereo uPortal Soffit Core"
 
 dependencies {
     api "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
-    api 'javax.annotation:javax.annotation-api:1.3.2'
-    runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}",
-            "org.bouncycastle:bcprov-jdk15on:${bouncyVersion}",  // for RSASSA-PSS
+    api 'jakarta.annotation:jakarta.annotation-api:2.1.1'
+    // jjwt-jackson asks for an old Jackson, which a soffit outside the portal would get
+    runtimeOnly "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}",
+            "io.jsonwebtoken:jjwt-impl:${jjwtVersion}",
             "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
     api "org.apache.commons:commons-lang3:${commonsLang3Version}"
-    api "org.jasypt:jasypt:${jasyptVersion}"
     api "org.slf4j:slf4j-api:${slf4jVersion}"
+    // @Service and @Component; spring-web stopped bringing spring-context in Spring 5
+    api "org.springframework:spring-context:${springVersion}"
     api "org.springframework:spring-web:${springVersion}"
+    // The example with AES in securityContext.xml
+    testRuntimeOnly "org.bouncycastle:bcprov-jdk18on:${bouncyVersion}"
     compileOnly "org.projectlombok:lombok:${lombokVersion}"
     annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
 }

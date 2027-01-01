@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.json.rendering;
 
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.rest.layout.LayoutJsonV1RenderingController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

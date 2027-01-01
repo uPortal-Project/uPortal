@@ -17,6 +17,7 @@ package org.apereo.portal.groups.smartldap;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import javax.naming.NamingException;
 import javax.naming.directory.Attribute;
 import javax.naming.directory.Attributes;
 import org.apache.commons.logging.Log;
@@ -28,8 +29,7 @@ import org.springframework.ldap.core.AttributesMapper;
 
 public final class SimpleAttributesMapper implements AttributesMapper {
 
-    private static final String GROUP_DESCRIPTION =
-            "This group was pulled from the directory server.";
+    private static final String DESCRIPTION_ATTRIBUTE = "description";
 
     /** Name of the LDAP attribute on a group that tells you its key (normally 'dn'). */
     private String keyAttributeName = null;
@@ -87,7 +87,7 @@ public final class SimpleAttributesMapper implements AttributesMapper {
             IEntityGroup g = new EntityTestingGroupImpl(key, IPerson.class);
             g.setCreatorID("System");
             g.setName(groupName);
-            g.setDescription(GROUP_DESCRIPTION);
+            g.setDescription(describe(attr, groupName));
             List<String> membership = new ArrayList<String>();
             Attribute m = attr.get(membershipAttributeName);
             if (m != null) {
@@ -121,6 +121,14 @@ public final class SimpleAttributesMapper implements AttributesMapper {
         }
 
         return result;
+    }
+
+    /** What the directory says about the group, or its name there: people only see the key else. */
+    private static String describe(Attributes attr, String groupName) throws NamingException {
+        final Attribute description = attr.get(DESCRIPTION_ATTRIBUTE);
+        return description != null && description.size() > 0
+                ? description.get().toString()
+                : groupName + " (from the directory)";
     }
 
     public void setKeyAttributeName(String keyAttributeName) {

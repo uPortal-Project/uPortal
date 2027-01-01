@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.portlet.rendering.worker;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import javax.portlet.Event;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletWindow;
@@ -26,6 +26,8 @@ import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.portlet.registry.IPortletEntityRegistry;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.portlet.rendering.IPortletRenderer;
+import org.apereo.portal.portlet.rendering.channel.PortalChannelRenderExecutionWorker;
+import org.apereo.portal.portlet.rendering.channel.PortalChannelRenderer;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +49,7 @@ public class PortletWorkerFactoryImpl implements IPortletWorkerFactory {
     private IUserInstanceManager userInstanceManager;
     private IPortletEntityRegistry portletEntityRegistry;
     private IPortletWindowRegistry portletWindowRegistry;
+    private List<PortalChannelRenderer> channelRenderers;
 
     public void setErrorPortletFName(String errorPortletFName) {
         this.errorPortletFName = errorPortletFName;
@@ -68,6 +71,11 @@ public class PortletWorkerFactoryImpl implements IPortletWorkerFactory {
     }
 
     @Autowired
+    public void setChannelRenderers(List<PortalChannelRenderer> channelRenderers) {
+        this.channelRenderers = channelRenderers;
+    }
+
+    @Autowired
     public void setPortletThreadPool(
             @Qualifier("portletThreadPool") ExecutorService portletThreadPool) {
         this.portletThreadPool = portletThreadPool;
@@ -78,7 +86,7 @@ public class PortletWorkerFactoryImpl implements IPortletWorkerFactory {
         this.portletRenderer = portletRenderer;
     }
 
-    @javax.annotation.Resource(name = "portletExecutionInterceptors")
+    @jakarta.annotation.Resource(name = "portletExecutionInterceptors")
     public void setExecutionInterceptors(List<IPortletExecutionInterceptor> executionInterceptors) {
         this.executionInterceptors = executionInterceptors;
     }
@@ -121,7 +129,7 @@ public class PortletWorkerFactoryImpl implements IPortletWorkerFactory {
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.worker.IPortletWorkerFactory#createRenderHeaderWorker(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apereo.portal.portlet.om.IPortletWindowId)
+     * @see org.apereo.portal.portlet.rendering.worker.IPortletWorkerFactory#createRenderHeaderWorker(jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apereo.portal.portlet.om.IPortletWindowId)
      */
     @Override
     public IPortletRenderExecutionWorker createRenderHeaderWorker(
@@ -149,6 +157,13 @@ public class PortletWorkerFactoryImpl implements IPortletWorkerFactory {
         if (portletWindow == null) {
             throw new RuntimeException(
                     "Failed to retrieve the specified PortletWindow:  " + portletWindowId);
+        }
+        for (final PortalChannelRenderer channelRenderer : channelRenderers) {
+            if (channelRenderer.supports(portletWindow)) {
+                // The portal renders this channel, not the portlet container
+                return new PortalChannelRenderExecutionWorker(
+                        channelRenderer, request, response, portletWindow);
+            }
         }
         return new PortletRenderExecutionWorker(
                 portletThreadPool,

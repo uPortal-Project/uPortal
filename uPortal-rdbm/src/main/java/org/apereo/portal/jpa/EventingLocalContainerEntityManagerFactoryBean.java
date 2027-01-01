@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.jpa;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.PersistenceException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.PersistenceException;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.springframework.aop.framework.ProxyFactory;
@@ -39,6 +39,15 @@ public class EventingLocalContainerEntityManagerFactoryBean
     private final AtomicBoolean contextReady = new AtomicBoolean(false);
     private ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * The proxies have the interface of JPA only. Hibernate's {@code SessionFactory} and Jakarta
+     * Persistence 3.2 each declare a {@code getSchemaManager} of their own, so no proxy can have
+     * both. {@link EntityManagerFactory#unwrap} gives Hibernate's.
+     */
+    public EventingLocalContainerEntityManagerFactoryBean() {
+        setEntityManagerFactoryInterface(EntityManagerFactory.class);
+    }
+
     @Override
     public void onApplicationEvent(ContextRefreshedEvent event) {
         contextReady.set(true);
@@ -58,7 +67,9 @@ public class EventingLocalContainerEntityManagerFactoryBean
                 super.createNativeEntityManagerFactory();
 
         // Add a proxy to the EMF which results in events
-        final ProxyFactory proxyFactory = new ProxyFactory(nativeEntityManagerFactory);
+        final ProxyFactory proxyFactory =
+                new ProxyFactory(new Class<?>[] {EntityManagerFactory.class});
+        proxyFactory.setTarget(nativeEntityManagerFactory);
         proxyFactory.addAdvice(
                 new EventingEntityMangerFactoryInterceptor(
                         applicationEventPublisher, contextReady, persistenceUnitName));

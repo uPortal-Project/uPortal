@@ -24,20 +24,27 @@ import org.apereo.portal.events.aggr.portlets.AggregatedPortletLookupDao;
 import org.apereo.portal.events.aggr.portlets.AggregatedPortletMapping;
 import org.apereo.portal.events.tincan.om.LocalizedString;
 import org.apereo.portal.events.tincan.om.LrsObject;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Required;
+import org.springframework.util.Assert;
 
 /** Generic xApi converter for PortletExecutionEvents. */
-public class PortletExecutionEventConverter extends AbstractPortalEventToLrsStatementConverter {
+public class PortletExecutionEventConverter extends AbstractPortalEventToLrsStatementConverter
+        implements InitializingBean {
     private AggregatedPortletLookupDao aggregatedPortletLookupDao;
     private List<Class<? extends PortletExecutionEvent>> supportedEventTypes;
     private List<String> filterFNames;
     private FNameFilterType fnameFilterType = FNameFilterType.Blacklist;
 
-    @Required
     public void setSupportedEventTypes(
             List<Class<? extends PortletExecutionEvent>> supportedEventTypes) {
         this.supportedEventTypes = supportedEventTypes;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(
+                this.supportedEventTypes != null, "The property 'supportedEventTypes' is required");
     }
 
     public void setFilterFNames(List<String> filterFNames) {

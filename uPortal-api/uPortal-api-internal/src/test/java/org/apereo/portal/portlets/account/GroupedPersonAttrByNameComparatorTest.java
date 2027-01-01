@@ -18,12 +18,12 @@
  */
 package org.apereo.portal.portlets.account;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class GroupedPersonAttrByNameComparatorTest {
 
@@ -33,7 +33,7 @@ public class GroupedPersonAttrByNameComparatorTest {
 
     private List<GroupedPersonAttribute> groupedPersonAttributeList;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         groupedPersonAttributeList = new ArrayList<>();
         GroupedPersonAttribute attr0 = new GroupedPersonAttribute(TEST_DISPLAY_NAME_0, null);

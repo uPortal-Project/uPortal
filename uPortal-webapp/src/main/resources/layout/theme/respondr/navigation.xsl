@@ -88,7 +88,7 @@
     <chunk-point/> <!-- Performance Optimization, see ChunkPointPlaceholderEventSource -->
       <nav class="portal-nav">
         <div id="sidebar" class="sidebar-offcanvas container-fluid">
-            <div id="portalNavigation" class="fl-widget" aria-selected="false">
+            <div id="portalNavigation" class="fl-widget">
                 <!-- Optional Tab Groups -->
                 <xsl:if test="$USE_TAB_GROUPS='true'">
                     <div id="portalNavigationTabGroup" class="fl-widget-inner header">
@@ -326,7 +326,7 @@
       <xsl:attribute name="id">portalSubnavigationToggle_<xsl:value-of select="@ID"/></xsl:attribute>
       <xsl:attribute name="href">javascript:void(0);</xsl:attribute>
       <xsl:attribute name="class">dropdown-toggle portal-navigation-dropdown</xsl:attribute>
-      <xsl:attribute name="data-bs-toggle">dropdown</xsl:attribute>
+      <xsl:attribute name="data-up-menu"/>
       <xsl:attribute name="role">button</xsl:attribute>
       <xsl:attribute name="aria-expanded">false</xsl:attribute>
       <xsl:attribute name="aria-haspopup">true</xsl:attribute>

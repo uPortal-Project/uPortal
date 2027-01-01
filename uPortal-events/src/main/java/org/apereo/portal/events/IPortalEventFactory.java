@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.events;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.apereo.portal.security.IPerson;
 
 /** Used to create and publish portal events */
@@ -23,7 +23,8 @@ public interface IPortalEventFactory
                 IPortalLayoutEventFactory,
                 IPortletExecutionEventFactory,
                 IPortalTenantEventFactory,
-                IPortalAnalyticsEventFactory {
+                IPortalAnalyticsEventFactory,
+                IPortalSearchEventFactory {
 
     public String getPortalEventSessionId(HttpServletRequest request, IPerson person);
 }

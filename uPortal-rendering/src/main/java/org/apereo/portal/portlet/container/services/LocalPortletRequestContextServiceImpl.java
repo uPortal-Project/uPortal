@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.portlet.container.services;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.pluto.container.PortletActionResponseContext;
 import org.apache.pluto.container.PortletContainer;
 import org.apache.pluto.container.PortletEventResponseContext;
@@ -90,7 +90,7 @@ public class LocalPortletRequestContextServiceImpl implements PortletRequestCont
     }
 
     /* (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContextService#getPortletActionRequestContext(org.apache.pluto.container.PortletContainer, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
+     * @see org.apache.pluto.container.PortletRequestContextService#getPortletActionRequestContext(org.apache.pluto.container.PortletContainer, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
      */
     @Override
     public PortletRequestContext getPortletActionRequestContext(
@@ -115,7 +115,7 @@ public class LocalPortletRequestContextServiceImpl implements PortletRequestCont
     }
 
     /* (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContextService#getPortletActionResponseContext(org.apache.pluto.container.PortletContainer, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
+     * @see org.apache.pluto.container.PortletRequestContextService#getPortletActionResponseContext(org.apache.pluto.container.PortletContainer, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
      */
     @Override
     public PortletActionResponseContext getPortletActionResponseContext(
@@ -145,7 +145,7 @@ public class LocalPortletRequestContextServiceImpl implements PortletRequestCont
     }
 
     /* (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContextService#getPortletEventRequestContext(org.apache.pluto.container.PortletContainer, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
+     * @see org.apache.pluto.container.PortletRequestContextService#getPortletEventRequestContext(org.apache.pluto.container.PortletContainer, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
      */
     @Override
     public PortletRequestContext getPortletEventRequestContext(
@@ -170,7 +170,7 @@ public class LocalPortletRequestContextServiceImpl implements PortletRequestCont
     }
 
     /* (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContextService#getPortletEventResponseContext(org.apache.pluto.container.PortletContainer, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
+     * @see org.apache.pluto.container.PortletRequestContextService#getPortletEventResponseContext(org.apache.pluto.container.PortletContainer, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
      */
     @Override
     public PortletEventResponseContext getPortletEventResponseContext(
@@ -199,7 +199,7 @@ public class LocalPortletRequestContextServiceImpl implements PortletRequestCont
     }
 
     /* (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContextService#getPortletRenderRequestContext(org.apache.pluto.container.PortletContainer, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
+     * @see org.apache.pluto.container.PortletRequestContextService#getPortletRenderRequestContext(org.apache.pluto.container.PortletContainer, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
      */
     @Override
     public PortletRequestContext getPortletRenderRequestContext(
@@ -224,7 +224,7 @@ public class LocalPortletRequestContextServiceImpl implements PortletRequestCont
     }
 
     /* (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContextService#getPortletRenderResponseContext(org.apache.pluto.container.PortletContainer, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
+     * @see org.apache.pluto.container.PortletRequestContextService#getPortletRenderResponseContext(org.apache.pluto.container.PortletContainer, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
      */
     @Override
     public PortletRenderResponseContext getPortletRenderResponseContext(
@@ -246,7 +246,7 @@ public class LocalPortletRequestContextServiceImpl implements PortletRequestCont
     }
 
     /* (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContextService#getPortletResourceRequestContext(org.apache.pluto.container.PortletContainer, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
+     * @see org.apache.pluto.container.PortletRequestContextService#getPortletResourceRequestContext(org.apache.pluto.container.PortletContainer, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
      */
     @Override
     public PortletResourceRequestContext getPortletResourceRequestContext(
@@ -270,7 +270,7 @@ public class LocalPortletRequestContextServiceImpl implements PortletRequestCont
     }
 
     /* (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContextService#getPortletResourceResponseContext(org.apache.pluto.container.PortletContainer, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
+     * @see org.apache.pluto.container.PortletRequestContextService#getPortletResourceResponseContext(org.apache.pluto.container.PortletContainer, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apache.pluto.container.PortletWindow)
      */
     @Override
     public PortletResourceResponseContext getPortletResourceResponseContext(

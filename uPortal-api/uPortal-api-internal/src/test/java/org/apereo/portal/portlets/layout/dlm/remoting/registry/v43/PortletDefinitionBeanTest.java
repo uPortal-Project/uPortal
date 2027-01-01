@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlets.layout.dlm.remoting.registry.v43;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.common.collect.ImmutableSet;
 import java.util.ArrayList;
@@ -45,8 +43,8 @@ import org.apereo.portal.portlet.registry.IPortletCategoryRegistry;
 import org.apereo.portal.rest.layout.MarketplaceEntry;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPerson;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
@@ -66,7 +64,7 @@ public class PortletDefinitionBeanTest {
     private int typeId = 456;
     private Long usersRated = 567L;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         portletPref = Mockito.mock(IPortletPreference.class);
         portletDefParam = Mockito.mock(IPortletDefinitionParameter.class);

@@ -1,0 +1,72 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <nav th:replace="~{permissions-administration/breadcrumbs :: trail(${owner}, null)}"></nav>
+    <h3 th:text="|#{assignments.for} ${activity.name}|">Assignments for View user</h3>
+    <p th:text="${activity.description}">See a person</p>
+    <p th:if="${canEdit}"><a class="btn-solid theme-primary" th:href="@{|${adminPage.path}/activity/target|(owner=${owner.fname}, activity=${activity.fname})}"
+       th:text="#{add.assignment}">Add an Assignment</a></p>
+
+    <form method="get" th:action="@{|${adminPage.path}/activity|}" role="search" class="entity-search">
+        <input type="hidden" name="owner" th:value="${owner.fname}">
+        <input type="hidden" name="activity" th:value="${activity.fname}">
+        <input type="search" name="q" class="form-control" th:value="${q}"
+               th:aria-label="#{admin.permissions-administration.filter}" th:placeholder="#{admin.permissions-administration.filter}">
+        <button type="submit" class="btn-outline theme-primary" th:text="#{search}">Search</button>
+    </form>
+
+    <p role="status" th:text="#{admin.permissions-administration.count(${total})}">2 assignments</p>
+    <div class="table-responsive" th:unless="${assignments.isEmpty()}">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col" th:text="#{principal}">Principal</th>
+                    <th scope="col" th:text="#{target}">Target</th>
+                    <th scope="col" th:text="#{grant.deny}">Grant/Deny</th>
+                    <th scope="col" th:if="${canEdit}" th:text="#{edit}">Edit</th>
+                    <th scope="col" th:if="${canEdit}" th:text="#{delete}">Delete</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="assignment : ${assignments}">
+                    <td th:text="${assignment.principalName}">Staff</td>
+                    <td th:text="${assignment.targetName}">Amy</td>
+                    <td th:text="#{${assignment.typeKey}}">Grant</td>
+                    <td th:if="${canEdit}"><a th:href="@{|${adminPage.path}/permission|(owner=${owner.fname}, activity=${activity.fname}, target=${assignment.target}, back=${back})}">
+                        <span th:text="#{edit}">Edit</span>
+                        <span class="visually-hidden" th:text="|${assignment.principalName}, ${assignment.targetName}|">Staff, Amy</span></a></td>
+                    <td th:if="${canEdit}"><a th:href="@{|${adminPage.path}/activity/delete|(owner=${owner.fname}, activity=${activity.fname}, principal=${assignment.principal}, target=${assignment.target})}">
+                        <span th:text="#{delete}">Delete</span>
+                        <span class="visually-hidden" th:text="|${assignment.principalName}, ${assignment.targetName}|">Staff, Amy</span></a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:if="${numbers > 1}" class="buttons" th:aria-label="#{assignments}">
+        <a th:if="${number > 1}" th:href="@{|${adminPage.path}/activity|(owner=${owner.fname}, activity=${activity.fname}, q=${q}, number=${number - 1})}" th:text="#{previous}">Previous</a>
+        <span th:text="#{admin.permissions-administration.page(${number}, ${numbers})}">Page 1 of 3</span>
+        <a th:if="${number < numbers}" th:href="@{|${adminPage.path}/activity|(owner=${owner.fname}, activity=${activity.fname}, q=${q}, number=${number + 1})}" th:text="#{next}">Next</a>
+    </nav>
+</div>
+</body>
+</html>

@@ -37,15 +37,15 @@ import org.apereo.portal.spring.beans.factory.ObjectMapperFactoryBean;
 import org.apereo.portal.tenants.ITenant;
 import org.apereo.portal.url.UrlState;
 import org.apereo.portal.url.UrlType;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
 
 /** */
 public class JacksonPortalEventTest {
     private ObjectMapper mapper;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         final ObjectMapperFactoryBean omfb = new ObjectMapperFactoryBean();
         omfb.afterPropertiesSet();
@@ -290,6 +290,14 @@ public class JacksonPortalEventTest {
         assertEventJsonEquals(
                 "{\"@c\":\".TenantRemovedTenantEvent\",\"timestamp\":1371745598080,\"serverId\":\"example.com\",\"eventSessionId\":\"1234567890123_system_AAAAAAAAAAA\",\"userName\":\"system\"}",
                 event);
+
+        event = new SearchRequestEvent(eventBuilder, "campus map");
+        final String searchJson =
+                assertEventJsonEquals(
+                        "{\"@c\":\".SearchRequestEvent\",\"timestamp\":1371745598080,\"serverId\":\"example.com\",\"eventSessionId\":\"1234567890123_system_AAAAAAAAAAA\",\"userName\":\"system\",\"searchTerms\":\"campus"
+                                + " map\"}",
+                        event);
+        assertEventJsonEquals(searchJson, mapper.readValue(searchJson, PortalEvent.class));
     }
 
     private static final Pattern TIMESTAMP_SPLIT = Pattern.compile("(?<=\"timestamp\":)\\d+");

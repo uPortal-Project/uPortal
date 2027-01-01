@@ -19,6 +19,7 @@ import com.google.common.collect.Lists;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import org.apereo.portal.InvalidInputException;
 import org.apereo.portal.io.xml.AbstractJaxbDataHandler;
 import org.apereo.portal.io.xml.IPortalData;
 import org.apereo.portal.io.xml.IPortalDataType;
@@ -140,7 +141,7 @@ public class PermissionOwnerImporterExporter
      */
     @Override
     public ExternalPermissionOwner deleteData(String id) {
-        throw new UnsupportedOperationException();
+        throw new InvalidInputException("The portal can't delete a permission owner: " + id);
     }
 
     protected ExternalPermissionOwner convert(final IPermissionOwner permissionOwner) {

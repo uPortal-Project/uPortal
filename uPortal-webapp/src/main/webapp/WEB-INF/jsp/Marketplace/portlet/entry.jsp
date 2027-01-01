@@ -274,7 +274,7 @@
 
 <script type="text/template" id="${n}options-menu">
     <li role="menuitem">
-        <a class="dropdown-item" href="#" title='<spring:message code="link.to" text="Link to ..." />' data-bs-toggle="modal" data-bs-target="#${n}copy-modal" id="${n}linkto">
+        <a class="dropdown-item" href="#" title='<spring:message code="link.to" text="Link to ..." />' data-up-dialog="${n}copy-modal" id="${n}linkto">
             <spring:message code="link.to" text="Link to ..."/>
         </a>
     </li>
@@ -373,10 +373,10 @@
                        class="btn btn-secondary marketplace_dropdown_button" role="button">
                         <spring:message code="go" text="Go"/>
                     </a>
-                    <button type="button" class="btn btn-secondary dropdown-toggle marketplace_dropdown_button" data-bs-toggle="dropdown">
+                    <button type="button" class="btn btn-secondary dropdown-toggle marketplace_dropdown_button" data-up-menu aria-haspopup="true" aria-expanded="false" id="${n}options">
                         <spring:message code="options" text="Options"/>
                     </button>
-                    <ul class="dropdown-menu marketplace_dropdown_menu" role="menu" style="right: 0; left: auto;">
+                    <ul class="dropdown-menu marketplace_dropdown_menu" role="menu" aria-labelledby="${n}options" style="right: 0; left: auto;">
                     </ul>
                 </div>
             </div>
@@ -495,6 +495,8 @@
             <div class="col-12">
                 <div class="marketplace_user_rating">
                     <h4><spring:message code="rate.this.portlet" text="Rate this portlet"/></h4>
+                    <c:choose>
+                    <c:when test="${canRate}">
                     <div id="${n}marketplace_rating_instructions" class="form-text"></div>
                     <form id="${n}save_rating_form">
                         <fieldset class="rating">
@@ -576,6 +578,11 @@
                             </button>
                         </div>
                     </form>
+                    </c:when>
+                    <c:otherwise>
+                    <p><spring:message code="rating.sign.in"/></p>
+                    </c:otherwise>
+                    </c:choose>
                     <div class="clearfix"></div>
                 </div>
 
@@ -588,7 +595,9 @@
                     <p>
                         <span class="marketplace_section_header"><spring:message code="whats.new" text="What's New"/></span>
                         <c:if test="${not empty marketplaceEntry.portletReleaseNotes.releaseDate}">
-                            <span class="marketplace_release_date"> (Released <joda:format value="${marketplaceEntry.portletReleaseNotes.releaseDate}" pattern="dd-MM-yyyy" />)</span>
+                            <%-- A java.time.LocalDateTime, whose text starts yyyy-MM-dd; shown as dd-MM-yyyy --%>
+                            <c:set var="releaseDate" value="${marketplaceEntry.portletReleaseNotes.releaseDate}" />
+                            <span class="marketplace_release_date"> (Released ${fn:substring(releaseDate, 8, 10)}-${fn:substring(releaseDate, 5, 7)}-${fn:substring(releaseDate, 0, 4)})</span>
                         </c:if>
 
                     </p>
@@ -678,7 +687,7 @@
         </div>
     </div>
 </div>
-<div class="modal fade" id="${n}copy-modal" tabindex="-1" role="dialog" aria-labelledby="LinkToModal" aria-modal="true">
+<dialog class="modal up-dialog" id="${n}copy-modal" aria-labelledby="LinkToModal">
     <div class="modal-dialog" style="text-align:center">
         <div class="modal-content" style="white-space: nowrap">
             <div class="modal-header">
@@ -687,7 +696,7 @@
                         <spring:message code="link.to.this" text="Link to This"/>
                     </strong>
                 </h4>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-up-close aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form class="" role="form">
@@ -709,11 +718,11 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button tabindex="0" role="button" type="button" class="btn btn-secondary" data-bs-dismiss="modal"><spring:message code="close" text="Close"/></button>
+                <button tabindex="0" role="button" type="button" class="btn btn-secondary" data-up-close><spring:message code="close" text="Close"/></button>
             </div>
         </div>
     </div>
-</div>
+</dialog>
 <portlet:resourceURL id="saveRating" var="saveRatingUrl" />
 <portlet:resourceURL id="layoutInfo" var="portletInfoUrl">
     <portlet:param name="portletFName" value="${marketplaceEntry.fname}"/>
@@ -789,6 +798,7 @@
                         position: ''
                     },
                     type: 'POST',
+                    headers: up.csrfHeaders(),
                     dataType: 'json'
                 });
 
@@ -796,7 +806,7 @@
                     <spring:message code="success" text="Success" var="success"/>
                     <spring:message code="marketplace.add.portlet.success"
                             text="{0} Portlet has been added to tab {1}"
-                            htmlEscape="false"
+                            htmlEscape="false" javaScriptEscape="true"
                             arguments="<strong>${success}!</strong>, <span class=\"tab-name\"></span>"
                             var="addPortletSuccessMsg"/>
                     var content = $('<div>${addPortletSuccessMsg}</div>');
@@ -811,7 +821,7 @@
                 promise.fail(function() {
                     <spring:message code="marketplace.add.portlet.error"
                             text="Portlet could not be added to tab {0}"
-                            htmlEscape="false"
+                            htmlEscape="false" javaScriptEscape="true"
                             arguments="<span class=\"tab-name\"></span>"
                             var="addPortletErrorMsg"/>
                     var content = $('<div>${addPortletErrorMsg}</div>');
@@ -899,7 +909,7 @@
             }, function() {
                 <spring:message code="marketplace.tablist.error"
                         text="An error occurred while loading the tab list"
-                        htmlEscape="false"
+                        htmlEscape="false" javaScriptEscape="true"
                         var="tabListErrorMsg"/>
                 $('#up-notification').noty({
                     text: '${tabListErrorMsg}',
@@ -913,10 +923,10 @@
         var screenShots = [
             <c:forEach var="screenShot" items="${marketplaceEntry.marketplaceScreenshots}">
             {
-                url: '${screenShot.url}',
+                url: '<spring:escapeBody htmlEscape="false" javaScriptEscape="true">${screenShot.url}</spring:escapeBody>',
                 captions: [
                     <c:forEach var="caption" items="${screenShot.captions}">
-                        '${caption}',
+                        '<spring:escapeBody htmlEscape="false" javaScriptEscape="true">${caption}</spring:escapeBody>',
                     </c:forEach>
                 ]
             },
@@ -1008,7 +1018,6 @@
         $(".marketplace_screen_shots:first").addClass("active");
         $(".marketplace_release_notes>li:nth-child(-n+"+
                 defaults.visibleReleaseNoteCount+")").addClass("marketplace_show");
-        $('#${n}copy-modal').modal('hide');
         var lengthLink = $('#marketplace_show_more_less_link');
         if(lengthLink.length>0) {
             lengthLink = lengthLink[0];
@@ -1025,25 +1034,20 @@
                 }
             }
         }
-        var htmlDecode = function(input) {
-            var e = document.createElement('div');
-            e.innerHTML = input;
-            return e.childNodes.length === 0 ? "" : e.childNodes[0].nodeValue;
-        };
         if($("input[name=rating][type=radio]:checked").length > 0) {
             updateRatingInstructions('<spring:message code="rating.instructions.rated"
             text='You have already rated "{0}"; adjust your rating if you wish.'
             arguments="${marketplaceEntry.title}"
-            htmlEscape="true" />');
-            $("#${n}marketplace_user_review_input").val(htmlDecode("<c:out value="${marketplaceRating.review}"/>"));
+            htmlEscape="false" javaScriptEscape="true" />');
+            $("#${n}marketplace_user_review_input").val('<spring:escapeBody htmlEscape="false" javaScriptEscape="true">${marketplaceRating.review}</spring:escapeBody>');
         } else {
             updateRatingInstructions('<spring:message code="rating.instructions.unrated"
             text='You have not yet rated "{0}".'
             arguments="${marketplaceEntry.title}"
-            htmlEscape="true" />');
+            htmlEscape="false" javaScriptEscape="true" />');
         }
 
-        <c:if test="${enableReviews}">
+        <c:if test="${enableReviews and canRate}">
         // Optional Reviews feature...
         var updateCharactersRemaining = function() {
             var textArea = $('#${n}marketplace_user_review_input');
@@ -1054,7 +1058,7 @@
 
             // update remaining characters text
             var remainingCharsAvailable = defaults.textReviewCharLimit - textArea.val().length;
-            remainingIndicator.html('<spring:message code="characters.remaining" text="Characters Remaining: "/> &nbsp' + remainingCharsAvailable);
+            remainingIndicator.html('<spring:message code="characters.remaining" text="Characters Remaining: " javaScriptEscape="true"/> &nbsp' + remainingCharsAvailable);
 
             // visual and audio feedback on limit
             if (remainingCharsAvailable <= defaults.textReviewRemainingWarning) {
@@ -1080,7 +1084,7 @@
             if (!ratingVal) {
                 updateRatingInstructions('<spring:message code="rating.instructions.select"
                 text="Please select a star rating before submitting."
-                htmlEscape="true" />');
+                htmlEscape="false" javaScriptEscape="true" />');
                 return;
             }
             var reviewText = $("#${n}marketplace_user_review_input").val();
@@ -1094,19 +1098,19 @@
                 type: 'POST',
                 success: function() {
                     $('#up-notification').noty({
-                        text: '<spring:message code="rating.saved.successfully" text="Success"/>',
+                        text: '<spring:message code="rating.saved.successfully" text="Success" javaScriptEscape="true"/>',
                         layout: 'TopCenter',
                         type: 'success'
                     });
                     updateRatingInstructions('<spring:message code="rating.instructions.rated.now"
                      text='You have now rated "{0}"; update your rating if you wish.'
                      arguments="${marketplaceEntry.title}"
-                     htmlEscape="false"
+                     htmlEscape="false" javaScriptEscape="true"
                  />');
                 },
                 error: function() {
                     $('#up-notification').noty({
-                        text: '<spring:message code="rating.saved.unsuccessfully" text="Failure"/>',
+                        text: '<spring:message code="rating.saved.unsuccessfully" text="Failure" javaScriptEscape="true"/>',
                         layout: 'TopCenter',
                         type: 'error'
                     });

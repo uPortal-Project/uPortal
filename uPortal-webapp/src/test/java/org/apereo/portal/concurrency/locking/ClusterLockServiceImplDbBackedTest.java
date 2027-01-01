@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.concurrency.locking;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
@@ -29,16 +27,15 @@ import org.apereo.portal.concurrency.locking.IClusterLockService.TryLockFunction
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.ThreadGroupRunner;
 import org.apereo.portal.utils.threading.ThrowingRunnable;
-import org.junit.Ignore;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-/**
- * This test class has its tests disabled with Ignore annotations because it is non-deterministic
- * and is found to (one hopes, falsely) fail intermittently.
- */
-// @RunWith(SpringJUnit4ClassRunner.class)
+/** Three threads run the same locked function at once: one runs it, the others skip it. */
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaClusterLockDaoTestContext.xml")
 public class ClusterLockServiceImplDbBackedTest extends BasePortalJpaDaoTest {
     @Autowired
@@ -51,12 +48,12 @@ public class ClusterLockServiceImplDbBackedTest extends BasePortalJpaDaoTest {
 
     @Autowired private IPortalInfoProvider portalInfoProvider;
 
-    @Ignore
+    @Test
     public void testLocalTryLockFunction() throws InterruptedException {
         testTryLockFunction(this.clusterLockService);
     }
 
-    @Ignore
+    @Test
     public void testDbOnlyTryLockFunction() throws InterruptedException {
         testTryLockFunction(this.dbOnlyclusterLockService);
     }

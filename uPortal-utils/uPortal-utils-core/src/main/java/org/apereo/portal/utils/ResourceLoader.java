@@ -19,15 +19,10 @@ import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Map;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.ResourceMissingException;
 import org.apereo.portal.properties.PropertiesManager;
-import org.w3c.dom.Document;
-import org.xml.sax.SAXException;
 
 /**
  * This utility provides methods for accessing resources. The methods generally use the classpath to
@@ -43,23 +38,10 @@ public class ResourceLoader {
 
     private static final Log log = LogFactory.getLog(ResourceLoader.class);
 
-    private static DocumentBuilderFactory validatingDocumentBuilderFactory;
-
-    private static DocumentBuilderFactory nonValidatingDocumentBuilderFactory;
-
     private static Map<Tuple<Class<?>, String>, URL> resourceUrlCache;
     private static Map<Tuple<Class<?>, String>, ResourceMissingException> resourceUrlNotFoundCache;
 
     static {
-        validatingDocumentBuilderFactory = DocumentBuilderFactory.newInstance();
-        nonValidatingDocumentBuilderFactory = DocumentBuilderFactory.newInstance();
-
-        validatingDocumentBuilderFactory.setValidating(true);
-        nonValidatingDocumentBuilderFactory.setValidating(false);
-
-        validatingDocumentBuilderFactory.setNamespaceAware(true);
-        nonValidatingDocumentBuilderFactory.setNamespaceAware(true);
-
         try {
             String handler =
                     PropertiesManager.getProperty(
@@ -74,12 +56,16 @@ public class ResourceLoader {
         }
     }
 
-    /** @param resourceUrlCache the resourceUrlCache to set */
+    /**
+     * @param resourceUrlCache the resourceUrlCache to set
+     */
     public void setResourceUrlCache(Map<Tuple<Class<?>, String>, URL> resourceUrlCache) {
         ResourceLoader.resourceUrlCache = resourceUrlCache;
     }
 
-    /** @param resourceUrlNotFoundCache the resourceUrlNotFoundCache to set */
+    /**
+     * @param resourceUrlNotFoundCache the resourceUrlNotFoundCache to set
+     */
     public void setResourceUrlNotFoundCache(
             Map<Tuple<Class<?>, String>, ResourceMissingException> resourceUrlNotFoundCache) {
         ResourceLoader.resourceUrlNotFoundCache = resourceUrlNotFoundCache;
@@ -162,45 +148,5 @@ public class ResourceLoader {
     public static InputStream getResourceAsStream(Class<?> requestingClass, String resource)
             throws ResourceMissingException, IOException {
         return getResourceAsURL(requestingClass, resource).openStream();
-    }
-
-    /**
-     * Get the contents of a URL as an XML Document
-     *
-     * @param requestingClass the java.lang.Class object of the class that is attempting to load the
-     *     resource
-     * @param resource a String describing the full or partial URL of the resource whose contents to
-     *     load
-     * @param validate boolean. True if the document builder factory should validate, false
-     *     otherwise.
-     * @return the actual contents of the resource as an XML Document
-     */
-    public static Document getResourceAsDocument(
-            Class<?> requestingClass, String resource, boolean validate)
-            throws ResourceMissingException, IOException, ParserConfigurationException,
-                    SAXException {
-        Document document;
-        InputStream inputStream = null;
-
-        try {
-
-            DocumentBuilderFactory factoryToUse;
-
-            if (validate) {
-                factoryToUse = ResourceLoader.validatingDocumentBuilderFactory;
-            } else {
-                factoryToUse = ResourceLoader.nonValidatingDocumentBuilderFactory;
-            }
-            inputStream = getResourceAsStream(requestingClass, resource);
-            DocumentBuilder db = factoryToUse.newDocumentBuilder();
-
-            db.setEntityResolver(new DTDResolver());
-            db.setErrorHandler(
-                    new SAXErrorHandler("ResourceLoader.getResourceAsDocument(" + resource + ")"));
-            document = db.parse(inputStream);
-        } finally {
-            if (inputStream != null) inputStream.close();
-        }
-        return document;
     }
 }

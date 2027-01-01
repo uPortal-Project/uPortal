@@ -14,7 +14,6 @@
  */
 package org.apereo.portal.io.xml.layout;
 
-import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
@@ -23,18 +22,11 @@ import org.apereo.portal.io.xml.crn.AbstractDom4jExporter;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.security.provider.BrokenSecurityContext;
 import org.apereo.portal.security.provider.PersonImpl;
-import org.apereo.portal.utils.Tuple;
 import org.dom4j.Element;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.w3c.dom.Document;
 
 /** */
 public class LayoutExporter extends AbstractDom4jExporter {
-    private final Cache<Tuple<String, String>, UserProfile> layoutCache =
-            CacheBuilder.newBuilder().maximumSize(1000).<Tuple<String, String>, UserProfile>build();
-    private final Cache<Tuple<String, String>, Document> profileCache =
-            CacheBuilder.newBuilder().maximumSize(1000).<Tuple<String, String>, Document>build();
-
     private IUserLayoutStore userLayoutStore;
     private IUserIdentityStore userIdentityStore;
 
@@ -66,11 +58,14 @@ public class LayoutExporter extends AbstractDom4jExporter {
         person.setSecurityContext(new BrokenSecurityContext());
 
         try {
-            this.userLayoutStore.setProfileImportExportCache(layoutCache);
-            this.userLayoutStore.setLayoutImportExportCache(profileCache);
+            // For this export only. A running portal would go on using an old layout otherwise.
+            this.userLayoutStore.setProfileImportExportCache(
+                    CacheBuilder.newBuilder().maximumSize(1000).build());
+            this.userLayoutStore.setLayoutImportExportCache(
+                    CacheBuilder.newBuilder().maximumSize(1000).build());
 
             final IUserProfile userProfile =
-                    userLayoutStore.getUserProfileByFname(
+                    userLayoutStore.readUserProfileByFname(
                             person, UserProfile.DEFAULT_PROFILE_FNAME);
             final Element layoutElement = userLayoutStore.exportLayout(person, userProfile);
 

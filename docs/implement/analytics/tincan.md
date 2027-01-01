@@ -19,7 +19,7 @@ The TinCan API provider is responsible for processing LRS statements. Multiple p
 
 | Type                                                                  | Description                                                                                                                                                                                                                                                   |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `org.apereo.portal.events.tincan.providers.LogEventTinCanAPIProvider` | The `LogEventTinCanAPIProvider` writes LRS events to a log file. By default, the log file is located at _${catalina_home}/logs/portal/tin-can-events.log_.                                                                                                    |
+| `org.apereo.portal.events.tincan.providers.LogEventTinCanAPIProvider` | The `LogEventTinCanAPIProvider` writes LRS events to a log file. By default, the log file is located at _${catalina.base}/logs/portal/portal-tincan-events.log_.                                                                                             |
 | `org.apereo.portal.events.tincan.providers.DefaultTinCanAPIProvider`  | The `DefaultTinCanAPIProvider` uses the standard REST API provided by the LRS to submit LRS statements.                                                                                                                                                       |
 | `org.apereo.portal.events.tincan.providers.BatchTinCanAPIProvider`    | The `BatchTinCanAPIProvider` sends LRS statements to the LRS via an extension of the REST API that allows multiple LRS Statements to be sent in a single request. This has been tested with both LearningLocker and ScormCloud but may not work for all LRSs. |
 
@@ -67,12 +67,12 @@ To set up the `DefaultTinCanAPIProvider`, a new `DefaultTinCanAPIProvider` bean 
                <list>
                    <!-- Enable a MAXIMUM of 1 of the following interceptors -->
                    <!-- -->
-                   <bean class="org.springframework.web.client.interceptors.BasicAuthInterceptor">
+                   <bean class="org.apereo.portal.spring.web.client.interceptors.BasicAuthInterceptor">
                        <property name="id" value="scorm-cloud-lrs"/>
                    </bean>
                    <!-- -->
                    <!--
-                   <bean class="org.springframework.web.client.interceptors.ZeroLeggedOAuthInterceptor">
+                   <bean class="org.apereo.portal.spring.web.client.interceptors.ZeroLeggedOAuthInterceptor">
                        <property name="id" value="scorm-cloud-lrs"/>
                    </bean>
                    -->
@@ -165,7 +165,7 @@ The `BatchTinCanProvider` configuration is similar to the configuration for `Def
  - configuration.
  -->
 <task:scheduled-tasks scheduler="uPortalTaskScheduler">
-   <task:scheduled ref="scormCloudTinCanBatchProvider" method="sendBatch" fixed-delay="${org.apereo.portal.tincan-api.batch-scheduler.delayMS:2000}"/>
+   <task:scheduled ref="scormCloudTinCanBatchProvider" method="sendBatch" fixed-delay="${org.apereo.portal.tincan-api.batch-scheduler.delayMS:2000}" initial-delay="120000"/>
 </task:scheduled-tasks>
 
 <!--
@@ -181,12 +181,12 @@ The `BatchTinCanProvider` configuration is similar to the configuration for `Def
                <list>
                    <!-- Enable a MAXIMUM of 1 of the following interceptors -->
                    <!-- -->
-                   <bean class="org.springframework.web.client.interceptors.BasicAuthInterceptor">
+                   <bean class="org.apereo.portal.spring.web.client.interceptors.BasicAuthInterceptor">
                        <property name="id" value="scorm-cloud-lrs"/>
                    </bean>
                    <!-- -->
                    <!--
-                   <bean class="org.springframework.web.client.interceptors.ZeroLeggedOAuthInterceptor">
+                   <bean class="org.apereo.portal.spring.web.client.interceptors.ZeroLeggedOAuthInterceptor">
                        <property name="id" value="scorm-cloud-lrs"/>
                    </bean>
                    -->
@@ -253,7 +253,7 @@ To add Basic Authentication, edit _tincanAPIContext.xml_ and to the `restTemplat
 <bean class="org.springframework.web.client.RestTemplate">
     <property name="interceptors">
         <list>
-            <bean class="org.springframework.web.client.interceptors.BasicAuthInterceptor">
+            <bean class="org.apereo.portal.spring.web.client.interceptors.BasicAuthInterceptor">
                 <property name="id" value="scorm-cloud-lrs"/>
             </bean>
         </list>
@@ -279,7 +279,7 @@ The TinCan API can be configured to use basic Oauth signatures for authenticatio
 <bean class="org.springframework.web.client.RestTemplate">
     <property name="interceptors">
         <list>
-            <bean class="org.springframework.web.client.interceptors.ZeroLeggedOAuthInterceptor">
+            <bean class="org.apereo.portal.spring.web.client.interceptors.ZeroLeggedOAuthInterceptor">
                 <property name="id" value="scorm-cloud-lrs"/>
             </bean>
         </list>

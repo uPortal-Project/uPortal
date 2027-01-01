@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Bug categories the SpotBugs ratchet reports (MOD-D27). SECURITY holds the FindSecBugs
+  detectors. Left out: MALICIOUS_CODE (mostly EI_EXPOSE_REP on getters and setters),
+  I18N (default-charset use) and EXPERIMENTAL.
+
+  Also left out: unused fields in the JPA metamodel. hibernate-processor generates a class
+  named after the entity with a "_" at the end, with a field for each attribute, used or not.
+-->
+<FindBugsFilter>
+    <Match>
+        <Bug category="CORRECTNESS,MT_CORRECTNESS,SECURITY,BAD_PRACTICE,PERFORMANCE,STYLE"/>
+        <Not>
+            <And>
+                <Class name="~.*_"/>
+                <Bug pattern="UUF_UNUSED_PUBLIC_OR_PROTECTED_FIELD"/>
+            </And>
+        </Not>
+    </Match>
+</FindBugsFilter>

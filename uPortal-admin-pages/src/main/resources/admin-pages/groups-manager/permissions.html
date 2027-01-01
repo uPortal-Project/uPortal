@@ -1,0 +1,59 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <p><a th:href="@{|${adminPage.path}/group|(key=${group.key})}" th:text="${group.name}">Students</a></p>
+    <h3 th:text="#{permissions}">Permissions</h3>
+    <h4 th:text="#{permissions.for.name(${group.name})}">Permissions assigned to Students</h4>
+    <th:block th:replace="~{:: assignments(${assignedTo}, false)}"></th:block>
+    <h4 th:text="#{permissions.on.name(${group.name})}">Permissions on Students</h4>
+    <th:block th:replace="~{:: assignments(${assignedOn}, true)}"></th:block>
+</div>
+
+<th:block th:fragment="assignments(list, byPrincipal)">
+    <p th:if="${list.isEmpty()}" th:text="#{admin.groups-manager.no.permissions}">None</p>
+    <div th:unless="${list.isEmpty()}" class="table-responsive">
+        <table class="table">
+            <thead>
+            <tr>
+                <th scope="col" th:text="#{owner}">Owner</th>
+                <th scope="col" th:text="${byPrincipal} ? #{principal} : #{target}">Target</th>
+                <th scope="col" th:text="#{activity}">Activity</th>
+                <th scope="col" th:text="#{edit}">Edit</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="permission : ${list}">
+                <td th:text="${permission.ownerName ?: permission.ownerKey}">Groups</td>
+                <td th:text="${byPrincipal ? (permission.principalName ?: permission.principalKey) : (permission.targetName ?: permission.targetKey)}">Staff</td>
+                <td><span th:text="${permission.activityName ?: permission.activityKey}">View</span>
+                    <span th:if="${permission.inherited}" th:text="|(#{inherited})|">(Inherited)</span></td>
+                <td><a th:href="@{|${adminPage.path}/permission|(owner=${permission.ownerKey}, activity=${permission.activityKey}, target=${permission.targetKey}, back=${back})}">
+                    <span th:text="#{edit}">Edit</span>
+                    <span class="visually-hidden" th:text="${permission.activityName ?: permission.activityKey}">View</span></a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</th:block>
+</body>
+</html>

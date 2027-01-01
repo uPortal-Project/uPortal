@@ -1,0 +1,69 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <p class="no-tools" th:if="${tools.isEmpty()}"
+       th:text="#{admin.portal-administration.none}">You may not open any of the administration tools.</p>
+    <th:block th:if="${#lists.contains(sections, 'entities')}">
+        <h3 th:text="#{admin.portal-administration.entities}">Portal Entity Administration</h3>
+        <ul>
+            <li th:if="${tools.contains('user-administration')}"><a th:href="@{/p/user-administration}"
+                   th:text="#{admin.portal-administration.users}">Manage Users</a></li>
+            <li th:if="${tools.contains('portlet-admin')}"><a th:href="@{/p/portlet-admin}"
+                   th:text="#{admin.portal-administration.portlets}">Manage portlets</a></li>
+            <li th:if="${tools.contains('groupsmanager')}"><a th:href="@{/p/groupsmanager}"
+                   th:text="#{admin.portal-administration.groups}">Manage groups</a></li>
+            <li th:if="${tools.contains('permissionsmanager')}"><a th:href="@{/p/permissionsmanager}"
+                   th:text="#{admin.portal-administration.permissions}">Manage permissions</a></li>
+            <li th:if="${tools.contains('fragment-admin')}"><a th:href="@{/p/fragment-admin}"
+                   th:text="#{admin.portal-administration.fragments}">Manage DLM Fragments</a></li>
+            <li th:if="${tools.contains('tenant-manager')}"><a th:href="@{/p/tenant-manager}"
+                   th:text="#{admin.portal-administration.tenants}">Manage Tenants</a></li>
+        </ul>
+    </th:block>
+    <th:block th:if="${#lists.contains(sections, 'portal')}">
+        <h3 th:text="#{admin.portal-administration.portal}">Portal Administration</h3>
+        <ul>
+            <li th:if="${tools.contains('cache-manager')}"><a th:href="@{/p/cache-manager}"
+                   th:text="#{admin.portal-administration.caches}">Manage Cache instances</a></li>
+            <li th:if="${tools.contains('toggle-resources-aggregation')}"><a th:href="@{/p/toggle-resources-aggregation}"
+                   th:text="#{admin.portal-administration.aggregation}">Toggle JS/CSS Aggregation</a></li>
+            <li th:if="${tools.contains('fragment-audit')}"><a th:href="@{/p/fragment-audit}"
+                   th:text="#{admin.portal-administration.fragment-audit}">Audit DLM Fragments</a></li>
+        </ul>
+    </th:block>
+    <!--/* The skin's portlet on the page (skinBody.jsp) shows this link, and gives it its address,
+        to a user who may change the skin's settings. It then hides the sentence above. The settings need JavaScript. */-->
+    <ul class="skin-settings" hidden>
+        <li><a th:data-lightbox-title="#{admin.portal-administration.skin}"
+               th:text="#{admin.portal-administration.skin}">Manage This Skin</a></li>
+    </ul>
+    <th:block th:if="${#lists.contains(sections, 'import-export')}">
+        <h3 th:text="#{admin.portal-administration.import-export}">Import/Export</h3>
+        <ul>
+            <li th:if="${tools.contains('ImportExportPortlet')}"><a th:href="@{/p/ImportExportPortlet}"
+                   th:text="#{admin.portal-administration.import-export-delete}">Import, Export, and Delete Entities</a></li>
+        </ul>
+    </th:block>
+</div>
+</body>
+</html>

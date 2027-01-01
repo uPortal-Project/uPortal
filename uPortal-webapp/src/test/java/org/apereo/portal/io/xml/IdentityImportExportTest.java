@@ -14,92 +14,93 @@
  */
 package org.apereo.portal.io.xml;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import com.google.common.base.Function;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import javax.sql.DataSource;
 import org.apereo.portal.ICounterStore;
 import org.apereo.portal.io.xml.permission.ExternalPermissionOwner;
 import org.apereo.portal.io.xml.ssd.ExternalStylesheetDescriptor;
+import org.apereo.portal.io.xml.user.Attribute;
 import org.apereo.portal.io.xml.user.UserType;
+import org.apereo.portal.persondir.ILocalAccountDao;
+import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
 import org.apereo.portal.test.TimeZoneTestUtils;
 import org.apereo.portal.utils.Tuple;
-import org.junit.After;
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.jdbc.JdbcTestUtils;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.w3c.dom.Element;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:/org/apereo/portal/io/xml/importExportTestContext.xml")
 public class IdentityImportExportTest extends BasePortalJpaDaoTest {
     private static final TimeZoneTestUtils TIME_ZONE_TEST_UTILS = new TimeZoneTestUtils();
 
-    @BeforeClass
+    @BeforeAll
     public static void setupTZ() {
         TIME_ZONE_TEST_UTILS.beforeTest();
     }
 
-    @AfterClass
+    @AfterAll
     public static void cleanupTZ() {
         TIME_ZONE_TEST_UTILS.afterTest();
     }
 
     @Autowired private DataSource dataSource;
 
-    @javax.annotation.Resource(name = "stylesheetDescriptorImporterExporter")
+    @jakarta.annotation.Resource(name = "stylesheetDescriptorImporterExporter")
     private IDataImporter<ExternalStylesheetDescriptor> stylesheetDescriptorImporter;
 
-    @javax.annotation.Resource(name = "stylesheetDescriptorImporterExporter")
+    @jakarta.annotation.Resource(name = "stylesheetDescriptorImporterExporter")
     private IDataExporter<ExternalStylesheetDescriptor> stylesheetDescriptorExporter;
 
-    @javax.annotation.Resource(name = "userImporterExporter")
+    @jakarta.annotation.Resource(name = "userImporterExporter")
     private IDataImporter<UserType> userImporter;
 
-    @javax.annotation.Resource(name = "userImporterExporter")
+    @jakarta.annotation.Resource(name = "userImporterExporter")
     private IDataExporter<UserType> userExporter;
 
-    @javax.annotation.Resource(name = "permissionOwnerImporterExporter")
+    @jakarta.annotation.Resource(name = "permissionOwnerImporterExporter")
     private IDataImporter<ExternalPermissionOwner> permissionOwnerImporter;
 
-    @javax.annotation.Resource(name = "permissionOwnerImporterExporter")
+    @jakarta.annotation.Resource(name = "permissionOwnerImporterExporter")
     private IDataExporter<ExternalPermissionOwner> permissionOwnerExporter;
 
-    @javax.annotation.Resource(name = "fragmentDefinitionImporter")
+    @jakarta.annotation.Resource(name = "fragmentDefinitionImporter")
     private IDataImporter<Tuple<String, Element>> fragmentDefinitionImporter;
 
-    @javax.annotation.Resource(name = "fragmentDefinitionExporter")
+    @jakarta.annotation.Resource(name = "fragmentDefinitionExporter")
     private IDataExporter<Tuple<String, org.dom4j.Element>> fragmentDefinitionExporter;
 
+    @Autowired private ILocalAccountDao localAccountDao;
     @Autowired private ICounterStore counterStore;
-    private JdbcTemplate simpleJdbcTemplate;
     private int counter = 0;
 
     protected void runSql(final String sql) {
-        if (simpleJdbcTemplate == null) {
-            simpleJdbcTemplate = new JdbcTemplate(dataSource);
-        }
-        JdbcTestUtils.executeSqlScript(
-                simpleJdbcTemplate, new ByteArrayResource(sql.getBytes()), false);
+        // ResourceDatabasePopulator exists in Spring 4.3 and 5.3; JdbcTestUtils.executeSqlScript
+        // does not exist in 5
+        new ResourceDatabasePopulator(new ByteArrayResource(sql.getBytes())).execute(dataSource);
     }
 
-    @Before
+    @BeforeEach
     public void setup() {
-        simpleJdbcTemplate = null;
-
         counter = 0;
         when(counterStore.getNextId(anyString()))
                 .thenAnswer(
@@ -140,7 +141,7 @@ public class IdentityImportExportTest extends BasePortalJpaDaoTest {
                         + ");");
     }
 
-    @After
+    @AfterEach
     public void cleanup() {
         runSql("DROP TABLE UP_USER");
         runSql("DROP TABLE UP_LAYOUT_STRUCT");
@@ -201,6 +202,112 @@ public class IdentityImportExportTest extends BasePortalJpaDaoTest {
                     public String apply(UserType input) {
                         return input.getUsername();
                     }
+                });
+    }
+
+    /** An attribute that the file doesn't have goes, whoever set it. */
+    @Test
+    public void theFileOfAnExistingUserReplacesTheAttributes() {
+        importUser(
+                attribute("givenName", "Several"),
+                attribute("mail", "a@example.org", "b@example.org"),
+                attribute("department", "Physics", "Math"));
+        // As on the user's own account page
+        this.executeInTransaction(
+                () -> {
+                    final ILocalAccountPerson account = localAccountDao.getPerson("several");
+                    account.setAttribute("telephoneNumber", "1", "2", "3");
+                    return localAccountDao.updateAccount(account);
+                });
+
+        importUser(
+                attribute("title", "Dr"),
+                attribute("mail", "c@example.org", "d@example.org", "e@example.org"),
+                attribute("givenName", "Several"));
+
+        final Map<String, List<String>> expected = new HashMap<>();
+        expected.put("title", Arrays.asList("Dr"));
+        expected.put("mail", Arrays.asList("c@example.org", "d@example.org", "e@example.org"));
+        expected.put("givenName", Arrays.asList("Several"));
+        assertEquals(expected, exportedAttributes());
+
+        importUser();
+        assertEquals(new HashMap<>(), exportedAttributes());
+    }
+
+    /** The names of attributes are compared with their case. */
+    @Test
+    public void anAttributeWhoseNameHasAnotherCaseIsReplacedToo() {
+        importUser(attribute("telephoneNumber", "1"));
+
+        importUser(attribute("telephonenumber", "2"));
+
+        assertEquals(
+                Collections.singletonMap("telephonenumber", Arrays.asList("2")),
+                exportedAttributes());
+    }
+
+    @Test
+    public void aFileWithoutPasswordAndAttributesRemovesTheAccount() {
+        importUser(attribute("givenName", "Several"));
+        assertNotNull(this.execute(() -> localAccountDao.getPerson("several")));
+
+        importUserWithPassword(null);
+
+        assertNull(this.execute(() -> localAccountDao.getPerson("several")));
+    }
+
+    @Test
+    public void theImportOfAnExportRemovesADateThatTheExportDoesNotHave() {
+        importUser(attribute("givenName", "Several"));
+        final UserType exported = this.execute(() -> userExporter.exportData("several"));
+        this.executeInTransaction(
+                () -> {
+                    final ILocalAccountPerson account = localAccountDao.getPerson("several");
+                    account.setLastPasswordChange(new Date());
+                    return localAccountDao.updateAccount(account);
+                });
+
+        this.executeInTransaction(
+                () -> {
+                    userImporter.importData(exported);
+                    return null;
+                });
+
+        assertNull(this.execute(() -> userExporter.exportData("several").getLastPasswordChange()));
+    }
+
+    private void importUser(Attribute... attributes) {
+        importUserWithPassword("(MD5)hash", attributes);
+    }
+
+    private void importUserWithPassword(String password, Attribute... attributes) {
+        final UserType user = new UserType();
+        user.setUsername("several");
+        user.setPassword(password);
+        user.getAttributes().addAll(Arrays.asList(attributes));
+        this.executeInTransaction(
+                () -> {
+                    userImporter.importData(user);
+                    return null;
+                });
+    }
+
+    private static Attribute attribute(String name, String... values) {
+        final Attribute attribute = new Attribute();
+        attribute.setName(name);
+        attribute.getValues().addAll(Arrays.asList(values));
+        return attribute;
+    }
+
+    private Map<String, List<String>> exportedAttributes() {
+        return this.execute(
+                () -> {
+                    final Map<String, List<String>> attributes = new HashMap<>();
+                    for (Attribute attribute : userExporter.exportData("several").getAttributes()) {
+                        attributes.put(attribute.getName(), attribute.getValues());
+                    }
+                    return attributes;
                 });
     }
 

@@ -25,8 +25,8 @@ import org.apereo.portal.spring.spel.PortalSpELServiceImpl;
 import org.apereo.portal.tenants.ITenant;
 import org.apereo.portal.tenants.TemplateDataTenantOperationsListener;
 
-import static org.junit.Assert.*;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 class SpELDataTemplatingStrategyTest {
@@ -55,7 +55,7 @@ class SpELDataTemplatingStrategyTest {
 
         inputs.each { k,v ->
             String output = templating.processText(k);
-            assertEquals('Unexpected output from processText() -- ', v, output);
+            assertEquals(v, output, 'Unexpected output from processText() -- ');
         };
     }
 

@@ -16,18 +16,25 @@ package org.apereo.portal.soffit.renderer;
 
 import org.apereo.portal.soffit.service.BearerService;
 import org.apereo.portal.soffit.service.DefinitionService;
+import org.apereo.portal.soffit.service.JwtEncryptor;
+import org.apereo.portal.soffit.service.JwtSignatureAlgorithmFactory;
 import org.apereo.portal.soffit.service.PortalRequestService;
 import org.apereo.portal.soffit.service.PreferencesService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 
 /**
  * Provided for Java-based Spring configuration of Soffit Render technology. Add this single class
  * to your application context, rather than several individual beans.
  *
+ * <p>The two components that the token services need are imported, not declared as beans. A soffit
+ * that already scans for them or imports them still has one of each.
+ *
  * @since 5.0
  */
 @Configuration
+@Import({JwtEncryptor.class, JwtSignatureAlgorithmFactory.class})
 public class SoffitRendererConfiguration {
 
     @Bean

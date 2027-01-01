@@ -14,9 +14,10 @@
  */
 package org.apereo.portal.rendering;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import java.util.function.Supplier;
 import org.apereo.portal.character.stream.CharacterEventReader;
 import org.apereo.portal.character.stream.FilteringCharacterEventReader;
 import org.apereo.portal.character.stream.events.CharacterDataEventImpl;
@@ -29,10 +30,15 @@ import org.apereo.portal.character.stream.events.PortletTitlePlaceholderEvent;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.portlet.rendering.IPortletExecutionManager;
 import org.apereo.portal.utils.cache.CacheKey;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** Inserts the results of portlet's rendering into the character stream */
 public class PortletRenderingIncorporationComponent extends CharacterPipelineComponentWrapper {
+
+    private final Logger logger = LoggerFactory.getLogger(getClass());
+
     private IPortletExecutionManager portletExecutionManager;
 
     @Autowired
@@ -41,7 +47,7 @@ public class PortletRenderingIncorporationComponent extends CharacterPipelineCom
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.rendering.PipelineComponent#getCacheKey(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.rendering.PipelineComponent#getCacheKey(jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public CacheKey getCacheKey(HttpServletRequest request, HttpServletResponse response) {
@@ -53,7 +59,7 @@ public class PortletRenderingIncorporationComponent extends CharacterPipelineCom
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.rendering.PipelineComponent#getEventReader(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.rendering.PipelineComponent#getEventReader(jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public PipelineEventReader<CharacterEventReader, CharacterEvent> getEventReader(
@@ -73,6 +79,7 @@ public class PortletRenderingIncorporationComponent extends CharacterPipelineCom
     private class PortletIncorporatingEventReader extends FilteringCharacterEventReader {
         private final HttpServletRequest request;
         private final HttpServletResponse response;
+        private final boolean hadSession;
 
         public PortletIncorporatingEventReader(
                 CharacterEventReader delegate,
@@ -81,6 +88,8 @@ public class PortletRenderingIncorporationComponent extends CharacterPipelineCom
             super(delegate);
             this.request = request;
             this.response = response;
+            // Whether the request had a session before its page began to render.
+            this.hadSession = request.getSession(false) != null;
         }
 
         @Override
@@ -88,55 +97,42 @@ public class PortletRenderingIncorporationComponent extends CharacterPipelineCom
             switch (event.getEventType()) {
                 case PORTLET_HEADER:
                     {
-                        final PortletHeaderPlaceholderEvent headerPlaceholderEvent =
-                                (PortletHeaderPlaceholderEvent) event;
                         final IPortletWindowId portletWindowId =
-                                headerPlaceholderEvent.getPortletWindowId();
-
-                        final String output =
-                                portletExecutionManager.getPortletHeadOutput(
-                                        portletWindowId, this.request, this.response);
-
-                        return CharacterDataEventImpl.create(output);
+                                ((PortletHeaderPlaceholderEvent) event).getPortletWindowId();
+                        return incorporate(
+                                () ->
+                                        portletExecutionManager.getPortletHeadOutput(
+                                                portletWindowId, this.request, this.response));
                     }
                 case PORTLET_CONTENT:
                     {
-                        final PortletContentPlaceholderEvent contentPlaceholderEvent =
-                                (PortletContentPlaceholderEvent) event;
                         final IPortletWindowId portletWindowId =
-                                contentPlaceholderEvent.getPortletWindowId();
-
-                        final String output =
-                                portletExecutionManager.getPortletOutput(
-                                        portletWindowId, this.request, this.response);
-
-                        return CharacterDataEventImpl.create(output);
+                                ((PortletContentPlaceholderEvent) event).getPortletWindowId();
+                        return incorporate(
+                                () ->
+                                        portletExecutionManager.getPortletOutput(
+                                                portletWindowId, this.request, this.response));
                     }
                 case PORTLET_TITLE:
                     {
-                        final PortletTitlePlaceholderEvent titlePlaceholderEvent =
-                                (PortletTitlePlaceholderEvent) event;
                         final IPortletWindowId portletWindowId =
-                                titlePlaceholderEvent.getPortletWindowId();
-
-                        final String title =
-                                portletExecutionManager.getPortletTitle(
-                                        portletWindowId, this.request, this.response);
-
-                        return CharacterDataEventImpl.create(title);
+                                ((PortletTitlePlaceholderEvent) event).getPortletWindowId();
+                        return incorporate(
+                                () ->
+                                        portletExecutionManager.getPortletTitle(
+                                                portletWindowId, this.request, this.response));
                     }
                 case PORTLET_NEW_ITEM_COUNT:
                     {
-                        final PortletNewItemCountPlaceholderEvent newItemCountPlaceholderEvent =
-                                (PortletNewItemCountPlaceholderEvent) event;
                         final IPortletWindowId portletWindowId =
-                                newItemCountPlaceholderEvent.getPortletWindowId();
-
-                        final int newItemCount =
-                                portletExecutionManager.getPortletNewItemCount(
-                                        portletWindowId, this.request, this.response);
-
-                        return CharacterDataEventImpl.create(String.valueOf(newItemCount));
+                                ((PortletNewItemCountPlaceholderEvent) event).getPortletWindowId();
+                        return incorporate(
+                                () ->
+                                        String.valueOf(
+                                                portletExecutionManager.getPortletNewItemCount(
+                                                        portletWindowId,
+                                                        this.request,
+                                                        this.response)));
                     }
                 case PORTLET_LINK:
                     {
@@ -146,20 +142,40 @@ public class PortletRenderingIncorporationComponent extends CharacterPipelineCom
                                 linkPlaceholderEvent.getPortletWindowId();
                         final String defaultPortletUrl =
                                 linkPlaceholderEvent.getDefaultPortletUrl();
-
-                        final String link =
-                                portletExecutionManager.getPortletLink(
-                                        portletWindowId,
-                                        defaultPortletUrl,
-                                        this.request,
-                                        this.response);
-
-                        return CharacterDataEventImpl.create(link);
+                        return incorporate(
+                                () ->
+                                        portletExecutionManager.getPortletLink(
+                                                portletWindowId,
+                                                defaultPortletUrl,
+                                                this.request,
+                                                this.response));
                     }
                 default:
                     {
                         return event;
                     }
+            }
+        }
+
+        /**
+         * Insert the portlet's output, or leave the portlet out when its session signed out while
+         * the page was already streaming. Once the response is committed the output can't be
+         * recovered, and the sign-out can land during the wait for the portlet's worker, so the
+         * manager call (including personalize, which needs the session) throws. When the request
+         * had a session that is now gone and the response is committed, write nothing for that
+         * portlet so the rest of the page still goes out; any other failure is rethrown.
+         */
+        private CharacterEvent incorporate(Supplier<String> output) {
+            try {
+                return CharacterDataEventImpl.create(output.get());
+            } catch (RuntimeException e) {
+                if (SignOutDuringRender.sessionEndedAfterCommit(hadSession, request, response)) {
+                    logger.debug(
+                            "A sign-out ended the session while its page was streaming; leaving this portlet out of the page",
+                            e);
+                    return CharacterDataEventImpl.create("");
+                }
+                throw e;
             }
         }
     }

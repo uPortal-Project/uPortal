@@ -1,10 +1,4 @@
 {
   "name": "uportal-webapp",
-  "private": true,
-  "scripts": {
-    "compile-scss": "sass --load-path=build/generated-sources/skin/main/webapp/webjars/bootstrap/scss build/generated-sources/skin/main/webapp/media/skins/respondr/defaultSkin.scss:build/generated-sources/skin/main/webapp/media/skins/respondr/defaultSkin.css"
-  },
-  "devDependencies": {
-    "sass": "^1.77.0"
-  }
+  "private": true
 }

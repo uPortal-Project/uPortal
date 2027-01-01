@@ -17,9 +17,9 @@ package org.apereo.portal.layout.dlm.remoting.registry;
 import java.io.Serializable;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import org.apache.commons.lang.builder.CompareToBuilder;
-import org.apache.commons.lang.builder.EqualsBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.CompareToBuilder;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apereo.portal.portlet.om.PortletCategory;
 
 public class ChannelCategoryBean implements Comparable<ChannelCategoryBean>, Serializable {
@@ -98,7 +98,9 @@ public class ChannelCategoryBean implements Comparable<ChannelCategoryBean>, Ser
         return new CompareToBuilder().append(this.id, category.getId()).toComparison();
     }
 
-    /** @see java.lang.Object#equals(Object) */
+    /**
+     * @see java.lang.Object#equals(Object)
+     */
     @Override
     public boolean equals(Object object) {
         if (object == this) {
@@ -111,7 +113,9 @@ public class ChannelCategoryBean implements Comparable<ChannelCategoryBean>, Ser
         return new EqualsBuilder().append(this.id, rhs.getId()).isEquals();
     }
 
-    /** @see java.lang.Object#hashCode() */
+    /**
+     * @see java.lang.Object#hashCode()
+     */
     @Override
     public int hashCode() {
         return new HashCodeBuilder(464270933, -1074792143).append(this.id).toHashCode();

@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.i18n;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -22,13 +22,13 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import org.apereo.portal.i18n.dao.IMessageDao;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = {"classpath:jpaPortalTestApplicationContext.xml"})
 public class JpaMultilingualMessageDaoTest extends BasePortalJpaDaoTest {
 

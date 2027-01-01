@@ -16,11 +16,11 @@ package org.apereo.portal.io.xml.layout;
 
 import com.google.common.base.Function;
 import com.google.common.collect.Lists;
+import jakarta.annotation.Resource;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import javax.annotation.Resource;
 import javax.sql.DataSource;
 import org.apereo.portal.io.xml.IPortalData;
 import org.apereo.portal.io.xml.IPortalDataType;

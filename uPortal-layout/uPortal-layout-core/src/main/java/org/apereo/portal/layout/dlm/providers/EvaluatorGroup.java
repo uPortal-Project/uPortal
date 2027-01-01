@@ -14,19 +14,18 @@
  */
 package org.apereo.portal.layout.dlm.providers;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderColumn;
 import java.util.LinkedList;
 import java.util.List;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.JoinColumn;
-import javax.persistence.JoinTable;
-import javax.persistence.OneToMany;
 import org.apereo.portal.layout.dlm.Evaluator;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
-import org.hibernate.annotations.IndexColumn;
 
 /**
  * An {@link Evaluator} that contains a group of other evaluators
@@ -34,20 +33,18 @@ import org.hibernate.annotations.IndexColumn;
  * @since 2.5
  */
 @Entity
-@Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 public abstract class EvaluatorGroup extends Evaluator {
     @OneToMany(
             targetEntity = Evaluator.class,
             cascade = CascadeType.ALL,
             fetch = FetchType.EAGER,
             orphanRemoval = true)
-    @IndexColumn(name = "EVAL_INDEX")
+    @OrderColumn(name = "EVAL_INDEX")
     @JoinTable(
             name = "UP_DLM_EVALUATOR_PAREN",
             joinColumns = @JoinColumn(name = "PAREN_EVAL_ID"),
             inverseJoinColumns = @JoinColumn(name = "CHILD_EVAL_ID"))
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     protected List<Evaluator> evaluators = new LinkedList<Evaluator>();
 
     public void addEvaluator(Evaluator e) {

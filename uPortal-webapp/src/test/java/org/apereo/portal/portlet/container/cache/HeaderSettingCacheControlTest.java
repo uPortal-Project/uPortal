@@ -14,30 +14,34 @@
  */
 package org.apereo.portal.portlet.container.cache;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import javax.portlet.CacheControl;
 import org.apereo.portal.portlet.rendering.PortletResourceOutputHandler;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.apereo.portal.portlet.rendering.ResourcePortletOutputHandler;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 /** */
-@Ignore // Breaks on move to Gradle
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class HeaderSettingCacheControlTest {
     private HeaderSettingCacheControl headerSettingCacheControl;
     @Mock private CacheControl cacheControl;
     @Mock private PortletResourceOutputHandler portletResourceOutputHandler;
 
-    @Before
+    @BeforeEach
     public void setup() {
         headerSettingCacheControl =
                 new HeaderSettingCacheControl(this.cacheControl, this.portletResourceOutputHandler);
@@ -78,6 +82,26 @@ public class HeaderSettingCacheControlTest {
     }
 
     @Test
+    public void zeroTakesBackTheHeadersOfAnEarlierExpirationTime() {
+        final MockHttpServletResponse response = new MockHttpServletResponse();
+        final CachingPortletResourceOutputHandler handler =
+                new CachingPortletResourceOutputHandler(
+                        new ResourcePortletOutputHandler(response), 1024);
+        final HeaderSettingCacheControl control =
+                new HeaderSettingCacheControl(new CacheControlImpl(), handler);
+        control.setExpirationTime(600);
+        assertEquals(List.of("private", "max-age=600"), response.getHeaders("Cache-Control"));
+
+        control.setExpirationTime(0);
+        control.setPublicScope(true);
+
+        assertEquals(Set.of(), Set.copyOf(response.getHeaderNames()));
+        assertEquals(Map.of(), handler.getHeaders());
+        control.setExpirationTime(60);
+        assertEquals(List.of("public", "max-age=60"), response.getHeaders("Cache-Control"));
+    }
+
+    @Test
     public void testSetNeverExpirationTime() {
         headerSettingCacheControl.setExpirationTime(-1);
 
@@ -85,9 +109,9 @@ public class HeaderSettingCacheControlTest {
         verify(cacheControl).isPublicScope();
 
         verify(portletResourceOutputHandler).setDateHeader(eq("Last-Modified"), anyLong());
-        verify(portletResourceOutputHandler).setHeader("CacheControl", "private");
+        verify(portletResourceOutputHandler).setHeader("Cache-Control", "private");
         verify(portletResourceOutputHandler).setDateHeader(eq("Expires"), anyLong());
-        verify(portletResourceOutputHandler).addHeader("CacheControl", "max-age=31536000");
+        verify(portletResourceOutputHandler).addHeader("Cache-Control", "max-age=31536000");
 
         verifyNoMoreInteractions(cacheControl);
         verifyNoMoreInteractions(portletResourceOutputHandler);
@@ -103,9 +127,9 @@ public class HeaderSettingCacheControlTest {
         verify(cacheControl).getExpirationTime();
 
         verify(portletResourceOutputHandler).setDateHeader(eq("Last-Modified"), anyLong());
-        verify(portletResourceOutputHandler).setHeader("CacheControl", "public");
+        verify(portletResourceOutputHandler).setHeader("Cache-Control", "public");
         verify(portletResourceOutputHandler).setDateHeader(eq("Expires"), anyLong());
-        verify(portletResourceOutputHandler).addHeader("CacheControl", "max-age=31536000");
+        verify(portletResourceOutputHandler).addHeader("Cache-Control", "max-age=31536000");
 
         verifyNoMoreInteractions(cacheControl);
         verifyNoMoreInteractions(portletResourceOutputHandler);
@@ -121,9 +145,9 @@ public class HeaderSettingCacheControlTest {
         verify(cacheControl).isPublicScope();
 
         verify(portletResourceOutputHandler).setDateHeader(eq("Last-Modified"), anyLong());
-        verify(portletResourceOutputHandler).setHeader("CacheControl", "public");
+        verify(portletResourceOutputHandler).setHeader("Cache-Control", "public");
         verify(portletResourceOutputHandler).setDateHeader(eq("Expires"), anyLong());
-        verify(portletResourceOutputHandler).addHeader("CacheControl", "max-age=60");
+        verify(portletResourceOutputHandler).addHeader("Cache-Control", "max-age=60");
 
         verifyNoMoreInteractions(cacheControl);
         verifyNoMoreInteractions(portletResourceOutputHandler);

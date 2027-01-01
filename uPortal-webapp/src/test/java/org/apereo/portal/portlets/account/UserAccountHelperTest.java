@@ -14,21 +14,21 @@
  */
 package org.apereo.portal.portlets.account;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.junit.Before;
-import org.junit.Test;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.context.MessageSource;
@@ -40,7 +40,7 @@ public class UserAccountHelperTest {
     @Mock HttpServletRequest request;
     Locale locale;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         helper = spy(new UserAccountHelper());
@@ -71,7 +71,7 @@ public class UserAccountHelperTest {
 
     @Test
     public void testMatchingDisplayAttributes() {
-        final IPersonAttributes person = mock(IPersonAttributes.class);
+        final PersonAttributes person = mock(PersonAttributes.class);
 
         final Map<String, List<Object>> attributes = new HashMap<String, List<Object>>();
         attributes.put("username", Collections.<Object>singletonList("user1"));
@@ -86,7 +86,7 @@ public class UserAccountHelperTest {
 
     @Test
     public void testDifferentValueDisplayAttributes() {
-        final IPersonAttributes person = mock(IPersonAttributes.class);
+        final PersonAttributes person = mock(PersonAttributes.class);
 
         final Map<String, List<Object>> attributes = new HashMap<String, List<Object>>();
         attributes.put("username", Collections.<Object>singletonList("user1"));
@@ -100,7 +100,7 @@ public class UserAccountHelperTest {
 
     @Test
     public void testDifferentNameDisplayAttributes() {
-        final IPersonAttributes person = mock(IPersonAttributes.class);
+        final PersonAttributes person = mock(PersonAttributes.class);
 
         final Map<String, List<Object>> attributes = new HashMap<String, List<Object>>();
         attributes.put("username", Collections.<Object>singletonList("user1"));

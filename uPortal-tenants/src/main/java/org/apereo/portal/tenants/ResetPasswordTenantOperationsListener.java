@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.tenants;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.Set;
-import javax.mail.internet.InternetAddress;
-import javax.servlet.http.HttpServletRequest;
+import java.util.regex.Pattern;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.persondir.ILocalAccountDao;
 import org.apereo.portal.persondir.ILocalAccountPerson;
@@ -41,6 +41,15 @@ public final class ResetPasswordTenantOperationsListener extends AbstractTenantO
 
     public static final String ADMIN_CONTACT_USERNAME = "adminContactUsername";
     public static final String ADMIN_CONTACT_EMAIL = "adminContactEmail";
+
+    /** An email local part: no spaces, control characters or @, in any script (MOD-I273) */
+    private static final Pattern LOCAL_PART = Pattern.compile("[^\\s\\p{Cc}@]+");
+
+    /** A domain label: no spaces, control characters, @ or dots, in any script */
+    private static final Pattern DOMAIN_LABEL = Pattern.compile("[^\\s\\p{Cc}@.]+");
+
+    /** The SMTP path limit */
+    private static final int EMAIL_MAX_LENGTH = 254;
 
     private static final String TENANT_ADMIN_EMAIL_SENT = "tenant.admin.email.sent";
     private static final String UNABLE_TO_SEND_TENANT_ADMIN_EMAIL =
@@ -84,7 +93,9 @@ public final class ResetPasswordTenantOperationsListener extends AbstractTenantO
         return prepareResponse(tenant);
     }
 
-    /** @since 4.3 */
+    /**
+     * @since 4.3
+     */
     @Override
     public Set<ITenantManagementAction> getAvailableActions() {
         ITenantManagementAction result =
@@ -116,12 +127,38 @@ public final class ResetPasswordTenantOperationsListener extends AbstractTenantO
                 }
                 break;
             case ADMIN_CONTACT_EMAIL:
-                InternetAddress emailAddr = new InternetAddress(value);
-                emailAddr.validate();
+                if (value == null || !isEmailAddress(value)) {
+                    throw new IllegalArgumentException("Invalid email address:  " + value);
+                }
                 break;
             default:
                 // No problem;  fall through
         }
+    }
+
+    /**
+     * True when {@code value} is a local part, @ and a domain of two or more labels,
+     * internationalized addresses included, at most 254 code points in all (MOD-I273). Each part is
+     * checked on its own, so no pattern nests quantifiers.
+     */
+    private static boolean isEmailAddress(String value) {
+        if (value.codePointCount(0, value.length()) > EMAIL_MAX_LENGTH) {
+            return false;
+        }
+        final int at = value.indexOf('@');
+        if (at < 0 || !LOCAL_PART.matcher(value.substring(0, at)).matches()) {
+            return false;
+        }
+        final String[] labels = value.substring(at + 1).split("\\.", -1);
+        if (labels.length < 2) {
+            return false;
+        }
+        for (String label : labels) {
+            if (!DOMAIN_LABEL.matcher(label).matches()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /*
@@ -132,11 +169,7 @@ public final class ResetPasswordTenantOperationsListener extends AbstractTenantO
         try {
             sendResetPasswordEmail(tenant);
         } catch (Exception e) {
-            log.error(
-                    "Failed to send tenant admin email to address {} for tenant {}",
-                    tenant.getAttribute(ADMIN_CONTACT_EMAIL),
-                    tenant.getName(),
-                    e);
+            log.error("Failed to send the mail to the contact of tenant {}", tenant.getFname(), e);
             final TenantOperationResponse error =
                     new TenantOperationResponse(
                             this, TenantOperationResponse.Result.FAIL); // Just a warning
@@ -158,9 +191,10 @@ public final class ResetPasswordTenantOperationsListener extends AbstractTenantO
     private void sendResetPasswordEmail(final ITenant tenant) {
         ILocalAccountPerson admin =
                 localAccountDao.getPerson(tenant.getAttribute(ADMIN_CONTACT_USERNAME));
-        admin.setAttribute("loginToken", userAccountHelper.getRandomToken());
+        userAccountHelper.issueLoginToken(admin);
+        // Before the mail, so that the link works when it arrives
+        localAccountDao.updateAccount(admin);
         final HttpServletRequest http = portalRequestUtils.getCurrentPortalRequest();
         this.userAccountHelper.sendLoginToken(http, admin, passwordResetNotification);
-        localAccountDao.updateAccount(admin);
     }
 }

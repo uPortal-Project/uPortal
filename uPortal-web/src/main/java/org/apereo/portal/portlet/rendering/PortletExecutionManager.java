@@ -15,6 +15,9 @@
 package org.apereo.portal.portlet.rendering;
 
 import com.google.common.base.Function;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -27,11 +30,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.portlet.Event;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.pluto.container.om.portlet.ContainerRuntimeOption;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
@@ -62,7 +63,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jmx.export.annotation.ManagedResource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.util.WebUtils;
 
 /**
@@ -71,8 +72,9 @@ import org.springframework.web.util.WebUtils;
  */
 @ManagedResource("uPortal:section=Framework,name=PortletExecutionManager")
 @Service("portletExecutionManager")
-public class PortletExecutionManager extends HandlerInterceptorAdapter
-        implements IPortletExecutionManager,
+public class PortletExecutionManager
+        implements HandlerInterceptor,
+                IPortletExecutionManager,
                 IPortletExecutionInterceptor,
                 PortletExecutionManagerMXBean {
 
@@ -112,9 +114,12 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
                         }
                     });
 
+    /** Portlets that were late once, and get no more extended timeouts. */
+    private final Set<IPortletDescriptorKey> timedOut = ConcurrentHashMap.newKeySet();
+
     private boolean ignoreTimeouts = false;
     private int extendedTimeoutExecutions = 5;
-    private long extendedTimeoutMultiplier = 20;
+    private long extendedTimeoutMultiplier = 5;
     private int maxEventIterations = 100;
     private IPersonalizer personalizer;
     private IPersonManager personManager;
@@ -161,7 +166,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     @Override
-    @Value("${org.apereo.portal.portlet.extendedTimeoutMultiplier:20}")
+    @Value("${org.apereo.portal.portlet.extendedTimeoutMultiplier:5}")
     public void setExtendedTimeoutMultiplier(long extendedTimeoutMultiplier) {
         this.extendedTimeoutMultiplier = extendedTimeoutMultiplier;
     }
@@ -286,7 +291,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
         hungWorkers.offer(portletExecutionWorker);
     }
 
-    @Scheduled(fixedRate = 1000)
+    @Scheduled(fixedRate = 1000, initialDelay = 120000)
     public void cleanupHungWorkers() {
         if (this.hungWorkers.isEmpty()) {
             return;
@@ -358,7 +363,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#doPortletAction(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#doPortletAction(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public void doPortletAction(
@@ -374,6 +379,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
         try {
             portletActionExecutionWorker.get(timeout);
         } catch (Exception e) {
+            endExtendedTimeout(portletWindowId, request, e);
             // put the exception into the error map for the session
             final Map<IPortletWindowId, Exception> portletFailureMap = getPortletErrorMap(request);
             portletFailureMap.put(portletWindowId, e);
@@ -505,6 +511,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
         try {
             eventWorker.get(timeout);
         } catch (Exception e) {
+            endExtendedTimeout(portletWindowId, request, e);
             // put the exception into the error map for the session
             // TODO event error handling?
             final IPortletWindow portletWindow =
@@ -527,7 +534,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
      *
      * @see
      *     IPortletExecutionManager#startPortletHeaderRender(org.apereo.portal.portlet.om.IPortletWindowId,
-     *     javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     *     jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public void startPortletHeaderRender(
@@ -568,7 +575,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#startPortletRender(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#startPortletRender(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public void startPortletRender(
@@ -579,7 +586,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#serveResource(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#serveResource(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public void doPortletServeResource(
@@ -595,6 +602,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
         try {
             resourceWorker.get(timeout);
         } catch (Exception e) {
+            endExtendedTimeout(portletWindowId, request, e);
             // Log the exception but not this thread's stacktrace. The portlet worker has already
             // logged its stack trace
             this.logger.error(
@@ -619,7 +627,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#isPortletHeaderRenderRequested(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#isPortletHeaderRenderRequested(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public boolean isPortletRenderHeaderRequested(
@@ -634,7 +642,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#isPortletRenderRequested(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#isPortletRenderRequested(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public boolean isPortletRenderRequested(
@@ -649,7 +657,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#getPortletHeadOutput(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#getPortletHeadOutput(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public String getPortletHeadOutput(
@@ -664,6 +672,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
                 final String output = tracker.getOutput(timeout);
                 return output == null ? "" : output;
             } catch (Exception e) {
+                endExtendedTimeout(portletWindowId, request, e);
                 logger.error("failed to render header output for " + portletWindowId, e);
                 return "";
             }
@@ -674,7 +683,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#getPortletOutput(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#getPortletOutput(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public String getPortletOutput(
@@ -693,6 +702,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
                             request.getSession());
             return output == null ? "" : output;
         } catch (Exception e) {
+            endExtendedTimeout(portletWindowId, request, e);
             final IPortletFailureExecutionWorker failureWorker =
                     this.portletWorkerFactory.createFailureWorker(
                             request, response, portletWindowId, e);
@@ -708,7 +718,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#getPortletTitle(org.apereo.portal.portlet.om.IPortletWindowId, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.apereo.portal.portlet.rendering.IPortletExecutionManager#getPortletTitle(org.apereo.portal.portlet.om.IPortletWindowId, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public String getPortletTitle(
@@ -799,7 +809,8 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
      * This method handles portlets that are slow to warm up. The default config multiplies the
      * portlet's configured timeout by 20 the first 5 times it executes. The key is the portlet
      * descriptor so even if you have the same portlet (web proxy for example) published 20 times
-     * only the first 5 renders of ANY WPP will get the extra time.
+     * only the first 5 renders of ANY WPP will get the extra time. The first timeout ends the extra
+     * time early: such a portlet is stuck, not slow to warm up.
      *
      * @param portletDefinition
      * @param request
@@ -813,7 +824,8 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
         final AtomicInteger counter = this.executionCount.get(portletDescriptorKey);
         final int executionCount = counter.get();
 
-        if (executionCount > extendedTimeoutExecutions) {
+        if (executionCount >= extendedTimeoutExecutions
+                || timedOut.contains(portletDescriptorKey)) {
             return timeout;
         }
 
@@ -827,6 +839,14 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
                             executionCount));
         }
         return timeout * extendedTimeoutMultiplier;
+    }
+
+    /** Requests that already wait for the portlet keep the timeout they started with. */
+    private void endExtendedTimeout(
+            IPortletWindowId portletWindowId, HttpServletRequest request, Exception e) {
+        if (e instanceof TimeoutException) {
+            timedOut.add(getPortletDefinition(portletWindowId, request).getPortletDescriptorKey());
+        }
     }
 
     protected long getPortletActionTimeout(
@@ -940,7 +960,12 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
         final IPortletRenderExecutionWorker tracker =
                 getRenderedPortletBodyWorker(portletWindowId, request, response);
         final long timeout = getPortletRenderTimeout(portletWindowId, request);
-        return tracker.get(timeout);
+        try {
+            return tracker.get(timeout);
+        } catch (TimeoutException e) {
+            endExtendedTimeout(portletWindowId, request, e);
+            throw e;
+        }
     }
 
     /**
@@ -1035,6 +1060,7 @@ public class PortletExecutionManager extends HandlerInterceptorAdapter
             return portletRenderingMap;
         }
     }
+
     /**
      * Returns a request attribute scoped Map of portlets that are rendering for the current
      * request.

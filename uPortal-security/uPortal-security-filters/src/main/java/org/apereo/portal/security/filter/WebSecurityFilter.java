@@ -1,17 +1,17 @@
 package org.apereo.portal.security.filter;
 
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.FilterConfig;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import javax.servlet.Filter;
-import javax.servlet.FilterChain;
-import javax.servlet.FilterConfig;
-import javax.servlet.ServletException;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 @Slf4j
 @Data
@@ -103,10 +103,7 @@ public class WebSecurityFilter implements Filter {
         HttpServletResponse response = (HttpServletResponse) servletResponse;
 
         if (hstsEnabled) {
-            String declarations = null;
-            if (hstsMaxAgeSeconds > 0) {
-                declarations = "max-age=" + hstsMaxAgeSeconds + ";";
-            }
+            String declarations = "max-age=" + hstsMaxAgeSeconds + ";";
             if (hstsIncludeSubDomains) {
                 declarations += " includeSubdomains;";
             }

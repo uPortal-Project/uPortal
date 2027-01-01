@@ -15,14 +15,15 @@
 package org.apereo.portal.events.aggr.groups;
 
 import com.google.common.base.Function;
+import jakarta.persistence.FlushModeType;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import javax.persistence.FlushModeType;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
+import org.apereo.portal.events.aggr.BaseMappingLookupDao;
 import org.apereo.portal.groups.CompositeEntityIdentifier;
 import org.apereo.portal.groups.ICompositeGroupService;
 import org.apereo.portal.groups.IEntityGroup;
@@ -34,12 +35,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionCallback;
 
 /** JPA dao to manage aggregated group mappings */
 @Repository
-public class JpaAggregatedGroupLookupDao extends BaseAggrEventsJpaDao
+public class JpaAggregatedGroupLookupDao extends BaseMappingLookupDao
         implements AggregatedGroupLookupDao {
     private CriteriaQuery<AggregatedGroupMappingImpl> findAllGroupMappingsQuery;
 
@@ -86,37 +85,23 @@ public class JpaAggregatedGroupLookupDao extends BaseAggrEventsJpaDao
             return groupMapping;
         }
 
+        groupMapping = findGroupMapping(groupService, groupName);
+        if (groupMapping == null) {
+            groupMapping =
+                    this.findOrCreateMapping(
+                            () -> findGroupMapping(groupService, groupName),
+                            () -> new AggregatedGroupMappingImpl(groupService, groupName));
+        }
+        this.entityManagerCache.put(BaseAggrEventsJpaDao.PERSISTENCE_UNIT_NAME, key, groupMapping);
+        return groupMapping;
+    }
+
+    private AggregatedGroupMapping findGroupMapping(String groupService, String groupName) {
         final NaturalIdQuery<AggregatedGroupMappingImpl> query =
                 this.createNaturalIdQuery(AggregatedGroupMappingImpl.class);
         query.using(AggregatedGroupMappingImpl_.groupService, groupService);
         query.using(AggregatedGroupMappingImpl_.groupName, groupName);
-
-        groupMapping = query.load();
-        if (groupMapping != null) {
-            this.entityManagerCache.put(
-                    BaseAggrEventsJpaDao.PERSISTENCE_UNIT_NAME, key, groupMapping);
-            return groupMapping;
-        }
-
-        return this.getTransactionOperations()
-                .execute(
-                        new TransactionCallback<AggregatedGroupMapping>() {
-                            @Override
-                            public AggregatedGroupMapping doInTransaction(
-                                    TransactionStatus status) {
-                                final AggregatedGroupMappingImpl aggregatedGroupMapping =
-                                        new AggregatedGroupMappingImpl(groupService, groupName);
-                                getEntityManager().persist(aggregatedGroupMapping);
-
-                                logger.debug("Created {}", aggregatedGroupMapping);
-                                entityManagerCache.put(
-                                        BaseAggrEventsJpaDao.PERSISTENCE_UNIT_NAME,
-                                        key,
-                                        aggregatedGroupMapping);
-
-                                return aggregatedGroupMapping;
-                            }
-                        });
+        return query.load();
     }
 
     private final Set<String> warnedGroupKeys =

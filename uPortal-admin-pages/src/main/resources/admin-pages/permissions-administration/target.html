@@ -1,0 +1,49 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <nav th:replace="~{permissions-administration/breadcrumbs :: trail(${owner}, ${activity})}"></nav>
+    <h3 th:text="|#{add.assignment.to} ${activity.name}|">Add an assignment to View user</h3>
+    <p th:text="${activity.description}">See a person</p>
+    <form method="get" th:action="@{|${adminPage.path}/activity/target|}" role="search">
+        <input type="hidden" name="owner" th:value="${owner.fname}">
+        <input type="hidden" name="activity" th:value="${activity.fname}">
+        <label for="target" th:text="|#{admin.permissions-administration.target}:|">Find the target of the assignment by its name:</label>
+        <div class="entity-search">
+            <input type="search" id="target" name="q" class="form-control" required th:value="${q}">
+            <button type="submit" class="btn-solid theme-primary" th:text="#{search}">Search</button>
+        </div>
+    </form>
+    <th:block th:unless="${q.isEmpty()}">
+        <p th:if="${targets.isEmpty()}" class="alert theme-info" role="status" th:text="#{no.matches}">No Matches</p>
+        <ul th:unless="${targets.isEmpty()}" class="permission-targets">
+            <li th:each="target : ${targets}">
+                <a th:href="@{|${adminPage.path}/permission|(owner=${owner.fname}, activity=${activity.fname}, target=${target.key}, back=${back})}"
+                   th:text="${target.name ?: target.key}">Amy</a>
+                <span class="form-text" th:text="${target.key}">amy</span>
+            </li>
+        </ul>
+    </th:block>
+    <p><a th:href="@{|${adminPage.path}${back}|}" th:text="#{cancel}">Cancel</a></p>
+</div>
+</body>
+</html>

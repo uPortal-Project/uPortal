@@ -16,13 +16,13 @@ package org.apereo.portal.security.provider;
 
 import java.util.Date;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
-import net.sf.ehcache.Cache;
-import net.sf.ehcache.Element;
 import org.apereo.portal.AuthorizationException;
 import org.apereo.portal.groups.GroupsException;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
+import org.apereo.portal.groups.ParentGroupsCacheGuard;
 import org.apereo.portal.permission.IPermissionActivity;
 import org.apereo.portal.permission.IPermissionOwner;
 import org.apereo.portal.permission.dao.IPermissionOwnerDao;
@@ -32,12 +32,15 @@ import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IAuthorizationService;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPermissionPolicy;
+import org.apereo.portal.utils.SourceFailures;
 import org.apereo.portal.utils.cache.CacheKey;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
 /**
@@ -68,17 +71,30 @@ import org.springframework.stereotype.Service;
 @Service("anyUnblockedGrantPermissionPolicy")
 public class AnyUnblockedGrantPermissionPolicy implements IPermissionPolicy {
 
+    static final String HAS_UNBLOCKED_GRANT_CACHE_NAME =
+            "org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT";
+
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Autowired private IPermissionOwnerDao permissionOwnerDao;
 
     @Autowired private IPermissionTargetProviderRegistry targetProviderRegistry;
 
-    @Autowired
-    @Qualifier(
-            value =
-                    "org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT")
     private Cache hasUnblockedGrantCache;
+
+    /** Tells whether a cached answer is from before the last permission change. */
+    private DecisionCacheMarker decisionCacheMarker;
+
+    @Autowired
+    public void setCacheManager(CacheManager cacheManager) {
+        this.setHasUnblockedGrantCache(
+                CacheLookup.requireCache(cacheManager, HAS_UNBLOCKED_GRANT_CACHE_NAME));
+        this.decisionCacheMarker = DecisionCacheMarker.of(cacheManager);
+    }
+
+    public void setHasUnblockedGrantCache(Cache hasUnblockedGrantCache) {
+        this.hasUnblockedGrantCache = hasUnblockedGrantCache;
+    }
 
     @Override
     public boolean doesPrincipalHavePermission(
@@ -232,15 +248,30 @@ public class AnyUnblockedGrantPermissionPolicy implements IPermissionPolicy {
             throws GroupsException {
 
         final CacheKey cacheKey = getCacheKey(principal, owner, activity, target);
-        Element element = hasUnblockedGrantCache.get(cacheKey);
-        if (element == null) {
+        // Read before the cached answer, the permissions and the parent groups' answers
+        final String marker = decisionCacheMarker.current();
+        final Optional<Boolean> cached =
+                DecisionCacheMarker.get(hasUnblockedGrantCache, cacheKey, marker);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        final long changes = ParentGroupsCacheGuard.changes();
+        try (SourceFailures.Recorder failures = SourceFailures.record()) {
             final boolean answer =
                     hasUnblockedPathToGrant(
                             service, principal, owner, activity, target, seenGroups);
-            element = new Element(cacheKey, answer);
-            hasUnblockedGrantCache.put(element);
+            // If a source of groups didn't answer, or the person signed in, the next check asks
+            // again
+            if (failures.isEmpty()) {
+                ParentGroupsCacheGuard.runIfUnchanged(
+                        principal.getKey(),
+                        () ->
+                                DecisionCacheMarker.put(
+                                        hasUnblockedGrantCache, cacheKey, marker, answer),
+                        changes);
+            }
+            return answer;
         }
-        return (Boolean) element.getObjectValue();
     }
 
     /**

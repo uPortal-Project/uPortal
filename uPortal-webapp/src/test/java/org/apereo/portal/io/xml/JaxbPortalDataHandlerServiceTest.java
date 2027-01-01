@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -26,7 +26,9 @@ import static org.mockito.Mockito.when;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableList.Builder;
 import com.google.common.collect.ImmutableSet;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -40,29 +42,30 @@ import javax.xml.transform.Templates;
 import javax.xml.transform.TransformerConfigurationException;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.stream.StreamSource;
+import org.apereo.portal.io.xml.entitytype.EntityTypePortalDataType;
 import org.apereo.portal.io.xml.user.ExternalUser;
 import org.apereo.portal.io.xml.user.UserPortalDataType;
 import org.apereo.portal.xml.XmlUtilities;
 import org.apereo.portal.xml.XmlUtilitiesImpl;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
+import org.springframework.oxm.Marshaller;
 import org.springframework.oxm.Unmarshaller;
 import org.springframework.oxm.jaxb.Jaxb2Marshaller;
 import org.springframework.scheduling.concurrent.ThreadPoolExecutorFactoryBean;
 
 /** */
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class JaxbPortalDataHandlerServiceTest {
     @InjectMocks
     private JaxbPortalDataHandlerService dataImportExportService =
@@ -73,9 +76,9 @@ public class JaxbPortalDataHandlerServiceTest {
     @Mock private ResourceLoader resourceLoader;
     private ExecutorService threadPoolExecutor;
 
-    @Rule public TemporaryFolder tempFolder = new TemporaryFolder();
+    @TempDir public File tempFolder;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         xmlUtilities =
                 new XmlUtilitiesImpl() {
@@ -173,7 +176,7 @@ public class JaxbPortalDataHandlerServiceTest {
         return importersBuilder.build();
     }
 
-    @After
+    @AfterEach
     public void teardown() {
         threadPoolExecutor.shutdown();
     }
@@ -223,6 +226,57 @@ public class JaxbPortalDataHandlerServiceTest {
     }
 
     @Test
+    public void exportOfATypeGoesOnAfterAnotherTypeFailed() throws Exception {
+        final IDataExporter<Object> broken = exporter(new EntityTypePortalDataType(), "a", "b");
+        when(broken.exportData(any())).thenThrow(new IllegalStateException("no request"));
+        final IDataExporter<Object> working = exporter(new UserPortalDataType(), "zoe");
+        when(working.exportData("zoe")).thenReturn("zoe");
+        when(working.getMarshaller()).thenReturn(mock(Marshaller.class));
+        when(working.getFileName("zoe")).thenReturn("zoe");
+        this.dataImportExportService.setDataExporters(Arrays.asList(broken, working));
+        this.dataImportExportService.init();
+        final String brokenType = broken.getPortalDataType().getTypeId();
+        final String workingType = working.getPortalDataType().getTypeId();
+        final File directory =
+                Files.createDirectory(tempFolder.toPath().resolve("export")).toFile();
+
+        final RuntimeException failure =
+                assertThrows(
+                        RuntimeException.class,
+                        () ->
+                                this.dataImportExportService.exportAllDataOfType(
+                                        ImmutableSet.of(brokenType, workingType),
+                                        directory,
+                                        new IPortalDataHandlerService.BatchExportOptions()
+                                                .setLogDirectoryParent(
+                                                        Files.createDirectory(
+                                                                        tempFolder
+                                                                                .toPath()
+                                                                                .resolve(
+                                                                                        "exportLog"))
+                                                                .toFile())));
+
+        assertTrue(
+                failure.getMessage().startsWith("2 " + brokenType + " entities failed"),
+                failure.getMessage());
+        final File exported =
+                new File(new File(directory, workingType), "zoe." + workingType + ".xml");
+        assertTrue(exported.exists(), exported.toString());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static IDataExporter<Object> exporter(IPortalDataType type, String... ids) {
+        final IDataExporter<Object> exporter = mock(IDataExporter.class);
+        when(exporter.getPortalDataType()).thenReturn(type);
+        final List<IPortalData> data = new LinkedList<>();
+        for (final String id : ids) {
+            data.add(new SimpleStringPortalData(id, null, null));
+        }
+        doReturn(data).when(exporter).getPortalData();
+        return exporter;
+    }
+
+    @Test
     public void testImportJarArchive() throws Exception {
         final Unmarshaller unmarshaller = mock(Unmarshaller.class);
 
@@ -233,7 +287,9 @@ public class JaxbPortalDataHandlerServiceTest {
                             public void setup(
                                     IPortalDataType dataType,
                                     IDataImporter<? extends Object> dataImporter) {
-                                when(dataImporter.getUnmarshaller()).thenReturn(unmarshaller);
+                                lenient()
+                                        .when(dataImporter.getUnmarshaller())
+                                        .thenReturn(unmarshaller);
                             }
                         });
 
@@ -245,7 +301,8 @@ public class JaxbPortalDataHandlerServiceTest {
 
         final IPortalDataHandlerService.BatchImportOptions options =
                 new IPortalDataHandlerService.BatchImportOptions();
-        options.setLogDirectoryParent(tempFolder.newFolder("jarArchiveImport"));
+        options.setLogDirectoryParent(
+                Files.createDirectory(tempFolder.toPath().resolve("jarArchiveImport")).toFile());
 
         this.dataImportExportService.importDataArchive(archiveResource, options);
 
@@ -263,7 +320,9 @@ public class JaxbPortalDataHandlerServiceTest {
                             public void setup(
                                     IPortalDataType dataType,
                                     IDataImporter<? extends Object> dataImporter) {
-                                when(dataImporter.getUnmarshaller()).thenReturn(unmarshaller);
+                                lenient()
+                                        .when(dataImporter.getUnmarshaller())
+                                        .thenReturn(unmarshaller);
                             }
                         });
 
@@ -275,7 +334,8 @@ public class JaxbPortalDataHandlerServiceTest {
 
         final IPortalDataHandlerService.BatchImportOptions options =
                 new IPortalDataHandlerService.BatchImportOptions();
-        options.setLogDirectoryParent(tempFolder.newFolder("zipArchiveImport"));
+        options.setLogDirectoryParent(
+                Files.createDirectory(tempFolder.toPath().resolve("zipArchiveImport")).toFile());
 
         this.dataImportExportService.importDataArchive(archiveResource, options);
 
@@ -293,7 +353,9 @@ public class JaxbPortalDataHandlerServiceTest {
                             public void setup(
                                     IPortalDataType dataType,
                                     IDataImporter<? extends Object> dataImporter) {
-                                when(dataImporter.getUnmarshaller()).thenReturn(unmarshaller);
+                                lenient()
+                                        .when(dataImporter.getUnmarshaller())
+                                        .thenReturn(unmarshaller);
                             }
                         });
 
@@ -305,7 +367,9 @@ public class JaxbPortalDataHandlerServiceTest {
 
         final IPortalDataHandlerService.BatchImportOptions options =
                 new IPortalDataHandlerService.BatchImportOptions();
-        options.setLogDirectoryParent(tempFolder.newFolder("targzipArchiveImport"));
+        options.setLogDirectoryParent(
+                Files.createDirectory(tempFolder.toPath().resolve("targzipArchiveImport"))
+                        .toFile());
 
         this.dataImportExportService.importDataArchive(archiveResource, options);
 
@@ -323,7 +387,9 @@ public class JaxbPortalDataHandlerServiceTest {
                             public void setup(
                                     IPortalDataType dataType,
                                     IDataImporter<? extends Object> dataImporter) {
-                                when(dataImporter.getUnmarshaller()).thenReturn(unmarshaller);
+                                lenient()
+                                        .when(dataImporter.getUnmarshaller())
+                                        .thenReturn(unmarshaller);
                             }
                         });
 
@@ -335,10 +401,57 @@ public class JaxbPortalDataHandlerServiceTest {
 
         final IPortalDataHandlerService.BatchImportOptions options =
                 new IPortalDataHandlerService.BatchImportOptions();
-        options.setLogDirectoryParent(tempFolder.newFolder("tgzArchiveImport"));
+        options.setLogDirectoryParent(
+                Files.createDirectory(tempFolder.toPath().resolve("tgzArchiveImport")).toFile());
 
         this.dataImportExportService.importDataArchive(archiveResource, options);
 
+        verify(unmarshaller, times(16)).unmarshal(any(Source.class));
+    }
+
+    /** GNU tar, the tar of Linux, has a format of its own */
+    @Test
+    public void testImportGnuTarGzipArchive() throws Exception {
+        assertImportsArchive("import_archive_gnu.tar.gz");
+    }
+
+    @Test
+    public void testImportGnuTarArchive() throws Exception {
+        assertImportsArchive("import_archive_gnu.tar");
+    }
+
+    @Test
+    public void testImportTarBzip2Archive() throws Exception {
+        assertImportsArchive("import_archive.tar.bz2");
+    }
+
+    @Test
+    public void testImportCpioArchive() throws Exception {
+        assertImportsArchive("import_archive.cpio");
+    }
+
+    @Test
+    public void testImportArArchive() throws Exception {
+        assertImportsArchive("import_archive.ar");
+    }
+
+    private void assertImportsArchive(String fileName) throws Exception {
+        final Unmarshaller unmarshaller = mock(Unmarshaller.class);
+        this.dataImportExportService.setDataImporters(
+                setupAllImporters(
+                        (dataType, dataImporter) ->
+                                lenient()
+                                        .when(dataImporter.getUnmarshaller())
+                                        .thenReturn(unmarshaller)));
+        dataImportExportService.init();
+        final IPortalDataHandlerService.BatchImportOptions options =
+                new IPortalDataHandlerService.BatchImportOptions();
+        options.setLogDirectoryParent(tempFolder);
+
+        this.dataImportExportService.importDataArchive(
+                new ClassPathResource("/org/apereo/portal/io/xml/" + fileName), options);
+
+        // The archive has 17 files. getPortalDataTypes has no type for defaultTemplateUser.user.xml
         verify(unmarshaller, times(16)).unmarshal(any(Source.class));
     }
 

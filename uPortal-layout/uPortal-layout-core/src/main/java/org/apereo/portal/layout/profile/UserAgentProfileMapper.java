@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.layout.profile;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.servlet.http.HttpServletRequest;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.security.IPerson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /**
  * Maps User-Agents to profile names using regular expressions. A list of {@link Mapping}s is
@@ -50,12 +50,12 @@ public class UserAgentProfileMapper implements IProfileMapper {
      * {@link HttpServletRequest} header name to get the user agent string. Defaults to "User-Agent"
      */
     public void setUserAgentHeader(String userAgentHeader) {
-        Validate.notNull(userAgentHeader);
+        Assert.notNull(userAgentHeader, "userAgentHeader must not be null");
         this.userAgentHeader = userAgentHeader;
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.layout.profile.IProfileMapper#getProfileFname(org.apereo.portal.security.IPerson, javax.servlet.http.HttpServletRequest)
+     * @see org.apereo.portal.layout.profile.IProfileMapper#getProfileFname(org.apereo.portal.security.IPerson, jakarta.servlet.http.HttpServletRequest)
      */
     @Override
     public String getProfileFname(IPerson person, HttpServletRequest request) {

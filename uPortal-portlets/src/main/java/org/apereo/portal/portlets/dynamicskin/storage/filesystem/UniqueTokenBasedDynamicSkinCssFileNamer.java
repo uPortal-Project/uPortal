@@ -37,7 +37,7 @@ public class UniqueTokenBasedDynamicSkinCssFileNamer implements DynamicSkinCssFi
 
     public UniqueTokenBasedDynamicSkinCssFileNamer(
             final DynamicSkinUniqueTokenGenerator generator) {
-        Assert.notNull(generator);
+        Assert.notNull(generator, "generator must not be null");
         this.uniqueTokenGenerator = generator;
     }
 
@@ -46,11 +46,13 @@ public class UniqueTokenBasedDynamicSkinCssFileNamer implements DynamicSkinCssFi
             @Value("${dynamic-skin.skin-prefix:skin}") final String prefix,
             final DynamicSkinUniqueTokenGenerator generator) {
         this(generator);
-        Assert.notNull(prefix);
+        Assert.notNull(prefix, "prefix must not be null");
         this.prefix = prefix;
     }
 
-    /** @see DynamicSkinCssFileNamer#generateCssFileName(DynamicSkinInstanceData) */
+    /**
+     * @see DynamicSkinCssFileNamer#generateCssFileName(DynamicSkinInstanceData)
+     */
     @Override
     public String generateCssFileName(DynamicSkinInstanceData data) {
         final String prefixToUse = this.prefix == null ? data.getSkinName() : this.prefix;

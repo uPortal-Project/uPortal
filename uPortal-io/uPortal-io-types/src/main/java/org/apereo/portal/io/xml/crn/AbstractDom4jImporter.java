@@ -34,7 +34,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.oxm.Unmarshaller;
 import org.springframework.oxm.XmlMappingException;
-import org.springframework.util.xml.FixedXMLEventStreamReader;
+import org.springframework.util.xml.StaxUtils;
 import org.w3c.dom.Document;
 
 /** Generic dom4j import impl */
@@ -106,7 +106,7 @@ public abstract class AbstractDom4jImporter
                 XMLStreamReader xmlStreamReader = staxSource.getXMLStreamReader();
                 if (xmlStreamReader == null) {
                     final XMLEventReader xmlEventReader = staxSource.getXMLEventReader();
-                    xmlStreamReader = new FixedXMLEventStreamReader(xmlEventReader);
+                    xmlStreamReader = StaxUtils.createEventStreamReader(xmlEventReader);
                 }
 
                 document = domConverter.buildDocument(xmlStreamReader);

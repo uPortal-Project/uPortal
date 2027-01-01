@@ -1,0 +1,4 @@
+Method <org.apereo.portal.events.aggr.PortalRawEventsAggregatorImpl.doAggregateRawEventsInternal()> calls method <org.hibernate.Session.getSessionFactory()> in (PortalRawEventsAggregatorImpl.java:529)
+Method <org.apereo.portal.events.aggr.PortalRawEventsAggregatorImpl.doAggregateRawEventsInternal()> references class object <org.hibernate.Session> in (PortalRawEventsAggregatorImpl.java:528)
+Method <org.apereo.portal.events.aggr.PortalRawEventsAggregatorImpl.evictAggregates(java.util.Map)> calls method <org.hibernate.Session.getSessionFactory()> in (PortalRawEventsAggregatorImpl.java:257)
+Method <org.apereo.portal.events.aggr.PortalRawEventsAggregatorImpl.evictAggregates(java.util.Map)> references class object <org.hibernate.Session> in (PortalRawEventsAggregatorImpl.java:256)

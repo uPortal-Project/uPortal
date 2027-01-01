@@ -15,6 +15,7 @@
 package org.apereo.portal.layout.simple;
 
 import com.google.common.cache.Cache;
+import jakarta.annotation.Resource;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -30,11 +31,12 @@ import java.util.Hashtable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
-import javax.annotation.Resource;
 import javax.sql.DataSource;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserProfile;
+import org.apereo.portal.PortalException;
 import org.apereo.portal.UserProfile;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManager;
@@ -64,6 +66,7 @@ import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -80,6 +83,12 @@ import org.w3c.dom.Node;
 public abstract class RDBMUserLayoutStore implements IUserLayoutStore, InitializingBean {
 
     private static final String PROFILE_TABLE_NAME = "UP_USER_PROFILE";
+
+    /** The id of a profile that {@link #readUserProfileByFname} copied and didn't store */
+    private static final int NOT_STORED = -1;
+
+    /** Stands for a null STRUCTURE_SS_ID or THEME_SS_ID until the system user's takes its place */
+    private static final int MISSING_STYLESHEET = Integer.MIN_VALUE;
 
     private static final String UNSUPPORTED_MULTIPLE_LAYOUTS_FOUND =
             "User ID {}'s profiles contain more than one non-zero layout id.  This is currently not supported.";
@@ -118,7 +127,16 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
     public void setPlatformTransactionManager(
             @Qualifier(BasePortalJpaDao.PERSISTENCE_UNIT_NAME)
                     PlatformTransactionManager platformTransactionManager) {
-        transactionOperations = new TransactionTemplate(platformTransactionManager);
+        final TransactionTemplate layoutTransactionTemplate =
+                new TransactionTemplate(platformTransactionManager);
+        /*
+         * A layout save deletes the user's rows and writes them again, and two requests of the
+         * same user may save at once: the later save must replace the rows the earlier one
+         * committed, as READ COMMITTED does everywhere. Under REPEATABLE READ, MariaDB 11.6+ by
+         * default refuses that with "Record has changed since last read" (error 1020) instead.
+         */
+        layoutTransactionTemplate.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        transactionOperations = layoutTransactionTemplate;
 
         final DefaultTransactionDefinition nextStructTransactionDefinition =
                 new DefaultTransactionDefinition();
@@ -142,6 +160,23 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
     @Autowired
     public void setPortletDefinitionRegistry(IPortletDefinitionRegistry portletDefinitionRegistry) {
         this.portletDefinitionRegistry = portletDefinitionRegistry;
+    }
+
+    /**
+     * The part of the layout query after the UP_LAYOUT_STRUCT columns: the parameter columns and
+     * the join when the database supports outer joins, then the user, the layout and the order.
+     */
+    static String layoutRowsQueryTail(IDatabaseMetadata databaseMetadata, int userId, int layoutId)
+            throws SQLException {
+        final String where = " ULS.USER_ID=" + userId + " AND ULS.LAYOUT_ID=" + layoutId;
+        if (databaseMetadata.supportsOuterJoins()) {
+            return ",USP.STRUCT_PARM_NM,USP.STRUCT_PARM_VAL FROM "
+                    + databaseMetadata.getJoinQuery().getQuery("layout")
+                    + where
+                    + " ORDER BY ULS.STRUCT_ID, USP.STRUCT_PARM_NM";
+        }
+        // Without the join there is no USP: STRUCT_ID alone is unique here (MOD-I191)
+        return " FROM UP_LAYOUT_STRUCT ULS WHERE " + where + " ORDER BY ULS.STRUCT_ID";
     }
 
     @Override
@@ -191,10 +226,13 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                 protected IPerson createSingleton(Object... args) {
                     // be sure we only do this once...
                     // Load the "system" user id from the database
+                    // USER_ID is the primary key: a row has one, and no row throws (MOD-I225)
                     final int systemUserId =
-                            jdbcOperations.queryForObject(
-                                    "SELECT USER_ID FROM UP_USER WHERE USER_NAME = 'system'",
-                                    Integer.class);
+                            Objects.requireNonNull(
+                                    jdbcOperations.queryForObject(
+                                            "SELECT USER_ID FROM UP_USER WHERE USER_NAME = 'system'",
+                                            Integer.class),
+                                    "No USER_ID for the 'system' user in UP_USER");
                     logger.info("Found user id {} for the 'system' user.", systemUserId);
                     return new SystemUser(systemUserId);
                 }
@@ -209,7 +247,8 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
     public UserProfile addUserProfile(final IPerson person, final IUserProfile profile) {
         final int userId = person.getID();
         final int layoutId = getLayoutId(person, profile);
-        // generate an id for this profile
+        // Generate an id for this profile. Not in the callback, because it can take a connection
+        final int profileId = getNextKey();
 
         return jdbcOperations.execute(
                 (ConnectionCallback<UserProfile>)
@@ -220,7 +259,6 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                                             "INSERT INTO UP_USER_PROFILE "
                                                     + "(USER_ID, PROFILE_ID, PROFILE_FNAME, PROFILE_NAME, STRUCTURE_SS_ID, THEME_SS_ID,"
                                                     + "DESCRIPTION, LAYOUT_ID) VALUES (?,?,?,?,?,?,?,?)");
-                            int profileId = getNextKey();
                             pstmt.setInt(1, userId);
                             pstmt.setInt(2, profileId);
                             pstmt.setString(3, profile.getProfileFname());
@@ -403,476 +441,455 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                                 }));
     }
 
+    /** Marks a document from {@link #getPersonalUserLayout} that has the system's layout */
+    private static final String SYSTEM_LAYOUT = "org.apereo.portal.layout.systemLayout";
+
+    /**
+     * Whether the user has no nodes of their own for this profile, so that the system's layout was
+     * read in place of the user's. That is so for each reason: no layout id, no such layout, or a
+     * layout without nodes. A copy of the document doesn't have the mark.
+     */
+    public static boolean isSystemLayout(final Document layout) {
+        return layout.getUserData(SYSTEM_LAYOUT) != null;
+    }
+
+    protected static void markSystemLayout(final Document layout) {
+        layout.setUserData(SYSTEM_LAYOUT, Boolean.TRUE, null);
+    }
+
+    /**
+     * The user and the layout id whose layout a user without one starts with. Uses the caller's
+     * connection, since another one could keep many loads at once waiting for each other.
+     */
+    private Tuple<Integer, Integer> getDefaultLayoutIds(
+            Connection con, int realUserId, int newUserId, boolean readOnly) throws SQLException {
+        final int newLayoutId =
+                queryForId(
+                        con,
+                        "SELECT USER_DFLT_LAY_ID FROM UP_USER WHERE USER_ID=?",
+                        realUserId,
+                        "Unable to find default user for USER_ID=" + realUserId);
+
+        // Make sure the next struct id is set in case the user adds a channel
+        final String nextStructIdQuery = "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID=?";
+        final String notFound = "Unable to find NEXT_STRUCT_ID for USER_ID=" + realUserId;
+        final int nextStructId = queryForId(con, nextStructIdQuery, newUserId, notFound);
+
+        int realNextStructId = 0;
+        if (realUserId != newUserId) {
+            // But never make the existing value SMALLER, change it only to make it LARGER (so, get
+            // existing value)
+            realNextStructId = queryForId(con, nextStructIdQuery, realUserId, notFound);
+        }
+
+        if (!readOnly && nextStructId > realNextStructId) {
+            // The user may add a node at this moment, which makes it larger: check it again here
+            try (PreparedStatement update =
+                    con.prepareStatement(
+                            "UPDATE UP_USER SET NEXT_STRUCT_ID=? WHERE USER_ID=?"
+                                    + " AND (NEXT_STRUCT_ID<? OR NEXT_STRUCT_ID IS NULL)")) {
+                update.setInt(1, nextStructId);
+                update.setInt(2, realUserId);
+                update.setInt(3, nextStructId);
+                update.executeUpdate();
+            }
+        }
+
+        return new Tuple<>(newUserId, newLayoutId);
+    }
+
+    private int queryForId(Connection con, String query, int userId, String notFound)
+            throws SQLException {
+        logger.debug("getUserLayout(): {} [{}]", query, userId);
+        try (PreparedStatement pstmt = con.prepareStatement(query)) {
+            pstmt.setInt(1, userId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException(notFound);
+                }
+                return rs.getInt(1);
+            }
+        }
+    }
+
     protected Document getPersonalUserLayout(final IPerson person, final IUserProfile profile) {
         final LocaleManager localeManager = profile.getLocaleManager();
+        // eventually, we need to fix template layout implementations so you can just do this:
+        //        int layoutId=profile.getLayoutId();
+        // but for now:
+        final boolean readOnly = isReadOnly(profile);
+        // Not in the callback below, which holds a connection: these take another one. When many
+        // layouts load at once, each load would hold one and wait for a second.
+        final int systemUserId = getSystemUser().getID();
+        final int ownLayoutId =
+                readOnly
+                        ? profile.getLayoutId()
+                        : getLayoutID(person.getID(), profile.getProfileId());
 
-        return jdbcOperations.execute(
-                (ConnectionCallback<Document>)
-                        con -> {
-                            ResultSet rs;
-                            int userId = person.getID();
-                            final int realUserId = userId;
-                            Document doc = DocumentFactory.getThreadDocument();
-                            Element root = doc.createElement("layout");
-                            // A separate statement is needed so as not to interfere with ResultSet
-                            // of statements used for queries
-                            try (Statement stmt = con.createStatement()) {
-                                long startTime = System.currentTimeMillis();
-                                // eventually, we need to fix template layout implementations so you
-                                // can
-                                // just do this:
-                                //        int layoutId=profile.getLayoutId();
-                                // but for now:
-                                int layoutId = getLayoutID(userId, profile.getProfileId());
+        final long startTime = System.currentTimeMillis();
+        final Document doc = DocumentFactory.getThreadDocument();
+        final HashMap layoutStructure = new HashMap();
+        final int firstStructId =
+                readLayoutStructure(
+                        person,
+                        profile,
+                        localeManager,
+                        systemUserId,
+                        ownLayoutId,
+                        readOnly,
+                        doc,
+                        layoutStructure);
 
-                                // First time, grab the default layout for this user
-                                if (layoutId == 0) {
-                                    final Tuple<Integer, Integer> userLayoutIds =
-                                            transactionOperations.execute(
-                                                    status ->
-                                                            jdbcOperations.execute(
-                                                                    (ConnectionCallback<
-                                                                                    Tuple<
-                                                                                            Integer,
-                                                                                            Integer>>)
-                                                                            con1 -> {
-                                                                                int newUserId =
-                                                                                        getSystemUser()
-                                                                                                .getID();
-                                                                                int newLayoutId;
+        if (layoutStructure.size() > 0) { // We have a layout to work with
+            final Element root = doc.createElement("layout");
+            // Not in the callback either: it looks up the portlet definitions
+            createLayout(layoutStructure, doc, root, firstStructId);
 
-                                                                                String sQuery =
-                                                                                        "SELECT USER_DFLT_LAY_ID FROM UP_USER WHERE USER_ID="
-                                                                                                + realUserId;
-                                                                                logger.debug(
-                                                                                        "getUserLayout(): {}",
-                                                                                        sQuery);
-                                                                                ResultSet rs1 =
-                                                                                        stmt
-                                                                                                .executeQuery(
-                                                                                                        sQuery);
-                                                                                try {
-                                                                                    if (rs1
-                                                                                            .next()) {
-                                                                                        newLayoutId =
-                                                                                                rs1
-                                                                                                        .getInt(
-                                                                                                                1);
-                                                                                    } else {
-                                                                                        final String
-                                                                                                msg =
-                                                                                                        "Unable to find default user for USER_ID="
-                                                                                                                + realUserId;
-                                                                                        throw new SQLException(
-                                                                                                msg);
-                                                                                    }
-                                                                                } finally {
-                                                                                    rs1.close();
-                                                                                }
+            if (logger.isDebugEnabled()) {
+                logger.debug(
+                        "getUserLayout(): Layout document for user {} took {} milliseconds to create",
+                        person.getID(),
+                        System.currentTimeMillis() - startTime);
+            }
 
-                                                                                // Make sure the
-                                                                                // next struct
-                                                                                // id is set in case
-                                                                                // the
-                                                                                // user adds a
-                                                                                // channel
-                                                                                sQuery =
-                                                                                        "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID="
-                                                                                                + newUserId;
-                                                                                logger.debug(
-                                                                                        "getUserLayout(): {}",
-                                                                                        sQuery);
-                                                                                int nextStructId;
-                                                                                rs1 =
-                                                                                        stmt
-                                                                                                .executeQuery(
-                                                                                                        sQuery);
-                                                                                try {
-                                                                                    if (rs1
-                                                                                            .next()) {
-                                                                                        nextStructId =
-                                                                                                rs1
-                                                                                                        .getInt(
-                                                                                                                1);
-                                                                                    } else {
-                                                                                        final String
-                                                                                                msg =
-                                                                                                        "Unable to find NEXT_STRUCT_ID for USER_ID="
-                                                                                                                + realUserId;
-                                                                                        throw new SQLException(
-                                                                                                msg);
-                                                                                    }
-                                                                                } finally {
-                                                                                    rs1.close();
-                                                                                }
+            doc.appendChild(root);
+        }
+        return doc;
+    }
 
-                                                                                int
-                                                                                        realNextStructId =
-                                                                                                0;
-
-                                                                                if (realUserId
-                                                                                        != newUserId) {
-                                                                                    // But never
-                                                                                    // make the
-                                                                                    // existing
-                                                                                    // value
-                                                                                    // SMALLER,
-                                                                                    // change it
-                                                                                    // only to make
-                                                                                    // it
-                                                                                    // LARGER
-                                                                                    // (so, get
-                                                                                    // existing
-                                                                                    // value)
-                                                                                    sQuery =
-                                                                                            "SELECT NEXT_STRUCT_ID FROM UP_USER WHERE USER_ID="
-                                                                                                    + realUserId;
-                                                                                    logger.debug(
-                                                                                            "getUserLayout(): {}",
-                                                                                            sQuery);
-                                                                                    rs1 =
-                                                                                            stmt
-                                                                                                    .executeQuery(
-                                                                                                            sQuery);
-                                                                                    try {
-                                                                                        if (rs1
-                                                                                                .next()) {
-                                                                                            realNextStructId =
-                                                                                                    rs1
-                                                                                                            .getInt(
-                                                                                                                    1);
-                                                                                        } else {
-                                                                                            final
-                                                                                            String
-                                                                                                    msg =
-                                                                                                            "Unable to find NEXT_STRUCT_ID for USER_ID="
-                                                                                                                    + realUserId;
-                                                                                            throw new SQLException(
-                                                                                                    msg);
-                                                                                        }
-                                                                                    } finally {
-                                                                                        rs1.close();
-                                                                                    }
-                                                                                }
-
-                                                                                if (nextStructId
-                                                                                        > realNextStructId) {
-                                                                                    sQuery =
-                                                                                            "UPDATE UP_USER SET NEXT_STRUCT_ID="
-                                                                                                    + nextStructId
-                                                                                                    + " WHERE USER_ID="
-                                                                                                    + realUserId;
-                                                                                    logger.debug(
-                                                                                            "getUserLayout(): {}",
-                                                                                            sQuery);
-                                                                                    stmt
-                                                                                            .executeUpdate(
-                                                                                                    sQuery);
-                                                                                }
-
-                                                                                return new Tuple<>(
-                                                                                        newUserId,
-                                                                                        newLayoutId);
-                                                                            }));
-
-                                    userId = userLayoutIds.first;
-                                    layoutId = userLayoutIds.second;
-                                }
-
-                                int firstStructId;
-
-                                // Flags to enable a default layout lookup if it's needed
-                                boolean foundLayout;
-                                boolean triedDefault = false;
-
-                                // This loop is used to ensure a layout is found for a user. It
-                                // tries
-                                // looking up the layout for the current userID. If one isn't found
-                                // the userID is replaced with the template user ID for this user
-                                // and
-                                // the layout is searched for again. This loop should only ever loop
-                                // once.
-                                do {
-                                    String sQuery =
-                                            "SELECT INIT_STRUCT_ID FROM UP_USER_LAYOUT WHERE USER_ID="
-                                                    + userId
-                                                    + " AND LAYOUT_ID = "
-                                                    + layoutId;
-                                    logger.debug("getUserLayout(): {}", sQuery);
-                                    rs = stmt.executeQuery(sQuery);
-                                    try {
-                                        if (rs.next()) {
-                                            firstStructId = rs.getInt(1);
-                                        } else {
-                                            throw new RuntimeException(
-                                                    "getUserLayout(): No INIT_STRUCT_ID in UP_USER_LAYOUT for USER_ID: "
-                                                            + userId
-                                                            + " and LAYOUT_ID: "
-                                                            + layoutId);
+    /**
+     * Reads the rows of the user's layout, or of the system's, into {@code layoutStructure}.
+     *
+     * @return the id of the first node
+     */
+    private int readLayoutStructure(
+            final IPerson person,
+            final IUserProfile profile,
+            final LocaleManager localeManager,
+            final int systemUserId,
+            final int ownLayoutId,
+            final boolean readOnly,
+            final Document doc,
+            final HashMap layoutStructure) {
+        final Integer firstNode =
+                jdbcOperations.execute(
+                        (ConnectionCallback<Integer>)
+                                con -> {
+                                    ResultSet rs;
+                                    int userId = person.getID();
+                                    final int realUserId = userId;
+                                    int firstStructId;
+                                    // A separate statement is needed so as not to interfere with
+                                    // ResultSet
+                                    // of statements used for queries
+                                    try (Statement stmt = con.createStatement()) {
+                                        int layoutId = ownLayoutId;
+                                        if (layoutId != 0) {
+                                            // The profile may have had none, see getLayoutID
+                                            profile.setLayoutId(layoutId);
                                         }
-                                    } finally {
-                                        rs.close();
-                                    }
 
-                                    String sql;
-                                    if (localeManagerFactory.isLocaleAware()) {
-                                        // This needs to be changed to get the localized strings
-                                        sql =
-                                                "SELECT ULS.STRUCT_ID,ULS.NEXT_STRUCT_ID,ULS.CHLD_STRUCT_ID,ULS.CHAN_ID,ULS.NAME,ULS.TYPE,ULS.HIDDEN,"
-                                                        + "ULS.UNREMOVABLE,ULS.IMMUTABLE";
-                                    } else {
-                                        sql =
-                                                "SELECT ULS.STRUCT_ID,ULS.NEXT_STRUCT_ID,ULS.CHLD_STRUCT_ID,ULS.CHAN_ID,ULS.NAME,ULS.TYPE,ULS.HIDDEN,"
-                                                        + "ULS.UNREMOVABLE,ULS.IMMUTABLE";
-                                    }
-                                    if (databaseMetadata.supportsOuterJoins()) {
-                                        sql +=
-                                                ",USP.STRUCT_PARM_NM,USP.STRUCT_PARM_VAL FROM "
-                                                        + databaseMetadata
-                                                                .getJoinQuery()
-                                                                .getQuery("layout");
-                                    } else {
-                                        sql += " FROM UP_LAYOUT_STRUCT ULS WHERE ";
-                                    }
-                                    sql +=
-                                            " ULS.USER_ID="
-                                                    + userId
-                                                    + " AND ULS.LAYOUT_ID="
-                                                    + layoutId
-                                                    + " ORDER BY ULS.STRUCT_ID";
-                                    logger.debug("getUserLayout(): {}", sql);
-                                    rs = stmt.executeQuery(sql);
+                                        // First time, grab the default layout for this user
+                                        if (layoutId == 0) {
+                                            final Tuple<Integer, Integer> userLayoutIds =
+                                                    getDefaultLayoutIds(
+                                                            con,
+                                                            realUserId,
+                                                            systemUserId,
+                                                            readOnly);
 
-                                    // check for rows in the result set
-                                    foundLayout = rs.next();
+                                            userId = userLayoutIds.first;
+                                            layoutId = userLayoutIds.second;
+                                        }
 
-                                    if (!foundLayout && !triedDefault && userId == realUserId) {
-                                        // If we didn't find any rows and we haven't tried the
-                                        // default
-                                        // user yet
-                                        triedDefault = true;
-                                        rs.close();
+                                        // Flags to enable a default layout lookup if it's needed
+                                        boolean foundLayout;
+                                        boolean triedDefault = false;
 
-                                        // Get the default user ID and layout ID
-                                        sQuery =
-                                                "SELECT USER_DFLT_LAY_ID FROM UP_USER WHERE USER_ID="
-                                                        + getSystemUser().getID();
-                                        logger.debug("getUserLayout(): {}", sQuery);
-                                        rs = stmt.executeQuery(sQuery);
+                                        // This loop is used to ensure a layout is found for a user.
+                                        // It
+                                        // tries
+                                        // looking up the layout for the current userID. If one
+                                        // isn't found
+                                        // the userID is replaced with the template user ID for this
+                                        // user
+                                        // and
+                                        // the layout is searched for again. This loop should only
+                                        // ever loop
+                                        // once.
+                                        do {
+                                            String sQuery =
+                                                    "SELECT INIT_STRUCT_ID FROM UP_USER_LAYOUT WHERE USER_ID="
+                                                            + userId
+                                                            + " AND LAYOUT_ID = "
+                                                            + layoutId;
+                                            logger.debug("getUserLayout(): {}", sQuery);
+                                            rs = stmt.executeQuery(sQuery);
+                                            try {
+                                                if (rs.next()) {
+                                                    firstStructId = rs.getInt(1);
+                                                } else {
+                                                    throw new RuntimeException(
+                                                            "getUserLayout(): No INIT_STRUCT_ID in UP_USER_LAYOUT for USER_ID: "
+                                                                    + userId
+                                                                    + " and LAYOUT_ID: "
+                                                                    + layoutId);
+                                                }
+                                            } finally {
+                                                rs.close();
+                                            }
+
+                                            String sql;
+                                            if (localeManagerFactory.isLocaleAware()) {
+                                                // This needs to be changed to get the localized
+                                                // strings
+                                                sql =
+                                                        "SELECT ULS.STRUCT_ID,ULS.NEXT_STRUCT_ID,ULS.CHLD_STRUCT_ID,ULS.CHAN_ID,ULS.NAME,ULS.TYPE,ULS.HIDDEN,"
+                                                                + "ULS.UNREMOVABLE,ULS.IMMUTABLE";
+                                            } else {
+                                                sql =
+                                                        "SELECT ULS.STRUCT_ID,ULS.NEXT_STRUCT_ID,ULS.CHLD_STRUCT_ID,ULS.CHAN_ID,ULS.NAME,ULS.TYPE,ULS.HIDDEN,"
+                                                                + "ULS.UNREMOVABLE,ULS.IMMUTABLE";
+                                            }
+                                            sql +=
+                                                    layoutRowsQueryTail(
+                                                            databaseMetadata, userId, layoutId);
+                                            logger.debug("getUserLayout(): {}", sql);
+                                            rs = stmt.executeQuery(sql);
+
+                                            // check for rows in the result set
+                                            foundLayout = rs.next();
+
+                                            if (!foundLayout
+                                                    && !triedDefault
+                                                    && userId == realUserId) {
+                                                // If we didn't find any rows and we haven't tried
+                                                // the
+                                                // default
+                                                // user yet
+                                                triedDefault = true;
+                                                rs.close();
+
+                                                // Get the default user ID and layout ID
+                                                sQuery =
+                                                        "SELECT USER_DFLT_LAY_ID FROM UP_USER WHERE USER_ID="
+                                                                + systemUserId;
+                                                logger.debug("getUserLayout(): {}", sQuery);
+                                                rs = stmt.executeQuery(sQuery);
+                                                try {
+                                                    rs.next();
+                                                    userId = systemUserId;
+                                                    layoutId = rs.getInt(1);
+                                                } finally {
+                                                    rs.close();
+                                                }
+                                            } else {
+                                                // We tried the default or actually found a layout
+                                                break;
+                                            }
+                                        } while (!foundLayout);
+                                        if (userId != realUserId) {
+                                            markSystemLayout(doc);
+                                        }
+
+                                        StringBuilder structChanIds = new StringBuilder();
+
                                         try {
-                                            rs.next();
-                                            userId = getSystemUser().getID();
-                                            layoutId = rs.getInt(1);
+                                            int lastStructId;
+                                            LayoutStructure ls;
+                                            String sepChar = "";
+                                            if (foundLayout) {
+                                                int structId = rs.getInt(1);
+                                                // Result Set returns 0 by default if structId was
+                                                // null
+                                                // Except if you are using poolman 2.0.4 in which
+                                                // case you
+                                                // get
+                                                // -1 back
+                                                if (rs.wasNull()) {
+                                                    structId = 0;
+                                                }
+                                                readLayout:
+                                                while (true) {
+
+                                                    int nextId = rs.getInt(2);
+                                                    if (rs.wasNull()) {
+                                                        nextId = 0;
+                                                    }
+                                                    int childId = rs.getInt(3);
+                                                    if (rs.wasNull()) {
+                                                        childId = 0;
+                                                    }
+                                                    int chanId = rs.getInt(4);
+                                                    if (rs.wasNull()) {
+                                                        chanId = 0;
+                                                    }
+                                                    String temp5 =
+                                                            rs.getString(
+                                                                    5); // Some JDBC drivers require
+                                                    // columns
+                                                    // accessed in order
+                                                    String temp6 =
+                                                            rs.getString(
+                                                                    6); // Access 5 and 6 now, save
+                                                    // till
+                                                    // needed.
+
+                                                    // uPortal i18n
+                                                    int name_index, value_index;
+                                                    if (localeManagerFactory.isLocaleAware()) {
+                                                        List<Locale> locales =
+                                                                localeManager.getLocales();
+                                                        String locale = locales.get(0).toString();
+                                                        ls =
+                                                                new LayoutStructure(
+                                                                        structId,
+                                                                        nextId,
+                                                                        childId,
+                                                                        chanId,
+                                                                        rs.getString(7),
+                                                                        rs.getString(8),
+                                                                        rs.getString(9),
+                                                                        locale);
+                                                        name_index = 10;
+                                                        value_index = 11;
+                                                    } else {
+                                                        ls =
+                                                                new LayoutStructure(
+                                                                        structId,
+                                                                        nextId,
+                                                                        childId,
+                                                                        chanId,
+                                                                        rs.getString(7),
+                                                                        rs.getString(8),
+                                                                        rs.getString(9));
+                                                        name_index = 10;
+                                                        value_index = 11;
+                                                    }
+                                                    layoutStructure.put(structId, ls);
+                                                    lastStructId = structId;
+                                                    if (!ls.isChannel()) {
+                                                        ls.addFolderData(
+                                                                temp5,
+                                                                temp6); // Plug in saved column
+                                                        // values
+                                                    }
+                                                    if (databaseMetadata.supportsOuterJoins()) {
+                                                        do {
+                                                            String name = rs.getString(name_index);
+                                                            String value =
+                                                                    rs.getString(
+                                                                            value_index); // Oracle
+                                                            // JDBC
+                                                            // requires us to do
+                                                            // this for longs
+                                                            if (name != null) { // may not be there
+                                                                // because
+                                                                // of
+                                                                // the join
+                                                                ls.addParameter(name, value);
+                                                            }
+                                                            if (!rs.next()) {
+                                                                break readLayout;
+                                                            }
+                                                            structId = rs.getInt(1);
+                                                            if (rs.wasNull()) {
+                                                                structId = 0;
+                                                            }
+                                                        } while (structId == lastStructId);
+                                                    } else { // Do second SELECT later on for
+                                                        // structure
+                                                        // parameters
+                                                        if (ls.isChannel()) {
+                                                            structChanIds
+                                                                    .append(sepChar)
+                                                                    .append(ls.getChanId());
+                                                            sepChar = ",";
+                                                        }
+                                                        if (rs.next()) {
+                                                            structId = rs.getInt(1);
+                                                            if (rs.wasNull()) {
+                                                                structId = 0;
+                                                            }
+                                                        } else {
+                                                            break readLayout;
+                                                        }
+                                                    }
+                                                } // while
+                                            }
                                         } finally {
                                             rs.close();
                                         }
-                                    } else {
-                                        // We tried the default or actually found a layout
-                                        break;
-                                    }
-                                } while (!foundLayout);
 
-                                HashMap layoutStructure = new HashMap();
-                                StringBuilder structChanIds = new StringBuilder();
+                                        if (!databaseMetadata.supportsOuterJoins()
+                                                && structChanIds.length()
+                                                        > 0) { // Pick up structure parameters
+                                            // first, get the struct ids for the channels
+                                            String sql =
+                                                    "SELECT STRUCT_ID FROM UP_LAYOUT_STRUCT WHERE USER_ID="
+                                                            + userId
+                                                            + " AND LAYOUT_ID="
+                                                            + layoutId
+                                                            + " AND CHAN_ID IN ("
+                                                            + structChanIds.toString()
+                                                            + ") ORDER BY STRUCT_ID";
 
-                                try {
-                                    int lastStructId;
-                                    LayoutStructure ls;
-                                    String sepChar = "";
-                                    if (foundLayout) {
-                                        int structId = rs.getInt(1);
-                                        // Result Set returns 0 by default if structId was null
-                                        // Except if you are using poolman 2.0.4 in which case you
-                                        // get
-                                        // -1 back
-                                        if (rs.wasNull()) {
-                                            structId = 0;
-                                        }
-                                        readLayout:
-                                        while (true) {
+                                            logger.debug("getUserLayout(): {}", sql);
+                                            StringBuilder structIdsSB = new StringBuilder();
+                                            String sep = "";
+                                            rs = stmt.executeQuery(sql);
+                                            try {
+                                                // use the results to build a correct list of struct
+                                                // ids to
+                                                // look
+                                                // for
+                                                while (rs.next()) {
+                                                    structIdsSB.append(sep).append(rs.getString(1));
+                                                    sep = ",";
+                                                } // while
+                                            } finally {
+                                                rs.close();
+                                            } // be a good doobie
 
-                                            int nextId = rs.getInt(2);
-                                            if (rs.wasNull()) {
-                                                nextId = 0;
-                                            }
-                                            int childId = rs.getInt(3);
-                                            if (rs.wasNull()) {
-                                                childId = 0;
-                                            }
-                                            int chanId = rs.getInt(4);
-                                            if (rs.wasNull()) {
-                                                chanId = 0;
-                                            }
-                                            String temp5 =
-                                                    rs.getString(
-                                                            5); // Some JDBC drivers require columns
-                                            // accessed in order
-                                            String temp6 =
-                                                    rs.getString(
-                                                            6); // Access 5 and 6 now, save till
-                                            // needed.
-
-                                            // uPortal i18n
-                                            int name_index, value_index;
-                                            if (localeManagerFactory.isLocaleAware()) {
-                                                List<Locale> locales = localeManager.getLocales();
-                                                String locale = locales.get(0).toString();
-                                                ls =
-                                                        new LayoutStructure(
-                                                                structId,
-                                                                nextId,
-                                                                childId,
-                                                                chanId,
-                                                                rs.getString(7),
-                                                                rs.getString(8),
-                                                                rs.getString(9),
-                                                                locale);
-                                                name_index = 10;
-                                                value_index = 11;
-                                            } else {
-                                                ls =
-                                                        new LayoutStructure(
-                                                                structId,
-                                                                nextId,
-                                                                childId,
-                                                                chanId,
-                                                                rs.getString(7),
-                                                                rs.getString(8),
-                                                                rs.getString(9));
-                                                name_index = 10;
-                                                value_index = 11;
-                                            }
-                                            layoutStructure.put(structId, ls);
-                                            lastStructId = structId;
-                                            if (!ls.isChannel()) {
-                                                ls.addFolderData(
-                                                        temp5,
-                                                        temp6); // Plug in saved column values
-                                            }
-                                            if (databaseMetadata.supportsOuterJoins()) {
-                                                do {
-                                                    String name = rs.getString(name_index);
-                                                    String value =
-                                                            rs.getString(
-                                                                    value_index); // Oracle JDBC
-                                                    // requires us to do
-                                                    // this for longs
-                                                    if (name != null) { // may not be there because
-                                                        // of
-                                                        // the join
-                                                        ls.addParameter(name, value);
-                                                    }
-                                                    if (!rs.next()) {
-                                                        break readLayout;
-                                                    }
-                                                    structId = rs.getInt(1);
-                                                    if (rs.wasNull()) {
-                                                        structId = 0;
-                                                    }
-                                                } while (structId == lastStructId);
-                                            } else { // Do second SELECT later on for structure
-                                                // parameters
-                                                if (ls.isChannel()) {
-                                                    structChanIds
-                                                            .append(sepChar)
-                                                            .append(ls.getChanId());
-                                                    sepChar = ",";
-                                                }
+                                            sql =
+                                                    "SELECT STRUCT_ID, STRUCT_PARM_NM,STRUCT_PARM_VAL FROM UP_LAYOUT_PARAM WHERE USER_ID="
+                                                            + userId
+                                                            + " AND LAYOUT_ID="
+                                                            + layoutId
+                                                            + " AND STRUCT_ID IN ("
+                                                            + structIdsSB.toString()
+                                                            + ") ORDER BY STRUCT_ID, STRUCT_PARM_NM";
+                                            logger.debug("getUserLayout(): {}", sql);
+                                            rs = stmt.executeQuery(sql);
+                                            try {
                                                 if (rs.next()) {
-                                                    structId = rs.getInt(1);
-                                                    if (rs.wasNull()) {
-                                                        structId = 0;
+                                                    int structId = rs.getInt(1);
+                                                    readParm:
+                                                    while (true) {
+                                                        LayoutStructure ls =
+                                                                (LayoutStructure)
+                                                                        layoutStructure.get(
+                                                                                structId);
+                                                        int lastStructId = structId;
+                                                        do {
+                                                            ls.addParameter(
+                                                                    rs.getString(2),
+                                                                    rs.getString(3));
+                                                            if (!rs.next()) {
+                                                                break readParm;
+                                                            }
+                                                        } while ((structId = rs.getInt(1))
+                                                                == lastStructId);
                                                     }
-                                                } else {
-                                                    break readLayout;
                                                 }
-                                            }
-                                        } // while
-                                    }
-                                } finally {
-                                    rs.close();
-                                }
-
-                                if (!databaseMetadata.supportsOuterJoins()
-                                        && structChanIds.length()
-                                                > 0) { // Pick up structure parameters
-                                    // first, get the struct ids for the channels
-                                    String sql =
-                                            "SELECT STRUCT_ID FROM UP_LAYOUT_STRUCT WHERE USER_ID="
-                                                    + userId
-                                                    + " AND LAYOUT_ID="
-                                                    + layoutId
-                                                    + " AND CHAN_ID IN ("
-                                                    + structChanIds.toString()
-                                                    + ") ORDER BY STRUCT_ID";
-
-                                    logger.debug("getUserLayout(): {}", sql);
-                                    StringBuilder structIdsSB = new StringBuilder();
-                                    String sep = "";
-                                    rs = stmt.executeQuery(sql);
-                                    try {
-                                        // use the results to build a correct list of struct ids to
-                                        // look
-                                        // for
-                                        while (rs.next()) {
-                                            structIdsSB.append(sep).append(rs.getString(1));
-                                            sep = ",";
-                                        } // while
-                                    } finally {
-                                        rs.close();
-                                    } // be a good doobie
-
-                                    sql =
-                                            "SELECT STRUCT_ID, STRUCT_PARM_NM,STRUCT_PARM_VAL FROM UP_LAYOUT_PARAM WHERE USER_ID="
-                                                    + userId
-                                                    + " AND LAYOUT_ID="
-                                                    + layoutId
-                                                    + " AND STRUCT_ID IN ("
-                                                    + structIdsSB.toString()
-                                                    + ") ORDER BY STRUCT_ID";
-                                    logger.debug("getUserLayout(): {}", sql);
-                                    rs = stmt.executeQuery(sql);
-                                    try {
-                                        if (rs.next()) {
-                                            int structId = rs.getInt(1);
-                                            readParm:
-                                            while (true) {
-                                                LayoutStructure ls =
-                                                        (LayoutStructure)
-                                                                layoutStructure.get(structId);
-                                                int lastStructId = structId;
-                                                do {
-                                                    ls.addParameter(
-                                                            rs.getString(2), rs.getString(3));
-                                                    if (!rs.next()) {
-                                                        break readParm;
-                                                    }
-                                                } while ((structId = rs.getInt(1)) == lastStructId);
+                                            } finally {
+                                                rs.close();
                                             }
                                         }
-                                    } finally {
-                                        rs.close();
                                     }
-                                }
-
-                                if (layoutStructure.size() > 0) { // We have a layout to work with
-                                    createLayout(layoutStructure, doc, root, firstStructId);
-                                    layoutStructure.clear();
-
-                                    if (logger.isDebugEnabled()) {
-                                        long stopTime = System.currentTimeMillis();
-                                        long timeTook = stopTime - startTime;
-                                        logger.debug(
-                                                "getUserLayout(): Layout document for user {} took {} milliseconds to create",
-                                                userId,
-                                                timeTook);
-                                    }
-
-                                    doc.appendChild(root);
-                                }
-                            }
-                            return doc;
-                        });
+                                    return firstStructId;
+                                });
+        return Objects.requireNonNull(firstNode);
     }
 
     private final ThreadLocal<Cache<Tuple<String, String>, UserProfile>> profileCacheHolder =
@@ -895,9 +912,48 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
 
     @Override
     public UserProfile getUserProfileByFname(final IPerson person, final String profileFname) {
+        return getUserProfileByFname(person, profileFname, true);
+    }
+
+    @Override
+    public UserProfile readUserProfileByFname(final IPerson person, final String profileFname) {
+        final UserProfile profile = getReadOnlyProfile(person, profileFname);
+        // The profile may be older than the layout, which the user saved under another profile
+        if (profile.getLayoutId() == 0) {
+            profile.setLayoutId(getLayoutId(person, profile));
+        }
+        return profile;
+    }
+
+    /** The profile that a sign-in would get, for a caller that must not write */
+    protected UserProfile getReadOnlyProfile(final IPerson person, final String profileFname) {
+        return new ReadOnlyProfile(getUserProfileByFname(person, profileFname, false));
+    }
+
+    /** Whether nothing may be stored for this profile, which may not be in the database */
+    protected static boolean isReadOnly(final IUserProfile profile) {
+        return profile instanceof ReadOnlyProfile;
+    }
+
+    private static final class ReadOnlyProfile extends UserProfile {
+        private static final long serialVersionUID = 1L;
+
+        ReadOnlyProfile(UserProfile profile) {
+            super(profile);
+            setLocaleManager(profile.getLocaleManager());
+        }
+    }
+
+    /**
+     * @param store whether a profile the user doesn't have is stored, as a copy of the system
+     *     user's; if not, the copy has the id {@link #NOT_STORED}
+     */
+    private UserProfile getUserProfileByFname(
+            final IPerson person, final String profileFname, final boolean store) {
         Tuple<String, String> key = null;
+        // The cached profiles are for callers that need a stored one
         final Cache<Tuple<String, String>, UserProfile> profileCache =
-                getProfileImportExportCache();
+                store ? getProfileImportExportCache() : null;
         if (profileCache != null) {
             key = new Tuple<>(person.getUserName(), profileFname);
             final UserProfile profile = profileCache.getIfPresent(key);
@@ -908,131 +964,99 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
 
         logger.debug("Getting profile {} for user {}", profileFname, person.getID());
         final int userId = person.getID();
-        final UserProfile userProfile =
-                jdbcOperations.execute(
-                        (ConnectionCallback<UserProfile>)
-                                con -> {
-                                    String query =
-                                            "SELECT USER_ID, PROFILE_ID, PROFILE_NAME, DESCRIPTION, "
-                                                    + "LAYOUT_ID, STRUCTURE_SS_ID, THEME_SS_ID FROM UP_USER_PROFILE WHERE "
-                                                    + "USER_ID=? AND PROFILE_FNAME=?";
-                                    PreparedStatement pstmt = con.prepareStatement(query);
-                                    pstmt.setInt(1, userId);
-                                    pstmt.setString(2, profileFname);
-                                    try {
-                                        logger.debug(
-                                                "getUserProfileByFname(): {} userId: {} profileFname: {}",
-                                                query,
-                                                userId,
-                                                profileFname);
-                                        try (ResultSet rs = pstmt.executeQuery()) {
-                                            if (rs.next()) {
-                                                int profileId = rs.getInt(2);
-                                                String profileName = rs.getString(3);
-                                                String profileDesc = rs.getString(4);
-                                                int layoutId = rs.getInt(5);
-                                                if (rs.wasNull()) {
-                                                    layoutId = 0;
-                                                }
-                                                int structSsId = rs.getInt(6);
-                                                if (rs.wasNull()) {
-                                                    // This is probably a data issue and probably an
-                                                    // export operation;  defer to the system
-                                                    // user...
-                                                    if (!person.equals(getSystemUser())) {
-                                                        structSsId =
-                                                                getSystemProfileByFname(
-                                                                                profileFname)
-                                                                        .getStructureStylesheetId();
-                                                    } else {
-                                                        String msg =
-                                                                "The system user profile has no structure stylesheet Id.";
-                                                        throw new IllegalStateException(msg);
-                                                    }
-                                                }
-                                                int themeSsId = rs.getInt(7);
-                                                if (rs.wasNull()) {
-                                                    // This is probably a data issue and probably an
-                                                    // export operation;  defer to the system
-                                                    // user...
-                                                    if (!person.equals(getSystemUser())) {
-                                                        themeSsId =
-                                                                getSystemProfileByFname(
-                                                                                profileFname)
-                                                                        .getThemeStylesheetId();
-                                                    } else {
-                                                        String msg =
-                                                                "The system user profile has no theme stylesheet Id.";
-                                                        throw new IllegalStateException(msg);
-                                                    }
-                                                }
-                                                UserProfile userProfile1 =
-                                                        new UserProfile(
-                                                                profileId,
-                                                                profileFname,
-                                                                profileName,
-                                                                profileDesc,
-                                                                layoutId,
-                                                                structSsId,
-                                                                themeSsId);
-                                                final Locale[] userLocales =
-                                                        localeStore.getUserLocales(person);
-                                                final LocaleManager localeManager =
-                                                        localeManagerFactory.createLocaleManager(
-                                                                person, Arrays.asList(userLocales));
-                                                userProfile1.setLocaleManager(localeManager);
-                                                return userProfile1;
-                                            }
+        final String query =
+                "SELECT PROFILE_ID, PROFILE_NAME, DESCRIPTION, LAYOUT_ID, STRUCTURE_SS_ID, THEME_SS_ID"
+                        + " FROM UP_USER_PROFILE WHERE USER_ID=? AND PROFILE_FNAME=?";
+        logger.debug(
+                "getUserProfileByFname(): {} userId: {} profileFname: {}",
+                query,
+                userId,
+                profileFname);
+        // The query gives its connection back before anything below takes another one. When many
+        // people sign in at once, each of them would hold one and wait for a second.
+        final List<UserProfile> stored =
+                jdbcOperations.query(
+                        query,
+                        (rs, row) ->
+                                new UserProfile(
+                                        rs.getInt(1),
+                                        profileFname,
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getInt(4), // 0 for null
+                                        getIdOrMissing(rs, 5),
+                                        getIdOrMissing(rs, 6)),
+                        userId,
+                        profileFname);
+        final UserProfile userProfile;
+        if (stored.isEmpty()) {
+            userProfile = copyTemplateProfile(person, profileFname, store);
+        } else {
+            userProfile = stored.get(0);
+            addMissingStylesheets(person, userProfile);
+        }
+        userProfile.setLocaleManager(
+                localeManagerFactory.createLocaleManager(
+                        person, Arrays.asList(localeStore.getUserLocales(person))));
 
-                                            /* Try to copy the template profile. */
-                                            logger.debug(
-                                                    "Copying template profile {} to user {}",
-                                                    profileFname,
-                                                    person.getID());
-                                            rs.close();
-                                            pstmt.close();
-
-                                            int defaultProfileUser = getSystemUser().getID();
-                                            IPerson defaultProfilePerson = new PersonImpl();
-                                            defaultProfilePerson.setID(defaultProfileUser);
-                                            if (defaultProfilePerson.getID() != person.getID()) {
-                                                UserProfile templateProfile =
-                                                        getUserProfileByFname(
-                                                                defaultProfilePerson, profileFname);
-                                                if (templateProfile != null) {
-                                                    UserProfile newUserProfile =
-                                                            new UserProfile(templateProfile);
-                                                    final Locale[] userLocales =
-                                                            localeStore.getUserLocales(person);
-                                                    newUserProfile.setLayoutId(0);
-                                                    newUserProfile =
-                                                            addUserProfile(person, newUserProfile);
-
-                                                    final LocaleManager localeManager =
-                                                            localeManagerFactory
-                                                                    .createLocaleManager(
-                                                                            person,
-                                                                            Arrays.asList(
-                                                                                    userLocales));
-                                                    newUserProfile.setLocaleManager(localeManager);
-                                                    return newUserProfile;
-                                                }
-                                            }
-
-                                            throw new RuntimeException(
-                                                    "Unable to find User Profile for userId "
-                                                            + userId
-                                                            + " and profile "
-                                                            + profileFname);
-                                        }
-                                    } finally {
-                                        pstmt.close();
-                                    }
-                                });
         if (profileCache != null) {
             profileCache.put(key, userProfile);
         }
         return userProfile;
+    }
+
+    private static int getIdOrMissing(final ResultSet rs, final int column) throws SQLException {
+        final int id = rs.getInt(column);
+        return rs.wasNull() ? MISSING_STYLESHEET : id;
+    }
+
+    /**
+     * A profile without a stylesheet is probably a data issue and probably an export operation:
+     * defer to the system user.
+     */
+    private void addMissingStylesheets(final IPerson person, final UserProfile profile) {
+        final boolean noStructure = profile.getStructureStylesheetId() == MISSING_STYLESHEET;
+        final boolean noTheme = profile.getThemeStylesheetId() == MISSING_STYLESHEET;
+        if (!noStructure && !noTheme) {
+            return;
+        }
+        if (person.equals(getSystemUser())) {
+            throw new IllegalStateException(
+                    "The system user profile has no "
+                            + (noStructure ? "structure" : "theme")
+                            + " stylesheet Id.");
+        }
+        final IUserProfile systemProfile = getSystemProfileByFname(profile.getProfileFname());
+        if (noStructure) {
+            profile.setStructureStylesheetId(systemProfile.getStructureStylesheetId());
+        }
+        if (noTheme) {
+            profile.setThemeStylesheetId(systemProfile.getThemeStylesheetId());
+        }
+    }
+
+    /** The system user's profile as this person's, for one who doesn't have it yet */
+    private UserProfile copyTemplateProfile(
+            final IPerson person, final String profileFname, final boolean store) {
+        logger.debug("Copying template profile {} to user {}", profileFname, person.getID());
+        final IPerson defaultProfilePerson = new PersonImpl();
+        defaultProfilePerson.setID(getSystemUser().getID());
+        if (defaultProfilePerson.getID() == person.getID()) {
+            throw new RuntimeException(
+                    "Unable to find User Profile for userId "
+                            + person.getID()
+                            + " and profile "
+                            + profileFname);
+        }
+        final UserProfile newUserProfile =
+                new UserProfile(getUserProfileByFname(defaultProfilePerson, profileFname));
+        newUserProfile.setLayoutId(0);
+        if (store) {
+            return addUserProfile(person, newUserProfile);
+        }
+        newUserProfile.setProfileId(NOT_STORED);
+        newUserProfile.setLayoutId(getLayoutId(person, newUserProfile));
+        return newUserProfile;
     }
 
     @Override
@@ -1113,6 +1137,14 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                                         con -> {
                                             int layoutId;
                                             ResultSet rs;
+
+                                            if (!lockUserProfiles(con, userId)) {
+                                                // Such as a user deleted while signed in
+                                                logger.warn(
+                                                        "No UP_USER_PROFILE row for user id {} to lock; saving the layout"
+                                                                + " without the lock",
+                                                        userId);
+                                            }
 
                                             // Eventually we want to be able to just get layoutId
                                             // from
@@ -1310,12 +1342,11 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
 
                                             if (firstLayout) {
                                                 sql =
-                                                        "UPDATE UP_USER_PROFILE SET LAYOUT_ID=1 WHERE USER_ID=? AND PROFILE_ID=?";
+                                                        "UPDATE UP_USER_PROFILE SET LAYOUT_ID=1 WHERE USER_ID=?";
                                                 pstmt = con.prepareStatement(sql);
                                                 try {
                                                     pstmt.clearParameters();
                                                     pstmt.setInt(1, userId);
-                                                    pstmt.setInt(2, profileId);
                                                     logger.debug(sql);
                                                     pstmt.executeUpdate();
                                                 } finally {
@@ -1332,6 +1363,34 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
                     "setUserLayout(): Layout document for user {} took {} milliseconds to save",
                     userId,
                     timeTook);
+        }
+    }
+
+    /*
+     * Locks the user's profile rows until the save commits, so that two saves of one user run
+     * one after the other: the later one reads the layout id and deletes the rows of the earlier
+     * one after its commit. Without the lock, both deleted before either inserted (a first
+     * layout), or, on PostgreSQL, the later delete waited for the earlier one and then skipped
+     * the rows it had inserted. Either way an insert failed on the primary key (MOD-I399).
+     *
+     * The lock takes every profile row of the user, not only the saved profile's row: a user has
+     * a row per profile, such as a desktop and a mobile one, and the profiles share one layout id,
+     * so two sessions that save different profiles write the same layout rows. A reset of all
+     * profiles (UserLayoutHelperImpl) takes the rows with this same statement first.
+     *
+     * The profile rows give the layout id. The UP_USER row would order the saves as well, but
+     * getNextStructId takes it while the layout manager's monitor is held (updateNode), and a
+     * save that joins a caller's transaction keeps its locks after the monitor is released. The
+     * two could wait for each other where the database can't see it.
+     *
+     * Returns false if the user has no such row, so that nothing is locked.
+     */
+    protected boolean lockUserProfiles(Connection con, int userId) throws SQLException {
+        final String sql = "UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?";
+        try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setInt(1, userId);
+            logger.debug(sql);
+            return pstmt.executeUpdate() > 0;
         }
     }
 
@@ -1478,46 +1537,87 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
     }
 
     /**
-     * Returns the current layout ID for the user and profile. If the profile doesn't exist or the
-     * layout_id field is null 0 is returned.
+     * The user has a layout with this id, or parts of one. A layout with nodes and without a row in
+     * UP_USER_LAYOUT is damaged: reading it fails, and it must not be replaced.
+     */
+    private static final String LAYOUT_EXISTS =
+            "(EXISTS (SELECT 1 FROM UP_USER_LAYOUT UUL "
+                    + "WHERE UUL.USER_ID=UUP.USER_ID AND UUL.LAYOUT_ID=UUP.LAYOUT_ID) "
+                    + "OR EXISTS (SELECT 1 FROM UP_LAYOUT_STRUCT ULS "
+                    + "WHERE ULS.USER_ID=UUP.USER_ID AND ULS.LAYOUT_ID=UUP.LAYOUT_ID))";
+
+    /**
+     * Refuses to read the layout of another user, such as a fragment's owner, whose profile was
+     * imported and whose layout wasn't yet. The system's layout in its place would make the users
+     * of the fragment lose their changes to it.
+     *
+     * @param profile only its fname counts, as a profile that isn't stored has no id
+     */
+    protected void requireImportedLayout(IPerson owner, IUserProfile profile) {
+        if (!jdbcOperations
+                .queryForList(
+                        "SELECT UUP.LAYOUT_ID FROM UP_USER_PROFILE UUP WHERE UUP.USER_ID=?"
+                                + " AND UUP.PROFILE_FNAME=? AND UUP.LAYOUT_ID<>0 AND NOT "
+                                + LAYOUT_EXISTS,
+                        Integer.class,
+                        owner.getID(),
+                        profile.getProfileFname())
+                .isEmpty()) {
+            throw new PortalException(
+                    "User '"
+                            + owner.getUserName()
+                            + "' has an imported profile and no layout. Import the user's layout");
+        }
+    }
+
+    /**
+     * Returns the current layout ID for the user and profile. A user has one layout for all
+     * profiles, so if this one names none, the layout of another profile counts: uPortal 5 wrote
+     * the ID only into the profile that saved first, and the first save of the other one replaced
+     * the user's layout. If no profile of the user has a layout that exists, 0 is returned. The
+     * import of a profile sets the field to 1 before the user's layout is imported, and the user
+     * may have none.
      *
      * @param userId The userId for the profile
      * @param profileId The profileId for the profile
-     * @return The layout_id field or 0 if it does not exist or is null
+     * @return The layout_id field or 0 if it or the layout does not exist
      */
     private int getLayoutID(final int userId, final int profileId) {
-        return jdbcOperations.execute(
-                (ConnectionCallback<Integer>)
-                        con -> {
-                            String query =
-                                    "SELECT LAYOUT_ID "
-                                            + "FROM UP_USER_PROFILE "
-                                            + "WHERE USER_ID=? AND PROFILE_ID=?";
+        // The callback always returns an int (MOD-I225)
+        return Objects.requireNonNull(
+                jdbcOperations.execute(
+                        (ConnectionCallback<Integer>)
+                                con -> {
+                                    String query =
+                                            "SELECT UUP.LAYOUT_ID FROM UP_USER_PROFILE UUP WHERE UUP.USER_ID=? AND "
+                                                    + LAYOUT_EXISTS
+                                                    + " ORDER BY CASE WHEN UUP.PROFILE_ID=? THEN 0 ELSE 1 END, UUP.PROFILE_ID";
 
-                            int layoutId = 0;
-                            PreparedStatement pstmt = con.prepareStatement(query);
+                                    int layoutId = 0;
+                                    PreparedStatement pstmt = con.prepareStatement(query);
 
-                            logger.debug(
-                                    "getLayoutID(userId={}, profileId={} ): {}",
-                                    userId,
-                                    profileId,
-                                    query);
+                                    logger.debug(
+                                            "getLayoutID(userId={}, profileId={} ): {}",
+                                            userId,
+                                            profileId,
+                                            query);
 
-                            pstmt.setInt(1, userId);
-                            pstmt.setInt(2, profileId);
-                            try {
-                                ResultSet rs = pstmt.executeQuery();
-                                if (rs.next()) {
-                                    layoutId = rs.getInt(1);
+                                    pstmt.setInt(1, userId);
+                                    pstmt.setInt(2, profileId);
+                                    try {
+                                        ResultSet rs = pstmt.executeQuery();
+                                        if (rs.next()) {
+                                            layoutId = rs.getInt(1);
 
-                                    if (rs.wasNull()) {
-                                        layoutId = 0;
+                                            if (rs.wasNull()) {
+                                                layoutId = 0;
+                                            }
+                                        }
+                                    } finally {
+                                        pstmt.close();
                                     }
-                                }
-                            } finally {
-                                pstmt.close();
-                            }
-                            return layoutId;
-                        });
+                                    return layoutId;
+                                }),
+                "No LAYOUT_ID from UP_USER_PROFILE for user " + userId + ", profile " + profileId);
     }
 }

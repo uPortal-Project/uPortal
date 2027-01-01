@@ -32,6 +32,17 @@ import org.w3c.dom.NodeList;
 public class UserPrefsHandler {
 
     /**
+     * {@link #setUserPreference(Element, String, IPerson)} for the node with this id in the layout
+     * document, which the user's sessions share. The document is held meanwhile.
+     */
+    public static void setUserPreference(
+            Document layout, String nodeId, String attributeName, IPerson person) {
+        synchronized (layout) {
+            setUserPreference(layout.getElementById(nodeId), attributeName, person);
+        }
+    }
+
+    /**
      * Records changes made to element attributes that are defined as being part of a user's user
      * preferences object and not part of the layout. These attributes are specified in the .sdf
      * files for the structure and theme stylesheets. The value is not stored in the layout but the

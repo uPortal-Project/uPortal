@@ -14,17 +14,17 @@
  */
 package org.apereo.portal.utils.web;
 
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponseWrapper;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Collection;
 import java.util.Locale;
-import javax.servlet.ServletOutputStream;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpServletResponseWrapper;
-import org.apache.commons.lang.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /**
  * A custom HttpServletResponse wrapper that does NOT extend {@link HttpServletResponseWrapper} to
@@ -37,7 +37,7 @@ public abstract class AbstractHttpServletResponseWrapper implements HttpServletR
     private final HttpServletResponse httpServletResponse;
 
     public AbstractHttpServletResponseWrapper(HttpServletResponse httpServletResponse) {
-        Validate.notNull(httpServletResponse, "request can not be null");
+        Assert.notNull(httpServletResponse, "request can not be null");
         this.httpServletResponse = httpServletResponse;
     }
 
@@ -93,18 +93,6 @@ public abstract class AbstractHttpServletResponseWrapper implements HttpServletR
     @Override
     public String getContentType() {
         return this.httpServletResponse.getContentType();
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public String encodeUrl(String url) {
-        return this.httpServletResponse.encodeUrl(url);
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public String encodeRedirectUrl(String url) {
-        return this.httpServletResponse.encodeRedirectUrl(url);
     }
 
     @Override
@@ -190,12 +178,6 @@ public abstract class AbstractHttpServletResponseWrapper implements HttpServletR
     @Override
     public void setStatus(int sc) {
         this.httpServletResponse.setStatus(sc);
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public void setStatus(int sc, String sm) {
-        this.httpServletResponse.setStatus(sc, sm);
     }
 
     @Override

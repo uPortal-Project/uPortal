@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.events;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Set;
 import javax.portlet.PortletRequest;
-import javax.servlet.http.HttpServletRequest;
 
 /**
  * Tracks events that have been fired during this request and provides a thread-safe read-only set

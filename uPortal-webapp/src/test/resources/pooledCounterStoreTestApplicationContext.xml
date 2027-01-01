@@ -21,14 +21,14 @@
 -->
 <beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:util="http://www.springframework.org/schema/util"
-    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-                        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd">
+    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
     
     <bean id="rdbmPropertiesPlacholder" class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
         <property name="location" value="classpath:/dataSource.properties" />
     </bean>
 
-    <bean id="PortalDb" class="org.apache.commons.dbcp.BasicDataSource" destroy-method="close">
+    <bean id="PortalDb" class="org.apache.tomcat.jdbc.pool.DataSource" destroy-method="close">
         <qualifier value="PortalDb"/>
         <property name="driverClassName" value="${hibernate.connection.driver_class}" />
         <property name="url" value="${hibernate.connection.url}" />
@@ -41,7 +41,6 @@
         <property name="removeAbandoned" value="true" />
         <property name="removeAbandonedTimeout" value="300" />
         <property name="logAbandoned" value="true" />
-        <property name="poolPreparedStatements" value="false" />
     </bean>
     
     <bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">

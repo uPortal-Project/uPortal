@@ -15,27 +15,31 @@
 package org.apereo.portal.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.apache.http.HttpHeaders;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.portlets.lookup.PersonLookupHelperImpl;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.ModelAndView;
 
-/** @since 5.0 */
+/**
+ * @since 5.0
+ */
 @Controller
 @RequestMapping("/v5-0/people")
 public final class PeopleRESTControllerV50 {
@@ -72,7 +76,7 @@ public final class PeopleRESTControllerV50 {
             return;
         }
 
-        List<IPersonAttributes> people = lookupHelper.searchForPeople(user, query);
+        List<PersonAttributes> people = lookupHelper.searchForPeople(user, query);
 
         if (people == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
@@ -81,7 +85,7 @@ public final class PeopleRESTControllerV50 {
 
         // Unwrap attributes
         List<Object> results = new ArrayList<>();
-        for (IPersonAttributes p : people) {
+        for (PersonAttributes p : people) {
             results.add(p.getAttributes());
         }
 
@@ -90,7 +94,7 @@ public final class PeopleRESTControllerV50 {
     }
 
     @RequestMapping(value = "/{username}", method = RequestMethod.GET)
-    public ModelAndView getPerson(
+    public ResponseEntity<Map<String, ?>> getPerson(
             @PathVariable String username,
             HttpServletRequest request,
             HttpServletResponse response) {
@@ -101,17 +105,18 @@ public final class PeopleRESTControllerV50 {
             return null;
         }
 
-        final IPersonAttributes person = lookupHelper.findPerson(searcher, username);
+        final PersonAttributes person = lookupHelper.findPerson(searcher, username);
         if (person == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return null;
         }
 
-        return new ModelAndView("json", person.getAttributes());
+        return JsonAnswer.of(HttpStatus.OK, person.getAttributes());
     }
 
     @RequestMapping(value = "/me", method = RequestMethod.GET)
-    public ModelAndView getMe(HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<Map<String, ?>> getMe(
+            HttpServletRequest request, HttpServletResponse response) {
         final IPerson me = personManager.getPerson(request);
 
         if (me == null) {
@@ -120,12 +125,12 @@ public final class PeopleRESTControllerV50 {
             return null;
         }
 
-        final IPersonAttributes person = lookupHelper.findPerson(me, me.getUserName());
+        final PersonAttributes person = lookupHelper.findPerson(me, me.getUserName());
         if (person == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return null;
         }
 
-        return new ModelAndView("json", person.getAttributes());
+        return JsonAnswer.of(HttpStatus.OK, person.getAttributes());
     }
 }

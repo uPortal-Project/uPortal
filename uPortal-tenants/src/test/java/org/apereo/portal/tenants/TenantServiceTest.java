@@ -13,9 +13,7 @@
  */
 package org.apereo.portal.tenants;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
@@ -24,8 +22,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -55,7 +53,7 @@ public class TenantServiceTest {
         attributes = Collections.unmodifiableMap(attributeMap);
     }
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         tenants.clear();
         MockitoAnnotations.initMocks(this);
@@ -68,30 +66,117 @@ public class TenantServiceTest {
         when(tenantDao.getAllTenants()).thenReturn(tenants);
     }
 
+    /**
+     * Tenant names are text: letters, combining marks, digits and spaces in any script, 5 to 32
+     * characters counted as code points (MOD-I233, MOD-D49).
+     */
+    @Test
+    public void tenantNamesAcceptLettersOfAnyScript() {
+        for (final String name :
+                new String[] {
+                    "Universit\u00e9 Laval",
+                    "Universite\u0301 Laval", // the accent as a combining mark
+                    "\u5317\u6d77\u9053\u5927\u5b66",
+                    "\u041c\u0413\u0423 \u0438\u043c\u0435\u043d\u0438 1755",
+                    "\u062c\u0627\u0645\u0639\u0629 \u0627\u0644\u0642\u0627\u0647\u0631\u0629",
+                    "\u00c9cole 42",
+                    "Tenant Name 1",
+                    // five letters outside the Basic Multilingual Plane: ten UTF-16 chars
+                    "\ud840\udc00\ud840\udc01\ud840\udc02\ud840\udc03\ud840\udc04",
+                    new String(new char[32]).replace('\0', '\u00e9'),
+                }) {
+            tenantService.validateName(name);
+        }
+    }
+
+    @Test
+    public void tenantNamesRefuseOtherCharactersAndLengths() {
+        for (final String name :
+                new String[] {
+                    "abcd",
+                    new String(new char[33]).replace('\0', '\u00e9'),
+                    "Bad/Name",
+                    "Tenant <b>",
+                    "Tenant\tName",
+                    "Smile \ud83d\ude00\ud83d\ude00",
+                }) {
+            try {
+                tenantService.validateName(name);
+                fail("Accepted the tenant name \"" + name + "\"");
+            } catch (IllegalStateException expected) {
+                // refused
+            }
+        }
+    }
+
+    @Test
+    public void tenantFnamesStayLowerCaseAsciiIdentifiers() {
+        tenantService.validateFname("universite_laval");
+        for (final String fname :
+                new String[] {"universit\u00e9_laval", "Upper_Case", "a b c d e"}) {
+            try {
+                tenantService.validateFname(fname);
+                fail("Accepted the tenant fname \"" + fname + "\"");
+            } catch (IllegalStateException expected) {
+                // refused
+            }
+        }
+    }
+
     @Test
     public void testGetTenantsList() {
         List<ITenant> tenants = tenantService.getTenantsList();
         assertEquals(tenants.size(), 1);
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testTenantByBlankFName() {
-        tenantService.getTenantByFName("");
+        assertThrows(IllegalArgumentException.class, () -> tenantService.getTenantByFName(""));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testValidateTenantNameSmall() {
-        tenantService.validateName("5FF0");
+        assertThrows(IllegalStateException.class, () -> tenantService.validateName("5FF0"));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testValidateTenantNameLarge() {
-        tenantService.validateName("5FF09MU3KMR7UWMU3KREI37U0Q9KHUEG4MU3KMU3KWMU3KWMU3K");
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        tenantService.validateName(
+                                "5FF09MU3KMR7UWMU3KREI37U0Q9KHUEG4MU3KMU3KWMU3KWMU3K"));
     }
 
-    @Test(expected = IllegalStateException.class)
+    @Test
     public void testValidateFName() {
-        tenantService.validateFname("W5FF?0");
+        assertThrows(IllegalStateException.class, () -> tenantService.validateFname("W5FF?0"));
+    }
+
+    @Test
+    public void nameExistsInUpperAndLowerCase() {
+        assertTrue(tenantService.nameExists("Tenant1 Tenant1"));
+        assertTrue(tenantService.nameExists("tenant1 TENANT1"));
+        assertFalse(tenantService.nameExists("Tenant1"));
+    }
+
+    @Test
+    public void nameExistsWithSpacesAroundIt() {
+        assertTrue(tenantService.nameExists("Tenant1 Tenant1 "));
+        assertTrue(tenantService.nameExists("  tenant1 Tenant1"));
+
+        when(tenant.getName()).thenReturn("Tenant1 Tenant1 ");
+        assertTrue(tenantService.nameExists("Tenant1 Tenant1"));
+    }
+
+    /** A database may ignore more differences than case, such as accents. */
+    @Test
+    public void nameExistsWhenTheDatabaseFindsIt() {
+        when(tenantDao.getTenantByName("T\u00e9nant1 Tenant1")).thenReturn(tenant);
+        when(tenantDao.getTenantByName("Other")).thenThrow(new IllegalArgumentException());
+
+        assertTrue(tenantService.nameExists("T\u00e9nant1 Tenant1"));
+        assertFalse(tenantService.nameExists("Other"));
     }
 
     @Test

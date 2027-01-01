@@ -14,9 +14,11 @@
  */
 package org.apereo.portal.portlet.rendering.worker;
 
-import javax.persistence.EntityManager;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Objects;
 import org.springframework.orm.jpa.EntityManagerFactoryUtils;
 import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor;
@@ -46,7 +48,7 @@ public class JpaPortletExecutionInterceptor extends OpenEntityManagerInViewInter
             em = createEntityManager();
             isNewEm = true;
             TransactionSynchronizationManager.bindResource(
-                    getEntityManagerFactory(), new EntityManagerHolder(em));
+                    entityManagerFactory(), new EntityManagerHolder(em));
 
             // For new EM store as attribute so it can be closed
             context.setExecutionAttribute(ENTITY_MANAGER_FACTORY, em);
@@ -63,7 +65,7 @@ public class JpaPortletExecutionInterceptor extends OpenEntityManagerInViewInter
             Exception e) {
         boolean isNewEm = (Boolean) context.getExecutionAttribute(IS_NEW);
         if (isNewEm) {
-            TransactionSynchronizationManager.unbindResource(getEntityManagerFactory());
+            TransactionSynchronizationManager.unbindResource(entityManagerFactory());
             EntityManager em =
                     (EntityManager) context.getExecutionAttribute(ENTITY_MANAGER_FACTORY);
             EntityManagerFactoryUtils.closeEntityManager(em);
@@ -71,7 +73,7 @@ public class JpaPortletExecutionInterceptor extends OpenEntityManagerInViewInter
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlet.rendering.worker.IPortletExecutionInterceptor#preSubmit(javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse, org.apereo.portal.portlet.rendering.worker.IPortletExecutionContext)
+     * @see org.apereo.portal.portlet.rendering.worker.IPortletExecutionInterceptor#preSubmit(jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse, org.apereo.portal.portlet.rendering.worker.IPortletExecutionContext)
      */
     @Override
     public void preSubmit(
@@ -79,5 +81,12 @@ public class JpaPortletExecutionInterceptor extends OpenEntityManagerInViewInter
             HttpServletResponse response,
             IPortletExecutionContext context) {
         // noop
+    }
+
+    /** The configured factory, without which this interceptor can't run (MOD-I225) */
+    private EntityManagerFactory entityManagerFactory() {
+        return Objects.requireNonNull(
+                getEntityManagerFactory(),
+                "JpaPortletExecutionInterceptor has no EntityManagerFactory");
     }
 }

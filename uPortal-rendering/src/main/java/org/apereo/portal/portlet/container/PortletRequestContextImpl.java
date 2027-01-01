@@ -14,6 +14,12 @@
  */
 package org.apereo.portal.portlet.container;
 
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
@@ -23,12 +29,6 @@ import java.util.Locale;
 import java.util.Map;
 import javax.portlet.PortletConfig;
 import javax.portlet.PortletRequest;
-import javax.servlet.ServletContext;
-import javax.servlet.ServletRequest;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import org.apache.pluto.container.PortletContainer;
 import org.apache.pluto.container.PortletRequestContext;
 import org.apache.pluto.container.driver.PortletServlet;
@@ -97,8 +97,8 @@ public class PortletRequestContextImpl extends AbstractPortletContextImpl
      * invocation
      *
      * @see org.apache.pluto.container.PortletRequestContext#init(javax.portlet.PortletConfig,
-     *     javax.servlet.ServletContext, javax.servlet.http.HttpServletRequest,
-     *     javax.servlet.http.HttpServletResponse)
+     *     jakarta.servlet.ServletContext, jakarta.servlet.http.HttpServletRequest,
+     *     jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public void init(
@@ -178,7 +178,13 @@ public class PortletRequestContextImpl extends AbstractPortletContextImpl
                             + IPortletRenderer.RENDERER_ATTRIBUTE_PREFIX);
         }
 
-        this.attributes.put(name, value);
+        // Pluto's PortletRequestImpl.removeAttribute(name) calls setAttribute(name, null), and
+        // a removed attribute must leave getAttributeNames() too (PLT.11.1.3)
+        if (value == null) {
+            this.attributes.remove(name);
+        } else {
+            this.attributes.put(name, value);
+        }
     }
 
     /* (non-Javadoc)
@@ -245,7 +251,7 @@ public class PortletRequestContextImpl extends AbstractPortletContextImpl
 
     /*
      * (non-Javadoc)
-     * @see org.apache.pluto.container.PortletRequestContext#getAttribute(java.lang.String, javax.servlet.ServletRequest)
+     * @see org.apache.pluto.container.PortletRequestContext#getAttribute(java.lang.String, jakarta.servlet.ServletRequest)
      */
     @Override
     public Object getAttribute(String name, ServletRequest request) {

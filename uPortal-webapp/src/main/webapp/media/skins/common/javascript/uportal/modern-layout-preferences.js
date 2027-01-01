@@ -4,6 +4,19 @@
  */
 'use strict';
 
+/**
+ * Use the theme's messages, which are in the user's language, for every failed layout change.
+ */
+function usePersistenceMessages({persistenceError, persistenceErrorClose}) {
+    const {messages} = window.ModernLayoutPreferencesPersistence;
+    if (persistenceError) {
+        messages.error = persistenceError;
+    }
+    if (persistenceErrorClose) {
+        messages.close = persistenceErrorClose;
+    }
+}
+
 class LayoutPreferences {
     constructor(container, options = {}) {
         this.container =
@@ -21,7 +34,6 @@ class LayoutPreferences {
             gallerySelector: '.up-gallery',
             columnWidthClassPattern: /col-md-/,
             messages: {
-                persistenceError: 'Error persisting layout change',
                 confirmRemoveTab: 'Are you sure you want to remove this tab?',
                 confirmRemovePortlet:
                     'Are you sure you want to remove this portlet?',
@@ -37,9 +49,9 @@ class LayoutPreferences {
 
     init() {
         // Initialize persistence and URL provider
+        usePersistenceMessages(this.options.messages);
         this.persistence = new LayoutPreferencesPersistence(this.container, {
             saveLayoutUrl: this.options.layoutPersistenceUrl,
-            messages: {error: this.options.messages.persistenceError},
         });
 
         this.urlProvider = new UrlProvider(this.container, {
@@ -62,6 +74,10 @@ class LayoutPreferences {
                 this.options.gallerySelector,
                 {
                     isOpen: false,
+                    portalContext: this.options.portalContext,
+                    layoutPersistenceUrl: this.options.layoutPersistenceUrl,
+                    channelRegistryUrl: this.options.channelRegistryUrl,
+                    messages: this.options.messages,
                 }
             );
             // Store global reference for PortletBrowser access
@@ -188,7 +204,10 @@ class LayoutPreferences {
                             new window.ModernLayoutPreferencesPersistence(
                                 document.body,
                                 {
-                                    saveLayoutUrl: '/uPortal/api/layout',
+                                    saveLayoutUrl:
+                                        this.options.layoutPersistenceUrl,
+                                    // The dialog below tells the user
+                                    showErrors: false,
                                 }
                             );
 
@@ -199,6 +218,7 @@ class LayoutPreferences {
                             .catch(async (error) => {
                                 // Error - show error dialog and offer reload
                                 console.error('Move failed:', error);
+                                if (error.reloading) return;
                                 if (
                                     await window.up.confirm(
                                         this.options.messages.movePortletError
@@ -302,9 +322,7 @@ class FocusedLayoutPreferences {
         this.options = {
             portalContext: '/uPortal',
             layoutPersistenceUrl: '/uPortal/api/layout',
-            messages: {
-                persistenceError: 'Error persisting layout change',
-            },
+            messages: {},
             ...options,
         };
 
@@ -312,9 +330,9 @@ class FocusedLayoutPreferences {
     }
 
     init() {
+        usePersistenceMessages(this.options.messages);
         this.persistence = new LayoutPreferencesPersistence(this.container, {
             saveLayoutUrl: this.options.layoutPersistenceUrl,
-            messages: {error: this.options.messages.persistenceError},
         });
 
         this.urlProvider = new UrlProvider(this.container, {
@@ -326,55 +344,39 @@ class FocusedLayoutPreferences {
 
     initializeFocusedContentDialog() {
         const dialogLink = document.querySelector('#focusedContentDialogLink');
-        if (dialogLink) {
-            dialogLink.addEventListener('click', (event) => {
-                event.preventDefault();
+        const dialog = document.querySelector('.focused-content-dialog');
+        const form = dialog?.querySelector('form');
+        if (!dialogLink || !form) return;
 
-                // Initialize the dialog (assuming jQuery UI is still available for dialogs)
-                const dialog = document.querySelector(
-                    '.focused-content-dialog'
-                );
-                if (dialog && window.jQuery) {
-                    window.jQuery(dialog).dialog({width: 500, modal: true});
+        dialogLink.addEventListener('click', (event) => {
+            event.preventDefault();
+            window.up.jQuery(dialog).dialog({width: 500, modal: true});
+        });
 
-                    // Wire the form to persist portlet addition
-                    const form = dialog.querySelector('form');
-                    if (form) {
-                        form.addEventListener('submit', (event_) => {
-                            event_.preventDefault();
-
-                            const portletId = form.portletId.value;
-                            const tabId = form.querySelector(
-                                '[name=targetTab]:checked'
-                            )?.value;
-
-                            this.persistence.update(
-                                {
-                                    action: 'addPortlet',
-                                    channelID: portletId,
-                                    position: 'insertBefore',
-                                    elementID: tabId,
-                                },
-                                () => {
-                                    window.location =
-                                        this.urlProvider.getTabUrl(tabId);
-                                }
-                            );
-
-                            return false;
-                        });
-                    }
-                }
-
-                // Re-wire the link to open the initialized dialog
-                dialogLink.removeEventListener('click', arguments.callee);
-                dialogLink.addEventListener('click', () => {
-                    if (window.jQuery) {
-                        window.jQuery('.focused-content-dialog').dialog('open');
-                    }
-                });
-            });
+        // The browser asks for a tab if the user chose none
+        for (const tab of form.querySelectorAll('[name=targetTab]')) {
+            tab.required = true;
         }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const tabId = form.querySelector('[name=targetTab]:checked')?.value;
+            // The user has no tab that takes portlets, and the dialog says so
+            if (!tabId) return;
+
+            try {
+                await this.persistence.update({
+                    action: 'addPortlet',
+                    channelID: form.portletId.value,
+                    elementID: tabId,
+                });
+            } catch {
+                // The user has seen the message by now
+                return;
+            }
+            window.location = this.urlProvider.getTabUrl(tabId);
+        });
     }
 }
 

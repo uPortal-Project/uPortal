@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.security;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import javax.portlet.PortletRequest;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 
 /** Manages workflow around use of the identity swapper features. */
@@ -66,6 +66,23 @@ public interface IdentitySwapperManager {
             String profile);
 
     /**
+     * Setup the session so that a subsequent redirect to the login servlet will result in
+     * impersonation with the default profile. For callers that aren't portlets.
+     *
+     * @throws RuntimeAuthorizationException if the current user cannot impersonate the target user
+     */
+    void impersonateUser(HttpSession session, String currentUserName, String targetUsername);
+
+    /**
+     * Setup the session so that a subsequent redirect to the login servlet will result in
+     * impersonation with the profile that has this fname. For callers that aren't portlets.
+     *
+     * @throws RuntimeAuthorizationException if the current user cannot impersonate the target user
+     */
+    void impersonateUser(
+            HttpSession session, String currentUserName, String targetUsername, String profile);
+
+    /**
      * During impersonation of targetUsername sets the original user to currentUserName for later
      * retrieval by {@link #getOriginalUsername(HttpSession)}. If the original authentication will
      * also be needed for later retrieval, use {@link #setOriginalUser(HttpSession, String, String,
@@ -94,10 +111,23 @@ public interface IdentitySwapperManager {
      */
     String getOriginalUsername(HttpSession session);
 
-    /** @return the authentication for the original user */
+    /** Keeps the {@code USER_ID} of the original user for {@link #getOriginalUserId}. */
+    void setOriginalUserId(HttpSession session, int userId);
+
+    /**
+     * @return The {@code USER_ID} of the original user if the current user is an impersonation,
+     *     null if no impersonation is happening
+     */
+    Integer getOriginalUserId(HttpSession session);
+
+    /**
+     * @return the authentication for the original user
+     */
     Authentication getOriginalAuthentication(HttpSession session);
 
-    /** @return The target of impersonation, null if there is no impersonation target */
+    /**
+     * @return The target of impersonation, null if there is no impersonation target
+     */
     String getTargetUsername(HttpSession session);
 
     /**

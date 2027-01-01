@@ -12,9 +12,9 @@ dependencies {
 
     implementation "commons-cli:commons-cli:${commonsCliVersion}"
     implementation "org.apache.ant:ant:${antVersion}"
-    implementation "org.codehaus.groovy:groovy:${groovyVersion}"
+    implementation "org.apache.groovy:groovy:${groovyVersion}"
 
-    annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}" // Required for javac -s
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}" // Required for javac -s
     compileOnly "${servletApiDependency}"
 }
 
@@ -33,6 +33,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }

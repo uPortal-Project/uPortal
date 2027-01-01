@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.xml;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,7 +24,7 @@ import javax.xml.xpath.XPathExpression;
 import javax.xml.xpath.XPathFactory;
 import org.apache.commons.io.IOUtils;
 import org.apereo.portal.utils.DocumentFactory;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
@@ -50,8 +50,7 @@ public class XmlUtilitiesImplTest {
     private Document loadTestDocument() throws IOException, SAXException {
         final InputStream testDocStream =
                 this.getClass().getResourceAsStream("/org/apereo/portal/xml/xmlUtilitiesTest.xml");
-        final Document testDoc =
-                DocumentFactory.getDocumentFromStream(testDocStream, "xmlUtilitiesTest.xml");
+        final Document testDoc = DocumentFactory.getThreadDocumentBuilder().parse(testDocStream);
         IOUtils.closeQuietly(testDocStream);
         return testDoc;
     }

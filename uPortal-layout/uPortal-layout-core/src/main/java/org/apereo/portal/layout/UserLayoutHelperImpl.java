@@ -14,12 +14,13 @@
  */
 package org.apereo.portal.layout;
 
-import java.util.Hashtable;
+import java.util.Objects;
 import javax.sql.DataSource;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.UserProfile;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
@@ -27,20 +28,25 @@ import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
-import org.apereo.services.persondir.IPersonAttributes;
+import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.support.JdbcDaoSupport;
+import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Helper class for reset-layout based web flows.
  *
  * <p>Depends on uPortal's {@link DataSource}.
  */
-public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutHelper {
+public class UserLayoutHelperImpl implements IUserLayoutHelper {
 
     protected static final String DEFAULT_LAYOUT_FNAME = "default";
+
+    private JdbcOperations jdbcOperations;
 
     private IUserIdentityStore userIdentityStore;
 
@@ -50,14 +56,33 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
 
     private IStylesheetDescriptorDao stylesheetDescriptorDao;
 
+    private UsernameTaggedCacheEntryPurger usernameTaggedCacheEntryPurger;
+
     protected final Logger logger = LoggerFactory.getLogger(getClass());
+
+    /** The portal's database. */
+    public void setDataSource(DataSource dataSource) {
+        setJdbcOperations(new JdbcTemplate(dataSource));
+    }
+
+    void setJdbcOperations(JdbcOperations jdbcOperations) {
+        this.jdbcOperations = jdbcOperations;
+    }
+
+    @Autowired
+    public void setUsernameTaggedCacheEntryPurger(
+            UsernameTaggedCacheEntryPurger usernameTaggedCacheEntryPurger) {
+        this.usernameTaggedCacheEntryPurger = usernameTaggedCacheEntryPurger;
+    }
 
     @Autowired
     public void setUserLayoutStore(IUserLayoutStore userLayoutStore) {
         this.userLayoutStore = userLayoutStore;
     }
 
-    /** @param userIdentityStore the userIdentityStore to set */
+    /**
+     * @param userIdentityStore the userIdentityStore to set
+     */
     @Autowired
     public void setUserIdentityStore(IUserIdentityStore userIdentityStore) {
         this.userIdentityStore = userIdentityStore;
@@ -80,28 +105,29 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
      * @param personAttributes
      */
     @BasePortalJpaDao.PortalTransactional
-    public void resetUserLayoutAllProfiles(final IPersonAttributes personAttributes) {
+    @Override
+    public void resetUserLayoutAllProfiles(final PersonAttributes personAttributes) {
         final IPerson person = PersonFactory.createRestrictedPerson();
         person.setAttributes(personAttributes.getAttributes());
         // get the integer uid into the person object without creating any new person data
         int uid = userIdentityStore.getPortalUID(person, false);
         person.setID(uid);
 
-        final Hashtable<Integer, UserProfile> map = userLayoutStore.getUserProfileList(person);
-        for (UserProfile profile : map.values()) {
-            resetUserLayoutForProfileByName(person, profile);
+        resetSharedLayout(person);
+        for (UserProfile profile : userLayoutStore.getUserProfileList(person).values()) {
             resetStylesheetUserPreferencesForProfile(person, profile);
         }
+        purgeCachedLayoutAfterCommit(personAttributes.getName());
     }
 
     /**
      * @param personAttributes
      * @see
-     *     org.apereo.portal.layout.IUserLayoutHelper#resetUserLayout(org.apereo.services.persondir.IPersonAttributes)
+     *     org.apereo.portal.layout.IUserLayoutHelper#resetUserLayout(org.apereo.portal.attribute.PersonAttributes)
      */
     @BasePortalJpaDao.PortalTransactional
     @Override
-    public void resetUserLayout(final IPersonAttributes personAttributes) {
+    public void resetUserLayout(final PersonAttributes personAttributes) {
         // Create an empty RestrictedPerson object
         final IPerson person = PersonFactory.createRestrictedPerson();
 
@@ -114,33 +140,43 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
 
         final IUserProfile profile =
                 userLayoutStore.getUserProfileByFname(person, DEFAULT_LAYOUT_FNAME);
-        resetUserLayoutForProfileByName(person, profile);
-
+        resetSharedLayout(person);
         resetStylesheetUserPreferencesForProfile(person, profile);
+        purgeCachedLayoutAfterCommit(personAttributes.getName());
     }
 
-    private void resetUserLayoutForProfileByName(IPerson person, IUserProfile profile) {
-
-        try {
-            // Finally set the layout id to 0.  This orphans the existing layout but it will be
-            // replaced by the default
-            // when the user logs in
-            profile.setLayoutId(0);
-
-            // persist the change
-            userLayoutStore.updateUserProfile(person, profile);
-            logger.info(
-                    "resetUserLayoutForProfileByName complete for person [{}] and profile='{}'",
-                    person,
-                    profile.getProfileFname());
-        } catch (Exception e) {
-            logger.error(
-                    "Error during resetUserLayoutForProfileByName for person [{}] and profile='{}'",
-                    person,
-                    profile.getProfileFname(),
-                    e);
-            throw new PortalException("Error during resetUserLayoutForProfileByName", e);
+    /*
+     * The user's other sessions share one cached layout and keep using it until it is purged. A
+     * session that saves its layout after the reset would write its old copy back and undo the
+     * reset (MOD-I363). After the purge the next request reloads from the database. A session that
+     * finds the layout cached again keeps its old copy (docs/developer/internals/layout-saving.md,
+     * Known gaps). Purging before the commit would let a session reload the layout from before the
+     * reset.
+     */
+    private void purgeCachedLayoutAfterCommit(String userName) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            usernameTaggedCacheEntryPurger.purgeTaggedCacheEntries(userName);
+                        }
+                    });
+        } else {
+            usernameTaggedCacheEntryPurger.purgeTaggedCacheEntries(userName);
         }
+    }
+
+    /*
+     * Takes the layout from all profiles of the user, which share it. Its rows stay, and the
+     * default replaces it at the next sign-in. One statement for all rows, as in a layout save
+     * (RDBMUserLayoutStore), so that the two take the rows in the same order and can't deadlock.
+     * Only this column: getUserProfileList has 0 for a stylesheet that isn't set.
+     */
+    private void resetSharedLayout(IPerson person) {
+        Objects.requireNonNull(jdbcOperations, "No DataSource for the reset")
+                .update("UPDATE UP_USER_PROFILE SET LAYOUT_ID=0 WHERE USER_ID=?", person.getID());
+        logger.info("Reset the layout of person [{}]", person);
     }
 
     private void resetStylesheetUserPreferencesForProfile(IPerson person, IUserProfile profile) {

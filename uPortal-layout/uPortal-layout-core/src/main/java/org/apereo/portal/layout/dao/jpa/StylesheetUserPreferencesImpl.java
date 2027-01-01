@@ -16,32 +16,32 @@ package org.apereo.portal.layout.dao.jpa;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableMap.Builder;
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapKey;
+import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.CollectionTable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.MapKey;
-import javax.persistence.MapKeyColumn;
-import javax.persistence.OneToMany;
-import javax.persistence.PrePersist;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
-import org.apache.commons.lang.Validate;
+import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.utils.Populator;
@@ -49,9 +49,8 @@ import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.Index;
 import org.hibernate.annotations.NaturalId;
-import org.hibernate.annotations.Type;
+import org.springframework.util.Assert;
 
 /** JPA implementation of stylesheet user preferences data */
 @Entity
@@ -60,9 +59,8 @@ import org.hibernate.annotations.Type;
         name = "UP_SS_USER_PREF_GEN",
         sequenceName = "UP_SS_USER_PREF_SEQ",
         allocationSize = 5)
-@TableGenerator(name = "UP_SS_USER_PREF_GEN", pkColumnValue = "UP_SS_USER_PREF", allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
     @Id
     @GeneratedValue(generator = "UP_SS_USER_PREF_GEN")
@@ -91,22 +89,27 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
     @ElementCollection(fetch = FetchType.EAGER)
     @MapKeyColumn(name = "PROP_NAME", nullable = false, length = 500)
     @Column(name = "PROP_VALUE", nullable = false, length = 2000)
-    @Type(type = "nullSafeString") // only applies to map values
+    // Existing rows store the keys with the converter's "_" prefix too (e.g. "_externalId"),
+    // because Hibernate 4 applied the type of the values to them as well
+    @Convert(attributeName = "key", converter = NullSafeStringColumnConverter.class)
+    @Convert(attributeName = "value", converter = NullSafeStringColumnConverter.class)
     @CollectionTable(
             name = "UP_SS_USER_PREF_OUTPUT_PROP",
             joinColumns = @JoinColumn(name = "SS_USER_PREF_ID", nullable = false))
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private final Map<String, String> outputProperties = new LinkedHashMap<String, String>(0);
 
     @ElementCollection(fetch = FetchType.EAGER)
     @MapKeyColumn(name = "PARAM_NAME", nullable = false, length = 500)
     @Column(name = "PARAM_VALUE", nullable = false, length = 2000)
-    @Type(type = "nullSafeString") // only applies to map values
+    // Keys keep the "_" prefix, as for outputProperties
+    @Convert(attributeName = "key", converter = NullSafeStringColumnConverter.class)
+    @Convert(attributeName = "value", converter = NullSafeStringColumnConverter.class)
     @CollectionTable(
             name = "UP_SS_USER_PREF_PARAM",
             joinColumns = @JoinColumn(name = "SS_USER_PREF_ID", nullable = false))
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private final Map<String, String> parameters = new LinkedHashMap<String, String>(0);
 
@@ -115,16 +118,15 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
             cascade = CascadeType.ALL,
             fetch = FetchType.EAGER,
             orphanRemoval = true)
-    @Index(name = "IDX_SS_USER_PREF_ID")
     @MapKey(name = "nodeId")
     @JoinColumn(name = "SS_USER_PREF_ID", nullable = false)
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private final Map<String, LayoutNodeAttributesImpl> layoutAttributes =
             new LinkedHashMap<String, LayoutNodeAttributesImpl>(0);
 
     @SuppressWarnings("unused")
-    private StylesheetUserPreferencesImpl() {
+    protected StylesheetUserPreferencesImpl() {
         this.id = -1;
         this.entityVersion = -1;
         this.stylesheetDescriptor = null;
@@ -163,32 +165,32 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
 
     @Override
     public String getOutputProperty(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.outputProperties.get(name);
     }
 
     @Override
     public String removeOutputProperty(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.outputProperties.remove(name);
     }
 
     @Override
     public String getStylesheetParameter(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.parameters.get(name);
     }
 
     @Override
     public String setStylesheetParameter(String name, String value) {
-        Validate.notEmpty(name, "name cannot be null");
-        Validate.notEmpty(value, "value cannot be null");
+        Assert.hasLength(name, "name cannot be null");
+        Assert.hasLength(value, "value cannot be null");
         return this.parameters.put(name, value);
     }
 
     @Override
     public String removeStylesheetParameter(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.parameters.remove(name);
     }
 
@@ -216,17 +218,22 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
 
     @Override
     public String getLayoutAttribute(String nodeId, String name) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
-        final LayoutNodeAttributesImpl layoutAttribute = getLayoutNodeAttributes(nodeId, true);
+        // Reading must not add the node. While the session has a node that isn't saved, Hibernate
+        // fails to read these preferences from the query cache.
+        final LayoutNodeAttributesImpl layoutAttribute = getLayoutNodeAttributes(nodeId, false);
+        if (layoutAttribute == null) {
+            return null;
+        }
         final Map<String, String> attributes = layoutAttribute.getAttributes();
         return attributes.get(name);
     }
 
     @Override
     public Map<String, String> getAllNodesAndValuesForAttribute(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
         final Builder<String, String> result = ImmutableMap.builder();
         for (final Entry<String, LayoutNodeAttributesImpl> layoutNodeAttributesEntry :
@@ -248,9 +255,9 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
      */
     @Override
     public String setLayoutAttribute(String nodeId, String name, String value) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
-        Validate.notEmpty(value, "value cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
+        Assert.hasLength(value, "value cannot be null");
 
         final LayoutNodeAttributesImpl layoutAttribute = getLayoutNodeAttributes(nodeId, true);
         final Map<String, String> attributes = layoutAttribute.getAttributes();
@@ -262,8 +269,8 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
      */
     @Override
     public String removeLayoutAttribute(String nodeId, String name) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
+        Assert.hasLength(name, "name cannot be null");
 
         final LayoutNodeAttributesImpl layoutAttribute = getLayoutNodeAttributes(nodeId, false);
         if (layoutAttribute == null) {
@@ -276,7 +283,7 @@ class StylesheetUserPreferencesImpl implements IStylesheetUserPreferences {
     @Override
     public <P extends Populator<String, String>> P populateLayoutAttributes(
             String nodeId, P layoutAttributes) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
 
         final LayoutNodeAttributesImpl nodeAttributes = this.layoutAttributes.get(nodeId);
         if (nodeAttributes != null) {

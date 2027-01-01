@@ -14,34 +14,22 @@
  */
 package org.apereo.portal.portlets.portletadmin;
 
-import java.io.IOException;
+import jakarta.servlet.ServletContext;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
-import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TimeZone;
 import java.util.TreeSet;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import javax.portlet.ActionRequest;
-import javax.portlet.ActionResponse;
-import javax.portlet.PortletMode;
-import javax.portlet.PortletRequest;
-import javax.portlet.PortletSession;
-import javax.portlet.WindowState;
-import javax.servlet.ServletContext;
-import javax.servlet.http.HttpServletRequest;
-import javax.xml.bind.JAXBElement;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.lang3.time.FastDateFormat;
@@ -53,10 +41,6 @@ import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
 import org.apache.pluto.container.om.portlet.Supports;
 import org.apereo.portal.EntityIdentifier;
-import org.apereo.portal.api.portlet.DelegateState;
-import org.apereo.portal.api.portlet.DelegationActionResponse;
-import org.apereo.portal.api.portlet.PortletDelegationDispatcher;
-import org.apereo.portal.api.portlet.PortletDelegationLocator;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.io.xml.portlet.IPortletPublishingService;
@@ -65,26 +49,16 @@ import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlet.PortletUtils;
 import org.apereo.portal.portlet.dao.jpa.PortletDefinitionImpl;
 import org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl;
-import org.apereo.portal.portlet.delegation.jsp.RenderPortletTag;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.portlet.om.IPortletType;
-import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.portlet.om.PortletCategory;
 import org.apereo.portal.portlet.om.PortletLifecycleState;
 import org.apereo.portal.portlet.registry.IPortletCategoryRegistry;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.portlet.registry.IPortletTypeRegistry;
 import org.apereo.portal.portlet.rendering.IPortletRenderer;
-import org.apereo.portal.portletpublishing.xml.MultiValuedPreferenceInputType;
-import org.apereo.portal.portletpublishing.xml.Parameter;
-import org.apereo.portal.portletpublishing.xml.ParameterInputType;
 import org.apereo.portal.portletpublishing.xml.PortletPublishingDefinition;
-import org.apereo.portal.portletpublishing.xml.Preference;
-import org.apereo.portal.portletpublishing.xml.PreferenceInputType;
-import org.apereo.portal.portletpublishing.xml.SingleValuedPreferenceInputType;
-import org.apereo.portal.portletpublishing.xml.Step;
-import org.apereo.portal.portlets.Attribute;
 import org.apereo.portal.portlets.BooleanAttribute;
 import org.apereo.portal.portlets.StringListAttribute;
 import org.apereo.portal.portlets.fragmentadmin.FragmentAdministrationHelper;
@@ -99,10 +73,6 @@ import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IUpdatingPermissionManager;
 import org.apereo.portal.security.PermissionHelper;
 import org.apereo.portal.services.GroupService;
-import org.apereo.portal.url.IPortalUrlBuilder;
-import org.apereo.portal.url.IPortalUrlProvider;
-import org.apereo.portal.url.IPortletUrlBuilder;
-import org.apereo.portal.url.UrlType;
 import org.apereo.portal.utils.ComparableExtractingComparator;
 import org.apereo.portal.utils.Tuple;
 import org.apereo.portal.xml.PortletDescriptor;
@@ -111,7 +81,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.ServletContextAware;
-import org.springframework.webflow.context.ExternalContext;
 
 /** Helper methods for the portlet administration workflow. */
 @Service
@@ -119,7 +88,6 @@ public final class PortletAdministrationHelper implements ServletContextAware {
 
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
-    private static final String PORTLET_FNAME_FRAGMENT_ADMIN_PORTLET = "fragment-admin";
     private static final FastDateFormat edf = FastDateFormat.getInstance("M/d/yyyy HH:mmZ");
     private static final String UTC_OFFSET = "+0000";
 
@@ -157,13 +125,11 @@ public final class PortletAdministrationHelper implements ServletContextAware {
     @Autowired private IAuthorizationService authorizationService;
     @Autowired private IChannelPublishingDefinitionDao portletPublishingDefinitionDao;
     @Autowired private IGroupListHelper groupListHelper;
-    @Autowired private IPortalUrlProvider urlProvider;
     @Autowired private IPortletCategoryRegistry portletCategoryRegistry;
     @Autowired private IPortletDefinitionRegistry portletDefinitionRegistry;
     @Autowired private IPortletPublishingService portletPublishingService;
     @Autowired private IPortletTypeRegistry portletTypeRegistry;
     @Autowired private PortalDriverContainerServices portalDriverContainerServices;
-    @Autowired private PortletDelegationLocator portletDelegationLocator;
 
     private ServletContext servletContext;
 
@@ -252,6 +218,11 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                 } else {
                     // not a group, so it must be a person
                     final IGroupMember member = authorizationService.getGroupMember(principal);
+                    if (member == null) {
+                        // The group was deleted, or its source, such as Grouper, doesn't answer
+                        form.addUnknownPrincipal(principal.getPrincipalString());
+                        continue;
+                    }
                     principalBean = new JsonEntityBean(member, EntityEnum.PERSON);
                     // set the name
                     final String name = groupListHelper.lookupEntityName(principalBean);
@@ -358,8 +329,13 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         // create the principal array from the form's principal list -- only principals with
         // permissions
         final Set<IGroupMember> subscribePrincipalSet = new HashSet<>(form.getPrincipals().size());
-        final Set<IGroupMember> browsePrincipalSet = new HashSet<>(form.getPrincipals().size());
-        final Set<IGroupMember> configurePrincipalSet = new HashSet<>(form.getPrincipals().size());
+        final Set<IAuthorizationPrincipal> missingSubscribePrincipalSet = new HashSet<>();
+        final Set<IAuthorizationPrincipal> browsePrincipalSet =
+                new HashSet<>(form.getPrincipals().size());
+        final Set<IAuthorizationPrincipal> configurePrincipalSet =
+                new HashSet<>(form.getPrincipals().size());
+        // A principal that was unknown at first and was then added to the form gets what it says
+        final Set<String> keptPrincipals = new HashSet<>(form.getUnknownPrincipals());
         for (JsonEntityBean bean : form.getPrincipals()) {
             final String subscribePerm =
                     bean.getTypeAndIdHash() + "_" + IPermission.PORTLET_SUBSCRIBER_ACTIVITY;
@@ -368,15 +344,25 @@ public final class PortletAdministrationHelper implements ServletContextAware {
             final String configurePerm =
                     bean.getTypeAndIdHash() + "_" + IPermission.PORTLET_MODE_CONFIG;
             final EntityEnum entityEnum = bean.getEntityType();
-            final IGroupMember principal =
+            final IGroupMember member =
                     entityEnum.isGroup()
                             ? (GroupService.findGroup(bean.getId()))
                             : (GroupService.getGroupMember(bean.getId(), entityEnum.getClazz()));
+            // By the key, because the group may be missing since the form was made
+            final IAuthorizationPrincipal principal =
+                    authorizationService.newPrincipal(
+                            bean.getId(),
+                            entityEnum.isGroup() ? IEntityGroup.class : entityEnum.getClazz());
+            keptPrincipals.remove(principal.getPrincipalString());
             if (form.getPermissions().contains(subscribePerm)) {
                 logger.info(
                         "In savePortletRegistration() - Found a subscribePerm for principal: {}",
                         principal);
-                subscribePrincipalSet.add(principal);
+                if (member != null) {
+                    subscribePrincipalSet.add(member);
+                } else {
+                    missingSubscribePrincipalSet.add(principal);
+                }
             }
             if (form.getPermissions().contains(browsePerm)) {
                 logger.info(
@@ -435,23 +421,33 @@ public final class PortletAdministrationHelper implements ServletContextAware {
             String value = form.getParameters().get(key).getValue();
             if (!StringUtils.isBlank(value)) {
                 portletDef.addParameter(key, value);
+            } else if (portletDef.getParameter(key) != null
+                    && StringUtils.isNotBlank(portletDef.getParameter(key).getValue())) {
+                portletDef.removeParameter(key);
             }
         }
-        portletDef.addParameter(
-                IPortletDefinition.EDITABLE_PARAM, Boolean.toString(form.isEditable()));
-        portletDef.addParameter(
-                IPortletDefinition.CONFIGURABLE_PARAM, Boolean.toString(form.isConfigurable()));
-        portletDef.addParameter(
-                IPortletDefinition.HAS_HELP_PARAM, Boolean.toString(form.isHasHelp()));
-        portletDef.addParameter(
-                IPortletDefinition.HAS_ABOUT_PARAM, Boolean.toString(form.isHasAbout()));
+        setFlag(portletDef, IPortletDefinition.EDITABLE_PARAM, form.isEditable(), false);
+        setFlag(portletDef, IPortletDefinition.CONFIGURABLE_PARAM, form.isConfigurable(), false);
+        setFlag(portletDef, IPortletDefinition.HAS_HELP_PARAM, form.isHasHelp(), false);
+        setFlag(portletDef, IPortletDefinition.HAS_ABOUT_PARAM, form.isHasAbout(), false);
 
         // Now add portlet preferences
         List<IPortletPreference> preferenceList = new ArrayList<>();
         for (String key : form.getPortletPreferences().keySet()) {
-            List<String> prefValues = form.getPortletPreferences().get(key).getValue();
-            if (prefValues != null && prefValues.size() > 0) {
-                String[] values = prefValues.toArray(new String[0]);
+            final StringListAttribute entered = form.getPortletPreferences().get(key);
+            // The form leaves out empty values, so a preference that didn't change keeps its own
+            final Optional<IPortletPreference> unchanged =
+                    portletDef.getPortletPreferences().stream()
+                            .filter(stored -> key.equals(stored.getName()))
+                            .filter(
+                                    stored ->
+                                            entered.equals(PortletDefinitionForm.valuesOf(stored)))
+                            .findFirst();
+            if (unchanged.isPresent() || !entered.getValue().isEmpty()) {
+                final String[] values =
+                        unchanged.isPresent()
+                                ? unchanged.get().getValues()
+                                : entered.getValue().toArray(new String[0]);
                 BooleanAttribute readOnly = form.getPortletPreferenceReadOnly().get(key);
                 preferenceList.add(new PortletPreferenceImpl(key, readOnly.getValue(), values));
             }
@@ -461,32 +457,70 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         // Lastly update the PortletDefinition's lifecycle state & lifecycle-related metadata
         updateLifecycleState(form, portletDef, publisher);
 
+        // The publishing service replaces every SUBSCRIBE permission, so read those that stay
+        // before
+        final IUpdatingPermissionManager subscribeManager =
+                authorizationService.newUpdatingPermissionManager(IPermission.PORTAL_SUBSCRIBE);
+        final List<IPermission> subscribePermissions = new ArrayList<>();
+        if (!keptPrincipals.isEmpty()) {
+            for (IPermission permission :
+                    subscribeManager.getPermissions(
+                            IPermission.PORTLET_SUBSCRIBER_ACTIVITY,
+                            PermissionHelper.permissionTargetIdForPortletDefinition(portletDef))) {
+                if (keptPrincipals.contains(permission.getPrincipal())) {
+                    subscribePermissions.add(permission);
+                }
+            }
+        }
+
         // The final parameter of IGroupMembers is used to set the initial SUBSCRIBE permission set
         portletPublishingService.savePortletDefinition(
                 portletDef, publisher, categories, new ArrayList<>(subscribePrincipalSet));
+        for (IAuthorizationPrincipal principal : missingSubscribePrincipalSet) {
+            subscribePermissions.add(
+                    newGrant(
+                            subscribeManager,
+                            principal,
+                            IPermission.PORTLET_SUBSCRIBER_ACTIVITY,
+                            PermissionHelper.permissionTargetIdForPortletDefinition(portletDef)));
+        }
+        if (!subscribePermissions.isEmpty()) {
+            subscribeManager.addPermissions(subscribePermissions.toArray(new IPermission[0]));
+        }
         // updatePermissions(portletDef, subscribePrincipalSet,
         // IPermission.PORTLET_SUBSCRIBER_ACTIVITY);
         updatePermissions(
                 portletDef,
                 browsePrincipalSet,
+                keptPrincipals,
                 IPermission.PORTAL_SUBSCRIBE,
                 IPermission.PORTLET_BROWSE_ACTIVITY);
         updatePermissions(
                 portletDef,
                 configurePrincipalSet,
+                keptPrincipals,
                 IPermission.PORTAL_PUBLISH,
                 IPermission.PORTLET_MODE_CONFIG);
         return this.createPortletDefinitionForm(
                 publisher, portletDef.getPortletDefinitionId().getStringId());
     }
 
+    /** Leaves out the default, unless the portlet has the parameter already. */
+    private static void setFlag(
+            IPortletDefinition portletDef, String name, boolean value, boolean defaultValue) {
+        if (value != defaultValue || portletDef.getParameter(name) != null) {
+            portletDef.addParameter(name, Boolean.toString(value));
+        }
+    }
+
     /*
      * Update permissions for a given owner, activity, and portlet definition combination. Adds new principals' permissions passed in and removes
-     * principals' permissions if not in the list for the given activity.
+     * principals' permissions if not in the list for the given activity. Every permission of the kept principals stays.
      */
     private void updatePermissions(
             IPortletDefinition def,
-            Set<IGroupMember> newPrincipals,
+            Set<IAuthorizationPrincipal> newPrincipals,
+            Set<String> keptPrincipals,
             String owner,
             String activity) {
         final String portletTargetId = PermissionHelper.permissionTargetIdForPortletDefinition(def);
@@ -496,23 +530,35 @@ public final class PortletAdministrationHelper implements ServletContextAware {
 
         /* Create the new permissions array */
         final List<IPermission> newPermissions = new ArrayList<>();
-        for (final IGroupMember newPrincipal : newPrincipals) {
-            final IAuthorizationPrincipal authorizationPrincipal =
-                    authorizationService.newPrincipal(newPrincipal);
-            final IPermission permission = pm.newPermission(authorizationPrincipal);
-            permission.setType(IPermission.PERMISSION_TYPE_GRANT);
-            permission.setActivity(activity);
-            permission.setTarget(portletTargetId);
+        for (final IAuthorizationPrincipal newPrincipal : newPrincipals) {
+            final IPermission permission = newGrant(pm, newPrincipal, activity, portletTargetId);
             newPermissions.add(permission);
             logger.trace("In updatePermissions() - adding a new permission of: {}", permission);
         }
 
         /* Remove former permissions for this portlet / activity */
-        final IPermission[] oldPermissions = pm.getPermissions(activity, portletTargetId);
-        pm.removePermissions(oldPermissions);
+        final List<IPermission> oldPermissions = new ArrayList<>();
+        for (IPermission permission : pm.getPermissions(activity, portletTargetId)) {
+            if (!keptPrincipals.contains(permission.getPrincipal())) {
+                oldPermissions.add(permission);
+            }
+        }
+        pm.removePermissions(oldPermissions.toArray(new IPermission[0]));
 
         /* Add the new permissions */
         pm.addPermissions(newPermissions.toArray(new IPermission[newPermissions.size()]));
+    }
+
+    private static IPermission newGrant(
+            IUpdatingPermissionManager manager,
+            IAuthorizationPrincipal principal,
+            String activity,
+            String target) {
+        final IPermission permission = manager.newPermission(principal);
+        permission.setType(IPermission.PERMISSION_TYPE_GRANT);
+        permission.setActivity(activity);
+        permission.setTarget(target);
+        return permission;
     }
 
     /**
@@ -588,46 +634,6 @@ public final class PortletAdministrationHelper implements ServletContextAware {
     }
 
     /**
-     * Get the link to the fragment admin portlet.
-     *
-     * @param request the current http request.
-     * @return the portlet link
-     */
-    public String getFragmentAdminURL(HttpServletRequest request) {
-        IPortalUrlBuilder builder =
-                urlProvider.getPortalUrlBuilderByPortletFName(
-                        request, PORTLET_FNAME_FRAGMENT_ADMIN_PORTLET, UrlType.RENDER);
-        IPortletUrlBuilder portletUrlBuilder = builder.getTargetedPortletUrlBuilder();
-        portletUrlBuilder.setPortletMode(PortletMode.VIEW);
-        portletUrlBuilder.setWindowState(WindowState.MAXIMIZED);
-
-        return builder.getUrlString();
-    }
-
-    /**
-     * Get a list of the key names of the currently-set arbitrary portlet preferences.
-     *
-     * @param form
-     * @return
-     */
-    public Set<String> getArbitraryPortletPreferenceNames(PortletDefinitionForm form) {
-        // set default values for all portlet parameters
-        PortletPublishingDefinition cpd =
-                this.portletPublishingDefinitionDao.getChannelPublishingDefinition(
-                        form.getTypeId());
-        Set<String> currentPrefs = new HashSet<>();
-        currentPrefs.addAll(form.getPortletPreferences().keySet());
-        for (Step step : cpd.getSteps()) {
-            if (step.getPreferences() != null) {
-                for (Preference pref : step.getPreferences()) {
-                    currentPrefs.remove(pref.getName());
-                }
-            }
-        }
-        return currentPrefs;
-    }
-
-    /**
      * If the portlet is a portlet and if one of the supported portlet modes is {@link
      * IPortletRenderer#CONFIG}
      */
@@ -682,157 +688,30 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         return false;
     }
 
-    private static final Pattern PARAM_PATTERN =
-            Pattern.compile("^([^\\[]+)\\['([^\\']+)'\\]\\.value$");
+    /** A portlet application of the container, with its portlets by display name. */
+    public static final class PortletApplication {
+        private final String name;
+        private final List<PortletDefinition> portlets;
 
-    public void cleanOptions(PortletDefinitionForm form, PortletRequest request) {
-        // Add permission parameters to permissions collection
-        form.clearPermissions();
-        for (PortletPermissionsOnForm perm : PortletPermissionsOnForm.values()) {
-            addPermissionsFromRequestToForm(form, request, perm.getActivity());
+        public PortletApplication(String name, List<PortletDefinition> portlets) {
+            this.name = name;
+            this.portlets = List.copyOf(portlets);
         }
 
-        // Names of valid preferences and parameters
-        final Set<String> preferenceNames = new HashSet<>();
-        final Set<String> parameterNames = new HashSet<>();
-
-        // Read all of the submitted channel parameter and portlet preference names from the request
-        for (final Enumeration<String> e = request.getParameterNames(); e.hasMoreElements(); ) {
-            final String name = e.nextElement();
-            final Matcher nameMatcher = PARAM_PATTERN.matcher(name);
-            if (nameMatcher.matches()) {
-                final String paramType = nameMatcher.group(1);
-                final String paramName = nameMatcher.group(2);
-
-                if ("portletPreferences".equals(paramType)) {
-                    preferenceNames.add(paramName);
-                } else if ("parameters".equals(paramType)) {
-                    parameterNames.add(paramName);
-                }
-            }
+        public String getName() {
+            return name;
         }
 
-        // Add all of the parameter and preference names that have default values in the CPD into
-        // the valid name sets
-        final PortletPublishingDefinition cpd =
-                this.portletPublishingDefinitionDao.getChannelPublishingDefinition(
-                        form.getTypeId());
-        for (final Step step : cpd.getSteps()) {
-            final List<Parameter> parameters = step.getParameters();
-            if (parameters != null) {
-                for (final Parameter parameter : parameters) {
-                    final JAXBElement<? extends ParameterInputType> parameterInput =
-                            parameter.getParameterInput();
-                    if (parameterInput != null) {
-                        final ParameterInputType parameterInputType = parameterInput.getValue();
-                        if (parameterInputType != null && parameterInputType.getDefault() != null) {
-                            parameterNames.add(parameter.getName());
-                        }
-                    }
-                }
-            }
-
-            final List<Preference> preferences = step.getPreferences();
-            if (preferences != null) {
-                for (final Preference preference : preferences) {
-                    final JAXBElement<? extends PreferenceInputType> preferenceInput =
-                            preference.getPreferenceInput();
-                    final PreferenceInputType preferenceInputType = preferenceInput.getValue();
-                    if (preferenceInputType instanceof MultiValuedPreferenceInputType) {
-                        final MultiValuedPreferenceInputType multiValuedPreferenceInputType =
-                                (MultiValuedPreferenceInputType) preferenceInputType;
-                        final List<String> defaultValues =
-                                multiValuedPreferenceInputType.getDefaults();
-                        if (defaultValues != null && !defaultValues.isEmpty()) {
-                            preferenceNames.add(preference.getName());
-                        }
-                    } else if (preferenceInputType instanceof SingleValuedPreferenceInputType) {
-                        final SingleValuedPreferenceInputType SingleValuedPreferenceInputType =
-                                (SingleValuedPreferenceInputType) preferenceInputType;
-                        if (SingleValuedPreferenceInputType.getDefault() != null) {
-                            preferenceNames.add(preference.getName());
-                        }
-                    }
-                }
-            }
-        }
-
-        // Remove portlet preferences from the form object that were not part of this request or
-        // defined in the CPD
-        // - do it only if portlet doesn't support configMode
-        if (!this.supportsConfigMode(form)) {
-            final Map<String, StringListAttribute> portletPreferences =
-                    form.getPortletPreferences();
-            final Map<String, BooleanAttribute> portletPreferencesOverrides =
-                    form.getPortletPreferenceReadOnly();
-
-            for (final Iterator<Entry<String, StringListAttribute>> portletPreferenceEntryItr =
-                            portletPreferences.entrySet().iterator();
-                    portletPreferenceEntryItr.hasNext(); ) {
-                final Map.Entry<String, StringListAttribute> portletPreferenceEntry =
-                        portletPreferenceEntryItr.next();
-                final String key = portletPreferenceEntry.getKey();
-                final StringListAttribute valueAttr = portletPreferenceEntry.getValue();
-                if (!preferenceNames.contains(key) || valueAttr == null) {
-                    portletPreferenceEntryItr.remove();
-                    portletPreferencesOverrides.remove(key);
-                } else {
-                    final List<String> values = valueAttr.getValue();
-                    for (final Iterator<String> iter = values.iterator(); iter.hasNext(); ) {
-                        String value = iter.next();
-                        if (value == null) {
-                            iter.remove();
-                        }
-                    }
-                    if (values.size() == 0) {
-                        portletPreferenceEntryItr.remove();
-                        portletPreferencesOverrides.remove(key);
-                    }
-                }
-            }
-        }
-
-        final Map<String, Attribute> parameters = form.getParameters();
-
-        for (final Iterator<Entry<String, Attribute>> parameterEntryItr =
-                        parameters.entrySet().iterator();
-                parameterEntryItr.hasNext(); ) {
-            final Entry<String, Attribute> parameterEntry = parameterEntryItr.next();
-            final String key = parameterEntry.getKey();
-            final Attribute value = parameterEntry.getValue();
-
-            if (!parameterNames.contains(key)
-                    || value == null
-                    || StringUtils.isBlank(value.getValue())) {
-                parameterEntryItr.remove();
-            }
-        }
-    }
-
-    private void addPermissionsFromRequestToForm(
-            PortletDefinitionForm form, PortletRequest request, String activity) {
-        final String ending = "_" + activity;
-        for (final String name : request.getParameterMap().keySet()) {
-            if (name.endsWith(ending)) {
-                logger.info(
-                        "In addPermissionsFromRequestToForm() - Adding permission request: {}",
-                        name);
-                form.addPermission(name);
-            } else {
-                logger.info(
-                        "In addPermissionsFromRequestToForm() - For permissions, ignoring request parameter: {}",
-                        name);
-            }
+        public List<PortletDefinition> getPortlets() {
+            return portlets;
         }
     }
 
     /**
-     * Retreive the list of portlet application contexts currently available in this portlet
-     * container.
-     *
-     * @return list of portlet context
+     * The portlet applications that are in the portlet container now, by name. The container's own
+     * lists of portlets are shared by all requests, so this sorts copies of them.
      */
-    public List<PortletApplicationDefinition> getPortletApplications() {
+    public List<PortletApplication> getPortletApplications() {
         final PortletRegistryService portletRegistryService =
                 portalDriverContainerServices.getPortletRegistryService();
         final List<PortletApplicationDefinition> contexts = new ArrayList<>();
@@ -851,21 +730,6 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                                 + applicationName
                                 + "'");
             }
-
-            final List<? extends PortletDefinition> portlets = applicationDefinition.getPortlets();
-            portlets.sort(
-                    new ComparableExtractingComparator<PortletDefinition, String>(
-                            String.CASE_INSENSITIVE_ORDER) {
-                        @Override
-                        protected String getComparable(PortletDefinition o) {
-                            final List<? extends DisplayName> displayNames = o.getDisplayNames();
-                            if (displayNames != null && displayNames.size() > 0) {
-                                return displayNames.get(0).getDisplayName();
-                            }
-
-                            return o.getPortletName();
-                        }
-                    });
 
             contexts.add(applicationDefinition);
         }
@@ -892,7 +756,26 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                         return applicationName;
                     }
                 });
-        return contexts;
+
+        final List<PortletApplication> applications = new ArrayList<>();
+        for (final PortletApplicationDefinition context : contexts) {
+            final List<PortletDefinition> portlets = new ArrayList<>(context.getPortlets());
+            portlets.sort(
+                    new ComparableExtractingComparator<PortletDefinition, String>(
+                            String.CASE_INSENSITIVE_ORDER) {
+                        @Override
+                        protected String getComparable(PortletDefinition o) {
+                            final List<? extends DisplayName> displayNames = o.getDisplayNames();
+                            if (displayNames != null && displayNames.size() > 0) {
+                                return displayNames.get(0).getDisplayName();
+                            }
+
+                            return o.getPortletName();
+                        }
+                    });
+            applications.add(new PortletApplication(context.getName(), portlets));
+        }
+        return applications;
     }
 
     /**
@@ -968,10 +851,6 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         }
     }
 
-    public PortletLifecycleState[] getLifecycleStates() {
-        return PortletLifecycleState.values();
-    }
-
     public Set<PortletLifecycleState> getAllowedLifecycleStates(
             IPerson person, SortedSet<JsonEntityBean> categories) {
         Set<PortletLifecycleState> states = new TreeSet<>();
@@ -999,8 +878,15 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         return states;
     }
 
+    /**
+     * Whether the person may manage portlets of the state in one of the categories.
+     *
+     * @param current the state, or {@code null} for a portlet that was never fully created
+     */
     public boolean hasLifecyclePermission(
-            IPerson person, PortletLifecycleState state, SortedSet<JsonEntityBean> categories) {
+            IPerson person, PortletLifecycleState current, SortedSet<JsonEntityBean> categories) {
+        final PortletLifecycleState state =
+                current != null ? current : PortletLifecycleState.CREATED;
         EntityIdentifier ei = person.getEntityIdentifier();
         IAuthorizationPrincipal ap = authorizationService.newPrincipal(ei.getKey(), ei.getType());
 
@@ -1056,69 +942,6 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         }
         logger.debug("No permission for lifecycle state " + state.toString());
         return false;
-    }
-
-    public IPortletWindowId getDelegateWindowId(ExternalContext externalContext, String fname) {
-        final PortletRequest nativeRequest = (PortletRequest) externalContext.getNativeRequest();
-        final PortletSession portletSession = nativeRequest.getPortletSession();
-        return (IPortletWindowId)
-                portletSession.getAttribute(RenderPortletTag.DEFAULT_SESSION_KEY_PREFIX + fname);
-    }
-
-    public boolean configModeAction(ExternalContext externalContext, String fname)
-            throws IOException {
-
-        final ActionRequest actionRequest = (ActionRequest) externalContext.getNativeRequest();
-        final ActionResponse actionResponse = (ActionResponse) externalContext.getNativeResponse();
-
-        final IPortletWindowId portletWindowId = this.getDelegateWindowId(externalContext, fname);
-        if (portletWindowId == null) {
-            throw new IllegalStateException(
-                    "Cannot execute configModeAction without a delegate window ID in the session for key: "
-                            + RenderPortletTag.DEFAULT_SESSION_KEY_PREFIX
-                            + fname);
-        }
-
-        final PortletDelegationDispatcher requestDispatcher =
-                this.portletDelegationLocator.getRequestDispatcher(actionRequest, portletWindowId);
-
-        final DelegationActionResponse delegationResponse =
-                requestDispatcher.doAction(actionRequest, actionResponse);
-
-        final String redirectLocation = delegationResponse.getRedirectLocation();
-        final DelegateState delegateState = delegationResponse.getDelegateState();
-        if (redirectLocation != null
-                || (delegationResponse.getPortletMode() != null
-                        && !IPortletRenderer.CONFIG.equals(delegationResponse.getPortletMode()))
-                || !IPortletRenderer.CONFIG.equals(delegateState.getPortletMode())) {
-
-            // The portlet sent a redirect OR changed it's mode away from CONFIG, assume it is done
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * updates the editPortlet form with the portletType of the first (and only) portletDefinition
-     * passed in through the Map of portlet definitions.
-     *
-     * @return PortletPublishingDefinition of the first portlet definition in the list, null if the
-     *     list is empty or has more than one element.
-     */
-    public PortletPublishingDefinition updateFormForSinglePortletType(
-            Map<IPortletType, PortletPublishingDefinition> portletDefinitions,
-            PortletDefinitionForm form) {
-        if (portletDefinitions.size() != 1) {
-            return null;
-        }
-        IPortletType portletType = portletDefinitions.keySet().iterator().next();
-        form.setTypeId(portletType.getId());
-        PortletPublishingDefinition cpd =
-                portletPublishingDefinitionDao.getChannelPublishingDefinition(portletType.getId());
-        form.setChannelPublishingDefinition(cpd);
-
-        return cpd;
     }
 
     public boolean offerPortletSelection(PortletDefinitionForm form) {
@@ -1195,29 +1018,28 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         return new Tuple<>(portletAppId, portletName);
     }
 
+    private void planExpiration(
+            PortletDefinitionForm form, IPortletDefinition portletDef, IPerson publisher) {
+        if (form.getExpirationDateTime() != null
+                && hasLifecyclePermission(
+                        publisher, PortletLifecycleState.EXPIRED, form.getCategories())) {
+            // We are also the 'expirer' if we scheduled the portlet for (future) expiration...
+            portletDef.updateLifecycleState(
+                    PortletLifecycleState.EXPIRED, publisher, form.getExpirationDateTime());
+        }
+    }
+
     private void updateLifecycleState(
             PortletDefinitionForm form, IPortletDefinition portletDef, IPerson publisher) {
 
         final PortletLifecycleState selectedLifecycleState = form.getLifecycleState();
-
-        /*
-         * Step One:  update the current lifecycle state, even if it isn't changing.
-         *
-         * NOTE 1:  forcing an update (even to the same state) will have the effect of
-         * clearing the publish/expire date if set previously (but not set in this submit).
-         *
-         * NOTE 2:  permissions for this step have already been checked in savePortletRegistration.
-         */
-        if (StringUtils.isBlank(form.getStopDate())) {
-            portletDef.updateLifecycleState(selectedLifecycleState, publisher);
-        }
 
         final Boolean stopImmediately = form.getStopImmediately();
         final Boolean restartManually = form.getRestartManually();
         Date now = Calendar.getInstance(TimeZone.getTimeZone("UTC")).getTime();
         Date stopDate = null;
         Date restartDate = null;
-        portletDef.addParameter("stopImmediately", stopImmediately ? "true" : "false");
+        setFlag(portletDef, "stopImmediately", stopImmediately, true);
         if (stopImmediately) {
             portletDef.removeParameter(PortletLifecycleState.MAINTENANCE_STOP_DATE);
             portletDef.removeParameter(PortletLifecycleState.MAINTENANCE_STOP_TIME);
@@ -1232,7 +1054,7 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                 logger.warn("Invalid stopDate");
             }
         }
-        portletDef.addParameter("restartManually", restartManually ? "true" : "false");
+        setFlag(portletDef, "restartManually", restartManually, true);
         if (restartManually) {
             portletDef.removeParameter(PortletLifecycleState.MAINTENANCE_RESTART_DATE);
             portletDef.removeParameter(PortletLifecycleState.MAINTENANCE_RESTART_TIME);
@@ -1247,9 +1069,29 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                 logger.warn("Invalid restartDate");
             }
         }
-        portletDef.addParameter(
-                PortletLifecycleState.MAINTENANCE_TIMEZONE_OFFSET_IN_HOURS,
-                form.getTimezoneOffsetInHours());
+        if (!stopImmediately || !restartManually) {
+            portletDef.addParameter(
+                    PortletLifecycleState.MAINTENANCE_TIMEZONE_OFFSET_IN_HOURS,
+                    form.getTimezoneOffsetInHours());
+        }
+
+        /*
+         * Step One:  update the current lifecycle state, even if it isn't changing.
+         *
+         * NOTE 1:  forcing an update (even to the same state) will have the effect of
+         * clearing the publish/expire date if set previously (but not set in this submit).
+         *
+         * NOTE 2:  a portlet whose maintenance starts later is published until then.
+         *
+         * NOTE 3:  permissions for this step have already been checked in savePortletRegistration.
+         */
+        final boolean maintenanceStartsLater =
+                selectedLifecycleState == PortletLifecycleState.MAINTENANCE
+                        && stopDate != null
+                        && stopDate.after(now);
+        portletDef.updateLifecycleState(
+                maintenanceStartsLater ? PortletLifecycleState.PUBLISHED : selectedLifecycleState,
+                publisher);
 
         /*
          * Step Two:  depending on which state was selected, we may have extra work to do.
@@ -1257,7 +1099,7 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         switch (selectedLifecycleState) {
             case APPROVED:
                 // Check for an auto-publish date...
-                if (form.getPublishDate() != null
+                if (form.getPublishDateTime() != null
                         && hasLifecyclePermission(
                                 publisher, PortletLifecycleState.PUBLISHED, form.getCategories())) {
                     // We are also the 'publisher' if we scheduled the portlet for (future)
@@ -1265,22 +1107,12 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                     portletDef.updateLifecycleState(
                             PortletLifecycleState.PUBLISHED, publisher, form.getPublishDateTime());
                 }
+                planExpiration(form, portletDef, publisher);
                 break;
             case PUBLISHED:
-                // Check for an expiration date...
-                if (form.getExpirationDate() != null
-                        && hasLifecyclePermission(
-                                publisher, PortletLifecycleState.EXPIRED, form.getCategories())) {
-                    // We are also the 'expirer' if we scheduled the portlet for (future)
-                    // expiration...
-                    portletDef.updateLifecycleState(
-                            PortletLifecycleState.EXPIRED, publisher, form.getExpirationDateTime());
-                }
+                planExpiration(form, portletDef, publisher);
                 if (isInMaintenanceRange(stopDate, restartDate, now)) {
-                    portletDef.updateLifecycleState(
-                            PortletLifecycleState.MAINTENANCE,
-                            publisher,
-                            form.getPublishDateTime());
+                    portletDef.updateLifecycleState(PortletLifecycleState.MAINTENANCE, publisher);
                 }
                 break;
             case MAINTENANCE:
@@ -1296,11 +1128,8 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                     portletDef.removeParameter(
                             PortletLifecycleState.CUSTOM_MAINTENANCE_MESSAGE_PARAMETER_NAME);
                 }
-                if (stopDate != null || restartDate != null) {
-                    if (!isInMaintenanceRange(null, restartDate, now)) {
-                        portletDef.updateLifecycleState(
-                                PortletLifecycleState.PUBLISHED, publisher, now);
-                    }
+                if (restartDate != null && !isInMaintenanceRange(null, restartDate, now)) {
+                    portletDef.updateLifecycleState(PortletLifecycleState.PUBLISHED, publisher);
                 }
                 break;
             default:

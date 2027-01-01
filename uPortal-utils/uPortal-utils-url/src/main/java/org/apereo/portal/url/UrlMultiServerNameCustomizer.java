@@ -1,15 +1,15 @@
 package org.apereo.portal.url;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Required;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.util.Assert;
 
 /** Customizer to replace a text by a serverName. */
-public class UrlMultiServerNameCustomizer implements IAuthUrlCustomizer {
+public class UrlMultiServerNameCustomizer implements IAuthUrlCustomizer, InitializingBean {
 
     /** Logger. */
     private final Logger logger = LoggerFactory.getLogger(getClass());
@@ -18,10 +18,14 @@ public class UrlMultiServerNameCustomizer implements IAuthUrlCustomizer {
 
     private String serverNameTextReplacement = "_CURRENT_SERVER_NAME_";
 
-    @Required
     public void setAllServerNames(final Set<String> serverNames) {
         this.allServerNames = new LinkedHashSet<>(serverNames);
         Assert.notEmpty(this.allServerNames, "The attribute serverNames should not be empty");
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(!this.allServerNames.isEmpty(), "The property 'allServerNames' is required");
     }
 
     public void setServerNameTextReplacement(final String serverNameTextReplacement) {

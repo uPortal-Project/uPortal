@@ -18,14 +18,15 @@ import java.io.Serializable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
-import org.apache.commons.lang.Validate;
+import org.apereo.portal.cache.invalidation.InvalidatingCache;
+import org.springframework.cache.Cache;
+import org.springframework.util.Assert;
 
 /**
- * Hides a {@link CacheProviderFacade} behind a the {@link Map} interface. Only the following
- * methods are supported:
+ * Hides one of the portal's caches behind the {@link Map} interface. Only the following methods are
+ * supported:
  *
  * <ul>
  *   <li>{@link #clear()}
@@ -40,15 +41,13 @@ import org.apache.commons.lang.Validate;
  * #get(Object)} before performing the requested operation to be able to return the 'old' value.
  */
 public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
-    private final Ehcache cache;
+    private final InvalidatingCache cache;
 
     /**
-     * @param cacheProviderFacade The facade to expose as a Map.
-     * @param cachingModel The cache model to use for storing and retrieving data
-     * @param flushModel The flushing model to use when clearing the cache
+     * @param cache The cache to expose as a Map.
      */
-    public MapCacheProvider(Ehcache cache) {
-        Validate.notNull(cache, "cache can not be null");
+    public MapCacheProvider(InvalidatingCache cache) {
+        Assert.notNull(cache, "cache can not be null");
 
         this.cache = cache;
     }
@@ -58,17 +57,15 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
      */
     @Override
     public void clear() {
-        this.cache.removeAll();
+        this.cache.clear();
     }
 
-    /**
-     * This does "{@link #get(Object)} != null".
-     *
+    /* (non-Javadoc)
      * @see java.util.Map#containsKey(java.lang.Object)
      */
     @Override
     public boolean containsKey(Object key) {
-        return this.cache.isKeyInCache(key);
+        return key != null && this.cache.getNativeCache().asMap().containsKey(key);
     }
 
     /* (non-Javadoc)
@@ -77,12 +74,8 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
     @Override
     @SuppressWarnings("unchecked")
     public V get(Object key) {
-        final Element element = this.cache.get((Serializable) key);
-        if (element == null) {
-            return null;
-        }
-
-        return (V) element.getObjectValue();
+        final Cache.ValueWrapper value = this.cache.get(key);
+        return value == null ? null : (V) value.get();
     }
 
     /* (non-Javadoc)
@@ -91,7 +84,7 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
     @Override
     public V put(K key, V value) {
         final V old = this.get(key);
-        this.cache.put(new Element(key, value));
+        this.cache.put(key, value);
         return old;
     }
 
@@ -104,7 +97,7 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
             final K key = e.getKey();
             final V value = e.getValue();
 
-            this.cache.put(new Element(key, value));
+            this.cache.put(key, value);
         }
     }
 
@@ -114,7 +107,7 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
     @Override
     public V remove(Object key) {
         final V old = this.get(key);
-        this.cache.remove((Serializable) key);
+        this.cache.evict(key);
         return old;
     }
 
@@ -158,7 +151,13 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
      */
     @Override
     public boolean containsValue(Object value) {
-        return this.cache.isValueInCache(value);
+        for (final Object key : this.cache.getNativeCache().asMap().keySet()) {
+            final Cache.ValueWrapper present = this.cache.get(key);
+            if (present != null && Objects.equals(present.get(), value)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* (non-Javadoc)
@@ -166,7 +165,7 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
      */
     @Override
     public boolean isEmpty() {
-        return this.cache.getSize() > 0;
+        return this.size() == 0;
     }
 
     /* (non-Javadoc)
@@ -174,7 +173,7 @@ public class MapCacheProvider<K extends Serializable, V> implements Map<K, V> {
      */
     @Override
     public int size() {
-        return this.cache.getSize();
+        return this.cache.getNativeCache().asMap().size();
     }
 
     // ********** Unsupported Map methods **********//

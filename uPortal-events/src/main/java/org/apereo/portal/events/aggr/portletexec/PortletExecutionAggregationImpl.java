@@ -14,23 +14,22 @@
  */
 package org.apereo.portal.events.aggr.portletexec;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.io.Serializable;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.Inheritance;
-import javax.persistence.InheritanceType;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.BaseTimedAggregationStatsImpl;
 import org.apereo.portal.events.aggr.DateDimension;
@@ -41,42 +40,29 @@ import org.apereo.portal.events.aggr.portlets.AggregatedPortletMapping;
 import org.apereo.portal.events.aggr.portlets.AggregatedPortletMappingImpl;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
-import org.hibernate.annotations.Index;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
+import org.springframework.util.Assert;
 
 @Entity
-@Table(name = "UP_PORTLET_EXEC_AGGR")
+@Table(
+        name = "UP_PORTLET_EXEC_AGGR",
+        indexes = {
+            @Index(
+                    name = "IDX_UP_PLT_EXEC_AGGR_DTI",
+                    columnList = "DATE_DIMENSION_ID, TIME_DIMENSION_ID, AGGR_INTERVAL"),
+            @Index(
+                    name = "IDX_UP_PLT_EXEC_AGGR_DTIC",
+                    columnList =
+                            "DATE_DIMENSION_ID, TIME_DIMENSION_ID, AGGR_INTERVAL, STATS_COMPLETE"),
+            @Index(name = "IDX_UP_PLT_EXEC_INTRVL", columnList = "AGGR_INTERVAL"),
+            @Index(name = "IDX_UP_PLT_EXEC_GRP", columnList = "AGGR_GROUP_ID")
+        })
 @Inheritance(strategy = InheritanceType.JOINED)
 @SequenceGenerator(
         name = "UP_PORTLET_EXEC_AGGR_GEN",
         sequenceName = "UP_PORTLET_EXEC_AGGR_SEQ",
         allocationSize = 10000)
-@TableGenerator(
-        name = "UP_PORTLET_EXEC_AGGR_GEN",
-        pkColumnValue = "UP_PORTLET_EXEC_AGGR_PROP",
-        allocationSize = 10000)
-@org.hibernate.annotations.Table(
-        appliesTo = "UP_PORTLET_EXEC_AGGR",
-        indexes = {
-            @Index(
-                    name = "IDX_UP_PLT_EXEC_AGGR_DTI",
-                    columnNames = {"DATE_DIMENSION_ID", "TIME_DIMENSION_ID", "AGGR_INTERVAL"}),
-            @Index(
-                    name = "IDX_UP_PLT_EXEC_AGGR_DTIC",
-                    columnNames = {
-                        "DATE_DIMENSION_ID",
-                        "TIME_DIMENSION_ID",
-                        "AGGR_INTERVAL",
-                        "STATS_COMPLETE"
-                    }),
-            @Index(
-                    name = "IDX_UP_PLT_EXEC_INTRVL",
-                    columnNames = {"AGGR_INTERVAL"}),
-            @Index(
-                    name = "IDX_UP_PLT_EXEC_GRP",
-                    columnNames = {"AGGR_GROUP_ID"})
-        })
 @NaturalIdCache(
         region =
                 "org.apereo.portal.events.aggr.portletexec.PortletExecutionAggregationImpl-NaturalId")
@@ -109,7 +95,7 @@ public final class PortletExecutionAggregationImpl
     @Transient private PortletExecutionAggregationDiscriminator aggregationDiscriminator;
 
     @SuppressWarnings("unused")
-    private PortletExecutionAggregationImpl() {
+    protected PortletExecutionAggregationImpl() {
         super();
         this.id = -1;
         this.aggregatedPortlet = null;
@@ -125,8 +111,8 @@ public final class PortletExecutionAggregationImpl
             ExecutionType executionType) {
         super(timeDimension, dateDimension, interval, aggregatedGroup);
 
-        Validate.notNull(aggregatedPortlet);
-        Validate.notNull(executionType);
+        Assert.notNull(aggregatedPortlet, "aggregatedPortlet must not be null");
+        Assert.notNull(executionType, "executionType must not be null");
 
         this.id = -1;
         this.aggregatedPortlet = aggregatedPortlet;

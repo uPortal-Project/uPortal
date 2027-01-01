@@ -21,13 +21,10 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
-import net.sf.ehcache.constructs.blocking.CacheEntryFactory;
-import net.sf.ehcache.constructs.blocking.SelfPopulatingCache;
 import org.apereo.portal.AuthorizationException;
 import org.apereo.portal.concurrency.CachingException;
 import org.apereo.portal.concurrency.caching.RequestCache;
@@ -35,6 +32,7 @@ import org.apereo.portal.groups.GroupsException;
 import org.apereo.portal.groups.ICompositeGroupService;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
+import org.apereo.portal.groups.ParentGroupsCacheGuard;
 import org.apereo.portal.permission.IPermissionActivity;
 import org.apereo.portal.permission.IPermissionOwner;
 import org.apereo.portal.permission.dao.IPermissionOwnerDao;
@@ -60,17 +58,22 @@ import org.apereo.portal.services.EntityCachingService;
 import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.apereo.portal.spring.locator.PortletCategoryRegistryLocator;
+import org.apereo.portal.utils.SourceFailures;
 import org.apereo.portal.utils.Tuple;
 import org.apereo.portal.utils.cache.CacheFactory;
 import org.apereo.portal.utils.cache.CacheKey;
 import org.apereo.portal.utils.cache.CacheKey.CacheKeyBuilder;
+import org.apereo.portal.utils.cache.CacheLookup;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** */
 @Service("authorizationService")
@@ -101,14 +104,23 @@ public class AuthorizationImpl implements IAuthorizationService {
     /** Indicates permission activity to permissionTargetProvider. */
     private IPermissionOwnerDao permissionOwner;
 
-    /** The cache to hold the list of principals. */
-    private Ehcache principalCache;
+    static final String PRINCIPAL_HAS_PERMISSION_CACHE_NAME =
+            "org.apereo.portal.security.provider.AuthorizationImpl.PRINCIPAL_HAS_PERMISSION";
 
     /** The cache to hold the list of principals. */
-    private Ehcache entityParentsCache;
+    private Cache principalCache;
+
+    /** The cache to hold the list of principals. */
+    private Cache entityParentsCache;
 
     /** The cache to hold permission resolution. */
-    private Ehcache doesPrincipalHavePermissionCache;
+    private Cache doesPrincipalHavePermissionCache;
+
+    /** AnyUnblockedGrantPermissionPolicy's cache of permission resolution. */
+    private Cache hasUnblockedGrantCache;
+
+    /** Tells whether a cached answer is from before the last permission change. */
+    private DecisionCacheMarker decisionCacheMarker;
 
     /** The class representing the permission set type. */
     private static final Class<IPermissionSet> PERMISSION_SET_TYPE = IPermissionSet.class;
@@ -140,32 +152,34 @@ public class AuthorizationImpl implements IAuthorizationService {
     }
 
     @Autowired
-    public void setPrincipalCache(@Qualifier(CacheFactory.PRINCIPAL_CACHE) Ehcache principalCache) {
-        this.principalCache =
-                new SelfPopulatingCache(
-                        principalCache,
-                        new CacheEntryFactory() {
-                            @Override
-                            public Object createEntry(Object key) throws Exception {
-                                final Tuple<String, Class> principalKey =
-                                        (Tuple<String, Class>) key;
-                                return primNewPrincipal(principalKey.first, principalKey.second);
-                            }
-                        });
+    public void setCacheManager(CacheManager cacheManager) {
+        this.setPrincipalCache(
+                CacheLookup.requireCache(cacheManager, CacheFactory.PRINCIPAL_CACHE));
+        this.setEntityParentsCache(
+                CacheLookup.requireCache(cacheManager, CacheFactory.ENTITY_PARENTS_CACHE));
+        this.setDoesPrincipalHavePermissionCache(
+                CacheLookup.requireCache(cacheManager, PRINCIPAL_HAS_PERMISSION_CACHE_NAME));
+        this.setHasUnblockedGrantCache(
+                CacheLookup.requireCache(
+                        cacheManager,
+                        AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT_CACHE_NAME));
+        this.decisionCacheMarker = DecisionCacheMarker.of(cacheManager);
     }
 
-    @Autowired
-    public void setEntityParentsCache(
-            @Qualifier(CacheFactory.ENTITY_PARENTS_CACHE) Ehcache entityParentsCache) {
+    public void setPrincipalCache(Cache principalCache) {
+        this.principalCache = principalCache;
+    }
+
+    public void setEntityParentsCache(Cache entityParentsCache) {
         this.entityParentsCache = entityParentsCache;
     }
 
-    @Autowired
-    public void setDoesPrincipalHavePermissionCache(
-            @Qualifier(
-                            "org.apereo.portal.security.provider.AuthorizationImpl.PRINCIPAL_HAS_PERMISSION")
-                    Ehcache doesPrincipalHavePermissionCache) {
+    public void setDoesPrincipalHavePermissionCache(Cache doesPrincipalHavePermissionCache) {
         this.doesPrincipalHavePermissionCache = doesPrincipalHavePermissionCache;
+    }
+
+    public void setHasUnblockedGrantCache(Cache hasUnblockedGrantCache) {
+        this.hasUnblockedGrantCache = hasUnblockedGrantCache;
     }
 
     @Autowired
@@ -192,9 +206,10 @@ public class AuthorizationImpl implements IAuthorizationService {
     @Override
     public void addPermissions(IPermission[] permissions) throws AuthorizationException {
         if (permissions.length > 0) {
-            getPermissionStore().add(permissions);
-            if (this.cachePermissions) {
-                removeFromPermissionsCache(permissions);
+            try {
+                getPermissionStore().add(permissions);
+            } finally {
+                forgetPermissionDecisions();
             }
         }
     }
@@ -225,17 +240,6 @@ public class AuthorizationImpl implements IAuthorizationService {
         }
     }
 
-    /** Removes the <code>IPermissionSet</code> for this principal from the entity cache. */
-    protected void cacheRemove(IAuthorizationPrincipal ap) throws AuthorizationException {
-        try {
-            EntityCachingService.getEntityCachingService()
-                    .remove(this.PERMISSION_SET_TYPE, ap.getPrincipalString());
-        } catch (CachingException ce) {
-            throw new AuthorizationException(
-                    "Problem removing permissions for " + ap + " from cache", ce);
-        }
-    }
-
     @Override
     @RequestCache
     public boolean canPrincipalConfigure(
@@ -261,6 +265,7 @@ public class AuthorizationImpl implements IAuthorizationService {
                 isAllowed);
         return isAllowed;
     }
+
     /**
      * Answers if the principal has permission to MANAGE this Channel.
      *
@@ -301,11 +306,15 @@ public class AuthorizationImpl implements IAuthorizationService {
          * may not yet be published or expired.
          */
 
-        final IPortletLifecycleEntry highestLifecycleEntryDefined =
-                portlet.getLifecycle().get(portlet.getLifecycle().size() - 1);
+        // A portlet that was never fully created has no lifecycle
+        final List<IPortletLifecycleEntry> lifecycle = portlet.getLifecycle();
+        final PortletLifecycleState highestState =
+                lifecycle.isEmpty()
+                        ? PortletLifecycleState.CREATED
+                        : lifecycle.get(lifecycle.size() - 1).getLifecycleState();
 
         String activity;
-        switch (highestLifecycleEntryDefined.getLifecycleState()) {
+        switch (highestState) {
             case CREATED:
                 activity = IPermission.PORTLET_MANAGER_CREATED_ACTIVITY;
                 break;
@@ -322,9 +331,7 @@ public class AuthorizationImpl implements IAuthorizationService {
                 activity = IPermission.PORTLET_MANAGER_MAINTENANCE_ACTIVITY;
                 break;
             default:
-                final String msg =
-                        "Unrecognized portlet lifecycle state:  "
-                                + highestLifecycleEntryDefined.getLifecycleState();
+                final String msg = "Unrecognized portlet lifecycle state:  " + highestState;
                 throw new IllegalStateException(msg);
         }
 
@@ -435,6 +442,9 @@ public class AuthorizationImpl implements IAuthorizationService {
         String target = PermissionHelper.permissionTargetIdForPortletDefinition(portlet);
 
         PortletLifecycleState state = portlet.getLifecycleState();
+        if (state == null) {
+            return false; // It was never fully created
+        }
 
         /*
          * Each channel lifecycle state now has its own browse permission.  The
@@ -487,6 +497,9 @@ public class AuthorizationImpl implements IAuthorizationService {
         String target = PermissionHelper.permissionTargetIdForPortletDefinition(portlet);
 
         PortletLifecycleState state = portlet.getLifecycleState();
+        if (state == null) {
+            return false; // It was never fully created
+        }
 
         /*
          * Each channel lifecycle state now has its own subscribe permission.  The
@@ -567,11 +580,38 @@ public class AuthorizationImpl implements IAuthorizationService {
 
         final CacheKey key = cacheKeyBuilder.build();
 
-        final Element element = this.doesPrincipalHavePermissionCache.get(key);
-        if (element != null) {
-            return (Boolean) element.getValue();
+        // Read before the cached result and before the policy reads anything
+        final String marker = this.decisionCacheMarker.current();
+        final Optional<Boolean> cachedResult =
+                DecisionCacheMarker.get(this.doesPrincipalHavePermissionCache, key, marker);
+        if (cachedResult.isPresent()) {
+            return cachedResult.get();
         }
 
+        final long changes = ParentGroupsCacheGuard.changes();
+        try (SourceFailures.Recorder failures = SourceFailures.record()) {
+            final boolean result =
+                    this.computePrincipalHasPermission(principal, owner, activity, target, policy);
+            // If a source of groups didn't answer, or the person signed in, the next check asks
+            // again
+            if (failures.isEmpty()) {
+                ParentGroupsCacheGuard.runIfUnchanged(
+                        principal.getKey(),
+                        () ->
+                                DecisionCacheMarker.put(
+                                        this.doesPrincipalHavePermissionCache, key, marker, result),
+                        changes);
+            }
+            return result;
+        }
+    }
+
+    private boolean computePrincipalHasPermission(
+            IAuthorizationPrincipal principal,
+            String owner,
+            String activity,
+            String target,
+            IPermissionPolicy policy) {
         boolean result = false; // fail closed
 
         /*
@@ -630,8 +670,6 @@ public class AuthorizationImpl implements IAuthorizationService {
                             policy);
         }
 
-        this.doesPrincipalHavePermissionCache.put(new Element(key, result));
-
         return result;
     }
 
@@ -689,7 +727,9 @@ public class AuthorizationImpl implements IAuthorizationService {
         return getPrincipalsFromPermissions(permissions);
     }
 
-    /** @return org.apereo.portal.security.IPermissionPolicy */
+    /**
+     * @return org.apereo.portal.security.IPermissionPolicy
+     */
     protected IPermissionPolicy getDefaultPermissionPolicy() {
         return this.defaultPermissionPolicy;
     }
@@ -803,7 +843,9 @@ public class AuthorizationImpl implements IAuthorizationService {
         return getPermissionStore().select(owner, null, null, target, null);
     }
 
-    /** @return org.apereo.portal.security.IPermissionStore */
+    /**
+     * @return org.apereo.portal.security.IPermissionStore
+     */
     private IPermissionStore getPermissionStore() {
         return this.permissionStore;
     }
@@ -928,9 +970,8 @@ public class AuthorizationImpl implements IAuthorizationService {
     @Override
     public IAuthorizationPrincipal newPrincipal(String key, Class type) {
         final Tuple<String, Class> principalKey = new Tuple<>(key, type);
-        final Element element = this.principalCache.get(principalKey);
-        // principalCache is self populating, it can never return a null entry
-        return (IAuthorizationPrincipal) element.getObjectValue();
+        // Loads under a per-key lock, as the SelfPopulatingCache used here before 6.0 did
+        return this.principalCache.get(principalKey, () -> primNewPrincipal(key, type));
     }
 
     /**
@@ -977,21 +1018,33 @@ public class AuthorizationImpl implements IAuthorizationService {
             return getUncachedPermissionsForPrincipal(principal, null, null, null);
         }
 
-        IPermissionSet ps = null;
         // Check the caching service for the Permissions first.
-        ps = cacheGet(principal);
-
-        if (ps == null)
+        IPermissionSet ps = cachedPermissionSet(principal, this.decisionCacheMarker.current());
+        if (ps == null) {
             synchronized (principal) {
-                ps = cacheGet(principal);
+                // Read again, because this thread may have waited for another one's load
+                final String marker = this.decisionCacheMarker.current();
+                ps = cachedPermissionSet(principal, marker);
                 if (ps == null) {
-                    IPermission[] permissions =
-                            getUncachedPermissionsForPrincipal(principal, null, null, null);
-                    ps = new PermissionSetImpl(permissions, principal);
+                    ps =
+                            new MarkedPermissionSet(
+                                    getUncachedPermissionsForPrincipal(principal, null, null, null),
+                                    principal,
+                                    marker);
                     cacheAdd(ps);
                 }
-            } // end synchronized
+            }
+        }
         return ps.getPermissions();
+    }
+
+    /** The principal's cached permissions if they were read under this marker, or null. */
+    private IPermissionSet cachedPermissionSet(IAuthorizationPrincipal principal, String marker) {
+        final IPermissionSet cached = cacheGet(principal);
+        return cached instanceof MarkedPermissionSet
+                        && ((MarkedPermissionSet) cached).isMarked(marker)
+                ? cached
+                : null;
     }
 
     /**
@@ -1024,9 +1077,11 @@ public class AuthorizationImpl implements IAuthorizationService {
 
         if (target != null) {
 
-            final Element element = this.entityParentsCache.get(target);
-            if (element != null) {
-                containingGroups = (Set<String>) element.getObjectValue();
+            // With the marker in the key, the target's groups go out of use with the decisions
+            final List<String> cacheKey = Arrays.asList(this.decisionCacheMarker.current(), target);
+            final Cache.ValueWrapper cachedGroups = this.entityParentsCache.get(cacheKey);
+            if (cachedGroups != null) {
+                containingGroups = (Set<String>) cachedGroups.get();
             } else {
                 containingGroups = new HashSet<>();
 
@@ -1081,7 +1136,7 @@ public class AuthorizationImpl implements IAuthorizationService {
                     }
                 }
 
-                this.entityParentsCache.put(new Element(target, containingGroups));
+                this.entityParentsCache.put(cacheKey, containingGroups);
             }
 
         } else {
@@ -1139,27 +1194,37 @@ public class AuthorizationImpl implements IAuthorizationService {
     }
 
     /**
-     * Removes <code>IPermissions</code> for the <code>IAuthorizationPrincipals</code> from the
-     * cache.
+     * Puts every cached permission decision and permission set out of use, on this node and on the
+     * others. A change reaches every member of the group it names, so this isn't limited to the
+     * principals in the changed permissions. It also runs when the store failed, because the change
+     * may be in the database all the same.
      *
-     * @param principals IAuthorizationPrincipal[]
+     * <p>Only the removal of the marker is needed for that, so it comes first. The clears free the
+     * memory of the old entries. An old permission set is replaced when it is read again.
+     *
+     * <p>Until the commit, other checks read the old permissions and cache what they find under a
+     * new marker. Within a transaction all this is done again after the outermost one, whatever its
+     * outcome: checks in a transaction that is rolled back have cached permissions that never came
+     * to be.
      */
-    private void removeFromPermissionsCache(IAuthorizationPrincipal[] principals)
-            throws AuthorizationException {
-        for (int i = 0; i < principals.length; i++) {
-            cacheRemove(principals[i]);
+    @Override
+    public void forgetPermissionDecisions() {
+        removeMarkerAndDecisions();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCompletion(int status) {
+                            removeMarkerAndDecisions();
+                        }
+                    });
         }
     }
 
-    /**
-     * Removes <code>IPermissions</code> from the cache.
-     *
-     * @param permissions IPermission[]
-     */
-    private void removeFromPermissionsCache(IPermission[] permissions)
-            throws AuthorizationException {
-        IAuthorizationPrincipal[] principals = getPrincipalsFromPermissions(permissions);
-        removeFromPermissionsCache(principals);
+    private void removeMarkerAndDecisions() {
+        this.decisionCacheMarker.remove();
+        this.hasUnblockedGrantCache.clear();
+        this.doesPrincipalHavePermissionCache.clear();
     }
 
     /**
@@ -1171,9 +1236,10 @@ public class AuthorizationImpl implements IAuthorizationService {
     @Override
     public void removePermissions(IPermission[] permissions) throws AuthorizationException {
         if (permissions.length > 0) {
-            getPermissionStore().delete(permissions);
-            if (this.cachePermissions) {
-                removeFromPermissionsCache(permissions);
+            try {
+                getPermissionStore().delete(permissions);
+            } finally {
+                forgetPermissionDecisions();
             }
         }
     }
@@ -1187,9 +1253,10 @@ public class AuthorizationImpl implements IAuthorizationService {
     @Override
     public void updatePermissions(IPermission[] permissions) throws AuthorizationException {
         if (permissions.length > 0) {
-            getPermissionStore().update(permissions);
-            if (this.cachePermissions) {
-                removeFromPermissionsCache(permissions);
+            try {
+                getPermissionStore().update(permissions);
+            } finally {
+                forgetPermissionDecisions();
             }
         }
     }

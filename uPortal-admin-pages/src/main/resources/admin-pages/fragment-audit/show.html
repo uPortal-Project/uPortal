@@ -1,0 +1,53 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <p th:if="${fragments == null}"
+       th:text="#{admin.fragment-audit.administrators-only}">Only a portal administrator can see the fragments.</p>
+    <th:block th:if="${fragments != null}">
+        <p th:text="|#{fragmentAudit.summary}:|">The following DLM fragments are currently active in the portal:</p>
+        <section th:each="fragment : ${fragments}" th:aria-labelledby="|fragment-${fragmentStat.index}|">
+            <h3 th:id="|fragment-${fragmentStat.index}|" th:text="${fragment.name}">Staff</h3>
+            <p><strong th:text="|#{fragmentAudit.owner.label}:|">Owner:</strong>
+                <span th:text="${fragment.ownerId}">staff-lo</span></p>
+            <p><strong th:text="|#{fragmentAudit.precedence.label}:|">Precedence:</strong>
+                <span th:text="${fragment.precedence % 1 == 0
+                        ? #numbers.formatInteger(fragment.precedence, 1) : fragment.precedence}">50</span></p>
+            <th:block th:unless="${fragment.audience.empty}">
+                <p><strong th:id="|audience-${fragmentStat.index}|"
+                           th:text="|#{fragmentAudit.audience.label}:|">Audience:</strong></p>
+                <ul th:aria-labelledby="|audience-${fragmentStat.index}|">
+                    <li th:each="rule : ${fragment.audience}" th:text="${rule}">(MEMBER OF 'Staff')</li>
+                </ul>
+            </th:block>
+            <th:block th:unless="${fragment.portlets.empty}">
+                <p><strong th:id="|portlets-${fragmentStat.index}|"
+                           th:text="|#{fragmentAudit.portlets.label}:|">Portlets:</strong></p>
+                <ul th:aria-labelledby="|portlets-${fragmentStat.index}|">
+                    <li th:each="title : ${fragment.portlets}" th:text="${title}">Calendar</li>
+                </ul>
+            </th:block>
+        </section>
+    </th:block>
+</div>
+</body>
+</html>

@@ -14,7 +14,8 @@
  */
 package org.apereo.portal.portlets.dynamicskin.storage.filesystem;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.BDDMockito.given;
 
 import javax.portlet.PortletPreferences;
@@ -22,9 +23,9 @@ import javax.portlet.PortletRequest;
 import org.apereo.portal.portlets.dynamicskin.DynamicSkinException;
 import org.apereo.portal.portlets.dynamicskin.DynamicSkinInstanceData;
 import org.apereo.portal.portlets.dynamicskin.DynamicSkinUniqueTokenGenerator;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -41,7 +42,7 @@ public class UniqueTokenBasedDynamicSkinCssFileNamerTest {
     private String skinName;
     private String uniqueToken;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         this.skinName = "myskin";
@@ -52,17 +53,21 @@ public class UniqueTokenBasedDynamicSkinCssFileNamerTest {
         given(this.generator.generateToken(this.data)).willReturn(this.uniqueToken);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {}
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void throwsExceptionIfConstructorPrefixerArgumentIsNull() {
-        new UniqueTokenBasedDynamicSkinCssFileNamer(null);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new UniqueTokenBasedDynamicSkinCssFileNamer(null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void throwsExceptionIfConstructorUniqueTokenGeneratorArgumentIsNull() {
-        new UniqueTokenBasedDynamicSkinCssFileNamer("prefix", null);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new UniqueTokenBasedDynamicSkinCssFileNamer("prefix", null));
     }
 
     @Test
@@ -82,27 +87,27 @@ public class UniqueTokenBasedDynamicSkinCssFileNamerTest {
         assertEquals(this.skinName + this.uniqueToken + ".css", result);
     }
 
-    @Test(expected = DynamicSkinException.class)
+    @Test
     public void throwsExceptionIfUniqueTokenGeneratorReturnsNull() {
         given(this.generator.generateToken(this.data)).willReturn(null);
         final UniqueTokenBasedDynamicSkinCssFileNamer namer =
                 new UniqueTokenBasedDynamicSkinCssFileNamer(this.generator);
-        namer.generateCssFileName(this.data);
+        assertThrows(DynamicSkinException.class, () -> namer.generateCssFileName(this.data));
     }
 
-    @Test(expected = DynamicSkinException.class)
+    @Test
     public void throwsExceptionIfUniqueTokenGeneratorReturnsEmptyString() {
         given(this.generator.generateToken(this.data)).willReturn("");
         final UniqueTokenBasedDynamicSkinCssFileNamer namer =
                 new UniqueTokenBasedDynamicSkinCssFileNamer(this.generator);
-        namer.generateCssFileName(this.data);
+        assertThrows(DynamicSkinException.class, () -> namer.generateCssFileName(this.data));
     }
 
-    @Test(expected = DynamicSkinException.class)
+    @Test
     public void throwsExceptionIfUniqueTokenGeneratorReturnsWhitespaceString() {
         given(this.generator.generateToken(this.data)).willReturn(" ");
         final UniqueTokenBasedDynamicSkinCssFileNamer namer =
                 new UniqueTokenBasedDynamicSkinCssFileNamer(this.generator);
-        namer.generateCssFileName(this.data);
+        assertThrows(DynamicSkinException.class, () -> namer.generateCssFileName(this.data));
     }
 }

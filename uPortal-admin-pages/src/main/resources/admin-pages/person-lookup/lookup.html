@@ -1,0 +1,63 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+
+    Finding a person by an attribute. The model has the PersonLookup.View as "lookup". Both paths start
+    after the page's own path. The search goes to "path", where the page shows the lookup. Each person is
+    a link to "select", with the user name as the parameter "username".
+
+        <div th:replace="~{person-lookup/lookup :: lookup('', '/user')}"></div>
+*/-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="lookup(path, select)" class="person-lookup">
+    <form method="get" th:action="@{|${adminPage.path}${path}|}" role="search" class="person-search"
+          th:aria-label="#{search.for.users}">
+        <select name="attribute" class="form-control" th:aria-label="#{type}">
+            <option value="" th:text="#{default.directory.attributes}">Default (directory attributes)</option>
+            <option th:each="name : ${lookup.attributes}" th:value="${name}" th:selected="${name == lookup.attribute}"
+                    th:text="${#messages.msgOrNull('attribute.displayName.' + name)} ?: ${name}">Last Name</option>
+        </select>
+        <input type="search" name="q" class="form-control" required th:value="${lookup.query}"
+               th:aria-label="#{search.terms}" th:placeholder="#{search.terms}">
+        <button type="submit" class="btn-solid theme-primary" th:text="#{search}">Search</button>
+    </form>
+
+    <th:block th:if="${lookup.query}">
+        <h4 th:text="#{admin.entity-selector.results(${lookup.query})}">Results for “lee”</h4>
+        <p th:if="${lookup.results.isEmpty()}" class="alert theme-info" role="status" th:text="#{no.results}">No Results</p>
+        <p th:if="${lookup.more}" class="alert theme-info" role="status" th:text="#{more.people.match}">More people match than are shown.</p>
+        <table th:unless="${lookup.results.isEmpty()}" class="table person-list">
+            <thead>
+                <tr>
+                    <th scope="col" th:text="#{name}">Name</th>
+                    <th scope="col" th:text="#{username}">Username</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="person : ${lookup.results}">
+                    <td><a th:href="@{|${adminPage.path}${select}|(username=${person.name})}" th:text="${lookup.name(person)}">Kim Lee</a></td>
+                    <td th:text="${person.name}">klee</td>
+                </tr>
+            </tbody>
+        </table>
+    </th:block>
+</div>
+</body>
+</html>

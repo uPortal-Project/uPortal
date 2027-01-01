@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -115,7 +115,7 @@ public abstract class BaseXsltDataUpgraderTest {
                     new Diff(
                             new InputStreamReader(expectedResultResource.getInputStream()),
                             new StringReader(resultString));
-            assertTrue("Upgraded data doesn't match expected data: " + d, d.similar());
+            assertTrue(d.similar(), "Upgraded data doesn't match expected data: " + d);
         } catch (Exception e) {
             throw new XmlTestException(
                     "Failed to assert similar between XSLT output and expected XML",

@@ -1,0 +1,61 @@
+name: AD LDS
+#
+# Runs the tests of SmartLDAP and of an LDAP attribute source against Microsoft's AD LDS, which has
+# the search limits of Active Directory: 1000 entries in an answer and 1500 values of an attribute.
+# OpenLDAP doesn't have them. It is no full Active Directory: there is no domain, no sAMAccountName
+# and no referral to another domain.
+#
+# It runs nightly and by hand.
+#
+on:
+  schedule:
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+jobs:
+  smartldap:
+    name: SmartLDAP
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Install AD LDS
+        shell: powershell
+        run: .github/scripts/adlds.ps1
+      - name: Test SmartLDAP and the attribute source
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_quietCompile: true
+        run: ./gradlew -S --stacktrace --no-daemon :uPortal-webapp:test --tests '*AdLdsTest' --rerun
+      # The tests are skipped without an address, which must not look like a success
+      - name: Check that the tests ran
+        shell: bash
+        run: |
+          for test in groups.smartldap.SmartLdapAdLdsTest persondir.PersonAttributesAdLdsTest; do
+            report=uPortal-webapp/build/test-results/test/TEST-org.apereo.portal.$test.xml
+            grep -m 1 '<testsuite ' "$report"
+            grep -q '<testsuite .* tests="[1-9][0-9]*" skipped="0"' "$report"
+          done
+      - name: Upload the test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: adlds-test-report
+          path: uPortal-webapp/build/test-results/test/

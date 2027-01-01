@@ -27,10 +27,10 @@
 </portlet:actionURL>
 
 <!-- Portlet -->
-<div class="card portlet" role="section">
+<div class="card portlet">
 
     <!-- Portlet Title -->
-  <div class="card-header portlet-title" role="sectionhead">
+  <div class="card-header portlet-title">
     <h2 role="heading">SQL Query Portlet Configuration</h2>
   </div> <!-- end: portlet-title -->
   
@@ -74,7 +74,7 @@
         <p>
             <label class="portlet-form-field-label form-label">Cache name:</label>
             <form:input path="cacheName" size="50"/>
-            <div><em>Enter 'org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults' for preconfigured cache.</em> If other than the preconfigured cache name, you must create a cache in ehcache.xml with the name you enter here.
+            <div><em>Enter 'org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults' for preconfigured cache.</em> If other than the preconfigured cache name, you must add a cache with the name you enter here, with the property org.apereo.portal.cache.region.&lt;name&gt;.
                  <br/>Leave empty to disable caching. <em>WARNING!</em> This would impact performance and scalability!
              </div>
 

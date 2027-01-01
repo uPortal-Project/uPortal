@@ -14,24 +14,25 @@
  */
 package org.apereo.portal.events.aggr;
 
-import javax.persistence.Access;
-import javax.persistence.AccessType;
-import javax.persistence.Column;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.MappedSuperclass;
-import javax.persistence.Transient;
-import org.apache.commons.lang.Validate;
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
+import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.Transient;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import org.apereo.portal.events.aggr.dao.jpa.DateDimensionImpl;
 import org.apereo.portal.events.aggr.dao.jpa.TimeDimensionImpl;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMappingImpl;
 import org.hibernate.annotations.NaturalId;
-import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.Assert;
 
 /** Base implementations for aggregations that are grouped by date, time, interval and group */
 @Access(AccessType.FIELD)
@@ -67,7 +68,7 @@ public abstract class BaseAggregationImpl<
     private int duration;
 
     @Transient private Boolean complete = null;
-    @Transient private DateTime dateTime = null;
+    @Transient private ZonedDateTime dateTime = null;
 
     protected BaseAggregationImpl() {
         this.timeDimension = null;
@@ -81,10 +82,10 @@ public abstract class BaseAggregationImpl<
             DateDimension dateDimension,
             AggregationInterval interval,
             AggregatedGroupMapping aggregatedGroup) {
-        Validate.notNull(timeDimension);
-        Validate.notNull(dateDimension);
-        Validate.notNull(interval);
-        Validate.notNull(aggregatedGroup);
+        Assert.notNull(timeDimension, "timeDimension must not be null");
+        Assert.notNull(dateDimension, "dateDimension must not be null");
+        Assert.notNull(interval, "interval must not be null");
+        Assert.notNull(aggregatedGroup, "aggregatedGroup must not be null");
 
         this.timeDimension = timeDimension;
         this.dateDimension = dateDimension;
@@ -95,10 +96,15 @@ public abstract class BaseAggregationImpl<
     public abstract long getId();
 
     @Override
-    public DateTime getDateTime() {
-        DateTime dt = this.dateTime;
+    public ZonedDateTime getDateTime() {
+        ZonedDateTime dt = this.dateTime;
         if (dt == null) {
-            dt = this.timeDimension.getTime().toDateTime(this.dateDimension.getDate());
+            // The dimensions hold the JVM's local date and time
+            dt =
+                    ZonedDateTime.of(
+                            this.dateDimension.getDate(),
+                            this.timeDimension.getTime(),
+                            ZoneId.systemDefault());
             this.dateTime = dt;
         }
         return dt;

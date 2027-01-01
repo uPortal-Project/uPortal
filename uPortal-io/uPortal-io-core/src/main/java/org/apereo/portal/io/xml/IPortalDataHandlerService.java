@@ -55,11 +55,17 @@ public interface IPortalDataHandlerService {
             super.setLogDirectoryParent(logDirectoryParent);
             return this;
         }
-        /** @return defaults to true */
+
+        /**
+         * @return defaults to true
+         */
         public final boolean isRecursive() {
             return this.recursive;
         }
-        /** @return defaults to true */
+
+        /**
+         * @return defaults to true
+         */
         public final boolean isIgnoreNonDataFiles() {
             return this.ignoreNonDataFiles;
         }
@@ -105,11 +111,17 @@ public interface IPortalDataHandlerService {
             this.logDirectoryParent = new File(logDirectoryParent);
             return this;
         }
-        /** @return defaults to true */
+
+        /**
+         * @return defaults to true
+         */
         public final boolean isFailOnError() {
             return failOnError;
         }
-        /** @return The directory to log the export to, if null a temp directory is used. */
+
+        /**
+         * @return The directory to log the export to, if null a temp directory is used.
+         */
         public final File getLogDirectoryParent() {
             return logDirectoryParent;
         }
@@ -146,10 +158,14 @@ public interface IPortalDataHandlerService {
      */
     public void importDataDirectory(File directory, String pattern, BatchImportOptions options);
 
-    /** @return All portal data types that can be exported */
+    /**
+     * @return All portal data types that can be exported
+     */
     public Iterable<IPortalDataType> getExportPortalDataTypes();
 
-    /** @return All portal data types that can be deleted */
+    /**
+     * @return All portal data types that can be deleted
+     */
     public Iterable<IPortalDataType> getDeletePortalDataTypes();
 
     /**
@@ -181,7 +197,9 @@ public interface IPortalDataHandlerService {
     public boolean exportData(String typeId, String dataId, File directory);
 
     /**
-     * Export all the portal data for each type and save it to the specified directory
+     * Export all the portal data for each type and save it to the specified directory. The types
+     * after a failure are exported too. An exception at the end has the number of failures of each
+     * type, unless the options say not to fail on an error.
      *
      * @param typeIds TypeIds from {@link #getExportPortalDataTypes()} to export all data for
      * @param directory Directory to save exported data to
@@ -203,6 +221,7 @@ public interface IPortalDataHandlerService {
      *
      * @param typeId id of the portal type to delete data from
      * @param dataId the id of the data to delete
+     * @return whether there was such data
      */
-    public void deleteData(String typeId, String dataId);
+    public boolean deleteData(String typeId, String dataId);
 }

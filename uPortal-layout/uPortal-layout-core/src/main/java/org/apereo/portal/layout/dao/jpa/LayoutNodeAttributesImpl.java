@@ -14,41 +14,43 @@
  */
 package org.apereo.portal.layout.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import javax.persistence.Cacheable;
-import javax.persistence.CollectionTable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.MapKeyColumn;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
-import org.apache.commons.lang.Validate;
+import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.Type;
+import org.springframework.util.Assert;
 
 @Entity
-@Table(name = "UP_SS_USER_PREF_LAY_ATTR")
+// The index on the join column that StylesheetUserPreferencesImpl.layoutAttributes owns. Hibernate
+// 5 can no longer declare it on that collection (@org.hibernate.annotations.Index there looks for
+// the property on this entity), so it is declared on this table under the same name.
+@Table(
+        name = "UP_SS_USER_PREF_LAY_ATTR",
+        indexes = @Index(name = "IDX_SS_USER_PREF_ID", columnList = "SS_USER_PREF_ID"))
 @SequenceGenerator(
         name = "UP_SS_USER_PREF_LAY_ATTR_GEN",
         sequenceName = "UP_SS_USER_PREF_LAY_ATTR_SEQ",
         allocationSize = 5)
-@TableGenerator(
-        name = "UP_SS_USER_PREF_LAY_ATTR_GEN",
-        pkColumnValue = "UP_SS_USER_PREF_LAY_ATTR",
-        allocationSize = 5)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class LayoutNodeAttributesImpl {
     @Id
     @GeneratedValue(generator = "UP_SS_USER_PREF_LAY_ATTR_GEN")
@@ -65,23 +67,26 @@ class LayoutNodeAttributesImpl {
     @ElementCollection(fetch = FetchType.EAGER)
     @MapKeyColumn(name = "ATTR_NAME", nullable = false, length = 500)
     @Column(name = "ATTR_VALUE", nullable = false, length = 2000)
-    @Type(type = "nullSafeString") // only applies to map values
+    // Existing rows store the keys with the converter's "_" prefix too (e.g. "_externalId"),
+    // because Hibernate 4 applied the type of the values to them as well
+    @Convert(attributeName = "key", converter = NullSafeStringColumnConverter.class)
+    @Convert(attributeName = "value", converter = NullSafeStringColumnConverter.class)
     @CollectionTable(
             name = "UP_SS_USER_PREF_LAY_ATTR_VAL",
             joinColumns = @JoinColumn(name = "UP_SS_USER_PREF_LAY_ATTR_ID", nullable = false))
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private Map<String, String> attributes = new LinkedHashMap<String, String>(0);
 
     @SuppressWarnings("unused")
-    private LayoutNodeAttributesImpl() {
+    protected LayoutNodeAttributesImpl() {
         this.id = -1;
         this.entityVersion = -1;
         this.nodeId = null;
     }
 
     public LayoutNodeAttributesImpl(String nodeId) {
-        Validate.notEmpty(nodeId, "nodeId cannot be null");
+        Assert.hasLength(nodeId, "nodeId cannot be null");
         this.id = -1;
         this.entityVersion = -1;
         this.nodeId = nodeId;

@@ -18,25 +18,18 @@ these same 3 attributes** to an external source, such as LDAP or SAML.
 
 ## Configuring User Attribute Data Sources
 
-The basic class for a uPotal user is an implementation of the `IPerson` interface. The _uPortal
-Person Directory Service_ is used to populate and retrieve user attributes.  Person Directory is
-maintained as an [independent project with its own source code called PersonDirectory][].
-Attributes can be acquired from multiple sources via LDAP, JDBC, or other sources as required.
+Attributes can come from several sources, such as LDAP, a database or the sign-in with CAS. Each source is a
+Spring bean that implements `org.apereo.portal.attribute.PersonAttributeSource`. uPortal has sources for its own
+accounts, for LDAP and for databases. Add yours in a Spring XML file in
+`overlays/uPortal/src/main/resources/properties/contextOverrides/`. uPortal finds it there.
 
-The Person Directory subsystem is based on concrete implementations of the `IPersonAttributeDao`
-interface.  These objects are Spring-managed beans.  uPortal 5 comes pre-configured with several
-instances of `IPersonAttributeDao`, but the most interesting (and most important!) sources of user
-attribute information are the ones you provide yourself.
+If two sources have the same attribute of a person, the first source decides its value. The local
+accounts and the portal's table of users come first, then your sources in the order of their
+definition. To change the order of yours, set the property `order` of the beans. The lowest number
+comes first, and the default is 0. Any of these values replaces one that came with the request, such
+as an attribute from CAS.
 
-Add your user attribute sources to uPortal by configuring beans that implement `IPersonAttributeDao`
-and adding them to the Spring Application Context.  uPortal will find the beans you declare and add
-them to the User Attributes subsystem appropriately.
-
-There are several ways to add beans to the uPortal Application Context using [uPortal-start][].  One
-of the more common ways is to declare them in a Spring XML configuration file within the
-`overlays/uPortal/src/main/resources/properties/contextOverrides/' directory.
-
-### Example `IPersonAttributeDao` Bean Definition
+### Example of a source
 
 ```xml
 <beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -44,7 +37,7 @@ of the more common ways is to declare them in a Spring XML configuration file wi
        xsi:schemaLocation="
            http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd">
 
-    <bean id="layoutNodesCountPersonAttributeDao" class="org.apereo.services.persondir.support.jdbc.SingleRowJdbcPersonAttributeDao">
+    <bean id="layoutNodesCountPersonAttributeDao" class="org.apereo.portal.persondir.source.JdbcAttributeSource">
         <constructor-arg index="0" ref="PersonDB" />
         <constructor-arg>
             <value>
@@ -55,7 +48,6 @@ of the more common ways is to declare them in a Spring XML configuration file wi
                         where {0})
             </value>
         </constructor-arg>
-        <property name="usernameAttributeProvider" ref="usernameAttributeProvider" />
         <property name="queryAttributeMapping">
             <map>
                 <entry key="username" value="USER_NAME" />
@@ -79,13 +71,12 @@ of the more common ways is to declare them in a Spring XML configuration file wi
 
  * [LDAP User Attribute Sources](ldap.md)
  * [JDBC User Attribute Sources](jdbc.md)
+ * [Sources from uPortal 5](../../MOVE-ATTRIBUTE-SOURCES.md)
 
-[independent project with its own source code called PersonDirectory]: https://github.com/apereo/person-directory
-[uPortal-start]: https://github.com/uPortal-Project/uPortal-start
 
 ## Personalization
 
-As of uPortal `5.10.0`, uPortal supports token replacement in various portlet definition fields of user attributes (known as 'personalization'). Personalization consists of a filter for all `/api` JSON GET requests, and targeted areas of the UX that leverage endpoints outside of the `/api` context. The exception to the `/api` coverage is `/layoutDoc`, which is deprecated.
+As of uPortal `5.10.0`, uPortal supports token replacement in various portlet definition fields of user attributes (known as 'personalization'). Personalization consists of a filter for the user's layout in JSON (`/api/v4-3/dlm/layout.json`), and targeted areas of the UX that leverage endpoints outside of the `/api` context. Other JSON from `/api`, such as `/api/portlets.json` and `/api/v4-3/dlm/portletRegistry.json`, has the tokens as they are written in the portlet definitions.
 
 For targeted areas of the UX, personalization is supported for the title, description, and `portlet-preference` for 'content' such as:
 

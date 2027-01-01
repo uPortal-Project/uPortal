@@ -11,6 +11,11 @@ class PortalGallery {
                 ? document.querySelector(container)
                 : container;
         this.options = {...this.defaults, ...options};
+        this.messages = {
+            ...this.defaults.messages,
+            ...this.messagesOnPage(),
+            ...this.options.messages,
+        };
         this.panes = new Map();
         this.isOpen = false;
         this.init();
@@ -21,7 +26,43 @@ class PortalGallery {
             isOpen: false,
             openSpeed: 500,
             closeSpeed: 50,
+            portalContext: '/uPortal',
+            layoutPersistenceUrl: '/uPortal/api/layout',
+            channelRegistryUrl: '/uPortal/api/portletList',
+            messages: {
+                add: 'Add',
+                use: 'Use',
+                dragToAdd: 'Drag to add content',
+                loading: 'Loading',
+                allCategories: 'ALL',
+                fullWidth: 'Full-width',
+                narrowWide: 'Narrow, wide',
+                even: 'Even',
+                wideNarrow: 'Wide, narrow',
+                narrowWideNarrow: 'Narrow, wide, narrow',
+                column: 'Column',
+                columns: 'Columns',
+            },
         };
+    }
+
+    /**
+     * The messages that gallery.jsp has in the user's language. Read them before the lists replace
+     * the sample portlets they are in.
+     */
+    messagesOnPage() {
+        const text = (selector) =>
+            this.container.querySelector(selector)?.textContent.trim();
+        const messages = {
+            add: text('.add-content .portlet-thumb-link'),
+            use: text('.use-content .portlet-thumb-link'),
+            dragToAdd: this.container.querySelector('.portlet-thumb-gripper')
+                ?.title,
+            loading: text('.gallery-loader'),
+        };
+        return Object.fromEntries(
+            Object.entries(messages).filter(([, message]) => message)
+        );
     }
 
     init() {
@@ -100,16 +141,14 @@ class PortalGallery {
         }
 
         // Customize button click
-        setTimeout(() => {
-            const customizeButton = document.querySelector('#customizeButton');
-            if (customizeButton) {
-                customizeButton.addEventListener('click', (event_) => {
-                    event_.preventDefault();
-                    event_.stopPropagation();
-                    this.isOpen ? this.closeGallery() : this.openGallery();
-                });
-            }
-        }, 100);
+        const customizeButton = document.querySelector('#customizeButton');
+        if (customizeButton) {
+            customizeButton.addEventListener('click', (event_) => {
+                event_.preventDefault();
+                event_.stopPropagation();
+                this.isOpen ? this.closeGallery() : this.openGallery();
+            });
+        }
 
         // Close button
         const closeButton = this.container.querySelector('.close-button');
@@ -225,7 +264,7 @@ class PortalGallery {
                         animation: spin 1s linear infinite;
                         margin-bottom: 15px;
                     "></div>
-                    Loading portlets...
+                    <span class="loading-text"></span>
                 </div>
                 <style>
                     @keyframes spin {
@@ -234,6 +273,8 @@ class PortalGallery {
                     }
                 </style>
             `;
+            portletList.querySelector('.loading-text').textContent =
+                this.messages.loading;
         }
     }
 
@@ -341,8 +382,8 @@ class BrowseContentPane extends GalleryPane {
                 pane,
                 this.gallery,
                 {
-                    portletListUrl: 'v4-3/dlm/portletRegistry.json',
-                    buttonText: 'Add',
+                    portletListUrl: this.gallery.options.channelRegistryUrl,
+                    buttonText: this.gallery.messages.add,
                     buttonAction: 'add',
                     onLoad: () => {
                         const delay = Math.max(
@@ -386,8 +427,8 @@ class UseContentPane extends GalleryPane {
                 pane,
                 this.gallery,
                 {
-                    portletListUrl: 'v4-3/dlm/portletRegistry.json',
-                    buttonText: 'Use',
+                    portletListUrl: this.gallery.options.channelRegistryUrl,
+                    buttonText: this.gallery.messages.use,
                     buttonAction: 'use',
                     onLoad: () => {
                         const delay = Math.max(
@@ -435,13 +476,16 @@ class SkinPane extends GalleryPane {
             );
             if (paneElement) {
                 this.skinSelector = new SkinSelector(paneElement, {
+                    portalContext: this.gallery.options.portalContext,
                     onSelectSkin: (skin) => {
                         // Use the modern persistence component
                         const persistence =
                             new window.ModernLayoutPreferencesPersistence(
                                 document.body,
                                 {
-                                    saveLayoutUrl: '/uPortal/api/layout',
+                                    saveLayoutUrl:
+                                        this.gallery.options
+                                            .layoutPersistenceUrl,
                                 }
                             );
 
@@ -490,13 +534,17 @@ class LayoutPane extends GalleryPane {
             );
             if (paneElement) {
                 this.layoutSelector = new LayoutSelector(paneElement, {
+                    portalContext: this.gallery.options.portalContext,
+                    messages: this.gallery.messages,
                     onLayoutSelect: (layout) => {
                         // Use the modern persistence component
                         const persistence =
                             new window.ModernLayoutPreferencesPersistence(
                                 document.body,
                                 {
-                                    saveLayoutUrl: '/uPortal/api/layout',
+                                    saveLayoutUrl:
+                                        this.gallery.options
+                                            .layoutPersistenceUrl,
                                 }
                             );
 
@@ -509,27 +557,16 @@ class LayoutPane extends GalleryPane {
                                 : null;
                         };
 
-                        // Server expects at least 2 widths, pad single column with 0
-                        const widths =
-                            layout.columns.length === 1
-                                ? [layout.columns[0], 0]
-                                : layout.columns;
-
                         const options = {
                             action: 'changeColumns',
                             tabId: getActiveTabId(),
-                            widths: widths,
+                            // One for each column that stays: the server picks the ones that go
+                            widths: layout.columns,
                         };
 
-                        persistence.update(options, (data) => {
-                            if (data && data.error) {
-                                console.error(
-                                    'Layout update error:',
-                                    data.error
-                                );
-                            } else {
-                                window.location.reload();
-                            }
+                        return persistence.update(options, (data) => {
+                            if (data?.error) throw new Error(data.error);
+                            window.location.reload();
                         });
                     },
                 });
@@ -564,7 +601,7 @@ class SkinSelector {
         // Try to load skinList.xml from respondr skin directory
         try {
             const response = await fetch(
-                '/uPortal/media/skins/respondr/skinList.xml'
+                `${this.options.portalContext}/media/skins/respondr/skinList.xml`
             );
             if (response.ok) {
                 const xmlText = await response.text();
@@ -598,7 +635,7 @@ class SkinSelector {
                     key,
                     name,
                     description: description || name,
-                    thumbnailPath: `/uPortal/media/skins/respondr/${key}/thumb.gif`,
+                    thumbnailPath: `${this.options.portalContext}/media/skins/respondr/${key}/thumb.gif`,
                 });
             }
         }
@@ -611,8 +648,7 @@ class SkinSelector {
                 key: 'defaultSkin',
                 name: 'Default Skin',
                 description: 'Basic responsive skin',
-                thumbnailPath:
-                    '/uPortal/media/skins/respondr/defaultSkin/thumb.gif',
+                thumbnailPath: `${this.options.portalContext}/media/skins/respondr/defaultSkin/thumb.gif`,
             },
         ];
     }
@@ -685,15 +721,6 @@ class LayoutSelector {
             {nameKey: 'narrowWideNarrow', columns: [25, 50, 25]},
             {nameKey: 'even', columns: [25, 25, 25, 25]},
         ];
-        this.strings = {
-            fullWidth: 'Full-width',
-            narrowWide: 'Narrow, wide',
-            even: 'Even',
-            wideNarrow: 'Wide, narrow',
-            narrowWideNarrow: 'Narrow, wide, narrow',
-            column: 'Column',
-            columns: 'Columns',
-        };
         this.currentLayout = this.getCurrentLayout().slice();
         this.init();
     }
@@ -749,6 +776,21 @@ class LayoutSelector {
         }
     }
 
+    /** Marks the layout that the page has. */
+    showCurrentLayout() {
+        this.currentLayout = this.getCurrentLayout().slice();
+        const elements = this.container.querySelectorAll('.layouts-list > li');
+        for (const [index, element] of elements.entries()) {
+            element.classList.toggle(
+                'selected',
+                this.layoutsMatch(
+                    this.currentLayout,
+                    this.layouts[index].columns
+                )
+            );
+        }
+    }
+
     createLayoutElement(layout) {
         const layoutElement = document.createElement('li');
         const isSelected = this.layoutsMatch(
@@ -760,28 +802,32 @@ class LayoutSelector {
 
         const columnText =
             layout.columns.length === 1
-                ? this.strings.column
-                : this.strings.columns;
-        const layoutName = this.strings[layout.nameKey] || layout.nameKey;
+                ? this.options.messages.column
+                : this.options.messages.columns;
+        const layoutName = this.options.messages[layout.nameKey];
         const layoutString = layout.columns.join('-');
 
         layoutElement.innerHTML = `
             <div class="ri-wrapper layout-wrapper">
                 <a class="ri-link layout-link" href="#">
-                    <div class="ri-titlebar layout-titlebar">${layout.columns.length} ${columnText}</div>
+                    <div class="ri-titlebar layout-titlebar"></div>
                     <div class="ri-content">
-                        <div class="ri-icon layout-thumb" style="background: url(/uPortal/media/skins/respondr/common/images/layout_${layoutString}.svg) top left no-repeat;">
+                        <div class="ri-icon layout-thumb" style="background: url(${this.options.portalContext}/media/skins/respondr/common/images/layout_${layoutString}.svg) top left no-repeat;">
                             <span>Thumbnail</span>
                         </div>
-                        <div class="ri-description layout-description">${layoutName}</div>
+                        <div class="ri-description layout-description"></div>
                     </div>
                 </a>
             </div>
         `;
+        layoutElement.querySelector('.layout-titlebar').textContent =
+            `${layout.columns.length} ${columnText}`;
+        layoutElement.querySelector('.layout-description').textContent =
+            layoutName;
 
         const linkElement = layoutElement.querySelector('.layout-link');
         if (linkElement) {
-            linkElement.addEventListener('click', (event_) => {
+            linkElement.addEventListener('click', async (event_) => {
                 event_.preventDefault();
 
                 // Check if this is already the current layout
@@ -798,13 +844,15 @@ class LayoutSelector {
                 // Add selected class to clicked layout
                 layoutElement.classList.add('selected');
 
-                // Fire selection event BEFORE updating current layout
-                if (this.options.onLayoutSelect) {
-                    this.options.onLayoutSelect(layout);
-                }
-
-                // Update current layout after successful callback
+                // A second click on it doesn't send the change again
                 this.currentLayout = layout.columns.slice();
+
+                try {
+                    await this.options.onLayoutSelect?.(layout);
+                } catch {
+                    // The user has seen the message by now, and can choose again
+                    this.showCurrentLayout();
+                }
             });
         }
 

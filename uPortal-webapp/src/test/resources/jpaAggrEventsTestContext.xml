@@ -23,10 +23,10 @@
     xmlns:util="http://www.springframework.org/schema/util"
     xmlns:tx="http://www.springframework.org/schema/tx"
     xmlns:aop="http://www.springframework.org/schema/aop"
-    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd
-                        http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx-3.1.xsd
-                        http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop-3.1.xsd
-                        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util-3.1.xsd">
+    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                        http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
+                        http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop.xsd
+                        http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
 
     <!-- JPA Test Context for DAOs that use the AggrEventsDb PersistenceContext -->
     
@@ -59,9 +59,16 @@
         <qualifier value="PortalDb" />
         <constructor-arg value="org.springframework.jdbc.core.JdbcOperations" />
     </bean>
-    <bean id="org.apereo.portal.events.aggr.tabrender.TabRenderAggregator.layoutNodeIdNameResolver" class="org.apereo.portal.spring.MockitoFactoryBean" >
-        <qualifier value="org.apereo.portal.events.aggr.tabrender.TabRenderAggregator.layoutNodeIdNameResolver"/>
-        <constructor-arg value="net.sf.ehcache.Ehcache" />
+    <!--
+     | The cache manager for the beans that look their caches up through CacheLookup. It is the
+     | portal's own, so that keys behave as in the portal (the tab DAO caches a null layout node id).
+     +-->
+    <bean id="cacheManager" class="org.apereo.portal.test.TestCaches" factory-method="cacheManager">
+        <constructor-arg>
+            <list>
+                <value>org.apereo.portal.events.aggr.tabrender.TabRenderAggregator.layoutNodeIdNameResolver</value>
+            </list>
+        </constructor-arg>
     </bean>
     
     <bean class="org.apereo.portal.spring.beans.factory.ObjectMapperFactoryBean" />

@@ -19,18 +19,18 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 /**
- * This service supports custom {@link net.sf.ehcache.event.CacheEventListener} objects that
- * recognize when "something bad" is happening with a uPortal cache. Those listeners quickly contact
- * this service with the details. Periodically this service produces a report on bad things that are
- * occurring, if any, and writes it to the log.
+ * This service hears from the caches when "something bad" is happening, such as a cache that is too
+ * small. Periodically this service produces a report on bad things that are occurring, if any, and
+ * writes it to the log.
+ *
+ * <p>The caches with {@code report-when-full} in cache-regions.properties report to it ({@link
+ * PortalCacheManagerFactoryBean}).
  */
 @Service("cacheHealthReporterService")
 public class CacheHealthReporterService {
@@ -40,12 +40,11 @@ public class CacheHealthReporterService {
     private enum Reports {
         CACHE_SIZE_NOT_LARGE_ENOUGH {
             @Override
-            protected void doReportInternal(Logger logger, List<ReportTuple> list) {
+            protected void doReportInternal(Logger logger, List<String> list) {
                 if (list.size() != 0) {
                     final StringBuilder report = new StringBuilder();
                     final Map<String, Integer> counts = new HashMap<>();
-                    for (ReportTuple tuple : list) {
-                        final String cacheName = tuple.getCache().getName();
+                    for (String cacheName : list) {
                         Integer newCount = 1; // default
                         Integer oldCount = counts.get(cacheName);
                         if (oldCount != null) {
@@ -54,7 +53,7 @@ public class CacheHealthReporterService {
                         counts.put(cacheName, newCount);
                     }
                     report.append(
-                            "The following cache(s) have insufficient maxElementsInMemory;  "
+                            "The following cache(s) have a size that is too small (org.apereo.portal.cache.region.<name>);  "
                                     + "there must be room in the cache to hold every object of "
                                     + "the corresponding type in the portal:");
                     for (Map.Entry<String, Integer> y : counts.entrySet()) {
@@ -70,21 +69,21 @@ public class CacheHealthReporterService {
             }
         };
 
-        private final List<ReportTuple> entries = Collections.synchronizedList(new ArrayList<>());
+        private final List<String> entries = Collections.synchronizedList(new ArrayList<>());
 
-        public final void add(ReportTuple tuple) {
-            entries.add(tuple);
+        public final void add(String cacheName) {
+            entries.add(cacheName);
         }
 
         public final void writeReport(Logger logger) {
 
             // Copy & Reset the entries list
-            final List<ReportTuple> list = new ArrayList<>(entries);
+            final List<String> list = new ArrayList<>(entries);
             entries.clear();
             doReportInternal(logger, list);
         }
 
-        protected abstract void doReportInternal(Logger logger, List<ReportTuple> list);
+        protected abstract void doReportInternal(Logger logger, List<String> list);
     }
 
     public void generateReports() {
@@ -93,31 +92,9 @@ public class CacheHealthReporterService {
         }
     }
 
+    /** Records that the named cache evicted an entry that had not expired. */
     @Async
-    public void reportCacheSizeNotLargeEnough(Ehcache cache, Element element) {
-        final ReportTuple tuple = new ReportTuple(cache, element);
-        Reports.CACHE_SIZE_NOT_LARGE_ENOUGH.add(tuple);
-    }
-
-    /*
-     * Nested Types
-     */
-
-    private static final class ReportTuple {
-        private final Ehcache cache;
-        private final Element element;
-
-        public ReportTuple(Ehcache cache, Element element) {
-            this.cache = cache;
-            this.element = element;
-        }
-
-        public Ehcache getCache() {
-            return cache;
-        }
-
-        public Element getElement() {
-            return element;
-        }
+    public void reportCacheSizeNotLargeEnough(String cacheName) {
+        Reports.CACHE_SIZE_NOT_LARGE_ENOUGH.add(cacheName);
     }
 }

@@ -14,13 +14,15 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.MockitoAnnotations.initMocks;
 
 import org.apereo.portal.portlet.om.IPortletType;
-import org.junit.Before;
-import org.junit.Test;
+import org.apereo.portal.portlet.om.PortletLifecycleState;
+import org.apereo.portal.security.provider.PersonImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 /** Unit tests for PortletDefinitionImpl. */
@@ -28,7 +30,7 @@ public class PortletDefinitionImplTest {
 
     @Mock IPortletType mockType;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         initMocks(this);
     }
@@ -69,13 +71,29 @@ public class PortletDefinitionImplTest {
         portletDefinition.addParameter("alternativeMaximizedLink", "  \t  ");
 
         assertNull(
-                "Whitespace value should have been interpreted as no parameter value.",
-                portletDefinition.getAlternativeMaximizedLink());
+                portletDefinition.getAlternativeMaximizedLink(),
+                "Whitespace value should have been interpreted as no parameter value.");
 
         portletDefinition.addParameter("alternativeMaximizedLinkTarget", "  \t  ");
 
         assertNull(
-                "Whitespace value should have been interpreted as no parameter value.",
-                portletDefinition.getAlternativeMaximizedLinkTarget());
+                portletDefinition.getAlternativeMaximizedLinkTarget(),
+                "Whitespace value should have been interpreted as no parameter value.");
+    }
+
+    /** MySQL rounds a fraction of a second up, and the portlet would be published in the future. */
+    @Test
+    public void aStateThatBeginsNowHasNoFractionOfASecond() throws Exception {
+        final PortletDefinitionImpl portletDefinition =
+                new PortletDefinitionImpl(
+                        mockType, "fname", "name", "title", "applicationId", "portletName", false);
+        if (System.currentTimeMillis() % 1000 == 0) {
+            Thread.sleep(1);
+        }
+
+        portletDefinition.updateLifecycleState(PortletLifecycleState.PUBLISHED, new PersonImpl());
+
+        assertEquals(0, portletDefinition.getLifecycle().get(0).getDate().getTime() % 1000);
+        assertEquals(PortletLifecycleState.PUBLISHED, portletDefinition.getLifecycleState());
     }
 }

@@ -18,7 +18,7 @@ import static org.easymock.EasyMock.createMock;
 import static org.easymock.EasyMock.expect;
 import static org.easymock.EasyMock.replay;
 import static org.easymock.EasyMock.verify;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.io.StringWriter;
@@ -31,8 +31,8 @@ import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.xml.ResourceLoaderURIResolver;
 import org.custommonkey.xmlunit.Diff;
 import org.custommonkey.xmlunit.XMLUnit;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassRelativeResourceLoader;
@@ -45,7 +45,7 @@ public class XalanAuthorizationHelperTest {
     private TransformerFactory tFactory;
     private StreamSource xmlSource;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         final ResourceLoaderURIResolver resolver =
                 new ResourceLoaderURIResolver(new ClassRelativeResourceLoader(getClass()));
@@ -88,7 +88,7 @@ public class XalanAuthorizationHelperTest {
 
         XMLUnit.setIgnoreWhitespace(true);
         Diff d = new Diff(expected, result);
-        assertTrue("Transformation result differs from what's expected" + d, d.similar());
+        assertTrue(d.similar(), "Transformation result differs from what's expected" + d);
 
         verify(helperBean);
     }

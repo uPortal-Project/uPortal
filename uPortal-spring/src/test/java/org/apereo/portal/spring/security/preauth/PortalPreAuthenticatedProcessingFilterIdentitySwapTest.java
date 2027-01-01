@@ -17,10 +17,10 @@ package org.apereo.portal.spring.security.preauth;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.servlet.ServletException;
 import java.io.IOException;
-import javax.servlet.ServletException;
 import org.apereo.portal.layout.profile.ProfileSelectionEvent;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 public class PortalPreAuthenticatedProcessingFilterIdentitySwapTest
@@ -56,11 +56,13 @@ public class PortalPreAuthenticatedProcessingFilterIdentitySwapTest
         this.filter.setClearSecurityContextPriorToPortalAuthentication(true);
         this.requestIsForIdentitySwapLogin();
         this.requestedSessionIdIsValid();
+        when(this.person.getID()).thenReturn(7);
         // when
         this.filter.doFilter(this.request, this.response, this.filterChain);
         // then
         verify(this.identitySwapperManager)
                 .setOriginalUser(this.session, this.username, this.targetUsername, this.auth);
+        verify(this.identitySwapperManager).setOriginalUserId(this.session, 7);
     }
 
     @Test

@@ -1,7 +1,8 @@
 # Set line endings for known text files
 *.bat        text eol=crlf
-*.crn        text eol=lf
 *.css        text eol=lf
+# The differences of copied source, byte for byte
+*.diff       -text
 *.dtd        text eol=lf
 *.ent        text eol=lf
 *.gradle     text eol=lf
@@ -19,9 +20,12 @@
 *.pl         text eol=lf
 *.pom        text eol=lf
 *.properties text eol=lf
+*.scss       text eol=lf
 *.sh         text eol=lf
+*.sql        text eol=lf
 *.svg        text eol=lf
 *.tld        text eol=lf
+*.ts         text eol=lf
 *.txt        text eol=lf
 *.wsdl       text eol=lf
 *.xjb        text eol=lf
@@ -29,3 +33,6 @@
 *.xsd        text eol=lf
 *.xsl        text eol=lf
 *.yml        text eol=lf
+
+# An archive of text files can look like text, but its bytes must stay the same
+*.ar         binary

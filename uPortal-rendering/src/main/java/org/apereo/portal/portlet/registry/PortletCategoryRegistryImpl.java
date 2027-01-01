@@ -152,21 +152,8 @@ public class PortletCategoryRegistryImpl implements IPortletCategoryRegistry {
                 if (portletDefinition != null) {
                     portletDefs.add(portletDefinition);
                 } else {
-                    // This isn't supposed to happen.
-                    log.warn(
-                            "Failed to obtain a portletDefinition for groupMember '"
-                                    + gm.getUnderlyingEntityIdentifier()
-                                    + "';  this circumstance probably means a portlet was deleted "
-                                    + "in a way that didn't clean up details like categpry memberships "
-                                    + "and permissions;  all interfaces that delete portlets should go "
-                                    + "through IPortletPublishingService.removePortletDefinition();  "
-                                    + "memberships for this missing portlet will be removed.");
-
-                    // Delete existing category memberships for this portlet
-                    for (IEntityGroup group : gm.getParentGroups()) {
-                        group.removeChild(gm);
-                        group.update();
-                    }
+                    // An import stores the category before other readers can see the portlet
+                    log.debug("No portletDefinition for " + gm.getUnderlyingEntityIdentifier());
                 }
             }
         }

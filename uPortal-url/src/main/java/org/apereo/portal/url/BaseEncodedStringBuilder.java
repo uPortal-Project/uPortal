@@ -17,7 +17,7 @@ package org.apereo.portal.url;
 import java.io.Serializable;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
-import org.apache.commons.lang.Validate;
+import org.springframework.util.Assert;
 
 /** Base class to handle encoding strings */
 public abstract class BaseEncodedStringBuilder implements Serializable, Cloneable {
@@ -26,7 +26,7 @@ public abstract class BaseEncodedStringBuilder implements Serializable, Cloneabl
     private final String encoding;
 
     public BaseEncodedStringBuilder(String encoding) {
-        Validate.notNull(encoding, "encoding can not be null");
+        Assert.notNull(encoding, "encoding can not be null");
         this.checkEncoding(encoding);
 
         this.encoding = encoding;

@@ -14,17 +14,18 @@
  */
 package org.apereo.portal.portlets.account;
 
+import jakarta.annotation.Resource;
+import jakarta.mail.internet.MimeMessage;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.Locale;
-import javax.annotation.Resource;
-import javax.mail.internet.MimeMessage;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.persondir.ILocalAccountPerson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -80,11 +81,12 @@ public class EmailPasswordResetNotificationImpl implements IPasswordResetNotific
 
     @Override
     public void sendNotification(URL resetUrl, ILocalAccountPerson account, Locale locale) {
-        log.debug("Sending password reset instructions to user with url {}", resetUrl.toString());
+        // The URL carries the account's reset token, so it is not logged
+        log.debug("Sending password reset instructions to user {}", account.getName());
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             String email = (String) account.getAttributeValue(ILocalAccountPerson.ATTR_MAIL);
             String subject = messageSource.getMessage(subjectMessageKey, new Object[] {}, locale);
             String body = formatBody(resetUrl, account, locale);
@@ -104,7 +106,8 @@ public class EmailPasswordResetNotificationImpl implements IPasswordResetNotific
             this.mailSender.send(helper.getMimeMessage());
 
         } catch (Exception e) {
-            log.error("Unable to send password reset email", e);
+            throw new MailSendException(
+                    "Unable to send the password reset email for account " + account.getName(), e);
         }
     }
 

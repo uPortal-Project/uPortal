@@ -19,6 +19,7 @@ import static org.apereo.portal.url.PortalConstants.*;
 import com.google.common.base.Function;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.*;
@@ -27,11 +28,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import javax.servlet.http.HttpServletRequest;
 import javax.xml.xpath.XPathExpression;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.IUserPreferencesManager;
+import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.layout.IUserLayout;
 import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.portlet.PortletUtils;
@@ -50,6 +50,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
 import org.springframework.web.util.UrlPathHelper;
 
 /**
@@ -182,12 +183,16 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
             this.validUrlTypes = Sets.immutableEnumSet(validUrlType, validUrlTypes);
         }
 
-        /** @return The {@link UrlType}s this parameter is valid on */
+        /**
+         * @return The {@link UrlType}s this parameter is valid on
+         */
         public Set<UrlType> getValidUrlTypes() {
             return this.validUrlTypes;
         }
 
-        /** @return The parameter prefix */
+        /**
+         * @return The parameter prefix
+         */
         public String getParameterPrefix() {
             return this.parameterPrefix;
         }
@@ -249,18 +254,24 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
         this.portalUrlProvider = portalUrlProvider;
     }
 
-    /** @param defaultEncoding the defaultEncoding to set */
+    /**
+     * @param defaultEncoding the defaultEncoding to set
+     */
     public void setDefaultEncoding(String defaultEncoding) {
         this.defaultEncoding = defaultEncoding;
     }
 
-    /** @param portletWindowRegistry the portletWindowRegistry to set */
+    /**
+     * @param portletWindowRegistry the portletWindowRegistry to set
+     */
     @Autowired
     public void setPortletWindowRegistry(IPortletWindowRegistry portletWindowRegistry) {
         this.portletWindowRegistry = portletWindowRegistry;
     }
 
-    /** @param portalRequestUtils the portalRequestUtils to set */
+    /**
+     * @param portalRequestUtils the portalRequestUtils to set
+     */
     @Autowired
     public void setPortalRequestUtils(IPortalRequestUtils portalRequestUtils) {
         this.portalRequestUtils = portalRequestUtils;
@@ -273,7 +284,7 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.url.IPortalUrlProvider#getPortalRequestInfo(javax.servlet.http.HttpServletRequest)
+     * @see org.apereo.portal.url.IPortalUrlProvider#getPortalRequestInfo(jakarta.servlet.http.HttpServletRequest)
      */
     @Override
     public IPortalRequestInfo getPortalRequestInfo(HttpServletRequest request) {
@@ -399,7 +410,7 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
                                 break;
                             }
                         }
-                        // fall through
+                    // fall through
                     case PORTLET:
                         {
                             parseStep = ParseStep.STATE;
@@ -431,7 +442,7 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
                                                 targetedPortletString);
                             }
                         }
-                        // fall through
+                    // fall through
                     case STATE:
                         {
                             parseStep = ParseStep.TYPE;
@@ -496,7 +507,7 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
                                 break;
                             }
                         }
-                        // fall through
+                    // fall through
                     case TYPE:
                         {
                             parseStep = ParseStep.COMPLETE;
@@ -533,7 +544,7 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
                                 }
                             }
                         }
-                        // fall through
+                    // fall through
                     default:
                         // Nothing to do -- some cases don't need treatment
                 }
@@ -1035,7 +1046,7 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
                         portletUrlBuilder.setResourceId(portletRequestInfo.getResourceId());
                     }
 
-                    // fall through
+                // fall through
                 case RENDER:
                 case ACTION:
                     {
@@ -1103,8 +1114,8 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
 
     @Override
     public String generateUrl(HttpServletRequest request, IPortalUrlBuilder portalUrlBuilder) {
-        Validate.notNull(request, "HttpServletRequest was null");
-        Validate.notNull(portalUrlBuilder, "IPortalPortletUrl was null");
+        Assert.notNull(request, "HttpServletRequest was null");
+        Assert.notNull(portalUrlBuilder, "IPortalPortletUrl was null");
 
         // Convert the callback request to the portal request
         request = this.portalRequestUtils.getOriginalPortalRequest(request);
@@ -1496,9 +1507,9 @@ public class UrlSyntaxProviderImpl implements IUrlSyntaxProvider {
     private static final class ContentTuple {
 
         private static final Pattern FOLDER_PARSING_PATTERN =
-                Pattern.compile(".*/f/([a-zA-Z0-9_]+)[\\./]?.*");
+                Pattern.compile(".*/f/(" + FunctionalNameType.FNAME_REGEX + ")[\\./]?.*");
         private static final Pattern PORTLET_PARSING_PATTERN =
-                Pattern.compile(".*/p/([a-zA-Z0-9_]+)[\\./]?.*");
+                Pattern.compile(".*/p/(" + FunctionalNameType.FNAME_REGEX + ")[\\./]?.*");
 
         private final String folder;
         private final String portlet;

@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.utils;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Formatter;
 import org.apereo.portal.utils.TableFormatter.TableEntry;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** */
 public class TableFormatterTest {

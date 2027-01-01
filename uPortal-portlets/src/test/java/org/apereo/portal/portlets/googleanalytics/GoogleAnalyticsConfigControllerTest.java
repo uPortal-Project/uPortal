@@ -14,19 +14,19 @@
  */
 package org.apereo.portal.portlets.googleanalytics;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apereo.portal.spring.beans.factory.ObjectMapperFactoryBean;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class GoogleAnalyticsConfigControllerTest {
     private ObjectMapper objectMapper;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         final ObjectMapperFactoryBean omfb = new ObjectMapperFactoryBean();
         omfb.afterPropertiesSet();

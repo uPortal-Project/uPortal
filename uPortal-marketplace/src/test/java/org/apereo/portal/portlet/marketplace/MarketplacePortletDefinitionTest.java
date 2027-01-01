@@ -14,16 +14,14 @@
  */
 package org.apereo.portal.portlet.marketplace;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.initMocks;
 
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.registry.IPortletCategoryRegistry;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
 /** Unit tests for MarketplacePortletDefinition. */
@@ -38,7 +36,7 @@ public class MarketplacePortletDefinitionTest {
 
     MarketplacePortletDefinition marketplacePortletDefinition;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         initMocks(this);
 

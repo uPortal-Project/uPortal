@@ -1,12 +1,10 @@
 package org.apereo.portal.portlets.layout.dlm.remoting.registry;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.apereo.portal.layout.dlm.remoting.registry.ChannelCategoryBean;
 import org.apereo.portal.portlet.om.PortletCategory;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class ChannelCategoryBeanTest {
 

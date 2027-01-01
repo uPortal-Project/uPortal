@@ -15,17 +15,17 @@
 package org.apereo.portal.layout.dlm;
 
 import com.google.common.base.Function;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Root;
 import java.util.List;
-import javax.persistence.EntityManager;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Root;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.Assert;
 
 @Repository
 public class FragmentDefinitionDao extends BasePortalJpaDao implements IFragmentDefinitionDao {
@@ -125,7 +125,7 @@ public class FragmentDefinitionDao extends BasePortalJpaDao implements IFragment
     @PortalTransactional
     public void updateFragmentDefinition(FragmentDefinition fd) {
 
-        Validate.notNull(fd, "FragmentDefinition can not be null");
+        Assert.notNull(fd, "FragmentDefinition can not be null");
         this.getEntityManager().persist(fd);
     }
 
@@ -133,7 +133,7 @@ public class FragmentDefinitionDao extends BasePortalJpaDao implements IFragment
     @PortalTransactional
     public void removeFragmentDefinition(FragmentDefinition fd) {
 
-        Validate.notNull(fd, "FragmentDefinition can not be null");
+        Assert.notNull(fd, "FragmentDefinition can not be null");
         final FragmentDefinition persistentFragmentDefinition;
         final EntityManager entityManager = this.getEntityManager();
         if (entityManager.contains(fd)) {

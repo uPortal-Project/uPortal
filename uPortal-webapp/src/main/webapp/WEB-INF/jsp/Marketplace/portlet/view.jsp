@@ -636,7 +636,8 @@
             $("#${n}portletTable_filter").keyup(function(e) {
                 disableCategoriesWidgets();
                 enableAZIndexWidgets();
-                myDataTable.column(3).search('').search(this.value.trim()).draw();
+                myDataTable.column(3).search('');
+                myDataTable.search(this.value.trim()).draw();
             });
 
             $("#${n}clear_filter_button").on('click', function(){

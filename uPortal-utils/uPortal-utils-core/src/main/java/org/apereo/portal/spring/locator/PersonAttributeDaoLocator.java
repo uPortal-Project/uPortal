@@ -16,24 +16,24 @@ package org.apereo.portal.spring.locator;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.utils.AbstractBeanLocator;
 import org.apereo.portal.utils.PortalApplicationContextLocator;
-import org.apereo.services.persondir.IPersonAttributeDao;
 import org.springframework.context.ApplicationContext;
 
 /**
- * @deprecated code that needs an IPersonAttributeDao should use direct dependency injection where
+ * @deprecated code that needs an PersonAttributeSource should use direct dependency injection where
  *     possible
  */
 @Deprecated
-public class PersonAttributeDaoLocator extends AbstractBeanLocator<IPersonAttributeDao> {
+public class PersonAttributeDaoLocator extends AbstractBeanLocator<PersonAttributeSource> {
     public static final String BEAN_NAME = "personAttributeDao";
 
     private static final Log LOG = LogFactory.getLog(PersonAttributeDaoLocator.class);
-    private static AbstractBeanLocator<IPersonAttributeDao> locatorInstance;
+    private static AbstractBeanLocator<PersonAttributeSource> locatorInstance;
 
-    public static IPersonAttributeDao getPersonAttributeDao() {
-        AbstractBeanLocator<IPersonAttributeDao> locator = locatorInstance;
+    public static PersonAttributeSource getPersonAttributeDao() {
+        AbstractBeanLocator<PersonAttributeSource> locator = locatorInstance;
         if (locator == null) {
             LOG.info(
                     "Looking up bean '"
@@ -49,22 +49,22 @@ public class PersonAttributeDaoLocator extends AbstractBeanLocator<IPersonAttrib
                         "Instance of '"
                                 + BEAN_NAME
                                 + "' still null after portal application context has been initialized");
-                return applicationContext.getBean(BEAN_NAME, IPersonAttributeDao.class);
+                return applicationContext.getBean(BEAN_NAME, PersonAttributeSource.class);
             }
         }
 
         return locator.getInstance();
     }
 
-    public PersonAttributeDaoLocator(IPersonAttributeDao instance) {
-        super(instance, IPersonAttributeDao.class);
+    public PersonAttributeDaoLocator(PersonAttributeSource instance) {
+        super(instance, PersonAttributeSource.class);
     }
 
     /* (non-Javadoc)
      * @see org.apereo.portal.utils.AbstractBeanLocator#getLocator()
      */
     @Override
-    protected AbstractBeanLocator<IPersonAttributeDao> getLocator() {
+    protected AbstractBeanLocator<PersonAttributeSource> getLocator() {
         return locatorInstance;
     }
 
@@ -72,7 +72,7 @@ public class PersonAttributeDaoLocator extends AbstractBeanLocator<IPersonAttrib
      * @see org.apereo.portal.utils.AbstractBeanLocator#setLocator(org.apereo.portal.utils.AbstractBeanLocator)
      */
     @Override
-    protected void setLocator(AbstractBeanLocator<IPersonAttributeDao> locator) {
+    protected void setLocator(AbstractBeanLocator<PersonAttributeSource> locator) {
         locatorInstance = locator;
     }
 }

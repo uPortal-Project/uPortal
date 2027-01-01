@@ -3,18 +3,42 @@
 ## REST APIs
 
 uPortal includes an extensive suite of REST APIs that it uses to access and manipulate portal data
-from within the UI.  Swagger-based documentation and tooling is available for these APIs, but is
-disabled (by default) as a security precaution.
+from within the UI. uPortal 6.0 no longer serves the Swagger UI or a generated API description.
+The sections below describe the APIs.
 
-To enable Swagger API documentation, add the following property to `uPortal.properties`:
+### How errors are answered
 
-```properties
-org.apereo.portal.rest.swagger.SwaggerConfiguration.enabled=true
-```
+An error that the request causes answers 4xx. A 500 is a fault of the portal, and the log has its
+stack trace. [The upgrade
+guide](../../UPGRADING-6.0.md#the-rest-api-answers-4xx-to-a-request-it-cant-use) lists the answers
+of each address.
 
-After restarting the Tomcat container, you can access the Swagger UI at `/uPortal/api/swagger-ui.html`.
+`RestExceptionAdvice` (`uPortal-api-rest`) turns these exceptions of any controller into an answer
+without a body:
 
-![Swagger API documentation](../../images/swagger.png)
+| Exception | Answer |
+| --- | --- |
+| `RuntimeAuthorizationException` | 403 |
+| `InvalidInputException`, `MultipartException` | 400 |
+
+The newer controllers under `/api/v6-0` answer with JSON that has at least `status` and `message`,
+mostly from an `@ExceptionHandler` of their own.
+
+When you add or change an address:
+
+* Throw `InvalidInputException` where the input of the caller can't be used. The advice doesn't
+  handle `IllegalArgumentException` in general, because that would hide the portal's own faults. For
+  the same reason a plain `AuthorizationException` stays a 500: the permission store throws it when
+  the database fails.
+* A lookup for a value that can't exist returns null and doesn't throw, as
+  `getPortletDefinitionByFname` does for an `fname` with an apostrophe. The controller then answers
+  404.
+* Give the same answer for something that doesn't exist and for something that the user may not see.
+  A portlet is then 404, also for a guest. `PortalPermissionEvaluator` refuses `VIEW` in both cases.
+* Ask `IPerson.isGuest()` whether the user is a guest. A site can have more than one guest user
+  name. An administrator who acts as the user `guest` isn't a guest for this method.
+
+`RestExceptionAdviceTest` covers the advice.
 
 ### Single portlet JSON by fname
 
@@ -106,47 +130,3 @@ Example response:
   }
 }
 ```
-### Portlet Preferences
-
-`/api/preferences/{fname}`
-
-(example: `http://localhost:8080/uPortal/api/preferences/weather` )
-
-These endpoints provide a way for soffits and web-components to access and store custom preferences for
-individual soffits and web-components. There are several different endpoints for the various ways to store
-and retrieve these preferences. This is an overview of the general uses. See the Swagger UI documentation 
-for specifics of each endpoint. 
-
-NOTE: to use any of these endpoints the soffit/web-component must know its own fname as registered in uPortal. 
-This is essential to the functionality of the endpoints
-
-#### Regular preferences vs default preferences
-
-To access the regular (entity) preferences of an individual soffit or web-component use the endpoints with 
-only prefs in the name. These will return or store the preferences associated with the specific user for the 
-specific soffit/web-component. This will return/store the same information as the internal call to the preferences 
-for portlets per entity.
-
-NOTE: In order to protect unwanted meddling of portlet/soffit/web-component behavior, any preferences that you do not 
-want changed must be declared as readonly when set at registration. Otherwise users can potentially override these 
-settings for themselves. 
-
-To access the default (definition) preferences of an individual soffit or web-component use the endpoints with 
-definitionprefs in the name. These will return or store the preferences associated with the definition of the
-specific soffit/web-component set when registered with uPortal. This will return/store the same information as 
-the internal call to the preferences for portlets.
- 
-NOTE: These calls will be rejected if attempted by any user without administrative privileges. This prevents 
-unauthorized meddling of default preferences since these calls can allow one to overwrite readonly preferences.
-
-#### Only calls
-
-There are two calls with only in their names. These are used to single out the preferences that are only associated 
-with the called level without any extra. These are included because the normal retrieve calls return every preference 
-up to the desired level, with any conflicting information overwritten by the higher level (just as the portlet calls do). 
-If you wish to receive the preferences only associated with a specific level use these calls. 
-
-NOTE: This may not return the preferences you expect. For example, any soffit calling the definitononly call will receive
-the `org.apereo.portal.soffit.connector.SoffitConnectorController.serviceUrl` value and any soffit data model preferences 
-as well as other definition preferences. 
-Also be aware, if the user has no preferences set and you call entityonly you will receive an empty response body.  

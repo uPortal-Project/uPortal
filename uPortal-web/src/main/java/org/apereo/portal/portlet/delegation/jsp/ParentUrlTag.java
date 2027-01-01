@@ -14,14 +14,14 @@
  */
 package org.apereo.portal.portlet.delegation.jsp;
 
+import jakarta.servlet.jsp.JspException;
+import jakarta.servlet.jsp.tagext.TagSupport;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import javax.servlet.jsp.JspException;
-import javax.servlet.jsp.tagext.TagSupport;
 import org.apereo.portal.portlet.PortletUtils;
 
 /** Simple wrapper tag for setting up the basis of URLs for portlet delegation */
@@ -35,7 +35,10 @@ public class ParentUrlTag extends TagSupport implements ParameterizableTag {
     public String getPortletMode() {
         return portletMode;
     }
-    /** @param portletMode The portletMode to set */
+
+    /**
+     * @param portletMode The portletMode to set
+     */
     public void setPortletMode(String portletMode) {
         this.portletMode = portletMode;
     }
@@ -43,7 +46,10 @@ public class ParentUrlTag extends TagSupport implements ParameterizableTag {
     public String getWindowState() {
         return windowState;
     }
-    /** @param windowState The windowState to set */
+
+    /**
+     * @param windowState The windowState to set
+     */
     public void setWindowState(String windowState) {
         this.windowState = windowState;
     }

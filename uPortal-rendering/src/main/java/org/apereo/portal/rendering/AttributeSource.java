@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.rendering;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Iterator;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import javax.xml.stream.events.Attribute;
 import javax.xml.stream.events.StartElement;
 import org.apereo.portal.utils.cache.CacheKey;

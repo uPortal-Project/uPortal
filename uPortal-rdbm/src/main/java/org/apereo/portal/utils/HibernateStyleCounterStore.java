@@ -38,37 +38,25 @@
 
 package org.apereo.portal.utils;
 
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.concurrent.Callable;
+import jakarta.annotation.Resource;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import javax.annotation.Resource;
 import org.apereo.portal.ICounterStore;
 import org.apereo.portal.jpa.BasePortalJpaDao;
-import org.hibernate.id.IdentifierGeneratorHelper;
-import org.hibernate.id.IntegralDataTypeHolder;
-import org.hibernate.id.enhanced.AccessCallback;
-import org.hibernate.id.enhanced.Optimizer;
-import org.hibernate.id.enhanced.OptimizerFactory;
-import org.hibernate.id.enhanced.StandardOptimizerDescriptor;
-import org.hibernate.id.enhanced.TableGenerator;
-import org.hibernate.type.IntegerType;
-import org.hibernate.type.Type;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcOperations;
-import org.springframework.jdbc.core.PreparedStatementSetter;
 import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
 
-/** Mostly cloned from {@link TableGenerator} */
+/**
+ * Hands out ids from blocks of {@code incrementSize} that it takes from UP_SEQUENCE, as Hibernate's
+ * {@code TableGenerator} does with its pooled-lo optimizer. SEQUENCE_VALUE is the first id of the
+ * next block. It moves on before an id of the block is handed out, so it is always greater than
+ * every id issued so far.
+ */
 @Repository("counterStore")
 public class HibernateStyleCounterStore implements ICounterStore {
 
@@ -83,14 +71,20 @@ public class HibernateStyleCounterStore implements ICounterStore {
             "INSERT INTO UP_SEQUENCE (SEQUENCE_NAME, SEQUENCE_VALUE) VALUES (?, ?)";
 
     private static final int MAX_ATTEMPTS = 3;
-    private final Type identifierType = IntegerType.INSTANCE;
 
-    private final ConcurrentMap<String, Callable<Optimizer>> counterOptimizers =
-            new ConcurrentHashMap<String, Callable<Optimizer>>();
+    /** The ids that this server still has of a counter's block, guarded by itself */
+    private static final class Block {
+        private long next;
+
+        /** The id after the last one */
+        private long end;
+    }
+
+    private final ConcurrentMap<String, Block> blocks = new ConcurrentHashMap<>();
     private TransactionOperations transactionOperations;
     private JdbcOperations jdbcOperations;
-    private int incrementSize = 50;
-    private int initialValue = 10;
+    private volatile int incrementSize = 50;
+    private volatile int initialValue = 10;
 
     @Resource(name = TRANSACTION_OPERATIONS_BEAN_ID)
     public void setTransactionOperations(TransactionOperations transactionOperations) {
@@ -105,7 +99,8 @@ public class HibernateStyleCounterStore implements ICounterStore {
 
     @Value("${org.apereo.portal.utils.HibernateStyleCounterStore.incrementSize:50}")
     public void setIncrementSize(int incrementSize) {
-        this.incrementSize = incrementSize;
+        // A size below 1 has always meant one id at a time
+        this.incrementSize = Math.max(incrementSize, 1);
     }
 
     @Value("${org.apereo.portal.utils.HibernateStyleCounterStore.initialValue:10}")
@@ -113,206 +108,54 @@ public class HibernateStyleCounterStore implements ICounterStore {
         this.initialValue = initialValue;
     }
 
-    private Optimizer getCounterOptimizer(String counterName) {
-        Callable<Optimizer> optimizer = counterOptimizers.get(counterName);
-        if (optimizer == null) {
-            optimizer =
-                    new Callable<Optimizer>() {
-                        private volatile Optimizer optimizer;
-
-                        @Override
-                        public Optimizer call() throws Exception {
-                            Optimizer o = optimizer;
-                            if (o != null) {
-                                return o;
-                            }
-
-                            synchronized (this) {
-                                o = optimizer;
-                                if (o != null) {
-                                    return o;
-                                }
-
-                                // POOLED_LO stores the next low value to hand out
-                                // (source .. source + incrementSize - 1). This store
-                                // always UPDATEs UP_SEQUENCE to source + incrementSize
-                                // before issuing a pool, so the persisted value is
-                                // always greater than every id issued so far. Reading
-                                // it back under POOLED_LO therefore resumes at or above
-                                // the high-water mark — verified upgrade-safe against a
-                                // 4.2-written database (a group created post-upgrade
-                                // took GROUP_ID 110 while the prior max was 38). POOLED
-                                // and POOLED_LO produce identical issued-id streams; the
-                                // only difference is how far ahead UP_SEQUENCE sits.
-                                o =
-                                        OptimizerFactory.buildOptimizer(
-                                                StandardOptimizerDescriptor.POOLED_LO
-                                                        .getExternalName(),
-                                                identifierType.getReturnedClass(),
-                                                incrementSize,
-                                                initialValue);
-                                this.optimizer = o;
-                            }
-
-                            return o;
-                        }
-                    };
-
-            optimizer = ConcurrentMapUtils.putIfAbsent(counterOptimizers, counterName, optimizer);
-        }
-
-        try {
-            return optimizer.call();
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) {
-                throw (RuntimeException) e;
-            }
-            throw new RuntimeException(e);
-        }
-    }
-
     @Override
     public int getNextId(String counterName) {
-        final int id;
-        final Optimizer counterOptimizer = this.getCounterOptimizer(counterName);
-        synchronized (counterOptimizer) {
-            id = getNextIdInternal(counterOptimizer, counterName);
+        final Block block = blocks.computeIfAbsent(counterName, name -> new Block());
+        synchronized (block) {
+            if (block.next >= block.end) {
+                final long start = takeBlock(counterName);
+                block.end = start + incrementSize;
+                // Ids start at 1, also when the counter starts below
+                block.next = Math.max(start, 1);
+            }
+            return (int) block.next++;
         }
-        return id;
     }
 
-    private int getNextIdInternal(final Optimizer optimizer, final String counterName) {
+    /** Moves the counter on by a block and returns the first id of that block. */
+    private long takeBlock(String counterName) {
+        for (int i = 0; i < MAX_ATTEMPTS; i++) {
+            final Long start = transactionOperations.execute(status -> tryTakeBlock(counterName));
+            if (start != null) {
+                return start;
+            }
+        }
+        throw new RuntimeException(
+                "Failed to fetch a new batch of sequence values after " + MAX_ATTEMPTS + " tries");
+    }
 
-        return (Integer)
-                optimizer.generate(
-                        new AccessCallback() {
-                            @Override
-                            public IntegralDataTypeHolder getNextValue() {
+    /** Returns null if another server moved the counter on after this one read it. */
+    private Long tryTakeBlock(String counterName) {
+        final ResultSetExtractor<Long> firstRow = rs -> rs.next() ? rs.getLong(1) : null;
+        final Long stored = jdbcOperations.query(SELECT_QUERY, firstRow, counterName);
+        final long start = stored != null ? stored : initialValue;
+        if (stored == null) {
+            jdbcOperations.update(
+                    INSERT_QUERY,
+                    ps -> {
+                        ps.setString(1, counterName);
+                        ps.setLong(2, start);
+                    });
+        }
 
-                                IntegralDataTypeHolder result = null;
-                                for (int i = 0; result == null && i < MAX_ATTEMPTS; i++) {
-
-                                    result =
-                                            transactionOperations.execute(
-                                                    new TransactionCallback<
-                                                            IntegralDataTypeHolder>() {
-                                                        @Override
-                                                        public IntegralDataTypeHolder
-                                                                doInTransaction(
-                                                                        TransactionStatus status) {
-                                                            final IntegralDataTypeHolder value =
-                                                                    IdentifierGeneratorHelper
-                                                                            .getIntegralDataTypeHolder(
-                                                                                    identifierType
-                                                                                            .getReturnedClass());
-
-                                                            // Try and load the current value,
-                                                            // returns true if the expected row
-                                                            // exists, null otherwise
-                                                            final boolean selected =
-                                                                    jdbcOperations.query(
-                                                                            SELECT_QUERY,
-                                                                            new ResultSetExtractor<
-                                                                                    Boolean>() {
-                                                                                @Override
-                                                                                public Boolean
-                                                                                        extractData(
-                                                                                                ResultSet
-                                                                                                        rs)
-                                                                                                throws
-                                                                                                        SQLException,
-                                                                                                        DataAccessException {
-                                                                                    if (rs.next()) {
-                                                                                        value
-                                                                                                .initialize(
-                                                                                                        rs,
-                                                                                                        1);
-                                                                                        return true;
-                                                                                    }
-                                                                                    return false;
-                                                                                }
-                                                                            },
-                                                                            counterName);
-
-                                                            // No row exists for the counter, insert
-                                                            // it
-                                                            if (!selected) {
-                                                                value.initialize(initialValue);
-
-                                                                jdbcOperations.update(
-                                                                        INSERT_QUERY,
-                                                                        new PreparedStatementSetter() {
-                                                                            @Override
-                                                                            public void setValues(
-                                                                                    PreparedStatement
-                                                                                            ps)
-                                                                                    throws
-                                                                                            SQLException {
-                                                                                ps.setString(
-                                                                                        1,
-                                                                                        counterName);
-                                                                                value.bind(ps, 2);
-                                                                            }
-                                                                        });
-                                                            }
-
-                                                            // Increment the counter row value
-                                                            final IntegralDataTypeHolder
-                                                                    updateValue = value.copy();
-                                                            if (optimizer
-                                                                    .applyIncrementSizeToSourceValues()) {
-                                                                updateValue.add(incrementSize);
-                                                            } else {
-                                                                updateValue.increment();
-                                                            }
-
-                                                            // Update the counter row, if rows
-                                                            // returns 0 the update failed due to a
-                                                            // race condition, it will be retried
-                                                            int rowsAltered =
-                                                                    jdbcOperations.update(
-                                                                            UPDATE_QUERY,
-                                                                            new PreparedStatementSetter() {
-                                                                                @Override
-                                                                                public void
-                                                                                        setValues(
-                                                                                                PreparedStatement
-                                                                                                        ps)
-                                                                                                throws
-                                                                                                        SQLException {
-                                                                                    updateValue
-                                                                                            .bind(
-                                                                                                    ps,
-                                                                                                    1);
-                                                                                    ps.setString(
-                                                                                            2,
-                                                                                            counterName);
-                                                                                    value.bind(
-                                                                                            ps, 3);
-                                                                                }
-                                                                            });
-
-                                                            return rowsAltered > 0
-                                                                    ? value // Success
-                                                                    : null; // Failed;  try again...
-                                                        }
-                                                    });
-                                } // End for loop
-
-                                if (result == null) {
-                                    throw new RuntimeException(
-                                            "Failed to fetch a new batch of sequence values after "
-                                                    + MAX_ATTEMPTS
-                                                    + " tries");
-                                }
-
-                                return result;
-                            }
-
-                            @Override
-                            public String getTenantIdentifier() {
-                                return null;
-                            }
+        final int rowsAltered =
+                jdbcOperations.update(
+                        UPDATE_QUERY,
+                        ps -> {
+                            ps.setLong(1, start + incrementSize);
+                            ps.setString(2, counterName);
+                            ps.setLong(3, start);
                         });
+        return rowsAltered > 0 ? start : null;
     }
 }

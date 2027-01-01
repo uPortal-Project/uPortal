@@ -14,20 +14,19 @@
  */
 package org.apereo.portal.layout.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.Set;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.JoinTable;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
 import org.apereo.portal.layout.om.ILayoutAttributeDescriptor;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -40,10 +39,6 @@ import org.hibernate.annotations.FetchMode;
 @SequenceGenerator(
         name = "UP_SS_DESC_LAY_ATTR_GEN",
         sequenceName = "UP_SS_DESC_LAY_ATTR_SEQ",
-        allocationSize = 5)
-@TableGenerator(
-        name = "UP_SS_DESC_LAY_ATTR_GEN",
-        pkColumnValue = "UP_SS_DESC_LAY_ATTR",
         allocationSize = 5)
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
@@ -61,13 +56,13 @@ public class LayoutAttributeDescriptorImpl extends AbstractStylesheetDataImpl
     @ElementCollection(fetch = FetchType.EAGER)
     @JoinTable(name = "UP_SS_DESC_LAY_ATTR_ELMS", joinColumns = @JoinColumn(name = "ATTR_ID"))
     @Column(name = "ELEMENT_NAME")
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private Set<String> targetElementNames;
 
     // Required by hibernate for reflective creation
     @SuppressWarnings("unused")
-    private LayoutAttributeDescriptorImpl() {
+    protected LayoutAttributeDescriptorImpl() {
         this.id = -1;
         this.entityVersion = -1;
     }

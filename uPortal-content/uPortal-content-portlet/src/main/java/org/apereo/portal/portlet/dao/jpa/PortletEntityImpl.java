@@ -14,35 +14,34 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapKeyJoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
+import jakarta.persistence.PostRemove;
+import jakarta.persistence.PostUpdate;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.CollectionTable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.MapKeyJoinColumn;
-import javax.persistence.OneToOne;
-import javax.persistence.PostLoad;
-import javax.persistence.PostPersist;
-import javax.persistence.PostRemove;
-import javax.persistence.PostUpdate;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
-import javax.persistence.Version;
 import javax.portlet.WindowState;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.portlet.om.IPortletDefinition;
@@ -54,19 +53,20 @@ import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.Index;
 import org.hibernate.annotations.NaturalId;
+import org.springframework.util.Assert;
 
 /** */
 @Entity
-@Table(name = "UP_PORTLET_ENT")
+@Table(
+        name = "UP_PORTLET_ENT",
+        indexes = {@Index(name = "IDX_UP_PORTLET_ENT__UP_USER", columnList = "USER_ID")})
 @SequenceGenerator(
         name = "UP_PORTLET_ENT_GEN",
         sequenceName = "UP_PORTLET_ENT_SEQ",
         allocationSize = 10)
-@TableGenerator(name = "UP_PORTLET_ENT_GEN", pkColumnValue = "UP_PORTLET_ENT", allocationSize = 10)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class PortletEntityImpl implements IPortletEntity {
     // Properties are final to stop changes in code, hibernate overrides the final via reflection to
     // set their values
@@ -85,7 +85,6 @@ class PortletEntityImpl implements IPortletEntity {
     private final String layoutNodeId;
 
     @NaturalId
-    @Index(name = "IDX_UP_PORTLET_ENT__UP_USER")
     @Column(name = "USER_ID", nullable = false)
     private final int userId;
 
@@ -103,7 +102,7 @@ class PortletEntityImpl implements IPortletEntity {
             joinColumns = @JoinColumn(name = "PORTLET_ENT_ID"))
     @MapKeyJoinColumn(name = "STYLESHEET_DESCRIPTOR_ID")
     @Column(name = "WINDOW_STATE")
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     private final Map<StylesheetDescriptorImpl, String> windowStates = new HashMap<>(0);
 
     @OneToOne(
@@ -127,7 +126,7 @@ class PortletEntityImpl implements IPortletEntity {
 
     /** Used by the ORM layer to create instances of the object. */
     @SuppressWarnings("unused")
-    private PortletEntityImpl() {
+    protected PortletEntityImpl() {
         this.internalPortletEntityId = -1;
         this.entityVersion = -1;
         this.portletDefinition = null;
@@ -138,8 +137,8 @@ class PortletEntityImpl implements IPortletEntity {
 
     public PortletEntityImpl(
             IPortletDefinition portletDefinition, String channelSubscribeId, int userId) {
-        Validate.notNull(portletDefinition, "portletDefinition can not be null");
-        Validate.notNull(channelSubscribeId, "layoutNodeId can not be null");
+        Assert.notNull(portletDefinition, "portletDefinition can not be null");
+        Assert.notNull(channelSubscribeId, "layoutNodeId can not be null");
 
         this.internalPortletEntityId = -1;
         this.entityVersion = -1;

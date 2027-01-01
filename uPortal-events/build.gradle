@@ -8,15 +8,20 @@ dependencies {
     api project(':uPortal-rendering')
     api project(':uPortal-security:uPortal-security-core')
 
-    implementation "org.apache.commons:commons-math3:${commonsMath3Version}"
     // NOTE:  String that the group and version don't seem to
     // match, but apparently this version is correct.
-    implementation "org.apache.httpcomponents:httpclient:${httpclientVersion}"
+    implementation "org.apache.httpcomponents.core5:httpcore5:${httpcore5Version}"
 
-    compileOnly "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
-    annotationProcessor "org.hibernate:hibernate-jpamodelgen:${hibernateJpamodelgenVersion}"
-    compileOnly "${portletApiDependency}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
+    annotationProcessor "org.hibernate.orm:hibernate-processor:${hibernateVersion}"
+    compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
+
+    // JpaStatisticalSummaryTest compares with the statistics that uPortal had from it
+    testImplementation "org.apache.commons:commons-math3:${commonsMath3Version}"
+    // It also reads a stored row through Hibernate
+    testImplementation "org.hsqldb:hsqldb:${hsqldbVersion}"
+    testRuntimeOnly "jakarta.xml.bind:jakarta.xml.bind-api:${jaxbApiVersion}"
 }
 
 /*
@@ -34,6 +39,6 @@ sourceSets {
     }
 }
 
-tasks.withType(JavaCompile) {
-    options.annotationProcessorGeneratedSourcesDirectory = file(generatedSourcesDir)
+tasks.named('compileJava') {
+    options.generatedSourceOutputDirectory = file(generatedSourcesDir)
 }

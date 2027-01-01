@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.io.xml;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
@@ -31,7 +31,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream;
 import org.apache.tika.mime.MediaType;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class JaxbPortalDataHandlerServiceTest {
 
@@ -95,6 +95,21 @@ public class JaxbPortalDataHandlerServiceTest {
         assertEquals(
                 MediaType.application("gzip"),
                 invokeGetMediaType(baos.toByteArray(), "test.tar.gz"));
+    }
+
+    @Test
+    public void testGetMediaTypeXz() throws Exception {
+        final byte[] xz = {(byte) 0xFD, '7', 'z', 'X', 'Z', 0, 0, 4};
+        for (String name : new String[] {null, "test", "test.xml", "test.zip", "test.tar.xz"}) {
+            assertEquals(MediaType.application("x-xz"), invokeGetMediaType(xz, name), name);
+        }
+    }
+
+    @Test
+    public void testGetMediaTypePack200() throws Exception {
+        final byte[] pack200 = {(byte) 0xCA, (byte) 0xFE, (byte) 0xD0, 0x0D, 7, 0, (byte) 0x96, 1};
+        assertEquals(
+                MediaType.application("x-java-pack200"), invokeGetMediaType(pack200, "test.pack"));
     }
 
     @Test

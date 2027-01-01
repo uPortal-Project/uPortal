@@ -17,6 +17,8 @@ package org.apereo.portal.events;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableMap.Builder;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -30,11 +32,11 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.portlet.PortletMode;
 import javax.portlet.WindowState;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.xml.namespace.QName;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.IPortalInfoProvider;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletEntity;
@@ -56,18 +58,18 @@ import org.apereo.portal.utils.IncludeExcludeUtils;
 import org.apereo.portal.utils.RandomTokenGenerator;
 import org.apereo.portal.utils.SerializableObject;
 import org.apereo.portal.utils.validators.InputValidator;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ApplicationEventPublisherAware;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.WebUtils;
 
 @Service("portalEventFactory")
+@Profile("!stub-events")
 public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationEventPublisherAware {
     private static final String EVENT_SESSION_MUTEX =
             PortalEventFactoryImpl.class.getName() + ".EVENT_SESSION_MUTEX";
@@ -84,7 +86,7 @@ public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationE
     private Set<String> groupExcludes = Collections.emptySet();
     private Set<String> attributeIncludes = Collections.emptySet();
     private Set<String> attributeExcludes = Collections.emptySet();
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
     private IPortalInfoProvider portalInfoProvider;
     private IPortalRequestUtils portalRequestUtils;
     private IPersonManager personManager;
@@ -159,7 +161,7 @@ public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationE
 
     @Autowired
     public void setPersonAttributeDao(
-            @Qualifier("personAttributeDao") IPersonAttributeDao personAttributeDao) {
+            @Qualifier("personAttributeDao") PersonAttributeSource personAttributeDao) {
         this.personAttributeDao = personAttributeDao;
     }
 
@@ -607,6 +609,15 @@ public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationE
      * Implementation
      */
 
+    @Override
+    public void publishSearchRequestEvent(
+            HttpServletRequest request, Object source, String searchTerms) {
+        final PortalEvent.PortalEventBuilder eventBuilder =
+                this.createPortalEventBuilder(source, request);
+        this.applicationEventPublisher.publishEvent(
+                new SearchRequestEvent(eventBuilder, searchTerms));
+    }
+
     protected PortalEvent.PortalEventBuilder createPortalEventBuilder(
             Object source, HttpServletRequest request) {
         request = getCurrentPortalRequest(request);
@@ -786,10 +797,14 @@ public class PortalEventFactoryImpl implements IPortalEventFactory, ApplicationE
     }
 
     protected Map<String, List<String>> getAttributesForUser(IPerson person) {
-        final IPersonAttributes personAttributes =
-                this.personAttributeDao.getPerson(person.getUserName(), null);
+        final PersonAttributes personAttributes =
+                this.personAttributeDao.getPerson(person.getUserName());
 
         final Map<String, List<String>> attributes = new LinkedHashMap<String, List<String>>();
+        if (personAttributes == null) {
+            // No attribute source knows the user, who may still sign in, such as with LDAP
+            return attributes;
+        }
 
         for (final Map.Entry<String, List<Object>> attributeEntry :
                 personAttributes.getAttributes().entrySet()) {

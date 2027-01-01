@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.portlet.delegation;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.Writer;
 import java.util.Map;
 import javax.portlet.PortletRequest;
@@ -22,8 +24,6 @@ import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 import javax.portlet.ResourceRequest;
 import javax.portlet.ResourceResponse;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apache.pluto.tags.Constants;
 import org.apereo.portal.api.portlet.DelegationRequest;
 import org.apereo.portal.api.portlet.DelegationResponse;
@@ -68,12 +68,20 @@ public class PortletDelegationView implements View {
     }
 
     /* (non-Javadoc)
-     * @see org.springframework.web.servlet.View#render(java.util.Map, javax.servlet.http.HttpServletRequest, javax.servlet.http.HttpServletResponse)
+     * @see org.springframework.web.servlet.View#render(java.util.Map, jakarta.servlet.http.HttpServletRequest, jakarta.servlet.http.HttpServletResponse)
      */
     @Override
     public void render(
             Map<String, ?> model, HttpServletRequest request, HttpServletResponse response)
             throws Exception {
+        if (model == null) {
+            // View.render allows a null model; this view needs the delegate entries (MOD-I225)
+            throw new IllegalArgumentException(
+                    "PortletDelegationView needs a model with "
+                            + DELEGATE_PORTLET_WINDOW_ID
+                            + " and "
+                            + DELEGATE_REQUEST);
+        }
         final IPortletWindowId portletWindowId =
                 (IPortletWindowId) model.get(DELEGATE_PORTLET_WINDOW_ID);
         final DelegationRequest delegationRequest = (DelegationRequest) model.get(DELEGATE_REQUEST);

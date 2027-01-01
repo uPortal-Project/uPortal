@@ -14,9 +14,10 @@
  */
 package org.apereo.portal.portlet.container.services;
 
+import jakarta.servlet.http.HttpServletRequest;
 import javax.portlet.PortletPreferences;
-import javax.servlet.http.HttpServletRequest;
 import org.apache.pluto.container.PortletRequestContext;
+import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.portlet.om.IPortletEntity;
 
 /** Creates {@link PortletPreferences} objects */
@@ -35,4 +36,13 @@ public interface PortletPreferencesFactory {
             IPortletEntity portletEntity,
             boolean render,
             boolean configMode);
+
+    /**
+     * Create the preferences of a portlet definition, with the defaults of the portlet's descriptor
+     * and without what a user has saved
+     *
+     * @param render true for preferences that can't be stored
+     */
+    PortletPreferences createDefinitionPreferences(
+            IPortletDefinitionId portletDefinitionId, boolean render);
 }

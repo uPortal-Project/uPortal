@@ -170,7 +170,7 @@ class ModernGoogleAnalytics {
 
         return {
             page_title: `Portlet: ${portletTitle}`,
-            page_location: this.getPortletUri(portletData.fname),
+            page_location: this.getPortletUri(portletData?.fname || windowId),
         };
     }
 

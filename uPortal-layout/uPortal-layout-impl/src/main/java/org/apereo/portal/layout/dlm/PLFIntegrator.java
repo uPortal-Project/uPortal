@@ -14,11 +14,14 @@
  */
 package org.apereo.portal.layout.dlm;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.apereo.portal.PortalException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 /**
@@ -39,7 +42,12 @@ public class PLFIntegrator {
         Element ilfLayout = ilf.getDocumentElement();
         Element ilfRoot = (Element) ilfLayout.getFirstChild();
 
-        DeleteManager.applyAndUpdateDeleteSet(plf, ilf, result);
+        // A deleted folder can hold nodes that the user moved to another folder before. They wait
+        // here until the position set of that folder places them.
+        Element movedNodes = ilf.createElement("movedNodes");
+        ilfLayout.appendChild(movedNodes);
+
+        DeleteManager.applyAndUpdateDeleteSet(plf, ilf, movedNodes, result);
         ParameterEditManager.applyAndUpdateParmEditSet(plf, ilf, result);
 
         if (null == plfRoot) {
@@ -49,11 +57,86 @@ public class PLFIntegrator {
         }
 
         NodeInfoTracker tracker = new NodeInfoTracker();
-        applyChildChanges(plfRoot, ilfRoot, result, tracker);
+        MovedFolders movedFolders = new MovedFolders(movedNodes);
+        applyChildChanges(plfRoot, ilfRoot, result, tracker, movedFolders);
+        mergeMovedFolders(ilfRoot, result, tracker, movedFolders);
+    }
+
+    /**
+     * Merges the user's changes to the folders that waited in the "movedNodes" element. This comes
+     * after the position sets had their say, because the changes to a folder can take other nodes
+     * into it. If the folder isn't placed, those have to stay where they are.
+     */
+    private static void mergeMovedFolders(
+            Element ilfRoot,
+            IntegrationResult result,
+            NodeInfoTracker tracker,
+            MovedFolders movedFolders)
+            throws PortalException {
+        // a merged folder can place another one that waits
+        List<Element> placed = movedFolders.takePlaced(ilfRoot.getOwnerDocument());
+        while (!placed.isEmpty()) {
+            for (Element plfFolder : placed) {
+                mergeMovedFolder(plfFolder, ilfRoot, result, tracker, movedFolders);
+            }
+            placed = movedFolders.takePlaced(ilfRoot.getOwnerDocument());
+        }
+
+        // What no position set placed goes with the deleted folder
+        movedFolders.nodes.getParentNode().removeChild(movedFolders.nodes);
+        for (Element plfFolder : movedFolders.changes) {
+            mergeMovedFolder(plfFolder, ilfRoot, result, tracker, movedFolders);
+        }
+    }
+
+    private static void mergeMovedFolder(
+            Element plfFolder,
+            Element ilfRoot,
+            IntegrationResult result,
+            NodeInfoTracker tracker,
+            MovedFolders movedFolders)
+            throws PortalException {
+        String id = plfFolder.getAttribute(Constants.ATT_ID);
+        // it may have gone from the plf together with a folder that the user can't add anymore
+        if (plfFolder.getOwnerDocument().getElementById(id) != plfFolder) return;
+        Element plfParent = (Element) plfFolder.getParentNode();
+        mergeFolder(plfFolder, plfParent, ilfRoot, result, tracker, movedFolders);
+    }
+
+    /** The folders that wait for a position set, and the plf's folders with changes to them. */
+    private static class MovedFolders {
+        private final Element nodes;
+        private final List<Element> changes = new ArrayList<>();
+
+        MovedFolders(Element nodes) {
+            this.nodes = nodes;
+        }
+
+        boolean isWaiting(Element ilfNode) {
+            Node node = ilfNode;
+            while (node != null && node != nodes) node = node.getParentNode();
+            return node != null;
+        }
+
+        /** Takes the changes to folders that a position set has placed by now. */
+        List<Element> takePlaced(Document ilf) {
+            List<Element> placed = new ArrayList<>();
+            for (Element change : changes) {
+                if (!isWaiting(ilf.getElementById(change.getAttribute(Constants.ATT_ID)))) {
+                    placed.add(change);
+                }
+            }
+            changes.removeAll(placed);
+            return placed;
+        }
     }
 
     private static void applyChildChanges(
-            Element plfParent, Element ilfParent, IntegrationResult result, NodeInfoTracker tracker)
+            Element plfParent,
+            Element ilfParent,
+            IntegrationResult result,
+            NodeInfoTracker tracker,
+            MovedFolders movedFolders)
             throws PortalException {
 
         Element positions = null;
@@ -63,10 +146,10 @@ public class PLFIntegrator {
             Element nextNode = (Element) node.getNextSibling();
 
             if (node.getNodeName().equals("folder"))
-                mergeFolder(node, plfParent, ilfParent, result, tracker);
+                mergeFolder(node, plfParent, ilfParent, result, tracker, movedFolders);
             else if (node.getNodeName().equals(Constants.ELM_POSITION_SET)) positions = node;
             else if (node.getNodeName().equals("channel"))
-                mergeChannel(node, plfParent, ilfParent, result, tracker);
+                mergeChannel(node, plfParent, ilfParent, result, tracker, movedFolders);
             node = nextNode;
         }
 
@@ -90,7 +173,9 @@ public class PLFIntegrator {
             Element plfParent,
             Element ilfParent,
             IntegrationResult result,
-            NodeInfoTracker tracker) {
+            NodeInfoTracker tracker,
+            MovedFolders movedFolders)
+            throws PortalException {
 
         String id = plfChild.getAttribute(Constants.ATT_ID);
 
@@ -116,7 +201,7 @@ public class PLFIntegrator {
             IntegrationResult childChanges = new IntegrationResult();
 
             attributeChanged = EditManager.applyEditSet(plfChild, original);
-            applyChildChanges(plfChild, original, childChanges, tracker);
+            applyChildChanges(plfChild, original, childChanges, tracker, movedFolders);
 
             if (attributeChanged == false && !childChanges.isChangedILF()) {
                 // no changes were used so remove this guy from plf.
@@ -146,7 +231,8 @@ public class PLFIntegrator {
             Element plfParent,
             Element ilfParent,
             IntegrationResult result,
-            NodeInfoTracker tracker)
+            NodeInfoTracker tracker,
+            MovedFolders movedFolders)
             throws PortalException {
 
         String id = plfChild.getAttribute(Constants.ATT_ID);
@@ -163,8 +249,16 @@ public class PLFIntegrator {
 
             if (original == null) {
                 // not there anymore, discard from plf
+                keepMovedNodes(plfChild, plfParent, ilfParent, result, tracker, movedFolders);
                 plfParent.removeChild(plfChild);
                 result.setChangedPLF(true);
+                return;
+            }
+
+            if (movedFolders.isWaiting(original)) {
+                movedFolders.changes.add(plfChild);
+                // so that the plf's parent stays until then
+                result.setChangedILF(true);
                 return;
             }
 
@@ -173,7 +267,7 @@ public class PLFIntegrator {
             IntegrationResult childChanges = new IntegrationResult();
 
             attributeChanged = EditManager.applyEditSet(plfChild, original);
-            applyChildChanges(plfChild, original, childChanges, tracker);
+            applyChildChanges(plfChild, original, childChanges, tracker, movedFolders);
 
             if (attributeChanged == false && !childChanges.isChangedILF()) {
                 // no changes were used so remove this guy from plf.
@@ -198,9 +292,41 @@ public class PLFIntegrator {
             result.setChangedILF(true);
 
             IntegrationResult childChanges = new IntegrationResult();
-            applyChildChanges(plfChild, ilfChild, childChanges, tracker);
+            applyChildChanges(plfChild, ilfChild, childChanges, tracker, movedFolders);
 
             if (childChanges.isChangedPLF()) result.setChangedPLF(true);
+        }
+    }
+
+    /**
+     * Merges what a folder that isn't there anymore holds for nodes that are still in the ilf, and
+     * puts it in the place of the folder. Those nodes left the folder before it went, moved by the
+     * user or by the fragment's owner. Everything else goes with the folder.
+     */
+    private static void keepMovedNodes(
+            Element plfFolder,
+            Element plfParent,
+            Element ilfParent,
+            IntegrationResult result,
+            NodeInfoTracker tracker,
+            MovedFolders movedFolders)
+            throws PortalException {
+        Element node = (Element) plfFolder.getFirstChild();
+        while (node != null) {
+            Element nextNode = (Element) node.getNextSibling();
+            boolean incorporated =
+                    node.getAttribute(Constants.ATT_ID)
+                            .startsWith(Constants.FRAGMENT_ID_USER_PREFIX);
+
+            if (incorporated && node.getNodeName().equals("folder"))
+                mergeFolder(node, plfFolder, ilfParent, result, tracker, movedFolders);
+            else if (incorporated && node.getNodeName().equals("channel"))
+                mergeChannel(node, plfFolder, ilfParent, result, tracker, movedFolders);
+            else plfFolder.removeChild(node);
+            node = nextNode;
+        }
+        while (plfFolder.hasChildNodes()) {
+            plfParent.insertBefore(plfFolder.getFirstChild(), plfFolder);
         }
     }
 

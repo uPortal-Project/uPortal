@@ -26,20 +26,19 @@ import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Objects;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.NullWriter;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.hibernate.DelegatingHibernateIntegrator.HibernateConfiguration;
 import org.apereo.portal.hibernate.HibernateConfigurationAware;
-import org.hibernate.cfg.Configuration;
-import org.hibernate.dialect.Dialect;
+import org.apereo.portal.hibernate.SchemaTool;
 import org.hibernate.engine.jdbc.internal.FormatStyle;
 import org.hibernate.engine.jdbc.internal.Formatter;
-import org.hibernate.engine.spi.SessionFactoryImplementor;
-import org.hibernate.tool.hbm2ddl.FixedDatabaseMetadata;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Required;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.UncategorizedSQLException;
@@ -52,17 +51,14 @@ public class DataSourceSchemaExport implements ISchemaExport, HibernateConfigura
 
     private final Formatter formatter = FormatStyle.DDL.getFormatter();
     private JdbcOperations jdbcOperations;
-    private Configuration configuration;
-    private Dialect dialect;
+    private SchemaTool schemaTool;
     private String persistenceUnit;
 
     /** The name of the persistence unit to use */
-    @Required
     public void setPersistenceUnit(String persistenceUnit) {
         this.persistenceUnit = persistenceUnit;
     }
 
-    @Required
     public void setJdbcOperations(JdbcOperations jdbcOperations) {
         this.jdbcOperations = jdbcOperations;
     }
@@ -80,43 +76,41 @@ public class DataSourceSchemaExport implements ISchemaExport, HibernateConfigura
     @Override
     public void setConfiguration(
             String persistenceUnit, HibernateConfiguration hibernateConfiguration) {
-        this.configuration = hibernateConfiguration.getConfiguration();
-        final SessionFactoryImplementor sessionFactory = hibernateConfiguration.getSessionFactory();
-        this.dialect = sessionFactory.getDialect();
+        this.schemaTool = hibernateConfiguration.getSchemaTool();
     }
 
     @Override
     public void drop(boolean export, String outputFile, boolean append) {
-        final String[] dropSQL = configuration.generateDropSchemaScript(dialect);
+        final List<String> dropSQL = schemaTool.getDropScript();
         perform(dropSQL, export, outputFile, append, false);
     }
 
     @Override
     public void create(boolean export, String outputFile, boolean append) {
-        final String[] createSQL = configuration.generateSchemaCreationScript(dialect);
+        final List<String> createSQL = schemaTool.getCreateScript();
         perform(createSQL, export, outputFile, append, true);
     }
 
     @Override
     public void update(boolean export, String outputFile, boolean append) {
-        final String[] updateSQL =
-                this.jdbcOperations.execute(
-                        new ConnectionCallback<String[]>() {
-                            @Override
-                            public String[] doInConnection(Connection con)
-                                    throws SQLException, DataAccessException {
-                                final FixedDatabaseMetadata databaseMetadata =
-                                        new FixedDatabaseMetadata(con, dialect);
-                                return configuration.generateSchemaUpdateScript(
-                                        dialect, databaseMetadata);
-                            }
-                        });
+        // The schema tool always returns a list, empty when nothing changes (MOD-I225)
+        final List<String> updateSQL =
+                Objects.requireNonNull(
+                        this.jdbcOperations.execute(
+                                new ConnectionCallback<List<String>>() {
+                                    @Override
+                                    public List<String> doInConnection(Connection con)
+                                            throws SQLException, DataAccessException {
+                                        return schemaTool.getUpdateScript(con);
+                                    }
+                                }),
+                        "No update script from the schema tool");
 
         perform(updateSQL, export, outputFile, append, true);
     }
 
     private void perform(
-            String[] sqlCommands,
+            List<String> sqlCommands,
             boolean executeSql,
             String outputFile,
             boolean append,
@@ -137,10 +131,10 @@ public class DataSourceSchemaExport implements ISchemaExport, HibernateConfigura
                         // Needed until Hibernate 5.  See
                         // https://hibernate.atlassian.net/browse/HHH-7002.
                         if (sqlCommand.contains("drop constraint")) {
-                            logger.info(
+                            logger.debug(
                                     "Failed to execute (probably ignorable): {}, error message {}",
                                     sqlCommand,
-                                    e.getMessage());
+                                    NestedExceptionUtils.getMostSpecificCause(e).getMessage());
                         } else {
                             handleSqlException(failFast, sqlCommand, e);
                         }
@@ -156,13 +150,16 @@ public class DataSourceSchemaExport implements ISchemaExport, HibernateConfigura
 
     private void handleSqlException(boolean failFast, String sqlCommand, Exception e) {
         if (failFast) {
-            logger.error("Failed to execute: {}\n\t{}", sqlCommand, e.getMessage());
+            logger.error(
+                    "Failed to execute: {}\n\t{}",
+                    sqlCommand,
+                    NestedExceptionUtils.getMostSpecificCause(e).getMessage());
             throw new RuntimeException("Failed to execute: " + sqlCommand, e);
         } else {
-            logger.info(
+            logger.debug(
                     "Failed to execute (probably ignorable): {}, error message {}",
                     sqlCommand,
-                    e.getMessage());
+                    NestedExceptionUtils.getMostSpecificCause(e).getMessage());
         }
     }
 

@@ -14,9 +14,8 @@
  */
 package org.apereo.portal.layout.dlm.providers;
 
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.groups.GroupsException;
 import org.apereo.portal.groups.IEntityGroup;
@@ -24,12 +23,11 @@ import org.apereo.portal.groups.IGroupConstants;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.layout.dlm.Evaluator;
 import org.apereo.portal.layout.dlm.EvaluatorFactory;
+import org.apereo.portal.layout.dlm.MissingGroupException;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.GroupService;
 import org.dom4j.DocumentHelper;
 import org.dom4j.Element;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
 
 /**
  * Answers isApplicable() in the affirmative if the user represented by the passed in IPerson is a
@@ -41,8 +39,6 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
  * @since 2.5
  */
 @Entity
-@Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 public class GroupMembershipEvaluator extends Evaluator {
     private static final int MEMBER_OF_MODE = 0;
 
@@ -113,20 +109,9 @@ public class GroupMembershipEvaluator extends Evaluator {
 
         IEntityGroup group = getGroup(groupKey);
 
-        // Should not happen, but with the XML to Entity PAGS change some sites may have altered
-        // their configuration
-        // but not updated their group keys in the database or vice versa, especially with an
-        // update.  To help
-        // troubleshoot this, try to catch this error and give a bit more useful error message than
-        // you'd get from
-        // the lower-level methods.
+        // The group was deleted, or an update changed the keys of the PAGS groups
         if (group == null) {
-            throw new RuntimeException(
-                    "Error in evaluation. Group key "
-                            + groupKey
-                            + " for group name "
-                            + groupName
-                            + " did not find a group.");
+            throw new MissingGroupException(groupName, groupKey);
         }
         EntityIdentifier ei = p.getEntityIdentifier();
 

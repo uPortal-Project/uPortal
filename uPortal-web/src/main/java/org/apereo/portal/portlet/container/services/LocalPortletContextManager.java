@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.portlet.container.services;
 
+import jakarta.servlet.ServletConfig;
+import jakarta.servlet.ServletContext;
 import java.io.InputStream;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -22,8 +24,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import javax.servlet.ServletConfig;
-import javax.servlet.ServletContext;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.pluto.container.PortletAppDescriptorService;

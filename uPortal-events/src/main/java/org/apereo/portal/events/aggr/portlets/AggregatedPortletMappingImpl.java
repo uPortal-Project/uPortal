@@ -14,32 +14,28 @@
  */
 package org.apereo.portal.events.aggr.portlets;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.io.Serializable;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
+import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
-import org.hibernate.annotations.Type;
 
 @Entity
 @Table(name = "UP_AGGR_PORTLET_MAPPING")
 @SequenceGenerator(
         name = "UP_AGGR_PORTLET_MAPPING_GEN",
         sequenceName = "UP_AGGR_PORTLET_MAPPING_SEQ",
-        allocationSize = 10)
-@TableGenerator(
-        name = "UP_AGGR_PORTLET_MAPPING_GEN",
-        pkColumnValue = "UP_AGGR_PORTLET_MAPPING_PROP",
         allocationSize = 10)
 @Immutable
 @NaturalIdCache(
@@ -59,13 +55,13 @@ public final class AggregatedPortletMappingImpl implements AggregatedPortletMapp
 
     @NaturalId
     @Column(name = "PORTLET_FNAME", length = 255, nullable = false)
-    @Type(type = "fname")
+    @Convert(converter = FunctionalNameColumnConverter.class)
     private final String fname;
 
     @Transient private int hashCode = 0;
 
     @SuppressWarnings("unused")
-    private AggregatedPortletMappingImpl() {
+    protected AggregatedPortletMappingImpl() {
         this.id = -1;
         this.name = null;
         this.fname = null;

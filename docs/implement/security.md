@@ -20,7 +20,7 @@ enables cross-origin requests.
       specified to enable access to resource from any origin. Otherwise, a
       whitelist of comma separated origins can be provided. Eg: <code>
       http://www.w3.org, https://www.apache.org</code>.
-      <strong>Defaults:</strong> <code>*</code> (Any origin is allowed to
+      <strong>Defaults:</strong> empty (No other origin is allowed to
       access the resource).</p>
     </dd>
     <dt><code>cors.allowed.methods</code></td>
@@ -37,7 +37,7 @@ enables cross-origin requests.
       making an actual request. These headers will also be returned as part 
       of <code>Access-Control-Allow-Headers</code> header in a pre-flight
       response. Eg: <code>Origin,Accept</code>. <strong>Defaults:</strong>
-      <code>Origin, Accept, X-Requested-With, Content-Type,
+      <code>Origin, Accept, Authorization, X-Requested-With, Content-Type,
       Access-Control-Request-Method, Access-Control-Request-Headers</code></p>
     </dd>
     <dt><code>cors.exposed.headers</code></td>

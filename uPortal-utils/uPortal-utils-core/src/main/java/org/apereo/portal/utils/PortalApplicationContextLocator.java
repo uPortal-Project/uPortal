@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.utils;
 
-import javax.servlet.ServletContext;
-import javax.servlet.ServletContextEvent;
-import javax.servlet.ServletContextListener;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletContextEvent;
+import jakarta.servlet.ServletContextListener;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.utils.threading.SingletonDoubleCheckedCreator;
@@ -25,6 +25,7 @@ import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.context.support.WebApplicationContextUtils;
 
@@ -76,7 +77,7 @@ public class PortalApplicationContextLocator implements ServletContextListener {
     private static ServletContext servletContext;
 
     /* (non-Javadoc)
-     * @see javax.servlet.ServletContextListener#contextInitialized(javax.servlet.ServletContextEvent)
+     * @see jakarta.servlet.ServletContextListener#contextInitialized(jakarta.servlet.ServletContextEvent)
      */
     @Override
     public void contextInitialized(ServletContextEvent sce) {
@@ -84,7 +85,7 @@ public class PortalApplicationContextLocator implements ServletContextListener {
     }
 
     /* (non-Javadoc)
-     * @see javax.servlet.ServletContextListener#contextDestroyed(javax.servlet.ServletContextEvent)
+     * @see jakarta.servlet.ServletContextListener#contextDestroyed(jakarta.servlet.ServletContextEvent)
      */
     @Override
     public void contextDestroyed(ServletContextEvent sce) {
@@ -199,6 +200,27 @@ public class PortalApplicationContextLocator implements ServletContextListener {
     }
 
     /**
+     * The portal's context for a command line tool, before its refresh.
+     *
+     * <p>The scheduled tasks belong to the running portal. In a tool that runs longer than their
+     * initial delay, they would aggregate and delete events during an export.
+     */
+    static GenericApplicationContext createContextOfTool(String... locations) {
+        final GenericApplicationContext context = new GenericApplicationContext();
+        final XmlBeanDefinitionReader reader = new XmlBeanDefinitionReader(context);
+        reader.setDocumentReaderClass(LazyInitByDefaultBeanDefinitionDocumentReader.class);
+        reader.loadBeanDefinitions(locations);
+
+        // The context itself answers only after its refresh
+        for (final String name :
+                context.getDefaultListableBeanFactory()
+                        .getBeanNamesForType(ScheduledTaskRegistrar.class, true, false)) {
+            context.removeBeanDefinition(name);
+        }
+        return context;
+    }
+
+    /**
      * Creator class that knows how to instantiate the lazily initialized portal application context
      * if needed
      */
@@ -221,13 +243,8 @@ public class PortalApplicationContextLocator implements ServletContextListener {
             final long startTime = System.currentTimeMillis();
 
             final GenericApplicationContext genericApplicationContext =
-                    new GenericApplicationContext();
-            final XmlBeanDefinitionReader reader =
-                    new XmlBeanDefinitionReader(genericApplicationContext);
-            reader.setDocumentReaderClass(LazyInitByDefaultBeanDefinitionDocumentReader.class);
-            reader.loadBeanDefinitions("/properties/contexts/*.xml");
-            reader.loadBeanDefinitions("/properties/contextOverrides/*.xml");
-
+                    createContextOfTool(
+                            "/properties/contexts/*.xml", "/properties/contextOverrides/*.xml");
             genericApplicationContext.refresh();
             genericApplicationContext.registerShutdownHook();
 

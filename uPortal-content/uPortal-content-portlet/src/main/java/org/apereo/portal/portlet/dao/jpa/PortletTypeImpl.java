@@ -14,22 +14,22 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.io.Serializable;
 import java.util.Set;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletType;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.NaturalId;
@@ -42,7 +42,6 @@ import org.hibernate.annotations.NaturalIdCache;
         name = "UP_PORTLET_TYPE_GEN",
         sequenceName = "UP_PORTLET_TYPE_SEQ",
         allocationSize = 1)
-@TableGenerator(name = "UP_PORTLET_TYPE_GEN", pkColumnValue = "UP_PORTLET_TYPE", allocationSize = 1)
 @NaturalIdCache(region = "org.apereo.portal.portlet.dao.jpa.PortletTypeImpl-NaturalId")
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
@@ -70,6 +69,8 @@ public class PortletTypeImpl implements Serializable, IPortletType {
             cascade = {CascadeType.ALL},
             fetch = FetchType.LAZY,
             orphanRemoval = true)
+    // A delete fills this set. It must not fill the sets of others with it
+    @BatchSize(size = 1)
     private transient Set<IPortletDefinition> portletDefinitions = null;
 
     @NaturalId
@@ -84,7 +85,7 @@ public class PortletTypeImpl implements Serializable, IPortletType {
 
     /** Default constructor used by hibernate */
     @SuppressWarnings("unused")
-    private PortletTypeImpl() {
+    protected PortletTypeImpl() {
         this.internalId = -1;
         this.entityVersion = -1;
         this.name = null;

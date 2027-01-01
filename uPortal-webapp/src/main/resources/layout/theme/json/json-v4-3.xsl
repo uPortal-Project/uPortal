@@ -188,7 +188,7 @@
 -->
 <xsl:template match="/">
     <layout><json/>{
-    "user": "<xsl:value-of select="$USER_ID"/>",
+    "user": "<xsl:value-of select="upJsonTool:escapeForJson(string($USER_ID))"/>",
     "authenticated": "<xsl:value-of select='$AUTHENTICATED'/>",
     "hostname": "<xsl:value-of select='$HOST_NAME'/>",
     "fragmentAdmin" : "<xsl:value-of select='$IS_FRAGMENT_ADMIN_MODE'/>",
@@ -235,12 +235,12 @@
                                         {
                                             "_objectType": "portlet",
                                             "url": "<xsl:value-of select="$portletUrl"/>",
-                                            "iconUrl": "<xsl:value-of select="$iconUrl"/>",
+                                            "iconUrl": "<xsl:value-of select="upJsonTool:escapeForJson(string($iconUrl))"/>",
                                             <xsl:for-each select="@*[local-name() != 'hidden' and local-name() != 'immutable' and local-name() != 'unremovable']">"<xsl:value-of select ="local-name()"/>": "<xsl:value-of select="upJsonTool:escapeForJson(.)"/>",
                                             </xsl:for-each>
                                             "parameters": {
                                                 <xsl:for-each select="parameter">
-                                                    "<xsl:value-of select="@name"/>": "<xsl:value-of select="upJsonTool:escapeForJson(@value)"/>"<xsl:if test="position() != last()">,</xsl:if>
+                                                    "<xsl:value-of select="upJsonTool:escapeForJson(@name)"/>": "<xsl:value-of select="upJsonTool:escapeForJson(@value)"/>"<xsl:if test="position() != last()">,</xsl:if>
                                                 </xsl:for-each>
                                             }
                                         }<xsl:if test="position() != last()">,</xsl:if>

@@ -22,6 +22,8 @@ public class DistributedUserLayout {
     private final Document layout;
     private final IStylesheetUserPreferences distributedStructureStylesheetUserPreferences;
     private final IStylesheetUserPreferences distributedThemeStylesheetUserPreferences;
+    private final boolean fragmentMissing;
+    private final boolean incomplete;
 
     /**
      * This constructor seems to be used with fragment owners.
@@ -32,6 +34,8 @@ public class DistributedUserLayout {
         this.layout = layout;
         this.distributedStructureStylesheetUserPreferences = null;
         this.distributedThemeStylesheetUserPreferences = null;
+        this.fragmentMissing = false;
+        this.incomplete = false;
     }
 
     /**
@@ -43,15 +47,47 @@ public class DistributedUserLayout {
             Document layout,
             IStylesheetUserPreferences distributedStructureStylesheetUserPreferences,
             IStylesheetUserPreferences distributedThemeStylesheetUserPreferences) {
+        this(
+                layout,
+                distributedStructureStylesheetUserPreferences,
+                distributedThemeStylesheetUserPreferences,
+                false,
+                false);
+    }
+
+    /**
+     * @param fragmentMissing whether the user has changes to a fragment that couldn't be read. They
+     *     are in the user's stored layout and not in this one, so this one must not be changed.
+     * @param incomplete whether a later read can give more, because a fragment is missing, a group
+     *     of its audience was deleted, or a source of groups didn't answer
+     */
+    public DistributedUserLayout(
+            Document layout,
+            IStylesheetUserPreferences distributedStructureStylesheetUserPreferences,
+            IStylesheetUserPreferences distributedThemeStylesheetUserPreferences,
+            boolean fragmentMissing,
+            boolean incomplete) {
         this.layout = layout;
         this.distributedStructureStylesheetUserPreferences =
                 distributedStructureStylesheetUserPreferences;
         this.distributedThemeStylesheetUserPreferences = distributedThemeStylesheetUserPreferences;
+        this.fragmentMissing = fragmentMissing;
+        this.incomplete = incomplete || fragmentMissing;
     }
 
-    /** @return The layout document */
+    /**
+     * @return The layout document
+     */
     public Document getLayout() {
         return this.layout;
+    }
+
+    public boolean isFragmentMissing() {
+        return this.fragmentMissing;
+    }
+
+    public boolean isIncomplete() {
+        return this.incomplete;
     }
 
     public IStylesheetUserPreferences getDistributedStructureStylesheetUserPreferences() {

@@ -1,0 +1,6 @@
+-- fixture-zoe.layout.xml: exported, not in the file
+-- fixture-zoe.layout.xml: in the file, not exported
+-- fixture-lo.fragment-layout.xml: exported, not in the file
+-- fixture-lo.fragment-layout.xml: in the file, not exported
+-- system.layout.xml: exported, not in the file
+-- system.layout.xml: in the file, not exported

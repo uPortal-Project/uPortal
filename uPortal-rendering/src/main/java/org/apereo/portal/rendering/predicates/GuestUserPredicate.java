@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.rendering.predicates;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.function.Predicate;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +35,7 @@ public class GuestUserPredicate implements Predicate<HttpServletRequest> {
 
     @Autowired
     public void setUserInstanceManager(final IUserInstanceManager userInstanceManager) {
-        Assert.notNull(userInstanceManager);
+        Assert.notNull(userInstanceManager, "userInstanceManager must not be null");
         this.userInstanceManager = userInstanceManager;
     }
 }

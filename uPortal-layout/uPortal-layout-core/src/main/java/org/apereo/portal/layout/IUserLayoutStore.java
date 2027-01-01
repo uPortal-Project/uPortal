@@ -104,6 +104,18 @@ public interface IUserLayoutStore {
      */
     IUserProfile getUserProfileByFname(IPerson person, String profileFname);
 
+    /**
+     * As {@link #getUserProfileByFname}, but for a caller that only reads, such as an export. A
+     * profile that the user doesn't have isn't stored: it is a copy of the system user's, with the
+     * profile id -1. A profile without a layout has the layout id of the user's other profiles.
+     *
+     * <p>This default does store the profile. A layout store that stores profiles has to override
+     * it.
+     */
+    default IUserProfile readUserProfileByFname(IPerson person, String profileFname) {
+        return getUserProfileByFname(person, profileFname);
+    }
+
     /** Cache used during import/export operations */
     void setProfileImportExportCache(Cache<Tuple<String, String>, UserProfile> profileCache);
 
@@ -206,7 +218,8 @@ public interface IUserLayoutStore {
      * DLM uses internally for fragments, and is created by FragmentActivator.fragmentizeLayout.
      * It's important that the version returned by this method matches what DLM uses internally
      * because it will be used to establish relationships between fragment layout nodes and user
-     * customizations of DLM fragments.
+     * customizations of DLM fragments. The stylesheet user preferences of the returned layout are
+     * empty.
      *
      * @param userName The username of the user for whom the layout is retrieved.
      * @param userId The unique identifier of the user.

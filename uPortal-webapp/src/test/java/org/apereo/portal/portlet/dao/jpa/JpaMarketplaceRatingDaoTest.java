@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Random;
@@ -31,15 +29,15 @@ import org.apereo.portal.portlet.marketplace.IMarketplaceRating;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletType;
 import org.apereo.portal.test.BasePortalJpaDaoTest;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(locations = "classpath:jpaPortalTestApplicationContext.xml")
 @ComponentScan("org.apereo.portal.portlet.marketplace")
 public class JpaMarketplaceRatingDaoTest extends BasePortalJpaDaoTest {
@@ -54,7 +52,7 @@ public class JpaMarketplaceRatingDaoTest extends BasePortalJpaDaoTest {
 
     private final Random random = new Random();
 
-    @Before
+    @BeforeEach
     public void setup() {
         List<ILocalAccountPerson> personList = localAccountDao.getAllAccounts();
         // Just a quick assertion that this is utilizing the correct db
@@ -169,6 +167,27 @@ public class JpaMarketplaceRatingDaoTest extends BasePortalJpaDaoTest {
                 });
     }
 
+    /** Hibernate 7.4 follows a cascade in the id, and would refuse to persist the definition. */
+    @Test
+    public void aRatingOfADetachedDefinitionIsStored() throws Exception {
+        final IPortletDefinition detached =
+                execute(() -> portletDefinitionDao.getPortletDefinitionByFname("fname1"));
+        final MarketplaceRatingPK id = new MarketplaceRatingPK();
+        id.setPortletDefinition((PortletDefinitionImpl) detached);
+        id.setUserName("user1");
+        final MarketplaceRatingImpl rating = new MarketplaceRatingImpl();
+        rating.setMarketplaceRatingPK(id);
+        rating.setRating(3);
+        executeInTransaction(
+                () -> {
+                    getEntityManager().persist(rating);
+                    return null;
+                });
+
+        assertEquals(
+                3, execute(() -> marketplaceRatingDao.getRating("user1", detached)).getRating());
+    }
+
     @Test
     public void testUpdateRatings() {
         // Let's create some ratings
@@ -278,5 +297,77 @@ public class JpaMarketplaceRatingDaoTest extends BasePortalJpaDaoTest {
                         return null;
                     }
                 });
+    }
+
+    /** A portlet whose last rating is gone looks like one that was never rated. */
+    @Test
+    public void aggregationClearsAPortletWithoutRatings() {
+        rate("user1", "fname1", 5);
+        rate("user2", "fname2", 2);
+        aggregate();
+        assertRating("fname1", 5.0, 1);
+        assertRating("fname2", 2.0, 1);
+
+        this.execute(
+                () -> {
+                    marketplaceRatingDao.clearRatingsForPortlet(
+                            portletDefinitionDao.getPortletDefinitionByFname("fname1"));
+                    return null;
+                });
+        aggregate();
+
+        assertRating("fname1", null, 0);
+        assertRating("fname2", 2.0, 1);
+    }
+
+    /** The job runs often, and each write of a definition makes every server read it again. */
+    @Test
+    public void aggregationWritesOnlyChangedPortlets() {
+        rate("user2", "fname2", 2);
+        aggregate();
+        final List<?> versions = versions();
+
+        aggregate();
+
+        assertEquals(versions, versions());
+    }
+
+    private void rate(String user, String fname, int rating) {
+        this.execute(
+                () ->
+                        marketplaceRatingDao.createOrUpdateRating(
+                                rating,
+                                user,
+                                "review",
+                                portletDefinitionDao.getPortletDefinitionByFname(fname)));
+    }
+
+    private void aggregate() {
+        this.execute(
+                () -> {
+                    marketplaceRatingDao.aggregateMarketplaceRating();
+                    return null;
+                });
+    }
+
+    private void assertRating(String fname, Double rating, long usersRated) {
+        this.execute(
+                () -> {
+                    final IPortletDefinition portlet =
+                            portletDefinitionDao.getPortletDefinitionByFname(fname);
+                    assertEquals(rating, portlet.getRating(), fname);
+                    assertEquals(usersRated, (long) portlet.getUsersRated(), fname);
+                    return null;
+                });
+    }
+
+    private List<?> versions() {
+        return this.execute(
+                () ->
+                        getEntityManager()
+                                .createQuery(
+                                        "SELECT d.entityVersion FROM PortletDefinitionImpl d"
+                                                + " ORDER BY d.fname")
+                                .getResultList());
     }
 }

@@ -14,9 +14,10 @@
  */
 package org.apereo.portal.groups.pags;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.Random;
 import java.util.Vector;
-import junit.framework.TestCase;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.groups.pags.testers.IntegerEQTester;
@@ -32,9 +33,12 @@ import org.apereo.portal.groups.pags.testers.ValueMissingTester;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.security.provider.PersonImpl;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Tests the PAGS testers. */
-public class PAGSTest extends TestCase {
+public class PAGSTest {
     private static final Log LOG = LogFactory.getLog(PAGSTest.class);
 
     private static Class IPERSON_CLASS;
@@ -55,17 +59,15 @@ public class PAGSTest extends TestCase {
     private Vector stringVector = null;
     private int testVectorSize = 10;
 
-    /** PAGSTester constructor. */
-    public PAGSTest(String name) {
-        super(name);
-    }
-
-    /** @return org.apereo.portal.groups.IEntity */
+    /**
+     * @return org.apereo.portal.groups.IEntity
+     */
     private IPerson getIPerson(String key) {
         IPerson ip = new PersonImpl();
         ip.setAttribute(IPerson.USERNAME, key);
         return ip;
     }
+
     /**
      * @return java.lang.String
      * @param length int
@@ -81,13 +83,16 @@ public class PAGSTest extends TestCase {
         }
         return new String(chars);
     }
-    /** @param msg java.lang.String */
+
+    /**
+     * @param msg java.lang.String
+     */
     private static void print(String msg) {
         LOG.debug(msg);
     }
 
-    @Override
-    protected void setUp() {
+    @BeforeEach
+    public void setUp() {
 
         PersonFactory fac = new PersonFactory();
         fac.init();
@@ -129,9 +134,10 @@ public class PAGSTest extends TestCase {
         }
     }
 
-    @Override
-    protected void tearDown() {}
+    @AfterEach
+    public void tearDown() {}
 
+    @Test
     public void testStringEqualsTester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testStringEqualsTester() *****" + CR);
         String msg = null;
@@ -139,7 +145,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomStrings[0]);
@@ -167,20 +173,21 @@ public class PAGSTest extends TestCase {
                         new TestPersonAttributesGroupTestDefinition(missingKey, randomStrings[0]));
 
         msg = "Testing " + tester1;
-        assertTrue(msg, tester1.test(newPerson));
+        assertTrue(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertTrue(msg, tester2.test(newPerson));
+        assertTrue(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertTrue(msg, tester3.test(newPerson));
+        assertTrue(tester3.test(newPerson), msg);
         msg = "Testing " + tester4;
-        assertFalse(msg, tester4.test(newPerson));
+        assertFalse(tester4.test(newPerson), msg);
         msg = "Testing " + tester5;
-        assertFalse(msg, tester5.test(newPerson));
+        assertFalse(tester5.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testStringEqualsTester() *****" + CR);
     }
 
+    @Test
     public void testStringEqualsIgnoreCaseTester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testStringEqualsIgnoreCaseTester() *****" + CR);
         String msg = null;
@@ -188,7 +195,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomStrings[0]);
@@ -206,21 +213,22 @@ public class PAGSTest extends TestCase {
                         new TestPersonAttributesGroupTestDefinition(key2, randomStrings[1]));
 
         msg = "Testing " + tester1;
-        assertTrue(msg, tester1.test(newPerson));
+        assertTrue(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertTrue(msg, tester2.test(newPerson));
+        assertTrue(tester2.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testStringEqualsIgnoreCaseTester() *****" + CR);
     }
 
+    @Test
     public void testIntegerEQTester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testIntegerEQTester() *****" + CR);
         String msg = null;
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomIntStrings[0]);
@@ -244,18 +252,19 @@ public class PAGSTest extends TestCase {
                 new IntegerEQTester(new TestPersonAttributesGroupTestDefinition(key3, "0"));
 
         msg = "Testing " + tester1;
-        assertTrue(msg, tester1.test(newPerson));
+        assertTrue(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertTrue(msg, tester2.test(newPerson));
+        assertTrue(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertTrue(msg, tester3.test(newPerson));
+        assertTrue(tester3.test(newPerson), msg);
         msg = "Testing " + tester4;
-        assertFalse(msg, tester4.test(newPerson));
+        assertFalse(tester4.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testIntegerEQTester() *****" + CR);
     }
 
+    @Test
     public void testIntegerGTTester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testIntegerGTTester() *****" + CR);
         String msg = null;
@@ -263,7 +272,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomIntStrings[0]);
@@ -292,20 +301,21 @@ public class PAGSTest extends TestCase {
                 new IntegerGTTester(new TestPersonAttributesGroupTestDefinition(missingKey, "0"));
 
         msg = "Testing " + tester1;
-        assertFalse(msg, tester1.test(newPerson));
+        assertFalse(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertTrue(msg, tester2.test(newPerson));
+        assertTrue(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertFalse(msg, tester3.test(newPerson));
+        assertFalse(tester3.test(newPerson), msg);
         msg = "Testing " + tester4;
-        assertTrue(msg, tester4.test(newPerson));
+        assertTrue(tester4.test(newPerson), msg);
         msg = "Testing " + tester5;
-        assertFalse(msg, tester5.test(newPerson));
+        assertFalse(tester5.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testIntegerGTTester() *****" + CR);
     }
 
+    @Test
     public void testIntegerLTTester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testIntegerLTTester() *****" + CR);
         String msg = null;
@@ -313,7 +323,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomIntStrings[0]);
@@ -344,20 +354,21 @@ public class PAGSTest extends TestCase {
                         new TestPersonAttributesGroupTestDefinition(key1, "" + INTEGER_MAX));
 
         msg = "Testing " + tester1;
-        assertFalse(msg, tester1.test(newPerson));
+        assertFalse(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertFalse(msg, tester2.test(newPerson));
+        assertFalse(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertTrue(msg, tester3.test(newPerson));
+        assertTrue(tester3.test(newPerson), msg);
         msg = "Testing " + tester4;
-        assertFalse(msg, tester4.test(newPerson));
+        assertFalse(tester4.test(newPerson), msg);
         msg = "Testing " + tester5;
-        assertTrue(msg, tester5.test(newPerson));
+        assertTrue(tester5.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testIntegerLTTester() *****" + CR);
     }
 
+    @Test
     public void testIntegerGETester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testIntegerGETester() *****" + CR);
         String msg = null;
@@ -365,7 +376,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomIntStrings[0]);
@@ -396,20 +407,21 @@ public class PAGSTest extends TestCase {
                         new TestPersonAttributesGroupTestDefinition(key1, "" + INTEGER_MAX));
 
         msg = "Testing " + tester1;
-        assertTrue(msg, tester1.test(newPerson));
+        assertTrue(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertTrue(msg, tester2.test(newPerson));
+        assertTrue(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertFalse(msg, tester3.test(newPerson));
+        assertFalse(tester3.test(newPerson), msg);
         msg = "Testing " + tester4;
-        assertTrue(msg, tester4.test(newPerson));
+        assertTrue(tester4.test(newPerson), msg);
         msg = "Testing " + tester5;
-        assertFalse(msg, tester5.test(newPerson));
+        assertFalse(tester5.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testIntegerGETester() *****" + CR);
     }
 
+    @Test
     public void testIntegerLETester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testIntegerLETester() *****" + CR);
         String msg = null;
@@ -417,7 +429,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomIntStrings[0]);
@@ -448,20 +460,21 @@ public class PAGSTest extends TestCase {
         print(msg);
 
         msg = "Testing " + tester1;
-        assertTrue(msg, tester1.test(newPerson));
+        assertTrue(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertFalse(msg, tester2.test(newPerson));
+        assertFalse(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertTrue(msg, tester3.test(newPerson));
+        assertTrue(tester3.test(newPerson), msg);
         msg = "Testing " + tester4;
-        assertFalse(msg, tester4.test(newPerson));
+        assertFalse(tester4.test(newPerson), msg);
         msg = "Testing " + tester5;
-        assertTrue(msg, tester5.test(newPerson));
+        assertTrue(tester5.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testIntegerLETester() *****" + CR);
     }
 
+    @Test
     public void testRegexTester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testRegexTester() *****" + CR);
         String msg = null;
@@ -469,7 +482,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomStrings[0]);
@@ -510,22 +523,23 @@ public class PAGSTest extends TestCase {
                 new RegexTester(new TestPersonAttributesGroupTestDefinition(key3, testValue6));
 
         msg = "Testing " + tester1;
-        assertTrue(msg, tester1.test(newPerson));
+        assertTrue(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertTrue(msg, tester2.test(newPerson));
+        assertTrue(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertFalse(msg, tester3.test(newPerson));
+        assertFalse(tester3.test(newPerson), msg);
         msg = "Testing " + tester4;
-        assertTrue(msg, tester4.test(newPerson));
+        assertTrue(tester4.test(newPerson), msg);
         msg = "Testing " + tester5;
-        assertFalse(msg, tester5.test(newPerson));
+        assertFalse(tester5.test(newPerson), msg);
         msg = "Testing " + tester6;
-        assertTrue(msg, tester6.test(newPerson));
+        assertTrue(tester6.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testRegexTester() *****" + CR);
     }
 
+    @Test
     public void testValueExistsTester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testValueExistsTester() *****" + CR);
         String msg = null;
@@ -533,7 +547,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomStrings[0]);
@@ -554,16 +568,17 @@ public class PAGSTest extends TestCase {
                         new TestPersonAttributesGroupTestDefinition(key3, new String()));
 
         msg = "Testing " + tester1;
-        assertTrue(msg, tester1.test(newPerson));
+        assertTrue(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertTrue(msg, tester2.test(newPerson));
+        assertTrue(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertFalse(msg, tester3.test(newPerson));
+        assertFalse(tester3.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testValueExistsTester() *****" + CR);
     }
 
+    @Test
     public void testValueMissingTester() throws Exception {
         print(CR + "***** ENTERING PAGSTester.testValueMissingTester() *****" + CR);
         String msg = null;
@@ -571,7 +586,7 @@ public class PAGSTest extends TestCase {
         msg = "Creating a new IPerson";
         print(msg);
         IPerson newPerson = getIPerson("de3");
-        assertNotNull(msg, newPerson);
+        assertNotNull(newPerson, msg);
 
         print("Adding attributes to IPerson.");
         newPerson.setAttribute(key1, randomStrings[0]);
@@ -593,11 +608,11 @@ public class PAGSTest extends TestCase {
                 new ValueMissingTester(new TestPersonAttributesGroupTestDefinition(key3, testKey));
 
         msg = "Testing " + tester1;
-        assertFalse(msg, tester1.test(newPerson));
+        assertFalse(tester1.test(newPerson), msg);
         msg = "Testing " + tester2;
-        assertTrue(msg, tester2.test(newPerson));
+        assertTrue(tester2.test(newPerson), msg);
         msg = "Testing " + tester3;
-        assertTrue(msg, tester3.test(newPerson));
+        assertTrue(tester3.test(newPerson), msg);
 
         print("Success!");
         print(CR + "***** LEAVING PAGSTester.testValueMissingTester() *****" + CR);

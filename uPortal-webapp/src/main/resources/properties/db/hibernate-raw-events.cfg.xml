@@ -19,10 +19,6 @@
     under the License.
 
 -->
-<!DOCTYPE hibernate-configuration PUBLIC
-        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
-        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
-
 <hibernate-configuration>
     <session-factory name="RawEventsDb">
         <property name="hibernate.session_factory_name_is_jndi">false</property>
@@ -32,15 +28,15 @@
         <property name="hibernate.max_fetch_depth">3</property>
         <property name="hibernate.default_batch_fetch_size">4</property>
         <property name="hibernate.jdbc.batch_size">100</property>
-        <property name="hibernate.id.new_generator_mappings">true</property>
+        <!-- On Oracle, Hibernate would create a temporary table for each entity when the portal starts.
+             Only an insert from a select or a bulk change of an entity with several tables uses them -->
+        <property name="hibernate.query.mutation_strategy.global_temporary.create_tables">false</property>
 
         <!-- raw event store does NO caching -->
         <property name="hibernate.cache.use_query_cache">false</property>
         <property name="hibernate.cache.use_second_level_cache">false</property>
         
         <property name="hibernate.current_session_context_class">thread</property>
-        
-        <mapping resource="properties/db/global.hbm.xml"/>
         
         <mapping class="org.apereo.portal.events.handlers.db.PersistentPortalEvent"/>
         <mapping class="org.apereo.portal.events.handlers.db.PersistentAnalyticsEvent"/>

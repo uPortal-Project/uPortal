@@ -131,9 +131,10 @@ below.
 4.  [Developer's Guide](developer/README.md)
 5.  [Supported web browsers](SUPPORTED_BROWSERS.md)
 6.  [Accessibility](ACCESSIBILITY.md)
-7.  [Project Committers](COMMITTERS.md)
-8.  [Release History](HISTORY.md)
-9.  [Glossary](GLOSSARY.md)
+7.  [Evidence for a security, privacy or accessibility review](audit/README.md)
+8.  [Project Committers](COMMITTERS.md)
+9.  [Release History](HISTORY.md)
+10. [Glossary](GLOSSARY.md)
 
 ## External Links
 

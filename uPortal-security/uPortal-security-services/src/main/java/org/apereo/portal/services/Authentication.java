@@ -14,16 +14,18 @@
  */
 package org.apereo.portal.services;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Enumeration;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.AuthorizationException;
+import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.events.IPortalAuthEventFactory;
+import org.apereo.portal.groups.ParentGroupsCacheGuard;
 import org.apereo.portal.properties.PropertiesManager;
 import org.apereo.portal.security.IAdditionalDescriptor;
 import org.apereo.portal.security.IOpaqueCredentials;
@@ -35,11 +37,10 @@ import org.apereo.portal.security.ThreadNamingRequestFilter;
 import org.apereo.portal.security.provider.ChainingSecurityContext;
 import org.apereo.portal.utils.MovingAverage;
 import org.apereo.portal.utils.MovingAverageSample;
+import org.apereo.portal.utils.cache.SourceAwareCache;
 import org.apereo.portal.utils.cache.UsernameTaggedCacheEntryPurger;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
 /**
@@ -63,10 +64,12 @@ public class Authentication {
     private ThreadNamingRequestFilter threadNamingRequestFilter;
     private IUserIdentityStore userIdentityStore;
     private IPortalAuthEventFactory portalEventFactory;
-    private IPersonAttributeDao personAttributeDao;
+    private SignInAttributes signInAttributes;
     private UsernameTaggedCacheEntryPurger usernameTaggedCacheEntryPurger;
+    private SourceAwareCache parentGroupsCache;
 
-    @Autowired private Set<IAuthenticationListener> authenticationListeners;
+    /** A list, because Spring puts only a list into the order that the listeners ask for */
+    @Autowired private List<IAuthenticationListener> authenticationListeners;
 
     @Autowired(required = false)
     private IAuthenticationExt authenticationExt;
@@ -78,14 +81,20 @@ public class Authentication {
     }
 
     @Autowired
+    public void setCacheManager(CacheManager cacheManager) {
+        this.parentGroupsCache =
+                SourceAwareCache.require(
+                        cacheManager, "org.apereo.portal.groups.GroupMemberImpl.parentGroups");
+    }
+
+    @Autowired
     public void setThreadNamingRequestFilter(ThreadNamingRequestFilter threadNamingRequestFilter) {
         this.threadNamingRequestFilter = threadNamingRequestFilter;
     }
 
     @Autowired
-    public void setPersonAttributeDao(
-            @Qualifier("personAttributeDao") IPersonAttributeDao personAttributeDao) {
-        this.personAttributeDao = personAttributeDao;
+    public void setSignInAttributes(SignInAttributes signInAttributes) {
+        this.signInAttributes = signInAttributes;
     }
 
     @Autowired
@@ -149,22 +158,8 @@ public class Authentication {
 
             threadNamingRequestFilter.updateCurrentUsername(userName);
 
-            /*
-             * Clear cached group info for this user.
-             *
-             * There seem to be 2 systems in place for this information:
-             *   - The old system based on EntityCachingService
-             *   - The new system based on ehcache
-             *
-             * For uPortal 5, we should work to remove the old system.
-             */
-            GroupService.finishedSession(person); // Old system
-            for (IAuthenticationListener authListener : authenticationListeners) { // New system
-                authListener.userAuthenticated(person);
-            }
-
-            // Clear all existing cached data about the person
-            this.usernameTaggedCacheEntryPurger.purgeTaggedCacheEntries(userName);
+            final EntityIdentifier typedName = person.getEntityIdentifier();
+            this.forgetWhatIsCached(person);
 
             // Retrieve the additional descriptor from the security context
             final IAdditionalDescriptor addInfo =
@@ -213,8 +208,6 @@ public class Authentication {
             if (PropertiesManager.getPropertyAsBoolean(
                     "org.apereo.portal.services.Authentication.usePersonDirectory")) {
                 // Retrieve all of the attributes associated with the person logging in
-                final String username = person.getUserName();
-
                 final long timestamp = System.currentTimeMillis();
                 if (log.isDebugEnabled()) {
                     log.debug(
@@ -223,8 +216,7 @@ public class Authentication {
                                     + "' #milestone");
                 }
 
-                final IPersonAttributes personAttributes =
-                        this.personAttributeDao.getPerson(username, null);
+                this.signInAttributes.set(person);
 
                 if (log.isDebugEnabled()) {
                     log.debug(
@@ -234,21 +226,16 @@ public class Authentication {
                                     + Long.toString(System.currentTimeMillis() - timestamp)
                                     + "ms #milestone");
                 }
-
-                if (personAttributes != null) {
-                    // attribs may be null.  IPersonAttributeDao returns null when it does not
-                    // recognize a user at all, as
-                    // distinguished from returning an empty Map of attributes when it recognizes a
-                    // user has having no
-                    // attributes.
-
-                    person.setAttributes(personAttributes.getAttributes());
-                }
             }
 
             // Call extensions if present
             if (authenticationExt != null) {
                 authenticationExt.postAttributeResolution(request, person);
+            }
+
+            // The attributes can have changed the name
+            if (!person.getEntityIdentifier().equals(typedName)) {
+                this.forgetWhatIsCached(person);
             }
 
             // Make sure the the user's fullname is set
@@ -284,6 +271,33 @@ public class Authentication {
 
         // Publish a login event for the person
         this.portalEventFactory.publishLoginEvent(request, this, person);
+    }
+
+    /** Clears all that the caches have about the person under the name that they have now. */
+    private void forgetWhatIsCached(IPerson person) {
+        /*
+         * Clear cached group info for this user.
+         *
+         * There seem to be 2 systems in place for this information:
+         *   - The old system based on EntityCachingService
+         *   - The new system based on the portal's caches
+         *
+         * For uPortal 5, we should work to remove the old system.
+         */
+        GroupService.finishedSession(person); // Old system
+
+        for (IAuthenticationListener authListener : authenticationListeners) { // New system
+            authListener.userAuthenticated(person);
+        }
+
+        // All else that is cached about the person, in one step with the count
+        final EntityIdentifier user = person.getEntityIdentifier();
+        ParentGroupsCacheGuard.memberChanged(
+                user.getKey(),
+                () -> {
+                    this.parentGroupsCache.evict(user);
+                    this.usernameTaggedCacheEntryPurger.purgeTaggedCacheEntries(user.getKey());
+                });
     }
 
     /**

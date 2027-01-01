@@ -15,56 +15,45 @@ package org.apereo.portal.permission.target;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
-import javax.annotation.PostConstruct;
+import java.util.Locale;
 import org.apereo.portal.io.xml.IPortalDataHandlerService;
 import org.apereo.portal.io.xml.IPortalDataType;
 import org.springframework.beans.factory.annotation.Autowired;
 
+/**
+ * The types of data that can be exported, as targets of the import, export and delete permissions.
+ * It asks for the types each time. While the portal starts, this provider may be created before the
+ * data handler has its importers and exporters, and the list is empty until then.
+ */
 public class PortalDataTypeTargetProviderImpl implements IPermissionTargetProvider {
-
-    private Map<String, IPermissionTarget> targetMap = new HashMap<String, IPermissionTarget>();
 
     @Autowired private IPortalDataHandlerService portalDataHandlerService;
 
-    @PostConstruct
-    public void init() {
-        Iterable<IPortalDataType> dataTypes = portalDataHandlerService.getExportPortalDataTypes();
-        for (IPortalDataType type : dataTypes) {
-            final String typeId = type.getTypeId();
-            targetMap.put(
-                    typeId,
-                    new PermissionTargetImpl(
-                            typeId, typeId, IPermissionTarget.TargetType.DATA_TYPE));
-        }
-    }
-
     @Override
     public IPermissionTarget getTarget(String key) {
-        return targetMap.get(key);
+        for (IPortalDataType type : portalDataHandlerService.getExportPortalDataTypes()) {
+            if (type.getTypeId().equals(key)) {
+                return toTarget(type);
+            }
+        }
+        return null;
     }
 
     @Override
     public Collection<IPermissionTarget> searchTargets(String term) {
-
-        // ensure that the search term is all lowercase to aid in string comparison
-        term = term.toLowerCase();
-
-        // initialize a new collection of matching targets
-        Collection<IPermissionTarget> matching = new ArrayList<IPermissionTarget>();
-
-        // iterate through each target, comparing it to the search term
-        for (IPermissionTarget target : targetMap.values()) {
-            // if the target's key or display name contains the search term,
-            // count it as matching
-            if (target.getKey().toLowerCase().contains(term)
-                    || target.getName().toLowerCase().contains(term)) {
-                matching.add(target);
+        final String lowerCaseTerm = term.toLowerCase(Locale.ROOT);
+        final Collection<IPermissionTarget> matching = new ArrayList<>();
+        for (IPortalDataType type : portalDataHandlerService.getExportPortalDataTypes()) {
+            if (type.getTypeId().toLowerCase(Locale.ROOT).contains(lowerCaseTerm)) {
+                matching.add(toTarget(type));
             }
         }
-
-        // return the list of matching targets
         return matching;
+    }
+
+    /** The type's id is both the key and the name. */
+    private static IPermissionTarget toTarget(IPortalDataType type) {
+        final String typeId = type.getTypeId();
+        return new PermissionTargetImpl(typeId, typeId, IPermissionTarget.TargetType.DATA_TYPE);
     }
 }

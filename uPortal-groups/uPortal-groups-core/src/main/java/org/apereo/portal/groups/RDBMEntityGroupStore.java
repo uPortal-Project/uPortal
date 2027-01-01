@@ -22,11 +22,10 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import net.sf.ehcache.CacheManager;
-import net.sf.ehcache.Ehcache;
-import net.sf.ehcache.Element;
+import java.util.Map;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.EntityIdentifier;
@@ -35,8 +34,13 @@ import org.apereo.portal.services.GroupService;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.CounterStoreLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
+import org.apereo.portal.utils.ReadAhead;
 import org.apereo.portal.utils.SqlTransaction;
+import org.apereo.portal.utils.cache.CacheLookup;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationContext;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /** Store for <code>EntityGroupImpl</code>. */
 public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants {
@@ -71,7 +75,7 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
 
     private static final String SEARCH_CACHE_NAME =
             "org.apereo.portal.groups.RDBMEntityGroupStore.search";
-    private static final String PARENT_GROUP_BY_ENTITY_CACHE_NAME =
+    static final String PARENT_GROUP_BY_ENTITY_CACHE_NAME =
             "org.apereo.portal.groups.RDBMEntityGroupStore.parentGroupEntity";
     private static final String PARENT_GROUP_BY_ENTTITY_GROUP_CACHE_NAME =
             "org.apereo.portal.groups.RDBMEntityGroupStore.parentGroupEntityGroup";
@@ -136,33 +140,244 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
     private static String groupNodeSeparator;
 
     // SQL strings for GROUP crud:
-    private static String allGroupColumns;
-    private static String allGroupColumnsWithTableAlias;
-    private static String countAMemberGroupSql;
-    private static String countAMemberEntitySql;
-    private static String findParentGroupsForEntitySql;
-    private static String findParentGroupsForGroupSql;
-    private static String findGroupSql;
-    private static String findMemberGroupKeysSql;
-    private static String findMemberGroupsSql;
-    private static String insertGroupSql;
-    private static String updateGroupSql;
+    private static final String ALL_GROUP_COLUMNS =
+            GROUP_ID_COLUMN
+                    + ", "
+                    + GROUP_CREATOR_COLUMN
+                    + ", "
+                    + GROUP_TYPE_COLUMN
+                    + ", "
+                    + GROUP_NAME_COLUMN
+                    + ", "
+                    + GROUP_DESCRIPTION_COLUMN;
+    private static final String ALL_GROUP_COLUMNS_WITH_TABLE_ALIAS =
+            groupAlias(GROUP_ID_COLUMN)
+                    + ", "
+                    + groupAlias(GROUP_CREATOR_COLUMN)
+                    + ", "
+                    + groupAlias(GROUP_TYPE_COLUMN)
+                    + ", "
+                    + groupAlias(GROUP_NAME_COLUMN)
+                    + ", "
+                    + groupAlias(GROUP_DESCRIPTION_COLUMN);
+    private static final String COUNT_A_MEMBER_GROUP_SQL =
+            "SELECT COUNT(*) FROM "
+                    + MEMBER_TABLE
+                    + " WHERE "
+                    + MEMBER_GROUP_ID_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_MEMBER_KEY_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_MEMBER_SERVICE_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_IS_GROUP_COLUMN
+                    + EQ
+                    + sqlQuote(MEMBER_IS_GROUP);
+    private static final String COUNT_A_MEMBER_ENTITY_SQL =
+            "SELECT COUNT(*) FROM "
+                    + MEMBER_TABLE
+                    + " WHERE "
+                    + MEMBER_GROUP_ID_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_MEMBER_KEY_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_IS_GROUP_COLUMN
+                    + EQ
+                    + sqlQuote(MEMBER_IS_ENTITY);
+    private static final String FIND_PARENT_GROUPS_FOR_ENTITY_SQL =
+            "SELECT "
+                    + ALL_GROUP_COLUMNS_WITH_TABLE_ALIAS
+                    + " FROM "
+                    + GROUP_TABLE_WITH_ALIAS
+                    + ", "
+                    + MEMBER_TABLE_WITH_ALIAS
+                    + " WHERE "
+                    + groupAlias(GROUP_ID_COLUMN)
+                    + EQ
+                    + memberAlias(MEMBER_GROUP_ID_COLUMN)
+                    + " AND "
+                    + memberAlias(MEMBER_MEMBER_KEY_COLUMN)
+                    + EQUALS_PARAM
+                    + " AND "
+                    + groupAlias(GROUP_TYPE_COLUMN)
+                    + EQUALS_PARAM
+                    + " AND "
+                    + memberAlias(MEMBER_IS_GROUP_COLUMN)
+                    + EQ
+                    + sqlQuote(MEMBER_IS_ENTITY);
+    private static final String FIND_PARENT_GROUPS_FOR_GROUP_SQL =
+            "SELECT "
+                    + ALL_GROUP_COLUMNS_WITH_TABLE_ALIAS
+                    + " FROM "
+                    + GROUP_TABLE_WITH_ALIAS
+                    + ", "
+                    + MEMBER_TABLE_WITH_ALIAS
+                    + " WHERE "
+                    + groupAlias(GROUP_ID_COLUMN)
+                    + EQ
+                    + memberAlias(MEMBER_GROUP_ID_COLUMN)
+                    + " AND "
+                    + memberAlias(MEMBER_MEMBER_SERVICE_COLUMN)
+                    + EQUALS_PARAM
+                    + " AND "
+                    + memberAlias(MEMBER_MEMBER_KEY_COLUMN)
+                    + EQUALS_PARAM
+                    + " AND "
+                    + groupAlias(GROUP_TYPE_COLUMN)
+                    + EQUALS_PARAM
+                    + " AND "
+                    + memberAlias(MEMBER_IS_GROUP_COLUMN)
+                    + EQ
+                    + sqlQuote(MEMBER_IS_GROUP);
+    private static final String FIND_GROUP_SQL =
+            "SELECT "
+                    + ALL_GROUP_COLUMNS
+                    + " FROM "
+                    + GROUP_TABLE
+                    + " WHERE "
+                    + GROUP_ID_COLUMN
+                    + EQUALS_PARAM;
+    private static final String FIND_MEMBER_GROUP_KEYS_SQL =
+            "SELECT "
+                    + MEMBER_MEMBER_SERVICE_COLUMN
+                    + ", "
+                    + MEMBER_MEMBER_KEY_COLUMN
+                    + " FROM "
+                    + MEMBER_TABLE
+                    + " WHERE "
+                    + MEMBER_GROUP_ID_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_IS_GROUP_COLUMN
+                    + EQ
+                    + sqlQuote(MEMBER_IS_GROUP);
+    private static final String FIND_MEMBER_GROUPS_SQL =
+            "SELECT "
+                    + ALL_GROUP_COLUMNS_WITH_TABLE_ALIAS
+                    + " FROM "
+                    + GROUP_TABLE
+                    + " "
+                    + GROUP_TABLE_ALIAS
+                    + ", "
+                    + MEMBER_TABLE
+                    + " "
+                    + MEMBER_TABLE_ALIAS
+                    + " WHERE "
+                    + groupAlias(GROUP_ID_COLUMN)
+                    + EQ
+                    + memberAlias(MEMBER_MEMBER_KEY_COLUMN)
+                    + " AND "
+                    + memberAlias(MEMBER_IS_GROUP_COLUMN)
+                    + EQ
+                    + sqlQuote(MEMBER_IS_GROUP)
+                    + " AND "
+                    + memberAlias(MEMBER_GROUP_ID_COLUMN)
+                    + EQUALS_PARAM
+                    + " AND "
+                    + memberAlias(MEMBER_MEMBER_SERVICE_COLUMN)
+                    + EQUALS_PARAM;
+    private static final String INSERT_GROUP_SQL =
+            "INSERT INTO " + GROUP_TABLE + " (" + ALL_GROUP_COLUMNS + ") VALUES (?, ?, ?, ?, ?)";
+    private static final String UPDATE_GROUP_SQL =
+            "UPDATE "
+                    + GROUP_TABLE
+                    + " SET "
+                    + GROUP_CREATOR_COLUMN
+                    + EQUALS_PARAM
+                    + ", "
+                    + GROUP_TYPE_COLUMN
+                    + EQUALS_PARAM
+                    + ", "
+                    + GROUP_NAME_COLUMN
+                    + EQUALS_PARAM
+                    + ", "
+                    + GROUP_DESCRIPTION_COLUMN
+                    + EQUALS_PARAM
+                    + " WHERE "
+                    + GROUP_ID_COLUMN
+                    + EQUALS_PARAM;
 
     // SQL strings for group MEMBERS crud:
-    private static String allMemberColumns;
-    private static String deleteMembersInGroupSql;
-    private static String deleteMemberGroupSql;
-    private static String deleteMemberEntitySql;
-    private static String insertMemberSql;
+    private static final String ALL_MEMBER_COLUMNS =
+            MEMBER_GROUP_ID_COLUMN
+                    + ", "
+                    + MEMBER_MEMBER_SERVICE_COLUMN
+                    + ", "
+                    + MEMBER_MEMBER_KEY_COLUMN
+                    + ", "
+                    + MEMBER_IS_GROUP_COLUMN;
+    private static final String DELETE_GROUP_SQL =
+            "DELETE FROM " + GROUP_TABLE + " WHERE " + GROUP_ID_COLUMN + EQ + "?";
+    private static final String DELETE_MEMBERS_IN_GROUP_SQL =
+            "DELETE FROM " + MEMBER_TABLE + " WHERE " + GROUP_ID_COLUMN + EQ + "?";
+    private static final String DELETE_MEMBER_GROUP_SQL =
+            "DELETE FROM "
+                    + MEMBER_TABLE
+                    + " WHERE "
+                    + MEMBER_GROUP_ID_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_MEMBER_SERVICE_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_MEMBER_KEY_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_IS_GROUP_COLUMN
+                    + EQ
+                    + sqlQuote(MEMBER_IS_GROUP);
+    private static final String DELETE_MEMBER_ENTITY_SQL =
+            "DELETE FROM "
+                    + MEMBER_TABLE
+                    + " WHERE "
+                    + MEMBER_GROUP_ID_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_MEMBER_KEY_COLUMN
+                    + EQUALS_PARAM
+                    + " AND "
+                    + MEMBER_IS_GROUP_COLUMN
+                    + EQ
+                    + sqlQuote(MEMBER_IS_ENTITY);
+    private static final String INSERT_MEMBER_SQL =
+            "INSERT INTO " + MEMBER_TABLE + " (" + ALL_MEMBER_COLUMNS + ") VALUES (?, ?, ?, ? )";
 
     // Group search cache
-    private Ehcache groupSearchCache;
-    private Ehcache parentGroupEntityCache;
-    private Ehcache parentGroupEntityGroupCache;
+    private static final String FIND_GROUPS_SQL =
+            "SELECT " + ALL_GROUP_COLUMNS + " FROM UP_GROUP WHERE GROUP_ID IN (:keys)";
+    private static final String FIND_PARENT_GROUPS_FOR_ENTITIES_SQL =
+            "SELECT "
+                    + ALL_GROUP_COLUMNS_WITH_TABLE_ALIAS
+                    + ", T2.MEMBER_KEY FROM UP_GROUP T1, UP_GROUP_MEMBERSHIP T2"
+                    + " WHERE T1.GROUP_ID = T2.GROUP_ID AND T2.MEMBER_KEY IN (:keys)"
+                    + " AND T1.ENTITY_TYPE_ID = :type AND T2.MEMBER_IS_GROUP = 'F'";
+    private static final String FIND_PARENT_GROUPS_FOR_GROUPS_SQL =
+            "SELECT "
+                    + ALL_GROUP_COLUMNS_WITH_TABLE_ALIAS
+                    + ", T2.MEMBER_KEY FROM UP_GROUP T1, UP_GROUP_MEMBERSHIP T2"
+                    + " WHERE T1.GROUP_ID = T2.GROUP_ID AND T2.MEMBER_SERVICE = :service"
+                    + " AND T2.MEMBER_KEY IN (:keys)"
+                    + " AND T1.ENTITY_TYPE_ID = :type AND T2.MEMBER_IS_GROUP = 'T'";
+    private Cache groupSearchCache;
+    private Cache parentGroupEntityCache;
+    private Cache parentGroupEntityGroupCache;
 
     /** RDBMEntityGroupStore constructor. */
     public RDBMEntityGroupStore() {
         initialize();
+    }
+
+    /** For the import of groups, which writes to UP_GROUP itself. Call it after the commit. */
+    public static void forgetSearches() {
+        final CacheManager cacheManager =
+                ApplicationContextLocator.getApplicationContext().getBean(CacheManager.class);
+        ParentGroupsCacheGuard.changed(
+                CacheLookup.requireCache(cacheManager, SEARCH_CACHE_NAME)::clear);
     }
 
     /**
@@ -182,20 +397,14 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         }
 
         // Cache for group search
-        groupSearchCache = getGroupSearchCache(SEARCH_CACHE_NAME);
-        parentGroupEntityCache = getGroupSearchCache(PARENT_GROUP_BY_ENTITY_CACHE_NAME);
-        parentGroupEntityGroupCache = getGroupSearchCache(PARENT_GROUP_BY_ENTTITY_GROUP_CACHE_NAME);
-    }
-
-    private Ehcache getGroupSearchCache(String cacheName) {
         final ApplicationContext context = ApplicationContextLocator.getApplicationContext();
         assert context != null;
-        final CacheManager cacheManager = context.getBean("cacheManager", CacheManager.class);
-        assert cacheManager != null;
-        if (!cacheManager.cacheExists(cacheName)) {
-            cacheManager.addCache(cacheName);
-        }
-        return cacheManager.getCache(cacheName);
+        final CacheManager cacheManager = context.getBean(CacheManager.class);
+        groupSearchCache = CacheLookup.requireCache(cacheManager, SEARCH_CACHE_NAME);
+        parentGroupEntityCache =
+                CacheLookup.requireCache(cacheManager, PARENT_GROUP_BY_ENTITY_CACHE_NAME);
+        parentGroupEntityGroupCache =
+                CacheLookup.requireCache(cacheManager, PARENT_GROUP_BY_ENTTITY_GROUP_CACHE_NAME);
     }
 
     /**
@@ -333,7 +542,31 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
      */
     @Override
     public IEntityGroup find(String groupID) throws GroupsException {
+        final List<IEntityGroup> ahead =
+                ReadAhead.find(
+                        this,
+                        groupID,
+                        keys -> readAhead(FIND_GROUPS_SQL, Map.of("keys", keys), GROUP_ID_COLUMN));
+        if (ahead != null) {
+            return ahead.isEmpty() ? null : ahead.get(0);
+        }
         return primFind(groupID, false);
+    }
+
+    /** The groups that a query finds for many keys, by the column with the key. */
+    private Map<String, List<IEntityGroup>> readAhead(
+            String sql, Map<String, ?> parameters, String keyColumn) {
+        final Map<String, List<IEntityGroup>> groups = new HashMap<>();
+        new NamedParameterJdbcTemplate(RDBMServices.getDataSource())
+                .query(
+                        sql,
+                        parameters,
+                        rs -> {
+                            groups.computeIfAbsent(
+                                            rs.getString(keyColumn), key -> new ArrayList<>())
+                                    .add(instanceFromResultSet(rs));
+                        });
+        return groups;
     }
 
     /**
@@ -346,15 +579,31 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         // https://github.com/uPortal-Project/uPortal/issues/1903 #2
         String memberKey = ent.getKey();
         Integer type = EntityTypesLocator.getEntityTypes().getEntityIDFromType(ent.getLeafType());
-        String cacheKey = memberKey + ":" + type.intValue();
+        String cacheKey = parentGroupEntityCacheKey(memberKey, type);
         List<IEntityGroup> list;
-        Element el = parentGroupEntityCache.get(cacheKey);
-        if (el == null) {
-            list = findParentGroupsForEntity(memberKey, type.intValue());
-            list = Collections.unmodifiableList(list);
-            parentGroupEntityCache.put(new Element(cacheKey, list));
+        final Cache.ValueWrapper cached = parentGroupEntityCache.get(cacheKey);
+        if (cached == null) {
+            final List<IEntityGroup> ahead =
+                    ReadAhead.find(
+                            List.of(this, type),
+                            memberKey,
+                            keys ->
+                                    readAhead(
+                                            FIND_PARENT_GROUPS_FOR_ENTITIES_SQL,
+                                            Map.of("keys", keys, "type", type),
+                                            MEMBER_MEMBER_KEY_COLUMN));
+            if (ahead != null) {
+                return Collections.unmodifiableList(ahead).iterator();
+            }
+            final long changes = ParentGroupsCacheGuard.changes();
+            final List<IEntityGroup> groups =
+                    Collections.unmodifiableList(
+                            findParentGroupsForEntity(memberKey, type.intValue()));
+            ParentGroupsCacheGuard.runIfUnchanged(
+                    memberKey, () -> parentGroupEntityCache.put(cacheKey, groups), changes);
+            list = groups;
         } else {
-            list = (List) el.getObjectValue();
+            list = (List) cached.get();
             assert list != null;
         }
         return list.iterator();
@@ -372,15 +621,32 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         String memberKey = group.getLocalKey();
         String serviceName = group.getServiceName().toString();
         Integer type = EntityTypesLocator.getEntityTypes().getEntityIDFromType(group.getLeafType());
-        String cacheKey = memberKey + ":" + type.intValue() + ":" + serviceName;
-        Element el = parentGroupEntityGroupCache.get(cacheKey);
+        String cacheKey = parentGroupEntityGroupCacheKey(memberKey, type, serviceName);
+        final Cache.ValueWrapper cached = parentGroupEntityGroupCache.get(cacheKey);
         List<IEntityGroup> list;
-        if (el == null) {
+        if (cached == null) {
+            final List<IEntityGroup> ahead =
+                    ReadAhead.find(
+                            List.of(this, type, serviceName),
+                            memberKey,
+                            keys ->
+                                    readAhead(
+                                            FIND_PARENT_GROUPS_FOR_GROUPS_SQL,
+                                            Map.of(
+                                                    "keys", keys,
+                                                    "type", type,
+                                                    "service", serviceName),
+                                            MEMBER_MEMBER_KEY_COLUMN));
+            if (ahead != null) {
+                return Collections.unmodifiableList(ahead).iterator();
+            }
+            final long changes = ParentGroupsCacheGuard.changes();
             list = findParentGroupsForGroup(serviceName, memberKey, type.intValue());
             list = Collections.unmodifiableList(list);
-            parentGroupEntityGroupCache.put(new Element(cacheKey, list));
+            ParentGroupsCacheGuard.putIfUnchanged(
+                    parentGroupEntityGroupCache, cacheKey, list, changes);
         } else {
-            list = (List) el.getObjectValue();
+            list = (List) cached.get();
             assert list != null;
         }
         return list.iterator();
@@ -445,8 +711,8 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
                 ps.close();
             }
         } catch (Exception e) {
-            LOG.error("RDBMEntityGroupStore.findParentGroupsForEntity(): " + e);
-            throw new GroupsException("Problem retrieving containing groups: " + e);
+            LOG.error("RDBMEntityGroupStore.findParentGroupsForEntity()", e);
+            throw new GroupsException("Problem retrieving containing groups", e);
         } finally {
             RDBMServices.releaseConnection(conn);
         }
@@ -500,8 +766,8 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
                 ps.close();
             }
         } catch (Exception e) {
-            LOG.error("RDBMEntityGroupStore.findParentGroupsForGroup(): " + e);
-            throw new GroupsException("Problem retrieving containing groups: " + e);
+            LOG.error("RDBMEntityGroupStore.findParentGroupsForGroup()", e);
+            throw new GroupsException("Problem retrieving containing groups", e);
         } finally {
             RDBMServices.releaseConnection(conn);
         }
@@ -603,14 +869,15 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
                 ps.close();
             }
         } catch (Exception sqle) {
-            LOG.error("RDBMEntityGroupStore.findMemberGroupKeys(): " + sqle);
-            throw new GroupsException("Problem retrieving member group keys: " + sqle);
+            LOG.error("RDBMEntityGroupStore.findMemberGroupKeys()", sqle);
+            throw new GroupsException("Problem retrieving member group keys", sqle);
         } finally {
             RDBMServices.releaseConnection(conn);
         }
 
         return (String[]) groupKeys.toArray(new String[groupKeys.size()]);
     }
+
     /**
      * Find the IUserGroups that are members of the group.
      *
@@ -654,293 +921,127 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
                 ps.close();
             }
         } catch (Exception sqle) {
-            LOG.error("RDBMEntityGroupStore.findMemberGroups(): " + sqle);
-            throw new GroupsException("Problem retrieving member groups: " + sqle);
+            LOG.error("RDBMEntityGroupStore.findMemberGroups()", sqle);
+            throw new GroupsException("Problem retrieving member groups", sqle);
         } finally {
             RDBMServices.releaseConnection(conn);
         }
 
         return groups.iterator();
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getAllGroupColumns() {
-
-        if (allGroupColumns == null) {
-            StringBuffer buff = new StringBuffer(100);
-            buff.append(GROUP_ID_COLUMN);
-            buff.append(", ");
-            buff.append(GROUP_CREATOR_COLUMN);
-            buff.append(", ");
-            buff.append(GROUP_TYPE_COLUMN);
-            buff.append(", ");
-            buff.append(GROUP_NAME_COLUMN);
-            buff.append(", ");
-            buff.append(GROUP_DESCRIPTION_COLUMN);
-
-            allGroupColumns = buff.toString();
-        }
-        return allGroupColumns;
+        return ALL_GROUP_COLUMNS;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getAllGroupColumnsWithTableAlias() {
-
-        if (allGroupColumnsWithTableAlias == null) {
-            StringBuffer buff = new StringBuffer(100);
-            buff.append(groupAlias(GROUP_ID_COLUMN));
-            buff.append(", ");
-            buff.append(groupAlias(GROUP_CREATOR_COLUMN));
-            buff.append(", ");
-            buff.append(groupAlias(GROUP_TYPE_COLUMN));
-            buff.append(", ");
-            buff.append(groupAlias(GROUP_NAME_COLUMN));
-            buff.append(", ");
-            buff.append(groupAlias(GROUP_DESCRIPTION_COLUMN));
-
-            allGroupColumnsWithTableAlias = buff.toString();
-        }
-        return allGroupColumnsWithTableAlias;
+        return ALL_GROUP_COLUMNS_WITH_TABLE_ALIAS;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getAllMemberColumns() {
-        if (allMemberColumns == null) {
-            StringBuffer buff = new StringBuffer(100);
-
-            buff.append(MEMBER_GROUP_ID_COLUMN);
-            buff.append(", ");
-            buff.append(MEMBER_MEMBER_SERVICE_COLUMN);
-            buff.append(", ");
-            buff.append(MEMBER_MEMBER_KEY_COLUMN);
-            buff.append(", ");
-            buff.append(MEMBER_IS_GROUP_COLUMN);
-
-            allMemberColumns = buff.toString();
-        }
-        return allMemberColumns;
+        return ALL_MEMBER_COLUMNS;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getCountAMemberEntitySql() {
-        if (countAMemberEntitySql == null) {
-            StringBuffer buff = new StringBuffer(100);
-            buff.append("SELECT COUNT(*) FROM " + MEMBER_TABLE);
-            buff.append(" WHERE " + MEMBER_GROUP_ID_COLUMN + EQUALS_PARAM);
-            buff.append(" AND " + MEMBER_MEMBER_KEY_COLUMN + EQUALS_PARAM);
-            buff.append(" AND " + MEMBER_IS_GROUP_COLUMN + EQ + sqlQuote(MEMBER_IS_ENTITY));
-            countAMemberEntitySql = buff.toString();
-        }
-        return countAMemberEntitySql;
+        return COUNT_A_MEMBER_ENTITY_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getCountAMemberGroupSql() {
-        if (countAMemberGroupSql == null) {
-            StringBuffer buff = new StringBuffer(100);
-            buff.append("SELECT COUNT(*) FROM " + MEMBER_TABLE);
-            buff.append(" WHERE " + MEMBER_GROUP_ID_COLUMN + EQUALS_PARAM);
-            buff.append(" AND " + MEMBER_MEMBER_KEY_COLUMN + EQUALS_PARAM);
-            buff.append(" AND " + MEMBER_MEMBER_SERVICE_COLUMN + EQUALS_PARAM);
-            buff.append(" AND " + MEMBER_IS_GROUP_COLUMN + EQ + sqlQuote(MEMBER_IS_GROUP));
-            countAMemberGroupSql = buff.toString();
-        }
-        return countAMemberGroupSql;
+        return COUNT_A_MEMBER_GROUP_SQL;
     }
 
-    /** @return String */
-    private static String getDeleteGroupSql(IEntityGroup group) {
-        StringBuffer buff = new StringBuffer(100);
-        buff.append("DELETE FROM ");
-        buff.append(GROUP_TABLE);
-        buff.append(" WHERE ");
-        buff.append(GROUP_ID_COLUMN + EQ + sqlQuote(group.getLocalKey()));
-        return buff.toString();
+    /**
+     * @return String
+     */
+    private static String getDeleteGroupSql() {
+        return DELETE_GROUP_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getDeleteMemberEntitySql() {
-        if (deleteMemberEntitySql == null) {
-            StringBuffer buff = new StringBuffer(100);
-            buff.append("DELETE FROM ");
-            buff.append(MEMBER_TABLE);
-            buff.append(" WHERE ");
-            buff.append(MEMBER_GROUP_ID_COLUMN + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(MEMBER_MEMBER_KEY_COLUMN + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(MEMBER_IS_GROUP_COLUMN + EQ + sqlQuote(MEMBER_IS_ENTITY));
-
-            deleteMemberEntitySql = buff.toString();
-        }
-        return deleteMemberEntitySql;
+        return DELETE_MEMBER_ENTITY_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getDeleteMemberGroupSql() {
-        if (deleteMemberGroupSql == null) {
-            StringBuffer buff = new StringBuffer(100);
-            buff.append("DELETE FROM ");
-            buff.append(MEMBER_TABLE);
-            buff.append(" WHERE ");
-            buff.append(MEMBER_GROUP_ID_COLUMN + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(MEMBER_MEMBER_SERVICE_COLUMN + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(MEMBER_MEMBER_KEY_COLUMN + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(MEMBER_IS_GROUP_COLUMN + EQ + sqlQuote(MEMBER_IS_GROUP));
-            deleteMemberGroupSql = buff.toString();
-        }
-        return deleteMemberGroupSql;
+        return DELETE_MEMBER_GROUP_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getDeleteMembersInGroupSql() {
-        if (deleteMembersInGroupSql == null) {
-            StringBuffer buff = new StringBuffer(100);
-            buff.append("DELETE FROM ");
-            buff.append(MEMBER_TABLE);
-            buff.append(" WHERE ");
-            buff.append(GROUP_ID_COLUMN + EQ);
+        return DELETE_MEMBERS_IN_GROUP_SQL;
+    }
 
-            deleteMembersInGroupSql = buff.toString();
-        }
-        return deleteMembersInGroupSql;
-    }
-    /** @return String */
-    private static String getDeleteMembersInGroupSql(IEntityGroup group) {
-        return getDeleteMembersInGroupSql() + sqlQuote(group.getLocalKey());
-    }
-    /** @return String */
+    /**
+     * @return String
+     */
     private static String getFindParentGroupsForEntitySql() {
-        if (findParentGroupsForEntitySql == null) {
-            StringBuffer buff = new StringBuffer(500);
-            buff.append("SELECT ");
-            buff.append(getAllGroupColumnsWithTableAlias());
-            buff.append(" FROM " + GROUP_TABLE_WITH_ALIAS + ", " + MEMBER_TABLE_WITH_ALIAS);
-            buff.append(" WHERE ");
-            buff.append(groupAlias(GROUP_ID_COLUMN) + EQ);
-            buff.append(memberAlias(MEMBER_GROUP_ID_COLUMN));
-            buff.append(" AND ");
-            buff.append(memberAlias(MEMBER_MEMBER_KEY_COLUMN) + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(groupAlias(GROUP_TYPE_COLUMN) + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(memberAlias(MEMBER_IS_GROUP_COLUMN) + EQ + sqlQuote(MEMBER_IS_ENTITY));
-
-            findParentGroupsForEntitySql = buff.toString();
-        }
-        return findParentGroupsForEntitySql;
+        return FIND_PARENT_GROUPS_FOR_ENTITY_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getFindParentGroupsForGroupSql() {
-        if (findParentGroupsForGroupSql == null) {
-            StringBuffer buff = new StringBuffer(500);
-            buff.append("SELECT ");
-            buff.append(getAllGroupColumnsWithTableAlias());
-            buff.append(" FROM ");
-            buff.append(GROUP_TABLE_WITH_ALIAS);
-            buff.append(", ");
-            buff.append(MEMBER_TABLE_WITH_ALIAS);
-            buff.append(" WHERE ");
-            buff.append(groupAlias(GROUP_ID_COLUMN) + EQ);
-            buff.append(memberAlias(MEMBER_GROUP_ID_COLUMN));
-            buff.append(" AND ");
-            buff.append(memberAlias(MEMBER_MEMBER_SERVICE_COLUMN) + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(memberAlias(MEMBER_MEMBER_KEY_COLUMN) + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(groupAlias(GROUP_TYPE_COLUMN) + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(memberAlias(MEMBER_IS_GROUP_COLUMN) + EQ + sqlQuote(MEMBER_IS_GROUP));
-
-            findParentGroupsForGroupSql = buff.toString();
-        }
-        return findParentGroupsForGroupSql;
+        return FIND_PARENT_GROUPS_FOR_GROUP_SQL;
     }
 
-    /** @return String */
+    /**
+     * @return String
+     */
     private static String getFindGroupSql() {
-
-        if (findGroupSql == null) {
-            StringBuffer buff = new StringBuffer(200);
-            buff.append("SELECT ");
-            buff.append(getAllGroupColumns());
-            buff.append(" FROM ");
-            buff.append(GROUP_TABLE);
-            buff.append(" WHERE ");
-            buff.append(GROUP_ID_COLUMN + EQUALS_PARAM);
-
-            findGroupSql = buff.toString();
-        }
-        return findGroupSql;
+        return FIND_GROUP_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getFindMemberGroupKeysSql() {
-        if (findMemberGroupKeysSql == null) {
-            StringBuffer buff = new StringBuffer(200);
-            buff.append("SELECT ");
-            buff.append(MEMBER_MEMBER_SERVICE_COLUMN + ", " + MEMBER_MEMBER_KEY_COLUMN);
-            buff.append(" FROM ");
-            buff.append(MEMBER_TABLE);
-            buff.append(" WHERE ");
-            buff.append(MEMBER_GROUP_ID_COLUMN + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(MEMBER_IS_GROUP_COLUMN + EQ);
-            buff.append(sqlQuote(MEMBER_IS_GROUP));
-
-            findMemberGroupKeysSql = buff.toString();
-        }
-
-        return findMemberGroupKeysSql;
+        return FIND_MEMBER_GROUP_KEYS_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getFindMemberGroupsSql() {
-        if (findMemberGroupsSql == null) {
-            StringBuffer buff = new StringBuffer(500);
-            buff.append("SELECT ");
-            buff.append(getAllGroupColumnsWithTableAlias());
-            buff.append(" FROM ");
-            buff.append(GROUP_TABLE + " " + GROUP_TABLE_ALIAS);
-            buff.append(", ");
-            buff.append(MEMBER_TABLE + " " + MEMBER_TABLE_ALIAS);
-            buff.append(" WHERE ");
-            buff.append(groupAlias(GROUP_ID_COLUMN) + EQ);
-            buff.append(memberAlias(MEMBER_MEMBER_KEY_COLUMN));
-            buff.append(" AND ");
-            buff.append(memberAlias(MEMBER_IS_GROUP_COLUMN) + EQ);
-            buff.append(sqlQuote(MEMBER_IS_GROUP));
-            buff.append(" AND ");
-            buff.append(memberAlias(MEMBER_GROUP_ID_COLUMN) + EQUALS_PARAM);
-            buff.append(" AND ");
-            buff.append(memberAlias(MEMBER_MEMBER_SERVICE_COLUMN) + EQUALS_PARAM);
-
-            findMemberGroupsSql = buff.toString();
-        }
-
-        return findMemberGroupsSql;
+        return FIND_MEMBER_GROUPS_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getInsertGroupSql() {
-        if (insertGroupSql == null) {
-            StringBuffer buff = new StringBuffer(200);
-            buff.append("INSERT INTO ");
-            buff.append(GROUP_TABLE);
-            buff.append(" (");
-            buff.append(getAllGroupColumns());
-            buff.append(") VALUES (?, ?, ?, ?, ?)");
-
-            insertGroupSql = buff.toString();
-        }
-        return insertGroupSql;
+        return INSERT_GROUP_SQL;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String getInsertMemberSql() {
-        if (insertMemberSql == null) {
-            StringBuffer buff = new StringBuffer(200);
-            buff.append("INSERT INTO ");
-            buff.append(MEMBER_TABLE);
-            buff.append(" (");
-            buff.append(getAllMemberColumns());
-            buff.append(") VALUES (?, ?, ?, ? )");
-
-            insertMemberSql = buff.toString();
-        }
-        return insertMemberSql;
+        return INSERT_MEMBER_SQL;
     }
+
     /**
      * @return String
      * @exception java.lang.Exception
@@ -948,26 +1049,12 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
     private String getNextKey() throws java.lang.Exception {
         return Integer.toString(CounterStoreLocator.getCounterStore().getNextId(GROUP_TABLE));
     }
-    /** @return String */
-    private static String getUpdateGroupSql() {
-        if (updateGroupSql == null) {
-            StringBuffer buff = new StringBuffer(200);
-            buff.append("UPDATE ");
-            buff.append(GROUP_TABLE);
-            buff.append(" SET ");
-            buff.append(GROUP_CREATOR_COLUMN + EQUALS_PARAM);
-            buff.append(", ");
-            buff.append(GROUP_TYPE_COLUMN + EQUALS_PARAM);
-            buff.append(", ");
-            buff.append(GROUP_NAME_COLUMN + EQUALS_PARAM);
-            buff.append(", ");
-            buff.append(GROUP_DESCRIPTION_COLUMN + EQUALS_PARAM);
-            buff.append(" WHERE ");
-            buff.append(GROUP_ID_COLUMN + EQUALS_PARAM);
 
-            updateGroupSql = buff.toString();
-        }
-        return updateGroupSql;
+    /**
+     * @return String
+     */
+    private static String getUpdateGroupSql() {
+        return UPDATE_GROUP_SQL;
     }
 
     /**
@@ -1017,14 +1104,19 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         return eg;
     }
 
-    /** @return IEntity */
+    /**
+     * @return IEntity
+     */
     public IEntity newEntity(Class type, String key) throws GroupsException {
         if (EntityTypesLocator.getEntityTypes().getEntityIDFromType(type) == null) {
             throw new GroupsException("Invalid group type: " + type);
         }
         return GroupService.getEntity(key, type);
     }
-    /** @return IEntityGroup */
+
+    /**
+     * @return IEntityGroup
+     */
     @Override
     public IEntityGroup newInstance(Class type) throws GroupsException {
         if (EntityTypesLocator.getEntityTypes().getEntityIDFromType(type) == null) {
@@ -1036,7 +1128,10 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
             throw new GroupsException("Could not create new group", ex);
         }
     }
-    /** @return IEntityGroup */
+
+    /**
+     * @return IEntityGroup
+     */
     private IEntityGroup newInstance(
             String newKey,
             Class newType,
@@ -1050,7 +1145,10 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         egi.setDescription(newDescription);
         return egi;
     }
-    /** @return ILockableEntityGroup */
+
+    /**
+     * @return ILockableEntityGroup
+     */
     private ILockableEntityGroup newLockableInstance(
             String newKey,
             Class newType,
@@ -1064,12 +1162,17 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         group.setDescription(newDescription);
         return group;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String groupAlias(String column) {
         return GROUP_TABLE_ALIAS + "." + column;
     }
 
-    /** @return String */
+    /**
+     * @return String
+     */
     private static String memberAlias(String column) {
         return MEMBER_TABLE_ALIAS + "." + column;
     }
@@ -1124,6 +1227,7 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
             throw sqle;
         }
     }
+
     /**
      * Delete this entity from the database after first deleting its memberships. Exception
      * SQLException - if we catch a SQLException, we rollback and re-throw it.
@@ -1132,27 +1236,20 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
      */
     private void primDelete(IEntityGroup group) throws SQLException {
         Connection conn = null;
-        String deleteGroupSql = getDeleteGroupSql(group);
-        String deleteMembershipSql = getDeleteMembersInGroupSql(group);
 
         try {
             conn = RDBMServices.getConnection();
-            Statement stmnt = conn.createStatement();
             setAutoCommit(conn, false);
-
-            try {
-                if (LOG.isDebugEnabled())
-                    LOG.debug("RDBMEntityGroupStore.primDelete(): " + deleteMembershipSql);
-
-                stmnt.executeUpdate(deleteMembershipSql);
-
-                if (LOG.isDebugEnabled())
-                    LOG.debug("RDBMEntityGroupStore.primDelete(): " + deleteGroupSql);
-                stmnt.executeUpdate(deleteGroupSql);
-            } finally {
-                stmnt.close();
-            }
+            deleteByGroupId(conn, getDeleteMembersInGroupSql(), group.getLocalKey());
+            deleteByGroupId(conn, getDeleteGroupSql(), group.getLocalKey());
             commit(conn);
+            // The members aren't known here, so forget every parent group
+            ParentGroupsCacheGuard.changed(
+                    () -> {
+                        parentGroupEntityCache.clear();
+                        parentGroupEntityGroupCache.clear();
+                        groupSearchCache.clear();
+                    });
 
         } catch (SQLException sqle) {
             rollback(conn);
@@ -1165,6 +1262,17 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
             }
         }
     }
+
+    private static void deleteByGroupId(Connection conn, String sql, String groupId)
+            throws SQLException {
+        if (LOG.isDebugEnabled())
+            LOG.debug("RDBMEntityGroupStore.primDelete(): " + sql + " (" + groupId + ")");
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, groupId);
+            ps.executeUpdate();
+        }
+    }
+
     /**
      * Find and return an instance of the group.
      *
@@ -1259,6 +1367,44 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
             LOG.error("Error updating entity in database. Group: " + group, sqle);
             throw sqle;
         }
+    }
+
+    static String parentGroupEntityCacheKey(String memberKey, Integer type) {
+        return memberKey + ":" + type;
+    }
+
+    private static String parentGroupEntityGroupCacheKey(
+            String memberKey, Integer type, String serviceName) {
+        return memberKey + ":" + type + ":" + serviceName;
+    }
+
+    /** Forgets the parent groups of the members that were added to or removed from the group. */
+    private void evictParentGroups(EntityGroupImpl group) {
+        final List<IGroupMember> changed = new ArrayList<>();
+        changed.addAll(group.getAddedMembers().values());
+        changed.addAll(group.getRemovedMembers().values());
+
+        // Before the guard's lock, because looking up a type can run a query
+        final List<String> entityKeys = new ArrayList<>();
+        final List<String> groupKeys = new ArrayList<>();
+        for (IGroupMember member : changed) {
+            final Integer type =
+                    EntityTypesLocator.getEntityTypes().getEntityIDFromType(member.getLeafType());
+            if (member.isGroup()) {
+                final IEntityGroup child = (IEntityGroup) member;
+                groupKeys.add(
+                        parentGroupEntityGroupCacheKey(
+                                child.getLocalKey(), type, child.getServiceName().toString()));
+            } else {
+                entityKeys.add(parentGroupEntityCacheKey(member.getKey(), type));
+            }
+        }
+
+        ParentGroupsCacheGuard.changed(
+                () -> {
+                    entityKeys.forEach(parentGroupEntityCache::evict);
+                    groupKeys.forEach(parentGroupEntityGroupCache::evict);
+                });
     }
 
     /**
@@ -1419,13 +1565,14 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         ArrayList ar = new ArrayList();
 
         final String cacheKey = query + ":" + method.name() + ":" + leaftype.getSimpleName();
-        Element el = groupSearchCache.get(cacheKey);
-        if (el != null) {
-            ar = (ArrayList) el.getObjectValue();
+        final Cache.ValueWrapper cached = groupSearchCache.get(cacheKey);
+        if (cached != null) {
+            ar = (ArrayList) cached.get();
             assert ar != null;
             return (EntityIdentifier[]) ar.toArray(r);
         }
 
+        final long changes = ParentGroupsCacheGuard.changes();
         Connection conn = null;
         PreparedStatement ps = null;
         int type = EntityTypesLocator.getEntityTypes().getEntityIDFromType(leaftype).intValue();
@@ -1498,8 +1645,7 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         } finally {
             RDBMServices.releaseConnection(conn);
         }
-        el = new Element(cacheKey, ar);
-        groupSearchCache.put(el);
+        ParentGroupsCacheGuard.putIfUnchanged(groupSearchCache, cacheKey, ar, changes);
         return (EntityIdentifier[]) ar.toArray(r);
     }
 
@@ -1512,17 +1658,23 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         SqlTransaction.setAutoCommit(conn, newValue);
     }
 
-    /** @return RDBMEntityGroupStore */
+    /**
+     * @return RDBMEntityGroupStore
+     */
     public static synchronized RDBMEntityGroupStore singleton() throws GroupsException {
         if (singleton == null) {
             singleton = new RDBMEntityGroupStore();
         }
         return singleton;
     }
-    /** @return String */
+
+    /**
+     * @return String
+     */
     private static String sqlQuote(Object o) {
         return QUOTE + o + QUOTE;
     }
+
     /**
      * Commit this entity AND ITS MEMBERSHIPS to the underlying store.
      *
@@ -1544,6 +1696,9 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
                 }
                 primUpdateMembers((EntityGroupImpl) group, conn);
                 commit(conn);
+                evictParentGroups((EntityGroupImpl) group);
+                // The group may be new, or have a new name
+                ParentGroupsCacheGuard.changed(groupSearchCache::clear);
             } catch (Exception ex) {
                 rollback(conn);
                 throw new GroupsException("Problem updating " + this + ex);
@@ -1580,6 +1735,7 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
                 try {
                     primUpdateMembers(egi, conn);
                     commit(conn);
+                    evictParentGroups(egi);
                 } catch (SQLException sqle) {
                     rollback(conn);
                     throw new GroupsException("Problem updating memberships for " + egi, sqle);

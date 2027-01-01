@@ -1,0 +1,47 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <h3 th:text="#{register.new.portlet}">Register New Portlet</h3>
+    <form method="post" th:action="@{|${adminPage.path}/draft/${draft}/portlet|}">
+        <p th:if="${portletMissing}" class="alert theme-danger" role="alert"
+           th:text="#{admin.portlet-administration.portlet.missing}">Choose a portlet.</p>
+        <div class="form-field">
+            <label for="portlet" th:text="#{portlet}">Portlet</label>
+            <select id="portlet" name="portlet" class="form-control" th:autofocus="${portletMissing}">
+                <option value="" th:text="#{admin.portlet-administration.portlet.choose}">Choose a portlet</option>
+                <optgroup th:each="group : ${applications}" th:label="${group.name}">
+                    <option th:each="choice : ${group.portlets}" th:value="|${group.name} ${choice.portletName}|"
+                            th:selected="${group.name == application and choice.portletName == portlet}"
+                            th:text="${choice.displayNames.isEmpty() or choice.displayNames[0].displayName == choice.portletName ? choice.portletName : choice.displayNames[0].displayName + ' (' + choice.portletName + ')'}">Calendar</option>
+                </optgroup>
+            </select>
+        </div>
+        <div class="buttons">
+            <button type="submit" class="btn-solid theme-primary" th:text="#{continue}">Continue</button>
+            <a class="btn-outline theme-secondary" th:href="@{|${adminPage.path}/draft/${draft}/type|}" th:text="#{back}">Back</a>
+            <a class="btn-text theme-secondary" th:href="@{${adminPage.path}}" th:text="#{cancel}">Cancel</a>
+        </div>
+    </form>
+</div>
+</body>
+</html>

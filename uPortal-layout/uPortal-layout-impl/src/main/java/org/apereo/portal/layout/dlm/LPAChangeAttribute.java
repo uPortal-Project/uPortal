@@ -64,14 +64,9 @@ public class LPAChangeAttribute implements ILayoutProcessingAction {
             }
         }
         /*
-         * push the change into the ILF if not the name attribute. For names
-         * the rendering will inject the localized name via a special processor.
-         * So it doesn't matter what is in the ILF's folder name attribute.
+         * push the change into the ILF, which the session keeps. The page and
+         * the layout API read it.
          */
-        if (!name.equals(Constants.ATT_NAME))
-        // should always be non-null
-        {
-            ilfNode.setAttribute(name, value);
-        }
+        ilfNode.setAttribute(name, value);
     }
 }

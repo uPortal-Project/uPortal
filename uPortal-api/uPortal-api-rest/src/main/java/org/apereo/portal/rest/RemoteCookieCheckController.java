@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.rest;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import javax.servlet.ServletException;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.utils.web.RemoteCookieCheckFilter;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,28 +29,23 @@ import org.springframework.web.servlet.ModelAndView;
 public class RemoteCookieCheckController {
     public static final String COOKIE_CHECK_REQUEST_MAPPING = "/cookiecheck";
 
+    /** The only address that {@link RemoteCookieCheckFilter} is mapped to */
+    private static final String LOGIN_PATH = "/Login";
+
+    @SuppressFBWarnings(
+            value = "HRS_REQUEST_PARAMETER_TO_HTTP_HEADER",
+            justification = "A line break ends the request line, so the raw query string has none")
     @RequestMapping(value = COOKIE_CHECK_REQUEST_MAPPING, method = RequestMethod.GET)
     public ModelAndView verifyCookiesEnabled(
             HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        boolean cookieFound = false;
-        Cookie[] cookies = request.getCookies();
-
-        if (cookies != null) {
-            for (Cookie cookie : cookies) {
-                if (cookie.getName().equalsIgnoreCase(RemoteCookieCheckFilter.COOKIE_NAME)) {
-                    cookieFound = true;
-                    break;
-                }
-            }
-        }
-
-        if (cookieFound) {
-            String referer =
-                    (String)
-                            request.getSession()
-                                    .getAttribute(RemoteCookieCheckFilter.REFERER_ATTRIBUTE);
-            response.sendRedirect(referer);
+        if (RemoteCookieCheckFilter.hasSessionCookie(request)) {
+            // Always /Login, never an address from the request
+            final String queryString = request.getQueryString();
+            response.sendRedirect(
+                    request.getContextPath()
+                            + LOGIN_PATH
+                            + (queryString == null ? "" : "?" + queryString));
             return null;
         } else {
             return new ModelAndView("/jsp/PortletError/cookies");

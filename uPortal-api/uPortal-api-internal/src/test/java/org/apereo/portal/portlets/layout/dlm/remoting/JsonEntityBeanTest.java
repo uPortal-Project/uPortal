@@ -1,17 +1,19 @@
 package org.apereo.portal.portlets.layout.dlm.remoting;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlet.om.PortletCategory;
 import org.apereo.portal.portlets.groupselector.EntityEnum;
 import org.apereo.portal.security.IPermission;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
@@ -28,7 +30,7 @@ public class JsonEntityBeanTest {
 
     @Mock private IEntityGroup entityGroup;
 
-    @Before
+    @BeforeEach
     public void setup() throws Exception {
         groupMember = Mockito.mock(IGroupMember.class);
         entityGroup = Mockito.mock(IEntityGroup.class);
@@ -81,33 +83,35 @@ public class JsonEntityBeanTest {
         assertEquals(key, jeb.getTargetString());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testConstructFromGroupMemberWithCategory() {
         String key = "test-key";
         Mockito.when(groupMember.getKey()).thenReturn(key);
-
-        JsonEntityBean jeb = new JsonEntityBean(groupMember, EntityEnum.CATEGORY);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new JsonEntityBean(groupMember, EntityEnum.CATEGORY));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testConstructFromGroupMemberWithGroup() {
         String key = "test-key";
         Mockito.when(groupMember.getKey()).thenReturn(key);
-
-        JsonEntityBean jeb = new JsonEntityBean(groupMember, EntityEnum.GROUP);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new JsonEntityBean(groupMember, EntityEnum.GROUP));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testConstructFromGroupMemberWithNullEntityEnum() {
         String key = "test-key";
         Mockito.when(groupMember.getKey()).thenReturn(key);
-
-        JsonEntityBean jeb = new JsonEntityBean(groupMember, null);
+        assertThrows(IllegalArgumentException.class, () -> new JsonEntityBean(groupMember, null));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testConstructFromGroupOrEntityNull() {
-        JsonEntityBean jeb = new JsonEntityBean(null, EntityEnum.PORTLET);
+        assertThrows(
+                IllegalArgumentException.class, () -> new JsonEntityBean(null, EntityEnum.PORTLET));
     }
 
     @Test
@@ -135,18 +139,38 @@ public class JsonEntityBeanTest {
 
         JsonEntityBean jeb = new JsonEntityBean(entityGroup, EntityEnum.PORTLET);
         assertEquals(
-                "portlet_test__one__two__three__four__five__________six", jeb.getTypeAndIdHash());
+                "portlet_test_20_one_2b_two_2e_three_25_four_29_five_28__2a__21__40__23_six",
+                jeb.getTypeAndIdHash());
     }
 
-    @Test(expected = java.lang.AssertionError.class)
+    private String hashOf(String key) {
+        Mockito.when(entityGroup.getKey()).thenReturn(key);
+        return new JsonEntityBean(entityGroup, EntityEnum.GROUP).getTypeAndIdHash();
+    }
+
+    /** Ids that differ only in characters outside A-Z, a-z and 0-9 keep apart (MOD-I274) */
+    @Test
+    public void testGetTypeAndIdHashKeepsIdsApart() {
+        final List<String> keys =
+                Arrays.asList("pags.Café", "pags.Cafè", "pags.Caf😀", "a.b", "a_b", "a__b", "a b");
+        final Set<String> hashes = new HashSet<>();
+        for (String key : keys) {
+            final String hash = hashOf(key);
+            assertTrue(hash.matches("[A-Za-z0-9_]+"), hash);
+            hashes.add(hash);
+        }
+        assertEquals(keys.size(), hashes.size());
+    }
+
+    @Test
     public void testGetTypeAndIdHashEntityEnumNull() {
         EntityEnum ee = null;
         JsonEntityBean jeb = buildBeanFromEntityGroup();
         jeb.setEntityType(ee);
-        jeb.getTypeAndIdHash();
+        assertThrows(AssertionError.class, () -> jeb.getTypeAndIdHash());
     }
 
-    @Test(expected = java.lang.AssertionError.class)
+    @Test
     public void testGetTypeAndIdHashKeyNull() {
         String key = null;
         String name = "test-name";
@@ -158,7 +182,7 @@ public class JsonEntityBeanTest {
         Mockito.when(entityGroup.getDescription()).thenReturn(desc);
 
         JsonEntityBean jeb = new JsonEntityBean(entityGroup, EntityEnum.PORTLET);
-        jeb.getTypeAndIdHash();
+        assertThrows(AssertionError.class, () -> jeb.getTypeAndIdHash());
     }
 
     @Test

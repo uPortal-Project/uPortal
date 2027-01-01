@@ -49,12 +49,9 @@ public class LPAResetAttribute implements ILayoutProcessingAction {
             EditManager.removeEditDirective(nodeId, name, person);
         }
         /*
-         * push the fragment value into the ILF if not the name element. For the
-         * name element the locale specific value will be injected during
-         * layout rendering.
+         * push the fragment value into the ILF, which the session keeps. The
+         * page and the layout API read it.
          */
-        if (!name.equals(Constants.ATT_NAME)) {
-            ilfNode.setAttribute(name, fragmentValue);
-        }
+        ilfNode.setAttribute(name, fragmentValue);
     }
 }

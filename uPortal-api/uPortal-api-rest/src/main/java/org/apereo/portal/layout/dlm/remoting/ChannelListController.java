@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.layout.dlm.remoting;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
@@ -22,7 +24,6 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import javax.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.EntityIdentifier;
@@ -98,7 +99,9 @@ public class ChannelListController {
 
     @Autowired private IMarketplaceService marketplaceService;
 
-    /** @param portletDefinitionRegistry The portlet registry bean */
+    /**
+     * @param portletDefinitionRegistry The portlet registry bean
+     */
     @Autowired
     public void setPortletDefinitionRegistry(IPortletDefinitionRegistry portletDefinitionRegistry) {
         this.portletDefinitionRegistry = portletDefinitionRegistry;
@@ -200,7 +203,8 @@ public class ChannelListController {
             HttpServletRequest request,
             @RequestParam(value = "categoryId", required = false) String categoryId,
             @RequestParam(value = "category", required = false) String categoryName,
-            @RequestParam(value = "favorite", required = false) String favorite) {
+            @RequestParam(value = "favorite", required = false) String favorite,
+            HttpServletResponse response) {
 
         boolean includeUncategorizedPortlets = true; // default
 
@@ -220,8 +224,9 @@ public class ChannelListController {
         }
 
         if (rootCategory == null) {
-            // A specific category was requested, but there was a problem obtaining it
-            throw new IllegalArgumentException("Requested category not found");
+            // A specific category was requested, but there is no such category
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return null;
         }
 
         final IPerson user = personManager.getPerson(request);
@@ -565,6 +570,9 @@ public class ChannelListController {
                     "Only iconUrl should be processed this way;  parameter was:  "
                             + iconUrl.getName();
             throw new IllegalArgumentException(msg);
+        }
+        if (iconUrl.getValue() == null) {
+            return iconUrl; // an import can store a parameter without a value
         }
         final String value = spELService.parseString(iconUrl.getValue(), req);
         return new IPortletDefinitionParameter() {

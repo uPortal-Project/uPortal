@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.portlet.om;
 
-import org.apache.commons.lang.Validate;
-import org.apache.commons.lang.builder.EqualsBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.springframework.util.Assert;
 
 /** */
 public abstract class AbstractObjectId implements IObjectId {
@@ -25,7 +25,7 @@ public abstract class AbstractObjectId implements IObjectId {
     private final String objectId;
 
     public AbstractObjectId(String objectId) {
-        Validate.notNull(objectId, "objectId can not be null");
+        Assert.notNull(objectId, "objectId can not be null");
 
         this.objectId = objectId;
     }
@@ -38,7 +38,9 @@ public abstract class AbstractObjectId implements IObjectId {
         return this.objectId;
     }
 
-    /** @see java.lang.Object#equals(Object) */
+    /**
+     * @see java.lang.Object#equals(Object)
+     */
     @Override
     public boolean equals(Object object) {
         if (object == this) {
@@ -51,13 +53,17 @@ public abstract class AbstractObjectId implements IObjectId {
         return new EqualsBuilder().append(this.objectId, rhs.getStringId()).isEquals();
     }
 
-    /** @see java.lang.Object#hashCode() */
+    /**
+     * @see java.lang.Object#hashCode()
+     */
     @Override
     public int hashCode() {
         return new HashCodeBuilder(-917388291, 674832463).append(this.objectId).toHashCode();
     }
 
-    /** @see java.lang.Object#toString() */
+    /**
+     * @see java.lang.Object#toString()
+     */
     @Override
     public String toString() {
         return this.getStringId();

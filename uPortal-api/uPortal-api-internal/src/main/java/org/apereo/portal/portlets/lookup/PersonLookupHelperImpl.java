@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.portlets.lookup;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -31,20 +33,22 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import javax.annotation.PostConstruct;
 import javax.portlet.PortletPreferences;
 import javax.portlet.PortletRequest;
 import org.apereo.portal.EntityIdentifier;
+import org.apereo.portal.InvalidInputException;
+import org.apereo.portal.attribute.PeopleFound;
+import org.apereo.portal.attribute.PersonAttributeSource;
+import org.apereo.portal.attribute.PersonAttributes;
+import org.apereo.portal.attribute.SimplePersonAttributes;
 import org.apereo.portal.portlets.search.DisplayNameComparator;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPermission;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.AuthorizationServiceFacade;
-import org.apereo.services.persondir.IPersonAttributeDao;
-import org.apereo.services.persondir.IPersonAttributes;
-import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.concurrent.CustomizableThreadFactory;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.webflow.context.ExternalContext;
@@ -53,16 +57,19 @@ import org.springframework.webflow.context.ExternalContext;
 public class PersonLookupHelperImpl implements IPersonLookupHelper {
     protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
-    private IPersonAttributeDao personAttributeDao;
+    private PersonAttributeSource personAttributeDao;
 
-    public IPersonAttributeDao getPersonAttributeDao() {
+    public PersonAttributeSource getPersonAttributeDao() {
         return personAttributeDao;
     }
 
-    /** The {@link IPersonAttributeDao} used to perform lookups. */
-    public void setPersonAttributeDao(IPersonAttributeDao personLookupDao) {
+    /** The {@link PersonAttributeSource} used to perform lookups. */
+    public void setPersonAttributeDao(PersonAttributeSource personLookupDao) {
         this.personAttributeDao = personLookupDao;
     }
+
+    /** How many times a search checks the permissions for one page of people more. */
+    private static final int MAX_STEPS = 10;
 
     private int maxResults = 10;
 
@@ -78,6 +85,8 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
 
     // Default to a high enough value that it doesn't cause issues during a load test
     private long searchThreadTimeoutSeconds = 60;
+
+    private static final long SHUTDOWN_TIMEOUT_SECONDS = 5;
 
     /**
      * Set the number of concurrent threads process person search results in parallel.
@@ -104,7 +113,27 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
 
     @PostConstruct
     public void initializeSearchExecutor() {
-        executor = Executors.newFixedThreadPool(searchThreadCount);
+        executor =
+                Executors.newFixedThreadPool(
+                        searchThreadCount, new CustomizableThreadFactory("uP-PersonLookup-"));
+    }
+
+    /**
+     * Stop the search threads when the application context closes. They are not daemon threads, so
+     * a running pool keeps the JVM (and Tomcat) from exiting after the webapp stops.
+     */
+    @PreDestroy
+    public void shutdownSearchExecutor() {
+        executor.shutdownNow();
+        try {
+            if (!executor.awaitTermination(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                logger.warn(
+                        "Person search threads did not stop within {} seconds",
+                        SHUTDOWN_TIMEOUT_SECONDS);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /* (non-Javadoc)
@@ -113,8 +142,11 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
     @Override
     public Set<String> getQueryAttributes(ExternalContext externalContext) {
         final PortletRequest portletRequest = (PortletRequest) externalContext.getNativeRequest();
-        final PortletPreferences preferences = portletRequest.getPreferences();
+        return getQueryAttributes(portletRequest.getPreferences());
+    }
 
+    @Override
+    public Set<String> getQueryAttributes(PortletPreferences preferences) {
         final Set<String> queryAttributes;
         final String[] configuredAttributes =
                 preferences.getValues(PERSON_LOOKUP_PERSON_LOOKUP_QUERY_ATTRIBUTES, null);
@@ -125,10 +157,9 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
         if (configuredAttributes != null) {
             queryAttributes = new LinkedHashSet<>(Arrays.asList(configuredAttributes));
         }
-        // Otherwise provide all available attributes from the IPersonAttributeDao
+        // Otherwise provide all available attributes from the PersonAttributeSource
         else {
-            final Set<String> availableAttributes =
-                    this.personAttributeDao.getAvailableQueryAttributes(null);
+            final Set<String> availableAttributes = this.personAttributeDao.getSearchableNames();
             queryAttributes = new TreeSet<>(availableAttributes);
         }
 
@@ -162,10 +193,9 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
             displayAttributes = new LinkedHashSet<>();
             displayAttributes.addAll(Arrays.asList(configuredAttributes));
         }
-        // Otherwise provide all available attributes from the IPersonAttributes
+        // Otherwise provide all available attributes from the PersonAttributes
         else {
-            displayAttributes =
-                    new TreeSet<>(personAttributeDao.getPossibleUserAttributeNames(null));
+            displayAttributes = new TreeSet<>(personAttributeDao.getAttributeNames());
         }
 
         // Remove any excluded attributes
@@ -182,20 +212,19 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
      * @see org.apereo.portal.portlets.lookup.IPersonLookupHelper#getSelf(org.springframework.webflow.context.ExternalContext)
      */
     @Override
-    public IPersonAttributes getSelf(ExternalContext externalContext) {
+    public PersonAttributes getSelf(ExternalContext externalContext) {
 
         final PortletRequest portletRequest = (PortletRequest) externalContext.getNativeRequest();
         final String username = portletRequest.getRemoteUser();
 
-        return this.personAttributeDao.getPerson(username, null);
+        return this.personAttributeDao.getPerson(username);
     }
 
     /* (non-Javadoc)
-     * @see org.apereo.portal.portlets.lookup.IPersonLookupHelper#searchForPeople(org.apereo.portal.security.IPerson, java.util.Map)
+     * @see org.apereo.portal.portlets.lookup.IPersonLookupHelper#findPeople(org.apereo.portal.security.IPerson, java.util.Map)
      */
     @Override
-    public List<IPersonAttributes> searchForPeople(
-            final IPerson searcher, final Map<String, Object> query) {
+    public PeopleShown findPeople(final IPerson searcher, final Map<String, Object> query) {
 
         // get the IAuthorizationPrincipal for the searching user
         final IAuthorizationPrincipal principal = getPrincipalForUser(searcher);
@@ -206,11 +235,11 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
 
         // remove any query attributes that the user does not have permission
         // to view
-        final Map<String, Object> inUseQuery = new HashMap<>();
+        final Map<String, List<Object>> inUseQuery = new HashMap<>();
         for (Map.Entry<String, Object> queryEntry : query.entrySet()) {
             final String attr = queryEntry.getKey();
             if (permittedAttributes.contains(attr)) {
-                inUseQuery.put(attr, queryEntry.getValue());
+                inUseQuery.put(attr, Collections.singletonList(queryEntry.getValue()));
             } else {
                 this.logger.warn(
                         "User '"
@@ -223,52 +252,53 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
 
         // ensure the query has at least one search attribute defined
         if (inUseQuery.keySet().size() == 0) {
-            throw new IllegalArgumentException("Search query is empty");
+            throw new InvalidInputException("Search query is empty");
         }
 
         // get the set of people matching the search query
-        final Set<IPersonAttributes> people = this.personAttributeDao.getPeople(inUseQuery, null);
-        if (people == null) {
-            return Collections.emptyList();
-        }
+        final PeopleFound found = this.personAttributeDao.search(inUseQuery);
+        final List<PersonAttributes> people = new ArrayList<>(found.people());
 
-        // To improve efficiency and not do as many permission checks or person directory searches,
-        // if we have too many results and all people in the returned set of personAttributes have
-        // a displayName, pre-sort the set and limit it to maxResults. The typical use case is that
-        // LDAP returns results that have the displayName populated.  Note that a disadvantage of
-        // this
-        // approach is that the smaller result set may have entries that permissions prevent the
-        // current users from viewing the person and thus reduce the number of final results, but
-        // that is rare (typical use case is users can't view administrative internal accounts or
-        // the
-        // system account, none of which tend to be in LDAP).  We could retain a few more than
-        // maxResults
-        // to offset that chance, but IMHO not worth the cost of extra external queries.
-
-        List<IPersonAttributes> peopleList = new ArrayList<>(people);
-        if (peopleList.size() > maxResults && allListItemsHaveDisplayName(peopleList)) {
-            logger.debug(
-                    "All items contained displayName; pre-sorting list of size {} and truncating to {}",
-                    peopleList.size(),
-                    maxResults);
-            // sort the list by display name
-            Collections.sort(peopleList, new DisplayNameComparator());
-            peopleList = peopleList.subList(0, maxResults);
+        // Each check of a permission can need attributes from an external source. If the list can
+        // be
+        // sorted now, only so many people are checked as it takes to fill the results and to find
+        // out whether the searcher may see one more, up to a limit
+        final boolean sorted = allListItemsHaveDisplayName(people);
+        if (sorted) {
+            Collections.sort(people, new DisplayNameComparator());
         }
+        final int step = (sorted ? Math.min(maxResults, people.size()) : people.size()) + 1;
+
         // Construct a new representation of the persons limited to attributes the searcher
-        // has permissions to view.  Will change order of the list.
-        List<IPersonAttributes> list =
-                getVisiblePersons(principal, permittedAttributes, peopleList);
+        // has permissions to view.
+        List<PersonAttributes> list = new ArrayList<>();
+        int checked = 0;
+        for (int i = 0;
+                i < MAX_STEPS && checked < people.size() && list.size() <= maxResults;
+                i++) {
+            final int end = Math.min(checked + step, people.size());
+            list.addAll(
+                    getVisiblePersons(
+                            principal, permittedAttributes, people.subList(checked, end)));
+            checked = end;
+        }
 
-        // Sort the list by display name
-        Collections.sort(list, new DisplayNameComparator());
+        // The order from before stays, because the searcher may not see every displayName
+        if (!sorted) {
+            Collections.sort(list, new DisplayNameComparator());
+        }
+
+        // There can be more of the people whom the searcher sees if not everybody was read or
+        // checked
+        boolean more = (!found.complete() || checked < people.size()) && !list.isEmpty();
 
         // limit the list to a maximum number of returned results
         if (list.size() > maxResults) {
             list = list.subList(0, maxResults);
+            more = true;
         }
 
-        return list;
+        return new PeopleShown(list, more);
     }
 
     /**
@@ -283,12 +313,12 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
      * @param peopleList list of people returned from the search
      * @return UNORDERED list of visible persons
      */
-    private List<IPersonAttributes> getVisiblePersons(
+    private List<PersonAttributes> getVisiblePersons(
             final IAuthorizationPrincipal principal,
             final Set<String> permittedAttributes,
-            List<IPersonAttributes> peopleList) {
-        List<Future<IPersonAttributes>> futures = new ArrayList<>();
-        List<IPersonAttributes> list = new ArrayList<>();
+            List<PersonAttributes> peopleList) {
+        List<Future<PersonAttributes>> futures = new ArrayList<>();
+        List<PersonAttributes> list = new ArrayList<>();
 
         // Ugly.  PersonDirectory requires RequestContextHolder to be set for each thread, so pass
         // it
@@ -296,16 +326,16 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
         RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
         // For each person in the list, check to see if the current user has permission to view this
         // user
-        for (IPersonAttributes person : peopleList) {
-            Callable<IPersonAttributes> worker =
+        for (PersonAttributes person : peopleList) {
+            Callable<PersonAttributes> worker =
                     new FetchVisiblePersonCallable(
                             principal, person, permittedAttributes, requestAttributes);
-            Future<IPersonAttributes> task = executor.submit(worker);
+            Future<PersonAttributes> task = executor.submit(worker);
             futures.add(task);
         }
-        for (Future<IPersonAttributes> future : futures) {
+        for (Future<PersonAttributes> future : futures) {
             try {
-                final IPersonAttributes visiblePerson =
+                final PersonAttributes visiblePerson =
                         future.get(searchThreadTimeoutSeconds, TimeUnit.SECONDS);
                 if (visiblePerson != null) {
                     list.add(visiblePerson);
@@ -329,15 +359,15 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
      * Utility class for executor framework for search persons processing. Ugly - person directory
      * needs the requestAttributes in the RequestContextHolder set for each thread from the caller.
      */
-    private class FetchVisiblePersonCallable implements Callable<IPersonAttributes> {
+    private class FetchVisiblePersonCallable implements Callable<PersonAttributes> {
         private IAuthorizationPrincipal principal;
-        private IPersonAttributes person;
+        private PersonAttributes person;
         private Set<String> permittedAttributes;
         private RequestAttributes requestAttributes;
 
         public FetchVisiblePersonCallable(
                 IAuthorizationPrincipal principal,
-                IPersonAttributes person,
+                PersonAttributes person,
                 Set<String> permittedAttributes,
                 RequestAttributes requestAttributes) {
             this.principal = principal;
@@ -355,7 +385,7 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
          * @throws Exception
          */
         @Override
-        public IPersonAttributes call() throws Exception {
+        public PersonAttributes call() throws Exception {
             RequestContextHolder.setRequestAttributes(requestAttributes);
             return getVisiblePerson(principal, person, permittedAttributes);
         }
@@ -367,8 +397,8 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
      * @param people list of personAttributes
      * @return true if all list items have an attribute displayName
      */
-    private boolean allListItemsHaveDisplayName(List<IPersonAttributes> people) {
-        for (IPersonAttributes person : people) {
+    private boolean allListItemsHaveDisplayName(List<PersonAttributes> people) {
+        for (PersonAttributes person : people) {
             if (person.getAttributeValue("displayName") == null) {
                 return false;
             }
@@ -380,7 +410,7 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
      * @see org.apereo.portal.portlets.lookup.IPersonLookupHelper#findPerson(org.apereo.portal.security.IPerson, java.lang.String)
      */
     @Override
-    public IPersonAttributes findPerson(final IPerson searcher, final String username) {
+    public PersonAttributes findPerson(final IPerson searcher, final String username) {
 
         // get the IAuthorizationPrincipal for the searching user
         final IAuthorizationPrincipal principal = getPrincipalForUser(searcher);
@@ -390,7 +420,7 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
         final Set<String> permittedAttributes = getPermittedAttributes(principal);
 
         // get the set of people matching the search query
-        final IPersonAttributes person = this.personAttributeDao.getPerson(username, null);
+        final PersonAttributes person = this.personAttributeDao.getPerson(username);
 
         if (person == null) {
             logger.info("No user found with username matching " + username);
@@ -422,7 +452,7 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
      * @return
      */
     protected Set<String> getPermittedAttributes(final IAuthorizationPrincipal principal) {
-        final Set<String> attributeNames = personAttributeDao.getPossibleUserAttributeNames(null);
+        final Set<String> attributeNames = personAttributeDao.getAttributeNames();
         return getPermittedAttributes(principal, attributeNames);
     }
 
@@ -465,7 +495,7 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
         // The permttedOwnAttributes collection includes all the generallyPermittedAttributes
         final Set<String> result = new HashSet<>(generallyPermittedAttributes);
 
-        for (String attr : personAttributeDao.getPossibleUserAttributeNames(null)) {
+        for (String attr : personAttributeDao.getAttributeNames()) {
             if (principal.hasPermission(
                     IPermission.PORTAL_USERS, IPermission.VIEW_OWN_USER_ATTRIBUTE_ACTIVITY, attr)) {
                 result.add(attr);
@@ -476,7 +506,7 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
     }
 
     /**
-     * Filter an IPersonAttributes for a specified viewing principal. The returned person will
+     * Filter an PersonAttributes for a specified viewing principal. The returned person will
      * contain only the attributes provided in the permitted attributes list. <code>null</code> if
      * the principal does not have permission to view the user.
      *
@@ -485,9 +515,9 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
      * @param generallyPermittedAttributes
      * @return
      */
-    protected IPersonAttributes getVisiblePerson(
+    protected PersonAttributes getVisiblePerson(
             final IAuthorizationPrincipal principal,
-            final IPersonAttributes person,
+            final PersonAttributes person,
             final Set<String> generallyPermittedAttributes) {
 
         // first check to see if the principal has permission to view this person.  Unfortunately
@@ -519,8 +549,8 @@ public class PersonLookupHelperImpl implements IPersonLookupHelper {
 
             // use the filtered attribute list to create and return a new
             // person object
-            final IPersonAttributes visiblePerson =
-                    new NamedPersonImpl(person.getName(), visibleAttributes);
+            final PersonAttributes visiblePerson =
+                    new SimplePersonAttributes(person.getName(), visibleAttributes);
             return visiblePerson;
 
         } else {

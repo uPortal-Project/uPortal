@@ -14,18 +14,19 @@
  */
 package org.apereo.portal.redirect;
 
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
-import javax.annotation.Resource;
 import javax.portlet.WindowState;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.portlet.om.IPortletWindow;
@@ -34,11 +35,13 @@ import org.apereo.portal.url.IPortalUrlBuilder;
 import org.apereo.portal.url.IPortalUrlProvider;
 import org.apereo.portal.url.IPortletUrlBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Required;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * PortletRedirectionController issues a 302 redirect from an abstract service URL to the configured
@@ -47,6 +50,9 @@ import org.springframework.web.servlet.HandlerMapping;
  */
 @Controller
 public class PortletRedirectionController {
+
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
+    private static final UrlPathHelper URL_PATH_HELPER = new UrlPathHelper();
 
     protected final Log log = LogFactory.getLog(getClass());
 
@@ -66,23 +72,31 @@ public class PortletRedirectionController {
 
     private Map<String, IRedirectionUrl> services;
 
-    @Required
     @Resource(name = "redirectionServices")
     public void setServices(Map<String, IRedirectionUrl> services) {
         this.services = services;
     }
 
-    @RequestMapping(value = {"{serviceKey}/*/**", "{serviceKey}"})
+    @RequestMapping(
+            value = {"{serviceKey}/*/**", "{serviceKey}", "{serviceKey}/"},
+            method = RequestMethod.GET)
     public void redirectExtra(
             HttpServletRequest request,
             HttpServletResponse response,
             @PathVariable String serviceKey)
             throws IOException {
 
-        String path =
-                (String) request.getAttribute(HandlerMapping.PATH_WITHIN_HANDLER_MAPPING_ATTRIBUTE);
+        // The path after the service key. It is worked out from the matched pattern because
+        // RequestMappingHandlerMapping sets PATH_WITHIN_HANDLER_MAPPING_ATTRIBUTE to the whole
+        // lookup path, where the DefaultAnnotationHandlerMapping removed in Spring 5 set it to
+        // the part that the pattern's wildcards matched.
+        final String pattern =
+                (String) request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        final String path =
+                PATH_MATCHER.extractPathWithinPattern(
+                        pattern, URL_PATH_HELPER.getLookupPathForRequest(request));
 
-        List<String> pathElements = Arrays.asList(path.split("/"));
+        List<String> pathElements = new ArrayList<>(Arrays.asList(path.split("/")));
 
         final IRedirectionUrl url = services.get(serviceKey);
         if (url == null) {
@@ -91,6 +105,11 @@ public class PortletRedirectionController {
         }
 
         String redirectUrl = getUrlString(url, request, pathElements);
+        if (redirectUrl == null) {
+            // Such as a portlet that the user may not see
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
 
         // send a redirect
         response.sendRedirect(redirectUrl);
@@ -170,6 +189,9 @@ public class PortletRedirectionController {
             final IPortletWindow portletWindow =
                     this.portletWindowRegistry.getOrCreateDefaultPortletWindowByFname(
                             request, portletUrl.getFname());
+            if (portletWindow == null) {
+                return null;
+            }
             final IPortalUrlBuilder portalUrlBuilder =
                     this.portalUrlProvider.getPortalUrlBuilderByPortletWindow(
                             request, portletWindow.getPortletWindowId(), portletUrl.getType());

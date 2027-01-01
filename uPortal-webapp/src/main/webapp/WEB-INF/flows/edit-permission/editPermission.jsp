@@ -39,10 +39,10 @@ PORTLET DEVELOPMENT STANDARDS AND GUIDELINES
 -->
 
 <!-- Portlet -->
-<div class="card portlet prm-mgr view-editperm" role="section">
+<div class="card portlet prm-mgr view-editperm">
 
     <!-- Portlet Titlebar -->
-    <div class="card-header titlebar portlet-titlebar" role="sectionhead">
+    <div class="card-header titlebar portlet-titlebar">
     	<div class="breadcrumb">
             <c:forEach items="${ breadcrumbs }" var="breadcrumb" varStatus="status">
                 <portlet:actionURL var="breadcrumbUrl">
@@ -139,23 +139,24 @@ up.jQuery(function() {
 
     var updatePermission = function(principal, type) {
         $("#assignments").html("");
-        $.get(
-            "<c:url value="/api/updatePermission"/>",
-            {
+        $.ajax({
+            url: "<c:url value="/api/updatePermission"/>",
+            type: "POST",
+            headers: up.csrfHeaders(),
+            data: {
                 principal: principal,
                 assignment: type,
                 owner: '${ owner.fname }',
                 activity: '${ activity.fname }',
                 target: '${ target.key }',
                 principals: principals
-
             },
-            function(data) {
+            dataType: "json",
+            success: function(data) {
                 allAssignments = data.assignments;
                 addAssignments(allAssignments, $("#assignments"));
-            },
-            "json"
-        );
+            }
+        });
     };
 
     var renderPermissionMap = function() {

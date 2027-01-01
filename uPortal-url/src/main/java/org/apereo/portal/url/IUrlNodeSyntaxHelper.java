@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.url;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
-import javax.servlet.http.HttpServletRequest;
 import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 
@@ -46,6 +46,7 @@ public interface IUrlNodeSyntaxHelper {
     /** Get a path folder name to include in the generated url for the targeted portlet window */
     public String getFolderNameForPortlet(
             HttpServletRequest request, IPortletWindowId portletWindowId);
+
     /**
      * Determine the targeted portlet window from the specified folder name
      *

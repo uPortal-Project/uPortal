@@ -15,33 +15,32 @@
 package org.apereo.portal.portlet.dao.jpa;
 
 import com.google.common.base.Function;
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToMany;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
-import javax.persistence.Version;
-import org.apache.commons.lang.builder.EqualsBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.utils.FilteringOnAddList;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.IndexColumn;
 
 /**
  * Internal class to the portlet entity/definition needed to have a sane DB schema and still share
@@ -53,12 +52,8 @@ import org.hibernate.annotations.IndexColumn;
         name = "UP_PORTLET_PREFS_GEN",
         sequenceName = "UP_PORTLET_PREFS_SEQ",
         allocationSize = 10)
-@TableGenerator(
-        name = "UP_PORTLET_PREFS_GEN",
-        pkColumnValue = "UP_PORTLET_PREFS",
-        allocationSize = 10)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class PortletPreferencesImpl {
     @Id
     @GeneratedValue(generator = "UP_PORTLET_PREFS_GEN")
@@ -75,9 +70,14 @@ class PortletPreferencesImpl {
             fetch = FetchType.EAGER,
             orphanRemoval = true)
     @JoinColumn(name = "PORTLET_PREFS_ID")
-    @IndexColumn(name = "PREF_ORDER")
+    @OrderColumn(name = "PREF_ORDER")
     @Fetch(FetchMode.JOIN)
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    /*
+     * READ_WRITE, not NONSTRICT_READ_WRITE: a session that read the list before another one saved
+     * it could put the old list in the cache after the save evicted it, naming preferences the
+     * save deleted, and every later load failed until the entry expired (MOD-I230).
+     */
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     private List<IPortletPreference> portletPreferences = new ArrayList<IPortletPreference>(0);
 
     @Transient
@@ -164,7 +164,9 @@ class PortletPreferencesImpl {
         return modified;
     }
 
-    /** @see java.lang.Object#equals(Object) */
+    /**
+     * @see java.lang.Object#equals(Object)
+     */
     @Override
     public boolean equals(Object object) {
         if (object == this) {
@@ -179,7 +181,9 @@ class PortletPreferencesImpl {
                 .isEquals();
     }
 
-    /** @see java.lang.Object#hashCode() */
+    /**
+     * @see java.lang.Object#hashCode()
+     */
     @Override
     public int hashCode() {
         return new HashCodeBuilder(-1904185833, -1222355625)

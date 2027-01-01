@@ -22,8 +22,8 @@
 <beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns="http://www.springframework.org/schema/beans"
     xmlns:task="http://www.springframework.org/schema/task"
-    xsi:schemaLocation="http://www.springframework.org/schema/task http://www.springframework.org/schema/task/spring-task-3.1.xsd
-        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.1.xsd">
+    xsi:schemaLocation="http://www.springframework.org/schema/task http://www.springframework.org/schema/task/spring-task.xsd
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
 
     <task:annotation-driven executor="uPortalTaskExecutor" scheduler="uPortalTaskScheduler"/>
 
@@ -42,14 +42,34 @@
         <property name="rejectedExecutionHandler" ref="loggingAbortHandler" />
     </bean>
 
-    <bean id="uPortalTaskScheduler" class="org.apereo.portal.utils.threading.DelegatingThreadPoolTaskScheduler">
-        <property name="initialDelay" value="PT120S" />
-        <property name="executorService" ref="uPortalTaskExecutor" />
+    <bean id="uPortalTaskScheduler" class="org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler">
         <property name="poolSize" value="${org.apereo.portal.task.sched.threadPool.poolSize}" />
         <property name="threadGroupName" value="uP-TaskSchedTG" />
         <property name="threadNamePrefix" value="uP-TaskSched-" />
         <property name="daemon" value="true" />
         <property name="rejectedExecutionHandler" ref="loggingAbortHandler" />
+    </bean>
+
+    <!--
+     | Flushes the portal event queue to the database from the moment uPortal starts. The
+     | aggregator reads only events newer than the last one it aggregated, so on a cluster an event
+     | stored after another node's aggregator passed its time is never aggregated: the flush must
+     | not wait for the other tasks' initial delay. The ScheduledEventFlusher bean below runs the
+     | flush on this scheduler, with its own initial delay
+     | (...PortalEventDaoQueuingEventHandler.flushInitialDelay, default PT0S).
+     +-->
+    <bean id="uPortalEventFlushScheduler" class="org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler">
+        <property name="poolSize" value="1" />
+        <property name="threadGroupName" value="uP-EventFlushTG" />
+        <property name="threadNamePrefix" value="uP-EventFlush-" />
+        <property name="daemon" value="true" />
+        <property name="rejectedExecutionHandler" ref="loggingAbortHandler" />
+    </bean>
+
+    <bean class="org.apereo.portal.events.handlers.db.ScheduledEventFlusher" init-method="schedule">
+        <constructor-arg ref="uPortalEventFlushScheduler" />
+        <constructor-arg ref="portalEventDaoQueuingEventHandler" />
+        <constructor-arg value="${org.apereo.portal.events.handlers.db.PortalEventDaoQueuingEventHandler.flushInitialDelay:PT0S}" />
     </bean>
 
     <task:scheduled-tasks scheduler="uPortalTaskScheduler">
@@ -60,19 +80,18 @@
          +-->
 
         <!-- local tasks -->
-        <task:scheduled ref="portalEventDaoQueuingEventHandler" method="flush" fixed-delay="997"/> <!-- ~1 second period -->
-        <task:scheduled ref="cacheManagerExpiredElementEvictor" method="evictExpiredElements" fixed-delay="61900"/> <!-- ~1 minute period -->
-        <task:scheduled ref="cacheHealthReporterService" method="generateReports" fixed-delay="60013"/> <!-- ~1 minute period -->
-        <task:scheduled ref="portalSearchIndexer" method="updateIndex" fixed-delay="${org.apereo.portal.index.portalSearchIndexer.updateIndexPeriod:58001}"/> <!-- ~1 minute period -->
+        <task:scheduled ref="cacheManager" method="cleanUp" fixed-delay="61900" initial-delay="120000"/> <!-- ~1 minute period -->
+        <task:scheduled ref="cacheHealthReporterService" method="generateReports" fixed-delay="60013" initial-delay="120000"/> <!-- ~1 minute period -->
+        <task:scheduled ref="portalSearchIndexer" method="updateIndex" fixed-delay="${org.apereo.portal.index.portalSearchIndexer.updateIndexPeriod:58001}" initial-delay="120000"/> <!-- ~1 minute period -->
 
         <!-- clustered tasks -->
-        <task:scheduled ref="portletCookieService" method="purgeExpiredCookies" fixed-delay="${org.apereo.portal.portlet.container.services.PortletCookieServiceImpl.purgeExpiredCookiesPeriod}"/>
-        <task:scheduled ref="portletRatingAggregator" method="aggregatePortletRatings" fixed-delay="${org.apereo.portal.aggr.PortletRatingAggregatorImpl.AggregatePortletRatingsPeriod}" />
-        <task:scheduled ref="portalEventAggregationManager" method="aggregateRawEvents" fixed-delay="${org.apereo.portal.events.aggr.PortalEventProcessingManagerImpl.aggregateRawEventsPeriod}"/>
-        <task:scheduled ref="portalEventAggregationManager" method="populateDimensions" fixed-delay="${org.apereo.portal.events.aggr.PortalEventProcessingManagerImpl.populateDimensionsPeriod}"/>
-        <task:scheduled ref="portalEventAggregationManager" method="purgeEventSessions" fixed-delay="${org.apereo.portal.events.aggr.PortalEventProcessingManagerImpl.purgeEventSessionsPeriod}"/>
-        <task:scheduled ref="portalEventAggregationManager" method="purgeRawEvents"     fixed-delay="${org.apereo.portal.events.aggr.PortalEventProcessingManagerImpl.purgeRawEventsPeriod}"/>
-        <task:scheduled ref="portletMaintenanceScheduler" method="updateLifecycleStatus" fixed-delay="${org.apereo.portal.portlets.portletadmin.PortletMaintenanceScheduler.updateLifecyclePeriod}"/>
+        <task:scheduled ref="portletCookieService" method="purgeExpiredCookies" fixed-delay="${org.apereo.portal.portlet.container.services.PortletCookieServiceImpl.purgeExpiredCookiesPeriod}" initial-delay="120000"/>
+        <task:scheduled ref="portletRatingAggregator" method="aggregatePortletRatings" fixed-delay="${org.apereo.portal.aggr.PortletRatingAggregatorImpl.AggregatePortletRatingsPeriod}"  initial-delay="120000"/>
+        <task:scheduled ref="portalEventAggregationManager" method="aggregateRawEvents" fixed-delay="${org.apereo.portal.events.aggr.PortalEventProcessingManagerImpl.aggregateRawEventsPeriod}" initial-delay="120000"/>
+        <task:scheduled ref="portalEventAggregationManager" method="populateDimensions" fixed-delay="${org.apereo.portal.events.aggr.PortalEventProcessingManagerImpl.populateDimensionsPeriod}" initial-delay="120000"/>
+        <task:scheduled ref="portalEventAggregationManager" method="purgeEventSessions" fixed-delay="${org.apereo.portal.events.aggr.PortalEventProcessingManagerImpl.purgeEventSessionsPeriod}" initial-delay="120000"/>
+        <task:scheduled ref="portalEventAggregationManager" method="purgeRawEvents"     fixed-delay="${org.apereo.portal.events.aggr.PortalEventProcessingManagerImpl.purgeRawEventsPeriod}" initial-delay="120000"/>
+        <task:scheduled ref="portletMaintenanceScheduler" method="updateLifecycleStatus" fixed-delay="${org.apereo.portal.portlets.portletadmin.PortletMaintenanceScheduler.updateLifecyclePeriod}" initial-delay="120000"/>
 
     </task:scheduled-tasks>
 </beans>

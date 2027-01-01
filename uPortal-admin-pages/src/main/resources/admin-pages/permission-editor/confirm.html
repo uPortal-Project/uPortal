@@ -1,0 +1,41 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+
+    Asks before the permission to do everything is taken away. The model has the PermissionEditor.Loss
+    as "loss".
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <h3 th:text="#{edit.assignment.for.name(${editor.activityName})}">Edit Assignment for All permissions</h3>
+    <ul th:unless="${loss.names.isEmpty()}">
+        <li th:each="name, row : ${loss.names}" th:text="|${name}: ${#messages.msg(loss.types[row.index].name() == 'DENY' ? 'deny' : 'inherit')}|">Staff: Deny</li>
+    </ul>
+    <p th:unless="${loss.names.isEmpty()}" class="alert theme-warning" th:text="#{admin.permission-editor.removes.all}">It gives every permission.</p>
+    <p th:if="${loss.own}" class="alert theme-danger" th:text="#{admin.permission-editor.loses.own}">You lose it too.</p>
+    <form method="post" th:action="@{|${adminPage.path}/permission|}" class="buttons">
+        <th:block th:replace="~{permission-editor/show :: permission}"></th:block>
+        <input type="hidden" name="change" th:each="change : ${changes}" th:unless="${change.isEmpty()}" th:value="${change}">
+        <button type="submit" name="confirmed" th:value="${loss.key}" class="btn-solid theme-danger" th:text="#{save}">Save</button>
+        <a class="btn-text theme-secondary" th:href="@{|${adminPage.path}${cancel}|}" th:text="#{cancel}">Cancel</a>
+    </form>
+</div>
+</body>
+</html>

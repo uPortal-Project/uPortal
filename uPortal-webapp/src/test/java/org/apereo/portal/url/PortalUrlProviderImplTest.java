@@ -14,9 +14,7 @@
  */
 package org.apereo.portal.url;
 
-import static junit.framework.Assert.assertNull;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import org.apereo.portal.IUserPreferencesManager;
@@ -29,8 +27,8 @@ import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -59,7 +57,7 @@ public class PortalUrlProviderImplTest {
     private final String portletDefinitionFname = "fname1";
     private final MockPortletWindowId portletWindowId = new MockPortletWindowId("w1");
 
-    @Before
+    @BeforeEach
     public void setup() {
         request = new MockHttpServletRequest();
 
@@ -110,7 +108,7 @@ public class PortalUrlProviderImplTest {
         assertEquals(UrlType.RENDER, urlBuilder.getUrlType());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetDefaultUrlMissingLayoutNode() {
         // Setup mock objects
         when(urlProviderLayoutHelper.getDefaultLayoutNodeId(request)).thenReturn(folderNodeId);
@@ -123,7 +121,8 @@ public class PortalUrlProviderImplTest {
         when(urlNodeSyntaxHelper.getDefaultLayoutNodeId(request)).thenReturn(folderNodeId);
 
         // Run the test
-        portalUrlProvider.getDefaultUrl(request);
+        assertThrows(
+                IllegalArgumentException.class, () -> portalUrlProvider.getDefaultUrl(request));
     }
 
     @Test
@@ -148,7 +147,7 @@ public class PortalUrlProviderImplTest {
         assertEquals(UrlType.RENDER, urlBuilder.getUrlType());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testGetPortalUrlBuilderByMissingPortletLayoutNode() {
         // Setup mock objects
         when(urlProviderLayoutHelper.getDefaultLayoutNodeId(request)).thenReturn(folderNodeId);
@@ -157,17 +156,11 @@ public class PortalUrlProviderImplTest {
         when(preferencesManager.getUserLayoutManager()).thenReturn(userLayoutManager);
 
         // Run the test
-        final IPortalUrlBuilder urlBuilder =
-                portalUrlProvider.getPortalUrlBuilderByLayoutNode(
-                        request, folderNodeId, UrlType.RENDER);
-
-        assertNotNull(urlBuilder);
-
-        assertEquals(folderNodeId, urlBuilder.getTargetFolderId());
-        assertEquals(
-                new MockPortletWindowId(portletDefinitionIdStr),
-                urlBuilder.getTargetPortletWindowId());
-        assertEquals(UrlType.RENDER, urlBuilder.getUrlType());
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        portalUrlProvider.getPortalUrlBuilderByLayoutNode(
+                                request, folderNodeId, UrlType.RENDER));
     }
 
     @Test

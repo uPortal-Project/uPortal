@@ -14,27 +14,27 @@
  */
 package org.apereo.portal.layout.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKey;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import javax.persistence.Cacheable;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.MapKey;
-import javax.persistence.OneToMany;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
-import org.apache.commons.lang.Validate;
+import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
 import org.apereo.portal.dao.usertype.FunctionalNameType;
 import org.apereo.portal.layout.om.ILayoutAttributeDescriptor;
 import org.apereo.portal.layout.om.IOutputPropertyDescriptor;
@@ -48,13 +48,12 @@ import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
-import org.hibernate.annotations.Type;
+import org.springframework.util.Assert;
 
 /** JPA implementation of stylesheet descriptor data */
 @Entity
 @Table(name = "UP_SS_DESC")
 @SequenceGenerator(name = "UP_SS_DESC_GEN", sequenceName = "UP_SS_DESC_SEQ", allocationSize = 5)
-@TableGenerator(name = "UP_SS_DESC_GEN", pkColumnValue = "UP_SS_DESC", allocationSize = 5)
 @NaturalIdCache(region = "org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl-NaturalId")
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
@@ -83,7 +82,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
 
     @NaturalId
     @Column(name = "SS_NAME", length = 100, nullable = false)
-    @Type(type = "fname")
+    @Convert(converter = FunctionalNameColumnConverter.class)
     private final String name;
 
     @Column(name = "URL_SYNTAX_HELPER_NAME", length = 100)
@@ -102,7 +101,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
             orphanRemoval = true)
     @JoinColumn(name = "SS_DESC_ID", nullable = false)
     @MapKey(name = "name")
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private Map<String, IOutputPropertyDescriptor> outputProperties =
             new LinkedHashMap<String, IOutputPropertyDescriptor>(0);
@@ -114,7 +113,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
             orphanRemoval = true)
     @MapKey(name = "name")
     @JoinColumn(name = "SS_DESC_ID", nullable = false)
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private Map<String, IStylesheetParameterDescriptor> stylesheetParameters =
             new LinkedHashMap<String, IStylesheetParameterDescriptor>(0);
@@ -126,14 +125,14 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
             orphanRemoval = true)
     @MapKey(name = "name")
     @JoinColumn(name = "SS_DESC_ID", nullable = false)
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private Map<String, ILayoutAttributeDescriptor> layoutAttributes =
             new LinkedHashMap<String, ILayoutAttributeDescriptor>(0);
 
     // Required for Hibernate reflection
     @SuppressWarnings("unused")
-    private StylesheetDescriptorImpl() {
+    protected StylesheetDescriptorImpl() {
         this.id = -1;
         this.entityVersion = -1;
         this.name = null;
@@ -200,7 +199,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
      */
     @Override
     public void setStylesheetResource(String stylesheetResource) {
-        Validate.notEmpty(stylesheetResource);
+        Assert.hasLength(stylesheetResource, "stylesheetResource must not be empty");
         this.stylesheetResource = stylesheetResource;
     }
 
@@ -238,7 +237,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
 
     @Override
     public IOutputPropertyDescriptor getOutputPropertyDescriptor(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.outputProperties.get(name);
     }
 
@@ -258,7 +257,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
 
     @Override
     public IStylesheetParameterDescriptor getStylesheetParameterDescriptor(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.stylesheetParameters.get(name);
     }
 
@@ -278,7 +277,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
 
     @Override
     public ILayoutAttributeDescriptor getLayoutAttributeDescriptor(String name) {
-        Validate.notEmpty(name, "name cannot be null");
+        Assert.hasLength(name, "name cannot be null");
         return this.layoutAttributes.get(name);
     }
 
@@ -318,7 +317,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
         @Override
         public V update(V existingObject, V newObject) {
             existingObject.setDefaultValue(newObject.getDefaultValue());
-            existingObject.setDescription(newObject.getDefaultValue());
+            existingObject.setDescription(newObject.getDescription());
             existingObject.setScope(newObject.getScope());
 
             return existingObject;

@@ -14,9 +14,9 @@
  */
 package org.apereo.portal.rest;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import javax.portlet.WindowState;
-import javax.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apereo.portal.IUserPreferencesManager;
 import org.apereo.portal.IUserProfile;
@@ -27,6 +27,7 @@ import org.apereo.portal.portlet.dao.IPortletDefinitionDao;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.rest.layout.TabListOfNodes;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
 import org.apereo.portal.url.IPortalUrlBuilder;
@@ -36,11 +37,11 @@ import org.apereo.portal.url.UrlType;
 import org.apereo.portal.user.IUserInstance;
 import org.apereo.portal.user.IUserInstanceManager;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.ModelAndView;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -99,7 +100,7 @@ public class LayoutRESTController {
      */
     @Deprecated
     @RequestMapping(value = "/layoutDoc", method = RequestMethod.GET)
-    public ModelAndView getRESTController(
+    public ResponseEntity<Map<String, ?>> getRESTController(
             HttpServletRequest request, @RequestParam(value = "tab", required = false) String tab) {
         final IPerson person = personManager.getPerson(request);
         final List<LayoutPortlet> portlets = new ArrayList<LayoutPortlet>();
@@ -136,10 +137,7 @@ public class LayoutRESTController {
                 }
             }
 
-            final ModelAndView mv = new ModelAndView();
-            mv.addObject("layout", portlets);
-            mv.setViewName("json");
-            return mv;
+            return JsonAnswer.of("layout", portlets);
         } catch (Exception e) {
             log.error("Error retrieving user layout document", e);
         }

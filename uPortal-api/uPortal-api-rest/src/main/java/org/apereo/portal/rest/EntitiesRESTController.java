@@ -14,16 +14,20 @@
  */
 package org.apereo.portal.rest;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.layout.dlm.remoting.IGroupListHelper;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PostAuthorize;
-import org.springframework.security.access.prepost.PostFilter;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.PermissionEvaluator;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class EntitiesRESTController {
 
     private IGroupListHelper groupListHelper;
+    private PermissionEvaluator permissionEvaluator;
 
     /**
      * For injection of the group list helper.
@@ -46,6 +51,11 @@ public class EntitiesRESTController {
         this.groupListHelper = groupListHelper;
     }
 
+    @Autowired
+    public void setPermissionEvaluator(PermissionEvaluator permissionEvaluator) {
+        this.permissionEvaluator = permissionEvaluator;
+    }
+
     /**
      * @param request
      * @param response
@@ -53,16 +63,19 @@ public class EntitiesRESTController {
      * @param entityId
      * @return
      */
-    @PostAuthorize("hasPermission(returnObject, 'VIEW')")
     @RequestMapping(value = "/entities/{entityType}/{entityId}.json", method = RequestMethod.GET)
-    public JsonEntityBean findEntity(
+    public ResponseEntity<Map<String, ?>> findEntity(
             HttpServletRequest request,
             HttpServletResponse response,
             @PathVariable("entityType") String entityType,
             @PathVariable("entityId") String entityId) {
 
         final JsonEntityBean result = groupListHelper.getEntity(entityType, entityId, true);
-        return result;
+        // An unknown entity is refused too
+        if (!mayView(result)) {
+            throw new AccessDeniedException("The user may not view this entity");
+        }
+        return JsonAnswer.of("jsonEntityBean", result);
     }
 
     /**
@@ -72,9 +85,8 @@ public class EntitiesRESTController {
      * @param entityTypes
      * @return
      */
-    @PostFilter("hasPermission(filterObject, 'VIEW')")
     @RequestMapping(value = "/entities.json", method = RequestMethod.GET)
-    public Set<JsonEntityBean> doSearch(
+    public ResponseEntity<Map<String, ?>> doSearch(
             HttpServletRequest request,
             HttpServletResponse response,
             @RequestParam("q") String query,
@@ -89,6 +101,12 @@ public class EntitiesRESTController {
             results.addAll(entities);
         }
 
-        return results;
+        results.removeIf(entity -> !mayView(entity));
+        return JsonAnswer.of("jsonEntityBeanList", results);
+    }
+
+    private boolean mayView(JsonEntityBean entity) {
+        return permissionEvaluator.hasPermission(
+                SecurityContextHolder.getContext().getAuthentication(), entity, "VIEW");
     }
 }

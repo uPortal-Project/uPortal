@@ -14,19 +14,18 @@
  */
 package org.apereo.portal.events.aggr.action;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.io.Serializable;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.Inheritance;
-import javax.persistence.InheritanceType;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Transient;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.events.aggr.AggregationInterval;
 import org.apereo.portal.events.aggr.BaseAggregationImpl;
 import org.apereo.portal.events.aggr.DateDimension;
@@ -34,42 +33,31 @@ import org.apereo.portal.events.aggr.TimeDimension;
 import org.apereo.portal.events.aggr.groups.AggregatedGroupMapping;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
-import org.hibernate.annotations.Index;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
+import org.springframework.util.Assert;
 
 @Entity
-@Table(name = "UP_SEARCH_REQ_AGGR")
+@Table(
+        name = "UP_SEARCH_REQ_AGGR",
+        indexes = {
+            @Index(
+                    name = "IDX_UP_SEARCH_REQ_AGGR_DTI",
+                    columnList = "DATE_DIMENSION_ID, TIME_DIMENSION_ID, AGGR_INTERVAL"),
+            @Index(name = "IDX_UP_SEARCH_REQ_INTRVL", columnList = "AGGR_INTERVAL"),
+            @Index(name = "IDX_UP_SEARCH_REQ_GRP", columnList = "AGGR_GROUP_ID"),
+            @Index(name = "IDX_UP_SEARCH_REQ_TRM", columnList = "SEARCH_TERM")
+        })
 @Inheritance(strategy = InheritanceType.JOINED)
 @SequenceGenerator(
         name = "UP_SEARCH_REQ_AGGR_GEN",
         sequenceName = "UP_SEARCH_REQ_AGGR_SEQ",
         allocationSize = 1000)
-@TableGenerator(
-        name = "UP_SEARCH_REQ_AGGR_GEN",
-        pkColumnValue = "UP_SEARCH_REQ_AGGR_PROP",
-        allocationSize = 1000)
-@org.hibernate.annotations.Table(
-        appliesTo = "UP_SEARCH_REQ_AGGR",
-        indexes = {
-            @Index(
-                    name = "IDX_UP_SEARCH_REQ_AGGR_DTI",
-                    columnNames = {"DATE_DIMENSION_ID", "TIME_DIMENSION_ID", "AGGR_INTERVAL"}),
-            @Index(
-                    name = "IDX_UP_SEARCH_REQ_INTRVL",
-                    columnNames = {"AGGR_INTERVAL"}),
-            @Index(
-                    name = "IDX_UP_SEARCH_REQ_GRP",
-                    columnNames = {"AGGR_GROUP_ID"}),
-            @Index(
-                    name = "IDX_UP_SEARCH_REQ_TRM",
-                    columnNames = {"SEARCH_TERM"})
-        })
 @NaturalIdCache(
         region = "org.apereo.portal.events.aggr.action.SearchRequestAggregationImpl-NaturalId")
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
-public class SearchRequestAggregationImpl
+public final class SearchRequestAggregationImpl
         extends BaseAggregationImpl<
                 SearchRequestAggregationKey, SearchRequestAggregationDiscriminator>
         implements SearchRequestAggregation, Serializable {
@@ -94,7 +82,7 @@ public class SearchRequestAggregationImpl
     @Transient private SearchRequestAggregationDiscriminator aggregationDiscriminator;
 
     @SuppressWarnings("unused")
-    private SearchRequestAggregationImpl() {
+    protected SearchRequestAggregationImpl() {
         super();
         this.id = -1;
         this.searchTerm = null;
@@ -108,7 +96,7 @@ public class SearchRequestAggregationImpl
             String searchTerm) {
         super(timeDimension, dateDimension, interval, aggregatedGroup);
 
-        Validate.notNull(searchTerm);
+        Assert.notNull(searchTerm, "searchTerm must not be null");
 
         this.id = -1;
         this.searchTerm = SearchRequestAggregationUtil.normalizeSearchTerm(searchTerm);

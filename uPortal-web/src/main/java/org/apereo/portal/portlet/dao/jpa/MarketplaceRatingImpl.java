@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.portlet.dao.jpa;
 
-import javax.persistence.Column;
-import javax.persistence.EmbeddedId;
-import javax.persistence.Entity;
-import javax.persistence.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apereo.portal.portlet.marketplace.IMarketplaceRating;
 
@@ -51,18 +51,26 @@ class MarketplaceRatingImpl implements IMarketplaceRating {
     @Override
     public void setReview(String review) {
         if (review != null) {
-            review = review.trim().substring(0, Math.min(review.length(), REVIEW_MAX_LENGTH));
+            // Trim first, then keep at most REVIEW_MAX_LENGTH whole characters (code points)
+            review = review.trim();
+            if (review.codePointCount(0, review.length()) > REVIEW_MAX_LENGTH) {
+                review = review.substring(0, review.offsetByCodePoints(0, REVIEW_MAX_LENGTH));
+            }
         }
         this.review = review;
     }
 
-    /** @return the rating */
+    /**
+     * @return the rating
+     */
     @Override
     public int getRating() {
         return rating;
     }
 
-    /** @param rating must be within range of MAX_RATING and MIN_RATING */
+    /**
+     * @param rating must be within range of MAX_RATING and MIN_RATING
+     */
     @Override
     public void setRating(int rating) {
         if (rating > MAX_RATING || rating < MIN_RATING) {

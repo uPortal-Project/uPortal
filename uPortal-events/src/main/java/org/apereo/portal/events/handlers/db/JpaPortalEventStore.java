@@ -18,22 +18,23 @@ import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.base.Function;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.FlushModeType;
+import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.ParameterExpression;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.metamodel.EntityType;
 import java.io.IOException;
+import java.time.Instant;
+import java.util.Iterator;
 import java.util.List;
-import javax.persistence.Query;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.ParameterExpression;
-import javax.persistence.criteria.Root;
+import java.util.stream.Stream;
 import org.apereo.portal.concurrency.FunctionWithoutResult;
 import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.jpa.BaseRawEventsJpaDao;
-import org.hibernate.FlushMode;
-import org.hibernate.ScrollMode;
-import org.hibernate.ScrollableResults;
-import org.hibernate.Session;
-import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,10 +55,10 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
     private String selectQuery;
     private String selectUnaggregatedQuery;
     private int flushPeriod = 1000;
-    private CriteriaQuery<DateTime> findNewestPersistentPortalEventTimestampQuery;
-    private CriteriaQuery<DateTime> findOldestPersistentPortalEventTimestampQuery;
-    private ParameterExpression<DateTime> startTimeParameter;
-    private ParameterExpression<DateTime> endTimeParameter;
+    private CriteriaQuery<Instant> findNewestPersistentPortalEventTimestampQuery;
+    private CriteriaQuery<Instant> findOldestPersistentPortalEventTimestampQuery;
+    private ParameterExpression<Instant> startTimeParameter;
+    private ParameterExpression<Instant> endTimeParameter;
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -68,7 +69,7 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
 
     /**
      * Frequency that updated events should be flushed during a call to
-     * aggregatePortalEvents(DateTime, DateTime, int, FunctionWithoutResult), defaults to 1000.
+     * aggregatePortalEvents(Instant, Instant, int, FunctionWithoutResult), defaults to 1000.
      */
     @Value(
             "${org.apereo.portal.events.handlers.db.JpaPortalEventStore.aggregationFlushPeriod:1000}")
@@ -78,8 +79,14 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
 
     @Override
     public void afterPropertiesSet() throws Exception {
-        this.startTimeParameter = this.createParameterExpression(DateTime.class, "startTime");
-        this.endTimeParameter = this.createParameterExpression(DateTime.class, "endTime");
+        this.startTimeParameter = this.createParameterExpression(Instant.class, "startTime");
+        this.endTimeParameter = this.createParameterExpression(Instant.class, "endTime");
+
+        // The id is the last sort key (MOD-I191). Its name comes from the metamodel at run time,
+        // because SpotBugs reads the generated PersistentPortalEvent_.id field as unwritten.
+        final EntityType<PersistentPortalEvent> model =
+                this.getEntityManager().getMetamodel().entity(PersistentPortalEvent.class);
+        final String id = model.getId(model.getIdType().getJavaType()).getName();
 
         this.selectQuery =
                 "SELECT e "
@@ -98,6 +105,8 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
                         + " "
                         + "ORDER BY e."
                         + PersistentPortalEvent_.timestamp.getName()
+                        + " ASC, e."
+                        + id
                         + " ASC";
 
         this.selectUnaggregatedQuery =
@@ -127,6 +136,8 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
                         + " = false) "
                         + "ORDER BY e."
                         + PersistentPortalEvent_.timestamp.getName()
+                        + " ASC, e."
+                        + id
                         + " ASC";
 
         this.deleteQuery =
@@ -140,11 +151,11 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
 
         this.findNewestPersistentPortalEventTimestampQuery =
                 this.createCriteriaQuery(
-                        new Function<CriteriaBuilder, CriteriaQuery<DateTime>>() {
+                        new Function<CriteriaBuilder, CriteriaQuery<Instant>>() {
                             @Override
-                            public CriteriaQuery<DateTime> apply(CriteriaBuilder cb) {
-                                final CriteriaQuery<DateTime> criteriaQuery =
-                                        cb.createQuery(DateTime.class);
+                            public CriteriaQuery<Instant> apply(CriteriaBuilder cb) {
+                                final CriteriaQuery<Instant> criteriaQuery =
+                                        cb.createQuery(Instant.class);
                                 final Root<PersistentPortalEvent> eventRoot =
                                         criteriaQuery.from(PersistentPortalEvent.class);
 
@@ -159,11 +170,11 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
 
         this.findOldestPersistentPortalEventTimestampQuery =
                 this.createCriteriaQuery(
-                        new Function<CriteriaBuilder, CriteriaQuery<DateTime>>() {
+                        new Function<CriteriaBuilder, CriteriaQuery<Instant>>() {
                             @Override
-                            public CriteriaQuery<DateTime> apply(CriteriaBuilder cb) {
-                                final CriteriaQuery<DateTime> criteriaQuery =
-                                        cb.createQuery(DateTime.class);
+                            public CriteriaQuery<Instant> apply(CriteriaBuilder cb) {
+                                final CriteriaQuery<Instant> criteriaQuery =
+                                        cb.createQuery(Instant.class);
                                 final Root<PersistentPortalEvent> eventRoot =
                                         criteriaQuery.from(PersistentPortalEvent.class);
 
@@ -226,31 +237,33 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
     }
 
     @Override
-    public DateTime getOldestPortalEventTimestamp() {
-        final TypedQuery<DateTime> query =
+    public Instant getOldestPortalEventTimestamp() {
+        final TypedQuery<Instant> query =
                 this.createQuery(this.findOldestPersistentPortalEventTimestampQuery);
-        final List<DateTime> results = query.getResultList();
+        final List<Instant> results = query.getResultList();
         return DataAccessUtils.uniqueResult(results);
     }
 
     @Override
-    public DateTime getNewestPortalEventTimestamp() {
-        final TypedQuery<DateTime> query =
+    public Instant getNewestPortalEventTimestamp() {
+        final TypedQuery<Instant> query =
                 this.createQuery(this.findNewestPersistentPortalEventTimestampQuery);
-        final List<DateTime> results = query.getResultList();
+        final List<Instant> results = query.getResultList();
         return DataAccessUtils.uniqueResult(results);
     }
 
     @Override
     @RawEventsTransactional
     public boolean aggregatePortalEvents(
-            DateTime startTime,
-            DateTime endTime,
+            Instant startTime,
+            Instant endTime,
             int maxEvents,
             Function<PortalEvent, Boolean> handler) {
-        final Session session = this.getEntityManager().unwrap(Session.class);
-        session.setFlushMode(FlushMode.COMMIT);
-        final org.hibernate.Query query = session.createQuery(this.selectUnaggregatedQuery);
+        final EntityManager entityManager = this.getEntityManager();
+        entityManager.setFlushMode(FlushModeType.COMMIT);
+        final TypedQuery<PersistentPortalEvent> query =
+                entityManager.createQuery(
+                        this.selectUnaggregatedQuery, PersistentPortalEvent.class);
         query.setParameter(this.startTimeParameter.getName(), startTime);
         query.setParameter(this.endTimeParameter.getName(), endTime);
         if (maxEvents > 0) {
@@ -258,59 +271,62 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
         }
 
         int resultCount = 0;
-        for (final ScrollableResults results = query.scroll(ScrollMode.FORWARD_ONLY);
-                results.next(); ) {
-            final PersistentPortalEvent persistentPortalEvent =
-                    (PersistentPortalEvent) results.get(0);
-            final PortalEvent portalEvent;
-            try {
-                portalEvent =
-                        this.toPortalEvent(
-                                persistentPortalEvent.getEventData(),
-                                persistentPortalEvent.getEventType());
-            } catch (RuntimeException e) {
-                this.logger.warn(
-                        "Failed to convert PersistentPortalEvent to PortalEvent: "
-                                + persistentPortalEvent,
-                        e);
+        try (Stream<PersistentPortalEvent> events = query.getResultStream()) {
+            final Iterator<PersistentPortalEvent> iterator = events.iterator();
+            while (iterator.hasNext()) {
+                final PersistentPortalEvent persistentPortalEvent = iterator.next();
+                final PortalEvent portalEvent;
+                try {
+                    portalEvent =
+                            this.toPortalEvent(
+                                    persistentPortalEvent.getEventData(),
+                                    persistentPortalEvent.getEventType());
+                } catch (RuntimeException e) {
+                    this.logger.warn(
+                            "Failed to convert PersistentPortalEvent to PortalEvent: "
+                                    + persistentPortalEvent,
+                            e);
 
-                // Mark the event as error and store the mark to prevent trying to reprocess the
-                // broken event data
-                persistentPortalEvent.setErrorAggregating(true);
-                session.persist(persistentPortalEvent);
+                    // Mark the event as error and store the mark to prevent trying to reprocess the
+                    // broken event data
+                    persistentPortalEvent.setErrorAggregating(true);
+                    entityManager.persist(persistentPortalEvent);
 
-                continue;
-            }
-
-            try {
-
-                final Boolean eventHandled = handler.apply(portalEvent);
-                if (!eventHandled) {
-                    this.logger.debug(
-                            "Aggregation stop requested before processing event {}", portalEvent);
-                    return false;
+                    continue;
                 }
 
-                // Mark the event as aggregated and store the mark
-                persistentPortalEvent.setAggregated(true);
-                session.persist(persistentPortalEvent);
+                try {
 
-                // periodic flush and clear of session to manage memory demands
-                if (++resultCount % this.flushPeriod == 0) {
-                    this.logger.debug(
-                            "Aggregated {} events, flush and clear {} EntityManager.",
-                            resultCount,
-                            BaseRawEventsJpaDao.PERSISTENCE_UNIT_NAME);
-                    session.flush();
-                    session.clear();
+                    final Boolean eventHandled = handler.apply(portalEvent);
+                    if (!eventHandled) {
+                        this.logger.debug(
+                                "Aggregation stop requested before processing event {}",
+                                portalEvent);
+                        return false;
+                    }
+
+                    // Mark the event as aggregated and store the mark
+                    persistentPortalEvent.setAggregated(true);
+                    entityManager.persist(persistentPortalEvent);
+
+                    // periodic flush and clear of session to manage memory demands
+                    if (++resultCount % this.flushPeriod == 0) {
+                        this.logger.debug(
+                                "Aggregated {} events, flush and clear {} EntityManager.",
+                                resultCount,
+                                BaseRawEventsJpaDao.PERSISTENCE_UNIT_NAME);
+                        entityManager.flush();
+                        entityManager.clear();
+                    }
+
+                } catch (Exception e) {
+                    this.logger.warn(
+                            "Failed to aggregate portal event: " + persistentPortalEvent, e);
+                    // mark the event as erred and move on. This will not be picked up by processing
+                    // again
+                    persistentPortalEvent.setErrorAggregating(true);
+                    entityManager.persist(persistentPortalEvent);
                 }
-
-            } catch (Exception e) {
-                this.logger.warn("Failed to aggregate portal event: " + persistentPortalEvent, e);
-                // mark the event as erred and move on. This will not be picked up by processing
-                // again
-                persistentPortalEvent.setErrorAggregating(true);
-                session.persist(persistentPortalEvent);
             }
         }
 
@@ -318,43 +334,48 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
     }
 
     @Override
+    @RawEventsTransactional
     public void getPortalEvents(
-            DateTime startTime, DateTime endTime, FunctionWithoutResult<PortalEvent> handler) {
+            Instant startTime, Instant endTime, FunctionWithoutResult<PortalEvent> handler) {
         this.getPortalEvents(startTime, endTime, -1, handler);
     }
 
     @Override
+    @RawEventsTransactional
     public void getPortalEvents(
-            DateTime startTime,
-            DateTime endTime,
+            Instant startTime,
+            Instant endTime,
             int maxEvents,
             FunctionWithoutResult<PortalEvent> handler) {
-        final Session session = this.getEntityManager().unwrap(Session.class);
-        final org.hibernate.Query query = session.createQuery(this.selectQuery);
+        final EntityManager entityManager = this.getEntityManager();
+        final TypedQuery<PersistentPortalEvent> query =
+                entityManager.createQuery(this.selectQuery, PersistentPortalEvent.class);
         query.setParameter(this.startTimeParameter.getName(), startTime);
         query.setParameter(this.endTimeParameter.getName(), endTime);
         if (maxEvents > 0) {
             query.setMaxResults(maxEvents);
         }
 
-        for (final ScrollableResults results = query.scroll(ScrollMode.FORWARD_ONLY);
-                results.next(); ) {
-            final PersistentPortalEvent persistentPortalEvent =
-                    (PersistentPortalEvent) results.get(0);
-            final PortalEvent portalEvent =
-                    this.toPortalEvent(
-                            persistentPortalEvent.getEventData(),
-                            persistentPortalEvent.getEventType());
-            handler.apply(portalEvent);
-            persistentPortalEvent.setAggregated(true);
-            session.evict(persistentPortalEvent);
+        try (Stream<PersistentPortalEvent> events = query.getResultStream()) {
+            final Iterator<PersistentPortalEvent> iterator = events.iterator();
+            while (iterator.hasNext()) {
+                final PersistentPortalEvent persistentPortalEvent = iterator.next();
+                final PortalEvent portalEvent =
+                        this.toPortalEvent(
+                                persistentPortalEvent.getEventData(),
+                                persistentPortalEvent.getEventType());
+                handler.apply(portalEvent);
+                persistentPortalEvent.setAggregated(true);
+                entityManager.detach(persistentPortalEvent);
+            }
         }
     }
 
     @Override
+    @RawEventsTransactional
     public void getAnalyticsEvents(
-            DateTime startTime,
-            DateTime endTime,
+            Instant startTime,
+            Instant endTime,
             int maxEvents,
             String eventType,
             String userId,
@@ -377,7 +398,7 @@ public class JpaPortalEventStore extends BaseRawEventsJpaDao implements IPortalE
 
     @Override
     @RawEventsTransactional
-    public int deletePortalEventsBefore(DateTime time) {
+    public int deletePortalEventsBefore(Instant time) {
         final Query query = this.getEntityManager().createQuery(this.deleteQuery);
         query.setParameter(this.endTimeParameter.getName(), time);
         return query.executeUpdate();

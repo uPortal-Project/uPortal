@@ -1,0 +1,47 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<div th:fragment="content">
+    <h3 tabindex="-1" autofocus
+        th:text="#{admin.tenant-manager.report(${#messages.msg(report.operation)})}">Report: Add a Tenant</h3>
+    <section th:each="step : ${report.steps}" class="alert"
+             th:classappend="${step.result == 'SUCCESS'} ? 'theme-success' : (${step.result == 'FAIL'} ? 'theme-warning' : 'theme-danger')">
+        <!--/* An alert puts its children side by side, so they are in one */-->
+        <div>
+            <h4><span th:text="#{|admin.tenant-manager.result.${step.result}|}">SUCCESS</span>
+                <span th:text="${step.name}">Tenant Template Data</span></h4>
+            <th:block th:each="message : ${step.messages}">
+                <p th:text="${message.text}">Imported the following entities:</p>
+                <ul th:unless="${message.items.empty}">
+                    <li th:each="item : ${message.items}" th:text="${item}">user contact.user.xml</li>
+                </ul>
+            </th:block>
+        </div>
+    </section>
+    <p th:if="${report.imported}">
+        <span th:text="#{admin.tenant-manager.wait}">Wait five minutes before you use the tenant.</span>
+        <a th:href="@{/p/cache-manager}" th:text="#{admin.tenant-manager.caches}">Open Cache Manager</a>
+    </p>
+    <p><a class="btn-solid theme-primary" th:href="@{${adminPage.path}}" th:text="#{done}">Done</a></p>
+</div>
+</body>
+</html>

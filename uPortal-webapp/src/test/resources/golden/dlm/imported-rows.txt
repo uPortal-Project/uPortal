@@ -1,0 +1,64 @@
+UP_USER 20 fixture-zoe dflt_lay=1 next_struct=25 lst_chan_updt=set
+UP_USER_PROFILE 20 104 default name=HTML browser profile layout=1 structure=DLMTabsColumns theme=Respondr
+UP_USER_LAYOUT 20 1 title=default layout init=1
+UP_LAYOUT_STRUCT 20 1 1 next=23 child=2 ext=null chan=null name=Root folder type=root flags=NNY
+UP_LAYOUT_STRUCT 20 1 2 next=5 child=3 ext=null chan=null name=Umbenannt 名前 🎉 type=regular flags=NNN
+UP_LAYOUT_STRUCT 20 1 3 next=0 child=4 ext=null chan=null name= type=dlm:editSet flags=NNN
+UP_LAYOUT_STRUCT 20 1 4 next=0 child=0 ext=null chan=null name=name type=dlm:edit flags=NNN
+UP_LAYOUT_STRUCT 20 1 5 next=10 child=6 ext=null chan=null name= type=dlm:positionSet flags=NNN
+UP_LAYOUT_STRUCT 20 1 6 next=7 child=0 ext=null chan=null name=u11l1s7 type=dlm:position flags=NNN
+UP_LAYOUT_STRUCT 20 1 7 next=8 child=0 ext=null chan=null name=u10l1s7 type=dlm:position flags=NNN
+UP_LAYOUT_STRUCT 20 1 8 next=9 child=0 ext=null chan=null name=u10l1s14 type=dlm:position flags=NNN
+UP_LAYOUT_STRUCT 20 1 9 next=0 child=0 ext=null chan=null name=s10 type=dlm:position flags=NNN
+UP_LAYOUT_STRUCT 20 1 10 next=18 child=11 ext=null chan=null name=Mine ✓ « » & type=regular flags=NNN
+UP_LAYOUT_STRUCT 20 1 11 next=13 child=12 ext=null chan=null name=Column type=regular flags=NNN
+UP_LAYOUT_STRUCT 20 1 12 next=0 child=0 ext=null chan=112 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 20 1 13 next=0 child=14 ext=null chan=null name=Column type=regular flags=NNN
+UP_LAYOUT_STRUCT 20 1 14 next=15 child=0 ext=null chan=107 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 20 1 15 next=0 child=16 ext=null chan=null name= type=dlm:positionSet flags=NNN
+UP_LAYOUT_STRUCT 20 1 16 next=17 child=0 ext=null chan=null name=n14 type=dlm:position flags=NNN
+UP_LAYOUT_STRUCT 20 1 17 next=0 child=0 ext=null chan=null name=u10l1n10 type=dlm:position flags=NNN
+UP_LAYOUT_STRUCT 20 1 18 next=0 child=19 ext=null chan=null name=_favorite type=favorites flags=NNN
+UP_LAYOUT_STRUCT 20 1 19 next=21 child=20 ext=null chan=null name=Column type=favorite_column flags=NNN
+UP_LAYOUT_STRUCT 20 1 20 next=0 child=0 ext=null chan=109 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 20 1 21 next=0 child=22 ext=null chan=null name= type=dlm:positionSet flags=NNN
+UP_LAYOUT_STRUCT 20 1 22 next=0 child=0 ext=null chan=null name=u12l1s6 type=dlm:position flags=NNN
+UP_LAYOUT_STRUCT 20 1 23 next=0 child=24 ext=null chan=null name= type=dlm:deleteSet flags=NNN
+UP_LAYOUT_STRUCT 20 1 24 next=0 child=0 ext=null chan=null name=u11l1n13 type=dlm:delete flags=NNN
+UP_LAYOUT_PARAM 20 1 2 dlm:origin=u10l1s7
+UP_LAYOUT_PARAM 20 1 18 dlm:origin=u12l1s4
+UP_LAYOUT_PARAM 20 1 19 dlm:origin=u12l1s5
+UP_USER 10 fixture-lo dflt_lay=1 next_struct=17 lst_chan_updt=set
+UP_USER_PROFILE 10 103 default name=HTML browser profile layout=1 structure=DLMTabsColumns theme=Respondr
+UP_USER_LAYOUT 10 1 title=default layout init=1
+UP_LAYOUT_STRUCT 10 1 1 next=0 child=2 ext=null chan=null name=Root folder type=root flags=NNY
+UP_LAYOUT_STRUCT 10 1 2 next=5 child=3 ext=null chan=null name=Page Top folder type=page-top flags=YYY
+UP_LAYOUT_STRUCT 10 1 3 next=4 child=0 ext=null chan=101 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 10 1 4 next=0 child=0 ext=null chan=102 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 10 1 5 next=7 child=6 ext=null chan=null name=Customize folder type=customize flags=YYY
+UP_LAYOUT_STRUCT 10 1 6 next=0 child=0 ext=null chan=103 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 10 1 7 next=14 child=8 ext=null chan=null name=Ünïcødé ✨ Tab type=regular flags=NNN
+UP_LAYOUT_STRUCT 10 1 8 next=11 child=9 ext=null chan=null name=Column type=regular flags=NNN
+UP_LAYOUT_STRUCT 10 1 9 next=10 child=0 ext=null chan=107 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 10 1 10 next=0 child=0 ext=null chan=108 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 10 1 11 next=0 child=12 ext=null chan=null name=Column type=regular flags=NNN
+UP_LAYOUT_STRUCT 10 1 12 next=13 child=0 ext=null chan=109 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 10 1 13 next=0 child=0 ext=null chan=110 name=null type= flags=NNN
+UP_LAYOUT_STRUCT 10 1 14 next=0 child=15 ext=null chan=null name=Zweiter Reiter Ω type=regular flags=NNN
+UP_LAYOUT_STRUCT 10 1 15 next=0 child=16 ext=null chan=null name=Column type=regular flags=NNN
+UP_LAYOUT_STRUCT 10 1 16 next=0 child=0 ext=null chan=111 name=null type= flags=NNN
+UP_LAYOUT_PARAM 10 1 7 dlm:addChildAllowed=true
+UP_LAYOUT_PARAM 10 1 7 dlm:deleteAllowed=false
+UP_LAYOUT_PARAM 10 1 7 dlm:editAllowed=true
+UP_LAYOUT_PARAM 10 1 7 dlm:moveAllowed=true
+UP_LAYOUT_PARAM 10 1 9 dlm:deleteAllowed=false
+UP_LAYOUT_PARAM 10 1 13 dlm:moveAllowed=false
+UP_LAYOUT_PARAM 10 1 14 dlm:deleteAllowed=false
+UP_LAYOUT_PARAM 10 1 14 dlm:editAllowed=false
+UP_LAYOUT_PARAM 10 1 14 dlm:moveAllowed=false
+UP_SS_USER_PREFS 20 104 DLMTabsColumns s11 width=25%
+UP_SS_USER_PREFS 20 104 DLMTabsColumns s13 width=75%
+UP_SS_USER_PREFS 10 103 DLMTabsColumns s11 width=30%
+UP_SS_USER_PREFS 10 103 DLMTabsColumns s14 externalId=fixture-second
+UP_SS_USER_PREFS 10 103 DLMTabsColumns s7 externalId=fixture-unicode
+UP_SS_USER_PREFS 10 103 DLMTabsColumns s8 width=70%

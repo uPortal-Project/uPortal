@@ -1,0 +1,112 @@
+<!--/*
+
+    Licensed to Apereo under one or more contributor license
+    agreements. See the NOTICE file distributed with this work
+    for additional information regarding copyright ownership.
+    Apereo licenses this file to you under the Apache License,
+    Version 2.0 (the "License"); you may not use this file
+    except in compliance with the License.  You may obtain a
+    copy of the License at the following location:
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::content})}">
+<body>
+<!--/* For a user who exists ("username"), and for a new one */-->
+<div th:fragment="content" th:with="step=${username != null ? '/user/edit?username=' + #uris.escapeQueryParam(username) : '/new'}">
+    <p th:if="${username != null}"><a th:href="@{|${adminPage.path}/user|(username=${username})}" th:text="${username}">klee</a></p>
+    <h3 th:text="${username != null} ? #{edit.user} : #{create.new.user}">Edit User</h3>
+    <form method="post" th:action="@{|${adminPage.path}${step}|}" novalidate>
+        <div th:if="${username == null}" class="form-field">
+            <label for="username" th:text="#{username}">Username</label>
+            <input type="text" id="username" name="username" class="form-control" autocomplete="off" maxlength="100" required
+                   th:value="${form.username}"
+                   th:aria-invalid="${errors.containsKey('username') ? 'true' : null}"
+                   th:aria-describedby="${errors.containsKey('username') ? 'username' + '-error' : null}"
+                   th:autofocus="${firstError == 'username'}">
+            <p th:if="${errors.containsKey('username')}" th:id="|${'username'}-error|" class="field-error" th:text="${#messages.msg(errors.get('username'))}">Please enter a username</p>
+        </div>
+        <!--/* The page never sends a password back to the browser */-->
+        <div class="form-field">
+            <label for="password" th:text="#{password}">Password</label>
+            <input type="password" id="password" name="password" class="form-control" autocomplete="new-password"
+                   th:aria-invalid="${errors.containsKey('password') ? 'true' : null}"
+                   th:aria-describedby="${errors.containsKey('password') ? 'password' + '-error' : null}"
+                   th:autofocus="${firstError == 'password'}">
+            <p th:if="${errors.containsKey('password')}" th:id="|${'password'}-error|" class="field-error" th:text="${#messages.msg(errors.get('password'))}">Please enter a username</p>
+        </div>
+        <div class="form-field">
+            <label for="confirm-password" th:text="#{confirm.password}">Confirm Password</label>
+            <input type="password" id="confirm-password" name="confirmPassword" class="form-control" autocomplete="new-password">
+        </div>
+
+        <th:block th:unless="${fields.isEmpty()}">
+            <h4 th:text="#{standard.attributes}">Standard Attributes</h4>
+            <th:block th:each="field : ${fields}">
+                <input type="hidden" name="shown" th:value="${field.name}">
+                <div th:replace="~{:: ${field.group ? 'group' : 'single'}}"></div>
+            </th:block>
+        </th:block>
+
+        <div class="buttons">
+            <button type="submit" class="btn-solid theme-primary" th:text="#{save}">Save</button>
+            <a class="btn-text theme-secondary" th:href="@{|${adminPage.path}${username != null ? '/user?username=' + #uris.escapeQueryParam(username) : ''}|}" th:text="#{cancel}">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<!--/* An attribute with one input */-->
+<div th:fragment="single" class="form-field">
+    <label th:for="${field.parameter}" th:text="${#messages.msgOrNull(field.label)} ?: ${field.label}">Department</label>
+    <input th:if="${field.input == 'TEXT'}" type="text" th:id="${field.parameter}" th:name="${field.parameter}" class="form-control"
+           th:value="${field.value}"
+           th:aria-invalid="${errors.containsKey(field.parameter) ? 'true' : null}"
+                   th:aria-describedby="${errors.containsKey(field.parameter) ? field.parameter + '-error' : null}"
+                   th:autofocus="${firstError == field.parameter}">
+    <textarea th:if="${field.input == 'TEXTAREA'}" th:id="${field.parameter}" th:name="${field.parameter}" class="form-control" rows="4"
+              th:text="${field.value}"
+              th:aria-invalid="${errors.containsKey(field.parameter) ? 'true' : null}"
+                   th:aria-describedby="${errors.containsKey(field.parameter) ? field.parameter + '-error' : null}"
+                   th:autofocus="${firstError == field.parameter}"></textarea>
+    <select th:if="${field.input == 'SELECT'}" th:id="${field.parameter}" th:name="${field.parameter}" class="form-control">
+        <option value=""></option>
+        <option th:each="option : ${field.options}" th:value="${option.key}" th:selected="${field.values.contains(option.key)}"
+                th:text="${#messages.msgOrNull(option.value)} ?: ${option.value}">Library</option>
+    </select>
+    <select th:if="${field.input == 'SELECT_MULTIPLE'}" multiple th:id="${field.parameter}" th:name="${field.parameter}" class="form-control">
+        <option th:each="option : ${field.options}" th:value="${option.key}" th:selected="${field.values.contains(option.key)}"
+                th:text="${#messages.msgOrNull(option.value)} ?: ${option.value}">Library</option>
+    </select>
+    <p th:if="${errors.containsKey(field.parameter)}" th:id="|${field.parameter}-error|" class="field-error" th:text="${#messages.msg(errors.get(field.parameter))}">Please enter a username</p>
+</div>
+
+<!--/* An attribute with several inputs. A new value goes into the empty one at the end */-->
+<fieldset th:fragment="group" class="form-field"
+          th:aria-describedby="${errors.containsKey(field.parameter) ? field.parameter + '-error' : null}">
+    <legend class="form-label" th:text="${#messages.msgOrNull(field.label)} ?: ${field.label}">Phone</legend>
+    <th:block th:if="${field.input == 'TEXTS'}" th:with="label=${#messages.msgOrNull(field.label) ?: field.label}">
+        <input th:each="value : ${field.values}" type="text" th:name="${field.parameter}" class="form-control"
+               th:value="${value}" th:aria-label="${label}"
+               th:aria-invalid="${errors.containsKey(field.parameter) ? 'true' : null}">
+        <input type="text" th:name="${field.parameter}" class="form-control" th:aria-label="#{add.value}" th:placeholder="#{add.value}"
+               th:autofocus="${firstError == field.parameter}">
+    </th:block>
+    <th:block th:unless="${field.input == 'TEXTS'}">
+        <div th:each="option : ${field.options}">
+            <label><input th:type="${field.input == 'RADIO' ? 'radio' : 'checkbox'}" th:name="${field.parameter}" th:value="${option.key}"
+                          th:checked="${field.values.contains(option.key)}">
+                <span th:text="${#messages.msgOrNull(option.value)} ?: ${option.value}">Library</span></label>
+        </div>
+    </th:block>
+    <p th:if="${errors.containsKey(field.parameter)}" th:id="|${field.parameter}-error|" class="field-error" th:text="${#messages.msg(errors.get(field.parameter))}">Please enter a username</p>
+</fieldset>
+</body>
+</html>

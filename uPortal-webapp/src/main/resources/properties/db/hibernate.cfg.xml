@@ -19,10 +19,6 @@
     under the License.
 
 -->
-<!DOCTYPE hibernate-configuration PUBLIC
-        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
-        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
-
 <hibernate-configuration>
     <session-factory name="PortalDb">
         <property name="hibernate.session_factory_name_is_jndi">false</property>
@@ -30,17 +26,22 @@
         <property name="hibernate.generate_statistics">true</property>
 
         <property name="hibernate.max_fetch_depth">3</property>
-        <property name="hibernate.default_batch_fetch_size">4</property>
+        <property name="hibernate.default_batch_fetch_size">16</property>
         <property name="hibernate.jdbc.batch_size">25</property>
-        <property name="hibernate.id.new_generator_mappings">true</property>
+        <!-- On Oracle, Hibernate would create a temporary table for each entity when the portal starts.
+             Only an insert from a select or a bulk change of an entity with several tables uses them -->
+        <property name="hibernate.query.mutation_strategy.global_temporary.create_tables">false</property>
 
         <property name="hibernate.cache.use_query_cache">true</property>
+        <!-- Store the ids of cached entities in a query result, not their rows. With the default (full), Hibernate
+             6.6 can store rows with columns missing, and the next session gets collections without some elements -->
+        <property name="hibernate.cache.query_cache_layout">auto</property>
         <property name="hibernate.cache.use_second_level_cache">true</property>
-        <property name="hibernate.cache.use_minimal_puts">true</property>
+        <!-- Keep this off. Since Hibernate 7, true keeps a READ_WRITE entry without a version out of the cache after
+             its first change: the lock of the change stays there, and a later load doesn't replace it -->
+        <property name="hibernate.cache.use_minimal_puts">false</property>
 
         <property name="hibernate.current_session_context_class">thread</property>
-
-        <mapping resource="properties/db/global.hbm.xml"/>
 
         <mapping class="org.apereo.portal.layout.dao.jpa.StylesheetDescriptorImpl"/>
         <mapping class="org.apereo.portal.layout.dao.jpa.LayoutAttributeDescriptorImpl"/>

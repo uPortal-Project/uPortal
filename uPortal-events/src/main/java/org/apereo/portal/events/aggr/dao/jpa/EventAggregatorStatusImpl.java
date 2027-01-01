@@ -14,21 +14,19 @@
  */
 package org.apereo.portal.events.aggr.dao.jpa;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
 import org.apereo.portal.events.aggr.IEventAggregatorStatus;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.annotations.NaturalIdCache;
-import org.hibernate.annotations.Type;
-import org.joda.time.DateTime;
 
 /** */
 @Entity
@@ -36,10 +34,6 @@ import org.joda.time.DateTime;
 @SequenceGenerator(
         name = "UP_EVENT_AGGR_STATUS_GEN",
         sequenceName = "UP_EVENT_AGGR_STATUS_SEQ",
-        allocationSize = 10)
-@TableGenerator(
-        name = "UP_EVENT_AGGR_STATUS_GEN",
-        pkColumnValue = "UP_EVENT_AGGR_STATUS",
         allocationSize = 10)
 @NaturalIdCache(
         region = "org.apereo.portal.events.aggr.dao.jpa.EventAggregatorStatusImpl-NaturalId")
@@ -63,19 +57,16 @@ class EventAggregatorStatusImpl implements IEventAggregatorStatus {
     private String serverName;
 
     @Column(name = "LAST_START")
-    @Type(type = "dateTime")
-    private DateTime lastStart;
+    private Instant lastStart;
 
     @Column(name = "LAST_END")
-    @Type(type = "dateTime")
-    private DateTime lastEnd;
+    private Instant lastEnd;
 
     @Column(name = "LAST_EVENT_DATE")
-    @Type(type = "dateTime")
-    private DateTime lastEventDateTime;
+    private Instant lastEventDateTime;
 
     @SuppressWarnings("unused")
-    private EventAggregatorStatusImpl() {
+    protected EventAggregatorStatusImpl() {
         this.id = -1;
         this.entityVersion = -1;
         this.processingType = null;
@@ -98,32 +89,32 @@ class EventAggregatorStatusImpl implements IEventAggregatorStatus {
     }
 
     @Override
-    public DateTime getLastStart() {
+    public Instant getLastStart() {
         return this.lastStart;
     }
 
     @Override
-    public void setLastStart(DateTime lastStart) {
+    public void setLastStart(Instant lastStart) {
         this.lastStart = lastStart;
     }
 
     @Override
-    public DateTime getLastEnd() {
+    public Instant getLastEnd() {
         return this.lastEnd;
     }
 
     @Override
-    public void setLastEnd(DateTime lastEnd) {
+    public void setLastEnd(Instant lastEnd) {
         this.lastEnd = lastEnd;
     }
 
     @Override
-    public DateTime getLastEventDate() {
+    public Instant getLastEventDate() {
         return this.lastEventDateTime;
     }
 
     @Override
-    public void setLastEventDate(DateTime lastEventDateTime) {
+    public void setLastEventDate(Instant lastEventDateTime) {
         this.lastEventDateTime = lastEventDateTime;
     }
 

@@ -14,22 +14,22 @@
  */
 package org.apereo.portal.permission.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.io.Serializable;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
-import org.apache.commons.lang.builder.CompareToBuilder;
-import org.apache.commons.lang.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.CompareToBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apereo.portal.dao.usertype.FunctionalNameColumnConverter;
 import org.apereo.portal.permission.IPermissionActivity;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
-import org.hibernate.annotations.Type;
 
 /**
  * PermissionActivityImpl represents the default JPA implementation of IPermissionActivity.
@@ -41,10 +41,6 @@ import org.hibernate.annotations.Type;
 @SequenceGenerator(
         name = "UP_PERMISSION_ACTIVITY_GEN",
         sequenceName = "UP_PERMISSION_ACTIVITY_SEQ",
-        allocationSize = 5)
-@TableGenerator(
-        name = "UP_PERMISSION_ACTIVITY_GEN",
-        pkColumnValue = "UP_PERMISSION_ACTIVITY",
         allocationSize = 5)
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
@@ -62,7 +58,7 @@ class PermissionActivityImpl implements IPermissionActivity, Serializable {
     private final long entityVersion;
 
     @Column(name = "ACTIVITY_FNAME", length = 128, nullable = false, unique = true)
-    @Type(type = "fname")
+    @Convert(converter = FunctionalNameColumnConverter.class)
     private String fname;
 
     @Column(name = "ACTIVITY_NAME", length = 128, nullable = false, unique = true)
@@ -78,7 +74,7 @@ class PermissionActivityImpl implements IPermissionActivity, Serializable {
      * Internal, for hibernate
      */
     @SuppressWarnings("unused")
-    private PermissionActivityImpl() {
+    protected PermissionActivityImpl() {
         this.id = -1;
         this.entityVersion = -1;
     }
@@ -136,7 +132,9 @@ class PermissionActivityImpl implements IPermissionActivity, Serializable {
         return id;
     }
 
-    /** @see java.lang.Object#equals(Object) */
+    /**
+     * @see java.lang.Object#equals(Object)
+     */
     @Override
     public boolean equals(Object obj) {
         if (obj == this) {
@@ -150,7 +148,9 @@ class PermissionActivityImpl implements IPermissionActivity, Serializable {
         return this.fname.equals(activity.getFname());
     }
 
-    /** @see java.lang.Object#hashCode() */
+    /**
+     * @see java.lang.Object#hashCode()
+     */
     @Override
     public int hashCode() {
         return new HashCodeBuilder(464270933, -1074792143).append(this.fname).toHashCode();

@@ -1,0 +1,52 @@
+# The rules of rename.sh: files (a Perl regex on the path), what to find (a Perl regex), what to
+# write ($1 to $3 are its groups). Fields are separated by tabs. They run in this order, line by line.
+
+# Build files: the coordinates. The versions are a manual change, except where the value holds one.
+(^|/)gradle\.properties$	javax\.servlet:javax\.servlet-api:3\.1\.0	jakarta.servlet:jakarta.servlet-api:6.0.0
+(^|/)gradle\.properties$	javax\.servlet:servlet-api:2\.4	jakarta.servlet:jakarta.servlet-api:6.0.0
+\.gradle$	javax\.servlet\.jsp:javax\.servlet\.jsp-api	jakarta.servlet.jsp:jakarta.servlet.jsp-api
+\.gradle$	javax\.servlet:jstl\b	jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api
+\.gradle$	\btaglibs:standard\b	org.glassfish.web:jakarta.servlet.jsp.jstl
+\.gradle$	javax\.xml\.bind:jaxb-api\b	jakarta.xml.bind:jakarta.xml.bind-api
+\.gradle$	group: 'javax\.xml\.bind', module: 'jaxb-api'	group: 'jakarta.xml.bind', module: 'jakarta.xml.bind-api'
+\.gradle$	javax\.annotation:javax\.annotation-api:1\.3\.2	jakarta.annotation:jakarta.annotation-api:2.1.1
+\.gradle$	javax\.persistence:javax\.persistence-api\b	jakarta.persistence:jakarta.persistence-api
+\.gradle$	javax\.mail:mail\b	org.eclipse.angus:angus-mail
+\.gradle$	org\.hibernate:hibernate-core(?!-jakarta)\b	org.hibernate:hibernate-core-jakarta
+\.gradle$	org\.hibernate:hibernate-jpamodelgen(?!-jakarta)\b	org.hibernate:hibernate-jpamodelgen-jakarta
+\.gradle$	org\.jasig\.cas\.client:	org.apereo.cas.client:
+\.gradle$	org\.jvnet\.jaxb2_commons:jaxb2-basics-runtime\b	org.jvnet.jaxb:jaxb-plugins-runtime
+\.gradle$	org\.jvnet\.jaxb2_commons:jaxb2-basics:	org.jvnet.jaxb:jaxb-plugins:
+\.gradle$	org\.jvnet\.jaxb2_commons:jaxb2-basics-ant\b	org.jvnet.jaxb:jaxb-plugins-ant
+\.gradle$	org\.jvnet\.jaxb2_commons\.xjc\.XJC2Task\b	org.jvnet.jaxb.xjc.XJCTask
+\.gradle$	org\.thymeleaf:thymeleaf-spring5\b	org.thymeleaf:thymeleaf-spring6
+\.gradle$	'javax\.servlet\.(\w)	'jakarta.servlet.$1
+
+# Jakarta EE packages, as names, strings and paths. Not renamed, because they aren't here:
+# javax.portlet, javax.ccpp, the JDK's own (javax.sql, naming, crypto, script, management, security,
+# rmi, xml apart from bind, transaction.xa, annotation.processing), javax.cache, and the JSR-305
+# annotations in javax.annotation (Nullable, Nonnull, concurrent, meta).
+\.(java|groovy|xml|jsp|jspf|tag|tagf|tld|properties|crn|xsl|xjb|html|sql|txt)$|/archunit_store/	(?<![\w.])javax([./])(servlet|persistence|mail|activation|el|websocket|ejb|jms|inject|validation|interceptor|enterprise|faces|json|batch)\b	jakarta$1$2
+\.(java|groovy|xml|jsp|jspf|tag|tagf|tld|properties|crn|xsl|xjb|html|sql|txt)$|/archunit_store/	(?<![\w.])javax([./])(ws[./]rs|xml[./]bind|xml[./]soap|xml[./]ws|security[./]auth[./]message)\b	jakarta$1$2
+\.(java|groovy|xml|jsp|jspf|tag|tagf|tld|properties|crn|xsl|xjb|html|sql|txt)$|/archunit_store/	(?<![\w.])javax([./])transaction\b(?![./]xa)	jakarta$1transaction
+\.(java|groovy|xml|jsp|jspf|tag|tagf|tld|properties|crn|xsl|xjb|html|sql|txt)$|/archunit_store/	(?<![\w.])javax([./])annotation([./])(PostConstruct|PreDestroy|Resources?|Generated|ManagedBean|Priority|security|sql)\b	jakarta$1annotation$2$3
+
+# Libraries whose own packages moved in their first Jakarta release, or carry Spring's version
+\.(java|groovy|xml|jsp|jspf|tag|tagf|tld|properties|crn|xsl|xjb|html|sql|txt)$|/archunit_store/	\borg\.jasig\.cas\.client\b	org.apereo.cas.client
+\.(java|groovy|xml|jsp|jspf|tag|tagf|tld|properties|crn|xsl|xjb|html|sql|txt)$|/archunit_store/	\borg\.jvnet\.jaxb2_commons\b	org.jvnet.jaxb
+\.(java|groovy|xml|jsp|jspf|tag|tagf|tld|properties|crn|xsl|xjb|html|sql|txt)$|/archunit_store/	\borg\.thymeleaf\.spring5\b	org.thymeleaf.spring6
+
+# XML namespaces. The portlet namespaces and the JSTL URIs stay: Jakarta Tags 3.0 still has the old URIs.
+(^|/)web\.xml$|\.tld$	http://(?:java\.sun\.com|xmlns\.jcp\.org)/xml/ns/javaee/web-app_\d_\d\.xsd	https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd
+(^|/)web\.xml$|\.tld$	http://(?:java\.sun\.com|xmlns\.jcp\.org)/xml/ns/javaee/web-jsptaglibrary_2_1\.xsd	https://jakarta.ee/xml/ns/jakartaee/web-jsptaglibrary_3_0.xsd
+(^|/)web\.xml$|\.tld$	http://(?:java\.sun\.com|xmlns\.jcp\.org)/xml/ns/javaee\b	https://jakarta.ee/xml/ns/jakartaee
+(^|/)(persistence|orm)\.xml$	http://(?:java\.sun\.com|xmlns\.jcp\.org)/xml/ns/persistence/(orm|persistence)_\d_\d\.xsd	https://jakarta.ee/xml/ns/persistence/$1_3_0.xsd
+(^|/)(persistence|orm)\.xml$	http://(?:java\.sun\.com|xmlns\.jcp\.org)/xml/ns/persistence\b	https://jakarta.ee/xml/ns/persistence
+\.xjb$	http://java\.sun\.com/xml/ns/jaxb/bindingschema_2_\d\.xsd	https://jakarta.ee/xml/ns/jaxb/bindingschema_3_0.xsd
+\.xjb$	http://java\.sun\.com/xml/ns/jaxb(?!/xjc)	https://jakarta.ee/xml/ns/jaxb
+\.xjb$	jaxb:version="2\.\d"	jaxb:version="3.0"
+
+# The version attribute of the root elements, where it stands on the line of the schema or alone
+(^|/)web\.xml$	(<web-app\b[^>]*|^\s*)version="(?:2\.\d|3\.\d|4\.0)"	$1version="6.0"
+\.tld$	(<taglib\b[^>]*|^\s*)version="2\.1"	$1version="3.0"
+(^|/)(persistence|orm)\.xml$	(<(?:persistence|entity-mappings)\b[^>]*|^\s*)version="2\.\d"	$1version="3.0"

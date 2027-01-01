@@ -14,15 +14,15 @@
  */
 package org.apereo.portal.rendering.xslt;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
-import javax.annotation.PostConstruct;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.spring.spel.IPortalSpELService;
 import org.apereo.portal.utils.cache.CacheKey;
 import org.slf4j.Logger;

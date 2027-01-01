@@ -14,21 +14,21 @@
  */
 package org.apereo.portal.rest;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import org.apache.commons.lang.Validate;
 import org.apereo.portal.portlet.dao.IMarketplaceRatingDao;
 import org.apereo.portal.portlet.marketplace.IMarketplaceRating;
 import org.apereo.portal.portlet.marketplace.IMarketplaceService;
 import org.apereo.portal.portlet.marketplace.MarketplacePortletDefinition;
-import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.PortletCategory;
 import org.apereo.portal.rest.layout.MarketplaceEntry;
 import org.apereo.portal.rest.layout.MarketplaceEntryRating;
+import org.apereo.portal.rest.utils.JsonAnswer;
 import org.apereo.portal.security.AuthorizationPrincipalHelper;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPerson;
@@ -36,12 +36,12 @@ import org.apereo.portal.security.IPersonManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.ModelAndView;
 
 @Controller
 public class MarketplaceRESTController {
@@ -68,7 +68,7 @@ public class MarketplaceRESTController {
     }
 
     @RequestMapping(value = "/marketplace/entries.json", method = RequestMethod.GET)
-    public ModelAndView marketplaceEntriesFeed(HttpServletRequest request) {
+    public ResponseEntity<Map<String, ?>> marketplaceEntriesFeed(HttpServletRequest request) {
         final IPerson user = personManager.getPerson(request);
 
         final Set<PortletCategory> empty =
@@ -76,11 +76,11 @@ public class MarketplaceRESTController {
         final Set<MarketplaceEntry> marketplaceEntries =
                 marketplaceService.browseableMarketplaceEntriesFor(user, empty);
 
-        return new ModelAndView("json", "portlets", marketplaceEntries);
+        return JsonAnswer.of("portlets", marketplaceEntries);
     }
 
-    @RequestMapping(value = "/marketplace/entry/{fname}.json")
-    public ModelAndView marketplaceEntryFeed(
+    @RequestMapping(value = "/marketplace/entry/{fname}.json", method = RequestMethod.GET)
+    public ResponseEntity<Map<String, ?>> marketplaceEntryFeed(
             HttpServletRequest request, HttpServletResponse response, @PathVariable String fname) {
         final IPerson user = personManager.getPerson(request);
         final IAuthorizationPrincipal principal =
@@ -93,30 +93,27 @@ public class MarketplaceRESTController {
             MarketplaceEntry entry = new MarketplaceEntry(marketplacePortletDefinition, true, user);
             entry.setCanAdd(marketplaceService.mayAddPortlet(user, marketplacePortletDefinition));
 
-            return new ModelAndView("json", "entry", entry);
+            return JsonAnswer.of("entry", entry);
         }
 
         response.setStatus(HttpServletResponse.SC_NO_CONTENT);
         return null;
     }
 
-    /** @since 5.0 */
+    /**
+     * @since 5.0
+     */
     @RequestMapping(value = "/v5-0/marketplace/{fname}/ratings", method = RequestMethod.GET)
-    public ModelAndView getPortletRatings(HttpServletRequest request, @PathVariable String fname) {
+    public ResponseEntity<Map<String, ?>> getPortletRatings(
+            HttpServletRequest request, HttpServletResponse response, @PathVariable String fname) {
+        final MarketplacePortletDefinition portletDefinition = findPortlet(request, fname);
+        if (portletDefinition == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return null;
+        }
 
-        // TODO:  This method should send 404 or 403 in appropriate circumstances
-
-        Validate.notNull(fname, "Please supply a portlet to get rating for - should not be null");
-        IPortletDefinition marketplacePortletDefinition =
-                (IPortletDefinition)
-                        marketplaceService.getOrCreateMarketplacePortletDefinitionIfTheFnameExists(
-                                fname);
-
-        final IPerson user = personManager.getPerson(request);
-        final IAuthorizationPrincipal principal =
-                AuthorizationPrincipalHelper.principalFromUser(user);
-        if (principal.canManage(
-                marketplacePortletDefinition.getPortletDefinitionId().getStringId())) {
+        if (principalOf(request)
+                .canManage(portletDefinition.getPortletDefinitionId().getStringId())) {
             Set<IMarketplaceRating> portletRatings = marketplaceRatingDAO.getRatingsByFname(fname);
 
             if (portletRatings != null) {
@@ -125,44 +122,84 @@ public class MarketplaceRESTController {
                     ratingResults.add(new MarketplaceEntryRating(imr.getRating(), imr.getReview()));
                 }
 
-                return new ModelAndView("json", "ratings", ratingResults);
+                return JsonAnswer.of("ratings", ratingResults);
             }
         }
 
-        return new ModelAndView("json", "ratings", null);
+        return JsonAnswer.of("ratings", null);
     }
 
     @RequestMapping(value = "/marketplace/{fname}/getRating", method = RequestMethod.GET)
-    public ModelAndView getUserRating(HttpServletRequest request, @PathVariable String fname) {
-        Validate.notNull(fname, "Please supply a portlet to get rating for - should not be null");
-        IMarketplaceRating tempRating =
-                marketplaceRatingDAO.getRating(
-                        request.getRemoteUser(),
-                        marketplaceService.getOrCreateMarketplacePortletDefinitionIfTheFnameExists(
-                                fname));
+    public ResponseEntity<Map<String, ?>> getUserRating(
+            HttpServletRequest request, HttpServletResponse response, @PathVariable String fname) {
+        final MarketplacePortletDefinition portletDefinition = findPortlet(request, fname);
+        if (portletDefinition == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return null;
+        }
+
+        // All guests have the same few user names, so a rating under one isn't this guest's own
+        final IMarketplaceRating tempRating =
+                isGuest(request)
+                        ? null
+                        : marketplaceRatingDAO.getRating(
+                                request.getRemoteUser(), portletDefinition);
         if (tempRating != null) {
-            return new ModelAndView(
-                    "json",
+            return JsonAnswer.of(
                     "rating",
                     new MarketplaceEntryRating(tempRating.getRating(), tempRating.getReview()));
         }
-        return new ModelAndView("json", "rating", null);
+        return JsonAnswer.of("rating", null);
     }
 
     @RequestMapping(value = "/marketplace/{fname}/rating/{rating}", method = RequestMethod.POST)
-    public ModelAndView saveUserRating(
+    public ResponseEntity<Map<String, ?>> saveUserRating(
             HttpServletRequest request,
+            HttpServletResponse response,
             @PathVariable String fname,
-            @PathVariable String rating,
+            @PathVariable int rating,
             @RequestParam(required = false) String review) {
-        Validate.notNull(rating, "Please supply a rating - should not be null");
-        Validate.notNull(fname, "Please supply a portlet to rate - should not be null");
+        final MarketplacePortletDefinition portletDefinition = findPortlet(request, fname);
+        if (portletDefinition == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return null;
+        }
+
+        if (isGuest(request)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return null;
+        }
+
         marketplaceRatingDAO.createOrUpdateRating(
-                Integer.parseInt(rating),
-                request.getRemoteUser(),
-                review,
-                marketplaceService.getOrCreateMarketplacePortletDefinitionIfTheFnameExists(fname));
-        return new ModelAndView(
-                "json", "rating", new MarketplaceEntryRating(Integer.parseInt(rating), review));
+                rating, request.getRemoteUser(), review, portletDefinition);
+        return JsonAnswer.of("rating", new MarketplaceEntryRating(rating, review));
+    }
+
+    /**
+     * The portlet with this fname, or null when it doesn't exist or the user may not see it. A user
+     * may rate a portlet that they may use, also when they may not browse to it.
+     */
+    private MarketplacePortletDefinition findPortlet(HttpServletRequest request, String fname) {
+        final MarketplacePortletDefinition portletDefinition =
+                marketplaceService.getOrCreateMarketplacePortletDefinitionIfTheFnameExists(fname);
+        if (portletDefinition == null) {
+            return null;
+        }
+        final IAuthorizationPrincipal principal = principalOf(request);
+        final String id = portletDefinition.getPortletDefinitionId().getStringId();
+        return marketplaceService.mayBrowsePortlet(principal, portletDefinition)
+                        || principal.canRender(id)
+                        || principal.canManage(id)
+                ? portletDefinition
+                : null;
+    }
+
+    private boolean isGuest(HttpServletRequest request) {
+        final IPerson person = personManager.getPerson(request);
+        return person == null || person.isGuest();
+    }
+
+    private IAuthorizationPrincipal principalOf(HttpServletRequest request) {
+        return AuthorizationPrincipalHelper.principalFromUser(personManager.getPerson(request));
     }
 }

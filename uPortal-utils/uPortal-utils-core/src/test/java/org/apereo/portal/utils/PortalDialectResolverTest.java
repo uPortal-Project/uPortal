@@ -1,0 +1,140 @@
+/**
+ * Licensed to Apereo under one or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information regarding copyright ownership. Apereo
+ * licenses this file to you under the Apache License, Version 2.0 (the "License"); you may not use
+ * this file except in compliance with the License. You may obtain a copy of the License at the
+ * following location:
+ *
+ * <p>http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * <p>Unless required by applicable law or agreed to in writing, software distributed under the
+ * License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+ * express or implied. See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.apereo.portal.utils;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.sql.DatabaseMetaData;
+import java.util.Collections;
+import java.util.Map;
+import org.hibernate.dialect.DatabaseVersion;
+import org.hibernate.dialect.Dialect;
+import org.hibernate.engine.jdbc.dialect.internal.StandardDialectResolver;
+import org.hibernate.engine.jdbc.dialect.spi.DialectResolutionInfo;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The dialect uPortal uses for each database: {@link PortalDialectResolver} first, then Hibernate's
+ * standard resolver, as {@code hibernate.dialect_resolvers} configures it. The dialect decides
+ * column types and whether ids are backed by sequences or one-row tables, so these choices must not
+ * move without a database migration.
+ */
+public class PortalDialectResolverTest {
+
+    private static final String DIALECTS = "org.apereo.portal.utils.hibernate7.dialects.";
+
+    @Test
+    public void hsqldb() {
+        assertDialect("PortalHsqlDialect", "HSQL Database Engine", 2, 7, null);
+    }
+
+    @Test
+    public void postgresql() {
+        assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 18, 0, null);
+        assertDialect("PortalPostgreSQLDialect", "PostgreSQL", 19, 0, null);
+    }
+
+    @Test
+    public void mysqlAndMariadb() {
+        assertDialect("PortalMySQLDialect", "MySQL", 9, 7, "MySQL Connector/J");
+        // MariaDB Connector/J with useMysqlMetadata=true
+        assertDialect("PortalMariaDBDialect", "MySQL", 12, 3, "MariaDB Connector/J");
+        // MariaDB Connector/J without it
+        assertDialect("PortalMariaDBDialect", "MariaDB", 12, 3, "MariaDB Connector/J");
+        final DatabaseVersion version =
+                resolve("MariaDB", 13, 1, "MariaDB Connector/J").getVersion();
+        assertEquals(13, version.getMajor());
+        assertEquals(1, version.getMinor());
+    }
+
+    @Test
+    public void sqlServer() {
+        assertDialect("PortalSQLServerDialect", "Microsoft SQL Server", 17, 0, null);
+    }
+
+    @Test
+    public void oracle() {
+        assertDialect("PortalOracleDialect", "Oracle", 23, 26, null);
+    }
+
+    private static void assertDialect(
+            String expected, String databaseName, int major, int minor, String driverName) {
+        final Dialect dialect = resolve(databaseName, major, minor, driverName);
+        assertEquals(
+                DIALECTS + expected,
+                dialect == null ? null : dialect.getClass().getName(),
+                databaseName + " " + major + "." + minor);
+    }
+
+    private static Dialect resolve(String databaseName, int major, int minor, String driverName) {
+        final DialectResolutionInfo info =
+                new DialectResolutionInfo() {
+                    @Override
+                    public String getDatabaseName() {
+                        return databaseName;
+                    }
+
+                    @Override
+                    public int getDatabaseMajorVersion() {
+                        return major;
+                    }
+
+                    @Override
+                    public int getDatabaseMinorVersion() {
+                        return minor;
+                    }
+
+                    @Override
+                    public String getDatabaseVersion() {
+                        return major
+                                + "."
+                                + minor
+                                + ("MariaDB Connector/J".equals(driverName) ? "-MariaDB" : "");
+                    }
+
+                    @Override
+                    public DatabaseMetaData getDatabaseMetadata() {
+                        return null;
+                    }
+
+                    @Override
+                    public String getSQLKeywords() {
+                        return "";
+                    }
+
+                    @Override
+                    public Map<String, Object> getConfigurationValues() {
+                        return Collections.emptyMap();
+                    }
+
+                    @Override
+                    public String getDriverName() {
+                        return driverName;
+                    }
+
+                    @Override
+                    public int getDriverMajorVersion() {
+                        return NO_VERSION;
+                    }
+
+                    @Override
+                    public int getDriverMinorVersion() {
+                        return NO_VERSION;
+                    }
+                };
+        final Dialect dialect = new PortalDialectResolver().resolveDialect(info);
+        return dialect != null ? dialect : new StandardDialectResolver().resolveDialect(info);
+    }
+}

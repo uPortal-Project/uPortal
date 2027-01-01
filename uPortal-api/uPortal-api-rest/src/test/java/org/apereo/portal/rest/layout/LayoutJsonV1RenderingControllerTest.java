@@ -14,37 +14,41 @@
  */
 package org.apereo.portal.rest.layout;
 
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import org.apereo.portal.layout.IStylesheetUserPreferencesService;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
 import org.apereo.portal.rendering.IPortalRenderingPipeline;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 public class LayoutJsonV1RenderingControllerTest {
-    @InjectMocks LayoutJsonV43RenderingController controller;
+    @InjectMocks LayoutJsonV1RenderingController controller;
     @Mock private HttpServletRequest req;
     @Mock private HttpServletResponse res;
     @Mock private IPortalRenderingPipeline portalRenderingPipeline;
     @Mock private IPortletWindowRegistry portletWindowRegistry;
     @Mock private IStylesheetUserPreferencesService stylesheetUserPrefService;
 
-    @Before
+    @BeforeEach
     public void setup() {
-        controller = new LayoutJsonV43RenderingController();
+        controller = new LayoutJsonV1RenderingController();
         MockitoAnnotations.initMocks(this);
     }
 
     @Test
     public void testRenderRequest() throws IOException, ServletException {
-        controller.renderRequest(req, res);
+        controller.v1RenderRequest(req, res);
+        // Both have to be in the default data, or the address answers 500
+        Mockito.verify(stylesheetUserPrefService)
+                .setStructureStylesheetOverride(req, "DLMTabsColumnsJS");
+        Mockito.verify(stylesheetUserPrefService).setThemeStyleSheetOverride(req, "JsonLayout");
         Mockito.verify(portletWindowRegistry).disablePersistentWindowStates(req);
         Mockito.verify(portalRenderingPipeline).renderState(req, res);
     }

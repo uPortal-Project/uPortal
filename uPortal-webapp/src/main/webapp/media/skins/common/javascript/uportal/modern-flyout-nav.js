@@ -28,7 +28,6 @@ class ModernFlyoutNav {
 
         this.flyoutMenu = null;
         this.flyoutList = null;
-        this.isOpen = false;
 
         this.init();
     }
@@ -53,50 +52,20 @@ class ModernFlyoutNav {
     }
 
     bindEvents() {
-        this.container.addEventListener('mouseenter', () => {
-            if (this.flyoutList.innerHTML.trim() !== '') {
-                this.openFlyout();
-            }
-        });
-
-        this.container.addEventListener('mouseleave', () => {
-            this.closeFlyout();
-        });
-
-        if (this.dropdownToggle) {
-            this.dropdownToggle.addEventListener('click', (event_) => {
-                event_.preventDefault();
-                if (this.isOpen) {
-                    this.closeFlyout();
-                } else if (this.flyoutList.innerHTML.trim() !== '') {
-                    this.openFlyout();
-                }
-            });
-        }
+        // modern-menus.js opens the menu with a click or a key
+        this.container.addEventListener('mouseenter', () => this.openFlyout());
+        this.container.addEventListener('mouseleave', () => this.closeFlyout());
     }
 
     openFlyout() {
-        if (this.isOpen) return;
-
-        // Make measurable but invisible before positioning
-        this.flyoutMenu.style.visibility = 'hidden';
-        this.flyoutMenu.style.display = 'block';
-        this.calculatePosition();
-        this.flyoutMenu.style.visibility = '';
-        if (this.dropdownToggle) {
-            this.dropdownToggle.setAttribute('aria-expanded', 'true');
+        if (this.dropdownToggle && this.flyoutList.innerHTML.trim() !== '') {
+            up.menus.open(this.dropdownToggle);
+            this.calculatePosition();
         }
-        this.isOpen = true;
     }
 
     closeFlyout() {
-        if (!this.isOpen) return;
-
-        this.flyoutMenu.style.display = 'none';
-        if (this.dropdownToggle) {
-            this.dropdownToggle.setAttribute('aria-expanded', 'false');
-        }
-        this.isOpen = false;
+        if (this.dropdownToggle) up.menus.close(this.dropdownToggle);
     }
 
     calculatePosition() {

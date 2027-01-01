@@ -1,0 +1,839 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+/*
+------------------------------------
+  uPortal Gallery.
+------------------------------------
+ * The gallery is a sliding drawer that provides interfaces for customizing the protal.
+ */
+
+/* Gallery Variables */
+
+/* Gallery Mixins */
+
+/* Gallery Styles */
+.portal {
+  .up-gallery {
+    background: var(--up-grayscale10);
+    border: 1px solid var(--up-grayscale4);
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    box-sizing: border-box;
+
+    div {
+      margin: 0;
+      padding: 0;
+    }
+
+    .handle {
+      /* Clickable handle that opens the drawer. Once open, the handle can be clicked to close the drawer. */
+      background: var(--up-black) url("./common/images/gallery-bar.png")
+        calc(50% - var(--up-direction) * 50%) bottom repeat-x;
+
+      a {
+        background: var(--up-white) scroll
+          url("./common/images/gallery-handle.png")
+          calc(50% - var(--up-direction) * 50%) 0 repeat-x;
+        color: var(--up-grayscale9);
+        border: 1px solid var(--up-grayscale7);
+        border-top: none;
+
+        span {
+          background-image: url("./common/images/gallery-handle-arrow-down.png");
+          background-position: calc(50% + var(--up-direction) * 50%) center;
+          background-repeat: no-repeat;
+        }
+      }
+
+      .handle-arrow-up {
+        background-image: url("./common/images/gallery-handle-arrow-up.png") !important;
+      }
+    }
+
+    .gallery-inner {
+      display: none;
+      overflow: hidden;
+      min-height: 200px;
+      position: relative;
+
+      .menu-wrapper {
+        display: block;
+        float: inline-start;
+        min-height: 200px;
+        position: relative;
+        width: 130px;
+
+        /* The navigation menu of gallery views. */
+        .menu {
+          background: var(--up-grayscale9);
+          min-height: 190px;
+          margin-block: 0;
+          margin-inline: 15px auto;
+          padding: 10px 0 0;
+          position: relative;
+          width: 100px;
+          border: 1px solid var(--up-grayscale3);
+
+          li {
+            background: var(--up-grayscale8);
+            cursor: pointer;
+            height: 34px;
+            list-style: none;
+            margin: 0;
+            position: relative;
+            border: 1px solid var(--up-grayscale7);
+
+            a {
+              color: var(--up-white);
+              text-decoration: none;
+
+              span {
+                bottom: 0;
+                display: block;
+                font-size: 12px;
+                font-weight: bold;
+                margin-inline-end: -2px;
+                padding: 8px;
+              }
+            }
+
+            &:hover,
+            &:active {
+              background: var(--up-color1-darker);
+
+              a {
+                color: var(--up-white);
+              }
+            }
+          }
+
+          .active {
+            background: var(--up-grayscale10);
+            margin-inline-end: -1px;
+            border-inline-end: none;
+
+            a {
+              color: var(--up-white);
+            }
+
+            span {
+              background: transparent
+                url("./common/images/gallery-arrow-right.png")
+                calc(50% + var(--up-direction) * 40%) 50% no-repeat;
+              position: relative;
+            }
+
+            &:hover {
+              background: var(--up-grayscale10);
+            }
+          }
+
+          li.last {
+            border-bottom-width: 1px;
+            border-bottom-style: solid;
+          }
+        }
+      } /* end .menu-wrapper */
+
+      .content-filters-wrapper {
+        /* Search and category filters for the add portlet and use portlet views. */
+        background: var(--up-grayscale9);
+        border: 1px solid var(--up-grayscale8);
+        float: inline-start;
+        border-radius: 5px;
+        background-clip: padding-box;
+
+        h3,
+        .h3 {
+          /* Filter titles */
+          background: var(--up-grayscale10);
+          color: var(--up-color1);
+          margin: 0;
+          padding: 5px 0 0;
+          cursor: pointer;
+          font-size: 12px;
+          border-radius: 5px 5px 0 0;
+          background-clip: padding-box;
+
+          span {
+            padding: 1px 10px;
+          }
+        }
+
+        h3:hover,
+        .h3:hover,
+        h3:focus,
+        .h3:focus {
+          color: var(--up-color1-lighter);
+        }
+
+        .active {
+          h3,
+          .h3 {
+            span {
+              background: var(--up-grayscale9);
+              color: var(--up-white);
+              border-radius: 5px 5px 0 0;
+              background-clip: padding-box;
+            }
+          }
+        }
+
+        .active h3:hover,
+        .active .h3:hover,
+        .active h3:focus,
+        .active .h3:focus {
+          color: var(--up-color1-lighter);
+        }
+
+        h4,
+        .h4 {
+          /* Filter subtitles */
+          color: var(--up-grayscale2);
+          border-bottom: 1px dotted var(--up-grayscale9);
+        }
+
+        .portlet-search-input {
+          /* Filter search */
+          background: var(--up-grayscale8);
+          color: var(--up-white);
+          padding: 0.3em;
+          border-radius: 5px;
+          background-clip: padding-box;
+
+          &:hover {
+            background: var(--up-grayscale7);
+          }
+
+          &:focus {
+            color: var(--up-black);
+            background: var(--up-white);
+          }
+        }
+
+        .categories {
+          /* Filter categories */
+          a {
+            color: var(--up-grayscale3);
+          }
+
+          a:hover,
+          a:focus {
+            color: var(--up-color1);
+          }
+
+          .active a {
+            color: var(--up-white);
+          }
+        }
+      } /* end .content-filters-wrapper */
+
+      .results-wrapper {
+        /* Results section of the gallery. Lists portlets, skins, or layout options. */
+        padding-bottom: 5px;
+        color: var(--up-grayscale4);
+
+        .layout-wrapper .ri-link,
+        .skins-wrapper .ri-link,
+        .portlet.result-item {
+          background: var(--up-grayscale10);
+          border: 1px solid var(--up-grayscale5);
+          border-radius: 5px;
+          background-clip: padding-box;
+          box-shadow: calc(var(--up-direction) * 1px) 1px 2px #000;
+
+          &:hover,
+          &:focus,
+          &:active {
+            background: var(--up-grayscale9);
+            background: linear-gradient(
+              to bottom,
+              var(--up-grayscale10),
+              #060606
+            );
+          }
+        }
+
+        .layout-wrapper,
+        .skins-wrapper {
+          .ri-link {
+            border-radius: 0;
+            border-start-end-radius: 5px;
+            background-clip: padding-box;
+            background: linear-gradient(
+              to bottom,
+              darkgrey,
+              var(--up-grayscale8)
+            );
+          }
+        }
+
+        .results-item.disabled {
+          border-color: #3a3a3a !important;
+          opacity: 20;
+
+          &:hover,
+          &:focus,
+          a:hover,
+          a:focus {
+            background: none !important;
+            cursor: default !important;
+          }
+        }
+
+        .results-item.selected .ri-link {
+          background: var(--up-grayscale8);
+          border-width: 3px;
+          border-style: solid;
+          border-color: var(--up-color1);
+          margin-bottom: -6px;
+        }
+
+        .ri-wrapper {
+          .ri-utility {
+            height: 16px;
+            background: var(--up-grayscale9);
+            border-radius: 5px 5px 0 0;
+            background-clip: padding-box;
+          }
+
+          .portlet-thumb-gripper {
+            background: var(--up-grayscale9) url("./common/images/gripper.png")
+              calc(50% + var(--up-direction) * (5px - 50%)) 0 no-repeat;
+            cursor: move;
+            display: block;
+
+            span {
+              display: block;
+              height: 16px;
+              overflow: hidden;
+              visibility: hidden;
+              width: 16px;
+            }
+          }
+
+          .ri-titlebar {
+            color: var(--up-white);
+          }
+
+          .ri-description {
+            color: var(--up-grayscale3);
+          }
+        }
+
+        .portlet-wrapper {
+          .ri-link {
+            color: #000;
+            display: none;
+            border-radius: 0;
+            border-start-end-radius: 5px;
+            background-clip: padding-box;
+            background: linear-gradient(
+              to bottom,
+              darkgrey,
+              var(--up-grayscale8)
+            );
+          }
+        }
+
+        .portlet-wrapper:hover,
+        .portlet-wrapper:focus {
+          .ri-link {
+            display: block;
+            background: linear-gradient(to bottom, #699bc4, #38678f);
+          }
+        }
+
+        /* Gallery column layout (replaces Fluid column system) */
+        .results-wrapper.portlet-results {
+          position: relative;
+          overflow: hidden;
+        }
+
+        .pager-column {
+          width: 74px;
+          position: absolute;
+          inset-inline-end: 0;
+          top: 8px;
+          margin: 0;
+          padding: 0;
+          z-index: 1;
+        }
+
+        .results-column {
+          margin-inline-end: 74px;
+          position: relative;
+        }
+
+        .pager {
+          width: 74px;
+          height: 162px;
+          position: static;
+          margin: 0;
+          padding: 0;
+          text-align: center;
+
+          .pager-pagination {
+            display: none; /* Hide page text completely */
+          }
+
+          .pager-button-up {
+            border: 1px solid var(--up-grayscale5);
+            width: 74px;
+            height: 62px;
+            margin: 0;
+            display: block;
+            text-align: center;
+            background: linear-gradient(
+              to bottom,
+              var(--up-grayscale8),
+              var(--up-grayscale10)
+            );
+            border-radius: 5px;
+            background-clip: padding-box;
+
+            a {
+              display: block;
+              width: 72px;
+              height: 59px;
+              text-decoration: none;
+              font-size: 10px;
+              text-align: center;
+              background-repeat: no-repeat;
+              background-position: center;
+              background-image: url("./common/images/gallery-pager-up-inactive.png");
+
+              span {
+                display: block;
+                height: 59px;
+                overflow: hidden;
+                visibility: hidden;
+                width: 72px;
+              }
+            }
+          }
+
+          .pager-button-down {
+            border: 1px solid var(--up-grayscale5);
+            width: 74px;
+            height: 62px;
+            margin: 38px 0 0;
+            display: block;
+            text-align: center;
+            background: linear-gradient(
+              to bottom,
+              var(--up-grayscale8),
+              var(--up-grayscale10)
+            );
+            border-radius: 5px;
+            background-clip: padding-box;
+
+            a {
+              display: block;
+              width: 72px;
+              height: 59px;
+              text-decoration: none;
+              font-size: 10px;
+              text-align: center;
+              background-repeat: no-repeat;
+              background-position: center;
+              background-image: url("./common/images/gallery-pager-down-active.png");
+
+              span {
+                display: block;
+                height: 59px;
+                overflow: hidden;
+                visibility: hidden;
+                width: 72px;
+              }
+            }
+          }
+
+          .pager-button-up:hover,
+          .pager-button-up:focus,
+          .pager-button-down:hover,
+          .pager-button-down:focus {
+            border: 1px solid steelblue;
+            background: linear-gradient(to bottom, #4d4d4d, #0d0d0d);
+          }
+
+          .fl-pager-disabled {
+            background: var(--up-grayscale10) !important;
+            cursor: default !important;
+            border: 1px solid var(--up-grayscale9) !important;
+
+            a {
+              cursor: default !important;
+              pointer-events: none;
+              background-image: url("./common/images/gallery-pager-up-inactive.png") !important;
+            }
+          }
+        } /* end .pager */
+      } /* end .results-wrapper */
+    } /* end .gallery-inner */
+
+    .content-wrapper {
+      margin-block: 0;
+      margin-inline: 127px 0;
+      padding: 8px 0;
+      display: block;
+      height: 174px;
+    }
+
+    .content-filters-wrapper {
+      display: block;
+      height: 174px;
+      padding: 0;
+      position: relative;
+      width: 200px;
+    }
+
+    .content-results-wrapper {
+      margin: 0;
+      display: block;
+      height: 172px;
+      padding: 0;
+    }
+
+    .content-filters-wrapper + .content-results-wrapper {
+      margin-inline-start: 220px;
+    }
+
+    .column-inner {
+      position: relative;
+    }
+
+    .results-wrapper {
+      overflow: hidden;
+      padding-inline-end: 1px;
+    }
+  } /* end .up-gallery */
+} /* end .portal */
+
+/**
+ * Additional styles from LESS version
+ */
+
+/* Gallery Portlet List - CRITICAL LAYOUT RULES */
+.up-gallery .portlet-list li {
+  width: 32%;
+  height: 50%;
+  margin-block: 0 5px;
+  margin-inline: 0 5px;
+}
+
+/* Fluid fl-col-main replacement for gallery layout */
+.up-gallery-col-main {
+  margin-inline-end: 74px;
+  flex: 0 1 auto;
+  width: auto;
+}
+
+/* Apply to results-column */
+.up-gallery .results-column {
+  margin-inline-end: 74px;
+  flex: 0 1 auto;
+  width: auto;
+}
+
+/* Override Bootstrap flexbox to match Fluid layout dimensions */
+.portal .up-gallery .content-results-wrapper.col {
+  width: 70.5%;
+  flex: none;
+}
+
+.up-gallery .portlet-list li .portlet-wrapper {
+  height: 80px;
+}
+
+.up-gallery .portlet-wrapper .ri-link {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: block;
+  cursor: pointer;
+  padding: 1px 8px;
+  text-align: center;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.up-gallery .portlet-wrapper .ri-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.up-gallery .portlet-wrapper .ri-content {
+  padding: 5px;
+  width: auto;
+  height: auto;
+}
+
+.up-gallery .results-wrapper .results-list li {
+  display: block;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  float: inline-start;
+}
+
+/* Portlet Result Item Typography Fixes */
+.up-gallery .ri-titlebar,
+.up-gallery .portlet-thumb-titlebar {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15.7143px;
+  color: rgb(255 255 255);
+  margin: 0;
+  padding: 0;
+}
+
+.up-gallery .ri-description,
+.up-gallery .portlet-thumb-description {
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 14.2857px;
+  color: rgb(216 216 216);
+  margin: 0;
+  padding: 0;
+}
+
+/* Hide thumbnail text like release version */
+.up-gallery .ri-icon span,
+.up-gallery .portlet-thumb-icon span {
+  visibility: hidden;
+}
+
+/* Search Input Styling - Match Release Version */
+.up-gallery .portlet-search-input {
+  width: 157px;
+  height: 32.375px;
+  font-size: 14px;
+  color: rgb(255 255 255);
+  background: rgb(105 105 105);
+  border: 2px inset rgb(118 118 118);
+  padding: 4.2px;
+  box-sizing: border-box;
+}
+
+.up-gallery .portlet-search-input::placeholder {
+  color: rgb(255 255 255);
+}
+
+/* Hide search label and submit button like release version */
+.up-gallery .portlet-search-view label {
+  display: none;
+}
+
+.up-gallery .portlet-search-submit {
+  display: none;
+}
+
+/* Category List Styling - Match Release Version */
+.up-gallery .categories {
+  display: block;
+  width: 178px;
+  white-space: normal;
+  overflow: hidden;
+  word-wrap: break-word;
+  word-break: normal;
+  text-align: start;
+  line-height: 1.2;
+}
+
+.up-gallery .categories h4,
+.up-gallery .categories .h4 {
+  font-size: 10px;
+  font-weight: 500;
+  color: rgb(229 229 229);
+  margin: 10px 0 3px;
+  padding: 0 0 1px;
+}
+
+.up-gallery .category-choice {
+  display: inline;
+  margin-inline-end: 2px;
+}
+
+/* Handle new span-based structure */
+.up-gallery .category-list-inline {
+  display: block;
+  width: 178px;
+  margin: 0;
+  padding: 0;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.up-gallery .category-list-inline .category-choice {
+  display: inline;
+  margin-inline-end: 2px;
+}
+
+/* Match release version ul/li structure exactly */
+.portal .up-gallery .categories ul {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portal .up-gallery .categories li {
+  display: inline;
+  margin-block: 0;
+  margin-inline: 0 2px;
+  padding: 0;
+}
+
+.up-gallery .category-choice-link {
+  display: inline;
+  white-space: normal;
+  word-wrap: normal;
+  word-break: normal;
+  font-size: 10px;
+  font-weight: 400;
+  color: rgb(255 255 255);
+  text-decoration: none;
+  line-height: 14.2857px;
+}
+
+.up-gallery .category-choice-link:hover {
+  color: var(--up-color1) !important;
+}
+
+.up-gallery .category-choice.active .category-choice-link {
+  color: rgb(255 255 255) !important;
+  font-weight: 400 !important;
+}
+
+/* Special styling for ALL category */
+.up-gallery .category-choice.first .category-choice-link {
+  font-weight: 400;
+  text-transform: uppercase;
+  text-decoration: underline;
+}
+
+/* Override Bootstrap font family for categories column */
+.up-gallery .categories-column {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+  font-size: 14px !important;
+  color: rgb(51 51 51) !important;
+}
+
+/* Skin Selector Styling - Match Release Version */
+.up-gallery .skins-list li.results-item.skin {
+  width: 136px;
+  height: auto;
+  margin-block: 0 5px;
+  margin-inline: 0 5px;
+  display: block;
+  list-style: none;
+  padding: 0;
+  position: relative;
+  float: inline-start;
+}
+
+.up-gallery .skins-wrapper {
+  height: auto;
+}
+
+.up-gallery .ri-link.skin-link {
+  display: block;
+  width: 136px;
+  padding: 5px;
+  margin: 0 0 -6px;
+}
+
+.up-gallery .skin-titlebar {
+  width: 120px;
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15.7143px;
+  color: rgb(255 255 255);
+}
+
+.up-gallery .skins-wrapper .ri-content {
+  width: 120px;
+  height: 70px;
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+/* Layout-specific styling */
+.up-gallery .layout-wrapper .ri-link {
+  display: block;
+  width: 140px;
+  padding: 5px;
+  margin: 0;
+}
+
+.up-gallery .layout-wrapper .ri-content {
+  display: flex;
+  align-items: center;
+  width: 128px;
+  height: 27px;
+}
+
+.up-gallery .layout-wrapper .ri-titlebar {
+  width: 128px;
+}
+
+.up-gallery .layout-wrapper .ri-icon {
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  margin-inline-end: 5px;
+}
+
+.up-gallery .layout-wrapper .ri-description {
+  width: auto;
+  height: auto;
+  display: inline;
+  flex: 1;
+}
+
+.up-gallery .results-item.layout {
+  width: 140px;
+  margin-block: 0 5px;
+  margin-inline: 0 5px;
+}
+
+.up-gallery .layouts-list .layout {
+  margin-block: 0 5px;
+  margin-inline: 0 5px;
+}
+
+.up-gallery .skin-thumb {
+  width: 120px;
+  height: 70px;
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+.up-gallery .skin-thumb span {
+  visibility: hidden;
+}

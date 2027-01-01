@@ -14,7 +14,12 @@
  */
 package org.apereo.portal.portlets.sqlquery;
 
-public class SqlQueryConfigForm {
+import java.io.Serializable;
+
+/** Goes through the session, from the action that saves it to the page after that. */
+public class SqlQueryConfigForm implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private String sqlQuery;
 

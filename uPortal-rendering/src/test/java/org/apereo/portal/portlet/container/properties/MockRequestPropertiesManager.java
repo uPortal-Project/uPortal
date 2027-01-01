@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.portlet.container.properties;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.Map.Entry;
-import javax.servlet.http.HttpServletRequest;
-import org.apache.commons.lang.ArrayUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.url.ParameterMap;
 import org.apereo.portal.utils.Populator;
@@ -28,12 +28,16 @@ public class MockRequestPropertiesManager implements IRequestPropertiesManager, 
     private Map<String, String[]> properties = new ParameterMap();
     private int order;
 
-    /** @return the properties */
+    /**
+     * @return the properties
+     */
     public Map<String, String[]> getProperties() {
         return properties;
     }
 
-    /** @param properties the properties to set */
+    /**
+     * @param properties the properties to set
+     */
     public void setProperties(Map<String, String[]> properties) {
         this.properties = properties;
     }
@@ -54,7 +58,7 @@ public class MockRequestPropertiesManager implements IRequestPropertiesManager, 
             String property,
             String value) {
         String[] values = this.properties.get(property);
-        values = (String[]) ArrayUtils.add(values, value);
+        values = ArrayUtils.add(values, value);
         this.properties.put(property, values);
         return true;
     }

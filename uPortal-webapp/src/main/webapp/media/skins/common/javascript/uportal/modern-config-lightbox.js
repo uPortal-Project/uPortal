@@ -14,14 +14,11 @@ class ModernConfigLightbox {
                 loading: '#config-lightbox .loading',
                 content: '#config-lightbox .modal-body-content',
             },
-            lightboxOptions: {
-                backdrop: 'static',
-                show: true,
-            },
             ...options,
         };
 
-        this.modal = null;
+        // Counts up each time the window opens or closes
+        this.opening = 0;
         this.init();
     }
 
@@ -31,7 +28,14 @@ class ModernConfigLightbox {
 
     bindEvents() {
         document.addEventListener('click', (event) => {
-            const link = event.target.closest(this.options.selectors.editLinks);
+            // An admin page is in a shadow root, and outside of it event.target is only its host
+            const link = event
+                .composedPath()
+                .find(
+                    (node) =>
+                        node instanceof Element &&
+                        node.matches(this.options.selectors.editLinks)
+                );
             if (!link) return;
 
             event.preventDefault();
@@ -49,6 +53,14 @@ class ModernConfigLightbox {
             console.error('No lightbox URL found');
             return;
         }
+
+        if (!this.isOwn(url)) {
+            this.follow(link);
+            return;
+        }
+
+        this.opening += 1;
+        const {opening} = this;
 
         // Set title if provided
         if (title) {
@@ -76,15 +88,22 @@ class ModernConfigLightbox {
             this.options.selectors.lightbox
         );
         if (lightboxElement) {
-            this.modal = new bootstrap.Modal(
-                lightboxElement,
-                this.options.lightboxOptions
+            const path = this.pathOf(link);
+            up.dialog.open(lightboxElement, link);
+            lightboxElement.addEventListener(
+                'close',
+                () => {
+                    this.opening += 1;
+                    this.returnFocus(path);
+                },
+                {once: true}
             );
-            this.modal.show();
         }
 
         try {
             const content = await this.loadContent(url);
+            // The window was closed or opened again meanwhile
+            if (this.opening !== opening) return;
             this.processContent(content);
 
             // Hide loading, show content
@@ -106,10 +125,42 @@ class ModernConfigLightbox {
                 }, 50);
             }
         } catch (error) {
+            if (this.opening !== opening) return;
             console.error('Error loading lightbox content:', error);
             // Fallback to classic inline method
-            window.location.href = link.href;
+            this.follow(link);
         }
+    }
+
+    /** The link and everything around it, also outside the shadow root of an admin page. */
+    pathOf(link) {
+        const path = [];
+        let element = link;
+        while (element) {
+            path.push(element);
+            element = element.parentElement || element.getRootNode().host;
+        }
+        return path;
+    }
+
+    /**
+     * Back to the link. When a script has hidden or removed it, the focus goes to the portlet, or
+     * to what is left around it.
+     */
+    returnFocus(path) {
+        const [link] = path;
+        const left = path.filter(
+            (element) => element.isConnected && element.checkVisibility()
+        );
+        const target = left.includes(link)
+            ? link
+            : left.find((element) => element.matches('.up-portlet-wrapper')) ||
+              left[0];
+        if (!target) return;
+        if (target !== link) {
+            target.tabIndex = -1;
+        }
+        target.focus();
     }
 
     async loadContent(url) {
@@ -124,7 +175,23 @@ class ModernConfigLightbox {
             throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
 
+        const type = response.headers.get('Content-Type') ?? '';
+        if (!this.isOwn(response.url) || !/^text\/html\b/i.test(type)) {
+            throw new Error('The answer is not a page of the portal');
+        }
+
         return await response.text();
+    }
+
+    /** Whether the address is one of this site. */
+    isOwn(url) {
+        return (
+            new URL(url, window.location.href).origin === window.location.origin
+        );
+    }
+
+    follow(link) {
+        window.location.href = link.href;
     }
 
     processContent(content) {
@@ -159,9 +226,62 @@ class ModernConfigLightbox {
             }
         }
 
+        // This button relies on the form's own script, which runs in the window only if it is a
+        // module. A Cancel that submits its form or follows a link works without this.
+        for (const button of temporaryDiv.querySelectorAll(
+            'button[type="button"].cancelButton'
+        )) {
+            button.addEventListener('click', () => this.hide());
+        }
+
         // Clear content and append processed HTML
         contentElement.innerHTML = '';
         contentElement.append(temporaryDiv);
+        this.runModules(temporaryDiv).catch((error) => {
+            console.error('Error running the scripts of the form:', error);
+        });
+    }
+
+    /**
+     * Runs the module scripts of the form, such as the one that puts the HTML editor in. A script
+     * runs only when it is created in the page, so each one is created again.
+     *
+     * Only module scripts are run. They have the same access to the page as any other script.
+     * Classic scripts stay off, as before; forms that need them don't work in this window.
+     */
+    async runModules(container) {
+        const {opening} = this;
+        for (const script of container.querySelectorAll(
+            'script[type="module"]'
+        )) {
+            // One that an earlier script took out of the form doesn't run
+            if (!script.isConnected) continue;
+            const copy = document.createElement('script');
+            for (const {name, value} of script.attributes) {
+                try {
+                    copy.setAttribute(name, value);
+                } catch {
+                    // A name that only the parser accepts, such as a stray quotation mark
+                }
+            }
+            // The attribute is empty once the script is in the page
+            copy.nonce = script.nonce;
+            copy.async = script.hasAttribute('async');
+            copy.textContent = script.textContent;
+            // Browsers should keep the order of scripts that are created in the page. Firefox
+            // doesn't, so the next one waits for a file. A script without src has no load event
+            // to wait for.
+            const loaded =
+                script.hasAttribute('src') &&
+                !copy.async &&
+                new Promise((resolve) => {
+                    copy.addEventListener('load', resolve);
+                    copy.addEventListener('error', resolve);
+                });
+            script.replaceWith(copy);
+            await loaded;
+            if (this.opening !== opening) return;
+        }
     }
 
     convertExclusiveUrlToPageUrl(url) {
@@ -202,9 +322,10 @@ class ModernConfigLightbox {
     }
 
     hide() {
-        if (this.modal) {
-            this.modal.hide();
-        }
+        const lightbox = document.querySelector(
+            this.options.selectors.lightbox
+        );
+        if (lightbox) up.dialog.close(lightbox);
     }
 }
 

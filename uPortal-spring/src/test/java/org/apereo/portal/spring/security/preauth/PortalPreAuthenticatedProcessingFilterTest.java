@@ -14,21 +14,22 @@
  */
 package org.apereo.portal.spring.security.preauth;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import jakarta.servlet.ServletException;
 import java.io.IOException;
-import javax.servlet.ServletException;
 import org.apereo.portal.layout.profile.ProfileSelectionEvent;
 import org.apereo.portal.security.ISecurityContext;
 import org.apereo.portal.security.mvc.LoginController;
 import org.apereo.portal.spring.security.PortalPersonUserDetails;
 import org.hibernate.PropertyAccessException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 public class PortalPreAuthenticatedProcessingFilterTest
@@ -56,6 +57,35 @@ public class PortalPreAuthenticatedProcessingFilterTest
         filter.doFilter(request, response, filterChain);
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
         assertEquals(auth, SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    /**
+     * A sign-in records the id of the session it ends before it starts the new one, so that
+     * requests still carrying the old id don't start a session of their own (MOD-I439).
+     */
+    @Test
+    public void testLoginRecordsTheSessionItReplaces() throws IOException, ServletException {
+        when(request.getServletPath()).thenReturn("/Login");
+        when(request.isRequestedSessionIdValid()).thenReturn(true);
+        when(session.getId()).thenReturn("OLD");
+
+        filter.doFilter(request, response, filterChain);
+
+        final InOrder order = inOrder(replacedSessionIds, session, request);
+        order.verify(replacedSessionIds).add("OLD");
+        order.verify(session).invalidate();
+        order.verify(request).getSession(true);
+    }
+
+    /** Without a valid session, the sign-in doesn't replace one and records nothing. */
+    @Test
+    public void testLoginWithoutSessionRecordsNothing() throws IOException, ServletException {
+        when(request.getServletPath()).thenReturn("/Login");
+        when(request.isRequestedSessionIdValid()).thenReturn(false);
+
+        filter.doFilter(request, response, filterChain);
+
+        verifyNoInteractions(replacedSessionIds);
     }
 
     @Test

@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.events.handlers;
 
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -23,7 +23,7 @@ import com.google.common.collect.ImmutableList;
 import java.util.regex.Pattern;
 import org.apereo.portal.events.PortalEvent;
 import org.apereo.portal.security.IPerson;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class UserFilteringPortalEventHandlerTest {
     @Test

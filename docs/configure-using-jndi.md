@@ -113,7 +113,7 @@ Example from datasourceContext.xml:
         <property name="jndiName" value="java:comp/env/jdbc/PortalDb" />
     </bean>
 
-    <bean id="PortalDb.direct" class="org.apache.commons.dbcp.BasicDataSource" lazy-init="true">
+    <bean id="PortalDb.direct" class="org.apache.tomcat.jdbc.pool.DataSource" lazy-init="true">
         <property name="driverClassName" value="${hibernate.connection.driver_class}" />
         <property name="url" value="${hibernate.connection.url}" />
         <property name="username" value="${hibernate.connection.username}" />

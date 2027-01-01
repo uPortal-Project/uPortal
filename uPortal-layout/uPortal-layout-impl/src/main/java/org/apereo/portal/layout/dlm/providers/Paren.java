@@ -14,25 +14,26 @@
  */
 package org.apereo.portal.layout.dlm.providers;
 
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Entity;
+import jakarta.persistence.AttributeConverter;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Converter;
+import jakarta.persistence.Entity;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.layout.dlm.Evaluator;
 import org.apereo.portal.layout.dlm.EvaluatorFactory;
 import org.apereo.portal.layout.dlm.FragmentDefinition;
+import org.apereo.portal.layout.dlm.MissingGroupException;
 import org.apereo.portal.security.IPerson;
 import org.dom4j.DocumentHelper;
 import org.dom4j.Element;
 import org.dom4j.QName;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
 
-/** @since 2.5 */
+/**
+ * @since 2.5
+ */
 @Entity
-@Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
 public class Paren extends EvaluatorGroup {
     public enum Type {
         OR,
@@ -40,11 +41,29 @@ public class Paren extends EvaluatorGroup {
         NOT;
     }
 
+    /**
+     * Keeps {@code PAREN_TYPE} an integer column with the position of the type. Hibernate gives an
+     * enum without a converter a smaller column type.
+     */
+    @Converter
+    public static class TypeColumnConverter implements AttributeConverter<Type, Integer> {
+        @Override
+        public Integer convertToDatabaseColumn(Type type) {
+            return type == null ? null : type.ordinal();
+        }
+
+        @Override
+        public Type convertToEntityAttribute(Integer position) {
+            return position == null ? null : Type.values()[position];
+        }
+    }
+
     // Static Members.
     private static Log LOG = LogFactory.getLog(Paren.class);
 
     // Instance Members.
     @Column(name = "PAREN_TYPE")
+    @Convert(converter = TypeColumnConverter.class)
     private Type type = null;
 
     public Paren() {}
@@ -61,46 +80,44 @@ public class Paren extends EvaluatorGroup {
 
         switch (this.type) {
             case OR:
-                {
-                    result = false; // presume false in this case...
-                    for (Evaluator v : this.evaluators) {
-                        if (v.isApplicable(toPerson)) {
-                            result = true;
-                            break;
-                        }
-                    }
-                }
+                result = hasAnswer(toPerson, true);
                 break;
 
             case AND:
-                {
-                    result = true; // presume true in this case...
-                    for (Evaluator v : this.evaluators) {
-                        if (v.isApplicable(toPerson) == false) {
-                            result = false;
-                            break;
-                        }
-                    }
-                }
+                result = !hasAnswer(toPerson, false);
                 break;
 
             case NOT:
-                {
-                    result = false; // presume false in this case... until later...
-                    for (Evaluator v : this.evaluators) {
-                        if (v.isApplicable(toPerson)) {
-                            result = true;
-                            break;
-                        }
-                    }
-                    result = !result;
-                }
+                result = !hasAnswer(toPerson, true);
                 break;
         }
 
         if (LOG.isDebugEnabled())
             LOG.debug(" ---- paren[" + this + ", op=" + type + "].isApplicable()=" + result);
         return result;
+    }
+
+    /**
+     * Whether one of the evaluators gives that answer, which decides the result.
+     *
+     * @throws MissingGroupException if none does, and some can't tell because their groups are
+     *     missing. It names all of these groups.
+     */
+    private boolean hasAnswer(IPerson person, boolean answer) {
+        MissingGroupException missing = null;
+        for (Evaluator v : this.evaluators) {
+            try {
+                if (v.isApplicable(person) == answer) {
+                    return true;
+                }
+            } catch (MissingGroupException e) {
+                missing = e.and(missing);
+            }
+        }
+        if (missing != null) {
+            throw missing;
+        }
+        return false;
     }
 
     @Override

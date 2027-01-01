@@ -14,14 +14,15 @@
  */
 package org.apereo.portal.layout.profile;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.Validate;
 import org.apereo.portal.security.IPerson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Required;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.util.Assert;
 
 /**
  * Returns the specified profile FName for a given server specified in the server regular expression
@@ -30,7 +31,7 @@ import org.springframework.beans.factory.annotation.Required;
  * <p>This mapper is intended to be used within the profile mapping chain within
  * ChaniningProfileMapperImpl
  */
-public class ServerProfileMapperImpl implements IProfileMapper {
+public class ServerProfileMapperImpl implements IProfileMapper, InitializingBean {
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
@@ -45,11 +46,15 @@ public class ServerProfileMapperImpl implements IProfileMapper {
      *
      * @param serverRegex
      */
-    @Required
     public void setServerRegex(String serverRegex) {
         Validate.notBlank(serverRegex);
         this.serverRegex = serverRegex;
         this.pattern = Pattern.compile(this.serverRegex);
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        Assert.state(this.serverRegex != null, "The property 'serverRegex' is required");
     }
 
     /**

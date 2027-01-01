@@ -14,38 +14,41 @@
  */
 package org.apereo.portal.persondir.dao.jpa;
 
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.JoinTable;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Version;
+import org.apereo.portal.dao.usertype.NullSafeStringColumnConverter;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
-import org.hibernate.annotations.IndexColumn;
-import org.hibernate.annotations.Type;
 
 @Entity
-@Table(name = "UP_PERSON_ATTR")
+@Table(
+        name = "UP_PERSON_ATTR",
+        // The join column of LocalAccountPersonImpl.attributes, read at each sign-in
+        indexes = @Index(name = "IDX_UP_PERSON_ATTR__USER_DIR", columnList = "USER_DIR_ID"))
 @SequenceGenerator(
         name = "UP_PERSON_ATTR_GEN",
         sequenceName = "UP_PERSON_ATTR_SEQ",
         allocationSize = 10)
-@TableGenerator(name = "UP_PERSON_ATTR_GEN", pkColumnValue = "UP_PERSON_ATTR", allocationSize = 10)
 @Cacheable
-@Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 class LocalAccountPersonAttributeImpl implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -62,15 +65,15 @@ class LocalAccountPersonAttributeImpl implements Serializable {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @JoinTable(name = "UP_PERSON_ATTR_VALUES", joinColumns = @JoinColumn(name = "ATTR_ID"))
-    @IndexColumn(name = "VALUE_ORDER")
-    @Type(type = "nullSafeString")
+    @OrderColumn(name = "VALUE_ORDER")
+    @Convert(converter = NullSafeStringColumnConverter.class)
     @Column(name = "ATTR_VALUE")
-    @Cache(usage = CacheConcurrencyStrategy.NONSTRICT_READ_WRITE)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @Fetch(FetchMode.JOIN)
     private final List<String> values = new ArrayList<String>(0);
 
     @SuppressWarnings("unused")
-    private LocalAccountPersonAttributeImpl() {
+    protected LocalAccountPersonAttributeImpl() {
         this.id = -1;
         this.entityVersion = -1;
     }
