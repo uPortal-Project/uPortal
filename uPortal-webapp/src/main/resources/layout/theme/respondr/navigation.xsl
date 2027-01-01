@@ -325,7 +325,7 @@
     <xsl:element name="a"> <!-- Navigation dropdown toogle. -->
       <xsl:attribute name="id">portalSubnavigationToggle_<xsl:value-of select="@ID"/></xsl:attribute>
       <xsl:attribute name="href">javascript:void(0);</xsl:attribute>
-      <xsl:attribute name="class">dropdown-toggle portal-navigation-dropdown</xsl:attribute>
+      <xsl:attribute name="class">portal-navigation-dropdown</xsl:attribute>
       <xsl:attribute name="data-up-menu"/>
       <xsl:attribute name="role">button</xsl:attribute>
       <xsl:attribute name="aria-expanded">false</xsl:attribute>
@@ -333,14 +333,14 @@
       <xsl:attribute name="aria-controls">portal-subnavigation_<xsl:value-of select="@ID"/></xsl:attribute>
       <xsl:attribute name="tabindex">0</xsl:attribute>
       <xsl:element name="span"> <!-- Navigation dropdown toogle caret -->
-       <xsl:attribute name="class">caret</xsl:attribute>
+       <xsl:attribute name="class">up-caret</xsl:attribute>
       </xsl:element>
       <span class="visually-hidden">
        <xsl:value-of select="upMsg:getMessage('toggle.menu', $USER_LANG)"/>
       </span>
     </xsl:element>
 
-    <ul class="dropdown-menu portal-subnav-list"> <!-- List of the subnavigation menu items. -->
+    <ul class="menu portal-subnav-list"> <!-- List of the subnavigation menu items. -->
       <xsl:attribute name="id">portal-subnavigation_<xsl:value-of select="@ID"/></xsl:attribute>
       <xsl:attribute name="role">menu</xsl:attribute>
       <xsl:for-each select="tabChannel">

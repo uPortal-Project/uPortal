@@ -204,21 +204,13 @@
           font-size: 14px;
           text-decoration: none;
 
-          .caret {
-            border-top-color: var(--up-portlet-options-link-color);
-          }
-
           &:hover {
             color: var(--up-portlet-options-link-hover-color);
             text-decoration: none;
-
-            .caret {
-              border-top-color: var(--up-portlet-options-link-hover-color);
-            }
           }
         }
 
-        .dropdown-menu {
+        .menu {
           font-size: 14px;
 
           li {

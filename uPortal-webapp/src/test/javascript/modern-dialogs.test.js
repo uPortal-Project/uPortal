@@ -19,7 +19,7 @@ beforeAll(() => {
 beforeEach(() => {
     document.body.innerHTML = `
         <div><a id="menu" href="#" data-up-menu></a>
-            <ul class="dropdown-menu"><li><a id="opener" href="#" data-up-dialog="one:x" data-url="u"><i></i></a></li></ul></div>
+            <ul class="menu"><li><a id="opener" href="#" data-up-dialog="one:x" data-url="u"><i></i></a></li></ul></div>
         <dialog id="one:x" class="up-dialog"><div id="window"><button data-up-close><i id="x"></i></button></div></dialog>
         <dialog id="static" class="up-dialog" data-up-static></dialog>`;
 });

@@ -450,13 +450,13 @@
         <div class="portlet-options-menu btn-group d-none">  <!-- Start out hidden.  jQuery will unhide if there are menu options -->
           <xsl:choose>
             <xsl:when test="$STYLE = 'hamburger'">
-              <a class="btn btn-link dropdown-toggle" data-up-menu="" id="portletOptions_{@ID}" role="button" aria-haspopup="true" aria-expanded="false" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><i class="fa fa-bars"></i></a>
+              <a class="btn btn-link" data-up-menu="" id="portletOptions_{@ID}" role="button" aria-haspopup="true" aria-expanded="false" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><i class="fa fa-bars"></i></a>
             </xsl:when>
             <xsl:otherwise>
-              <a class="btn btn-link dropdown-toggle" data-up-menu="" id="portletOptions_{@ID}" role="button" aria-haspopup="true" aria-expanded="false" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><xsl:value-of select="upMsg:getMessage('portlet.menu.option', $USER_LANG)"/> <span class="{upMsg:getMessage('portlet.menu.option.caretclass', $USER_LANG)}"></span></a>
+              <a class="btn btn-link" data-up-menu="" id="portletOptions_{@ID}" role="button" aria-haspopup="true" aria-expanded="false" title="{upMsg:getMessage('portlet.menu.option', $USER_LANG)}" href="javascript:void(0);"><xsl:value-of select="upMsg:getMessage('portlet.menu.option', $USER_LANG)"/> <span class="{upMsg:getMessage('portlet.menu.option.caretclass', $USER_LANG)}"></span></a>
             </xsl:otherwise>
           </xsl:choose>
-          <ul class="dropdown-menu" style="right: 0; left: auto;" aria-labelledby="portletOptions_{@ID}">
+          <ul class="menu" style="right: 0; left: auto;" aria-labelledby="portletOptions_{@ID}">
           <!--
             Porlet Controls Display Order:
             help, remove, maximize, minimize, info, settings, ...

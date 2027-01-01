@@ -137,7 +137,7 @@
     margin: 0;
     align-items: end;
 }
-#${n}searchForm .col-md-6 {
+#${n}searchForm .md\:col-6 {
     padding-left: 0;
     padding-right: 15px;
 }
@@ -145,7 +145,6 @@
     margin-top: 0;
 }
 /* Fix form control heights to match */
-#${n}searchForm .form-select,
 #${n}searchForm .form-control {
     height: 34px !important;
     padding: 6px 12px !important;
@@ -153,7 +152,7 @@
     line-height: 20px !important;
     box-sizing: border-box !important;
 }
-#${n}searchForm .form-select {
+#${n}searchForm select.form-control {
     padding-right: 30px !important;
 }
 </style>

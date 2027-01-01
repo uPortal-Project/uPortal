@@ -178,7 +178,7 @@
                     border-color: transparent;
 
                     &.open {
-                      a.dropdown-toggle {
+                      a.portal-navigation-dropdown {
                         &:focus,
                         &:active {
                           color: var(--up-navbar-controls-color);
@@ -293,7 +293,7 @@
                       display: none;
                     }
 
-                    &.dropdown-toggle.portal-navigation-dropdown {
+                    &.portal-navigation-dropdown {
                       display: inline-block;
                       position: relative;
                       width: 26px;
@@ -309,7 +309,7 @@
                         outline: dotted 1px;
                       }
 
-                      .caret {
+                      .up-caret {
                         margin: 10px 7px;
                         transform: rotate(calc(var(--up-direction) * -90deg));
                         transition: transform 150ms ease-out;
@@ -336,7 +336,7 @@
                     }
                   }
 
-                  ul.dropdown-menu {
+                  ul.menu {
                     position: relative;
                     top: 0;
                     float: none;
@@ -379,7 +379,7 @@
                 /* Rotate the caret if the subnav is open */
                 .open {
                   [aria-expanded="true"] {
-                    .caret {
+                    .up-caret {
                       transform: rotate(0deg) !important;
                     }
                   }
@@ -506,14 +506,14 @@
                   }
                 }
 
-                .caret {
+                .up-caret {
                   transition: transform 150ms ease-out;
                   transform: rotate(0deg);
                 }
 
                 .open {
                   [aria-expanded="true"] {
-                    .caret {
+                    .up-caret {
                       /* if you need to animate the caret of the flyout on desktop, put 180deg instead of 0deg */
                       transform: rotate(0deg);
                     }
@@ -640,7 +640,7 @@
                     }
                   }
 
-                  a.dropdown-toggle.portal-navigation-dropdown {
+                  a.portal-navigation-dropdown {
                     float: inline-end;
                     inset-inline-start: 3px;
                     position: relative;
@@ -655,7 +655,7 @@
                     }
                   }
 
-                  .dropdown-menu {
+                  .menu {
                     position: absolute;
                     top: 100%;
                     border-radius: 0;
@@ -723,4 +723,12 @@
       }
     }
   }
+}
+
+/* The arrow that opens the list of a tab's portlets */
+:where(.portal .up-caret) {
+  display: inline-block;
+  vertical-align: 0.255em;
+  border-block-start: 0.3em solid;
+  border-inline: 0.3em solid transparent;
 }

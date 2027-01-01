@@ -107,7 +107,7 @@ window.up.dialog = (function () {
                 // The browser can't return the focus to a control in a menu that is closed now
                 if (!opener?.isConnected || opener.checkVisibility()) return;
                 opener
-                    .closest('.dropdown-menu')
+                    .closest('.menu')
                     ?.parentElement.querySelector('[data-up-menu]')
                     ?.focus();
             },

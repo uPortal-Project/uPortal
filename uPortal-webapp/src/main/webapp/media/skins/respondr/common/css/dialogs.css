@@ -38,8 +38,15 @@ html:has(.up-dialog[open]) {
   }
 }
 
-/* A menu of the theme that has more room above its toggle (modern-menus.js) */
-.portal [data-up-menu] + .dropdown-menu.up-menu-above {
+/* The menus of the theme (modern-menus.js) open at once, and have no space between their rows */
+[data-up-menu] + .menu {
+  --bs-menu-gap: 0;
+
+  transition: none;
+}
+
+/* One that has more room above its toggle */
+.portal [data-up-menu] + .menu.up-menu-above {
   top: auto;
   bottom: 100%;
 }

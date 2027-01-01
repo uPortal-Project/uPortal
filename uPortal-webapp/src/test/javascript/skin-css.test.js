@@ -18,6 +18,43 @@ const declarations = FILES.flatMap((file) => {
     return found;
 });
 
+/** What is or can be in a class attribute, in the pages and scripts of uPortal. */
+const classNames = () =>
+    [
+        'webapp/WEB-INF',
+        'resources/layout/theme/respondr',
+        'webapp/media/skins/common/javascript/uportal',
+    ].flatMap((directory) =>
+        readdirSync(`${WEBAPP}/src/main/${directory}`, {recursive: true})
+            .filter((name) => /\.(jsp|tag|xsl|js)$/.test(name))
+            .flatMap((name) => {
+                const text = readFileSync(
+                    `${WEBAPP}/src/main/${directory}/${name}`,
+                    'utf8'
+                ).replaceAll(/<!--.*?-->/gs, '');
+                return [
+                    /\b(?:class|cssClass|className) ?= ?(["'`])(.*?)\1/gs,
+                    /\b(?:add|remove|toggle)(?:Class)?\((["'])(.*?)\1/g,
+                    /<xsl:(when|otherwise|attribute|variable|with-param)\b[^>]*>([^<>]+)</g,
+                ].flatMap((pattern) =>
+                    [...text.matchAll(pattern)].flatMap(({2: value}) =>
+                        value
+                            .split(/[^\w:-]+/)
+                            .map((word) => ({word, place: `${name}: ${word}`}))
+                    )
+                );
+            })
+    );
+
+const OLD_NAMES = new RegExp(
+    [
+        '^(btn|btn-outline|alert|table|label|badge|panel|text|text-bg)-(primary|secondary|success|danger|warning|info|light|dark)$',
+        '^(col|offset|order|d)-(xs|sm|md|lg|xl|xxl)-',
+        '^(modal|dropdown)(-(dialog|content|header|title|body|footer|menu|item|toggle|divider))?$',
+        '^(alert-dismissible|caret|clearfix|form-select|hidden|hide|lead|pull-left|pull-right)$',
+    ].join('|')
+);
+
 describe('the files of the skin', () => {
     test('are all in the list of the build', () => {
         const build = readFileSync(`${WEBAPP}/build.gradle`, 'utf8');
@@ -65,6 +102,18 @@ describe('the files of the skin', () => {
             borders.filter(
                 ({value}) => !/\b(solid|dashed|dotted)\b/.test(value)
             )
+        ).toEqual([]);
+    });
+
+    // old-class-names.css has the old names for portlets only
+    test("find the class names of Bootstrap 6 in uPortal's pages", () => {
+        const used = classNames();
+
+        expect(used.map(({word}) => word)).toContain('md:col-12');
+        expect(
+            used
+                .filter(({word}) => OLD_NAMES.test(word))
+                .map(({place}) => place)
         ).toEqual([]);
     });
 });

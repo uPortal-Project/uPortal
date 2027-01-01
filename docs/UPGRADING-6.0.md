@@ -1611,6 +1611,20 @@ hides an element with that name. Use `fl-tabs`. In the Customize panel the class
 Rules of uPortal's skin that gave Bootstrap 5 the look of Bootstrap 3 are gone, such as those for the
 height of `.form-control` and the gray of `.btn`.
 
+**Your own rules and scripts for uPortal's pages.** uPortal's pages have only the new names, so a rule
+or a script that finds a part of them by an old name has no effect any more:
+
+| Part of the page | Before | Now |
+| --- | --- | --- |
+| The Options menu of a portlet | `.portlet-options-menu .dropdown-menu` | `.portlet-options-menu .menu` |
+| The toggle of a menu | `.dropdown-toggle` | `[data-up-menu]` |
+| A dialog, its title and its content | `.modal`, `.modal-title`, `.modal-body` | `.dialog`, `.dialog-title`, `.dialog-body` |
+| The columns of a page | `.portal-page-column.col-md-6` | `.portal-page-column.md\:col-6` |
+| A part that is hidden until a script shows it | `.hidden` | `.d-none` |
+| The arrow beside a page tab | `.caret` | `.up-caret` |
+
+If you have your own version of a JSP or an XSL file of the theme, compare it with the new one.
+
 **Marketplace.** The screenshots of a portlet are in a row that scrolls sideways. They don't change by
 themselves any more.
 

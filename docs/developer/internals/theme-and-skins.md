@@ -119,7 +119,8 @@ The version is in `gradle.properties` (`bootstrapVersion`) and in `package.json`
 ### Class names of older Bootstrap versions
 
 `old-class-names.css` has the class names of Bootstrap 3 and 5 that portlets use and Bootstrap 6
-doesn't have, such as `col-md-6`, `btn-primary`, `alert-danger`, `label`, `panel` and `modal`. It gives
+doesn't have, such as `col-md-6`, `btn-primary`, `alert-danger`, `label`, `panel` and `modal`. uPortal's
+own pages don't use them, and `skin-css.test.js` checks that. The file gives
 them the look of Bootstrap 6 with Bootstrap's own variables, and not the look that they had. Each
 rule is in the layer where Bootstrap would have it, if Bootstrap has a layer for it.
 
@@ -153,8 +154,8 @@ The theme's own menus and dialogs don't use the scripts of Bootstrap. The page s
 portlets.
 
 * **Menus** (`modern-menus.js`). The toggle has `data-up-menu` and `aria-expanded`, and its menu is the
-  `.dropdown-menu` beside it. The arrow keys go through the entries.
-* **Dialogs** (`modern-dialogs.js`). A dialog is a `<dialog class="modal up-dialog">`. An element with
+  `.menu` beside it. The arrow keys go through the entries.
+* **Dialogs** (`modern-dialogs.js`). A dialog is a `<dialog class="dialog up-dialog">`. An element with
   `data-up-dialog="<id>"` opens it, and a button with `data-up-close` closes it. A script can use
   `up.dialog.open(dialog, opener)` and `up.dialog.close(dialog)`. With `data-up-static`, a click beside
   the window doesn't close it.

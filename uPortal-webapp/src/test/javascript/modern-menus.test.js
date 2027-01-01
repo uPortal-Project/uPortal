@@ -25,11 +25,11 @@ beforeAll(() => {
 beforeEach(() => {
     document.body.innerHTML = `
         <div><a id="a" href="#" data-up-menu aria-expanded="false">A</a>
-            <ul class="dropdown-menu"><li><a id="a1" href="#">1</a></li><li><a id="a2" href="#">2</a></li></ul></div>
+            <ul class="menu"><li><a id="a1" href="#">1</a></li><li><a id="a2" href="#">2</a></li></ul></div>
         <div><a id="b" href="#" data-up-menu aria-expanded="false">B</a>
-            <ul class="dropdown-menu"><li><a id="b1" href="#">1</a></li></ul></div>
+            <ul class="menu"><li><a id="b1" href="#">1</a></li></ul></div>
         <div><a id="bootstrap" href="#" data-bs-toggle="dropdown">C</a>
-            <ul class="dropdown-menu"></ul></div>
+            <ul class="menu"></ul></div>
         <button id="after"></button>`;
 });
 
@@ -147,7 +147,7 @@ test.each([
 
 test('a flyout menu opens under the pointer and with a click', () => {
     const container = find('#a').parentElement;
-    find('#a').classList.add('dropdown-toggle');
+    find('#a').classList.add('portal-navigation-dropdown');
     find('#a + ul').classList.add('portal-subnav-list');
     window.uportal.flyoutmenu(container);
     const states = [

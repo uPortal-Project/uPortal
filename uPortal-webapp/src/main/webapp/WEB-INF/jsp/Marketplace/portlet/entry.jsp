@@ -57,10 +57,6 @@
         border-bottom-left-radius:5px;
         border-top-left-radius:5px;
     }
-    #${n} .marketplace_button_group>.btn-group:first-child>.dropdown-toggle{
-        border-top-right-radius:5px;
-        border-bottom-right-radius:5px;
-    }
     #${n} .marketplace_section_header{
         font-family:'Arial Bold', 'Arial';
         font-weight:700;
@@ -161,7 +157,7 @@
         background-color: #333333;
     }
 
-    #${n} .btn.btn-secondary.disabled {
+    #${n} .btn.theme-secondary.disabled {
         background-color: #E0E0E0;
         opacity: 1;
     }
@@ -266,15 +262,15 @@
 
 <script type="text/template" id="${n}options-menu">
     <li role="menuitem">
-        <a class="dropdown-item" href="#" title='<spring:message code="link.to" text="Link to ..." />' data-up-dialog="${n}copy-modal" id="${n}linkto">
+        <a class="menu-item" href="#" title='<spring:message code="link.to" text="Link to ..." />' data-up-dialog="${n}copy-modal" id="${n}linkto">
             <spring:message code="link.to" text="Link to ..."/>
         </a>
     </li>
-    <li aria-hidden="true" class="dropdown-divider"></li>
+    <li aria-hidden="true" class="menu-divider"></li>
     {% if (canFavorite) { %}
     <li role="menuitem">
         <spring:message code="add.this.portlet.to.my.favorite" text="Add this Portlet to My Favorites" var="atptmfTitle"/>
-        <a class="dropdown-item {% if (isFavorite) { print('marketplace_remove_favorite'); } else { print('marketplace_add_favorite'); } %}" href="#" title="${atptmfTitle}">
+        <a class="menu-item {% if (isFavorite) { print('marketplace_remove_favorite'); } else { print('marketplace_add_favorite'); } %}" href="#" title="${atptmfTitle}">
             {% if (isFavorite) { %}
                 <i class="fa fa-star"></i>
             {% } else { %}
@@ -287,7 +283,7 @@
     </li>
     {% } %}
     <li role="menuitem">
-        <a class="dropdown-item" href="javascript://" aria-disabled="true" disabled>
+        <a class="menu-item" href="javascript://" aria-disabled="true" disabled>
                 <span>
                     <spring:message code="marketplace.add.to.tab" text="Add portlet to tab:"/>
                 </span>
@@ -295,7 +291,7 @@
     </li>
     {% _.each(tabs, function(tab) { %}
         <li role="menuitem">
-            <a class="dropdown-item marketplace_add_to_tab_link" href="#" data-tab-id="{%= tab.id %}">
+            <a class="menu-item marketplace_add_to_tab_link" href="#" data-tab-id="{%= tab.id %}">
                 <span>
                     {%- tab.name %}
                 </span>
@@ -344,10 +340,10 @@
                        class="btn btn-solid theme-secondary marketplace_dropdown_button" role="button">
                         <spring:message code="go" text="Go"/>
                     </a>
-                    <button type="button" class="btn btn-solid theme-secondary dropdown-toggle marketplace_dropdown_button" data-up-menu aria-haspopup="true" aria-expanded="false" id="${n}options">
-                        <spring:message code="options" text="Options"/>
+                    <button type="button" class="btn btn-solid theme-secondary marketplace_dropdown_button" data-up-menu aria-haspopup="true" aria-expanded="false" id="${n}options">
+                        <spring:message code="options" text="Options"/> <i class="fa fa-caret-down" aria-hidden="true"></i>
                     </button>
-                    <ul class="dropdown-menu marketplace_dropdown_menu" role="menu" aria-labelledby="${n}options" style="right: 0; left: auto;">
+                    <ul class="menu marketplace_dropdown_menu" role="menu" aria-labelledby="${n}options" style="right: 0; left: auto;">
                     </ul>
                 </div>
             </div>

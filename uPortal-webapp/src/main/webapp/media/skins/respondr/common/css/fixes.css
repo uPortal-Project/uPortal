@@ -94,14 +94,13 @@
   display: none !important;
 }
 
-/* The Options menu has no caret */
-.portlet-options-menu .caret,
-.portlet-options-menu .dropdown-toggle::after {
+/* The Options menu has no caret. Its class is the message portlet.menu.option.caretclass. */
+.portlet-options-menu .caret {
   display: none;
 }
 
 /* Ensure dropdown functionality works */
-.portlet-options-menu .dropdown-menu {
+.portlet-options-menu .menu {
   position: absolute;
   z-index: 1000;
   border-radius: 4px;
@@ -131,13 +130,13 @@ esco-content-grid {
 
 /* Portlet options dropdown menu styling - Bootstrap 3 compatibility */
 
-.portlet-options-menu .dropdown-menu li {
+.portlet-options-menu .menu li {
   display: list-item;
   padding: 0;
   margin: 0;
 }
 
-.portlet-options-menu .dropdown-menu li a {
+.portlet-options-menu .menu li a {
   display: block;
   padding: 3px 20px;
   color: #333;
@@ -145,8 +144,8 @@ esco-content-grid {
   background: transparent;
 }
 
-.portlet-options-menu .dropdown-menu li a:hover,
-.portlet-options-menu .dropdown-menu li a:focus {
+.portlet-options-menu .menu li a:hover,
+.portlet-options-menu .menu li a:focus {
   background-color: #f5f5f5;
   color: #262626;
 }

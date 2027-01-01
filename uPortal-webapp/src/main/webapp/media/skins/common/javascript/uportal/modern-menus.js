@@ -1,6 +1,6 @@
 /*
  * The menus of the theme, such as the Options of a portlet. A toggle has data-up-menu, and its menu
- * is the .dropdown-menu beside it.
+ * is the .menu beside it.
  */
 'use strict';
 
@@ -10,7 +10,7 @@ window.up.menus = (function () {
     const TOGGLE = '[data-up-menu]';
 
     const menuOf = (toggle) =>
-        toggle.parentElement.querySelector(':scope > .dropdown-menu');
+        toggle.parentElement.querySelector(':scope > .menu');
 
     const isOpen = (toggle) => toggle.getAttribute('aria-expanded') === 'true';
 
@@ -43,7 +43,7 @@ window.up.menus = (function () {
     const toggleOf = (element) =>
         element.closest(TOGGLE) ??
         element
-            .closest('.dropdown-menu')
+            .closest('.menu')
             ?.parentElement.querySelector(`:scope > ${TOGGLE}`);
 
     const move = (toggle, key) => {

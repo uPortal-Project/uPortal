@@ -314,7 +314,8 @@
     }
   }
 
-  .dropdown-menu {
+  .dropdown-menu,
+  .menu:where([data-up-menu] + *) {
     background-clip: padding-box;
     background: var(--bs-bg-body);
     border: 1px solid var(--bs-border-color-translucent);

@@ -16,9 +16,9 @@ class ModernFlyoutNav {
             vertalign: 'bottom',
             offset: 0,
             selectors: {
-                flyoutMenu: '.dropdown-menu',
+                flyoutMenu: '.menu',
                 flyoutList: '.portal-subnav-list',
-                dropdownToggle: '.dropdown-toggle',
+                dropdownToggle: '.portal-navigation-dropdown',
             },
             styles: {
                 onTop: 'on-top',
