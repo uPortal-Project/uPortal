@@ -258,6 +258,27 @@ public class LdapAttributeSourceTest {
         assertEquals("smith", source.getPerson("amy").getAttributeValue("sn"));
     }
 
+    /** The user lookup of the administrators searches all attributes for the same text. */
+    @Test
+    public void aSearchNamesPeopleAsTheDirectoryDoes() {
+        source.setBaseDN("");
+        final Map<String, List<Object>> smith =
+                Map.of("username", List.of("Smith"), "name", List.of("Smith"));
+        assertEquals(Set.of("amy", "eve"), names(source.search(smith)));
+        // Both parts of the search find this one
+        final PeopleFound amy =
+                source.search(Map.of("username", List.of("Amy"), "firstName", List.of("Amy")));
+        assertEquals(List.of("amy"), amy.people().stream().map(PersonAttributes::getName).toList());
+    }
+
+    /** As in a lookup, which asks for nothing else either. */
+    @Test
+    public void aSearchForAUsernameKeepsIt() {
+        assertEquals(Set.of("AMY"), search("username", "AMY"));
+        source.setResultAttributeMapping(Map.of("sn", "sn"));
+        assertEquals(Set.of("AMY"), search("username", "AMY"));
+    }
+
     /** The directory gives at most 100 entries for a search, or for each page of one. */
     @Test
     public void aSearchReadsPagesUpToItsLimit() {

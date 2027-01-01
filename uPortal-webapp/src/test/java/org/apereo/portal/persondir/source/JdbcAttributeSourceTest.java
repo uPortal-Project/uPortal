@@ -104,6 +104,53 @@ public class JdbcAttributeSourceTest {
         assertEquals(Set.of(), names(people().search(Map.of("phone", List.of("0101")))));
     }
 
+    /** Without the username in the result, nobody can say who was found by another attribute. */
+    @Test
+    public void aSearchGivesNobodyTheUsernameOfAnotherPerson() {
+        final Map<String, List<Object>> smith =
+                Map.of("username", List.of("Smith"), "sn", List.of("Smith"));
+        final JdbcAttributeSource source = people();
+        source.setQueryType(QueryType.OR);
+        assertEquals(Set.of("amy"), names(source.search(smith)));
+        source.setResultAttributeMapping(Map.of("SN", "sn"));
+        assertEquals(Set.of(), names(source.search(smith)));
+        final Map<String, List<Object>> exactly =
+                Map.of("username", List.of("amy"), "sn", List.of("amy"));
+        assertEquals(Set.of("amy"), names(source.search(exactly)));
+
+        source.setQueryType(QueryType.AND);
+        final Map<String, List<Object>> amy =
+                Map.of("username", List.of("amy"), "sn", List.of("Smith"));
+        assertEquals(Set.of("amy"), names(source.search(amy)));
+        source.setQueryAttributeMapping(Map.of("sn", "SN"));
+        assertEquals(Set.of(), names(source.search(smith)), "Nobody asked for the username");
+    }
+
+    @Test
+    public void aSearchKeepsPeopleWithSeveralRowsApart() {
+        final JdbcTemplate jdbc = new JdbcTemplate(database);
+        jdbc.execute(
+                "CREATE TABLE NAMES (USERNAME VARCHAR(20), ATTR VARCHAR(20), VAL VARCHAR(20))");
+        jdbc.execute("INSERT INTO NAMES VALUES ('amy', 'sn', 'Smith'), ('eve', 'sn', 'Smith')");
+        final NameValueJdbcAttributeSource source =
+                new NameValueJdbcAttributeSource(database, "SELECT * FROM NAMES WHERE {0}");
+        source.setQueryAttributeMapping(Map.of("username", "USERNAME", "sn", "VAL"));
+        source.setNameValueColumnMappings(Map.of("ATTR", "VAL"));
+        source.setQueryType(QueryType.OR);
+        assertEquals(
+                Set.of("amy", "eve"),
+                names(source.search(Map.of("username", List.of("Smith"), "sn", List.of("Smith")))));
+
+        final NameValueJdbcAttributeSource nameless =
+                new NameValueJdbcAttributeSource(database, "SELECT ATTR, VAL FROM NAMES WHERE {0}");
+        nameless.setQueryAttributeMapping(Map.of("username", "USERNAME", "sn", "VAL"));
+        nameless.setNameValueColumnMappings(Map.of("ATTR", "VAL"));
+        nameless.setQueryType(QueryType.OR);
+        final Map<String, List<Object>> query =
+                Map.of("username", List.of("amy"), "sn", List.of("Smith"));
+        assertEquals(Set.of("amy"), names(nameless.search(query)));
+    }
+
     @Test
     public void columnsCanBeComparedInAnyCase() {
         final JdbcAttributeSource source = people();

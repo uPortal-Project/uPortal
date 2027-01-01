@@ -150,28 +150,52 @@ public abstract class MappedAttributeSource implements PersonAttributeSource {
             return PeopleFound.nobody();
         }
 
-        final List<Criterion> criteria = new ArrayList<>();
+        final List<Criterion> byName = new ArrayList<>();
+        final List<Criterion> byOthers = new ArrayList<>();
         texts.forEach(
                 (name, values) -> {
                     for (final String attribute : namesInSource(name)) {
                         for (final String value : values) {
-                            criteria.add(
-                                    new Criterion(
-                                            attribute,
-                                            changeCase(name, value, caseInsensitiveQueryAttributes),
-                                            true));
+                            final String asked =
+                                    changeCase(name, value, caseInsensitiveQueryAttributes);
+                            (name.equals(USERNAME) ? byName : byOthers)
+                                    .add(new Criterion(attribute, asked, true));
                         }
                     }
                 });
-        if (criteria.isEmpty()) {
-            return PeopleFound.nobody();
-        }
         final List<String> usernames = texts.getOrDefault(USERNAME, Collections.emptyList());
-        final boolean onePerson = usernames.size() == 1 && !usernames.get(0).contains(WILDCARD);
-        final Answer answer = readSome(criteria, onePerson ? usernames.get(0).trim() : null);
+        final boolean onePerson =
+                !byName.isEmpty() && usernames.size() == 1 && !usernames.get(0).contains(WILDCARD);
+        final String username = onePerson ? usernames.get(0).trim() : null;
+        if (username == null || byOthers.isEmpty() || queryType == QueryType.AND) {
+            byName.addAll(byOthers);
+            return byName.isEmpty() ? PeopleFound.nobody() : find(byName, username);
+        }
+        // Somebody whom another attribute has found can have another username
+        final PeopleFound named = find(byName, username);
+        final PeopleFound others = find(byOthers, null);
+        final Map<String, PersonAttributes> people = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        named.people().forEach(person -> people.put(person.getName(), person));
+        // The name of the second answer is as the source spells it
+        others.people()
+                .forEach(
+                        person ->
+                                people.merge(
+                                        person.getName(),
+                                        person,
+                                        (asked, found) ->
+                                                new SimplePersonAttributes(
+                                                        found.getName(), asked.getAttributes())));
         return new PeopleFound(
-                people(answer.entries(), onePerson ? usernames.get(0).trim() : null),
-                answer.complete());
+                new LinkedHashSet<>(people.values()), named.complete() && others.complete());
+    }
+
+    /**
+     * @param username the one of everybody who matches, or null
+     */
+    private PeopleFound find(List<Criterion> criteria, @Nullable String username) {
+        final Answer answer = readSome(criteria, username);
+        return new PeopleFound(people(answer.entries(), username), answer.complete());
     }
 
     private Set<String> namesInSource(String name) {

@@ -44,10 +44,11 @@ public class NameValueJdbcAttributeSource extends JdbcAttributeSource {
     @Override
     protected List<Entry> entries(List<Map<String, List<Object>>> rows, @Nullable String username) {
         final Map<String, Map<String, List<Object>>> people = new LinkedHashMap<>();
+        boolean leftOut = false;
         for (final Map<String, List<Object>> row : rows) {
             final String person = usernameIn(row, username);
             if (person == null) {
-                logger.debug("A row without a username is left out");
+                leftOut = true;
                 continue;
             }
             final Map<String, List<Object>> attributes =
@@ -62,6 +63,9 @@ public class NameValueJdbcAttributeSource extends JdbcAttributeSource {
                         }
                     });
         }
+        if (leftOut) {
+            logger.warn("The source has rows without a username, which are left out");
+        }
         final List<Entry> entries = new ArrayList<>();
         people.forEach((name, attributes) -> entries.add(new Entry(name, attributes)));
         return entries;
@@ -72,7 +76,7 @@ public class NameValueJdbcAttributeSource extends JdbcAttributeSource {
         if (configured != null && row.containsKey(configured)) {
             return firstOf(column(row, configured));
         }
-        return asked != null ? asked : firstOf(column(row, USERNAME));
+        return asked != null ? asked : firstOf(row.get(USERNAME));
     }
 
     private static List<Object> column(Map<String, List<Object>> row, String name) {

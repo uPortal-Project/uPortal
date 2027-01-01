@@ -454,4 +454,5 @@ If it isn't right:
 | One attribute is missing | `resultAttributeMapping` needs an entry for it, also for `memberOf`. The portal's account has to be allowed to read it |
 | The wrong value | An earlier source has the attribute too. Set `order` |
 | A search finds nobody | `queryAttributeMapping` needs `givenName` and `sn`, and `queryType` has to be `OR` |
+| A search by name leaves people out, and the log says "without a username" | `resultAttributeMapping` needs an entry for `username`, or set `unmappedUsernameAttribute`. The query of a database source has to select that column |
 | Another user name than at the sign-in after a search | `unmappedUsernameAttribute` |
