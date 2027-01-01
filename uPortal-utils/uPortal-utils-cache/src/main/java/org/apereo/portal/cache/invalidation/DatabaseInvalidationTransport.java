@@ -157,6 +157,7 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
 
     @Override
     public void start(Receiver receiver) throws Exception {
+        requireTables();
         // Inserted without an update before it, which would lock the gap in MySQL and MariaDB. Two
         // servers that start together would then wait for each other.
         inTransaction(connection -> insertOwnRow(connection, heartbeat));
@@ -178,6 +179,30 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
         startThread("uP-CacheInvalidationPoller", pollMillis, () -> poll(receiver));
         startThread("uP-CacheInvalidationHeartbeat", keepNanos / 6_000_000, this::beat);
         startThread("uP-CacheInvalidationHousekeeper", keepNanos / 6_000_000, this::keepHouse);
+    }
+
+    /**
+     * A database that was set up before uPortal had the two tables doesn't have them. These reads
+     * touch no row, so they never wait for a lock of another server.
+     */
+    private void requireTables() throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            try (PreparedStatement servers =
+                            prepare(connection, "SELECT 1 FROM UP_CACHE_SERVER WHERE 1 = 0");
+                    PreparedStatement batches =
+                            prepare(connection, "SELECT 1 FROM UP_CACHE_BATCH WHERE 1 = 0")) {
+                servers.executeQuery().close();
+                batches.executeQuery().close();
+            } catch (SQLException e) {
+                throw new IllegalStateException(
+                        "The portal can't read the tables UP_CACHE_SERVER and UP_CACHE_BATCH, through"
+                                + " which the servers of a cluster send each other their cache"
+                                + " removals. If the database doesn't have them, create them as"
+                                + " docs/UPGRADING-6.0.md says. A portal of one server can set"
+                                + " org.apereo.portal.cache.cluster.enabled=false instead.",
+                        e);
+            }
+        }
     }
 
     private void startThread(String name, long pauseMillis, Work work) {

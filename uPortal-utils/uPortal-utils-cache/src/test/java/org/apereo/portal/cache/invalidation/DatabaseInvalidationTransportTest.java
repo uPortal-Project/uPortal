@@ -248,6 +248,19 @@ public class DatabaseInvalidationTransportTest {
         assertEquals(1, count("UP_CACHE_SERVER WHERE HEARTBEAT = -1"));
     }
 
+    @Test
+    public void aMissingTableStopsTheStartAndIsNamed() throws Exception {
+        for (String table : List.of("UP_CACHE_BATCH", "UP_CACHE_SERVER")) {
+            execute("DROP TABLE " + table);
+            final Server a = new Server(new TestDataSource(database), LONG);
+            final IllegalStateException e =
+                    assertThrows(IllegalStateException.class, () -> a.transport.start(a));
+            assertTrue(e.getMessage().contains(table), e.getMessage());
+            assertTrue(e.getMessage().contains("docs/UPGRADING-6.0.md"), e.getMessage());
+            a.transport.close();
+        }
+    }
+
     /** A server that crashed may have changed data without sending the removal. */
     @Test
     public void aServerThatGoesWithoutAnOrderlyEndIsReported() throws Exception {
