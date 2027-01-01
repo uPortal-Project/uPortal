@@ -105,7 +105,7 @@ A few portlets have to be at hand on every page, such as the Exit button of a fr
 a page has an `AdminPageChannel` class, which gives the markup that the channel shows in
 place of the link. The class is a component in `org.apereo.portal.portlet.rendering.adminpage`,
 because the portal page is rendered outside the admin servlet. Its markup is in the portal page and
-not in a shadow root, so it uses Bootstrap 5 and the skin's styles. `ExitFragmentAdministrationChannel`
+not in a shadow root, so it uses the skin's styles. `ExitFragmentAdministrationChannel`
 is an example.
 
 ### Who may use a page
@@ -134,8 +134,8 @@ edit a group. The controller has to make these as well, for each GET and each PO
 ### The shadow root and Bootstrap
 
 The pages use Bootstrap 6 ([ADR 0014](../adr/0014-keep-bootstrap-and-target-bootstrap-6.md)), and
-the portal page around them uses Bootstrap 5. `layout.html` puts each page into a shadow root with
-`<template shadowrootmode="open">`, so neither stylesheet reaches the other side. The browser does
+so does the portal page around them. `layout.html` puts each page into a shadow root with
+`<template shadowrootmode="open">`, so the skin's rules and those of portlets don't reach it. The browser does
 this without JavaScript. That needs Chrome or Edge 111, Firefox 123, or Safari 16.4. An older
 browser shows the portal page with an empty channel. Some colors of the stylesheet, such as those of
 a button under the pointer, need Chrome or Edge 122, Firefox 128, or Safari 18.
@@ -157,7 +157,8 @@ as `.up-admin-page { --primary-bg: #8c1d40; }` in its skin. The lengths in rem f
 `--up-rem-scale`, as in the
 [web components](../web-components/README.md#sizes-on-a-skins-root-font-size).
 
-When the skin is on Bootstrap 6 too, the shadow root can go. That is one line in `layout.html`.
+The shadow root can go when the skin has all the rules that the pages need. That is one line in
+`layout.html`.
 
 ### Rules that a test checks
 

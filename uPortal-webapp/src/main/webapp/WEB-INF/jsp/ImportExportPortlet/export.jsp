@@ -45,7 +45,7 @@
         </aside>
 
         <div class="portlet-form">
-            <form id="${n}form" method="POST" class="d-flex align-items-center gap-3" action="javascript:;">
+            <form id="${n}form" method="POST" class="d-flex align-items-center gap-4" action="javascript:;">
                 <div>
                     <label class="portlet-form-label" for="${n}entityType"><spring:message code="type"/>:</label>
                     <select id="${n}entityType" class="form-control" name="entityType">

@@ -537,13 +537,13 @@
                             </label>
                         </fieldset>
                         <c:if test="${enableReviews}">
-                        <div class="row mb-3">
+                        <div class="row mb-4">
                             <label for="${n}marketplace_user_review_input" id="review-label" class="form-label"><spring:message code="rating.leave.review"/></label>
                             <textarea id="${n}marketplace_user_review_input" aria-labelledby="review-label" name="review" class="form-control col-12 col-med-6" rows="3"></textarea>
                             <div id="${n}input_chars_remaining"></div>
                         </div>
                         </c:if>
-                        <div class="row mb-3">
+                        <div class="row mb-4">
                             <button id="${n}marketplace_user_rating_submit_button" type="submit" class="btn btn-secondary">
                                 <spring:message code="submit" text="Submit"/>
                             </button>
@@ -671,7 +671,7 @@
             </div>
             <div class="modal-body">
                 <form class="" role="form">
-                <div class="row mb-3">
+                <div class="row mb-4">
                     <label for="inputDeep" class="col-sm-2 col-form-label"><spring:message code="link" text="Link"/></label>
                     <div class="col-sm-10">
                         <input tabindex="0" type="text" class="form-control" id="inputDeep"
@@ -679,7 +679,7 @@
                     </div>
                 </div>
                 <c:if test="${not empty shortURL }">
-                    <div class="row mb-3">
+                    <div class="row mb-4">
                         <label for="smallLink" class="col-sm-2 col-form-label"><spring:message code="shortLink" text="Short Link"/></label>
                         <div class="col-sm-10">
                             <input tabindex="0" type="text" class="form-control" id="smallLink" value="${shortURL}"></input>

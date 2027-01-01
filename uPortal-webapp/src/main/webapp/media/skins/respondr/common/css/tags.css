@@ -110,14 +110,17 @@ html {
   }
 }
 
-a {
-  color: var(--up-portal-link-color);
-  text-decoration: none;
+/* In a layer of Bootstrap, so that a link with the look of a button keeps the button's colors */
+@layer reboot {
+  a {
+    color: var(--up-portal-link-color);
+    text-decoration: none;
 
-  &:hover,
-  &:focus {
-    color: var(--up-portal-link-hover-color);
-    text-decoration: underline;
+    &:hover,
+    &:focus {
+      color: var(--up-portal-link-hover-color);
+      text-decoration: underline;
+    }
   }
 }
 

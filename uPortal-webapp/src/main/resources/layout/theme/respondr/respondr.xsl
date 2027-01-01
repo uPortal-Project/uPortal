@@ -297,7 +297,7 @@
     (function($) {
       $(function() {
         var navMenuToggle = function() {
-          var menu = $(".portal-nav .menu"), menuToggle = $("#up-sticky-nav .menu-toggle");
+          var menu = $(".portal-nav .fl-tabs"), menuToggle = $("#up-sticky-nav .menu-toggle");
           // Toggle the nav visibility when the button is clicked.
           menuToggle.on('click', function(e) {
             e.preventDefault();
@@ -728,7 +728,7 @@
                                 <xsl:call-template name="region.pre-content" />
                                 <!-- For editing page permissions in fragment-admin mode  -->
                                 <xsl:if test="$IS_FRAGMENT_ADMIN_MODE='true' and $PORTAL_VIEW!='focused'">
-                                    <div class="d-flex justify-content-end mb-3" style="position: relative; left: 0; right: auto; margin-left: 0; float: none;">
+                                    <div class="d-flex justify-content-end mb-4" style="position: relative; left: 0; right: auto; margin-left: 0; float: none;">
                                         <div id="portalEditPagePermissions" class="fl-fix">
                                             <a class="button" id="editPagePermissionsLink" href="#" title="{upMsg:getMessage('edit.page.permissions', $USER_LANG)}">
                                                 <i class="fa fa-align-justify"></i>

@@ -82,7 +82,7 @@
         width: 130px;
 
         /* The navigation menu of gallery views. */
-        .menu {
+        .gallery-menu {
           background: var(--up-grayscale9);
           min-height: 190px;
           margin-block: 0;

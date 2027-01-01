@@ -9,8 +9,8 @@ about making a skin, and [UPGRADING-6.0](../../UPGRADING-6.0.md) says what chang
 The build of `uPortal-webapp` makes the files in this order:
 
 1. `assembleSkinCss` joins Bootstrap's compiled CSS and the files in
-   `media/skins/respondr/common/css` into `defaultSkin.css`. `defaultSkin-rtl.css` has Bootstrap's
-   mirrored CSS and the same files.
+   `media/skins/respondr/common/css` into `defaultSkin.css`, and multiplies Bootstrap's `rem` lengths
+   by 1.4. `defaultSkin-rtl.css` is the same file under the name that right-to-left locales load.
 2. `aggregateRespondrSkins` joins and shortens the files that `skin.xml` lists. The name of each
    result is a hash of its content, such as `<hash>.aggr.min.js`.
 3. `compressSkinFiles` writes a `.gz` beside the files that every page loads, and deletes a `.gz`
@@ -61,9 +61,9 @@ says what a site sees. The parts are:
 * `tags.css` mirrors arrows, chevrons and similar icons under `[dir="rtl"]`. A new icon that points
   along the line needs an entry there.
 
-The second stylesheet is there because Bootstrap 5 writes physical left and right. Bootstrap has
-its own mirrored file, `bootstrap.rtl.min.css`. Respondr's files have logical properties, such as
-`margin-inline-start`, and are the same in both stylesheets. Transforms, gradients and the positions
+Bootstrap 6 and Respondr's files have logical properties, such as `margin-inline-start`, so both
+stylesheets are the same. The second name stays for skins that have a file of their own for these
+locales. Transforms, gradients and the positions
 of background images have no logical form. They multiply a length or an angle by `--up-direction`,
 which is 1, or -1 under `[dir="rtl"]`.
 
@@ -71,7 +71,7 @@ uPortal has no message bundle for a right-to-left language. To test one, deploy 
 `-PtestPortalLocales=ar_XB`, which adds a pseudo-locale to `portal_locales`, and run
 `tests/ux/i18n/rtl-theme.spec.ts`. The spec compares the page in `en-US` and in `ar-XB`. Without the
 property its tests skip. The header and the columns use flex layout and mirror from `dir` alone. The
-title bars of portlets need the mirrored stylesheet, so look at those first. axe can't judge the
+title bars of portlets need the logical properties, so look at those first. axe can't judge the
 contrast on this page because of the background image.
 
 ## The stylesheet of Respondr
@@ -94,9 +94,52 @@ finds variables that no file sets, images that don't exist and files that the bu
   why the rules of `.row-offcanvas` are in the media queries.
 * **Headings.** A rule for `h1` to `h6` also names the class, such as `.h1`. The name of the portal
   in the page header is a `<div class="h1">`.
-* **Not in a layer.** With Bootstrap 5 in a cascade layer, a rule such as `.btn` in the skin beats
-  Bootstrap's rules for a selected or disabled button. Its `!important` rules would also win over
-  those of the skin.
+* **Layers.** Bootstrap 6 is in cascade layers and the skin isn't, so each rule of the skin comes before
+  Bootstrap's, even with a less specific selector. A rule such as `.btn` or `a` in the skin then also
+  takes away Bootstrap's colors for a selected or disabled button. Put a rule for an element or a
+  class of Bootstrap into one of Bootstrap's layers, as `tags.css` does for links, or set a variable
+  of Bootstrap. The rules of portlets are in no layer either.
+* **Bootstrap's variables** start with `--bs-`. `common.css` sets the ones that differ from
+  Bootstrap's own, for links and for enough contrast, and turns off its dark colors.
+* **Sizes.** The page has a root font size of 10px, and its text has 14px. The build multiplies
+  Bootstrap's `rem` lengths by 1.4, so that `1rem` of Bootstrap is 14px. `--up-rem-scale` tells the
+  web components the same number.
+
+### A newer version of Bootstrap
+
+The version is in `gradle.properties` (`bootstrapVersion`) and in `package.json` of
+`uPortal-webcomponents`. Keep them equal. Bootstrap 6 is a prerelease, so names can still change:
+
+1. Look for classes and variables that are gone, in the files of the skin, `old-class-names.css` and
+   the markup of uPortal.
+2. Measure the contrast of the colors that `common.css` sets, and remove a line that isn't needed any
+   more. The web components have the same lines in `bootstrap.scss`.
+3. Run `old-class-names.spec.ts`, the layout tests and the accessibility tests of uPortal-start.
+
+### Class names of older Bootstrap versions
+
+`old-class-names.css` has the class names of Bootstrap 3 and 5 that portlets use and Bootstrap 6
+doesn't have, such as `col-md-6`, `btn-primary`, `alert-danger`, `label`, `panel` and `modal`. It gives
+them the look of Bootstrap 6 with Bootstrap's own variables, and not the look that they had. Each
+rule is in the layer where Bootstrap would have it, if Bootstrap has a layer for it.
+
+Some names exist in both versions with another meaning. The file deals with these:
+
+* `.radio` is the round input in Bootstrap 6 and was the block around it. The rule names `div.radio`.
+* `.alert` is a flex box in Bootstrap 6. With a class such as `alert-danger` it stays a block, because
+  older alerts have running text with links in them.
+* `.collapse` takes the height away as well in Bootstrap 6, and changes it slowly. A script that shows
+  the part with a style would leave it empty, and Bootstrap 5's script moves it already. Bootstrap has
+  its rules for `.collapse` and `.fade` in no layer, so those for `.collapse` in the file aren't in
+  one either.
+* `.form-group` is a grid of `.form-field` elements in Bootstrap 6. Without such an element it is a
+  block, as before.
+* `.btn-check` is on the label in Bootstrap 6 and was on the input.
+* `.breadcrumb-item` has no sign between two items in Bootstrap 6, which has an element for that.
+* `.d-none`, `.hidden` and the like have `!important` again, because a portlet's own rule would win.
+
+The numbers of the spacing classes changed as well. `mb-3` was 10px and is now 7px. The file
+leaves these alone, because new markup has the same names.
 
 ## Menus and dialogs
 
@@ -113,6 +156,7 @@ portlets.
 * The browser draws an open dialog over the page. A message that is appended to `<body>` is
   behind it and can't be used, so append it to the dialog.
 * `portal-analytics.js` still sets up the menus of portlets that have Bootstrap's markup.
+* Bootstrap 6 has a class `menu` for a closed menu. Don't use the name for anything else.
 
 ## Links and the settings window of a portlet in a region
 
@@ -209,9 +253,8 @@ The ways to go on are:
 
 Custom properties fit best.
 
-The form is on the page twice, because the portlet also writes it into the page's head. The colors
-are always visible, because `skinConfig.jsp` hides them with the class `hidden`, which Bootstrap 5
-doesn't have. Another leftover of an older Bootstrap version is `glyphicon` in `content.xsl`.
+The form is on the page twice, because the portlet also writes it into the page's head. A leftover of
+Bootstrap 3 is `glyphicon` in `content.xsl`.
 
 Don't link to the portlet's `CONFIG` mode in the maximized state. The form then takes the place of
 the skin's CSS on that page. Use `data-lightbox-url`, as `skinBody.jsp` does.

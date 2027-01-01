@@ -21,12 +21,12 @@
   .portlet-font {
     font-family: var(--bs-body-font-family);
     font-size: 1rem;
-    color: var(--bs-body-color);
+    color: var(--bs-fg-body);
     line-height: var(--bs-body-line-height);
   }
 
   .portlet-font-dim {
-    color: color-mix(in hsl, var(--bs-body-color), hsl(none none 100%) 12%);
+    color: color-mix(in hsl, var(--bs-fg-body), hsl(none none 100%) 12%);
     font-family: var(--bs-body-font-family);
     font-size: 1rem;
     line-height: var(--bs-body-line-height);
@@ -41,7 +41,7 @@
     padding: 1rem;
     margin-bottom: 1rem;
     border: 1px solid;
-    border-radius: var(--bs-border-radius);
+    border-radius: var(--bs-radius-4);
   }
 
   .portlet-msg-info {
@@ -52,20 +52,20 @@
 
   .portlet-msg-error {
     background-color: var(--bs-danger-bg-subtle);
-    border-color: var(--bs-danger-border-subtle);
-    color: var(--bs-danger-text-emphasis);
+    border-color: var(--bs-danger-border);
+    color: var(--bs-danger-fg-emphasis);
   }
 
   .portlet-msg-alert {
     background-color: var(--bs-warning-bg-subtle);
-    border-color: var(--bs-warning-border-subtle);
-    color: var(--bs-warning-text-emphasis);
+    border-color: var(--bs-warning-border);
+    color: var(--bs-warning-fg-emphasis);
   }
 
   .portlet-msg-success {
     background-color: var(--bs-success-bg-subtle);
-    border-color: var(--bs-success-border-subtle);
-    color: var(--bs-success-text-emphasis);
+    border-color: var(--bs-success-border);
+    color: var(--bs-success-fg-emphasis);
   }
 
   /* table and section sections, the same as Bootstrap's headings */
@@ -91,12 +91,12 @@
 
   .portlet-section-alternate,
   .portlet-table-alternate {
-    background: rgba(var(--bs-emphasis-color-rgb), 0.05);
+    background: color-mix(in srgb, var(--bs-fg-body) 5%, transparent);
   }
 
   .portlet-section-selected,
   .portlet-table-selected {
-    background: rgba(var(--bs-emphasis-color-rgb), 0.1);
+    background: color-mix(in srgb, var(--bs-fg-body) 10%, transparent);
   }
 
   .portlet-section-subheader,
@@ -111,7 +111,7 @@
 
   .portlet-section-text,
   .portlet-table-text {
-    color: var(--bs-info);
+    color: var(--bs-info-fg);
   }
 
   /* Headings in a portlet have these sizes */
@@ -142,12 +142,12 @@
     font-size: 14px;
     font-weight: 400;
     line-height: 1.4286;
-    color: var(--bs-body-color);
+    color: var(--bs-fg-body);
     appearance: none;
-    background-color: var(--bs-body-bg);
+    background-color: var(--bs-bg-body);
     background-clip: padding-box;
     border: 1px solid var(--bs-border-color);
-    border-radius: var(--bs-border-radius);
+    border-radius: var(--bs-radius-4);
     transition:
       border-color 0.15s ease-in-out,
       box-shadow 0.15s ease-in-out;
@@ -159,12 +159,12 @@
     }
 
     &:disabled {
-      background-color: var(--bs-secondary-bg);
+      background-color: var(--bs-bg-3);
       opacity: 1;
     }
 
     &::placeholder {
-      color: var(--bs-secondary-color);
+      color: var(--bs-fg-2);
       opacity: 1;
     }
   }
@@ -192,7 +192,7 @@
     border: 1px solid transparent;
     border-radius: 4px;
     background-color: #efefef;
-    border-color: var(--bs-primary);
+    border-color: var(--bs-primary-bg);
     color: var(--up-grayscale8);
 
     &:hover {
@@ -228,28 +228,28 @@
       .portlet-menu-item-selected {
         &:hover,
         &:focus {
-          background-color: var(--bs-primary);
+          background-color: var(--bs-primary-bg);
           color: var(--bs-white);
-          border-radius: var(--bs-border-radius);
+          border-radius: var(--bs-radius-4);
 
           > a {
             &:hover,
             &:focus {
               background: inherit;
               color: var(--up-white);
-              border-radius: var(--bs-border-radius);
+              border-radius: var(--bs-radius-4);
             }
           }
         }
 
         > a {
-          background-color: var(--bs-primary);
+          background-color: var(--bs-primary-bg);
           color: var(--bs-white);
         }
       }
 
       a {
-        border-radius: var(--bs-border-radius);
+        border-radius: var(--bs-radius-4);
         display: block;
         padding: 0.5rem 1rem;
         position: relative;
@@ -258,8 +258,8 @@
 
         &:hover,
         &:focus {
-          background-color: var(--bs-secondary-bg);
-          color: rgba(var(--bs-emphasis-color-rgb), 0.65);
+          background-color: var(--bs-bg-3);
+          color: color-mix(in srgb, var(--bs-fg-body) 65%, transparent);
         }
       }
 
@@ -274,30 +274,30 @@
         list-style: none;
         border: none;
         width: 100%;
-        background: var(--bs-body-bg);
-        color: var(--bs-gray-600);
+        background: var(--bs-bg-body);
+        color: var(--bs-fg-3);
 
         li,
         .portlet-menu-cascade-item {
           a {
             &.disabled {
-              color: var(--bs-tertiary-color);
+              color: var(--bs-fg-4);
             }
 
             &:hover,
             &.portlet-menu-item-hover,
             &.portlet-menu-cascade-item-hover {
-              color: rgba(var(--bs-emphasis-color-rgb), 0.8);
+              color: color-mix(in srgb, var(--bs-fg-body) 80%, transparent);
             }
           }
 
           &:active,
           &.portlet-menu-cascade-item-selected {
-            background-color: var(--bs-primary);
+            background-color: var(--bs-primary-bg);
             color: var(--bs-white);
 
             > a {
-              background-color: var(--bs-primary);
+              background-color: var(--bs-primary-bg);
               color: var(--bs-white);
             }
           }
@@ -306,7 +306,7 @@
     }
 
     .portlet-menu-description {
-      color: var(--bs-info);
+      color: var(--bs-info-fg);
     }
 
     .portlet-menu-caption {
@@ -316,12 +316,12 @@
 
   .dropdown-menu {
     background-clip: padding-box;
-    background: var(--bs-body-bg);
+    background: var(--bs-bg-body);
     border: 1px solid var(--bs-border-color-translucent);
-    border-radius: var(--bs-border-radius);
+    border-radius: var(--bs-radius-4);
     box-shadow: 0 6px 12px rgb(0 0 0 / 17.6%);
     float: inline-start;
-    font-size: 1rem;
+    font-size: 14px;
     inset-inline-start: 0;
     list-style: outside none none;
     margin: 2px 0 0;
@@ -331,30 +331,34 @@
     text-align: start;
     top: 100%;
     z-index: 1000;
-    color: var(--bs-gray-600);
+    color: var(--bs-fg-3);
 
     li {
       a {
-        color: var(--bs-body-color);
+        color: var(--bs-fg-body);
+
+        &.active {
+          color: var(--bs-primary-contrast);
+        }
 
         &.disabled {
-          color: var(--bs-tertiary-color);
+          color: var(--bs-fg-4);
         }
 
         &:hover,
         &.portlet-menu-item-hover,
         &.portlet-menu-cascade-item-hover {
-          background: var(--bs-tertiary-bg);
-          color: var(--bs-body-color);
+          background: var(--bs-bg-1);
+          color: var(--bs-fg-body);
         }
       }
 
       &:active {
-        background-color: var(--bs-primary);
+        background-color: var(--bs-primary-bg);
         color: var(--bs-white);
 
         > a {
-          background-color: var(--bs-primary);
+          background-color: var(--bs-primary-bg);
           color: var(--bs-white);
         }
       }

@@ -205,13 +205,13 @@
                     </div> <!-- end .modal-header div -->
                     <div class="modal-body">
                         <form class="">
-                            <div class="row mb-3">
+                            <div class="row mb-4">
                                 <label for="groupName" class="col-sm-4 col-form-label">Group Name</label>
                                 <div class="col-sm-8">
                                     <input type="text" class="form-control" id="groupName" placeholder="<spring:message code="group.name.validation.placeholder"/>">
                                 </div>
                             </div>
-                            <div class="row mb-3">
+                            <div class="row mb-4">
                                 <label for="groupDesc" class="col-sm-4 col-form-label">Group Description</label>
                                 <div class="col-sm-8">
                                     <textarea class="form-control" id="groupDesc" rows="3" placeholder="Group Description" readonly="readonly"></textarea>

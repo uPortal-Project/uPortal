@@ -52,3 +52,9 @@ html:has(.up-dialog[open]) {
   top: auto;
   bottom: 100%;
 }
+
+/* The X in a title bar has the color of the title */
+.modal-header .btn-close {
+  --bs-btn-close-color: currentcolor;
+  --bs-btn-close-opacity: 0.75;
+}

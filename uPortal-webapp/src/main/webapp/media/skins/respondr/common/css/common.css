@@ -22,10 +22,36 @@ html {
   font-size: 10px;
 }
 
-/* The web components size their rem lengths by this factor: 10px times 1.4 gives the 14px of the
-   body text and of the 5.17 portlets' controls. A skin with another root font size sets its own. */
+/* uPortal's pages have no dark colors, so those of Bootstrap follow no setting of the computer */
+:root,
+iframe {
+  color-scheme: light;
+}
+
 :root {
+  --bs-shadow-strength: 1;
+
+  /* Bootstrap's own colors for links, buttons, alerts and colored text have less contrast than
+     WCAG 2.2 AA asks */
+  --bs-link-color: var(--up-portal-link-color);
+  --bs-link-hover-color: var(--up-portal-link-hover-color);
+  --bs-link-decoration: none;
+  --bs-primary-bg: var(--bs-blue-600);
+  --bs-danger-bg: var(--bs-red-600);
+  --bs-success-bg: var(--bs-green-700);
+  --bs-success-fg: var(--bs-green-700);
+  --bs-warning-fg: var(--bs-yellow-800);
+  --bs-info-fg: var(--bs-cyan-700);
+
+  /* The web components size their rem lengths by this factor: 10px times 1.4 gives the 14px of the
+     body text and of the 5.17 portlets' controls. A skin with another root font size sets its own. */
   --up-rem-scale: 1.4;
+}
+
+@layer components {
+  .alert {
+    color: var(--bs-theme-fg-emphasis, var(--bs-alert-color));
+  }
 }
 
 body {

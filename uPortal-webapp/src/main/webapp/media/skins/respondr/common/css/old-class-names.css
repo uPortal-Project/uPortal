@@ -1,0 +1,2274 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+/* Class names of Bootstrap 3 and 5 that Bootstrap 6 has no more, for portlets that are not changed
+   yet. Each rule stands in the layer of Bootstrap that it belongs to. New markup uses the names of
+   Bootstrap 6. docs/UPGRADING-6.0.md lists the old and the new names. */
+
+/* Grid. The widths are those of Bootstrap 5 (992px, 1200px and 1400px), which the skin uses too. */
+@layer layout {
+  /* The distance of columns, as before */
+  :is(.container, .container-fluid, .row):not([class*="g-"], [class*="gx-"]) {
+    --bs-gutter-x: 15px;
+  }
+
+  :is(
+    [class^="col-xs-"],
+    [class*=" col-xs-"],
+    [class^="col-sm-"],
+    [class*=" col-sm-"],
+    [class^="col-md-"],
+    [class*=" col-md-"],
+    [class^="col-lg-"],
+    [class*=" col-lg-"],
+    [class^="col-xl-"],
+    [class*=" col-xl-"],
+    [class^="col-xxl-"],
+    [class*=" col-xxl-"]
+  ) {
+    /* No number below the width that the class names. Outside a row the column has its own width then. */
+    --up-col: initial;
+    --up-offset: 0;
+
+    width: calc(100% * var(--up-col) / 12);
+    padding-inline: 7.5px;
+    margin-inline-start: calc(100% * var(--up-offset) / 12);
+  }
+
+  .row
+    > :is(
+      [class^="col-xs-"],
+      [class*=" col-xs-"],
+      [class^="col-sm-"],
+      [class*=" col-sm-"],
+      [class^="col-md-"],
+      [class*=" col-md-"],
+      [class^="col-lg-"],
+      [class*=" col-lg-"],
+      [class^="col-xl-"],
+      [class*=" col-xl-"],
+      [class^="col-xxl-"],
+      [class*=" col-xxl-"]
+    ) {
+    flex: 0 0 auto;
+    padding-inline: 0;
+    width: calc(
+      (100% + var(--bs-gutter-x, 0px)) * var(--up-col, 12) / 12 -
+        var(--bs-gutter-x, 0px)
+    );
+    margin-inline-start: calc(
+      (100% + var(--bs-gutter-x, 0px)) * var(--up-offset) / 12
+    );
+  }
+
+  :is(.col-1, .col-xs-1) {
+    --up-col: 1;
+  }
+
+  :is(.col-2, .col-xs-2) {
+    --up-col: 2;
+  }
+
+  :is(.col-3, .col-xs-3) {
+    --up-col: 3;
+  }
+
+  :is(.col-4, .col-xs-4) {
+    --up-col: 4;
+  }
+
+  :is(.col-5, .col-xs-5) {
+    --up-col: 5;
+  }
+
+  :is(.col-6, .col-xs-6) {
+    --up-col: 6;
+  }
+
+  :is(.col-7, .col-xs-7) {
+    --up-col: 7;
+  }
+
+  :is(.col-8, .col-xs-8) {
+    --up-col: 8;
+  }
+
+  :is(.col-9, .col-xs-9) {
+    --up-col: 9;
+  }
+
+  :is(.col-10, .col-xs-10) {
+    --up-col: 10;
+  }
+
+  :is(.col-11, .col-xs-11) {
+    --up-col: 11;
+  }
+
+  :is(.col-12, .col-xs-12) {
+    --up-col: 12;
+  }
+
+  .col-xs-offset-1 {
+    --up-offset: 1;
+  }
+
+  .col-xs-offset-2 {
+    --up-offset: 2;
+  }
+
+  .col-xs-offset-3 {
+    --up-offset: 3;
+  }
+
+  .col-xs-offset-4 {
+    --up-offset: 4;
+  }
+
+  .col-xs-offset-5 {
+    --up-offset: 5;
+  }
+
+  .col-xs-offset-6 {
+    --up-offset: 6;
+  }
+
+  .col-xs-offset-7 {
+    --up-offset: 7;
+  }
+
+  .col-xs-offset-8 {
+    --up-offset: 8;
+  }
+
+  .col-xs-offset-9 {
+    --up-offset: 9;
+  }
+
+  .col-xs-offset-10 {
+    --up-offset: 10;
+  }
+
+  .col-xs-offset-11 {
+    --up-offset: 11;
+  }
+
+  @media (min-width: 576px) {
+    .col-sm {
+      flex: 1 0 0;
+      width: auto;
+    }
+
+    .row > .col-sm-auto {
+      width: auto;
+    }
+
+    .col-sm-1 {
+      --up-col: 1;
+    }
+
+    .col-sm-2 {
+      --up-col: 2;
+    }
+
+    .col-sm-3 {
+      --up-col: 3;
+    }
+
+    .col-sm-4 {
+      --up-col: 4;
+    }
+
+    .col-sm-5 {
+      --up-col: 5;
+    }
+
+    .col-sm-6 {
+      --up-col: 6;
+    }
+
+    .col-sm-7 {
+      --up-col: 7;
+    }
+
+    .col-sm-8 {
+      --up-col: 8;
+    }
+
+    .col-sm-9 {
+      --up-col: 9;
+    }
+
+    .col-sm-10 {
+      --up-col: 10;
+    }
+
+    .col-sm-11 {
+      --up-col: 11;
+    }
+
+    .col-sm-12 {
+      --up-col: 12;
+    }
+
+    :is(.offset-sm-0, .col-sm-offset-0) {
+      --up-offset: 0;
+    }
+
+    :is(.offset-sm-1, .col-sm-offset-1) {
+      --up-offset: 1;
+    }
+
+    :is(.offset-sm-2, .col-sm-offset-2) {
+      --up-offset: 2;
+    }
+
+    :is(.offset-sm-3, .col-sm-offset-3) {
+      --up-offset: 3;
+    }
+
+    :is(.offset-sm-4, .col-sm-offset-4) {
+      --up-offset: 4;
+    }
+
+    :is(.offset-sm-5, .col-sm-offset-5) {
+      --up-offset: 5;
+    }
+
+    :is(.offset-sm-6, .col-sm-offset-6) {
+      --up-offset: 6;
+    }
+
+    :is(.offset-sm-7, .col-sm-offset-7) {
+      --up-offset: 7;
+    }
+
+    :is(.offset-sm-8, .col-sm-offset-8) {
+      --up-offset: 8;
+    }
+
+    :is(.offset-sm-9, .col-sm-offset-9) {
+      --up-offset: 9;
+    }
+
+    :is(.offset-sm-10, .col-sm-offset-10) {
+      --up-offset: 10;
+    }
+
+    :is(.offset-sm-11, .col-sm-offset-11) {
+      --up-offset: 11;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .col-md {
+      flex: 1 0 0;
+      width: auto;
+    }
+
+    .row > .col-md-auto {
+      width: auto;
+    }
+
+    .col-md-1 {
+      --up-col: 1;
+    }
+
+    .col-md-2 {
+      --up-col: 2;
+    }
+
+    .col-md-3 {
+      --up-col: 3;
+    }
+
+    .col-md-4 {
+      --up-col: 4;
+    }
+
+    .col-md-5 {
+      --up-col: 5;
+    }
+
+    .col-md-6 {
+      --up-col: 6;
+    }
+
+    .col-md-7 {
+      --up-col: 7;
+    }
+
+    .col-md-8 {
+      --up-col: 8;
+    }
+
+    .col-md-9 {
+      --up-col: 9;
+    }
+
+    .col-md-10 {
+      --up-col: 10;
+    }
+
+    .col-md-11 {
+      --up-col: 11;
+    }
+
+    .col-md-12 {
+      --up-col: 12;
+    }
+
+    :is(.offset-md-0, .col-md-offset-0) {
+      --up-offset: 0;
+    }
+
+    :is(.offset-md-1, .col-md-offset-1) {
+      --up-offset: 1;
+    }
+
+    :is(.offset-md-2, .col-md-offset-2) {
+      --up-offset: 2;
+    }
+
+    :is(.offset-md-3, .col-md-offset-3) {
+      --up-offset: 3;
+    }
+
+    :is(.offset-md-4, .col-md-offset-4) {
+      --up-offset: 4;
+    }
+
+    :is(.offset-md-5, .col-md-offset-5) {
+      --up-offset: 5;
+    }
+
+    :is(.offset-md-6, .col-md-offset-6) {
+      --up-offset: 6;
+    }
+
+    :is(.offset-md-7, .col-md-offset-7) {
+      --up-offset: 7;
+    }
+
+    :is(.offset-md-8, .col-md-offset-8) {
+      --up-offset: 8;
+    }
+
+    :is(.offset-md-9, .col-md-offset-9) {
+      --up-offset: 9;
+    }
+
+    :is(.offset-md-10, .col-md-offset-10) {
+      --up-offset: 10;
+    }
+
+    :is(.offset-md-11, .col-md-offset-11) {
+      --up-offset: 11;
+    }
+  }
+
+  @media (min-width: 992px) {
+    .col-lg {
+      flex: 1 0 0;
+      width: auto;
+    }
+
+    .row > .col-lg-auto {
+      width: auto;
+    }
+
+    .col-lg-1 {
+      --up-col: 1;
+    }
+
+    .col-lg-2 {
+      --up-col: 2;
+    }
+
+    .col-lg-3 {
+      --up-col: 3;
+    }
+
+    .col-lg-4 {
+      --up-col: 4;
+    }
+
+    .col-lg-5 {
+      --up-col: 5;
+    }
+
+    .col-lg-6 {
+      --up-col: 6;
+    }
+
+    .col-lg-7 {
+      --up-col: 7;
+    }
+
+    .col-lg-8 {
+      --up-col: 8;
+    }
+
+    .col-lg-9 {
+      --up-col: 9;
+    }
+
+    .col-lg-10 {
+      --up-col: 10;
+    }
+
+    .col-lg-11 {
+      --up-col: 11;
+    }
+
+    .col-lg-12 {
+      --up-col: 12;
+    }
+
+    :is(.offset-lg-0, .col-lg-offset-0) {
+      --up-offset: 0;
+    }
+
+    :is(.offset-lg-1, .col-lg-offset-1) {
+      --up-offset: 1;
+    }
+
+    :is(.offset-lg-2, .col-lg-offset-2) {
+      --up-offset: 2;
+    }
+
+    :is(.offset-lg-3, .col-lg-offset-3) {
+      --up-offset: 3;
+    }
+
+    :is(.offset-lg-4, .col-lg-offset-4) {
+      --up-offset: 4;
+    }
+
+    :is(.offset-lg-5, .col-lg-offset-5) {
+      --up-offset: 5;
+    }
+
+    :is(.offset-lg-6, .col-lg-offset-6) {
+      --up-offset: 6;
+    }
+
+    :is(.offset-lg-7, .col-lg-offset-7) {
+      --up-offset: 7;
+    }
+
+    :is(.offset-lg-8, .col-lg-offset-8) {
+      --up-offset: 8;
+    }
+
+    :is(.offset-lg-9, .col-lg-offset-9) {
+      --up-offset: 9;
+    }
+
+    :is(.offset-lg-10, .col-lg-offset-10) {
+      --up-offset: 10;
+    }
+
+    :is(.offset-lg-11, .col-lg-offset-11) {
+      --up-offset: 11;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .col-xl {
+      flex: 1 0 0;
+      width: auto;
+    }
+
+    .row > .col-xl-auto {
+      width: auto;
+    }
+
+    .col-xl-1 {
+      --up-col: 1;
+    }
+
+    .col-xl-2 {
+      --up-col: 2;
+    }
+
+    .col-xl-3 {
+      --up-col: 3;
+    }
+
+    .col-xl-4 {
+      --up-col: 4;
+    }
+
+    .col-xl-5 {
+      --up-col: 5;
+    }
+
+    .col-xl-6 {
+      --up-col: 6;
+    }
+
+    .col-xl-7 {
+      --up-col: 7;
+    }
+
+    .col-xl-8 {
+      --up-col: 8;
+    }
+
+    .col-xl-9 {
+      --up-col: 9;
+    }
+
+    .col-xl-10 {
+      --up-col: 10;
+    }
+
+    .col-xl-11 {
+      --up-col: 11;
+    }
+
+    .col-xl-12 {
+      --up-col: 12;
+    }
+
+    :is(.offset-xl-0, .col-xl-offset-0) {
+      --up-offset: 0;
+    }
+
+    :is(.offset-xl-1, .col-xl-offset-1) {
+      --up-offset: 1;
+    }
+
+    :is(.offset-xl-2, .col-xl-offset-2) {
+      --up-offset: 2;
+    }
+
+    :is(.offset-xl-3, .col-xl-offset-3) {
+      --up-offset: 3;
+    }
+
+    :is(.offset-xl-4, .col-xl-offset-4) {
+      --up-offset: 4;
+    }
+
+    :is(.offset-xl-5, .col-xl-offset-5) {
+      --up-offset: 5;
+    }
+
+    :is(.offset-xl-6, .col-xl-offset-6) {
+      --up-offset: 6;
+    }
+
+    :is(.offset-xl-7, .col-xl-offset-7) {
+      --up-offset: 7;
+    }
+
+    :is(.offset-xl-8, .col-xl-offset-8) {
+      --up-offset: 8;
+    }
+
+    :is(.offset-xl-9, .col-xl-offset-9) {
+      --up-offset: 9;
+    }
+
+    :is(.offset-xl-10, .col-xl-offset-10) {
+      --up-offset: 10;
+    }
+
+    :is(.offset-xl-11, .col-xl-offset-11) {
+      --up-offset: 11;
+    }
+  }
+
+  @media (min-width: 1400px) {
+    .col-xxl {
+      flex: 1 0 0;
+      width: auto;
+    }
+
+    .row > .col-xxl-auto {
+      width: auto;
+    }
+
+    .col-xxl-1 {
+      --up-col: 1;
+    }
+
+    .col-xxl-2 {
+      --up-col: 2;
+    }
+
+    .col-xxl-3 {
+      --up-col: 3;
+    }
+
+    .col-xxl-4 {
+      --up-col: 4;
+    }
+
+    .col-xxl-5 {
+      --up-col: 5;
+    }
+
+    .col-xxl-6 {
+      --up-col: 6;
+    }
+
+    .col-xxl-7 {
+      --up-col: 7;
+    }
+
+    .col-xxl-8 {
+      --up-col: 8;
+    }
+
+    .col-xxl-9 {
+      --up-col: 9;
+    }
+
+    .col-xxl-10 {
+      --up-col: 10;
+    }
+
+    .col-xxl-11 {
+      --up-col: 11;
+    }
+
+    .col-xxl-12 {
+      --up-col: 12;
+    }
+
+    :is(.offset-xxl-0, .col-xxl-offset-0) {
+      --up-offset: 0;
+    }
+
+    :is(.offset-xxl-1, .col-xxl-offset-1) {
+      --up-offset: 1;
+    }
+
+    :is(.offset-xxl-2, .col-xxl-offset-2) {
+      --up-offset: 2;
+    }
+
+    :is(.offset-xxl-3, .col-xxl-offset-3) {
+      --up-offset: 3;
+    }
+
+    :is(.offset-xxl-4, .col-xxl-offset-4) {
+      --up-offset: 4;
+    }
+
+    :is(.offset-xxl-5, .col-xxl-offset-5) {
+      --up-offset: 5;
+    }
+
+    :is(.offset-xxl-6, .col-xxl-offset-6) {
+      --up-offset: 6;
+    }
+
+    :is(.offset-xxl-7, .col-xxl-offset-7) {
+      --up-offset: 7;
+    }
+
+    :is(.offset-xxl-8, .col-xxl-offset-8) {
+      --up-offset: 8;
+    }
+
+    :is(.offset-xxl-9, .col-xxl-offset-9) {
+      --up-offset: 9;
+    }
+
+    :is(.offset-xxl-10, .col-xxl-offset-10) {
+      --up-offset: 10;
+    }
+
+    :is(.offset-xxl-11, .col-xxl-offset-11) {
+      --up-offset: 11;
+    }
+  }
+}
+
+/* A button without a color has no border, whatever its state */
+@layer components {
+  :where(.btn) {
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-border-color: transparent;
+  }
+}
+
+/* The colors of buttons, alerts, labels and table rows: in Bootstrap 6 a class of its own, such as theme-danger */
+@layer components {
+  :is(
+    .btn-primary,
+    .btn-outline-primary,
+    .alert-primary,
+    .table-primary,
+    .list-group-item-primary,
+    .text-bg-primary,
+    .badge-primary,
+    .label-primary,
+    .panel-primary
+  ) {
+    --bs-theme-base: var(--bs-primary-base);
+    --bs-theme-fg: var(--bs-primary-fg);
+    --bs-theme-fg-emphasis: var(--bs-primary-fg-emphasis);
+    --bs-theme-bg: var(--bs-primary-bg);
+    --bs-theme-bg-subtle: var(--bs-primary-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-primary-bg-muted);
+    --bs-theme-border: var(--bs-primary-border);
+    --bs-theme-focus-ring: var(--bs-primary-focus-ring);
+    --bs-theme-contrast: var(--bs-primary-contrast);
+  }
+
+  :is(
+    .btn-secondary,
+    .btn-outline-secondary,
+    .alert-secondary,
+    .table-secondary,
+    .list-group-item-secondary,
+    .text-bg-secondary,
+    .badge-secondary
+  ) {
+    --bs-theme-base: var(--bs-secondary-base);
+    --bs-theme-fg: var(--bs-secondary-fg);
+    --bs-theme-fg-emphasis: var(--bs-secondary-fg-emphasis);
+    --bs-theme-bg: var(--bs-secondary-bg);
+    --bs-theme-bg-subtle: var(--bs-secondary-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-secondary-bg-muted);
+    --bs-theme-border: var(--bs-secondary-border);
+    --bs-theme-focus-ring: var(--bs-secondary-focus-ring);
+    --bs-theme-contrast: var(--bs-secondary-contrast);
+  }
+
+  :is(
+    .btn-success,
+    .btn-outline-success,
+    .alert-success,
+    .table-success,
+    .list-group-item-success,
+    .text-bg-success,
+    .badge-success,
+    .label-success,
+    .panel-success,
+    .table :is(tr, td, th).success
+  ) {
+    --bs-theme-base: var(--bs-success-base);
+    --bs-theme-fg: var(--bs-success-fg);
+    --bs-theme-fg-emphasis: var(--bs-success-fg-emphasis);
+    --bs-theme-bg: var(--bs-success-bg);
+    --bs-theme-bg-subtle: var(--bs-success-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-success-bg-muted);
+    --bs-theme-border: var(--bs-success-border);
+    --bs-theme-focus-ring: var(--bs-success-focus-ring);
+    --bs-theme-contrast: var(--bs-success-contrast);
+  }
+
+  :is(
+    .btn-danger,
+    .btn-outline-danger,
+    .alert-danger,
+    .table-danger,
+    .list-group-item-danger,
+    .text-bg-danger,
+    .badge-danger,
+    .label-danger,
+    .panel-danger,
+    .table :is(tr, td, th).danger
+  ) {
+    --bs-theme-base: var(--bs-danger-base);
+    --bs-theme-fg: var(--bs-danger-fg);
+    --bs-theme-fg-emphasis: var(--bs-danger-fg-emphasis);
+    --bs-theme-bg: var(--bs-danger-bg);
+    --bs-theme-bg-subtle: var(--bs-danger-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-danger-bg-muted);
+    --bs-theme-border: var(--bs-danger-border);
+    --bs-theme-focus-ring: var(--bs-danger-focus-ring);
+    --bs-theme-contrast: var(--bs-danger-contrast);
+  }
+
+  :is(
+    .btn-warning,
+    .btn-outline-warning,
+    .alert-warning,
+    .table-warning,
+    .list-group-item-warning,
+    .text-bg-warning,
+    .badge-warning,
+    .label-warning,
+    .panel-warning,
+    .table :is(tr, td, th).warning
+  ) {
+    --bs-theme-base: var(--bs-warning-base);
+    --bs-theme-fg: var(--bs-warning-fg);
+    --bs-theme-fg-emphasis: var(--bs-warning-fg-emphasis);
+    --bs-theme-bg: var(--bs-warning-bg);
+    --bs-theme-bg-subtle: var(--bs-warning-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-warning-bg-muted);
+    --bs-theme-border: var(--bs-warning-border);
+    --bs-theme-focus-ring: var(--bs-warning-focus-ring);
+    --bs-theme-contrast: var(--bs-warning-contrast);
+  }
+
+  :is(
+    .btn-info,
+    .btn-outline-info,
+    .alert-info,
+    .table-info,
+    .list-group-item-info,
+    .text-bg-info,
+    .badge-info,
+    .label-info,
+    .panel-info,
+    .table :is(tr, td, th).info
+  ) {
+    --bs-theme-base: var(--bs-info-base);
+    --bs-theme-fg: var(--bs-info-fg);
+    --bs-theme-fg-emphasis: var(--bs-info-fg-emphasis);
+    --bs-theme-bg: var(--bs-info-bg);
+    --bs-theme-bg-subtle: var(--bs-info-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-info-bg-muted);
+    --bs-theme-border: var(--bs-info-border);
+    --bs-theme-focus-ring: var(--bs-info-focus-ring);
+    --bs-theme-contrast: var(--bs-info-contrast);
+  }
+
+  :is(
+    .btn-light,
+    .btn-outline-light,
+    .alert-light,
+    .table-light,
+    .list-group-item-light,
+    .text-bg-light
+  ) {
+    --bs-theme-base: var(--bs-secondary-base);
+    --bs-theme-fg: var(--bs-secondary-fg);
+    --bs-theme-fg-emphasis: var(--bs-secondary-fg-emphasis);
+    --bs-theme-bg: var(--bs-secondary-bg);
+    --bs-theme-bg-subtle: var(--bs-secondary-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-secondary-bg-muted);
+    --bs-theme-border: var(--bs-secondary-border);
+    --bs-theme-focus-ring: var(--bs-secondary-focus-ring);
+    --bs-theme-contrast: var(--bs-secondary-contrast);
+  }
+
+  :is(
+    .btn-dark,
+    .btn-outline-dark,
+    .alert-dark,
+    .table-dark,
+    .list-group-item-dark,
+    .text-bg-dark
+  ) {
+    --bs-theme-base: var(--bs-inverse-base);
+    --bs-theme-fg: var(--bs-inverse-fg);
+    --bs-theme-fg-emphasis: var(--bs-inverse-fg-emphasis);
+    --bs-theme-bg: var(--bs-inverse-bg);
+    --bs-theme-bg-subtle: var(--bs-inverse-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-inverse-bg-muted);
+    --bs-theme-border: var(--bs-inverse-border);
+    --bs-theme-focus-ring: var(--bs-inverse-focus-ring);
+    --bs-theme-contrast: var(--bs-inverse-contrast);
+  }
+
+  :is(
+    .btn-primary,
+    .btn-secondary,
+    .btn-success,
+    .btn-danger,
+    .btn-warning,
+    .btn-info,
+    .btn-light,
+    .btn-dark
+  ) {
+    --bs-btn-bg: var(--bs-theme-bg);
+    --bs-btn-color: var(--bs-theme-contrast);
+    --bs-btn-border-color: var(--bs-theme-bg);
+    --bs-btn-hover-bg: oklch(
+      from var(--bs-theme-bg) calc(l * 0.95) calc(c * 1.1) h
+    );
+    --bs-btn-hover-color: var(--bs-theme-contrast);
+    --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+    --bs-btn-active-bg: oklch(
+      from var(--bs-theme-bg) calc(l * 0.9) calc(c * 1.15) h
+    );
+    --bs-btn-active-color: var(--bs-theme-contrast);
+    --bs-btn-active-border-color: var(--bs-btn-active-bg);
+    --bs-btn-disabled-bg: var(--bs-theme-bg);
+    --bs-btn-disabled-color: var(--bs-theme-contrast);
+    --bs-btn-disabled-border-color: var(--bs-theme-bg);
+  }
+
+  :is(
+    .btn-outline-primary,
+    .btn-outline-secondary,
+    .btn-outline-success,
+    .btn-outline-danger,
+    .btn-outline-warning,
+    .btn-outline-info,
+    .btn-outline-light,
+    .btn-outline-dark
+  ) {
+    --bs-btn-bg: transparent;
+    --bs-btn-color: var(--bs-theme-fg);
+    --bs-btn-border-color: var(--bs-theme-border);
+    --bs-btn-hover-bg: var(--bs-theme-bg);
+    --bs-btn-hover-color: var(--bs-theme-contrast);
+    --bs-btn-hover-border-color: var(--bs-theme-bg);
+    --bs-btn-active-bg: var(--bs-theme-bg);
+    --bs-btn-active-color: var(--bs-theme-contrast);
+    --bs-btn-active-border-color: var(--bs-theme-bg);
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-color: var(--bs-theme-fg);
+    --bs-btn-disabled-border-color: var(--bs-theme-border);
+  }
+
+  :is(
+    .btn-primary,
+    .btn-secondary,
+    .btn-success,
+    .btn-danger,
+    .btn-warning,
+    .btn-info,
+    .btn-light,
+    .btn-dark,
+    .btn-outline-primary,
+    .btn-outline-secondary,
+    .btn-outline-success,
+    .btn-outline-danger,
+    .btn-outline-warning,
+    .btn-outline-info,
+    .btn-outline-light,
+    .btn-outline-dark
+  ):focus-visible {
+    outline-color: var(--bs-theme-focus-ring);
+  }
+
+  .btn-block {
+    display: flex;
+    width: 100%;
+  }
+
+  /* An alert is a row of parts in Bootstrap 6. Old markup has running text in it. */
+  .alert:is(
+    .alert-primary,
+    .alert-secondary,
+    .alert-success,
+    .alert-danger,
+    .alert-warning,
+    .alert-info,
+    .alert-light,
+    .alert-dark
+  ) {
+    display: block;
+    margin-block-end: var(--bs-spacer);
+  }
+
+  :is(
+    .table-primary,
+    .table-secondary,
+    .table-success,
+    .table-danger,
+    .table-warning,
+    .table-info,
+    .table-light,
+    .table-dark,
+    .table :is(tr, td, th):is(.success, .danger, .warning, .info)
+  ) {
+    --bs-theme-fg: var(--bs-fg-body);
+  }
+
+  .alert-dismissible {
+    position: relative;
+    padding-inline-end: calc(3 * var(--bs-spacer));
+  }
+
+  .alert-dismissible :is(.btn-close, .close) {
+    position: absolute;
+    inset-block-start: var(--bs-alert-padding-y);
+    inset-inline-end: var(--bs-alert-padding-x);
+  }
+
+  .label:is(
+    .label-default,
+    .label-primary,
+    .label-success,
+    .label-info,
+    .label-warning,
+    .label-danger
+  ) {
+    display: inline-block;
+    padding: 0.25em 0.625em;
+    font-size: 0.75em;
+    font-weight: var(--bs-font-weight-semibold);
+    line-height: 1;
+    color: var(--bs-theme-contrast, var(--bs-fg-body));
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: baseline;
+    background-color: var(--bs-theme-bg, var(--bs-bg-3));
+    border-radius: var(--bs-radius-3);
+  }
+
+  :is(
+    .text-bg-primary,
+    .text-bg-secondary,
+    .text-bg-success,
+    .text-bg-danger,
+    .text-bg-warning,
+    .text-bg-info,
+    .text-bg-light,
+    .text-bg-dark
+  ) {
+    color: var(--bs-theme-contrast);
+    background-color: var(--bs-theme-bg);
+  }
+
+  /* Bootstrap 3: a box with a border */
+  :is(.panel, .well, .thumbnail) {
+    margin-bottom: var(--bs-spacer);
+    background-color: var(--bs-bg-body);
+    border: 1px solid var(--bs-theme-border, var(--bs-border-color));
+    border-radius: var(--bs-radius-5);
+  }
+
+  .well {
+    padding: var(--bs-spacer);
+    background-color: var(--bs-bg-1);
+  }
+
+  .thumbnail {
+    display: block;
+    padding: var(--bs-spacer-1);
+  }
+
+  :is(.panel-heading, .panel-footer) {
+    padding: var(--bs-spacer-3) var(--bs-spacer);
+    background-color: var(--bs-theme-bg-subtle, var(--bs-bg-1));
+  }
+
+  .panel-heading {
+    border-block-end: 1px solid var(--bs-theme-border, var(--bs-border-color));
+  }
+
+  .panel-footer {
+    border-block-start: 1px solid var(--bs-border-color);
+  }
+
+  .panel-body {
+    padding: var(--bs-spacer);
+  }
+
+  .panel-title {
+    margin-block: 0;
+    font-size: var(--bs-font-size-md);
+  }
+
+  /* The toggle of a menu, and the menu that Bootstrap 5's scripts or uPortal open */
+  :is(
+    .dropdown,
+    .dropup,
+    .dropend,
+    .dropstart,
+    .btn-group:has(> .dropdown-menu)
+  ) {
+    position: relative;
+  }
+
+  .dropdown-toggle {
+    white-space: nowrap;
+  }
+
+  .dropdown-toggle::after,
+  .caret {
+    display: inline-block;
+    vertical-align: 0.255em;
+    content: "";
+    border-block-start: 0.3em solid;
+    border-inline: 0.3em solid transparent;
+  }
+
+  .dropdown-toggle::after {
+    margin-inline-start: 0.255em;
+  }
+
+  .dropdown-menu {
+    position: absolute;
+    z-index: var(--bs-z-menu);
+    display: none;
+    min-width: 160px;
+    padding: var(--bs-spacer-3) 0;
+    margin: 0;
+    font-size: var(--bs-body-font-size);
+    color: var(--bs-fg-body);
+    text-align: start;
+    list-style: none;
+    background-color: var(--bs-bg-body);
+    background-clip: padding-box;
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: var(--bs-radius-5);
+  }
+
+  :is(.dropdown-menu.show, .open > .dropdown-menu) {
+    display: block;
+  }
+
+  .dropdown-menu-end {
+    inset-inline: auto 0;
+  }
+
+  .dropdown-item {
+    display: block;
+    width: 100%;
+    padding: var(--bs-spacer-1) var(--bs-spacer);
+    clear: both;
+    font-weight: 400;
+    color: inherit;
+    text-align: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    background-color: transparent;
+    border: 0;
+  }
+
+  .dropdown-item:is(:hover, :focus) {
+    color: var(--bs-fg-body);
+    background-color: var(--bs-bg-2);
+  }
+
+  .dropdown-item:is(.active, :active) {
+    color: var(--bs-primary-contrast);
+    background-color: var(--bs-primary-bg);
+  }
+
+  .dropdown-item:is(.disabled, :disabled) {
+    color: var(--bs-fg-4);
+    pointer-events: none;
+  }
+
+  .dropdown-divider {
+    height: 0;
+    margin: var(--bs-spacer-3) 0;
+    overflow: hidden;
+    border-block-start: 1px solid var(--bs-border-color);
+  }
+
+  .dropdown-header {
+    display: block;
+    padding: var(--bs-spacer-3) var(--bs-spacer);
+    font-size: var(--bs-font-size-sm);
+    color: var(--bs-fg-3);
+    white-space: nowrap;
+  }
+
+  /* The arrow of a tooltip or a popover. The scripts of Bootstrap 5 write another attribute for the
+     side it is on. The rest is as in Bootstrap 6. */
+  .bs-popover-auto[data-popper-placement^="top"] > .popover-arrow {
+    bottom: calc(
+      -1 * (var(--bs-popover-arrow-height)) - var(--bs-popover-border-width)
+    );
+  }
+
+  .bs-popover-auto[data-popper-placement^="top"] > .popover-arrow::before,
+  .bs-popover-auto[data-popper-placement^="top"] > .popover-arrow::after {
+    border-width: var(--bs-popover-arrow-height)
+      calc(var(--bs-popover-arrow-width) * 0.5) 0;
+  }
+
+  .bs-popover-auto[data-popper-placement^="top"] > .popover-arrow::before {
+    bottom: 0;
+    border-block-start-color: var(--bs-popover-arrow-border);
+  }
+
+  .bs-popover-auto[data-popper-placement^="top"] > .popover-arrow::after {
+    bottom: var(--bs-popover-border-width);
+    border-block-start-color: var(--bs-popover-bg);
+  }
+
+  .bs-popover-auto[data-popper-placement^="right"] > .popover-arrow {
+    left: calc(
+      -1 * (var(--bs-popover-arrow-height)) - var(--bs-popover-border-width)
+    );
+    width: var(--bs-popover-arrow-height);
+    height: var(--bs-popover-arrow-width);
+  }
+
+  .bs-popover-auto[data-popper-placement^="right"] > .popover-arrow::before,
+  .bs-popover-auto[data-popper-placement^="right"] > .popover-arrow::after {
+    border-width: calc(var(--bs-popover-arrow-width) * 0.5)
+      var(--bs-popover-arrow-height) calc(var(--bs-popover-arrow-width) * 0.5) 0;
+  }
+
+  .bs-popover-auto[data-popper-placement^="right"] > .popover-arrow::before {
+    left: 0;
+    border-inline-end-color: var(--bs-popover-arrow-border);
+  }
+
+  .bs-popover-auto[data-popper-placement^="right"] > .popover-arrow::after {
+    left: var(--bs-popover-border-width);
+    border-inline-end-color: var(--bs-popover-bg);
+  }
+
+  .bs-popover-auto[data-popper-placement^="bottom"] > .popover-arrow {
+    top: calc(
+      -1 * (var(--bs-popover-arrow-height)) - var(--bs-popover-border-width)
+    );
+  }
+
+  .bs-popover-auto[data-popper-placement^="bottom"] > .popover-arrow::before,
+  .bs-popover-auto[data-popper-placement^="bottom"] > .popover-arrow::after {
+    border-width: 0 calc(var(--bs-popover-arrow-width) * 0.5)
+      var(--bs-popover-arrow-height);
+  }
+
+  .bs-popover-auto[data-popper-placement^="bottom"] > .popover-arrow::before {
+    top: 0;
+    border-block-end-color: var(--bs-popover-arrow-border);
+  }
+
+  .bs-popover-auto[data-popper-placement^="bottom"] > .popover-arrow::after {
+    top: var(--bs-popover-border-width);
+    border-block-end-color: var(--bs-popover-bg);
+  }
+
+  .bs-popover-auto[data-popper-placement^="bottom"]
+    > .popover-arrow:has(+ .popover-header)::after {
+    border-block-end-color: var(--bs-popover-header-bg);
+  }
+
+  .bs-popover-auto[data-popper-placement^="left"] > .popover-arrow {
+    right: calc(
+      -1 * (var(--bs-popover-arrow-height)) - var(--bs-popover-border-width)
+    );
+    width: var(--bs-popover-arrow-height);
+    height: var(--bs-popover-arrow-width);
+  }
+
+  .bs-popover-auto[data-popper-placement^="left"] > .popover-arrow::before,
+  .bs-popover-auto[data-popper-placement^="left"] > .popover-arrow::after {
+    border-width: calc(var(--bs-popover-arrow-width) * 0.5) 0
+      calc(var(--bs-popover-arrow-width) * 0.5) var(--bs-popover-arrow-height);
+  }
+
+  .bs-popover-auto[data-popper-placement^="left"] > .popover-arrow::before {
+    right: 0;
+    border-inline-start-color: var(--bs-popover-arrow-border);
+  }
+
+  .bs-popover-auto[data-popper-placement^="left"] > .popover-arrow::after {
+    right: var(--bs-popover-border-width);
+    border-inline-start-color: var(--bs-popover-bg);
+  }
+
+  .bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow {
+    bottom: calc(-1 * var(--bs-tooltip-arrow-height));
+  }
+
+  .bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow::before {
+    top: -1px;
+    border-width: var(--bs-tooltip-arrow-height)
+      calc(var(--bs-tooltip-arrow-width) * 0.5) 0;
+    border-block-start-color: var(--bs-tooltip-bg);
+  }
+
+  .bs-tooltip-auto[data-popper-placement^="right"] .tooltip-arrow {
+    left: calc(-1 * var(--bs-tooltip-arrow-height));
+    width: var(--bs-tooltip-arrow-height);
+    height: var(--bs-tooltip-arrow-width);
+  }
+
+  .bs-tooltip-auto[data-popper-placement^="right"] .tooltip-arrow::before {
+    right: -1px;
+    border-width: calc(var(--bs-tooltip-arrow-width) * 0.5)
+      var(--bs-tooltip-arrow-height) calc(var(--bs-tooltip-arrow-width) * 0.5) 0;
+    border-inline-end-color: var(--bs-tooltip-bg);
+  }
+
+  .bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow {
+    top: calc(-1 * var(--bs-tooltip-arrow-height));
+  }
+
+  .bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow::before {
+    bottom: -1px;
+    border-width: 0 calc(var(--bs-tooltip-arrow-width) * 0.5)
+      var(--bs-tooltip-arrow-height);
+    border-block-end-color: var(--bs-tooltip-bg);
+  }
+
+  .bs-tooltip-auto[data-popper-placement^="left"] .tooltip-arrow {
+    right: calc(-1 * var(--bs-tooltip-arrow-height));
+    width: var(--bs-tooltip-arrow-height);
+    height: var(--bs-tooltip-arrow-width);
+  }
+
+  .bs-tooltip-auto[data-popper-placement^="left"] .tooltip-arrow::before {
+    left: -1px;
+    border-width: calc(var(--bs-tooltip-arrow-width) * 0.5) 0
+      calc(var(--bs-tooltip-arrow-width) * 0.5) var(--bs-tooltip-arrow-height);
+    border-inline-start-color: var(--bs-tooltip-bg);
+  }
+
+  .breadcrumb-item + .breadcrumb-item::before {
+    padding-inline: 0.5em;
+    color: var(--bs-fg-3);
+    content: "/";
+  }
+
+  .breadcrumb:has(.breadcrumb-divider) .breadcrumb-item::before {
+    content: none;
+  }
+
+  /* In Bootstrap 5 the input has this class, and its label is the button */
+  input.btn-check {
+    position: absolute;
+    pointer-events: none;
+    clip-path: inset(50%);
+  }
+
+  input.btn-check:checked + .btn {
+    color: var(--bs-btn-active-color);
+    background-color: var(--bs-btn-active-bg, var(--bs-bg-4));
+    border-color: var(--bs-btn-active-border-color);
+  }
+
+  input.btn-check:focus-visible + .btn {
+    outline: var(--bs-focus-ring);
+    outline-offset: 1px;
+  }
+
+  input.btn-check:disabled + .btn {
+    pointer-events: none;
+    opacity: 0.65;
+  }
+
+  .accordion-button {
+    display: flex;
+    width: 100%;
+    padding: var(--bs-spacer-3) var(--bs-spacer);
+    color: inherit;
+    text-align: start;
+    background-color: var(--bs-bg-1);
+    border: 1px solid var(--bs-border-color);
+  }
+
+  .accordion-body {
+    padding: var(--bs-spacer);
+  }
+
+  /* Dialogs of Bootstrap 5's scripts. uPortal's own are in dialogs.css. */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1055;
+    display: none;
+    width: 100%;
+    height: 100%;
+    overflow: hidden auto;
+    outline: 0;
+  }
+
+  .modal-open {
+    overflow: hidden;
+  }
+
+  .modal-dialog {
+    position: relative;
+    width: auto;
+    margin: var(--bs-spacer-3);
+    pointer-events: none;
+  }
+
+  .modal-dialog-centered {
+    display: flex;
+    align-items: center;
+    min-height: calc(100% - 2 * var(--bs-spacer-3));
+  }
+
+  .modal-dialog-scrollable {
+    height: calc(100% - 2 * var(--bs-spacer-3));
+  }
+
+  .modal-dialog-scrollable .modal-content {
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .modal-dialog-scrollable .modal-body {
+    overflow-y: auto;
+  }
+
+  .modal-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    color: var(--bs-fg-body);
+    pointer-events: auto;
+    background-color: var(--bs-bg-body);
+    background-clip: padding-box;
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: var(--bs-radius-7);
+    outline: 0;
+  }
+
+  .modal-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    padding: var(--bs-spacer);
+    border-block-end: 1px solid var(--bs-border-color);
+  }
+
+  .modal-header :is(.btn-close, .close) {
+    order: 1;
+    margin-inline-start: auto;
+  }
+
+  .modal-title {
+    margin-bottom: 0;
+    line-height: 1.5;
+  }
+
+  .modal-body {
+    position: relative;
+    flex: 1 1 auto;
+    padding: var(--bs-spacer);
+  }
+
+  .modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    gap: var(--bs-spacer-3);
+    align-items: center;
+    justify-content: flex-end;
+    padding: var(--bs-spacer-4);
+    border-block-start: 1px solid var(--bs-border-color);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background-color: #000;
+  }
+
+  .modal-backdrop.show {
+    opacity: 0.5;
+  }
+
+  @media (min-width: 576px) {
+    .modal-dialog {
+      max-width: 500px;
+      margin-inline: auto;
+      margin-block: calc(2 * var(--bs-spacer));
+    }
+
+    .modal-sm {
+      max-width: 300px;
+    }
+  }
+
+  @media (min-width: 992px) {
+    :is(.modal-lg, .modal-xl) {
+      max-width: 800px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .modal-xl {
+      max-width: 1140px;
+    }
+  }
+
+  .modal-fullscreen {
+    width: 100vw;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+  }
+
+  /* A part that Bootstrap 5's scripts slide in from an edge */
+  .offcanvas {
+    position: fixed;
+    z-index: 1045;
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    visibility: hidden;
+    background-color: var(--bs-bg-body);
+    outline: 0;
+    transition: transform 0.3s ease-in-out;
+  }
+
+  :is(.offcanvas-start, .offcanvas-end) {
+    inset-block: 0;
+    width: 400px;
+  }
+
+  .offcanvas-start {
+    inset-inline-start: 0;
+    transform: translateX(calc(-100% * var(--up-direction)));
+  }
+
+  .offcanvas-end {
+    inset-inline-end: 0;
+    transform: translateX(calc(100% * var(--up-direction)));
+  }
+
+  :is(.offcanvas-top, .offcanvas-bottom) {
+    inset-inline: 0;
+    height: 30vh;
+  }
+
+  .offcanvas-top {
+    inset-block-start: 0;
+    transform: translateY(-100%);
+  }
+
+  .offcanvas-bottom {
+    inset-block-end: 0;
+    transform: translateY(100%);
+  }
+
+  .offcanvas:is(.showing, .show:not(.hiding)) {
+    transform: none;
+  }
+
+  .offcanvas:is(.showing, .hiding, .show) {
+    visibility: visible;
+  }
+
+  .offcanvas-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background-color: #000;
+  }
+
+  .offcanvas-backdrop.show {
+    opacity: 0.5;
+  }
+
+  .offcanvas-header {
+    display: flex;
+    align-items: center;
+    padding: var(--bs-spacer);
+  }
+
+  .offcanvas-header .btn-close {
+    margin-inline-start: auto;
+  }
+
+  .offcanvas-title {
+    margin-bottom: 0;
+  }
+
+  .offcanvas-body {
+    flex-grow: 1;
+    padding: var(--bs-spacer);
+    overflow-y: auto;
+  }
+
+  /* The cross of Bootstrap 3 */
+  .close {
+    padding: 0;
+    font-size: 1.5em;
+    font-weight: 700;
+    line-height: 1;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    background-color: transparent;
+    border: 0;
+    opacity: 0.6;
+  }
+
+  .close:is(:hover, :focus) {
+    opacity: 1;
+  }
+
+  /* Bootstrap 5's scripts set a height while a part opens or closes */
+  .collapsing {
+    height: 0;
+    overflow: hidden;
+    transition: height 0.35s ease;
+  }
+
+  .collapsing.collapse-horizontal {
+    width: 0;
+    height: auto;
+    transition: width 0.35s ease;
+  }
+
+  /* Bootstrap 3: the links in a list of tabs or pages have no class */
+  .nav:is(.nav-tabs, .nav-pills) > li:not(.nav-item) > a {
+    display: block;
+    padding: var(--bs-nav-link-padding-y, 8px)
+      var(--bs-nav-link-padding-x, 12px);
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-start-start-radius: var(--bs-radius-5);
+    border-start-end-radius: var(--bs-radius-5);
+  }
+
+  .nav-tabs > li.active:not(.nav-item) > a {
+    color: var(--bs-fg-body);
+    background-color: var(--bs-bg-body);
+    border-color: var(--bs-border-color);
+    border-block-end-color: var(--bs-bg-body);
+  }
+
+  .nav-pills > li.active:not(.nav-item) > a {
+    color: var(--bs-primary-contrast);
+    background-color: var(--bs-primary-bg);
+    border-radius: var(--bs-radius-5);
+  }
+
+  .pagination > li:not(.page-item) > :is(a, span) {
+    display: block;
+    padding: var(--bs-pagination-padding-y) var(--bs-pagination-padding-x);
+    margin-inline-start: -1px;
+    text-decoration: none;
+    background-color: var(--bs-pagination-bg);
+    border: 1px solid var(--bs-pagination-border-color);
+  }
+
+  .pagination > li.active:not(.page-item) > :is(a, span) {
+    color: var(--bs-primary-contrast);
+    background-color: var(--bs-primary-bg);
+    border-color: var(--bs-primary-bg);
+  }
+
+  .pagination > li.disabled:not(.page-item) > :is(a, span) {
+    color: var(--bs-fg-4);
+    pointer-events: none;
+  }
+
+  /* A bar whose links fold away in a small window */
+  .navbar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .navbar-toggler {
+    padding: var(--bs-spacer-1) var(--bs-spacer-3);
+    color: inherit;
+    background-color: transparent;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-radius-5);
+  }
+
+  .navbar-collapse {
+    flex-grow: 1;
+    flex-basis: 100%;
+    align-items: center;
+  }
+
+  @media (min-width: 576px) {
+    .navbar-expand-sm {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+    }
+
+    .navbar-expand-sm .navbar-nav {
+      flex-direction: row;
+    }
+
+    .navbar-expand-sm .navbar-toggler {
+      display: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .navbar-expand-md {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+    }
+
+    .navbar-expand-md .navbar-nav {
+      flex-direction: row;
+    }
+
+    .navbar-expand-md .navbar-toggler {
+      display: none;
+    }
+  }
+
+  @media (min-width: 992px) {
+    .navbar-expand-lg {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+    }
+
+    .navbar-expand-lg .navbar-nav {
+      flex-direction: row;
+    }
+
+    .navbar-expand-lg .navbar-toggler {
+      display: none;
+    }
+  }
+}
+
+/* Bootstrap 6 has these rules in no layer, so the ones here can't be in one either. It also takes the
+   height of a closed part, cuts off what is outside the box and moves slowly between the two states.
+   Scripts that show the part with a style need the height, and those of Bootstrap 5 move it
+   themselves. */
+.collapse {
+  overflow-y: visible;
+  transition: none;
+}
+
+.collapse:not(.show) {
+  block-size: auto;
+}
+
+.collapse.in {
+  display: block;
+}
+
+.navbar-expand .navbar-collapse:not(.show) {
+  display: flex;
+  flex-basis: auto;
+}
+
+@media (min-width: 576px) {
+  .navbar-expand-sm .navbar-collapse:not(.show) {
+    display: flex;
+    flex-basis: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .navbar-expand-md .navbar-collapse:not(.show) {
+    display: flex;
+    flex-basis: auto;
+  }
+}
+
+@media (min-width: 992px) {
+  .navbar-expand-lg .navbar-collapse:not(.show) {
+    display: flex;
+    flex-basis: auto;
+  }
+}
+
+@layer content {
+  .table-condensed > :not(caption) > * > * {
+    --bs-table-cell-padding-y: 0.25rem;
+    --bs-table-cell-padding-x: 0.25rem;
+
+    padding: 0.35rem;
+  }
+
+  .img-responsive {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .lead {
+    font-size: 1.25em;
+    font-weight: 300;
+  }
+
+  .list-inline > li:not(.list-inline-item) {
+    display: inline-block;
+    padding-inline: 5px;
+  }
+
+  .dl-horizontal dt {
+    font-weight: 700;
+  }
+}
+
+@layer forms {
+  select.form-select {
+    display: block;
+    width: 100%;
+    min-height: var(--bs-btn-input-min-height);
+    padding: var(--bs-btn-input-padding-y) var(--bs-btn-input-padding-x);
+    padding-inline-end: calc(3 * var(--bs-btn-input-padding-x));
+    font-size: var(--bs-btn-input-font-size);
+    line-height: var(--bs-btn-input-line-height);
+    color: var(--bs-btn-input-fg);
+    appearance: none;
+    background: var(--bs-btn-input-bg)
+      url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2300000080' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e")
+      no-repeat right 1rem center / 16px 12px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-btn-input-border-radius);
+  }
+
+  [dir="rtl"] select.form-select {
+    background-position: left 1rem center;
+  }
+
+  select.form-select:is([multiple], [size]:not([size="1"])) {
+    padding-inline-end: var(--bs-btn-input-padding-x);
+    background-image: none;
+  }
+
+  select.form-select:focus-visible {
+    outline: var(--bs-focus-ring);
+    outline-offset: -1px;
+  }
+
+  select.form-select.is-invalid {
+    --bs-focus-ring-color: var(--bs-danger-focus-ring);
+
+    border-color: var(--bs-danger-border);
+  }
+
+  :is(.has-error, .has-warning) .form-control {
+    border-color: var(--bs-danger-border);
+  }
+
+  /* In Bootstrap 6 this is a grid of .form-field elements */
+  .form-group:not(:has(> .form-field)) {
+    display: block;
+  }
+
+  .form-group.row:not(:has(> .form-field)) {
+    display: flex;
+  }
+
+  select.form-select:disabled {
+    background-color: var(--bs-bg-2);
+  }
+
+  select.form-select-sm {
+    min-height: var(--bs-btn-input-sm-min-height);
+    padding-block: var(--bs-btn-input-sm-padding-y);
+    padding-inline-start: var(--bs-btn-input-sm-padding-x);
+    font-size: var(--bs-btn-input-sm-font-size);
+  }
+
+  select.form-select-lg {
+    min-height: var(--bs-btn-input-lg-min-height);
+    font-size: var(--bs-btn-input-lg-font-size);
+  }
+
+  .control-label {
+    margin-bottom: 0;
+    font-weight: 500;
+  }
+
+  .form-horizontal .control-label {
+    padding-block-start: calc(var(--bs-btn-input-padding-y) + 1px);
+  }
+
+  .help-block {
+    display: block;
+    margin-block: var(--bs-spacer-1);
+    color: var(--bs-fg-3);
+  }
+
+  .form-check {
+    display: block;
+    padding-inline-start: 1.5em;
+  }
+
+  .form-check .form-check-input {
+    float: inline-start;
+    margin-block-start: 0.25em;
+    margin-inline-start: -1.5em;
+  }
+
+  .form-check-inline {
+    display: inline-block;
+    margin-inline-end: var(--bs-spacer);
+  }
+
+  .input-group-addon {
+    display: flex;
+    align-items: center;
+    padding: var(--bs-btn-input-padding-y) var(--bs-btn-input-padding-x);
+    color: var(--bs-fg-body);
+    white-space: nowrap;
+    background-color: var(--bs-bg-2);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-btn-input-border-radius);
+  }
+
+  /* In Bootstrap 6 .radio is the round input. In Bootstrap 3 it is the block around it. */
+  :is(.checkbox, div.radio) {
+    all: revert-layer;
+    display: block;
+    width: auto;
+    height: auto;
+    margin-block: var(--bs-spacer-3);
+    border: 0;
+  }
+
+  div.radio::before {
+    content: none;
+  }
+
+  :is(.checkbox-inline, .radio-inline) {
+    display: inline-block;
+    margin-inline-end: var(--bs-spacer);
+    font-weight: 400;
+    vertical-align: middle;
+  }
+
+  @media (min-width: 768px) {
+    .form-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--bs-spacer-3);
+      align-items: center;
+    }
+
+    .form-inline .form-control {
+      width: auto;
+    }
+  }
+}
+
+@layer utilities {
+  /* With !important, as in Bootstrap 3 and 5: the rules of a portlet are in no layer and would win.
+     Not beside a class such as md:d-block, which shows the element from a width on. */
+  :is(.hidden, .hide, .d-none):where(:not([class*=":d-"])) {
+    display: none !important;
+  }
+
+  .pull-left {
+    float: inline-start;
+  }
+
+  .pull-right {
+    float: inline-end;
+  }
+
+  .text-left {
+    text-align: start;
+  }
+
+  .text-right {
+    text-align: end;
+  }
+
+  .text-muted {
+    color: var(--bs-fg-3);
+  }
+
+  .text-primary {
+    color: var(--bs-primary-fg);
+  }
+
+  .text-success {
+    color: var(--bs-success-fg);
+  }
+
+  .text-danger {
+    color: var(--bs-danger-fg);
+  }
+
+  .text-warning {
+    color: var(--bs-warning-fg);
+  }
+
+  .text-info {
+    color: var(--bs-info-fg);
+  }
+
+  .text-white {
+    color: #fff;
+  }
+
+  .text-secondary {
+    color: var(--bs-fg-3);
+  }
+
+  .bg-dark {
+    color: #fff;
+    background-color: var(--bs-gray-900);
+  }
+
+  .bg-light {
+    background-color: var(--bs-bg-1);
+  }
+
+  .center-block {
+    display: block;
+    margin-inline: auto;
+  }
+
+  .mw-100 {
+    max-width: 100%;
+  }
+
+  .clearfix::after {
+    display: block;
+    clear: both;
+    content: "";
+  }
+
+  @media (min-width: 576px) {
+    .d-sm-none {
+      display: none !important;
+    }
+
+    .d-sm-inline {
+      display: inline !important;
+    }
+
+    .d-sm-inline-block {
+      display: inline-block !important;
+    }
+
+    .d-sm-block {
+      display: block !important;
+    }
+
+    .d-sm-flex {
+      display: flex !important;
+    }
+
+    .d-sm-table-cell {
+      display: table-cell !important;
+    }
+
+    .order-sm-1 {
+      order: 1;
+    }
+
+    .order-sm-2 {
+      order: 2;
+    }
+
+    .order-sm-3 {
+      order: 3;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .d-md-none {
+      display: none !important;
+    }
+
+    .d-md-inline {
+      display: inline !important;
+    }
+
+    .d-md-inline-block {
+      display: inline-block !important;
+    }
+
+    .d-md-block {
+      display: block !important;
+    }
+
+    .d-md-flex {
+      display: flex !important;
+    }
+
+    .d-md-table-cell {
+      display: table-cell !important;
+    }
+
+    .order-md-1 {
+      order: 1;
+    }
+
+    .order-md-2 {
+      order: 2;
+    }
+
+    .order-md-3 {
+      order: 3;
+    }
+  }
+
+  @media (min-width: 992px) {
+    .d-lg-none {
+      display: none !important;
+    }
+
+    .d-lg-inline {
+      display: inline !important;
+    }
+
+    .d-lg-inline-block {
+      display: inline-block !important;
+    }
+
+    .d-lg-block {
+      display: block !important;
+    }
+
+    .d-lg-flex {
+      display: flex !important;
+    }
+
+    .d-lg-table-cell {
+      display: table-cell !important;
+    }
+
+    .order-lg-1 {
+      order: 1;
+    }
+
+    .order-lg-2 {
+      order: 2;
+    }
+
+    .order-lg-3 {
+      order: 3;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .d-xl-none {
+      display: none !important;
+    }
+
+    .d-xl-inline {
+      display: inline !important;
+    }
+
+    .d-xl-inline-block {
+      display: inline-block !important;
+    }
+
+    .d-xl-block {
+      display: block !important;
+    }
+
+    .d-xl-flex {
+      display: flex !important;
+    }
+
+    .d-xl-table-cell {
+      display: table-cell !important;
+    }
+
+    .order-xl-1 {
+      order: 1;
+    }
+
+    .order-xl-2 {
+      order: 2;
+    }
+
+    .order-xl-3 {
+      order: 3;
+    }
+  }
+
+  @media (min-width: 1400px) {
+    .d-xxl-none {
+      display: none !important;
+    }
+
+    .d-xxl-inline {
+      display: inline !important;
+    }
+
+    .d-xxl-inline-block {
+      display: inline-block !important;
+    }
+
+    .d-xxl-block {
+      display: block !important;
+    }
+
+    .d-xxl-flex {
+      display: flex !important;
+    }
+
+    .d-xxl-table-cell {
+      display: table-cell !important;
+    }
+
+    .order-xxl-1 {
+      order: 1;
+    }
+
+    .order-xxl-2 {
+      order: 2;
+    }
+
+    .order-xxl-3 {
+      order: 3;
+    }
+  }
+
+  @media (max-width: 575px) {
+    .hidden-xs {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 576px) and (max-width: 767px) {
+    .hidden-sm {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 991px) {
+    .hidden-md {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 992px) {
+    .hidden-lg {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 576px) {
+    .visible-xs {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 575px) {
+    .visible-sm {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .visible-sm {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .visible-md {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 992px) {
+    .visible-md {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 991px) {
+    .visible-lg {
+      display: none !important;
+    }
+  }
+}

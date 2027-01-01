@@ -36,33 +36,4 @@
       }
     }
   }
-
-  /* Search styling to match release */
-  #webSearchContainer {
-    .input-group {
-      height: 34px;
-    }
-
-    .input-group .form-control {
-      font-size: 14px;
-      padding: 6px 12px;
-      height: 34px;
-      border-color: #ccc;
-      box-sizing: border-box !important;
-      line-height: 1.4286;
-    }
-
-    .btn {
-      background-color: #fff !important;
-      border-color: #ccc !important;
-      color: #333 !important;
-      font-size: 14px;
-      padding: 6px 12px;
-      height: 34px;
-
-      .fa-search {
-        color: #333 !important;
-      }
-    }
-  }
 }

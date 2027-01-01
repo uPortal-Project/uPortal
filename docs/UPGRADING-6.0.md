@@ -1522,7 +1522,6 @@ More changes:
 
 * A button with the class `portlet-form-button` keeps its color under the pointer. It became
   transparent before. With the keyboard focus it shows the outline of the browser.
-* Colors that were not variables in the SCSS, such as those of `.btn-primary`, are still fixed.
 
 ## Respondr's menus and dialogs don't use Bootstrap's scripts
 
@@ -1539,12 +1538,72 @@ This matters for a site that changed the theme's XSL files, or has a script for 
 * `bootstrap.Modal` and `bootstrap.Dropdown` don't work with them. Use `up.dialog.open(dialog)` and
   `up.dialog.close(dialog)`, or click the toggle of a menu.
 
+## The Respondr skin is on Bootstrap 6
+
+The skin of uPortal 6.0 has the CSS of Bootstrap 6.0.0-alpha.2, a prerelease. Later versions of
+uPortal follow Bootstrap to its final release. The header, the page tabs and the frames of portlets
+look as before. Buttons, form fields, tables, alerts and page numbers have the look of Bootstrap 6.
+On a computer in dark mode the pages have light colors, as before.
+
+**Portlets.** Bootstrap 6 renamed most of its classes. The skin has a compatibility stylesheet, so
+that portlets with the class names of Bootstrap 3 and 5 still work. It has these names:
+
+| Part | Old names that still work | Name in Bootstrap 6 |
+| --- | --- | --- |
+| Grid | `col-xs-6`, `col-md-6`, `offset-md-3`, `col-md-offset-3` | `col-6`, `md:col-6`, `md:offset-3` |
+| Buttons | `btn-primary`, `btn-outline-primary`, `btn-default`, `btn-block` | `btn-solid theme-primary`, `btn-outline theme-primary` |
+| Alerts | `alert-danger`, `alert-dismissible` | `alert theme-danger` |
+| Labels | `label label-danger`, `badge badge-danger`, `text-bg-danger` | `badge theme-danger` |
+| Boxes | `panel`, `well`, `thumbnail` | `card` |
+| Tables | `table-condensed`, `table-danger`, `<tr class="danger">` | `table-sm`, `theme-danger` |
+| Forms | `form-select`, `form-check`, `form-inline`, `control-label`, `input-group-addon`, `checkbox` | `form-control`, `form-field`, `form-label`, `input-group-text`, `check` |
+| Menus and dialogs | `dropdown-menu`, `dropdown-item`, `modal`, `modal-dialog` | `menu`, `menu-item`, `dialog` |
+| Show and hide | `hidden`, `hide`, `hidden-xs`, `visible-xs`, `d-md-none` | `d-none`, `md:d-none` |
+| Text | `pull-right`, `text-right`, `text-muted`, `text-danger`, `lead`, `sr-only` | `float-end`, `text-end`, `fg-3`, `fg-danger`, `visually-hidden` |
+
+The page still loads the scripts of Bootstrap 5.3.9 for these portlets, so `data-bs-toggle` works in
+them. uPortal has none of the scripts of Bootstrap 6.
+
+Look at your own portlets for these points:
+
+* **A class without an entry above.** It has no effect any more. Use the name of Bootstrap 6
+  ([migration guide](https://getbootstrap.com/docs/6.0/guides/migration/)).
+* **Spacing.** The numbers of `m-`, `p-` and `gap-` mean other lengths. On Respondr's pages `mb-3` was
+  10px and is now 7px, `mb-4` 15px and now 10.5px, and `mb-5` 30px and now 14px. `mb-2` is still 5px.
+* **Columns of a row have no padding.** A `.row` keeps its columns apart with a gap. A column with a
+  background or a border of its own is narrower than before.
+* **Layers.** Bootstrap 6 is in cascade layers. Each rule of a portlet or a site that is in no layer
+  wins over Bootstrap, also a rule as short as `a { color: red; }`, which now changes the text of
+  link buttons as well. Write a selector for fewer links, or put the rule into a layer:
+  `@layer reboot { a { color: red; } }`.
+* **Bootstrap's variables.** Many have other names:
+
+  | Bootstrap 5 | Bootstrap 6 |
+  | --- | --- |
+  | `--bs-body-bg`, `--bs-body-color` | `--bs-bg-body`, `--bs-fg-body` |
+  | `--bs-primary`, `--bs-danger` and so on | `--bs-primary-bg` for areas, `--bs-primary-fg` for text |
+  | `--bs-danger-text-emphasis` | `--bs-danger-fg-emphasis` |
+  | `--bs-danger-border-subtle` | `--bs-danger-border` |
+  | `--bs-secondary-bg`, `--bs-tertiary-bg` | `--bs-bg-3`, `--bs-bg-1` |
+  | `--bs-border-radius` | `--bs-radius-5` |
+
+**Themes and site skins.** The list of page tabs has no class `menu` any more, because Bootstrap 6
+hides an element with that name. Use `fl-tabs`. In the Customize panel the class is `gallery-menu`.
+Rules of uPortal's skin that gave Bootstrap 5 the look of Bootstrap 3 are gone, such as those for the
+height of `.form-control` and the gray of `.btn`.
+
+**Dynamic Respondr Skin.** The settings show the color fields only while "Dynamic Skins" is
+selected. They were always there before.
+
+**Marketplace.** The screenshots of a portlet are in a row that scrolls sideways. They don't change by
+themselves any more.
+
 ## The skin needs a browser with style queries
 
-The page tabs of Respondr need style queries, which came with Chrome and Edge 111, Safari 18 and
-Firefox 151 (May 2026). In an older browser the tabs have no style and are hard to read. The colors
-need Chrome or Edge 111, Firefox 113 or Safari 16.2, and the nested rules Chrome or Edge 120,
-Firefox 117 or Safari 17.2. uPortal supports the latest version of each browser and the one before
+The oldest browsers that show uPortal's pages well are Chrome and Edge 138, Firefox 151 and Safari
+26. Bootstrap 6 asks for Chrome and Edge 138, Firefox 147 and Safari 26. The page tabs need style
+queries, which Firefox has from version 151 on (May 2026). In an older browser the tabs have no style
+and are hard to read. uPortal supports the latest version of each browser and the one before
 ([Supported Browsers](SUPPORTED_BROWSERS.md)).
 
 ## Web components need a browser with `light-dark()`
@@ -3442,7 +3501,7 @@ the redirect and that the documentation and examples are gone.
 
 ## Respondr's tab bar, header and phone menu fit their boxes
 
-Bootstrap 5's `.row > *` and `.container-fluid` set `width: 100%`. Respondr's skin sets the widths of the
+Bootstrap's `.row > *` and `.container-fluid` set `width: 100%`. Respondr's skin sets the widths of the
 header, phone menu and tab bar itself. The layout checks at standard screen sizes (uPortal-start
 `tests/layout`) cover them:
 
@@ -3575,8 +3634,8 @@ follow the locale.
   locale is right to left when its language is Arabic, Hebrew, Persian, Urdu, Pashto, Sindhi,
   Uyghur, Yiddish, Dhivehi or Central Kurdish, or when its script subtag is a right-to-left
   script such as `Arab` or `Hebr` (`pa-Arab`).
-* The build makes `defaultSkin-rtl.css` from Bootstrap's mirrored CSS and uPortal's own, which
-  has logical properties. For a right-to-left locale the Dynamic Respondr Skin portlet links that
+* Bootstrap's CSS and uPortal's own have logical properties. `defaultSkin-rtl.css` is a copy of
+  `defaultSkin.css`. For a right-to-left locale the Dynamic Respondr Skin portlet links that
   file instead of `defaultSkin.css`. Left-to-right pages are unchanged.
 * In a right-to-left page, icons that point along the line (arrows, chevrons, angles, carets,
   sign in and sign out) are mirrored.

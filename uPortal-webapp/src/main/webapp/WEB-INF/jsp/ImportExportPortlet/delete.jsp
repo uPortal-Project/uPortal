@@ -99,7 +99,7 @@
             </form>
         </div>
 
-        <p id="${n}result" class="mt-3" role="status"></p>
+        <p id="${n}result" class="mt-4" role="status"></p>
 
     </div> <!-- end: portlet-content -->
 </section> <!-- end:portlet -->

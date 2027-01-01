@@ -325,30 +325,31 @@ task aggregateRespondrSkins {
 }
 
 // The Respondr skin is plain CSS. This puts Bootstrap's compiled CSS and the skin's files into one
-// file, so that a page loads one. For right-to-left locales the same skin follows Bootstrap's
-// mirrored CSS (defaultSkin-rtl.css, MOD-I234): the skin itself has logical properties.
+// file, so that a page loads one. Bootstrap counts on a rem of 16px. The skin's is 10px and its text
+// 14px, so Bootstrap's rem lengths grow by 1.4, as those of the web components do (--up-rem-scale).
+// Bootstrap and the skin have logical properties, so defaultSkin-rtl.css, which right-to-left
+// locales load (MOD-I234), is the same.
 def skinCssFiles = [
-    'common', 'utilities', 'variables', 'regions', 'gallery', 'tags', 'header', 'navigation', 'content',
-    'portlet', 'no-chrome', 'personalization', 'portlet-manager', 'portal-admin', 'rating', 'search',
+    'old-class-names', 'common', 'utilities', 'variables', 'regions', 'gallery', 'tags', 'header', 'navigation',
+    'content', 'portlet', 'no-chrome', 'personalization', 'portlet-manager', 'portal-admin', 'rating', 'search',
     'entity-selector', 'footer', 'fluid-stopgap', 'jsr-168', 'activity', 'google-analytics', 'sitemap',
     'grids', 'fragment-permissions', 'fixes', 'dialogs',
 ]
 tasks.register('assembleSkinCss') {
     dependsOn prepareSkinResources
-    def bootstrapCss = new File(skinWebappDir, 'webjars/bootstrap/dist/css')
+    def bootstrapCss = new File(skinWebappDir, 'webjars/bootstrap/dist/css/bootstrap.min.css')
     def skinCss = skinCssFiles.collect { file("src/main/webapp/media/skins/respondr/common/css/${it}.css") }
-    def assembled = [
-        'bootstrap.min.css': new File(respondrDir, 'defaultSkin.css'),
-        'bootstrap.rtl.min.css': new File(respondrDir, 'defaultSkin-rtl.css'),
-    ]
+    def assembled = ['defaultSkin.css', 'defaultSkin-rtl.css'].collect { new File(respondrDir, it) }
     inputs.files(skinCss).withPropertyName('skinCss').withPathSensitivity(PathSensitivity.NAME_ONLY)
     inputs.files(configurations.webjars).withPropertyName('webjars')
-    outputs.files(assembled.values())
+    outputs.files(assembled)
     doLast {
-        assembled.each { bootstrap, target ->
-            target.setText(([new File(bootstrapCss, bootstrap)] + skinCss)
-                    .collect { it.getText('UTF-8').replaceFirst(/\/\*# sourceMappingURL=.*/, '') }.join('\n'), 'UTF-8')
-        }
+        def bootstrap = bootstrapCss.getText('UTF-8').replaceFirst(/\/\*# sourceMappingURL=.*/, '')
+                .replaceAll(/(?<![\w.#-])(-?\d*\.?\d+)rem\b/) { all, number ->
+                    "${(new BigDecimal(number) * 1.4).stripTrailingZeros().toPlainString()}rem"
+                }
+        def css = ([bootstrap] + skinCss.collect { it.getText('UTF-8') }).join('\n')
+        assembled.each { it.setText(css, 'UTF-8') }
     }
 }
 aggregateRespondrSkins.dependsOn('assembleSkinCss')

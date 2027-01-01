@@ -92,7 +92,7 @@
                 <!-- Optional Tab Groups -->
                 <xsl:if test="$USE_TAB_GROUPS='true'">
                     <div id="portalNavigationTabGroup" class="fl-widget-inner header">
-                        <ul id="portalNavigationTabGroupsList" class="menu fl-tabs list-group list-group-horizontal">
+                        <ul id="portalNavigationTabGroupsList" class="fl-tabs list-group list-group-horizontal">
                             <xsl:for-each select="tabGroupsList/tabGroup">
                                 <xsl:variable name="TABGROUP_ACTIVE">
                                     <xsl:choose>
@@ -131,7 +131,7 @@
                     </div>
                 </xsl:if>
               <div id="portalNavigationInner" class="fl-widget-inner header">
-                  <ul id="portalNavigationList" class="menu fl-tabs flc-reorderer-column list-group list-group-horizontal">
+                  <ul id="portalNavigationList" class="fl-tabs flc-reorderer-column list-group list-group-horizontal">
                      <xsl:apply-templates select="tab[$USE_TAB_GROUPS!='true' or @tabGroup=$ACTIVE_TAB_GROUP]">
                        <xsl:with-param name="CONTEXT">header</xsl:with-param>
                      </xsl:apply-templates>

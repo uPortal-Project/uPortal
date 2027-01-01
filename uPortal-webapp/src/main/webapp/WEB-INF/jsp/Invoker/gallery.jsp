@@ -23,7 +23,7 @@
 <div class="up-gallery">
     <div class="clearfix row row2 gallery-inner" style="display:none">
         <div class="col-auto float-start menu-wrapper">
-            <ul class="menu" role="menu">
+            <ul class="gallery-menu" role="menu">
                 <li class="add-content-link active" role="tab">
                     <a href="#"><span><spring:message code="add.stuff"/></span></a>
                 </li>
