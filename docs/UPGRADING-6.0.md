@@ -1880,7 +1880,7 @@ How it behaves:
 
 * Each server reads the tables every 500 ms. The others apply a change up to half a second later.
   `org.apereo.portal.cache.cluster.database.pollInterval` changes that time, from 1 to 6000 ms.
-* An idle server runs about 130 short statements a minute for this.
+* An idle server runs about 130 short statements a minute for this, and about 250 on SQL Server.
 * When a server crashes, the others empty their caches about a minute later, because it may have
   changed data without telling them.
 * Give the JDBC URL of the portal's database a socket timeout. Without one, a server whose

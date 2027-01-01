@@ -83,7 +83,8 @@ Keep these when you change it:
 * A starting server inserts its row without an update before it, for the same reason.
 * SQL Server lets a read wait for a locked row unless the database has `READ_COMMITTED_SNAPSHOT` on.
   The reads use `READPAST` there, and a second read with `NOLOCK` tells a locked row from a deleted
-  one.
+  one. It also finds a new server that has its row locked since its start. With the setting on, the
+  first read has every row as last committed.
 
 ### The JGroups transport
 

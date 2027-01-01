@@ -45,7 +45,7 @@ uPortal-spring-portlet 251
 uPortal-tenants 14
 uPortal-tools 13
 uPortal-url 36
-uPortal-utils/uPortal-utils-cache 100
+uPortal-utils/uPortal-utils-cache 101
 uPortal-utils/uPortal-utils-core 106
 uPortal-web 131
 uPortal-webapp 1316

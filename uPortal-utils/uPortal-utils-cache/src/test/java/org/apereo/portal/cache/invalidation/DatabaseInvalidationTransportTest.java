@@ -19,10 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -203,6 +206,29 @@ public class DatabaseInvalidationTransportTest {
             connection.rollback();
             connection.setAutoCommit(true);
         }
+    }
+
+    /**
+     * On SQL Server a read can leave out a locked row. Here B locks its row right after its start,
+     * before A has read it once.
+     */
+    @Test
+    public void aNewServerThatHangsInATransactionIsReported() throws Exception {
+        // B's batch must stay until A can read it
+        final Duration keep = Duration.ofSeconds(3);
+        final Server b = new Server(new TestDataSource(database), keep);
+        servers.add(b);
+        final Server a = new Server(new TestDataSource(database), keep);
+        servers.add(a);
+        a.dataSource.lockedOnSqlServer = b.transport.getServerId();
+        a.transport.start(a);
+        b.transport.start(b);
+        b.transport.send(new byte[] {1});
+        b.dataSource.failing = true;
+        TestNode.await("the report", () -> a.reports.get() == 1);
+        assertEquals(0, a.received.size());
+        a.dataSource.lockedOnSqlServer = "";
+        TestNode.await("the batch", () -> a.received.size() == 1);
     }
 
     /** A send waits for the database, and this server still reads what the others send. */
@@ -577,6 +603,12 @@ public class DatabaseInvalidationTransportTest {
         volatile boolean failingBatches;
         volatile boolean failingServers;
 
+        /**
+         * If not null, the database says that it is SQL Server, and a read with READPAST leaves out
+         * the row of this server.
+         */
+        volatile String lockedOnSqlServer;
+
         private final DataSource database;
 
         TestDataSource(DataSource database) {
@@ -610,6 +642,17 @@ public class DatabaseInvalidationTransportTest {
                                                 "The test hides that this was committed");
                                     }
                                 }
+                                if (lockedOnSqlServer != null) {
+                                    if ("getMetaData".equals(method.getName())) {
+                                        final DatabaseMetaData data = mock(DatabaseMetaData.class);
+                                        when(data.getDatabaseProductName())
+                                                .thenReturn("Microsoft SQL Server");
+                                        return data;
+                                    }
+                                    if ("prepareStatement".equals(method.getName())) {
+                                        arguments[0] = withoutHints((String) arguments[0]);
+                                    }
+                                }
                                 if ("prepareStatement".equals(method.getName())) {
                                     statements.add((String) arguments[0]);
                                     final String sql = (String) arguments[0];
@@ -630,6 +673,15 @@ public class DatabaseInvalidationTransportTest {
                                     throw e.getCause();
                                 }
                             });
+        }
+
+        /** The statement for HSQLDB, which doesn't know the hints. */
+        private String withoutHints(String sql) {
+            return sql.replace(
+                            "FROM UP_CACHE_SERVER WITH (READPAST)",
+                            "FROM UP_CACHE_SERVER WHERE SERVER_ID <> '" + lockedOnSqlServer + "'")
+                    .replace(" WITH (READPAST)", "")
+                    .replace(" WITH (NOLOCK)", "");
         }
 
         /** Waits while the test has the lock. */

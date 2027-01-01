@@ -348,6 +348,13 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
             connection.setAutoCommit(true);
             final Map<String, Row> rows = readServers(connection);
             final Set<String> locked = readLocked(connection, rows);
+            for (String id : locked) {
+                // Also one that hangs since its start: when its row can be read, all its batches
+                // are new
+                if (!id.equals(serverId)) {
+                    servers.computeIfAbsent(id, server -> new Seen(new Row(0, 0), 0));
+                }
+            }
             // Not at each try: once here, and once more when a poll succeeds
             missed |= late && !lateReported;
             lateReported |= late;
@@ -466,8 +473,7 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
     private Set<String> readLocked(Connection connection, Map<String, Row> rows)
             throws SQLException {
         final Set<String> locked = new HashSet<>();
-        if (readsWaitForLocks
-                && !(rows.containsKey(serverId) && rows.keySet().containsAll(servers.keySet()))) {
+        if (readsWaitForLocks) {
             try (PreparedStatement select =
                             prepare(
                                     connection,
