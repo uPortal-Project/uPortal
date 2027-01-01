@@ -68,6 +68,13 @@ async function select(element: UpHtmlEditor, selector: string, collapse = false)
     await element.updateComplete;
 }
 
+/** The editor takes the focus back to the text in the next frame. */
+async function textFocused(element: UpHtmlEditor): Promise<void> {
+    await vi.waitFor(() => {
+        expect(focused(element)).toBe(text(element));
+    });
+}
+
 /**
  * Clicks a button of the toolbar. The focus goes on to the text or a dialog in the next frame, and
  * a key that is pressed before would reach the toolbar.
@@ -545,7 +552,7 @@ describe('links', () => {
         expect(await axeViolations(element)).toEqual([]);
         await fill(element, { address: ' https://example.org/a_(b) ' });
         expect(stored(element)).toBe('<p><a href="https://example.org/a_%28b%29">abc</a></p>');
-        expect(focused(element)).toBe(text(element));
+        await textFocused(element);
 
         await userEvent.click(find(element, '.ProseMirror a'));
         await element.updateComplete;
@@ -607,6 +614,7 @@ describe('images', () => {
             '<p><img src="/i.png" alt="What\'s new? 50% &amp; &quot;more&quot;" width="20"></p>',
         );
         // From the text behind it, the arrow key selects the image
+        await textFocused(element);
         await userEvent.keyboard('{ArrowLeft}');
         await element.updateComplete;
         await press(element, 'image');
@@ -798,7 +806,7 @@ describe('the toolbar and the keyboard', () => {
         expect(focused(element)).toBe(tool(element, 'undo'));
         expect(element.shadowRoot?.querySelectorAll('.tool[tabindex="0"]').length).toBe(1);
         await userEvent.keyboard('{Escape}');
-        expect(focused(element)).toBe(text(element));
+        await textFocused(element);
     });
 
     it('leaves a table after its last cell', async () => {
