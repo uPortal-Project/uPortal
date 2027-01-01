@@ -25,7 +25,6 @@
 <script type="text/javascript">
 up.jQuery(function() {
     up.dynamicSkinManagement = {
-        'configUrl': '<portlet:renderURL portletMode="CONFIG" windowState="maximized" />',
         'lightboxConfigUrl': '<portlet:renderURL portletMode="CONFIG" windowState="EXCLUSIVE" />'
     };
     // The Portal Administration page has a hidden link for these settings in its shadow root
@@ -33,7 +32,6 @@ up.jQuery(function() {
     var skinSettings = adminPage && adminPage.shadowRoot && adminPage.shadowRoot.querySelector('.skin-settings');
     if (skinSettings) {
         var link = skinSettings.querySelector('a');
-        // Not configUrl. In the maximized state the settings take the place of the skin's CSS.
         link.href = link.dataset.lightboxUrl = up.dynamicSkinManagement.lightboxConfigUrl;
         skinSettings.hidden = false;
         // The sentence that there is nothing to open

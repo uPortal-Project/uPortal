@@ -62,9 +62,18 @@ write a rule and not a variable:
 
 ### Dynamic Respondr Skin
 
-The color variables 1-6 are the values that the dynamic respondr skin portlet customizes.
+The portlet's settings can replace the colors `--up-color1` to `--up-color6` of any skin while the portal
+runs. It writes them into each page after the skin, and the shades follow. The text on these colors becomes
+white or black, whichever is easier to read. Your skin can turn this on for its own colors, with
+`--up-text-on-colors: automatic` on `:root`. A rule of your own skin gets the colors too if it uses the
+variables:
 
-They are the LESS variables `@color1` to `@color6`.
+``` css
+.my-banner {
+  background: var(--up-header-background-color);
+  color: var(--up-header-text-color);
+}
+```
 
 ![Dynamic Respondr Skin Portlet Page](../../images/dynamic-respondr-skin.png)
 

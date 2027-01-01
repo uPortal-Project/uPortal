@@ -18,6 +18,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.text.MessageFormat;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.portlet.PortletContext;
 import javax.portlet.PortletPreferences;
 import javax.portlet.PortletRequest;
@@ -28,7 +32,6 @@ import org.apereo.portal.portlet.om.IPortletEntity;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.portlet.om.IPortletWindowId;
 import org.apereo.portal.portlet.registry.IPortletWindowRegistry;
-import org.apereo.portal.portlets.dynamicskin.storage.DynamicSkinService;
 import org.apereo.portal.security.AuthorizationPrincipalHelper;
 import org.apereo.portal.security.IAuthorizationPrincipal;
 import org.apereo.portal.security.IPerson;
@@ -46,8 +49,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
  * The DynamicRespondrSkin portlet includes a CONFIG mode interface that allows an admin to set
- * various skin properties, together with a VIEW mode controller that renders a link to the compiled
- * skin (CSS file) and generates that file if necessary.
+ * various skin properties, together with a VIEW mode controller that renders a link to the skin and
+ * the colors that the admin has set.
  *
  * @since 4.1.0
  */
@@ -65,9 +68,11 @@ public class DynamicRespondrSkinViewController implements PortletContextAware {
 
     private PortletContext portletContext;
 
-    protected Logger logger = LoggerFactory.getLogger(getClass());
+    private static final Logger logger =
+            LoggerFactory.getLogger(DynamicRespondrSkinViewController.class);
 
-    @Autowired private DynamicSkinService service;
+    /** Values that aren't colors. Each page reads them, and the log has each once. */
+    private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     @Autowired private IPortalRequestUtils portalRequestUtils;
 
@@ -81,11 +86,8 @@ public class DynamicRespondrSkinViewController implements PortletContextAware {
     }
 
     /**
-     * Display Skin CSS include based on skin's configuration values from portlet preferences.<br>
-     * dynamic=false: load the pre-built css file from the skins directory and default skin name;
-     * e.g. RELATIVE_ROOT/{defaultSkin}.css dynamic=true: Process the default skin less file if
-     * needed at RELATIVE_ROOT/{defaultSkin}.less to create a customized skin css file
-     * (RELATIVE_ROOT/skin-ID#.css to load.
+     * Links the skin of the preferences, such as {@code /media/skins/respondr/defaultSkin.css}, and
+     * writes the colors of the preferences as CSS variables if they are turned on.
      */
     @RenderMapping
     public ModelAndView displaySkinCssHeader(
@@ -104,22 +106,7 @@ public class DynamicRespondrSkinViewController implements PortletContextAware {
         if (PortletRequest.RENDER_HEADERS.equals(
                 request.getAttribute(PortletRequest.RENDER_PART))) {
 
-            PortletPreferences prefs = request.getPreferences();
-            Boolean enabled =
-                    Boolean.valueOf(
-                            prefs.getValue(DynamicRespondrSkinConstants.PREF_DYNAMIC, "false"));
-            String skinName =
-                    prefs.getValue(
-                            DynamicRespondrSkinConstants.PREF_SKIN_NAME,
-                            DynamicRespondrSkinConstants.DEFAULT_SKIN_NAME);
-            String cssUrl =
-                    enabled
-                            ? calculateDynamicSkinUrlPathToUse(request, skinName)
-                            : calculateDefaultSkinCssLocationInWebapp(
-                                    skinName, LocaleDirection.isRightToLeft(request.getLocale()));
-            model.addAttribute(
-                    DynamicRespondrSkinConstants.SKIN_CSS_URL_MODEL_ATTRIBUTE_NAME, cssUrl);
-            return new ModelAndView("jsp/DynamicRespondrSkin/skinHeader");
+            return skinHeader(request, model);
         } else {
             // We need to know if this user can CONFIG this skin
             boolean canAccessSkinConfig = false; // Default
@@ -143,22 +130,44 @@ public class DynamicRespondrSkinViewController implements PortletContextAware {
         }
     }
 
-    /**
-     * Calculate the default skin URL path or the path to a skin CSS file that is specific to the
-     * set of portlet preference values currently defined.
-     *
-     * @param request
-     * @return
-     * @throws IOException
-     */
-    private String calculateDynamicSkinUrlPathToUse(PortletRequest request, String lessfileBaseName)
-            throws IOException {
-        final DynamicSkinInstanceData data = new DefaultDynamicSkinInstanceDataImpl(request);
-        if (!service.skinCssFileExists(data)) {
-            // Trigger the LESS compilation
-            service.generateSkinCssFile(data);
+    /** The skin and its colors, for the head of the page */
+    ModelAndView skinHeader(RenderRequest request, Model model) {
+        PortletPreferences prefs = request.getPreferences();
+        Boolean enabled =
+                Boolean.valueOf(prefs.getValue(DynamicRespondrSkinConstants.PREF_DYNAMIC, "false"));
+        String skinName =
+                prefs.getValue(
+                        DynamicRespondrSkinConstants.PREF_SKIN_NAME,
+                        DynamicRespondrSkinConstants.DEFAULT_SKIN_NAME);
+        String cssUrl =
+                calculateDefaultSkinCssLocationInWebapp(
+                        skinName, LocaleDirection.isRightToLeft(request.getLocale()));
+        model.addAttribute(DynamicRespondrSkinConstants.SKIN_CSS_URL_MODEL_ATTRIBUTE_NAME, cssUrl);
+        if (enabled) {
+            model.addAttribute(
+                    DynamicRespondrSkinConstants.SKIN_COLORS_MODEL_ATTRIBUTE_NAME,
+                    colorVariables(prefs));
         }
-        return service.getSkinCssPath(data);
+        return new ModelAndView("jsp/DynamicRespondrSkin/skinHeader");
+    }
+
+    /** The CSS variables for the colors in the preferences */
+    static String colorVariables(PortletPreferences prefs) {
+        final Map<String, String> colors = new HashMap<>();
+        for (int i = 1; i <= 6; i++) {
+            final String color = prefs.getValue(DynamicRespondrSkinConstants.COLOR_PREFIX + i, "");
+            if (SkinColors.isColor(color)) {
+                colors.put("color" + i, color);
+            } else if (REPORTED.add(i + color)) {
+                logger.warn(
+                        "The skin keeps its own color {}, because the preference {}{} is not a"
+                                + " color such as #4065b0",
+                        i,
+                        DynamicRespondrSkinConstants.COLOR_PREFIX,
+                        i);
+            }
+        }
+        return SkinColors.css(colors);
     }
 
     /**

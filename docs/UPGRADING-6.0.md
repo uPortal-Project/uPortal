@@ -9,6 +9,7 @@ uPortal 6.0 runs on, and is tuned for, current database servers:
 
 | Database | Minimum version |
 | --- | --- |
+| `lesscss` 1.7.0.1.1, `rhino` 1.7.15.1 and the AWS SDK for S3 (`s3`, `sdk-core`, `auth` and others) | Made and stored the stylesheets of the Dynamic Respondr Skin portlet. See [The colors of the Dynamic Respondr Skin portlet](#the-colors-of-the-dynamic-respondr-skin-portlet) |
 | PostgreSQL | 18 |
 | MySQL | 9.7 LTS |
 | MariaDB | 12.3 LTS |
@@ -1043,8 +1044,7 @@ client that accepts gzip, and the plain file to one that doesn't.
   `defaultSkin.css`), write its `.gz` again (`gzip -kf <file>`) or delete it. Otherwise browsers
   that accept gzip get the old content.
 * uPortal-start's build rewrites the `.gz` of each skin file it compiles or copies, and deletes a
-  `.gz` whose file is gone. A skin compiled somewhere else, such as by the Dynamic Respondr Skin
-  portlet at run time, has none. Over 48 KB it is sent uncompressed, unless you write
+  `.gz` whose file is gone. A skin from another place has none. Over 48 KB it is sent uncompressed, unless you write
   `<file>.gz` beside it, let a proxy compress it, or set `useSendfile="false"` on the connector.
   Tomcat then compresses large files on each request, which costs CPU.
 * A proxy or CDN in front of the portal must keep one copy per `Accept-Encoding`. The responses
@@ -1592,11 +1592,38 @@ hides an element with that name. Use `fl-tabs`. In the Customize panel the class
 Rules of uPortal's skin that gave Bootstrap 5 the look of Bootstrap 3 are gone, such as those for the
 height of `.form-control` and the gray of `.btn`.
 
-**Dynamic Respondr Skin.** The settings show the color fields only while "Dynamic Skins" is
-selected. They were always there before.
-
 **Marketplace.** The screenshots of a portlet are in a row that scrolls sideways. They don't change by
 themselves any more.
+
+## The colors of the Dynamic Respondr Skin portlet
+
+This is for you if someone turned on "Dynamic Skins" in the settings of the skin (Manage This Skin), or if
+your overlay changes how the portlet stores its stylesheets.
+
+These colors work with uPortal's skin again. The portlet no longer compiles a LESS file for them and instead
+writes CSS variables such as `--up-color1` into the page. The skin makes all its shades from these.
+If "Dynamic Skins" was on in 5.17, the page has the stored colors after the upgrade. Turn it off in the
+settings if you don't want them.
+
+* **Text on a color** is white or black, whichever is easier to read there. The footer's text color stays if it
+  can be read. For a link color with too little contrast on white, the form shows a warning.
+* **The form** shows the colors only while "Dynamic Skins" is selected.
+* **A skin from `skinGenerate`** gets the colors in the same way, also in your own rules that use
+  `var(--up-color1)`. The values of the portlet override those of the skin. Your own text colors for the header,
+  tabs and buttons of the skin give way to white or black. The buttons `btn-skin` and `btn-skin-alt` have one color
+  and no gradient, because a gradient can need both text colors.
+* **A skin that you compiled from SCSS or LESS** doesn't use the variables, so the colors don't change it.
+* **Tenants with their own skin portlet:** if both portlets have the colors on, the tenant's count. If only the
+  portal's has, the tenant's pages have the portal's colors.
+* **A preference that isn't a color** in the form `#4065b0`, such as `red`, is ignored with a warning in the
+  log. Other preferences with the prefix `PREF` were LESS variables, and have no effect on the skin now.
+* **The stored stylesheets** (`skin-*.css` or a file in S3) aren't used any more, and you can delete them.
+  Remove the `dynamic-skin.*` properties, the preference `dynamicSkinCssFileName` and your own version of
+  `DynamicRespondrSkin-portlet.xml`. The classes in `org.apereo.portal.portlets.dynamicskin.storage` are gone.
+* **The grid icon of `waffle-menu`** in the header is white. On a light header, add
+  `button-color="var(--up-header-text-color, #fff)"` to the `<waffle-menu>` element in your portlet definition.
+* **A Content-Security-Policy** that you have set has to allow inline styles (`style-src 'unsafe-inline'`), or
+  the browser ignores the colors. uPortal doesn't send a policy by default.
 
 ## The skin needs a browser with style queries
 
@@ -2188,7 +2215,6 @@ start. This applies to these classes and caches:
 | `PortletEntityRegistryImpl` | `org.apereo.portal.portlet.dao.jpa.PortletEntityImpl.idParseCache` |
 | `PortletEventCoordinationHelper`, `PortletEventCoordinatationService` | `org.apereo.portal.portlet.rendering.SupportedEventCache` |
 | `JpaAggregatedTabLookupDao` | `org.apereo.portal.events.aggr.tabrender.TabRenderAggregator.layoutNodeIdNameResolver` |
-| `FileSystemDynamicSkinService`, `AwsS3DynamicSkinService` | `org.apereo.portal.skinManager.failureCache` |
 | `GroupMemberImpl`, `LocalGroupsCacheAuthenticationListener` | `org.apereo.portal.groups.GroupMemberImpl.parentGroups` |
 | `EntityGroupImpl`, `LocalGroupsCacheAuthenticationListener` | `org.apereo.portal.groups.EntityGroupImpl.children` |
 | `EntityPersonAttributesGroupStore` | `...EntityPersonAttributesGroupStore.entityGroup`, `...pagsGroup`, `...membership` |
@@ -2211,8 +2237,7 @@ Its message gives the missing cache's name, and the log gets an `ERROR` line for
 
 If your overlay replaced one of these caches by defining a bean with the cache's name, that bean
 is no longer used: change the cache with a [property](#change-a-cache) instead. In Java code, the `setXCache` setters of these classes now
-take an `org.springframework.cache.Cache`. The skin services'
-constructors take the Spring `CacheManager` instead of the failure cache.
+take an `org.springframework.cache.Cache`.
 
 An overlay's Spring XML that passes an Ehcache bean (by the cache's name) to one of the changed
 setters, such as `<property name="cache" ref="org.apereo.portal.rendering.STRUCTURE_TRANSFORM"/>`,
@@ -3641,8 +3666,7 @@ follow the locale.
   sign in and sign out) are mirrored.
 
 A skin made with uPortal-start's `skinGenerate` has a file `<skinName>-rtl.css` too. An older one
-has none, and neither has a skin that the portlet compiles from its preferences (`dynamic` set to true). For a right-to-left locale the portlet then links the skin itself, and the
-page has `dir="rtl"` over a layout that doesn't mirror. To mirror it, put a copy made with
+has none. For a right-to-left locale the portlet then links the skin itself, and the page has `dir="rtl"` over a layout that doesn't mirror. To mirror it, put a copy made with
 RTLCSS next to the skin as `<skinName>-rtl.css`:
 
 ```sh

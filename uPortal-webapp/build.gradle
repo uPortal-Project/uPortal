@@ -336,7 +336,7 @@ def skinCssFiles = [
     'old-class-names', 'common', 'utilities', 'variables', 'regions', 'gallery', 'tags', 'header', 'navigation',
     'content', 'portlet', 'no-chrome', 'personalization', 'portlet-manager', 'portal-admin', 'rating', 'search',
     'entity-selector', 'footer', 'fluid-stopgap', 'jsr-168', 'activity', 'google-analytics', 'sitemap',
-    'grids', 'fragment-permissions', 'fixes', 'dialogs',
+    'grids', 'fragment-permissions', 'fixes', 'dialogs', 'text-on-colors',
 ]
 tasks.register('assembleSkinCss') {
     dependsOn prepareSkinResources

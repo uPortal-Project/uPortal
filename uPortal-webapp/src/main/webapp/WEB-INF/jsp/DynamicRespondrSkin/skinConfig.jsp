@@ -28,6 +28,10 @@
     left: 250px;
     font-size: 50px;
 }
+/* Not by script, because the window that shows this form over a page doesn't run it */
+#${n}dynSkinForm:has(.dynamicSelection:not(:checked)) .dynamicItems {
+    display: none;
+}
 </style>
 
 <portlet:actionURL var="saveUrl"><portlet:param name="action" value="update"/></portlet:actionURL>
@@ -63,7 +67,7 @@
                         </select>
                     </div>
                     <!-- WARNING:  If you remove any of the following HTML inputs, you must also remove them from portlet.xml. -->
-                    <div class="dynamicItems hidden">
+                    <div class="dynamicItems">
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="row mb-4">
@@ -77,6 +81,9 @@
                                 <div class="row mb-4">
                                     <label for="{n}PREFcolor3" class="col-sm-8 col-form-label"><spring:message code="respondr.dynamic.skin.color3"/></label>
                                     <input type="color" class="colorPicker dynamicItem" id="{n}PREFcolor3" name="PREFcolor3" value="${PREFcolor3}"/>
+                                    <c:if test="${linkColorIsPale}">
+                                    <p class="text-danger"><spring:message code="respondr.dynamic.skin.color3.pale"/></p>
+                                    </c:if>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -137,8 +144,7 @@
             $(settings.portletSelector).find(".loadingMessage").removeClass("d-none");
         };
 
-        // This script is on the page twice, because the portlet also writes the form into the head
-        $('#${n}skinManagerConfig .cancelButton').off('click').on('click', exitConfigMode);
+        $('#${n}skinManagerConfig .cancelButton').on('click', exitConfigMode);
 
         $(settings.formSelector).on('submit', function (event) {
             showLoading();
@@ -153,17 +159,6 @@
                     exitConfigMode();
                 });
             event.preventDefault();
-        });
-
-        // Show the colors only while dynamic skins are on. An ID finds the first form only, and the
-        // form is on the page twice.
-        $('form[id="${n}dynSkinForm"]').each(function() {
-            var selection = $(this).find(".dynamicSelection"), items = $(this).find(".dynamicItems");
-            var showOrHideColors = function() {
-                items.toggleClass("hidden", !selection.is(':checked'));
-            };
-            showOrHideColors();
-            selection.on('change', showOrHideColors);
         });
     };
 

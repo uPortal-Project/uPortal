@@ -13,14 +13,6 @@
     <Match><Class name="org.apereo.portal.portlets.directory.DirectoryPortletController"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
     <Match><Class name="org.apereo.portal.portlets.dynamicskin.DynamicRespondrSkinConfigController"/><Method name="updateSkinConfiguration"/><Bug pattern="CRLF_INJECTION_LOGS"/></Match>
     <Match><Class name="org.apereo.portal.portlets.dynamicskin.DynamicRespondrSkinConfigController"/><Method name="updateSkinConfiguration"/><Bug pattern="RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE"/></Match>
-    <Match><Class name="org.apereo.portal.portlets.dynamicskin.DynamicRespondrSkinViewController"/><Field name="logger"/><Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/></Match>
-    <Match><Class name="org.apereo.portal.portlets.dynamicskin.storage.AbstractDynamicSkinService"/><Method name="createLessIncludeFile"/><Bug pattern="PATH_TRAVERSAL_IN"/></Match>
-    <Match><Class name="org.apereo.portal.portlets.dynamicskin.storage.AbstractDynamicSkinService"/><Method name="getSkinNames"/><Bug pattern="PATH_TRAVERSAL_IN"/></Match>
-    <Match><Class name="org.apereo.portal.portlets.dynamicskin.storage.AbstractDynamicSkinService"/><Method name="getSkinNames"/><Bug pattern="XXE_DOCUMENT"/></Match>
-    <Match><Class name="org.apereo.portal.portlets.dynamicskin.storage.AbstractDynamicSkinService"/><Method name="processLessFile"/><Bug pattern="PATH_TRAVERSAL_IN"/></Match>
-    <Match><Class name="org.apereo.portal.portlets.dynamicskin.storage.filesystem.FileSystemDynamicSkinService"/><Method name="innerSkinCssFileExists"/><Bug pattern="PATH_TRAVERSAL_IN"/></Match>
-    <Match><Class name="org.apereo.portal.portlets.dynamicskin.storage.filesystem.FileSystemDynamicSkinService"/><Method name="moveCssFileToFinalLocation"/><Bug pattern="PATH_TRAVERSAL_IN"/></Match>
-    <Match><Class name="org.apereo.portal.portlets.dynamicskin.storage.s3.AwsS3DynamicSkinService"/><Method name="calculateBase64EncodedMd5Digest"/><Bug pattern="WEAK_MESSAGE_DIGEST_MD5"/></Match>
     <Match><Class name="org.apereo.portal.portlets.flow.ParamaterizableFlowHandler"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
     <Match><Class name="org.apereo.portal.portlets.googleanalytics.GoogleAnalyticsController"/><Method name="renderAnalyticsHeader"/><Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/></Match>
     <Match><Class name="org.apereo.portal.portlets.importexport.ImportExportPortletController"/><Method name="&lt;init&gt;"/><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>

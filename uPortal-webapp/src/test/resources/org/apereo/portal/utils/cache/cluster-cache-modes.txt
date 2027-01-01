@@ -186,7 +186,6 @@ org.apereo.portal.security.provider.AuthorizationImpl.AUTH_PRINCIPAL_CACHE local
 org.apereo.portal.security.provider.AuthorizationImpl.ENTITY_PARENTS_CACHE local
 org.apereo.portal.security.provider.AuthorizationImpl.PRINCIPAL_HAS_PERMISSION remove
 org.apereo.portal.security.provider.DecisionCacheMarker remove
-org.apereo.portal.skinManager.failureCache local
 org.apereo.portal.tenants.JpaTenant remove replace
 org.apereo.portal.tenants.JpaTenant.Query local
 org.apereo.portal.tenants.JpaTenant.attributes remove replace

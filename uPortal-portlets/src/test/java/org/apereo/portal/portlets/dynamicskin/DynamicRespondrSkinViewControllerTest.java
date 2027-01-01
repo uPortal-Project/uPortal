@@ -15,13 +15,24 @@
 package org.apereo.portal.portlets.dynamicskin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayInputStream;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import javax.portlet.PortletContext;
+import javax.portlet.PortletPreferences;
+import javax.portlet.RenderRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.ui.ExtendedModelMap;
 
 public class DynamicRespondrSkinViewControllerTest {
 
@@ -56,5 +67,51 @@ public class DynamicRespondrSkinViewControllerTest {
         assertEquals(
                 "/media/skins/respondr/mySkin.css",
                 controller.calculateDefaultSkinCssLocationInWebapp("mySkin", true));
+    }
+
+    @Test
+    public void theColorsOfThePreferencesAreVariables() {
+        final PortletPreferences prefs = mock(PortletPreferences.class);
+        when(prefs.getValue(anyString(), anyString())).thenReturn("not a color");
+        when(prefs.getValue(eq("PREFcolor6"), anyString())).thenReturn("#123456");
+        assertEquals(
+                "--up-color6:#123456;", DynamicRespondrSkinViewController.colorVariables(prefs));
+    }
+
+    @Test
+    public void theSkinsComeFromTheList() {
+        when(portletContext.getResourceAsStream("/media/skins/respondr/skinList.xml"))
+                .thenReturn(
+                        new ByteArrayInputStream(
+                                ("<skins><skin><skin-key>b</skin-key></skin>"
+                                                + "<skin><skin-key>a</skin-key></skin></skins>")
+                                        .getBytes(StandardCharsets.UTF_8)));
+        assertEquals(new TreeSet<>(Set.of("a", "b")), SkinNames.read(portletContext));
+    }
+
+    @Test
+    public void withoutAListThereAreNoSkins() {
+        assertEquals(new TreeSet<>(), SkinNames.read(portletContext));
+    }
+
+    @Test
+    public void theHeadHasTheColorsWhileTheyAreOn() {
+        final PortletPreferences prefs = mock(PortletPreferences.class);
+        when(prefs.getValue(anyString(), anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
+        when(prefs.getValue(eq("PREFcolor6"), anyString())).thenReturn("#123456");
+        final RenderRequest request = mock(RenderRequest.class);
+        when(request.getPreferences()).thenReturn(prefs);
+        when(request.getLocale()).thenReturn(Locale.US);
+
+        final ExtendedModelMap off = new ExtendedModelMap();
+        controller.skinHeader(request, off);
+        assertEquals(Map.of("skinCssUrl", "/media/skins/respondr/defaultSkin.css"), off);
+
+        when(prefs.getValue(eq("PREFdynamicSkinEnabled"), anyString())).thenReturn("true");
+        final ExtendedModelMap on = new ExtendedModelMap();
+        controller.skinHeader(request, on);
+        assertEquals("--up-color6:#123456;", on.get("skinColors"));
+        assertEquals("/media/skins/respondr/defaultSkin.css", on.get("skinCssUrl"));
     }
 }

@@ -129,10 +129,6 @@
       "matchPackageNames": ["/^org.aspectj/"]
     },
     {
-      "schedule": "on Monday",
-      "matchPackageNames": ["/^com.amazonaws/"]
-    },
-    {
       "groupName": "SLF4J",
       "matchPackageNames": ["/^org.slf4j/"]
     },

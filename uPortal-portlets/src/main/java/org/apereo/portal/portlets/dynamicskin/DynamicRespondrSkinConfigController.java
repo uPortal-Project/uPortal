@@ -22,12 +22,13 @@ import javax.portlet.ActionResponse;
 import javax.portlet.PortletMode;
 import javax.portlet.PortletModeException;
 import javax.portlet.PortletPreferences;
+import javax.portlet.PortletRequest;
 import javax.portlet.ReadOnlyException;
 import javax.portlet.RenderRequest;
 import javax.portlet.ValidatorException;
 import javax.portlet.WindowState;
 import javax.portlet.WindowStateException;
-import org.apereo.portal.portlets.dynamicskin.storage.DynamicSkinService;
+import org.apereo.portal.spring.web.portlet.ModelAndView;
 import org.apereo.portal.spring.web.portlet.bind.annotation.ActionMapping;
 import org.apereo.portal.spring.web.portlet.bind.annotation.RenderMapping;
 import org.slf4j.Logger;
@@ -48,7 +49,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public class DynamicRespondrSkinConfigController {
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
-    @Autowired private DynamicSkinService skinService;
+    @Autowired private DynamicRespondrSkinViewController viewController;
 
     @ActionMapping(params = "action=update")
     public void updateSkinConfiguration(
@@ -60,13 +61,21 @@ public class DynamicRespondrSkinConfigController {
         while (preferenceNames.hasMoreElements()) {
             String name = preferenceNames.nextElement();
             if ("PREFdynamicSkinName".equals(name)) {
-                SortedSet<String> skins = skinService.getSkinNames(request);
+                SortedSet<String> skins =
+                        SkinNames.read(request.getPortletSession().getPortletContext());
                 String formValue = request.getParameter(name);
                 if (skins.contains(formValue)) {
                     log.debug("Skin name {} found", formValue);
                     prefs.setValue(name, formValue != null ? formValue : "");
                 } else {
                     log.warn("Skin name {} is not recognized", formValue);
+                }
+            } else if (name.startsWith(DynamicRespondrSkinConstants.COLOR_PREFIX)) {
+                final String color = request.getParameter(name);
+                if (SkinColors.isColor(color)) {
+                    prefs.setValue(name, color);
+                } else {
+                    log.warn("The value for {} is not a color such as #4065b0", name);
                 }
             } else if (name.startsWith(DynamicRespondrSkinConstants.CONFIGURABLE_PREFIX)) {
                 String formValue = request.getParameter(name);
@@ -97,12 +106,19 @@ public class DynamicRespondrSkinConfigController {
         response.setWindowState(WindowState.NORMAL);
     }
 
-    /** Display a form to manage skin choices. */
+    /**
+     * Display a form to manage skin choices. The head of the page gets the skin, as in VIEW mode.
+     */
     @RenderMapping
-    public String showConfigPage(
+    public ModelAndView showConfigPage(
             RenderRequest request, PortletPreferences preferences, Model model) {
+        if (PortletRequest.RENDER_HEADERS.equals(
+                request.getAttribute(PortletRequest.RENDER_PART))) {
+            return viewController.skinHeader(request, model);
+        }
+
         // Add skin names
-        SortedSet<String> skins = skinService.getSkinNames(request);
+        SortedSet<String> skins = SkinNames.read(request.getPortletSession().getPortletContext());
         model.addAttribute("skinNames", skins);
 
         // Get the list of preferences and add them to the model
@@ -114,6 +130,12 @@ public class DynamicRespondrSkinConfigController {
             }
         }
 
-        return "jsp/DynamicRespondrSkin/skinConfig";
+        final String linkColor = preferences.getValue(DynamicRespondrSkinConstants.LINK_COLOR, "");
+        model.addAttribute(
+                "linkColorIsPale",
+                SkinColors.isColor(linkColor)
+                        && SkinColors.contrast(linkColor, "#ffffff") < SkinColors.LEAST_CONTRAST);
+
+        return new ModelAndView("jsp/DynamicRespondrSkin/skinConfig");
     }
 }

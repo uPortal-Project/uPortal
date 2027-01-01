@@ -5,19 +5,8 @@ dependencies {
     api project(':uPortal-tenants')
     api project(':uPortal-web')
 
-    implementation("software.amazon.awssdk:s3:${awsVersion}") {
-        // For the asynchronous clients only. The dynamic skin stores its files with S3Client
-        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
-    }
-    implementation "commons-codec:commons-codec:${commonsCodecVersion}"
     implementation "org.eclipse.angus:angus-mail:${angusMailVersion}"
     api "org.antlr:ST4:${stringtemplateVersion}"
-    api("org.lesscss:lesscss:${lesscssVersion}") {
-        exclude group: 'org.slf4j', module: 'slf4j-simple'
-    }
-    constraints {
-        runtimeOnly "org.mozilla:rhino:${rhinoVersion}"
-    }
     api "org.springframework:spring-context-support:${springVersion}"
 
     testImplementation project(':uPortal-pluto:uPortal-pluto-container-api')

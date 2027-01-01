@@ -535,31 +535,21 @@
             <title>Dynamic Respondr Skin</title>
         </portlet-info>
         <portlet-preferences>
-            <!-- PREF is a prefix to dynamically select those portlet preference values that are sent to the
-                 config jsp page, and written to the LESS file as variables without the prefix. -->
+            <!-- The form in CONFIG mode changes the preferences that start with PREF. -->
 
-            <!-- Set to true to enable dynamic skins, which will process {PREFdynamicSkinName}.less with LESS variables
-                 defined by portlet preferences to create a custom skin CSS file to embed into the page.
-                 Set to empty string to have the page load {PREFdynamicSkinName}.css. -->
+            <!-- Set to true to use the colors below in place of the skin's own. The portlet writes them into
+                 the page as CSS variables. -->
             <preference>
                 <name>PREFdynamicSkinEnabled</name>
                 <value></value>
             </preference>
-            <!-- If PREFdynamic=true, the Dynamic Skin Portlet will process {PREFdynamicSkinName}.less to create
-                 a custom skin CSS file to link into the page.  If dynamic=false, the Dynamic Skin Portlet
-                 will link in {PREFdynamicSkinName}.css. -->
+            <!-- The page loads {PREFdynamicSkinName}.css -->
             <preference>
                 <name>PREFdynamicSkinName</name>
                 <value>defaultSkin</value>
             </preference>
 
-            <!-- All PREF* preference values (without the PREF prefix) are dynamically injected as LESS variables
-                 into the LESS compilation processing, but preferences below this comment are name/value pairs
-                 that are intended to be used within the LESS files. -->
-
-            <!-- WARNING:  If you're not using these colors, and you've taken the corresponding HTML inputs out
-                 of the DynamicRespondrSkin UI, you must also remove these preferences (below).  If you don't you
-                 will get blank values and the LESS won't compile. -->
+            <!-- The colors of defaultSkin (common/css/variables.css) -->
             <preference>
                 <name>PREFcolor1</name>
                 <value>#4065B0</value>
@@ -570,7 +560,7 @@
             </preference>
             <preference>
                 <name>PREFcolor3</name>
-                <value>#428BCA</value>
+                <value>#005AA9</value>
             </preference>
             <preference>
                 <name>PREFcolor4</name>

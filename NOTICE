@@ -138,10 +138,8 @@ This project includes:
   Logback Core Module under Eclipse Public License - v 1.0 or GNU Lesser General Public License
   Metrics Core Library under Apache License 2.0
   Mockito under The MIT License
-  Mozilla Rhino under Mozilla Public License, Version 2.0
   MXP1: Xml Pull Parser 3rd Edition (XPP3) under Indiana University Extreme! Lab Software License, vesion 1.1.1 or Public Domain
   Objenesis under Apache 2
-  Official LESS CSS Compiler for Java under The Apache Software License, Version 2.0
   oro under Apache License, Version 2.0
   Portlet Web Service Utilities under Apache License Version 2.0
   quartz under The Apache Software License, Version 2.0

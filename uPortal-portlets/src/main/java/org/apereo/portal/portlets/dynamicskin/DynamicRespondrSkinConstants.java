@@ -17,13 +17,14 @@ package org.apereo.portal.portlets.dynamicskin;
 /** Defines constants used with the Dynamic Respondr Skin Portlet. */
 public final class DynamicRespondrSkinConstants {
 
-    /**
-     * String that is prepended to preferences that are configurable, and also are passed into the
-     * LESS file as variables (minus the prefix). This insures someone can add a non-skin preference
-     * value in later as long as it doesn't have this prefix and the preference will not impact the
-     * skin.
-     */
+    /** The start of the names of the preferences that the form can change. */
     static final String CONFIGURABLE_PREFIX = "PREF";
+
+    /** The start of the names of the preferences for the six colors. */
+    static final String COLOR_PREFIX = CONFIGURABLE_PREFIX + "color";
+
+    /** Name of the preference for the color of links. */
+    static final String LINK_COLOR = COLOR_PREFIX + "3";
 
     /** Name of default skin. */
     public static final String DEFAULT_SKIN_NAME = "defaultSkin";
@@ -31,7 +32,7 @@ public final class DynamicRespondrSkinConstants {
     /** Name of the preference that indicates the name of the skin to use. */
     public static final String PREF_SKIN_NAME = CONFIGURABLE_PREFIX + "dynamicSkinName";
 
-    /** Name of preference used to determine whether or not dynamic skins is enabled. */
+    /** Name of the preference that turns the colors on. */
     public static final String PREF_DYNAMIC = CONFIGURABLE_PREFIX + "dynamicSkinEnabled";
 
     /** Default relative root folder for skin files. */
@@ -42,6 +43,9 @@ public final class DynamicRespondrSkinConstants {
 
     /** Model attribute name for skin CSS URL. */
     public static final String SKIN_CSS_URL_MODEL_ATTRIBUTE_NAME = "skinCssUrl";
+
+    /** Model attribute name for the CSS variables of the colors. */
+    static final String SKIN_COLORS_MODEL_ATTRIBUTE_NAME = "skinColors";
 
     private DynamicRespondrSkinConstants() {
         // prevent instantiation

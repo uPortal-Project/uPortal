@@ -36,7 +36,7 @@
 up.jQuery(function() {
     if (up.dynamicSkinManagement) {
         up.jQuery('#${n}tenantAdmin .respondr-admin-link a')
-                .attr('href', up.dynamicSkinManagement.configUrl)
+                .attr('href', up.dynamicSkinManagement.lightboxConfigUrl)
                 .attr('data-lightbox-url', up.dynamicSkinManagement.lightboxConfigUrl);
         up.jQuery('#${n}tenantAdmin .respondr-admin-link').show();
     }

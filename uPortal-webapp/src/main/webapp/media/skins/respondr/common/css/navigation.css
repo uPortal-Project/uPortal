@@ -686,7 +686,9 @@
                           background: var(
                             --up-navbar-item-active-hover-background-color
                           );
-                          color: var(--up-white);
+                          color: var(
+                            --up-mobile-navbar-flyout-item-active-hover-text-color
+                          );
                         }
                       }
                     }

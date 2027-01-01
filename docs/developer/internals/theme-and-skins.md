@@ -233,28 +233,21 @@ of these tools is in the WAR.
 The portlet `DynamicRespondrSkin` is in a region of every page and links the skin's stylesheet. Its
 settings (`skinConfig.jsp`) choose the skin and, with `PREFdynamicSkinEnabled`, six colors.
 
-**The colors don't work with uPortal's own skin.** `AbstractDynamicSkinService` adds the preferences
-as LESS variables to `<skin>.less` and compiles that with `org.lesscss:lesscss`, which runs in
-Rhino. The skin has no LESS since 5.17.3, and there is no `defaultSkin.less`. When an administrator turns
-the setting on, the page doesn't get a stylesheet. uPortal-start's
-`tests/ux/admin/dynamic-skin.spec.ts` records this.
+The portlet writes the colors into the page's head as CSS variables, such as `--up-color1`, after the
+link to the skin. It stores them only in its preferences.
 
-A site's own LESS skin fails too if it imports `common.less`. That file has its old imports inside
-comments. The library finds imports with a text search that doesn't know comments, and stops at the
-missing `less/variables.less`. `lessc`, which uPortal-start uses for LESS skins at build time, skips
-comments.
+* The skin makes the shades from the six colors in `variables.css`, so the portlet doesn't know them.
+* `text-on-colors.css` makes the text on the colors black or white. The variable `--up-text-on-colors` turns the
+  file on, and the portlet writes it beside the colors. Each state of a page tab has a background of its own, so it
+  has a rule of its own there. A new part of the page with one of the colors behind its text needs a line in this
+  file. `dynamic-skin.spec.ts` measures the contrast, because axe doesn't judge the text of the page tabs.
+* `SkinColors` looks after the text of the footer, which is a color of its own. The text stays if its
+  contrast is enough, and is white or black otherwise. For the links, the form only shows a warning.
+* The head of the page has the skin and the colors in `CONFIG` mode too. The form shows the colors by a
+  CSS rule, because the settings window doesn't run its script.
+* Don't link to the settings in the maximized state. The portlet of the page is then on it twice, with two forms.
+  Use the window for settings, as `skinBody.jsp` does.
+* The page gets only values that match `#rgb` or `#rrggbb`. The controllers check them when they store
+  them and when they read them.
 
-The ways to go on are:
-
-| Way | For | Against |
-| --- | --- | --- |
-| CSS custom properties from the preferences | Works without a compiler and without files, also in a cluster. The skin reads `--up-color1` to `--up-color6`, and the browser makes the shades | Text on a light color needs a check of the contrast |
-| Remove the setting | Rhino, the LESS library and the S3 storage go | Sites on 5.17.2 or older that use it lose it |
-
-Custom properties fit best.
-
-The form is on the page twice, because the portlet also writes it into the page's head. A leftover of
-Bootstrap 3 is `glyphicon` in `content.xsl`.
-
-Don't link to the portlet's `CONFIG` mode in the maximized state. The form then takes the place of
-the skin's CSS on that page. Use `data-lightbox-url`, as `skinBody.jsp` does.
+A leftover of Bootstrap 3 is `glyphicon` in `content.xsl`.

@@ -1,0 +1,193 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+/*
+ * Black or white for text on the colors of the skin, whichever is easier to read. A skin turns it on
+ * with --up-text-on-colors: automatic on :root, and the Dynamic Respondr Skin portlet does while its
+ * colors are on. The variables for these text colors have no effect then.
+ *
+ * At a lightness of 49.44 in LCH, black and white have the same contrast. The expression is far below
+ * 0 or above 100 on the two sides, and the browser takes 0 or 100.
+ */
+@container style(--up-text-on-colors: automatic) {
+  body {
+    --up-header-text-color: lch(
+      from var(--up-header-background-color) calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: lch(
+      from var(--up-header-background-color) calc((49.44 - l) * infinity) 0 0
+    );
+
+    /* The bell of the web component notification-icon */
+    --notif-icon-fg-color: var(--up-header-text-color);
+    --notif-icon-fg-hover-color: var(--up-header-text-color);
+    --up-detached-header-link-color: lch(
+      from var(--up-detached-header-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-menu-toggle-text-color: lch(
+      from var(--up-menu-toggle-background-color) calc((49.44 - l) * infinity) 0
+        0
+    );
+    --up-menu-toggle-hover-text-color: lch(
+      from var(--up-menu-toggle-hover-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-mobile-navbar-item-active-text-color: lch(
+      from var(--up-mobile-navbar-item-active-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-mobile-navbar-flyout-item-active-hover-text-color: lch(
+      from var(--up-navbar-item-active-hover-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-btn-skin-text-color: lch(
+      from var(--up-btn-skin-background-color) calc((49.44 - l) * infinity) 0 0
+    );
+    --up-btn-skin-alt-text-color: lch(
+      from var(--up-btn-skin-alt-background-color) calc((49.44 - l) * infinity)
+        0 0
+    );
+  }
+
+  /* Without the gradient, whose ends can need different text colors */
+  .portal
+    :is(.btn-skin, .btn-skin-alt):is(*, :hover, :focus, :active, .active) {
+    background: var(--up-btn-background);
+  }
+}
+
+/* The page tabs have a background of their own in each state */
+@container style(--up-text-on-colors: automatic) and style(--up-nav: tabs) {
+  .portal-nav {
+    --up-on: lch(
+      from var(--up-navbar-background-color) calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: var(--up-on);
+    --up-navbar-item-text-color: var(--up-on);
+    --up-navbar-item-hover-text-color: var(--up-on);
+    --up-navbar-item-active-text-color: var(--up-on);
+    --up-navbar-controls-color: var(--up-on);
+    --up-navbar-controls-hover-color: var(--up-on);
+  }
+
+  .fl-tabs > .list-group-item:is(:hover, :focus) {
+    --up-on: lch(
+      from var(--up-navbar-item-hover-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: var(--up-on);
+    --up-navbar-item-text-color: var(--up-on);
+    --up-navbar-item-hover-text-color: var(--up-on);
+    --up-navbar-item-active-text-color: var(--up-on);
+    --up-navbar-controls-color: var(--up-on);
+    --up-navbar-controls-hover-color: var(--up-on);
+  }
+
+  .fl-tabs > .list-group-item.active {
+    --up-on: lch(
+      from var(--up-navbar-item-active-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: var(--up-on);
+    --up-navbar-item-text-color: var(--up-on);
+    --up-navbar-item-hover-text-color: var(--up-on);
+    --up-navbar-item-active-text-color: var(--up-on);
+    --up-navbar-controls-color: var(--up-on);
+    --up-navbar-controls-hover-color: var(--up-on);
+  }
+
+  #portalNavigationTabGroup {
+    --up-on: lch(
+      from var(--up-tabgroup-background-color) calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: var(--up-on);
+    --up-tabgroup-item-text-color: var(--up-on);
+    --up-tabgroup-item-hover-text-color: var(--up-on);
+    --up-tabgroup-item-active-text-color: var(--up-on);
+  }
+
+  #portalNavigationTabGroup .list-group-item:is(:hover, :focus) {
+    --up-on: lch(
+      from var(--up-tabgroup-item-hover-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: var(--up-on);
+    --up-tabgroup-item-text-color: var(--up-on);
+    --up-tabgroup-item-hover-text-color: var(--up-on);
+    --up-tabgroup-item-active-text-color: var(--up-on);
+  }
+
+  #portalNavigationTabGroup .list-group-item.active {
+    --up-on: lch(
+      from var(--up-tabgroup-item-active-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: var(--up-on);
+    --up-tabgroup-item-text-color: var(--up-on);
+    --up-tabgroup-item-hover-text-color: var(--up-on);
+    --up-tabgroup-item-active-text-color: var(--up-on);
+  }
+
+  #portalNavigationTabGroup .list-group-item.active:is(:hover, :focus) {
+    --up-on: lch(
+      from var(--up-tabgroup-item-active-hover-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: var(--up-on);
+    --up-tabgroup-item-text-color: var(--up-on);
+    --up-tabgroup-item-hover-text-color: var(--up-on);
+    --up-tabgroup-item-active-text-color: var(--up-on);
+  }
+}
+
+@container style(--up-text-on-colors: automatic) and style(--up-nav: menu) {
+  .portal-nav {
+    --up-on: lch(
+      from var(--up-offcanvas-background-color) calc((49.44 - l) * infinity) 0 0
+    );
+    --up-header-link-color: var(--up-on);
+    --up-navbar-item-text-color: var(--up-on);
+  }
+
+  .portal-nav .list-group-item > a:is(:hover, :focus) {
+    --up-on: lch(
+      from var(--up-navbar-item-hover-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-navbar-item-hover-text-color: var(--up-on);
+  }
+
+  .portal-nav .list-group-item.active > a:is(:hover, :focus) {
+    --up-on: lch(
+      from var(--up-navbar-item-hover-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-mobile-navbar-item-active-text-color: var(--up-on);
+  }
+
+  .portal-nav .list-group-item.active > a {
+    --up-on: lch(
+      from var(--up-mobile-navbar-item-active-background-color)
+        calc((49.44 - l) * infinity) 0 0
+    );
+    --up-navbar-controls-color: var(--up-on);
+    --up-navbar-controls-hover-color: var(--up-on);
+  }
+}

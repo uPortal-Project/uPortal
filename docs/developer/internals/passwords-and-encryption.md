@@ -87,7 +87,6 @@ apart this way. jjwt, which signs the tokens, also makes the JWEs, so no further
 
 The other side fixes the algorithm in these places, so they can't change in uPortal alone:
 
-* MD5 for uploads in `AwsS3DynamicSkinService`, which S3 expects
 * RSA with PKCS #1 padding in `CasAssertionSecurityContext`, which CAS sends
 * HMAC-SHA-1 in `ZeroLeggedOAuthInterceptor`, which OAuth 1.0 defines
 

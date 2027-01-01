@@ -21,4 +21,8 @@
 <%@ include file="/WEB-INF/jsp/include.jsp" %>
 
 <link rel="stylesheet" type="text/css" href="<c:url value="${skinCssUrl}"/>"/>
-
+<c:if test="${not empty skinColors}">
+<%-- text-on-colors.css of the skin makes the text on them black or white. The selector is stronger
+     than the one of the skin, whose link can come later on a page of a tenant. --%>
+<style>:root:root{${skinColors}--up-text-on-colors:automatic}</style>
+</c:if>
