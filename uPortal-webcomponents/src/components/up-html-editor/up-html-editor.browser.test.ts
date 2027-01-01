@@ -68,8 +68,16 @@ async function select(element: UpHtmlEditor, selector: string, collapse = false)
     await element.updateComplete;
 }
 
+/**
+ * Clicks a button of the toolbar. The focus goes on to the text or a dialog in the next frame, and
+ * a key that is pressed before would reach the toolbar.
+ */
 async function press(element: UpHtmlEditor, name: string): Promise<void> {
-    await userEvent.click(tool(element, name));
+    const button = tool(element, name);
+    await userEvent.click(button);
+    await vi.waitFor(() => {
+        expect(focused(element)).not.toBe(button);
+    });
     await element.updateComplete;
 }
 
