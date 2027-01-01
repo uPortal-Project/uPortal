@@ -32,19 +32,22 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
-import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BooleanSupplier;
 import javax.sql.DataSource;
-import org.hsqldb.jdbc.JDBCPool;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-/** {@link DatabaseInvalidationTransport} with several servers on one HSQLDB database. */
+/**
+ * {@link DatabaseInvalidationTransport} with several servers on one database, which is HSQLDB or
+ * the one of the uportal.test.db.* system properties.
+ */
 @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class DatabaseInvalidationTransportTest {
 
@@ -52,22 +55,19 @@ public class DatabaseInvalidationTransportTest {
     private static final Duration SHORT = Duration.ofMillis(600);
     private static final Duration LONG = Duration.ofMinutes(10);
 
-    private final JDBCPool database = new JDBCPool();
+    private final org.apache.tomcat.jdbc.pool.DataSource database =
+            TransportTables.pool(
+                    Objects.requireNonNullElse(
+                            TransportTables.url(), "jdbc:hsqldb:mem:invalidation;hsqldb.tx=mvcc"),
+                    TransportTables.username(),
+                    TransportTables.password());
     private final List<Server> servers = new ArrayList<>();
 
     @BeforeEach
     public void createTables() throws Exception {
-        database.setUrl("jdbc:hsqldb:mem:invalidation-" + UUID.randomUUID() + ";hsqldb.tx=mvcc");
-        database.setUser("sa");
-        database.setPassword("");
-        // As in properties/db/tables.xml
-        execute(
-                "CREATE TABLE UP_CACHE_SERVER (SERVER_ID VARCHAR(36) NOT NULL, LAST_BATCH INTEGER"
-                        + " NOT NULL, HEARTBEAT INTEGER NOT NULL, PRIMARY KEY (SERVER_ID))");
-        execute(
-                "CREATE TABLE UP_CACHE_BATCH (SERVER_ID VARCHAR(36) NOT NULL, BATCH INTEGER NOT"
-                        + " NULL, PART INTEGER NOT NULL, DATA VARBINARY(30000) NOT NULL, PRIMARY"
-                        + " KEY (SERVER_ID, BATCH, PART))");
+        try (Connection connection = database.getConnection()) {
+            TransportTables.create(connection);
+        }
     }
 
     @AfterEach
@@ -75,9 +75,10 @@ public class DatabaseInvalidationTransportTest {
         for (Server server : servers) {
             server.transport.close();
         }
-        // Not with close() of the pool: it can block forever while another thread gives back a
-        // connection
-        execute("SHUTDOWN");
+        try (Connection connection = database.getConnection()) {
+            TransportTables.drop(connection);
+        }
+        database.close(true);
     }
 
     @Test
@@ -89,7 +90,7 @@ public class DatabaseInvalidationTransportTest {
             a.transport.send(new byte[] {1, (byte) i});
             b.transport.send(new byte[] {2, (byte) i});
         }
-        TestNode.await("all batches", () -> c.received.size() == 100 && b.received.size() == 50);
+        await("all batches", () -> c.received.size() == 100 && b.received.size() == 50);
         for (int sender = 1; sender <= 2; sender++) {
             int next = 0;
             for (byte[] batch : c.received) {
@@ -112,7 +113,7 @@ public class DatabaseInvalidationTransportTest {
         new Random(1).nextBytes(batch);
         a.transport.send(batch);
         a.transport.send(new byte[] {7});
-        TestNode.await("both batches", () -> b.received.size() == 2);
+        await("both batches", () -> b.received.size() == 2);
         assertArrayEquals(batch, b.received.get(0));
         assertArrayEquals(new byte[] {7}, b.received.get(1));
     }
@@ -123,7 +124,7 @@ public class DatabaseInvalidationTransportTest {
         a.transport.send(new byte[] {1});
         final Server b = server(LONG);
         a.transport.send(new byte[] {2});
-        TestNode.await("the second batch", () -> !b.received.isEmpty());
+        await("the second batch", () -> !b.received.isEmpty());
         assertEquals(1, b.received.size());
         assertArrayEquals(new byte[] {2}, b.received.get(0));
         assertEquals(0, b.reports.get());
@@ -135,7 +136,7 @@ public class DatabaseInvalidationTransportTest {
         final Server b = server(LONG);
         a.transport.send(new byte[] {1});
         a.transport.close();
-        TestNode.await("the last batch", () -> b.received.size() == 1);
+        await("the last batch", () -> b.received.size() == 1);
     }
 
     /** As after a failure whose batch the database didn't keep. */
@@ -154,7 +155,7 @@ public class DatabaseInvalidationTransportTest {
         } catch (SQLException expected) {
             a.transport.send(new byte[] {3});
         }
-        TestNode.await("a report", () -> b.reports.get() == 1);
+        await("a report", () -> b.reports.get() == 1);
         assertEquals(2, b.received.size());
         assertArrayEquals(new byte[] {3}, b.received.get(1));
     }
@@ -164,10 +165,10 @@ public class DatabaseInvalidationTransportTest {
         final Server a = server(SHORT);
         final Server b = server(SHORT);
         execute("DELETE FROM UP_CACHE_SERVER");
-        TestNode.await("both reports", () -> a.reports.get() > 0 && b.reports.get() > 0);
-        TestNode.await("both rows", () -> count("UP_CACHE_SERVER") == 2);
+        await("both reports", () -> a.reports.get() > 0 && b.reports.get() > 0);
+        await("both rows", () -> count("UP_CACHE_SERVER") == 2);
         a.transport.send(new byte[] {1});
-        TestNode.await("a batch", () -> b.received.size() == 1);
+        await("a batch", () -> b.received.size() == 1);
     }
 
     /**
@@ -182,7 +183,7 @@ public class DatabaseInvalidationTransportTest {
         final Server a = server(keep);
         final Server b = server(keep);
         a.transport.send(new byte[] {1});
-        TestNode.await("a first batch", () -> b.received.size() == 1);
+        await("a first batch", () -> b.received.size() == 1);
         hanging.dataSource.failing = true;
         try (Connection connection = database.getConnection();
                 Statement statement = connection.createStatement()) {
@@ -196,7 +197,7 @@ public class DatabaseInvalidationTransportTest {
             while (System.nanoTime() < end) {
                 a.transport.send(new byte[] {(byte) ++sent});
                 final int expected = sent;
-                TestNode.await("batch " + sent, () -> b.received.size() == expected);
+                await("batch " + sent, () -> b.received.size() == expected);
                 Thread.sleep(20);
             }
             assertTrue(b.transport.isConnected());
@@ -225,10 +226,10 @@ public class DatabaseInvalidationTransportTest {
         b.transport.start(b);
         b.transport.send(new byte[] {1});
         b.dataSource.failing = true;
-        TestNode.await("the report", () -> a.reports.get() == 1);
+        await("the report", () -> a.reports.get() == 1);
         assertEquals(0, a.received.size());
-        a.dataSource.lockedOnSqlServer = "";
-        TestNode.await("the batch", () -> a.received.size() == 1);
+        a.dataSource.lockedOnSqlServer = "none";
+        await("the batch", () -> a.received.size() == 1);
     }
 
     /** A send waits for the database, and this server still reads what the others send. */
@@ -240,16 +241,16 @@ public class DatabaseInvalidationTransportTest {
         final Thread sender = new Thread(() -> a.send(1));
         try {
             sender.start();
-            TestNode.await("the hanging send", () -> a.dataSource.commits.hasQueuedThreads());
+            await("the hanging send", () -> a.dataSource.commits.hasQueuedThreads());
             b.transport.send(new byte[] {2});
-            TestNode.await("a batch", () -> a.received.size() == 1);
+            await("a batch", () -> a.received.size() == 1);
             b.transport.send(new byte[] {3});
-            TestNode.await("the next batch", () -> a.received.size() == 2);
+            await("the next batch", () -> a.received.size() == 2);
         } finally {
             a.dataSource.commits.unlock();
         }
         sender.join();
-        TestNode.await("the sent batch", () -> b.received.size() == 1);
+        await("the sent batch", () -> b.received.size() == 1);
         assertEquals(0, a.reports.get() + b.reports.get());
     }
 
@@ -295,8 +296,8 @@ public class DatabaseInvalidationTransportTest {
         final Server a = server(SHORT);
         final Server b = server(LONG);
         b.dataSource.failing = true;
-        TestNode.await("the report", () -> a.reports.get() == 1);
-        TestNode.await("the deletion", () -> count("UP_CACHE_SERVER") == 1);
+        await("the report", () -> a.reports.get() == 1);
+        await("the deletion", () -> count("UP_CACHE_SERVER") == 1);
     }
 
     /** A send at the shutdown fails, though the database has kept it: no batch is missing. */
@@ -308,7 +309,7 @@ public class DatabaseInvalidationTransportTest {
         assertThrows(SQLException.class, () -> b.transport.send(new byte[] {1}));
         b.dataSource.failingCommits = false;
         b.transport.close();
-        TestNode.await("the report", () -> a.reports.get() == 1);
+        await("the report", () -> a.reports.get() == 1);
     }
 
     /** The others reported it when it fell silent, and again for what it couldn't send later. */
@@ -320,7 +321,7 @@ public class DatabaseInvalidationTransportTest {
         final Thread sender = new Thread(() -> b.send(1));
         try {
             sender.start();
-            TestNode.await("the report", () -> a.reports.get() == 1);
+            await("the report", () -> a.reports.get() == 1);
             assertTrue(b.transport.isConnected(), "B still reads");
         } finally {
             b.dataSource.failingCommits = true;
@@ -331,7 +332,7 @@ public class DatabaseInvalidationTransportTest {
         b.dataSource.failingCommits = false;
         final int before = a.reports.get();
         b.transport.close();
-        TestNode.await("another report", () -> a.reports.get() > before);
+        await("another report", () -> a.reports.get() > before);
     }
 
     /** The table of the batches is locked for long, and the other one isn't. */
@@ -343,13 +344,13 @@ public class DatabaseInvalidationTransportTest {
         final Server b = server(keep);
         a.dataSource.failingBatches = true;
         b.transport.send(new byte[] {1});
-        TestNode.await("a to be cut off", () -> !a.transport.isConnected());
-        TestNode.await("the report", () -> a.reports.get() == 1);
+        await("a to be cut off", () -> !a.transport.isConnected());
+        await("the report", () -> a.reports.get() == 1);
         Thread.sleep(10 * POLL.toMillis());
         assertEquals(1, a.reports.get());
         a.dataSource.failingBatches = false;
-        TestNode.await("the batch", () -> a.received.size() == 1);
-        TestNode.await("a report for the time since the first", () -> a.reports.get() == 2);
+        await("the batch", () -> a.received.size() == 1);
+        await("a report for the time since the first", () -> a.reports.get() == 2);
         Thread.sleep(10 * POLL.toMillis());
         assertEquals(2, a.reports.get());
     }
@@ -364,7 +365,7 @@ public class DatabaseInvalidationTransportTest {
         assertEquals(0, a.reports.get());
         b.send(1);
         assertEquals(1, b.failedSends.get());
-        TestNode.await("the report", () -> a.reports.get() == 1);
+        await("the report", () -> a.reports.get() == 1);
     }
 
     /** Another server has deleted the row of one that ends without having sent all. */
@@ -375,14 +376,14 @@ public class DatabaseInvalidationTransportTest {
         b.dataSource.failingCommits = true;
         b.send(1);
         b.dataSource.failingCommits = false;
-        TestNode.await("the batch", () -> a.received.size() == 1);
+        await("the batch", () -> a.received.size() == 1);
         execute(
                 "DELETE FROM UP_CACHE_SERVER WHERE SERVER_ID = '"
                         + b.transport.getServerId()
                         + "'");
-        TestNode.await("the report", () -> a.reports.get() == 1);
+        await("the report", () -> a.reports.get() == 1);
         b.transport.close();
-        TestNode.await("another report", () -> a.reports.get() == 2);
+        await("another report", () -> a.reports.get() == 2);
     }
 
     /** The channel takes a batch only once, so this one is lost. */
@@ -392,9 +393,9 @@ public class DatabaseInvalidationTransportTest {
         final Server b = server(LONG);
         b.failingBatch = true;
         a.transport.send(new byte[] {1});
-        TestNode.await("the report", () -> b.reports.get() == 1);
+        await("the report", () -> b.reports.get() == 1);
         a.transport.send(new byte[] {2});
-        TestNode.await("the next batch", () -> b.received.size() == 1);
+        await("the next batch", () -> b.received.size() == 1);
     }
 
     /** The newest batch is missing, so no later one shows the gap. */
@@ -406,7 +407,7 @@ public class DatabaseInvalidationTransportTest {
                 "UPDATE UP_CACHE_SERVER SET LAST_BATCH = 1 WHERE SERVER_ID = '"
                         + a.transport.getServerId()
                         + "'");
-        TestNode.await("the report", () -> b.reports.get() == 1);
+        await("the report", () -> b.reports.get() == 1);
     }
 
     /** Another server deleted this one's row, and a send brings it back before the next poll. */
@@ -415,13 +416,13 @@ public class DatabaseInvalidationTransportTest {
         final Server a = server(LONG);
         a.dataSource.reads.lock();
         try {
-            TestNode.await("a waiting read", () -> a.dataSource.reads.hasQueuedThreads());
+            await("a waiting read", () -> a.dataSource.reads.hasQueuedThreads());
             execute("DELETE FROM UP_CACHE_SERVER");
             a.send(1);
         } finally {
             a.dataSource.reads.unlock();
         }
-        TestNode.await("the report", () -> a.reports.get() == 1);
+        await("the report", () -> a.reports.get() == 1);
         Thread.sleep(10 * POLL.toMillis());
         assertEquals(1, a.reports.get());
     }
@@ -432,12 +433,12 @@ public class DatabaseInvalidationTransportTest {
         final Server a = server(SHORT);
         a.dataSource.reads.lock();
         try {
-            TestNode.await("a waiting read", () -> a.dataSource.reads.hasQueuedThreads());
+            await("a waiting read", () -> a.dataSource.reads.hasQueuedThreads());
             Thread.sleep(SHORT.toMillis());
         } finally {
             a.dataSource.reads.unlock();
         }
-        TestNode.await("the report", () -> a.reports.get() == 1);
+        await("the report", () -> a.reports.get() == 1);
     }
 
     /** A silent server goes on between the look at its row and the deletion. */
@@ -447,7 +448,7 @@ public class DatabaseInvalidationTransportTest {
         a.dataSource.deletions.lock();
         try {
             execute("INSERT INTO UP_CACHE_SERVER VALUES ('other', 0, 1)");
-            TestNode.await("a deletion", () -> a.dataSource.deletions.hasQueuedThreads());
+            await("a deletion", () -> a.dataSource.deletions.hasQueuedThreads());
             execute("UPDATE UP_CACHE_SERVER SET HEARTBEAT = 2 WHERE SERVER_ID = 'other'");
         } finally {
             a.dataSource.deletions.unlock();
@@ -462,7 +463,7 @@ public class DatabaseInvalidationTransportTest {
         final Server a = server(LONG);
         a.failingReports = 2;
         execute("DELETE FROM UP_CACHE_SERVER");
-        TestNode.await("the third report", () -> a.reports.get() >= 1);
+        await("the third report", () -> a.reports.get() >= 1);
         assertEquals(0, a.failingReports);
     }
 
@@ -473,7 +474,7 @@ public class DatabaseInvalidationTransportTest {
         final Thread sender = new Thread(() -> a.send(1));
         try {
             sender.start();
-            TestNode.await("the hanging send", () -> a.dataSource.commits.hasQueuedThreads());
+            await("the hanging send", () -> a.dataSource.commits.hasQueuedThreads());
             final long start = System.nanoTime();
             a.transport.close();
             assertTrue(System.nanoTime() - start < Duration.ofSeconds(15).toNanos());
@@ -481,6 +482,7 @@ public class DatabaseInvalidationTransportTest {
             a.dataSource.commits.unlock();
         }
         sender.join();
+        await("the mark of the end", () -> count("UP_CACHE_SERVER WHERE HEARTBEAT = -1") == 1);
     }
 
     /** With 600 ms, a batch and a silent server go soon. */
@@ -492,13 +494,13 @@ public class DatabaseInvalidationTransportTest {
         final Server c = server(keep);
         a.transport.send(new byte[] {1});
         c.transport.send(new byte[] {2});
-        TestNode.await("both batches", () -> b.received.size() == 2);
+        await("both batches", () -> b.received.size() == 2);
         assertEquals(2, count("UP_CACHE_BATCH"));
         c.transport.close();
-        TestNode.await("no batches", () -> count("UP_CACHE_BATCH") == 0);
-        TestNode.await("two servers", () -> count("UP_CACHE_SERVER") == 2);
+        await("no batches", () -> count("UP_CACHE_BATCH") == 0);
+        await("two servers", () -> count("UP_CACHE_SERVER") == 2);
         a.transport.send(new byte[] {3});
-        TestNode.await("a later batch", () -> b.received.size() == 3);
+        await("a later batch", () -> b.received.size() == 3);
         assertEquals(0, a.reports.get() + b.reports.get(), "C ended in order");
     }
 
@@ -507,15 +509,15 @@ public class DatabaseInvalidationTransportTest {
         final Server a = server(SHORT);
         final Server b = server(LONG);
         assertTrue(a.transport.isConnected());
-        execute("ALTER TABLE UP_CACHE_SERVER RENAME TO AWAY");
-        TestNode.await("a to be cut off", () -> !a.transport.isConnected());
+        a.dataSource.failingServers = true;
+        await("a to be cut off", () -> !a.transport.isConnected());
         Thread.sleep(10 * POLL.toMillis());
         assertEquals(0, a.reports.get(), "Nothing to report without the database");
-        execute("ALTER TABLE AWAY RENAME TO UP_CACHE_SERVER");
-        TestNode.await("a report", () -> a.reports.get() == 1);
-        TestNode.await("a to be back", a.transport::isConnected);
+        a.dataSource.failingServers = false;
+        await("a report", () -> a.reports.get() == 1);
+        await("a to be back", a.transport::isConnected);
         b.transport.send(new byte[] {1});
-        TestNode.await("a batch", () -> a.received.size() == 1);
+        await("a batch", () -> a.received.size() == 1);
         a.transport.close();
         assertFalse(a.transport.isConnected());
     }
@@ -525,6 +527,14 @@ public class DatabaseInvalidationTransportTest {
         servers.add(server);
         server.transport.start(server);
         return server;
+    }
+
+    private static void await(String what, BooleanSupplier condition) throws InterruptedException {
+        final long end = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        while (!condition.getAsBoolean()) {
+            assertTrue(System.nanoTime() < end, "Timed out waiting for " + what);
+            Thread.sleep(10);
+        }
     }
 
     private void execute(String sql) throws Exception {

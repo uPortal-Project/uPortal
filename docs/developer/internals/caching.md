@@ -236,7 +236,7 @@ output past that `ttl`.
 | Test | What it checks |
 | --- | --- |
 | `InvalidationClusterTest`, `InvalidationChannelTest` | The channel's properties above, the first with two or three JGroups nodes in one JVM |
-| `DatabaseInvalidationTransportTest` | The database transport, also with servers that crash or hang |
+| `DatabaseInvalidationTransportTest` | The database transport, also with servers that crash or hang. The DB integration workflow runs it on each database |
 | `HibernateRegionClusterTest` | Hibernate on two such nodes |
 | `ClusterCacheInvalidationTest` | The mode of each cache, and what each mode does |
 | `CacheConfigurationCoverageTest` | Each cache name in the main sources is in the list |

@@ -25,7 +25,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.List;
-import org.hsqldb.jdbc.JDBCPool;
 
 /**
  * A server of {@link ServerCluster} in a JVM of its own, so that a test can pause it. It has one
@@ -116,12 +115,11 @@ public final class ClusterServer {
             return new JGroupsInvalidationTransport(
                     "properties/jgroups.xml", JGroupsInvalidationTransport.DEFAULT_CLUSTER_NAME);
         }
-        final JDBCPool pool = new JDBCPool();
-        pool.setUrl(url);
-        pool.setUser(System.getProperty("jgroups.connection.username"));
-        pool.setPassword(System.getProperty("jgroups.connection.password"));
         return new DatabaseInvalidationTransport(
-                pool,
+                TransportTables.pool(
+                        url,
+                        System.getProperty("jgroups.connection.username"),
+                        System.getProperty("jgroups.connection.password")),
                 DatabaseInvalidationTransport.DEFAULT_POLL_INTERVAL,
                 DatabaseInvalidationTransport.DEFAULT_KEEP);
     }
@@ -237,7 +235,7 @@ public final class ClusterServer {
                 PreparedStatement nextSingle =
                         connection.prepareStatement(
                                 "SELECT MIN(ID) FROM TRUTH WHERE ID >= ? AND VERSION = 1"
-                                        + " AND MOD(ID, ?) = ?");
+                                        + " AND WRITER = ?");
                 PreparedStatement select =
                         connection.prepareStatement("SELECT VERSION FROM TRUTH WHERE ID = ?")) {
             for (int key = number; running; key += SERVERS) {
@@ -251,8 +249,7 @@ public final class ClusterServer {
                 change(update, select, key);
                 if (single) {
                     nextSingle.setInt(1, FIRST_SINGLE);
-                    nextSingle.setInt(2, SERVERS);
-                    nextSingle.setInt(3, number);
+                    nextSingle.setInt(2, number);
                     try (ResultSet row = nextSingle.executeQuery()) {
                         row.next();
                         final int next = row.getInt(1);

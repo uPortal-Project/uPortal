@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -55,10 +56,14 @@ final class ServerCluster implements AutoCloseable {
 
     private final Path logs;
     private final String transport;
-    private final Server database = new Server();
     private final String url;
+    private final String username;
+    private final String password;
     private final Connection connection;
     private final List<Member> members = new ArrayList<>();
+
+    /** HSQLDB, or null with the database of the uportal.test.db.* system properties. */
+    private Server database;
 
     /** When each version of a key was committed, by "key version". */
     private final Map<String, Long> committed = new ConcurrentHashMap<>();
@@ -71,10 +76,26 @@ final class ServerCluster implements AutoCloseable {
     ServerCluster(Path logs, String transport) throws Exception {
         this.logs = logs;
         this.transport = transport;
+        // JGroups doesn't need another database: its servers only find each other there
+        final boolean given = TransportTables.url() != null && "database".equals(transport);
+        url = given ? TransportTables.url() : startDatabase();
+        username = given ? TransportTables.username() : "sa";
+        password = given ? TransportTables.password() : "";
+        connection = DriverManager.getConnection(url, username, password);
+        try {
+            createTables();
+        } catch (SQLException | IOException e) {
+            close();
+            throw e;
+        }
+    }
+
+    private String startDatabase() throws IOException {
         final int port;
         try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
             port = socket.getLocalPort();
         }
+        database = new Server();
         database.setSilent(true);
         database.setLogWriter(null);
         database.setAddress("127.0.0.1");
@@ -82,35 +103,42 @@ final class ServerCluster implements AutoCloseable {
         database.setDatabaseName(0, "cluster");
         database.setDatabasePath(0, "mem:cluster-" + UUID.randomUUID() + ";hsqldb.tx=mvcc");
         database.start();
-        url = "jdbc:hsqldb:hsql://127.0.0.1:" + port + "/cluster";
-        try {
-            connection = DriverManager.getConnection(url, "sa", "");
-            createTables();
-        } catch (SQLException e) {
+        return "jdbc:hsqldb:hsql://127.0.0.1:" + port + "/cluster";
+    }
+
+    private void stopDatabase() {
+        if (database != null) {
             database.shutdown();
-            throw e;
         }
     }
 
-    private void createTables() throws SQLException {
+    private void createTables() throws SQLException, IOException {
         try (Statement statement = connection.createStatement()) {
-            // As in properties/db/tables.xml
-            statement.execute(
-                    "CREATE TABLE JGROUPSPING (own_addr VARCHAR(200) NOT NULL, cluster_name"
-                            + " VARCHAR(200) NOT NULL, ping_data VARBINARY(5000), PRIMARY KEY"
-                            + " (own_addr, cluster_name))");
-            statement.execute(
-                    "CREATE TABLE UP_CACHE_SERVER (SERVER_ID VARCHAR(36) NOT NULL, LAST_BATCH INTEGER"
-                            + " NOT NULL, HEARTBEAT INTEGER NOT NULL, PRIMARY KEY (SERVER_ID))");
-            statement.execute(
-                    "CREATE TABLE UP_CACHE_BATCH (SERVER_ID VARCHAR(36) NOT NULL, BATCH INTEGER NOT"
-                            + " NULL, PART INTEGER NOT NULL, DATA VARBINARY(30000) NOT NULL, PRIMARY"
-                            + " KEY (SERVER_ID, BATCH, PART))");
-            statement.execute("CREATE TABLE TRUTH (ID INTEGER PRIMARY KEY, VERSION BIGINT)");
-            for (int key = 0; key < ClusterServer.KEYS; key++) {
-                statement.execute("INSERT INTO TRUTH VALUES (" + key + ", 1)");
+            if ("jgroups".equals(transport)) {
+                // As in properties/db/tables.xml
+                statement.execute(
+                        "CREATE TABLE JGROUPSPING (own_addr VARCHAR(200) NOT NULL, cluster_name"
+                                + " VARCHAR(200) NOT NULL, ping_data VARBINARY(5000), PRIMARY KEY"
+                                + " (own_addr, cluster_name))");
             }
+            TransportTables.create(connection);
+            statement.execute("DROP TABLE IF EXISTS TRUTH");
+            statement.execute(
+                    "CREATE TABLE TRUTH (ID INTEGER NOT NULL, WRITER INTEGER NOT NULL, VERSION"
+                            + " INTEGER NOT NULL, PRIMARY KEY (ID))");
         }
+        connection.setAutoCommit(false);
+        try (PreparedStatement insert =
+                connection.prepareStatement("INSERT INTO TRUTH VALUES (?, ?, 1)")) {
+            for (int key = 0; key < ClusterServer.KEYS; key++) {
+                insert.setInt(1, key);
+                insert.setInt(2, key % ClusterServer.SERVERS);
+                insert.addBatch();
+            }
+            insert.executeBatch();
+        }
+        connection.commit();
+        connection.setAutoCommit(true);
     }
 
     /**
@@ -143,8 +171,8 @@ final class ServerCluster implements AutoCloseable {
                         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                         "-Xmx256m",
                         "-Djgroups.connection.url=" + url,
-                        "-Djgroups.connection.username=sa",
-                        "-Djgroups.connection.password=",
+                        "-Djgroups.connection.username=" + username,
+                        "-Djgroups.connection.password=" + password,
                         "-Djgroups.connection.driver_class=org.hsqldb.jdbc.JDBCDriver",
                         "-Dorg.apereo.portal.jgroups.auth.token=cluster-test",
                         "-DuPortal.cacheManager.jgroups.bind_addr=127.0.0.1",
@@ -247,12 +275,14 @@ final class ServerCluster implements AutoCloseable {
     @Override
     public void close() throws Exception {
         for (Member member : members) {
-            member.process.destroyForcibly();
+            member.process.destroyForcibly().waitFor();
         }
-        try {
-            connection.close();
+        try (connection;
+                Statement statement = connection.createStatement()) {
+            TransportTables.drop(connection);
+            statement.execute("DROP TABLE IF EXISTS TRUTH");
         } finally {
-            database.shutdown();
+            stopDatabase();
         }
     }
 

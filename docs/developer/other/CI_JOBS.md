@@ -74,6 +74,9 @@ The jobs run `:uPortal-webapp:test` with the database given in `uportal.test.db.
 by digest, and Renovate updates the digests. The canaries are the next releases (PostgreSQL 19,
 MySQL 26 and MariaDB 13). They run nightly and by hand, and they are the only jobs that may fail.
 
+On SQL Server, the tests of the cache removals between servers also run with `READ_COMMITTED_SNAPSHOT`
+off and on.
+
 ### Vendored sources
 
 `uPortal-pluto` and `uPortal-spring-portlet` have source copied from other projects. The file

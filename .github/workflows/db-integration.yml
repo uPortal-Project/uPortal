@@ -142,6 +142,26 @@ jobs:
           ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test
           "-Duportal.test.db.driver=$DB_DRIVER" "-Duportal.test.db.url=$DB_URL"
           "-Duportal.test.db.username=$DB_USERNAME" "-Duportal.test.db.password=$DB_PASSWORD"
+      # SQL Server lets a read wait for a locked row, or read its last committed version. The cache
+      # removals of a cluster have to arrive with both settings.
+      - name: Run the cache removal tests with READ_COMMITTED_SNAPSHOT off and on
+        if: ${{ !cancelled() && startsWith(matrix.vendor, 'sqlserver-') }}
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        run: |
+          failed=0
+          for setting in OFF ON; do
+            database="uportal_cache_$setting"
+            docker exec "$DB_CONTAINER" /opt/mssql-tools18/bin/sqlcmd -b -C -S localhost \
+              -U sa -P uPortal-Harness-1 -Q "CREATE DATABASE $database;
+                ALTER DATABASE $database SET READ_COMMITTED_SNAPSHOT $setting;
+                SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = '$database'"
+            ./gradlew -S --stacktrace --no-daemon --no-parallel -PquietCompile :uPortal-webapp:test \
+              --tests '*DatabaseInvalidationTransportTest' --tests '*ClusterStalenessTest' \
+              "-Duportal.test.db.url=jdbc:sqlserver://localhost:1433;databaseName=$database;encrypt=false" \
+              -Duportal.test.db.username=sa -Duportal.test.db.password=uPortal-Harness-1 || failed=1
+          done
+          exit "$failed"
       # RootContextImportExportTest starts the portal's root context, which the JPA/DAO tests do
       # not. Give it a database of its own so it never shares tables with them, and run only that
       # class there. In the step above it stayed on HSQLDB, so it is not skipped on any database.
