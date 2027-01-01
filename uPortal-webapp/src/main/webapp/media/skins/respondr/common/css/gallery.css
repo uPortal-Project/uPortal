@@ -25,179 +25,18 @@
  */
 
 /* Gallery Variables */
-$galleryBackground: $grayscale10;
-$galleryBorder: 1px solid $grayscale4;
-$galleryHandleBackground: $black url("./common/images/gallery-bar.png") bottom left repeat-x;
-$galleryHandleBorder: 1px solid $grayscale7;
-$galleryHandleLinkBackround: $white scroll url("./common/images/gallery-handle.png") 0 0 repeat-x;
-$galleryHandleLink: $grayscale9;
-$galleryHandleRound: 3px;
-$galleryHandleShadow: 0 1px 2px $grayscale4;
-$galleryHandleIconClosed: url("./common/images/gallery-handle-arrow-down.png");
-$galleryHandleIconOpen: url("./common/images/gallery-handle-arrow-up.png") !important;
-$galleryBarBackground: transparent url("./common/images/gallery-bar.png") top left repeat-x;
-$galleryMenuBackground: $grayscale9;
-$galleryMenuItemBackground: $grayscale8;
-$galleryMenuItemLink: $white;
-$galleryMenuItemBackgroundHover: $color1-darker;
-$galleryMenuItemLinkHover: $white;
-$galleryMenuItemActiveBackground: $grayscale10;
-$galleryMenuItemActiveLink: $white;
-$galleryMenuItemActiveIcon: transparent url("./common/images/gallery-arrow-right.png") 90% 50% no-repeat;
-$galleryCloseButtonType: default;
-$galleryFilterBackground: $grayscale7;
-$galleryFilterBorder: 1px solid $grayscale8;
-$galleryFilterRound: 5px;
-$galleryFilterTitleRound: 5px;
-$galleryFilterTitleBackground: $grayscale10;
-$galleryFilterTitle: $color1;
-$galleryFilterTitleHover: $color1-lighter;
-$galleryFilterTitleActive: $white;
-$galleryFilterTitleActiveHover: $color1-lighter;
-$galleryFilterTitleActiveBgd: $grayscale9;
-$galleryFilterSubtitle: $grayscale2;
-$galleryFilterSubtitleLine: 1px dotted $grayscale9;
-$galleryFSearchInputBackground: $grayscale8;
-$galleryFSearchInputText: $white;
-$galleryFSearchInputPadding: 0.3em;
-$galleryFSearchInputHover: $grayscale7;
-$galleryFSearchInputFocusText: $black;
-$galleryFSearchInputFocusBackground: $white;
-$galleryCatLink: $grayscale3;
-$galleryCatLinkHover: $color1;
-$galleryCatActiveLink: $white;
-$galleryResultsBottomPadding: 5px;
-$galleryResultsText: $grayscale4;
-$galleryRIBackground: $grayscale8;
-$galleryRIBorder: 1px solid $grayscale5;
-$galleryRIRound: 5px;
-$galleryRIShadow: 1px 1px 2px #000;
-$galleryRIUtilityHeight: 16px;
-$galleryRIUtilityRound: 5px;
-$galleryRIGripper: $grayscale9 url("./common/images/gripper.png") 5px 0px no-repeat;
-$galleryRITitle: $white;
-$galleryRIDescription: $grayscale3;
-$galleryRIBackgroundHover: $grayscale9;
-$galleryRIBorderHover: 1px soild $color1;
-$galleryRIGradient1Hover: $grayscale10;
-$galleryRIGradient2Hover: #060606;
-$galleryRILink: #000;
-$galleryRILinkBackground: $grayscale8;
-$galleryRILinkGradient1: $grayscale4;
-$galleryRILinkGradient2: $grayscale9;
-$galleryRILinkRound: 5px;
-$galleryRILinkBackgroundHover: $color1-dark;
-$galleryRILinkGradient1Hover: $color1-light;
-$galleryRILinkGradient2Hover: $color1-dark;
-$galleryRISelectedBackground: $grayscale8;
-$galleryRISelectedBorderWidth: 3px;
-$galleryRISelectedBorderStyle: solid;
-$galleryRISelectedBorderColor: $color1;
-$galleryPagerText: $white;
-$galleryPagerButtonBackground: $grayscale7;
-$galleryPagerButtonBorder: 1px solid $grayscale5;
-$galleryPagerButtonGradient1: $grayscale8;
-$galleryPagerButtonGradient2: $grayscale10;
-$galleryPagerButtonRound: 5px;
-$galleryPagerBtnBackgroundHover: $grayscale5;
-$galleryPagerBtnGradient1Hover: $grayscale6;
-$galleryPagerBtnGradient2Hover: $grayscale10;
-$galleryPagerBtnBgdDisabled: $grayscale8 !important;
-$galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
 /* Gallery Mixins */
-@mixin gallery-handle-round($galleryHandleRound) {
-  @if $galleryHandleRound {
-    @include border-radiuses(0, 0, $galleryHandleRound, $galleryHandleRound);
-  }
-}
-
-@mixin gallery-handle-shadow($galleryHandleShadow) {
-  @if $galleryHandleShadow {
-    @include box-shadow($galleryHandleShadow);
-  }
-}
-
-@mixin gallery-filter-round($galleryFilterRound) {
-  @if $galleryFilterRound {
-    @include border-radius($galleryFilterRound);
-  }
-}
-
-@mixin gallery-filter-title-round($galleryFilterTitleRound) {
-  @if $galleryFilterTitleRound {
-    @include border-radiuses(5px, 0, 0, 5px);
-
-    span {
-      @include border-radiuses($galleryFilterTitleRound, $galleryFilterTitleRound, 0, 0);
-    }
-  }
-}
-
-@mixin gallery-ri-round($galleryRIRound) {
-  @if $galleryRIRound {
-    @include border-radius($galleryRIRound);
-  }
-}
-
-@mixin gallery-ri-shadow($galleryRIShadow) {
-  @if $galleryRIShadow {
-    @include box-shadow($galleryRIShadow);
-  }
-}
-
-@mixin gallery-ri-utility-round($galleryRIUtilityRound) {
-  @if $galleryRIUtilityRound {
-    @include border-radiuses($galleryRIUtilityRound, $galleryRIUtilityRound, 0, 0);
-  }
-}
-
-@mixin gallery-ri-link-gradient($galleryRILinkGradient1) {
-  @if $galleryRILinkGradient1 {
-    @include vertical-gradient($galleryRILinkGradient1, $galleryRILinkGradient2);
-  }
-}
-
-@mixin gallery-ri-link-round($galleryRILinkRound) {
-  @if $galleryRILinkRound {
-    @include border-radiuses(0, $galleryRILinkRound, 0, 0);
-  }
-}
-
-@mixin gallery-ri-link-gradient-hover($galleryRILinkGradient1Hover) {
-  @if $galleryRILinkGradient1Hover {
-    @include vertical-gradient($galleryRILinkGradient1Hover, $galleryRILinkGradient2Hover);
-  }
-}
-
-@mixin gallery-pager-button-gradient($galleryPagerButtonGradient1) {
-  @if $galleryPagerButtonGradient1 {
-    @include vertical-gradient($galleryPagerButtonGradient1, $galleryPagerButtonGradient2);
-  }
-}
-
-@mixin gallery-pager-button-round($galleryPagerButtonRound) {
-  @if $galleryPagerButtonRound {
-    @include border-radius($galleryPagerButtonRound);
-  }
-}
-
-@mixin gallery-pager-button-gradient-hover($galleryPagerBtnGradient1Hover) {
-  @if $galleryPagerBtnGradient1Hover {
-    @include vertical-gradient($galleryPagerBtnGradient1Hover, $galleryPagerBtnGradient2Hover);
-  }
-}
 
 /* Gallery Styles */
 .portal {
   .up-gallery {
-    background: $galleryBackground;
-    border: $galleryBorder;
+    background: var(--up-grayscale10);
+    border: 1px solid var(--up-grayscale4);
     position: relative;
     overflow: hidden;
     width: 100%;
     box-sizing: border-box;
-
 
     div {
       margin: 0;
@@ -206,23 +45,26 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
     .handle {
       /* Clickable handle that opens the drawer. Once open, the handle can be clicked to close the drawer. */
-      background: $galleryHandleBackground;
+      background: var(--up-black) url("./common/images/gallery-bar.png")
+        calc(50% - var(--up-direction) * 50%) bottom repeat-x;
 
       a {
-        background: $galleryHandleLinkBackround;
-        color: $galleryHandleLink;
-        border: $galleryHandleBorder;
+        background: var(--up-white) scroll
+          url("./common/images/gallery-handle.png")
+          calc(50% - var(--up-direction) * 50%) 0 repeat-x;
+        color: var(--up-grayscale9);
+        border: 1px solid var(--up-grayscale7);
         border-top: none;
 
         span {
-          background-image: $galleryHandleIconClosed;
-          background-position: right center;
+          background-image: url("./common/images/gallery-handle-arrow-down.png");
+          background-position: calc(50% + var(--up-direction) * 50%) center;
           background-repeat: no-repeat;
         }
       }
 
       .handle-arrow-up {
-        background-image: $galleryHandleIconOpen;
+        background-image: url("./common/images/gallery-handle-arrow-up.png") !important;
       }
     }
 
@@ -234,34 +76,33 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
       .menu-wrapper {
         display: block;
-        float: left;
+        float: inline-start;
         min-height: 200px;
         position: relative;
         width: 130px;
 
         /* The navigation menu of gallery views. */
         .menu {
-          background: $galleryMenuBackground;
+          background: var(--up-grayscale9);
           min-height: 190px;
-          margin: 0 auto 0 15px;
+          margin-block: 0;
+          margin-inline: 15px auto;
           padding: 10px 0 0;
           position: relative;
           width: 100px;
-
-          @include border();
+          border: 1px solid var(--up-grayscale3);
 
           li {
-            background: $galleryMenuItemBackground;
+            background: var(--up-grayscale8);
             cursor: pointer;
             height: 34px;
             list-style: none;
             margin: 0;
             position: relative;
-
-            @include border($grayscale7);
+            border: 1px solid var(--up-grayscale7);
 
             a {
-              color: $galleryMenuItemLink;
+              color: var(--up-white);
               text-decoration: none;
 
               span {
@@ -269,37 +110,39 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
                 display: block;
                 font-size: 12px;
                 font-weight: bold;
-                margin-right: -2px;
+                margin-inline-end: -2px;
                 padding: 8px;
               }
             }
 
             &:hover,
             &:active {
-              background: $galleryMenuItemBackgroundHover;
+              background: var(--up-color1-darker);
 
               a {
-                color: $galleryMenuItemLinkHover;
+                color: var(--up-white);
               }
             }
           }
 
           .active {
-            background: $galleryMenuItemActiveBackground;
-            margin-right: -1px;
-            border-right: none;
+            background: var(--up-grayscale10);
+            margin-inline-end: -1px;
+            border-inline-end: none;
 
             a {
-              color: $galleryMenuItemActiveLink;
+              color: var(--up-white);
             }
 
             span {
-              background: $galleryMenuItemActiveIcon;
+              background: transparent
+                url("./common/images/gallery-arrow-right.png")
+                calc(50% + var(--up-direction) * 40%) 50% no-repeat;
               position: relative;
             }
 
             &:hover {
-              background: $galleryMenuItemActiveBackground;
+              background: var(--up-grayscale10);
             }
           }
 
@@ -312,22 +155,23 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
       .content-filters-wrapper {
         /* Search and category filters for the add portlet and use portlet views. */
-        background: $grayscale9;
-        border: $galleryFilterBorder;
-        float: left;
+        background: var(--up-grayscale9);
+        border: 1px solid var(--up-grayscale8);
+        float: inline-start;
+        border-radius: 5px;
+        background-clip: padding-box;
 
-        @include border-radius();
-
-        h3 {
+        h3,
+        .h3 {
           /* Filter titles */
-          background: $galleryFilterTitleBackground;
-          color: $galleryFilterTitle;
+          background: var(--up-grayscale10);
+          color: var(--up-color1);
           margin: 0;
           padding: 5px 0 0;
           cursor: pointer;
           font-size: 12px;
-
-          @include border-radiuses(5px, 0, 0, 5px);
+          border-radius: 5px 5px 0 0;
+          background-clip: padding-box;
 
           span {
             padding: 1px 10px;
@@ -335,101 +179,116 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
         }
 
         h3:hover,
-        h3:focus {
-          color: $galleryFilterTitleHover;
+        .h3:hover,
+        h3:focus,
+        .h3:focus {
+          color: var(--up-color1-lighter);
         }
 
         .active {
-          h3 {
+          h3,
+          .h3 {
             span {
-              background: $galleryFilterTitleActiveBgd;
-              color: $galleryFilterTitleActive;
-              @include border-radiuses(5px, 0, 0, 5px);
+              background: var(--up-grayscale9);
+              color: var(--up-white);
+              border-radius: 5px 5px 0 0;
+              background-clip: padding-box;
             }
           }
         }
 
         .active h3:hover,
-        .active h3:focus {
-          color: $galleryFilterTitleActiveHover;
+        .active .h3:hover,
+        .active h3:focus,
+        .active .h3:focus {
+          color: var(--up-color1-lighter);
         }
 
-        h4 {
+        h4,
+        .h4 {
           /* Filter subtitles */
-          color: $galleryFilterSubtitle;
-          border-bottom: $galleryFilterSubtitleLine;
+          color: var(--up-grayscale2);
+          border-bottom: 1px dotted var(--up-grayscale9);
         }
 
         .portlet-search-input {
           /* Filter search */
-          background: $galleryFSearchInputBackground;
-          color: $galleryFSearchInputText;
-          padding: $galleryFSearchInputPadding;
-          @include border-radius();
+          background: var(--up-grayscale8);
+          color: var(--up-white);
+          padding: 0.3em;
+          border-radius: 5px;
+          background-clip: padding-box;
 
           &:hover {
-            background: $galleryFSearchInputHover;
+            background: var(--up-grayscale7);
           }
 
           &:focus {
-            color: $galleryFSearchInputFocusText;
-            background: $galleryFSearchInputFocusBackground;
+            color: var(--up-black);
+            background: var(--up-white);
           }
         }
 
         .categories {
           /* Filter categories */
           a {
-            color: $galleryCatLink;
+            color: var(--up-grayscale3);
           }
 
           a:hover,
           a:focus {
-            color: $galleryCatLinkHover;
+            color: var(--up-color1);
           }
 
           .active a {
-            color: $galleryCatActiveLink;
+            color: var(--up-white);
           }
         }
       } /* end .content-filters-wrapper */
 
       .results-wrapper {
         /* Results section of the gallery. Lists portlets, skins, or layout options. */
-        padding-bottom: $galleryResultsBottomPadding;
-        color: $galleryResultsText;
+        padding-bottom: 5px;
+        color: var(--up-grayscale4);
 
         .layout-wrapper .ri-link,
         .skins-wrapper .ri-link,
         .portlet.result-item {
-          background: $grayscale10;
-
-          @include border($grayscale5);
-          @include border-radius();
-          @include box-shadow($galleryRIShadow);
+          background: var(--up-grayscale10);
+          border: 1px solid var(--up-grayscale5);
+          border-radius: 5px;
+          background-clip: padding-box;
+          box-shadow: calc(var(--up-direction) * 1px) 1px 2px #000;
 
           &:hover,
           &:focus,
           &:active {
-            background: $galleryRIBackgroundHover;
-            border: $galleryRIBorderHover;
-
-            @include vertical-gradient($galleryRIGradient1Hover, $galleryRIGradient2Hover);
+            background: var(--up-grayscale9);
+            background: linear-gradient(
+              to bottom,
+              var(--up-grayscale10),
+              #060606
+            );
           }
         }
 
         .layout-wrapper,
         .skins-wrapper {
           .ri-link {
-            @include border-radiuses(5px, 0, 0, 0);
-            @include vertical-gradient(darkgrey, $grayscale8);
+            border-radius: 0;
+            border-start-end-radius: 5px;
+            background-clip: padding-box;
+            background: linear-gradient(
+              to bottom,
+              darkgrey,
+              var(--up-grayscale8)
+            );
           }
         }
 
         .results-item.disabled {
           border-color: #3a3a3a !important;
-
-          @include opacity(20);
+          opacity: 20;
 
           &:hover,
           &:focus,
@@ -441,23 +300,24 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
         }
 
         .results-item.selected .ri-link {
-          background: $galleryRISelectedBackground;
-          border-width: $galleryRISelectedBorderWidth;
-          border-style: $galleryRISelectedBorderStyle;
-          border-color: $galleryRISelectedBorderColor;
-          margin-bottom: -($galleryRISelectedBorderWidth * 2);
+          background: var(--up-grayscale8);
+          border-width: 3px;
+          border-style: solid;
+          border-color: var(--up-color1);
+          margin-bottom: -6px;
         }
 
         .ri-wrapper {
           .ri-utility {
-            height: $galleryRIUtilityHeight;
-            background: $grayscale9;
-
-            @include border-radiuses(5px, 0, 0, 5px);
+            height: 16px;
+            background: var(--up-grayscale9);
+            border-radius: 5px 5px 0 0;
+            background-clip: padding-box;
           }
 
           .portlet-thumb-gripper {
-            background: $galleryRIGripper;
+            background: var(--up-grayscale9) url("./common/images/gripper.png")
+              calc(50% + var(--up-direction) * (5px - 50%)) 0 no-repeat;
             cursor: move;
             display: block;
 
@@ -471,51 +331,55 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
           }
 
           .ri-titlebar {
-            color: $galleryRITitle;
+            color: var(--up-white);
           }
 
           .ri-description {
-            color: $galleryRIDescription;
+            color: var(--up-grayscale3);
           }
         }
 
         .portlet-wrapper {
           .ri-link {
-            color: $galleryRILink;
+            color: #000;
             display: none;
-
-            @include border-radiuses(5px, 0, 0, 0);
-            @include vertical-gradient(darkgrey, $grayscale8);
+            border-radius: 0;
+            border-start-end-radius: 5px;
+            background-clip: padding-box;
+            background: linear-gradient(
+              to bottom,
+              darkgrey,
+              var(--up-grayscale8)
+            );
           }
         }
 
         .portlet-wrapper:hover,
         .portlet-wrapper:focus {
           .ri-link {
-            background: $galleryRILinkBackgroundHover;
             display: block;
-            @include vertical-gradient(#699bc4, #38678f);
+            background: linear-gradient(to bottom, #699bc4, #38678f);
           }
         }
 
-        // Gallery column layout (replaces Fluid column system)
+        /* Gallery column layout (replaces Fluid column system) */
         .results-wrapper.portlet-results {
           position: relative;
           overflow: hidden;
         }
-        
+
         .pager-column {
           width: 74px;
           position: absolute;
-          right: 0;
+          inset-inline-end: 0;
           top: 8px;
           margin: 0;
           padding: 0;
           z-index: 1;
         }
-        
+
         .results-column {
-          margin-right: 74px;
+          margin-inline-end: 74px;
           position: relative;
         }
 
@@ -528,20 +392,23 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
           text-align: center;
 
           .pager-pagination {
-            display: none; // Hide page text completely
+            display: none; /* Hide page text completely */
           }
 
           .pager-button-up {
-            background: $galleryPagerButtonBackground;
-            border: $galleryPagerButtonBorder;
+            border: 1px solid var(--up-grayscale5);
             width: 74px;
             height: 62px;
             margin: 0;
             display: block;
             text-align: center;
-
-            @include vertical-gradient($galleryPagerButtonGradient1, $galleryPagerButtonGradient2);
-            @include border-radius();
+            background: linear-gradient(
+              to bottom,
+              var(--up-grayscale8),
+              var(--up-grayscale10)
+            );
+            border-radius: 5px;
+            background-clip: padding-box;
 
             a {
               display: block;
@@ -565,16 +432,19 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
           }
 
           .pager-button-down {
-            background: $galleryPagerButtonBackground;
-            border: $galleryPagerButtonBorder;
+            border: 1px solid var(--up-grayscale5);
             width: 74px;
             height: 62px;
-            margin: 38px 0 0 0;
+            margin: 38px 0 0;
             display: block;
             text-align: center;
-
-            @include vertical-gradient($galleryPagerButtonGradient1, $galleryPagerButtonGradient2);
-            @include border-radius();
+            background: linear-gradient(
+              to bottom,
+              var(--up-grayscale8),
+              var(--up-grayscale10)
+            );
+            border-radius: 5px;
+            background-clip: padding-box;
 
             a {
               display: block;
@@ -601,15 +471,14 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
           .pager-button-up:focus,
           .pager-button-down:hover,
           .pager-button-down:focus {
-            background: $galleryPagerBtnBackgroundHover;
-            @include border(steelblue);
-            @include vertical-gradient(#4d4d4d, #0d0d0d);
+            border: 1px solid steelblue;
+            background: linear-gradient(to bottom, #4d4d4d, #0d0d0d);
           }
 
           .fl-pager-disabled {
-            background: $grayscale10 !important;
+            background: var(--up-grayscale10) !important;
             cursor: default !important;
-            border: 1px solid $grayscale9 !important;
+            border: 1px solid var(--up-grayscale9) !important;
 
             a {
               cursor: default !important;
@@ -617,12 +486,13 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
               background-image: url("./common/images/gallery-pager-up-inactive.png") !important;
             }
           }
-        } // end .pager
-      } // end .results-wrapper
-    } // end .gallery-inner
+        } /* end .pager */
+      } /* end .results-wrapper */
+    } /* end .gallery-inner */
 
     .content-wrapper {
-      margin: 0 0 0 127px;
+      margin-block: 0;
+      margin-inline: 127px 0;
       padding: 8px 0;
       display: block;
       height: 174px;
@@ -644,7 +514,7 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
     }
 
     .content-filters-wrapper + .content-results-wrapper {
-      margin-left: 220px;
+      margin-inline-start: 220px;
     }
 
     .column-inner {
@@ -653,10 +523,10 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
     .results-wrapper {
       overflow: hidden;
-      padding-right: 1px;
+      padding-inline-end: 1px;
     }
-  } // end .up-gallery
-} // end .portal
+  } /* end .up-gallery */
+} /* end .portal */
 
 /**
  * Additional styles from LESS version
@@ -666,19 +536,20 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 .up-gallery .portlet-list li {
   width: 32%;
   height: 50%;
-  margin: 0px 5px 5px 0px;
+  margin-block: 0 5px;
+  margin-inline: 0 5px;
 }
 
 /* Fluid fl-col-main replacement for gallery layout */
 .up-gallery-col-main {
-  margin-right: 74px;
+  margin-inline-end: 74px;
   flex: 0 1 auto;
   width: auto;
 }
 
 /* Apply to results-column */
 .up-gallery .results-column {
-  margin-right: 74px;
+  margin-inline-end: 74px;
   flex: 0 1 auto;
   width: auto;
 }
@@ -689,8 +560,6 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   flex: none;
 }
 
-
-
 .up-gallery .portlet-list li .portlet-wrapper {
   height: 80px;
 }
@@ -698,7 +567,7 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 .up-gallery .portlet-wrapper .ri-link {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   display: block;
   cursor: pointer;
   padding: 1px 8px;
@@ -714,6 +583,8 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
 .up-gallery .portlet-wrapper .ri-content {
   padding: 5px;
+  width: auto;
+  height: auto;
 }
 
 .up-gallery .results-wrapper .results-list li {
@@ -722,7 +593,7 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   padding: 0;
   margin: 0;
   position: relative;
-  float: left;
+  float: inline-start;
 }
 
 /* Portlet Result Item Typography Fixes */
@@ -731,7 +602,7 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   font-size: 11px;
   font-weight: 700;
   line-height: 15.7143px;
-  color: rgb(255, 255, 255);
+  color: rgb(255 255 255);
   margin: 0;
   padding: 0;
 }
@@ -741,7 +612,7 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   font-size: 10px;
   font-weight: 400;
   line-height: 14.2857px;
-  color: rgb(216, 216, 216);
+  color: rgb(216 216 216);
   margin: 0;
   padding: 0;
 }
@@ -757,15 +628,15 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   width: 157px;
   height: 32.375px;
   font-size: 14px;
-  color: rgb(255, 255, 255);
-  background: rgb(105, 105, 105);
-  border: 2px inset rgb(118, 118, 118);
+  color: rgb(255 255 255);
+  background: rgb(105 105 105);
+  border: 2px inset rgb(118 118 118);
   padding: 4.2px;
   box-sizing: border-box;
 }
 
 .up-gallery .portlet-search-input::placeholder {
-  color: rgb(255, 255, 255);
+  color: rgb(255 255 255);
 }
 
 /* Hide search label and submit button like release version */
@@ -789,17 +660,18 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   line-height: 1.2;
 }
 
-.up-gallery .categories h4 {
+.up-gallery .categories h4,
+.up-gallery .categories .h4 {
   font-size: 10px;
   font-weight: 500;
-  color: rgb(229, 229, 229);
-  margin: 10px 0px 3px;
-  padding: 0px 0px 1px;
+  color: rgb(229 229 229);
+  margin: 10px 0 3px;
+  padding: 0 0 1px;
 }
 
 .up-gallery .category-choice {
   display: inline;
-  margin-right: 2px;
+  margin-inline-end: 2px;
 }
 
 /* Handle new span-based structure */
@@ -814,7 +686,7 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
 .up-gallery .category-list-inline .category-choice {
   display: inline;
-  margin-right: 2px;
+  margin-inline-end: 2px;
 }
 
 /* Match release version ul/li structure exactly */
@@ -827,7 +699,8 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
 .portal .up-gallery .categories li {
   display: inline;
-  margin: 0 2px 0 0;
+  margin-block: 0;
+  margin-inline: 0 2px;
   padding: 0;
 }
 
@@ -838,17 +711,17 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   word-break: normal;
   font-size: 10px;
   font-weight: 400;
-  color: rgb(255, 255, 255);
+  color: rgb(255 255 255);
   text-decoration: none;
   line-height: 14.2857px;
 }
 
 .up-gallery .category-choice-link:hover {
-  color: $galleryCatLinkHover !important;
+  color: var(--up-color1) !important;
 }
 
 .up-gallery .category-choice.active .category-choice-link {
-  color: rgb(255, 255, 255) !important;
+  color: rgb(255 255 255) !important;
   font-weight: 400 !important;
 }
 
@@ -863,19 +736,20 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 .up-gallery .categories-column {
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important;
   font-size: 14px !important;
-  color: rgb(51, 51, 51) !important;
+  color: rgb(51 51 51) !important;
 }
 
 /* Skin Selector Styling - Match Release Version */
 .up-gallery .skins-list li.results-item.skin {
   width: 136px;
   height: auto;
-  margin: 0px 5px 5px 0px;
+  margin-block: 0 5px;
+  margin-inline: 0 5px;
   display: block;
   list-style: none;
   padding: 0;
   position: relative;
-  float: left;
+  float: inline-start;
 }
 
 .up-gallery .skins-wrapper {
@@ -886,31 +760,26 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   display: block;
   width: 136px;
   padding: 5px;
-  margin: 0px 0px -6px;
+  margin: 0 0 -6px;
 }
 
 .up-gallery .skin-titlebar {
   width: 120px;
   display: block;
-  margin: 0px;
-  padding: 0px;
+  margin: 0;
+  padding: 0;
   font-size: 11px;
   font-weight: 700;
   line-height: 15.7143px;
-  color: rgb(255, 255, 255);
+  color: rgb(255 255 255);
 }
 
 .up-gallery .skins-wrapper .ri-content {
   width: 120px;
   height: 70px;
   display: block;
-  margin: 0px;
-  padding: 0px;
-}
-
-.up-gallery .portlet-wrapper .ri-content {
-  width: auto;
-  height: auto;
+  margin: 0;
+  padding: 0;
 }
 
 /* Layout-specific styling */
@@ -918,7 +787,7 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   display: block;
   width: 140px;
   padding: 5px;
-  margin: 0px;
+  margin: 0;
 }
 
 .up-gallery .layout-wrapper .ri-content {
@@ -936,7 +805,7 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
   width: 27px;
   height: 27px;
   flex-shrink: 0;
-  margin-right: 5px;
+  margin-inline-end: 5px;
 }
 
 .up-gallery .layout-wrapper .ri-description {
@@ -948,19 +817,21 @@ $galleryPagerBtnBorderDisabled: 1px solid $grayscale7 !important;
 
 .up-gallery .results-item.layout {
   width: 140px;
-  margin: 0 5px 5px 0;
+  margin-block: 0 5px;
+  margin-inline: 0 5px;
 }
 
 .up-gallery .layouts-list .layout {
-  margin: 0 5px 5px 0;
+  margin-block: 0 5px;
+  margin-inline: 0 5px;
 }
 
 .up-gallery .skin-thumb {
   width: 120px;
   height: 70px;
   display: block;
-  margin: 0px;
-  padding: 0px;
+  margin: 0;
+  padding: 0;
 }
 
 .up-gallery .skin-thumb span {

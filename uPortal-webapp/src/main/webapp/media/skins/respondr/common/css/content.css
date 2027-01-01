@@ -1,0 +1,464 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+.portal {
+  #portalPageBody {
+    background-color: var(--up-content-background-color);
+    min-height: 300px;
+
+    /* Need for the offcanvas open effect */
+    position: relative;
+
+    /* Do not change this z-index value without side effects on bootstrap modal for rate this portlet see comments and further references in defaultSkin/skin.less */
+    z-index: auto;
+
+    /* add background image in a pseudo dom tag */
+    &::before {
+      /* empty content */
+      content: "";
+
+      /* background positioning and sizing */
+      display: block;
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+
+      /* add image and filter(s) */
+      background-image: var(--up-portal-page-body-background-image);
+      filter: var(--up-portal-page-body-background-image-filter);
+    }
+
+    .portal-page-column {
+      .portal-page-column-inner {
+        min-height: 100px;
+
+        section {
+          margin-bottom: 20px;
+        }
+      }
+    }
+  }
+
+  /** Page Message for returned action messages */
+  #portalPageBodyMessage {
+    display: none;
+    margin-bottom: 1em;
+    border-radius: 7px;
+    background-clip: padding-box;
+  }
+
+  #portalPageBodyMessage.error {
+    background-color: var(--up-color2-lighter);
+    border: 1px solid var(--up-color2-dark);
+  }
+
+  #portalPageBodyMessage.warn {
+    background-color: var(--up-color2-lighter);
+    border: 1px solid var(--up-color2-dark);
+  }
+
+  #portalPageBodyMessage.success {
+    background-color: var(--up-color2-lighter);
+    border: 1px solid var(--up-color2-dark);
+  }
+
+  #portalPageBodyMessage p {
+    font-weight: bold;
+    margin-bottom: 2px;
+    text-align: center;
+  }
+
+  .portlet {
+    margin-bottom: 2px;
+    padding: 10px;
+  }
+
+  .portlet-title {
+    border-start-end-radius: 5px;
+    border-start-start-radius: 5px;
+
+    /* title text */
+    & > a {
+      display: block;
+      width: calc(100% - 85px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .portlet-content {
+    color: var(--up-grayscale8);
+    padding: 0 20px 20px;
+  }
+
+  .borderless {
+    background: var(--up-grayscale10);
+    border-color: var(--up-black);
+
+    .portlet-header {
+      display: none;
+    }
+
+    .portlet-content {
+      color: var(--up-grayscale2);
+      padding: 20px;
+    }
+  }
+
+  section h1,
+  section .h1 {
+    font-size: 135%;
+  }
+
+  section h2,
+  section .h2 {
+    font-size: 125%;
+  }
+
+  section h3,
+  section .h3 {
+    font-size: 115%;
+  }
+
+  section h4,
+  section .h4 {
+    font-size: 105%;
+  }
+
+  .up-portlet-wrapper-inner {
+    margin: 10px 0;
+  }
+
+  .up-portlet-titlebar.up-standard-chrome {
+    position: relative;
+    background: linear-gradient(
+      to bottom,
+      color-mix(
+        in hsl,
+        var(--up-portlet-titlebar-background-color),
+        hsl(none none 100%) 49%
+      ),
+      color-mix(
+        in hsl,
+        var(--up-portlet-titlebar-background-color),
+        hsl(none none 0%) 11%
+      )
+    );
+    border: 1px solid var(--up-portlet-header-border-color);
+    border-start-end-radius: var(--up-portlet-border-radius);
+    border-start-start-radius: var(--up-portlet-border-radius);
+    border-bottom: none;
+
+    > h2,
+    > .h2 {
+      font-size: 14px;
+      padding: 7px;
+      margin: 0;
+      list-style: none;
+      line-height: 20px;
+
+      > a {
+        color: var(--up-portlet-titlebar-link-color);
+
+        &:hover {
+          color: color-mix(
+            in hsl,
+            var(--up-portlet-titlebar-link-color),
+            hsl(none none 0%) 100%
+          );
+        }
+      }
+    }
+
+    .portlet-controls {
+      position: absolute;
+      top: 0;
+      inset-inline-end: 0;
+      margin: 0;
+
+      .portlet-options-menu {
+        font-size: 14px;
+
+        > a {
+          color: var(--up-portlet-options-link-color);
+          font-weight: normal;
+          padding: 9px;
+          padding-inline-end: 15px;
+          font-size: 14px;
+          text-decoration: none;
+
+          .caret {
+            border-top-color: var(--up-portlet-options-link-color);
+          }
+
+          &:hover {
+            color: var(--up-portlet-options-link-hover-color);
+            text-decoration: none;
+
+            .caret {
+              border-top-color: var(--up-portlet-options-link-hover-color);
+            }
+          }
+        }
+
+        .dropdown-menu {
+          font-size: 14px;
+
+          li {
+            padding: 3px 20px;
+          }
+
+          a {
+            font-size: 14px;
+            padding: 3px 0;
+          }
+        }
+      }
+
+      .locked-icon {
+        display: inline-block;
+        font-size: 1.75rem;
+      }
+
+      .grab-handle {
+        display: inline-block;
+        position: relative;
+        top: 3px;
+        font-size: 18px;
+        margin-inline-start: 3px;
+
+        &.hidden {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .up-portlet-content-wrapper {
+    background-color: var(--up-white);
+    overflow: hidden;
+    padding: 10px;
+    position: relative;
+    z-index: 1;
+    border: 1px solid var(--up-portlet-border-color);
+    border-end-end-radius: 5px;
+    border-end-start-radius: 5px;
+    border-top: none;
+
+    .stacktrace {
+      text-align: start;
+    }
+  }
+
+  .btn-skin {
+    --up-btn-color: var(--up-btn-skin-text-color);
+    --up-btn-background: var(--up-btn-skin-background-color);
+    --up-btn-background-dark: color-mix(
+      in hsl,
+      var(--up-btn-background),
+      hsl(none none 0%) 20%
+    );
+  }
+
+  .btn-skin-alt {
+    --up-btn-color: var(--up-btn-skin-alt-text-color);
+    --up-btn-background: var(--up-btn-skin-alt-background-color);
+    --up-btn-background-dark: color-mix(
+      in hsl,
+      var(--up-btn-background),
+      hsl(none none 0%) 20%
+    );
+  }
+
+  .btn-skin,
+  .btn-skin-alt {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in hsl, var(--up-btn-background), hsl(none none 100%) 10%),
+      var(--up-btn-background-dark)
+    );
+    color: var(--up-btn-color);
+    border-color: var(--up-btn-background-dark);
+    border-bottom-color: color-mix(
+      in hsl,
+      var(--up-btn-background),
+      hsl(none none 0%) 40%
+    );
+    text-shadow: none;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+
+    &:hover,
+    &:focus,
+    &:active,
+    &.active {
+      background: linear-gradient(
+        to bottom,
+        var(--up-btn-background),
+        var(--up-btn-background-dark)
+      );
+      border-color: color-mix(
+        in hsl,
+        var(--up-btn-background),
+        hsl(none none 0%) 40%
+      );
+      color: var(--up-btn-color);
+    }
+
+    &.disabled,
+    &:disabled,
+    fieldset[disabled] & {
+      &,
+      &:hover,
+      &:focus,
+      &:active,
+      &.active {
+        background-color: var(--up-btn-background);
+        border-color: color-mix(
+          in hsl,
+          var(--up-btn-background),
+          hsl(none none 0%) 10%
+        );
+      }
+    }
+  }
+
+  .btn-skin-alt .btn-link {
+    color: var(--up-btn-skin-alt-text-color);
+  }
+
+  .btn-inline-group {
+    margin: 10px 0;
+  }
+
+  #portal-sticky-header {
+    margin-top: var(--up-detached-header-height);
+
+    .navbar {
+      background: var(--up-detached-header-background-color);
+      min-height: var(--up-detached-header-height);
+      max-height: var(--up-detached-header-height);
+      padding-top: 5px;
+
+      a {
+        color: var(--up-detached-header-link-color);
+      }
+
+      .navbar-header {
+        font-size: 16pt;
+      }
+    }
+
+    .portal-global {
+      padding: 0;
+    }
+  }
+
+  #portalTip,
+  #region-customize {
+    display: none;
+  }
+
+  section.emergency-alert {
+    margin-bottom: 1em;
+    border-radius: 5px;
+
+    .view-alert {
+      padding-top: 15px !important;
+      padding-bottom: 30px !important;
+    }
+  }
+
+  #config-lightbox .modal-dialog {
+    position: initial;
+    width: auto;
+    max-width: 1000px;
+
+    /* Below that, the window is as wide as the screen */
+    @media (min-width: 640px) {
+      min-width: 600px;
+    }
+  }
+
+  #config-lightbox .loading {
+    width: 100%;
+    height: 100px;
+    background-image: url("../common/images/loading.gif");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 100px;
+  }
+
+  /* ==========================================================================
+   Responsive Design
+   ========================================================================== */
+
+  /*
+  * Breakpoints: are defined in bootstrap/variables.less
+  */
+
+  /*
+  * When the screen size is larger than small screen size
+  */
+
+  @media only screen and (min-width: 576px) {
+    #portalTip,
+    #region-customize {
+      display: block;
+    }
+
+    .portlet {
+      margin-bottom: 10px;
+      border-radius: 5px;
+      background-clip: padding-box;
+    }
+  }
+
+  /* large screens show all 6 columns. */
+  @media only screen and (min-width: 576px) {
+    .portal-page-column.col-md-2 {
+      width: calc(100% / 6);
+      float: inline-start;
+    }
+  }
+
+  @media only screen and (max-width: 575px) {
+    /* collapse from 6 to 3 columns */
+    .portal-page-column.col-md-2 {
+      width: calc(100% / 3);
+      float: inline-start;
+    }
+  }
+
+  /* average between small and extra small */
+  @media only screen and (max-width: 400px) {
+    /* collapse from 6 to 2 columns */
+    .portal-page-column.col-md-2 {
+      width: calc(100% / 2);
+      float: inline-start;
+    }
+  }
+
+  @media only screen and (max-width: 200px) {
+    /* on really small screen collapse to a single column */
+    .portal-page-column.col-md-2 {
+      width: 100%;
+    }
+  }
+}

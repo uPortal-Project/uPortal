@@ -264,7 +264,7 @@ task prepareSkinResources {
                 from "${buildDir}/webjars/${webjarName}-${webjarVersion}/META-INF/resources/webjars/${webjarName}/${webjarVersion}"
                 into "${buildDir}/generated-sources/skin/main/webapp/webjars/${webjarName}"
             }
-            // Stage 3: Copy rs directory from resource-server-content for SCSS compilation
+            // Stage 3: Copy rs directory from resource-server-content
             if (webjarName == 'resource-server-content') {
                 copy {
                     from "${buildDir}/webjars/${webjarName}-${webjarVersion}/rs"
@@ -278,7 +278,7 @@ task prepareSkinResources {
             spec.from respondrSources
             spec.into respondrDir
             spec.preserve { files ->
-                files.include 'defaultSkin.css', 'defaultSkin.css.map', 'defaultSkin-rtl.css'
+                files.include 'defaultSkin.css', 'defaultSkin-rtl.css'
                 files.include '**/*.aggr.xml', '**/*.aggr.min.js', '**/*.aggr.min.css', '**/*.gz'
             }
         }
@@ -324,31 +324,34 @@ task aggregateRespondrSkins {
     }
 }
 
-// Generate CSS for Respondr skins
-project.tasks.getByName('npm_run_compile-scss') {
+// The Respondr skin is plain CSS. This puts Bootstrap's compiled CSS and the skin's files into one
+// file, so that a page loads one. For right-to-left locales the same skin follows Bootstrap's
+// mirrored CSS (defaultSkin-rtl.css, MOD-I234): the skin itself has logical properties.
+def skinCssFiles = [
+    'common', 'utilities', 'variables', 'regions', 'gallery', 'tags', 'header', 'navigation', 'content',
+    'portlet', 'no-chrome', 'personalization', 'portlet-manager', 'portal-admin', 'rating', 'search',
+    'entity-selector', 'footer', 'fluid-stopgap', 'jsr-168', 'activity', 'google-analytics', 'sitemap',
+    'grids', 'fragment-permissions', 'fixes',
+]
+tasks.register('assembleSkinCss') {
     dependsOn prepareSkinResources
-    inputs.files(fileTree(respondrDir) { include '**/*.scss' })
-            .withPropertyName('scss').withPathSensitivity(PathSensitivity.RELATIVE)
+    def bootstrapCss = new File(skinWebappDir, 'webjars/bootstrap/dist/css')
+    def skinCss = skinCssFiles.collect { file("src/main/webapp/media/skins/respondr/common/css/${it}.css") }
+    def assembled = [
+        'bootstrap.min.css': new File(respondrDir, 'defaultSkin.css'),
+        'bootstrap.rtl.min.css': new File(respondrDir, 'defaultSkin-rtl.css'),
+    ]
+    inputs.files(skinCss).withPropertyName('skinCss').withPathSensitivity(PathSensitivity.NAME_ONLY)
     inputs.files(configurations.webjars).withPropertyName('webjars')
-    outputs.files(new File(respondrDir, 'defaultSkin.css'), new File(respondrDir, 'defaultSkin.css.map'))
-}
-// A mirrored copy of the skin for right-to-left locales (defaultSkin-rtl.css, MOD-I234), which
-// RTLCSS makes from the compiled CSS the same way Bootstrap makes bootstrap.rtl.css
-project.tasks.getByName('npm_run_compile-rtl-css') {
-    dependsOn 'npm_run_compile-scss'
-    inputs.file(new File(respondrDir, 'defaultSkin.css'))
-            .withPropertyName('css').withPathSensitivity(PathSensitivity.NAME_ONLY)
-    outputs.file(new File(respondrDir, 'defaultSkin-rtl.css'))
-}
-// The versions of sass, rtlcss and Node.js, and the options in package.json
-['npm_run_compile-scss', 'npm_run_compile-rtl-css'].each {
-    project.tasks.getByName(it) {
-        inputs.files('package.json', rootProject.file('package-lock.json'))
-                .withPropertyName('npmPackages').withPathSensitivity(PathSensitivity.NAME_ONLY)
-        inputs.property('nodejsVersion', nodejsVersion)
+    outputs.files(assembled.values())
+    doLast {
+        assembled.each { bootstrap, target ->
+            target.setText(([new File(bootstrapCss, bootstrap)] + skinCss)
+                    .collect { it.getText('UTF-8').replaceFirst(/\/\*# sourceMappingURL=.*/, '') }.join('\n'), 'UTF-8')
+        }
     }
 }
-aggregateRespondrSkins.dependsOn('npm_run_compile-scss', 'npm_run_compile-rtl-css')
+aggregateRespondrSkins.dependsOn('assembleSkinCss')
 processResources.dependsOn(aggregateRespondrSkins)
 
 // Write a .gz copy beside each file that every page loads: the aggregated JavaScript and CSS,

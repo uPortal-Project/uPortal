@@ -1,0 +1,214 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+.portal {
+  /* Hide the "Skip to page content" button offscreen until it's brought into focus */
+  .portal-header-skip-nav {
+    position: absolute;
+    top: -1000px;
+    inset-inline-start: -1000px;
+    height: 1px;
+    width: 1px;
+    text-align: start;
+    color: var(--up-header-link-color);
+    overflow: hidden;
+
+    &:active,
+    &:focus,
+    &:hover {
+      inset-inline-start: 0;
+      top: 0.5rem;
+      z-index: 1;
+      width: auto;
+      height: auto;
+      overflow: visible;
+    }
+  }
+
+  .portal-header {
+    background: var(--up-header-background-color);
+    color: var(--up-header-text-color);
+
+    a {
+      color: var(--up-header-link-color);
+      text-decoration: none;
+    }
+
+    .menu-toggle {
+      /* Bootstrap 5's .row > * makes it as wide as the row, and the margin then pushes it past the edge */
+      width: auto;
+      margin-block: 2px;
+      margin-inline: 12px 0;
+      padding: 0.25rem 1rem;
+      background: var(--up-menu-toggle-background-color);
+      border: 1px solid var(--up-menu-toggle-border-color);
+      color: var(--up-menu-toggle-text-color);
+      border-radius: 5px;
+      background-clip: padding-box;
+
+      &:hover,
+      &:focus {
+        background: var(--up-menu-toggle-hover-background-color);
+        color: var(--up-menu-toggle-hover-text-color);
+        border: 1px solid var(--up-menu-toggle-hover-border-color);
+      }
+
+      i {
+        /* padding-right: 0.35em; */
+      }
+    }
+
+    .portal-header-main {
+      /* Need a bit off padding because the eyebrow will float on top */
+      padding-top: 24px;
+    }
+
+    .portal-nav {
+      .container {
+        padding: 0;
+      }
+    }
+  }
+
+  .portal-global {
+    /* TODO:  Convert the div.portal-global to be the div.region-eyebrow
+         (in the XSL) and move these styles to regions.less */
+    padding: 6px 2px 2px;
+    margin: 0 -15px;
+    background-color: var(--up-portal-global-background-color);
+    border-bottom: 1px solid var(--up-portal-global-border-color);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0);
+    text-align: end;
+    display: block; /* Override Bootstrap flex display */
+
+    /* Header login buttons should appear as simple links, not Bootstrap buttons */
+    #webLoginContainer {
+      #portalCASLogin .btn {
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        color: var(--up-header-link-color);
+        padding: 6px 12px;
+        margin: 0;
+        font-size: 14px;
+        line-height: 20px;
+        border-radius: 4px;
+
+        &:hover {
+          background: transparent !important;
+          color: var(--up-header-link-color);
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+
+  .portal-editing {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+
+    li {
+      float: inline-start;
+    }
+  }
+
+  h1.portal-logo,
+  .h1.portal-logo {
+    font-size: 400%;
+    text-rendering: optimizelegibility;
+    text-shadow:
+      0 1px 3px rgb(0 0 0 / 40%),
+      0 0 30px rgb(0 0 0 / 7.5%);
+    margin: 30px 0 10px;
+  }
+
+  h1.portal-logo a,
+  .h1.portal-logo a {
+    color: var(--up-header-text-color);
+  }
+
+  h1.portal-logo a:hover,
+  .h1.portal-logo a:hover {
+    text-decoration: none;
+  }
+
+  /* The Search portlet's launcher in 5.17; <up-search-launcher> since 6.0 */
+  #webSearchContainer,
+  up-search-launcher {
+    margin: 48px 0 8px;
+  }
+
+  #webSearchSubmit {
+    /* Only the icon shows; the text stays as the button's accessible name */
+    span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* ==========================================================================
+     Responsive Design
+     ========================================================================== */
+
+  /*
+   * Breakpoints: are defined in bootstrap/variables.less
+   */
+
+  @media only screen and (min-width: 576px) {
+    .portal-header {
+      .container {
+        padding: 0;
+
+        .portal-user {
+          a {
+            margin-inline-start: 10px;
+          }
+
+          .notification-icon {
+            margin-inline-end: 10px;
+          }
+        }
+      }
+
+      #webSearchContainer,
+      up-search-launcher {
+        margin-top: 48px;
+      }
+
+      .portal-header-main {
+        /* Undo padding from above */
+        padding-top: 0;
+      }
+    }
+  }
+
+  #up-notification {
+    position: fixed;
+    z-index: 9999;
+    width: 100%;
+  }
+
+  div.global-container {
+    padding: 0;
+  }
+}

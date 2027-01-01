@@ -11,7 +11,7 @@ informed: none yet
 
 ## Context and Problem Statement
 
-uPortal bundles Bootstrap 5.3.9 as a webjar. The Respondr skin is written in SCSS, with a legacy
+uPortal bundles Bootstrap 5.3.9 as a webjar. The Respondr skin was written in SCSS, with a legacy
 `common.less`, and adopters build custom skins from it with SCSS `@import`. In uPortal-webapp and
 uPortal-portlets the markup uses Bootstrap's dropdown in 20 files, modal in 15, offcanvas in 7,
 `data-bs-` attributes in 15, tooltip in 3, `btn-` classes in 48 and `form-control` in 22. Four skin
@@ -67,8 +67,8 @@ The plan:
    Bootstrap 5 rules would then apply to Bootstrap 6 markup.
 
 The state in 6.0: the web components and the admin pages use Bootstrap 6.0.0-alpha.2, each in a shadow
-root. The Respondr skin is still on Bootstrap 5.3.9 and `@import`. Steps 2, 3 and 4 are open, and there
-is no compatibility stylesheet yet.
+root. The Respondr skin is plain CSS on the compiled CSS of Bootstrap 5.3.9, without Sass modules. Steps 3
+and 4 are open, and there is no compatibility stylesheet yet.
 
 If Bootstrap 6 GA comes after uPortal 6.0, 6.0 is released on Bootstrap 5.3 with the same layer
 structure and moves to 6 in 6.x. That choice is made at the 6.0 release candidate.

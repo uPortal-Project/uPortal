@@ -16,38 +16,52 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-// No-chrome portlet setting
-.no-chrome {
-  .up-portlet-content-wrapper {
-    border: none;
-    background: none;
+
+.portal {
+  /* Search results portlet */
+  .search-portlet {
+    .search-result {
+      h3,
+      .h3,
+      a {
+        color: var(--up-portal-link-color) !important;
+      }
+
+      .card-footer {
+        font-size: 11px;
+
+        p {
+          margin: 0;
+        }
+      }
+    }
   }
 
-  .hover-toolbar {
-    position: relative;
-    text-align: right;
+  /* Search styling to match release */
+  #webSearchContainer {
+    .input-group {
+      height: 34px;
+    }
 
-    .portlet-controls {
-      position: absolute; /* Place on top */
-      width: 100%; /* Hamburger on the right */
+    .input-group .form-control {
+      font-size: 14px;
+      padding: 6px 12px;
+      height: 34px;
+      border-color: #ccc;
+      box-sizing: border-box !important;
+      line-height: 1.4286;
+    }
 
-      .locked-icon {
-        /* These are the same rules as for standard chrome */
-        display: inline-block;
-        font-size: 1.75rem;
-      }
+    .btn {
+      background-color: #fff !important;
+      border-color: #ccc !important;
+      color: #333 !important;
+      font-size: 14px;
+      padding: 6px 12px;
+      height: 34px;
 
-      .grab-handle {
-        display: inline-block;
-        position: relative;
-        top: 3px;
-        font-size: 18px;
-        margin-left: 3px;
-      }
-
-      .portlet-options-menu > a {
-        color: $grayscale10;
-        opacity: 0.8;
+      .fa-search {
+        color: #333 !important;
       }
     }
   }

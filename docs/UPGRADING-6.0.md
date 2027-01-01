@@ -1034,13 +1034,13 @@ the size where it switches to sendfile (48 KB by default), so without the page c
 files would be sent uncompressed. Instead the build writes a `.gz` copy beside the aggregated
 files (`*.aggr.min.js`, `*.aggr.min.css`), the files the aggregated skin loads from uPortal itself
 (`resource="true"` in `skin.xml`, such as the 142 KB `/webjars/jstree/dist/jstree.min.js`), and the
-compiled Respondr skins (`media/skins/respondr/*.css`, such as the 512 KB `defaultSkin.css`). Tomcat sends the copy to a
+compiled Respondr skins (`media/skins/respondr/*.css`, such as the 370 KB `defaultSkin.css`). Tomcat sends the copy to a
 client that accepts gzip, and the plain file to one that doesn't.
 
 * Tomcat sends `<file>.gz` whenever it exists. It doesn't compare it with `<file>`, and it takes
   the `ETag` and `Last-Modified` from `<file>`. So when you replace or edit a script or stylesheet
   in the deployed portal, or your build compiles a skin over one of uPortal's (such as your own
-  `defaultSkin.scss`), write its `.gz` again (`gzip -kf <file>`) or delete it. Otherwise browsers
+  `defaultSkin.css`), write its `.gz` again (`gzip -kf <file>`) or delete it. Otherwise browsers
   that accept gzip get the old content.
 * uPortal-start's build rewrites the `.gz` of each skin file it compiles or copies, and deletes a
   `.gz` whose file is gone. A skin compiled somewhere else, such as by the Dynamic Respondr Skin
@@ -1469,8 +1469,8 @@ change. An `ignoredEvents` filter in `eventHandlerContext.xml` that drops
 
 The web components size their controls in rem, and a rem inside a component resolves against the
 page's root font size. Respondr sets that to 10px. The components multiply their rem lengths by
-the CSS custom property `--up-rem-scale`, which Respondr's `common.scss` sets to 1.4 on `:root`
-beside the 10px root. A skin built on Respondr's `common.scss` inherits the rule. A skin with its
+the CSS custom property `--up-rem-scale`, which Respondr's `common.css` sets to 1.4 on `:root`
+beside the 10px root. A skin built on `defaultSkin.css` inherits the rule. A skin with its
 own root font size sets the variable itself, to the size one rem should have divided by the root
 font size. Respondr's 1.4 is 14px / 10px, and `:root { --up-rem-scale: 1.6; }` gives Bootstrap's
 16px on a 10px root. The variable
@@ -1478,6 +1478,59 @@ inherits, so it can also sit on any element that contains the components. Write 
 a value with a unit, such as `1.4px`, makes every size in the components invalid. A skin that
 leaves the root at the browser's 16px doesn't need to set it, because the components' default is
 1.
+
+## The Respondr skin is plain CSS
+
+Respondr's SCSS is gone. The skin is now CSS that a browser reads as it is, on top of Bootstrap's
+compiled CSS. The pages look the same. Neither uPortal nor uPortal-start compiles a skin with Sass
+for uPortal 6.
+
+**A site with a SCSS skin** has to change it. `@import "common/scss/common"` doesn't work, because
+the file is gone. In uPortal-start:
+
+1. Move your old skin out of `overlays/uPortal/src/main/webapp/media/skins/respondr`, both the
+   `.scss` file and the folder of the same name. The build stops when it finds a `.scss` file there.
+2. Run `./gradlew skinGenerate -DskinName=<skinName>`. The name can be the old one.
+3. Move your colors and rules into the new files.
+
+These points are different in the new skin:
+
+* `<skinName>.css` and `<skinName>-rtl.css` load uPortal's `defaultSkin.css` or `defaultSkin-rtl.css`
+  and then your file `<skinName>/css/skin.css`.
+* A variable such as `$color1` is now the CSS variable `--up-color1`. Set it on `:root` in your
+  `skin.css`. The names are in uPortal's `media/skins/respondr/common/css/variables.css`. The shades,
+  such as `--up-color1-dark`, follow the color without a value of their own. With a color other than
+  the default one they can differ a little from those of Sass.
+* Variables that the skin never read, such as `$grayscale1`, `$color3-light` and `$search-button-*`,
+  are gone. `$portal-global-background-gradient` and `$navbar-item-active-hover-text-color` have no
+  CSS variable either, so write a rule. `$detached-header-backbround-color` is now spelled
+  `--up-detached-header-background-color`.
+* The address of an image in a rule is relative to your `skin.css`, such as
+  `url("../images/mine.png")`. In SCSS it was relative to `media/skins/respondr`. Don't set an image
+  with a CSS variable. The browser looks for it from uPortal's file, not from yours.
+* Nesting with `&` works in CSS. `&-name` doesn't, so write that class out.
+* Mixins, `@extend`, `@if` and functions such as `darken()` don't exist in CSS. Write the rules out,
+  or use `color-mix()`.
+* A variable doesn't work in the condition of `@media`. Write the number.
+
+Another way is to compile your skin once more with the SCSS of uPortal 5.17, and keep the resulting
+CSS in place of the source. It won't have the later changes of uPortal's skin.
+
+**LESS skins** still compile in uPortal-start as before.
+
+More changes:
+
+* A button with the class `portlet-form-button` keeps its color under the pointer. It became
+  transparent before. With the keyboard focus it shows the outline of the browser.
+* Colors that were not variables in the SCSS, such as those of `.btn-primary`, are still fixed.
+
+## The skin needs a browser with style queries
+
+The page tabs of Respondr need style queries, which came with Chrome and Edge 111, Safari 18 and
+Firefox 151 (May 2026). In an older browser the tabs have no style and are hard to read. The colors
+need Chrome or Edge 111, Firefox 113 or Safari 16.2, and the nested rules Chrome or Edge 120,
+Firefox 117 or Safari 17.2. uPortal supports the latest version of each browser and the one before
+([Supported Browsers](SUPPORTED_BROWSERS.md)).
 
 ## Web components need a browser with `light-dark()`
 
@@ -3335,11 +3388,11 @@ Respondr and the portlets in uPortal have these changes for the accessibility ch
 * `#portalNavigation` and each region portlet's `section` don't have `aria-selected="false"` any more.
 * Links in paragraphs and in the footer regions are underlined. In 5.x they were underlined only on
   hover. To keep the old look, a skin overrides
-  `p a` and `footer a` in Respondr's `tags.scss` (the colour must then give a contrast of at
+  `p a` and `footer a` in Respondr's `tags.css` (the colour must then give a contrast of at
   least 3:1 with the text around it).
 * The Permissions search inputs and the Portlet Manager's State and Category filters have
   accessible names.
-* `header.scss` hides the text of the header's search button only visually (`.visually-hidden` in place
+* `header.css` hides the text of the header's search button only visually (`.visually-hidden` in place
   of `display: none`), so the button's name is the `search.submit` message. The button looks
   the same.
 
@@ -3387,7 +3440,7 @@ header, phone menu and tab bar itself. The layout checks at standard screen size
 
 A portlet in the pre-content region that floats its content, such as the quickstart's feedback
 link, has the height of that content. Skins that copy Respondr's
-`navigation.scss`, `header.scss` or `regions.scss` need the same changes.
+`navigation.css`, `header.css` or `regions.css` need the same changes.
 
 ## Entity keys (typeAndIdHash) spell out every character
 
@@ -3507,14 +3560,14 @@ follow the locale.
   locale is right to left when its language is Arabic, Hebrew, Persian, Urdu, Pashto, Sindhi,
   Uyghur, Yiddish, Dhivehi or Central Kurdish, or when its script subtag is a right-to-left
   script such as `Arab` or `Hebr` (`pa-Arab`).
-* The build makes `defaultSkin-rtl.css` from `defaultSkin.css` with RTLCSS, as Bootstrap makes
-  `bootstrap.rtl.css`. For a right-to-left locale the Dynamic Respondr Skin portlet links that
+* The build makes `defaultSkin-rtl.css` from Bootstrap's mirrored CSS and uPortal's own, which
+  has logical properties. For a right-to-left locale the Dynamic Respondr Skin portlet links that
   file instead of `defaultSkin.css`. Left-to-right pages are unchanged.
 * In a right-to-left page, icons that point along the line (arrows, chevrons, angles, carets,
   sign in and sign out) are mirrored.
 
-A skin of your own, such as one made with uPortal-start's `skinGenerate`, has no mirrored copy,
-and neither has a skin that the portlet compiles from its preferences (`dynamic` set to true). For a right-to-left locale the portlet then links the skin itself, and the
+A skin made with uPortal-start's `skinGenerate` has a file `<skinName>-rtl.css` too. An older one
+has none, and neither has a skin that the portlet compiles from its preferences (`dynamic` set to true). For a right-to-left locale the portlet then links the skin itself, and the
 page has `dir="rtl"` over a layout that doesn't mirror. To mirror it, put a copy made with
 RTLCSS next to the skin as `<skinName>-rtl.css`:
 

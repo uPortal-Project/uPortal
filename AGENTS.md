@@ -18,7 +18,7 @@ These override any instinct to "be helpful by doing more."
 - **Spring 7.1** (XML + annotation DI, no Spring Boot), **Hibernate 7.4** with JPA
 - **Portlet API 2.1** (JSR-286); **Soffit** REST alternative
 - **JUnit Jupiter 6.1.3 + Mockito 5.24.0** (NOT JUnit 4, except in uPortal-pluto and uPortal-spring-portlet); **Groovy 5.1** + Spock 2.5 for the Groovy tests in uPortal-webapp (the war has the same Groovy)
-- **JavaScript ES2021 + jQuery** (no React/Vue), **SCSS** + **Bootstrap 5.3.9** (webjar; one deprecated `common.less` remains), **Node 24.11.1** (`nodejsVersion`) for the SCSS build, the linters and the JavaScript tests
+- **JavaScript ES2021 + jQuery** (no React/Vue), plain **CSS** with nesting and custom properties on **Bootstrap 5.3.9** (webjar; one deprecated `common.less` remains), **Node 24.11.1** (`nodejsVersion`) for the linters and the JavaScript tests
 - **XSLT** rendering pipeline (calls Java extension functions, which JDK 24+ turns off; `TemplatesBuilder` turns them on, and `build.gradle` does for the tests); **CAS** SSO (Java client 4.1.1), **LDAP/Grouper** groups; **HSQLDB** dev / RDBMS prod
 - **AOSP Java style** via google-java-format 1.36.1 (driven by Spotless 8.10.4); Error Prone 2.50 at compile time
 
@@ -54,7 +54,7 @@ End-to-end Playwright tests (TypeScript) also live in uPortal-start under `tests
 ./gradlew spotbugsMain                        # SpotBugs + FindSecBugs; fails on findings not in config/spotbugs/baseline/
 npx eslint . --report-unused-disable-directives --max-warnings 0   # lint JS; npm run format-js to fix
 npm run test-js                               # Vitest tests of the theme's scripts (uPortal-webapp/src/test/javascript)
-npm run lint-scss                             # lint SCSS
+npm run lint-css                              # lint the CSS of the skin
 npx remark -f *.md docs/**                    # lint Markdown
 .github/scripts/check-commit-messages.sh origin/master..HEAD  # check commit subjects (CI runs it)
 .github/scripts/vale.sh commits origin/master..HEAD  # check the prose of commit messages (CI runs it)
@@ -78,7 +78,7 @@ uPortal-io/               # Import/export (JAXB, XML)
 uPortal-spring/  uPortal-hibernate/           # Spring + Hibernate integration
 uPortal-db-migrate/       # Copies a 5.17 database into a 6.0 one
 uPortal-pluto/            # Pluto portlet container, moved to jakarta
-uPortal-webapp/           # WAR assembly, JSP, SCSS, JS, config properties
+uPortal-webapp/           # WAR assembly, JSP, CSS, JS, config properties
   src/main/resources/properties/portal.properties, security.properties, i18n/Messages.properties
 docs/                     # Markdown/Jekyll;  .github/workflows/CI.yml
 ```
@@ -107,7 +107,7 @@ Key config files: `portal.properties` (overridable via `${portal.home}/uPortal.p
 - **Null safety:** JSpecify, as in Spring 7. In a `@NullMarked` package or class (`org.jspecify.annotations`) everything is non-null unless annotated `@Nullable` (type-use: `public @Nullable String find()`); NullAway fails the compile on violations there. Mark new packages `@NullMarked`; fix findings with `@Nullable` or null handling, never suppress. See `docs/developer/other/STATIC_ANALYSIS.md`.
 - **Tests:** JUnit Jupiter + Mockito — `@BeforeEach`/`@Test`, `@Mock`/`@InjectMocks` with `@ExtendWith(MockitoExtension.class)`. Static-import `org.junit.jupiter.api.Assertions.*` and `org.mockito.Mockito.*`.
 - **JavaScript:** Prettier (single quotes, 4-space indent, ES5 trailing commas). Globals: `jQuery`, `$`, `_`, `up`, `fluid`.
-- **SCSS:** 2-space indent, Prettier via stylelint-prettier.
+- **CSS:** 2-space indent, Prettier via stylelint-prettier. Logical properties, no physical left or right.
 - **Gradle:** all versions in `gradle.properties` as named vars — never hardcode in `build.gradle`.
 - **Git:** branch `GH-{issue}` off `master`. [Conventional Commits](https://www.conventionalcommits.org/): `feat(security): add LDAP group caching`. Subject imperative, lowercase, no period, ≤72 chars. Reference the issue in the footer (`Closes GH-42` / `Refs GH-42`). Breaking changes: `!` after type or `BREAKING CHANGE:` footer.
 

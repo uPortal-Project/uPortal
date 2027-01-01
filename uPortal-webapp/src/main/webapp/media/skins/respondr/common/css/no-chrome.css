@@ -17,49 +17,41 @@
  * under the License.
  */
 
-/* Search results portlet */
-.search-portlet {
-  .search-result {
-    h3,
-    a {
-      color: $portal-link-color !important;
+.portal {
+  /* No-chrome portlet setting */
+  .no-chrome {
+    .up-portlet-content-wrapper {
+      border: none;
+      background: none;
     }
 
-    .card-footer {
-      font-size: 11px;
+    .hover-toolbar {
+      position: relative;
+      text-align: end;
 
-      p {
-        margin: 0;
+      .portlet-controls {
+        position: absolute; /* Place on top */
+        width: 100%; /* Hamburger on the right */
+
+        .locked-icon {
+          /* These are the same rules as for standard chrome */
+          display: inline-block;
+          font-size: 1.75rem;
+        }
+
+        .grab-handle {
+          display: inline-block;
+          position: relative;
+          top: 3px;
+          font-size: 18px;
+          margin-inline-start: 3px;
+        }
+
+        .portlet-options-menu > a {
+          color: var(--up-grayscale10);
+          opacity: 0.8;
+        }
       }
-    }
-  }
-}
-
-/* Search styling to match release */
-#webSearchContainer {
-  .input-group {
-    height: 34px;
-  }
-  
-  .input-group .form-control {
-    font-size: 14px;
-    padding: 6px 12px;
-    height: 34px;
-    border-color: #ccc;
-    box-sizing: border-box !important;
-    line-height: 1.42857143;
-  }
-  
-  .btn {
-    background-color: #fff !important;
-    border-color: #ccc !important;
-    color: #333 !important;
-    font-size: 14px;
-    padding: 6px 12px;
-    height: 34px;
-    
-    .fa-search {
-      color: #333 !important;
     }
   }
 }

@@ -16,9 +16,12 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-.groupsmanager {
-  .label {
-    font-size: 100%;
-    color: $grayscale8;
+
+.portal {
+  .groupsmanager {
+    .label {
+      font-size: 100%;
+      color: var(--up-grayscale8);
+    }
   }
 }

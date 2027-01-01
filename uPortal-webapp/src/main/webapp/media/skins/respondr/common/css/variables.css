@@ -1,0 +1,187 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+:root {
+  /* Black, white and grays */
+  --up-white: #fff;
+  --up-black: #000;
+  --up-grayscale2: #e5e5e5;
+  --up-grayscale3: #d8d8d8;
+  --up-grayscale4: #ccc;
+  --up-grayscale5: #adadad;
+  --up-grayscale6: #999;
+  --up-grayscale7: #8c8c8c;
+  --up-grayscale8: #696969;
+  --up-grayscale9: #404040;
+  --up-grayscale10: #333;
+
+  /* The six colors of a skin. Their shades follow from them. */
+  --up-color1: #4065b0;
+  --up-color1-light: color-mix(
+    in hsl,
+    var(--up-color1),
+    hsl(none none 100%) 19%
+  );
+  --up-color1-lighter: color-mix(
+    in hsl,
+    var(--up-color1),
+    hsl(none none 100%) 47%
+  );
+  --up-color1-lightest: color-mix(
+    in hsl,
+    var(--up-color1),
+    hsl(none none 100%) 94%
+  );
+  --up-color1-dark: color-mix(in hsl, var(--up-color1), hsl(none none 0%) 21%);
+  --up-color1-darker: color-mix(
+    in hsl,
+    var(--up-color1),
+    hsl(none none 0%) 53%
+  );
+  --up-color2: #f68923;
+  --up-color2-light: color-mix(
+    in hsl,
+    var(--up-color2),
+    hsl(none none 100%) 22%
+  );
+  --up-color2-lighter: color-mix(
+    in hsl,
+    var(--up-color2),
+    hsl(none none 100%) 56%
+  );
+  --up-color2-dark: color-mix(in hsl, var(--up-color2), hsl(none none 0%) 18%);
+  --up-color2-darker: color-mix(
+    in hsl,
+    var(--up-color2),
+    hsl(none none 0%) 45%
+  );
+  --up-color3: #005aa9;
+  --up-color3-dark: color-mix(in hsl, var(--up-color3), hsl(none none 0%) 45%);
+  --up-color4: #adadad;
+  --up-color4-light: color-mix(
+    in hsl,
+    var(--up-color4),
+    hsl(none none 100%) 47%
+  );
+  --up-color4-lighter: color-mix(
+    in hsl,
+    var(--up-color4),
+    hsl(none none 100%) 93%
+  );
+  --up-color5: #333;
+  --up-color6: #e5e5e5;
+
+  /* Parts of the page */
+  --up-portal-link-color: var(--up-color3);
+  --up-portal-link-hover-color: var(--up-color3-dark);
+  --up-offcanvas-background-color: var(--up-grayscale10);
+  --up-content-background-color: var(--up-white);
+  --up-header-background-color: var(--up-color1);
+  --up-header-text-color: var(--up-white);
+  --up-header-link-color: var(--up-white);
+  --up-footer-background-color: var(--up-color5);
+  --up-footer-secondary-background-color: color-mix(
+    in hsl,
+    var(--up-color5),
+    hsl(none none 100%) 13%
+  );
+  --up-footer-text-color: var(--up-color4-light);
+  --up-footer-link-color: var(--up-color4-lighter);
+  --up-footer-link-hover-color: var(--up-white);
+  --up-body-background-color: var(--up-footer-secondary-background-color);
+  --up-body-background-image: none;
+  --up-portal-page-body-background-image: url("./common/images/furley_bg.png");
+  --up-portal-page-body-background-image-filter: none;
+  --up-portal-global-background-color: var(--up-color1);
+  --up-portal-global-border-color: var(--up-color1-light);
+
+  /* Buttons */
+  --up-btn-skin-text-color: var(--up-white);
+  --up-btn-skin-background-color: var(--up-color2);
+  --up-btn-skin-alt-text-color: var(--up-grayscale10);
+  --up-btn-skin-alt-background-color: var(--up-color3);
+
+  /* Page tabs and their menu */
+  --up-mobile-navbar-top-position: -148px;
+  --up-mobile-navbar-item-active-background-color: var(--up-color1);
+  --up-mobile-navbar-item-active-text-color: var(--up-white);
+  --up-mobile-navbar-item-background-color: var(
+    --up-offcanvas-background-color
+  );
+  --up-mobile-navbar-flyout-item-active-hover-text-color: var(--up-white);
+  --up-navbar-background-color: var(--up-color1-dark);
+  --up-navbar-border-color: transparent;
+  --up-navbar-border-size: 0;
+  --up-navbar-item-background-color: transparent;
+  --up-navbar-item-text-color: var(--up-grayscale3);
+  --up-navbar-item-font-weight: bold;
+  --up-navbar-item-hover-text-color: var(--up-white);
+  --up-navbar-item-hover-background-color: var(--up-color1-light);
+  --up-navbar-item-active-background-color: var(--up-color1-darker);
+  --up-navbar-item-active-hover-background-color: color-mix(
+    in hsl,
+    var(--up-navbar-item-active-background-color),
+    hsl(none none 100%) 64%
+  );
+  --up-navbar-item-active-text-color: var(--up-white);
+  --up-navbar-controls-color: var(--up-white);
+  --up-navbar-controls-hover-color: var(--up-white);
+  --up-menu-toggle-background-color: var(--up-color1-dark);
+  --up-menu-toggle-border-color: var(--up-color1-darker);
+  --up-menu-toggle-text-color: var(--up-white);
+  --up-menu-toggle-hover-background-color: var(--up-color1-light);
+  --up-menu-toggle-hover-border-color: var(--up-color1-lighter);
+  --up-menu-toggle-hover-text-color: var(--up-white);
+  --up-tabgroup-background-color: var(--up-color2);
+  --up-tabgroup-item-background-color: transparent;
+  --up-tabgroup-item-text-color: var(--up-grayscale3);
+  --up-tabgroup-item-hover-text-color: var(--up-white);
+  --up-tabgroup-item-hover-background-color: var(--up-color1-light);
+  --up-tabgroup-item-active-background-color: var(--up-color1-darker);
+  --up-tabgroup-item-active-text-color: var(--up-white);
+  --up-tabgroup-item-active-hover-background-color: color-mix(
+    in hsl,
+    var(--up-tabgroup-item-active-background-color),
+    hsl(none none 100%) 64%
+  );
+
+  /* Portlets */
+  --up-portlet-border-color: var(--up-color6);
+  --up-portlet-border-radius: 5px;
+  --up-portlet-header-border-color: var(--up-color6);
+  --up-portlet-titlebar-link-color: var(--up-grayscale10);
+  --up-portlet-titlebar-background-color: var(--up-grayscale2);
+  --up-portlet-options-link-color: var(--up-grayscale10);
+  --up-portlet-options-link-hover-color: var(--up-black);
+
+  /* Other parts */
+  --up-detached-header-link-color: var(--up-grayscale4);
+  --up-detached-header-background-color: var(--up-color1);
+  --up-detached-header-height: 30px;
+  --up-rating-selected-color: gold;
+  --up-flex-constant-width: 20rem;
+
+  /* 1 where text runs from left to right, -1 in the other direction. For lengths and angles of
+     transforms and gradients, which have no logical form. */
+  --up-direction: 1;
+}
+
+[dir="rtl"] {
+  --up-direction: -1;
+}

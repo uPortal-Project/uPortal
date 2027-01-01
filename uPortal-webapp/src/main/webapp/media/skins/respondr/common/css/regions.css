@@ -54,7 +54,7 @@
       list-style: none;
       padding: 0 4px;
       top: -1em;
-      background-color: $grayscale2;
+      background-color: var(--up-grayscale2);
 
       &:focus-within {
         clip-path: none;
@@ -67,7 +67,7 @@
 
         a {
           /* The footer has a white link color for its own dark background */
-          color: $grayscale9 !important;
+          color: var(--up-grayscale9) !important;
         }
       }
     }
@@ -85,14 +85,13 @@
     transition: all 0.25s ease-out;
     position: fixed;
     top: 0;
-    left: 0;
-    z-index: $zindex-fixed;
+    inset-inline-start: 0;
+    z-index: 1030;
     width: 100%;
-    
-    // Override Bootstrap 5 container-fluid padding to match release version
+
+    /* Override Bootstrap 5 container-fluid padding to match release version */
     &.container-fluid {
-      padding-left: 15px;
-      padding-right: 15px;
+      padding-inline: 15px;
     }
 
     #region-eyebrow {
@@ -100,7 +99,7 @@
 
       .up-portlet-wrapper {
         display: inline-block;
-        margin-left: 0.75rem;
+        margin-inline-start: 0.75rem;
       }
     }
   }
@@ -137,46 +136,46 @@
   }
 
   .hamburger-inner {
-    background-color: $menu-toggle-text-color; // Middle line of the hamburger
+    background-color: var(
+      --up-menu-toggle-text-color
+    ); /* Middle line of the hamburger */
+
     border-radius: 4px;
     display: block;
     height: 2px;
     margin-top: -2px;
     position: absolute;
     top: 50%;
-    transition-duration: 0.15s;
-    transition-property: transform;
-    transition-timing-function: ease; /* Safari */
-    transition-delay: 350ms;
+    transition: transform 0.15s ease 350ms; /* Safari */
     width: 15px;
 
     &::before {
-      background-color: $menu-toggle-text-color; // Top line of the hamburger
+      background-color: var(
+        --up-menu-toggle-text-color
+      ); /* Top line of the hamburger */
+
       border-radius: 4px;
       content: "";
       display: block;
       height: 2px;
       position: absolute;
       top: -5px;
-      transition-duration: 0.15s;
-      transition-property: transform;
-      transition-timing-function: ease; /* Safari */
-      transition-delay: 350ms;
+      transition: transform 0.15s ease 350ms; /* Safari */
       width: 15px;
     }
 
     &::after {
-      background-color: $menu-toggle-text-color; // Bottom line of the hamburger
+      background-color: var(
+        --up-menu-toggle-text-color
+      ); /* Bottom line of the hamburger */
+
       border-radius: 4px;
       bottom: -5px;
       content: "";
       display: block;
       height: 2px;
       position: absolute;
-      transition-duration: 0.15s;
-      transition-property: transform;
-      transition-timing-function: ease; /* Safari */
-      transition-delay: 350ms;
+      transition: transform 0.15s ease 350ms; /* Safari */
       width: 15px;
     }
   }
@@ -202,7 +201,8 @@
     .hamburger-inner {
       &::before {
         top: 0;
-        transform: translate3d(-3px, -4px, 0) rotate(-45deg) scale(0.7, 1);
+        transform: translate3d(calc(var(--up-direction) * -3px), -4px, 0)
+          rotate(calc(var(--up-direction) * -45deg)) scale(0.7, 1);
         transition:
           top 0.35s ease,
           transform 0.15s 0.1s cubic-bezier(0.895, 0.03, 0.685, 0.22);
@@ -210,7 +210,8 @@
 
       &::after {
         bottom: 0;
-        transform: translate3d(-3px, 4px, 0) rotate(45deg) scale(0.7, 1);
+        transform: translate3d(calc(var(--up-direction) * -3px), 4px, 0)
+          rotate(calc(var(--up-direction) * 45deg)) scale(0.7, 1);
         transition:
           bottom 0.35s ease,
           transform 0.15s 0.1s cubic-bezier(0.895, 0.03, 0.685, 0.22);
@@ -220,7 +221,7 @@
 
   .active {
     #up-sticky-nav {
-      border-left: thin solid $grayscale7; // little 3D effect when the offcanvas is open
+      border-inline-start: thin solid var(--up-grayscale7); /* little 3D effect when the offcanvas is open */
     }
   }
 
@@ -229,14 +230,14 @@
        ========================================================================== */
   #region-header-bottom {
     .up-portlet-wrapper {
-      color: $white;
+      color: var(--up-white);
 
       a {
         color: #b2cce1;
       }
 
       a:hover {
-        color: $white;
+        color: var(--up-white);
       }
     }
   }
@@ -246,7 +247,7 @@
        ========================================================================== */
   #region-customize {
     position: relative;
-    
+
     .background-preference up-background-preference {
       position: absolute;
       inset-inline-end: 12px;
@@ -255,17 +256,17 @@
 
     button {
       margin-top: -1px;
-      border-top-left-radius: 0;
-      border-top-right-radius: 0;
-      margin-left: 0;
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+      margin-inline-start: 0;
       padding: 6px 15px 0;
       font-size: 12px;
-      
+
       /* Bootstrap 3 btn-default styling */
       background-color: #fff;
       border-color: #ccc;
       color: #333;
-      
+
       &:hover {
         background-color: #e6e6e6;
         border-color: #adadad;
@@ -276,7 +277,7 @@
       }
 
       i {
-        margin-left: 5px;
+        margin-inline-start: 5px;
       }
     }
 
@@ -286,10 +287,8 @@
 
     #customizeOptions {
       background-color: rgb(239 239 239);
-      @include border($grayscale4);
+      border: 1px solid var(--up-grayscale4);
     }
-
-
   }
 
   /* ==========================================================================
@@ -323,18 +322,17 @@
     }
 
     #region-header-left {
-      padding-left: 32px;
+      padding-inline-start: 32px;
 
       section.up-portlet-wrapper {
         display: inline-block;
         margin-top: 16px;
-        margin-left: 4px;
-        margin-right: 4px;
+        margin-inline: 4px;
       }
     }
 
     #region-header-right {
-      padding-right: 32px;
+      padding-inline-end: 32px;
 
       section.up-portlet-wrapper {
         margin-top: 16px;

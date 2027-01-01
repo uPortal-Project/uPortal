@@ -8,11 +8,12 @@ about making a skin, and [UPGRADING-6.0](../../UPGRADING-6.0.md) says what chang
 
 The build of `uPortal-webapp` makes the files in this order:
 
-1. `npm_run_compile-scss` compiles `defaultSkin.scss` to `defaultSkin.css`.
-2. `npm_run_compile-rtl-css` makes the mirrored `defaultSkin-rtl.css` from it.
-3. `aggregateRespondrSkins` joins and shortens the files that `skin.xml` lists. The name of each
+1. `assembleSkinCss` joins Bootstrap's compiled CSS and the files in
+   `media/skins/respondr/common/css` into `defaultSkin.css`. `defaultSkin-rtl.css` has Bootstrap's
+   mirrored CSS and the same files.
+2. `aggregateRespondrSkins` joins and shortens the files that `skin.xml` lists. The name of each
    result is a hash of its content, such as `<hash>.aggr.min.js`.
-4. `compressSkinFiles` writes a `.gz` beside the files that every page loads, and deletes a `.gz`
+3. `compressSkinFiles` writes a `.gz` beside the files that every page loads, and deletes a `.gz`
    whose file is gone.
 
 The package `org.apereo.portal.utils.web.resource` (uPortal-utils-core) turns `skin.xml` into the
@@ -22,12 +23,12 @@ resource-server 1.5.3, which has no Jakarta release. The model of `skin.xml` is 
 `bindings.xjb` would rename its properties. The system property that turns aggregation off keeps its
 old name (`org.jasig.resourceserver.utils.aggr.aggregated_theme`), since sites set it.
 `CopiedResourceServerClassesTest` compares the copy with values that the original classes gave. The
-original `resource-server-core` is still a tool of the build, for step 3.
+original `resource-server-core` is still a tool of the build, for step 2.
 
 ### Why there are `.gz` files
 
 Tomcat doesn't compress a file over 48 KB, because it sends such a file with `sendfile`.
-`defaultSkin.css` has 512 KB, and 61 KB as a `.gz`. uPortal's `web.xml` declares Tomcat's servlet
+`defaultSkin.css` has about 370 KB, and 53 KB as a `.gz`. uPortal's `web.xml` declares Tomcat's servlet
 `default` again with `precompressed=true`, so the setting is in the same repository as the build
 step. An embedded Tomcat 9 with 8 threads answered about 13,000 requests a second for
 `defaultSkin.css`, as many as with the page cache in memory that 5.17 had.
@@ -57,15 +58,14 @@ says what a site sees. The parts are:
   `USER_LANG`, and `respondr.xsl` writes it as `<html dir>`.
 * `DynamicRespondrSkinViewController` links `<skinName>-rtl.css` for a right-to-left locale when the
   web application has that file, or else the skin itself.
-* `tags.scss` mirrors arrows, chevrons and similar icons under `[dir="rtl"]`. A new icon that points
+* `tags.css` mirrors arrows, chevrons and similar icons under `[dir="rtl"]`. A new icon that points
   along the line needs an entry there.
 
-The second stylesheet is there because Bootstrap 5 writes physical left and right. Bootstrap makes
-its own mirrored file with RTLCSS, and uPortal does the same. Logical properties in Respondr's SCSS
-alone wouldn't mirror Bootstrap's rules.
-
-RTLCSS runs on the PostCSS of the root project. After an update of PostCSS, compare the old and the
-new `defaultSkin-rtl.css`.
+The second stylesheet is there because Bootstrap 5 writes physical left and right. Bootstrap has
+its own mirrored file, `bootstrap.rtl.min.css`. Respondr's files have logical properties, such as
+`margin-inline-start`, and are the same in both stylesheets. Transforms, gradients and the positions
+of background images have no logical form. They multiply a length or an angle by `--up-direction`,
+which is 1, or -1 under `[dir="rtl"]`.
 
 uPortal has no message bundle for a right-to-left language. To test one, deploy uPortal-start with
 `-PtestPortalLocales=ar_XB`, which adds a pseudo-locale to `portal_locales`, and run
@@ -74,15 +74,39 @@ property its tests skip. The header and the columns use flex layout and mirror f
 title bars of portlets need the mirrored stylesheet, so look at those first. axe can't judge the
 contrast on this page because of the background image.
 
+## The stylesheet of Respondr
+
+The skin is plain CSS with native nesting. `npm run lint-css` checks it, and `skin-css.test.js`
+finds variables that no file sets, images that don't exist and files that the build doesn't know.
+
+* **Order.** The list `skinCssFiles` in `uPortal-webapp/build.gradle` is the order in the finished
+  file. A new file needs an entry there.
+* **Addresses of images** are relative to the finished file in `media/skins/respondr`, not to the
+  file they are written in.
+* **Variables** are in `variables.css` and start with `--up-`. A misspelled value next to `var()`
+  isn't ignored like other mistakes. The browser takes the property away instead, and also what an
+  earlier rule gave it.
+* **Shades** are `color-mix()` in HSL with `none` for hue and saturation, which changes only the
+  lightness. In the default colors they are the shades that Sass made with `lighten()` and
+  `darken()`. Chrome reports such a gray as `hsl(none ...)` in `getComputedStyle()`.
+* **Tabs or menu.** `navigation.css` has two style queries. The class from `USE_TABS_SIZE` sets
+  `--up-nav` from its width on, and the queries read it. An element can't query itself. That is
+  why the rules of `.row-offcanvas` are in the media queries.
+* **Headings.** A rule for `h1` to `h6` also names the class, such as `.h1`. The name of the portal
+  in the page header is a `<div class="h1">`.
+* **Not in a layer.** With Bootstrap 5 in a cascade layer, a rule such as `.btn` in the skin beats
+  Bootstrap's rules for a selected or disabled button. Its `!important` rules would also win over
+  those of the skin.
+
 ## Links and the settings window of a portlet in a region
 
 A portlet in a region doesn't have a title bar. Its links, such as Configure, are a list
-`.hover-chrome` over its corner (`regions.xsl` and `regions.scss`). The list shows under the pointer
+`.hover-chrome` over its corner (`regions.xsl` and `regions.css`). The list shows under the pointer
 or when a link has the focus. On a phone, a tap on the portlet shows it.
 
 At other times the list is clipped and transparent. It must not get `display: none`, because Tab
 skips such a link. The script in `regions.xsl` still writes `display: none` into the element after
-the pointer has left. `regions.scss` overrules that with `!important`, which has to stay.
+the pointer has left. `regions.css` overrules that with `!important`, which has to stay.
 
 Configure and "Manage This Skin" open the settings in a window over the page. The script is
 `modern-config-lightbox.js`, and it takes any element with `data-lightbox-url`, also in the shadow
@@ -106,7 +130,7 @@ root of an admin page.
 
 For skins: the X of a window has the color of `.modal-header`. A skin that colors only
 `.modal-title` has to color `.modal-header` too. The window is at least 600px wide only from a
-viewport of 640px (`content.scss`). A LESS skin on `common.less` doesn't have any of these rules.
+viewport of 640px (`content.css`). A LESS skin on `common.less` doesn't have any of these rules.
 
 The tests are `config-window.spec.ts` and `configure-link.spec.ts` in uPortal-start's
 `tests/ux/portlets`.
@@ -152,7 +176,7 @@ settings (`skinConfig.jsp`) choose the skin and, with `PREFdynamicSkinEnabled`, 
 
 **The colors don't work with uPortal's own skin.** `AbstractDynamicSkinService` adds the preferences
 as LESS variables to `<skin>.less` and compiles that with `org.lesscss:lesscss`, which runs in
-Rhino. The skin is SCSS since 5.17.3 and there is no `defaultSkin.less`. When an administrator turns
+Rhino. The skin has no LESS since 5.17.3, and there is no `defaultSkin.less`. When an administrator turns
 the setting on, the page doesn't get a stylesheet. uPortal-start's
 `tests/ux/admin/dynamic-skin.spec.ts` records this.
 
@@ -165,15 +189,10 @@ The ways to go on are:
 
 | Way | For | Against |
 | --- | --- | --- |
-| CSS custom properties from the preferences | Works without a compiler and without files, also in a cluster | `lighten()` and `darken()` in `variables.scss` need a replacement in CSS |
-| Compile SCSS on the server | The colors apply to the skin as it is | See below |
+| CSS custom properties from the preferences | Works without a compiler and without files, also in a cluster. The skin reads `--up-color1` to `--up-color6`, and the browser makes the shades | Text on a light color needs a check of the contrast |
 | Remove the setting | Rhino, the LESS library and the S3 storage go | Sites on 5.17.2 or older that use it lose it |
 
-Custom properties fit best if a site needs the feature. To compile SCSS, the server has to run a
-compiler. `de.larsgrefer.sass:sass-embedded-host` starts a native program and adds 49 MB for eleven
-platforms. `$color1` to `$color6` in `variables.scss` need `!default`, and the preferences have to
-come before the skin, not after it as in LESS. The result also needs a mirrored copy. One
-compilation of the skin took 1.5 seconds with the `sass` command.
+Custom properties fit best.
 
 The form is on the page twice, because the portlet also writes it into the page's head. The colors
 are always visible, because `skinConfig.jsp` hides them with the class `hidden`, which Bootstrap 5

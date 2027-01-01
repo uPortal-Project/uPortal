@@ -16,8 +16,9 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+
 html {
-  background-color: $body-background-color;
+  background-color: var(--up-body-background-color);
   overflow-x: hidden; /* prevent horizontal scrollbar on desktop */
   min-height: 100%; /* do not use height and width properties on both html and body elements -> bug on chrome and safari with scrollTop effect with overflow-x: hidden */
   min-width: 100%;
@@ -47,30 +48,25 @@ html {
   }
 
   body {
-    background: -webkit-gradient(
-      left top,
-      right top,
-      color-stop(0%, $offcanvas-background-color),
-      color-stop(260px, darken($offcanvas-background-color, 10%)),
-      color-stop(270px, darken($offcanvas-background-color, 50%)),
-      color-stop(271px, $offcanvas-background-color),
-      color-stop(100%, $offcanvas-background-color)
-    ); /* Chrome, Safari4+ */
+    --up-offcanvas-dark: color-mix(
+      in hsl,
+      var(--up-offcanvas-background-color),
+      hsl(none none 0%) 50%
+    );
 
     background: linear-gradient(
-      to left,
-      $offcanvas-background-color 0%,
-      darken($offcanvas-background-color, 10%) 260px,
-      darken($offcanvas-background-color, 50%) 270px,
-      $offcanvas-background-color 271px,
-      $offcanvas-background-color 100%
-    ); /* W3C */
-
+      calc(var(--up-direction) * -90deg),
+      var(--up-offcanvas-background-color) 0%,
+      var(--up-offcanvas-dark) 260px,
+      black 270px,
+      var(--up-offcanvas-background-color) 271px,
+      var(--up-offcanvas-background-color) 100%
+    );
     overflow-x: hidden;
 
     #wrapper {
-      background-color: $body-background-color;
-      background-image: $body-background-image;
+      background-color: var(--up-body-background-color);
+      background-image: var(--up-body-background-image);
     }
   }
 }
@@ -79,18 +75,18 @@ html {
 @media (max-width: 575px) {
   html.no-csstransforms3d {
     body {
-      background-color: $offcanvas-background-color;
+      background-color: var(--up-offcanvas-background-color);
 
       .row-offcanvas {
         /* When the sidebar is active */
         &.active {
-          left: 270px;
+          inset-inline-start: 270px;
 
           .portal-nav {
             z-index: 1;
 
             #portalNavigation {
-              left: -280px;
+              inset-inline-start: -280px;
               z-index: 4 !important;
             }
           }
@@ -107,21 +103,20 @@ html {
       /* When the sidebar is active */
       &.active {
         #up-sticky-nav {
-          left: 270px;
+          inset-inline-start: 270px;
         }
       }
     }
   }
 }
 
-/* Link color - uses defaultSkin/scss/variables.scss, not common/bootstrap/variables.scss */
 a {
-  color: $portal-link-color;
+  color: var(--up-portal-link-color);
   text-decoration: none;
 
   &:hover,
   &:focus {
-    color: $portal-link-hover-color;
+    color: var(--up-portal-link-hover-color);
     text-decoration: underline;
   }
 }

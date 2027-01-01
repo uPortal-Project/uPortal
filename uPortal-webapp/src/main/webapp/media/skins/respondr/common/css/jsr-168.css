@@ -1,0 +1,363 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+.portal {
+  .portlet-font {
+    font-family: var(--bs-body-font-family);
+    font-size: 1rem;
+    color: var(--bs-body-color);
+    line-height: var(--bs-body-line-height);
+  }
+
+  .portlet-font-dim {
+    color: color-mix(in hsl, var(--bs-body-color), hsl(none none 100%) 12%);
+    font-family: var(--bs-body-font-family);
+    font-size: 1rem;
+    line-height: var(--bs-body-line-height);
+  }
+
+  /* The same as Bootstrap's .alert and its colors */
+  .portlet-msg-info,
+  .portlet-msg-error,
+  .portlet-msg-alert,
+  .portlet-msg-success {
+    position: relative;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border: 1px solid;
+    border-radius: var(--bs-border-radius);
+  }
+
+  .portlet-msg-info {
+    background-color: #d9edf7;
+    border-color: #bce8f1;
+    color: #31708f;
+  }
+
+  .portlet-msg-error {
+    background-color: var(--bs-danger-bg-subtle);
+    border-color: var(--bs-danger-border-subtle);
+    color: var(--bs-danger-text-emphasis);
+  }
+
+  .portlet-msg-alert {
+    background-color: var(--bs-warning-bg-subtle);
+    border-color: var(--bs-warning-border-subtle);
+    color: var(--bs-warning-text-emphasis);
+  }
+
+  .portlet-msg-success {
+    background-color: var(--bs-success-bg-subtle);
+    border-color: var(--bs-success-border-subtle);
+    color: var(--bs-success-text-emphasis);
+  }
+
+  /* table and section sections, the same as Bootstrap's headings */
+  .portlet-section-header,
+  .portlet-table-header,
+  .portlet-form-label,
+  .portlet-menu-caption,
+  .portlet-section-subheader,
+  .portlet-table-subheader,
+  .portlet-section-footer,
+  .portlet-table-footer {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--bs-heading-color);
+  }
+
+  .portlet-section-header,
+  .portlet-table-header {
+    font-size: clamp(1.3rem, 1.3rem + 0.6vw, 1.75rem);
+  }
+
+  .portlet-section-alternate,
+  .portlet-table-alternate {
+    background: rgba(var(--bs-emphasis-color-rgb), 0.05);
+  }
+
+  .portlet-section-selected,
+  .portlet-table-selected {
+    background: rgba(var(--bs-emphasis-color-rgb), 0.1);
+  }
+
+  .portlet-section-subheader,
+  .portlet-table-subheader {
+    font-size: clamp(1.275rem, 1.275rem + 0.3vw, 1.5rem);
+  }
+
+  .portlet-section-footer,
+  .portlet-table-footer {
+    font-size: 1.25rem;
+  }
+
+  .portlet-section-text,
+  .portlet-table-text {
+    color: var(--bs-info);
+  }
+
+  /* Headings in a portlet have these sizes */
+  section
+    :is(
+      .portlet-section-header,
+      .portlet-table-header,
+      .portlet-form-label,
+      .portlet-menu-caption
+    ) {
+    font-size: 115%;
+  }
+
+  section :is(.portlet-section-subheader, .portlet-table-subheader) {
+    font-size: 105%;
+  }
+
+  /* forms */
+  .portlet-form-label {
+    font-size: clamp(1.3rem, 1.3rem + 0.6vw, 1.75rem);
+  }
+
+  .portlet-form-input-field:not([type="radio"], [type="checkbox"]) {
+    display: block;
+    width: 100%;
+    height: 34px;
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.4286;
+    color: var(--bs-body-color);
+    appearance: none;
+    background-color: var(--bs-body-bg);
+    background-clip: padding-box;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    transition:
+      border-color 0.15s ease-in-out,
+      box-shadow 0.15s ease-in-out;
+
+    &:focus {
+      border-color: #86b7fe;
+      outline: 0;
+      box-shadow: 0 0 0 0.25rem rgb(13 110 253 / 25%);
+    }
+
+    &:disabled {
+      background-color: var(--bs-secondary-bg);
+      opacity: 1;
+    }
+
+    &::placeholder {
+      color: var(--bs-secondary-color);
+      opacity: 1;
+    }
+  }
+
+  .portlet-form-input-field[type="radio"],
+  .portlet-form-input-field[type="checkbox"] {
+    display: block;
+    width: 54px;
+    height: 34px;
+    margin: 4px 0 0;
+    cursor: pointer;
+  }
+
+  .portlet-form-button {
+    display: inline-block;
+    height: 34px;
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    text-align: center;
+    vertical-align: middle;
+    cursor: pointer;
+    user-select: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background-color: #efefef;
+    border-color: var(--bs-primary);
+    color: var(--up-grayscale8);
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    &:disabled,
+    &.disabled,
+    fieldset:disabled & {
+      pointer-events: none;
+      opacity: 0.65;
+    }
+  }
+
+  .portlet-icon-label {
+    display: inline-block;
+  }
+
+  .portlet-form-field-label {
+    display: inline-block;
+  }
+
+  /* portlet menus */
+  .portlet-menu {
+    display: flex;
+    flex-wrap: wrap;
+    padding-inline-start: 0;
+    margin-bottom: 0;
+    list-style: none;
+
+    li.portlet-menu-item {
+      &.active,
+      .portlet-menu-item-selected {
+        &:hover,
+        &:focus {
+          background-color: var(--bs-primary);
+          color: var(--bs-white);
+          border-radius: var(--bs-border-radius);
+
+          > a {
+            &:hover,
+            &:focus {
+              background: inherit;
+              color: var(--up-white);
+              border-radius: var(--bs-border-radius);
+            }
+          }
+        }
+
+        > a {
+          background-color: var(--bs-primary);
+          color: var(--bs-white);
+        }
+      }
+
+      a {
+        border-radius: var(--bs-border-radius);
+        display: block;
+        padding: 0.5rem 1rem;
+        position: relative;
+        text-decoration: none;
+        color: var(--bs-link-color);
+
+        &:hover,
+        &:focus {
+          background-color: var(--bs-secondary-bg);
+          color: rgba(var(--bs-emphasis-color-rgb), 0.65);
+        }
+      }
+
+      .dropdown-menu,
+      .portlet-menu-cascade,
+      .portlet-menu-cascade-item-selected {
+        top: 0;
+        position: relative;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        list-style: none;
+        border: none;
+        width: 100%;
+        background: var(--bs-body-bg);
+        color: var(--bs-gray-600);
+
+        li,
+        .portlet-menu-cascade-item {
+          a {
+            &.disabled {
+              color: var(--bs-tertiary-color);
+            }
+
+            &:hover,
+            &.portlet-menu-item-hover,
+            &.portlet-menu-cascade-item-hover {
+              color: rgba(var(--bs-emphasis-color-rgb), 0.8);
+            }
+          }
+
+          &:active,
+          &.portlet-menu-cascade-item-selected {
+            background-color: var(--bs-primary);
+            color: var(--bs-white);
+
+            > a {
+              background-color: var(--bs-primary);
+              color: var(--bs-white);
+            }
+          }
+        }
+      }
+    }
+
+    .portlet-menu-description {
+      color: var(--bs-info);
+    }
+
+    .portlet-menu-caption {
+      font-size: clamp(1.3rem, 1.3rem + 0.6vw, 1.75rem);
+    }
+  }
+
+  .dropdown-menu {
+    background-clip: padding-box;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: var(--bs-border-radius);
+    box-shadow: 0 6px 12px rgb(0 0 0 / 17.6%);
+    float: inline-start;
+    font-size: 1rem;
+    inset-inline-start: 0;
+    list-style: outside none none;
+    margin: 2px 0 0;
+    min-width: 160px;
+    padding: 5px 0;
+    position: absolute;
+    text-align: start;
+    top: 100%;
+    z-index: 1000;
+    color: var(--bs-gray-600);
+
+    li {
+      a {
+        color: var(--bs-body-color);
+
+        &.disabled {
+          color: var(--bs-tertiary-color);
+        }
+
+        &:hover,
+        &.portlet-menu-item-hover,
+        &.portlet-menu-cascade-item-hover {
+          background: var(--bs-tertiary-bg);
+          color: var(--bs-body-color);
+        }
+      }
+
+      &:active {
+        background-color: var(--bs-primary);
+        color: var(--bs-white);
+
+        > a {
+          background-color: var(--bs-primary);
+          color: var(--bs-white);
+        }
+      }
+    }
+  }
+}

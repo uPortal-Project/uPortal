@@ -322,7 +322,7 @@ Bootstrap 6 gives its sizes in rem. Without a correction a button would have 10p
 
 `src/lib/styles/rem-scale.ts` corrects this. `scaleRem()` rewrites each rem length of the shared
 sheet as a multiple of `--up-rem`, and `remScaleHost` sets `--up-rem` on the host to
-`calc(1rem * var(--up-rem-scale, 1))`. Respondr's `common.scss` sets `--up-rem-scale: 1.4` on
+`calc(1rem * var(--up-rem-scale, 1))`. Respondr's `common.css` sets `--up-rem-scale: 1.4` on
 `:root`, beside its 10px root. A button then has 14px text and is 33.5px tall. The stylesheet of
 the [admin pages](../admin-pages/README.md) goes through the same functions in `vite.config.ts`.
 [UPGRADING-6.0](../../UPGRADING-6.0.md#web-components-scale-their-sizes-by---up-rem-scale) says how
@@ -364,7 +364,7 @@ up-search-launcher {
 ```
 
 The box's attribute `icon-button` hides the word "Search" visually and keeps it as the button's
-name. The place in the header comes from `header.scss`, because the element itself is in the page.
+name. The place in the header comes from `header.css`, because the element itself is in the page.
 The tests are in `up-search.browser.test.ts`, "up-search-launcher in the page header".
 
 ### Password fields

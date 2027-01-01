@@ -1,0 +1,722 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+.portal {
+  /*
+   * The page tabs. They are a bar of tabs on a wide screen, and a menu behind the button with the
+   * three lines on a narrow one. The theme's USE_TABS_SIZE says from which width on they are a bar.
+   * --up-nav has the result, and the style queries below read it.
+   */
+  @media screen {
+    .row-offcanvas {
+      --up-nav: menu;
+
+      position: relative;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      backface-visibility: hidden;
+      transition: all 350ms ease-out;
+
+      /* When the sidebar is open */
+      &:where(.active) {
+        transform: translate3d(calc(var(--up-direction) * 270px), 0, 0);
+      }
+    }
+
+    @media (min-width: 576px) {
+      .up-use-tabs-sm {
+        --up-nav: tabs;
+
+        position: static;
+        transform: none;
+        transition: none;
+        backface-visibility: visible;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .up-use-tabs-md {
+        --up-nav: tabs;
+
+        position: static;
+        transform: none;
+        transition: none;
+        backface-visibility: visible;
+      }
+    }
+
+    @media (min-width: 992px) {
+      .up-use-tabs-lg {
+        --up-nav: tabs;
+
+        position: static;
+        transform: none;
+        transition: none;
+        backface-visibility: visible;
+      }
+    }
+
+    /* Menu accessed through a (typically) 'hamburger' icon;  traditionally for small displays. */
+    @container style(--up-nav: menu) {
+      .row-offcanvas.active #portalNavigation {
+        opacity: 1 !important;
+        transform: translate3d(
+          calc(var(--up-direction) * 10px),
+          0,
+          0
+        ) !important;
+        z-index: 4 !important;
+      }
+
+      .row-offcanvas {
+        .portal-nav {
+          background: var(--up-navbar-background-color);
+          position: relative;
+          z-index: -1; /* do not change */
+
+          .sidebar-offcanvas {
+            position: absolute;
+            top: 10px;
+            inset-inline-start: 0;
+
+            /* As wide as the 270px the page moves over, without padding: Bootstrap 5's .container-fluid
+             would make it 100% wide and pad it, which hides the start of the 260px tab list */
+            width: 270px;
+            padding: 0;
+            transform: translate3d(calc(var(--up-direction) * -100%), 0, 0);
+            backface-visibility: hidden;
+
+            #portalNavigation {
+              /* The 260px list, moved 10px in, ends at the sidebar's edge */
+              width: 260px;
+              top: var(--up-mobile-navbar-top-position);
+              opacity: 0.7;
+              transition:
+                z-index 350ms ease,
+                opacity 350ms ease,
+                transform 350ms ease;
+              transform: translate3d(calc(var(--up-direction) * 270px), 0, 0)
+                scale3d(0.9, 0.9, 0.9);
+              transform-origin: 50% 0%;
+              position: relative;
+              z-index: -10; /* do not change */
+
+              ul.menu {
+                padding: 0;
+                margin: 0;
+                list-style: none;
+
+                /* The theme marks the list .list-group-horizontal for the tab bar; in this menu the tabs stack */
+                flex-direction: column;
+                background-color: transparent;
+                width: 260px;
+
+                .list-group-item {
+                  padding: 0;
+                  border-bottom: 1px solid
+                    color-mix(
+                      in hsl,
+                      var(--up-offcanvas-background-color),
+                      hsl(none none 100%) 31%
+                    );
+                  border-inline-start: 0 solid
+                    color-mix(
+                      in hsl,
+                      var(--up-offcanvas-background-color),
+                      hsl(none none 100%) 31%
+                    );
+                  border-inline-end: 0 solid
+                    color-mix(
+                      in hsl,
+                      var(--up-offcanvas-background-color),
+                      hsl(none none 100%) 31%
+                    );
+                  border-top: 1px solid
+                    color-mix(
+                      in hsl,
+                      var(--up-offcanvas-background-color),
+                      hsl(none none 100%) 31%
+                    );
+                  border-radius: 0 !important;
+                  background-color: var(
+                    --up-mobile-navbar-item-background-color
+                  );
+
+                  &.active,
+                  &.active:hover,
+                  &.active:focus {
+                    z-index: 2;
+                    color: var(--up-mobile-navbar-item-active-text-color);
+                    background-color: var(
+                      --up-mobile-navbar-item-active-background-color
+                    );
+                    border-color: transparent;
+                  }
+
+                  &.active {
+                    z-index: 2;
+                    color: var(--up-mobile-navbar-item-active-text-color);
+                    background-color: var(
+                      --up-mobile-navbar-item-active-background-color
+                    );
+                    border-color: transparent;
+
+                    &.open {
+                      a.dropdown-toggle {
+                        &:focus,
+                        &:active {
+                          color: var(--up-navbar-controls-color);
+                        }
+                      }
+                    }
+
+                    a {
+                      color: var(
+                        --up-mobile-navbar-item-active-text-color
+                      ) !important;
+
+                      &.portal-navigation-gripper {
+                        position: absolute;
+                        background: none;
+                        top: 0;
+                        inset-inline-start: 2px;
+                        font-size: 6pt;
+                        padding: 2px;
+                        color: var(--up-navbar-controls-color);
+                        cursor: move;
+                        line-height: normal;
+                        display: inline;
+                        opacity: 0.2;
+
+                        &:hover {
+                          color: var(--up-navbar-controls-hover-color);
+                          opacity: 0.9;
+                        }
+
+                        span {
+                          display: none;
+                        }
+                      }
+
+                      &.portal-navigation-delete {
+                        position: absolute;
+                        background: none;
+                        top: 0;
+                        inset-inline-end: 0;
+                        padding: 3px;
+                        margin-inline-end: -1px;
+                        font-size: 8pt;
+                        line-height: normal;
+                        margin-top: -3px;
+                        color: var(--up-navbar-controls-color);
+                        display: inline;
+                        opacity: 0.2;
+
+                        &:hover {
+                          color: var(--up-navbar-controls-hover-color);
+                          opacity: 0.9;
+                        }
+
+                        span {
+                          display: none;
+                        }
+                      }
+                    }
+                  }
+
+                  &.portal-navigation-add-item {
+                    padding: 8px 12px;
+                  }
+
+                  &.useflyout {
+                    a.portal-navigation-link,
+                    div.fl-inlineEditContainer {
+                      padding-inline-start: 29px !important;
+                      margin-bottom: -24px; /* do not change */
+                    }
+                  }
+
+                  a {
+                    &.portal-navigation-link {
+                      display: block;
+                      color: var(--up-navbar-item-text-color);
+                      background: var(--up-navbar-item-background-color);
+                      font-weight: inherit;
+                      text-decoration: none;
+                      padding: 8px 24px;
+                      width: 100%;
+                      min-width: 100%;
+
+                      &.disabled {
+                        pointer-events: none;
+                        cursor: default;
+                      }
+
+                      &:hover,
+                      &:focus {
+                        background: var(
+                          --up-navbar-item-hover-background-color
+                        );
+                        color: var(--up-navbar-item-hover-text-color);
+
+                        i {
+                          opacity: 1;
+                        }
+                      }
+
+                      i {
+                        float: inline-end;
+                        margin-top: 2px;
+                        margin-inline-end: -6px;
+                        opacity: 0.5;
+                      }
+                    }
+
+                    &.portal-navigation-gripper,
+                    &.portal-navigation-delete {
+                      display: none;
+                    }
+
+                    &.dropdown-toggle.portal-navigation-dropdown {
+                      display: inline-block;
+                      position: relative;
+                      width: 26px;
+                      top: -5px;
+
+                      &:hover,
+                      &:focus,
+                      &:active {
+                        background-color: transparent;
+                      }
+
+                      &:focus {
+                        outline: dotted 1px;
+                      }
+
+                      .caret {
+                        margin: 10px 7px;
+                        transform: rotate(calc(var(--up-direction) * -90deg));
+                        transition: transform 150ms ease-out;
+                      }
+                    }
+                  }
+
+                  div.fl-inlineEditContainer {
+                    background: var(--up-navbar-item-active-background-color);
+                    padding: 2px 15px 3px;
+
+                    input.flc-inlineEdit-edit {
+                      border: medium none;
+                      color: var(--up-grayscale10);
+                      margin-top: 8px;
+                      margin-bottom: 7px;
+                      margin-inline-end: 5px;
+                    }
+
+                    p.fl-inlineEdit-editModeInstruction {
+                      height: 0;
+                      overflow: hidden;
+                      width: 0;
+                    }
+                  }
+
+                  ul.dropdown-menu {
+                    position: relative;
+                    top: 0;
+                    float: none;
+                    min-width: 160px;
+                    padding: 0;
+                    border-radius: 0;
+
+                    li.portal-subnav {
+                      border-bottom: 1px solid var(--up-black);
+                      width: 100%;
+                      min-width: 100%;
+                      color: var(--up-black);
+
+                      &:last-child {
+                        border-bottom: 0 solid var(--up-black);
+                      }
+
+                      a.portal-subnav-link {
+                        width: 100%;
+                        min-width: 100%;
+                        color: var(--up-black) !important;
+                        background-color: var(--up-white);
+                      }
+
+                      a {
+                        &:hover,
+                        &:focus {
+                          background: var(
+                            --up-navbar-item-active-hover-background-color
+                          );
+                          color: var(
+                            --up-mobile-navbar-flyout-item-active-hover-text-color
+                          ) !important;
+                        }
+                      }
+                    }
+                  }
+                }
+
+                /* Rotate the caret if the subnav is open */
+                .open {
+                  [aria-expanded="true"] {
+                    .caret {
+                      transform: rotate(0deg) !important;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /* Menu accessed through tabs;  traditionally for large displays. */
+    @container style(--up-nav: tabs) {
+      .row-offcanvas {
+        #wrapper {
+          .menu-toggle {
+            display: none;
+          }
+
+          /*
+            * Convert navigation from toggled block menu to inline tabs.
+            */
+          .portal-nav {
+            background: var(--up-navbar-background-color);
+            border-top: var(--up-navbar-border-size) solid
+              var(--up-navbar-border-color);
+            border-bottom: var(--up-navbar-border-size) solid
+              var(--up-navbar-border-color);
+            font-weight: var(--up-navbar-item-font-weight);
+
+            .sidebar-offcanvas {
+              #portalNavigationTabGroup {
+                background-color: var(--up-tabgroup-background-color);
+                margin-inline: -15px;
+                padding-inline: 15px;
+
+                #portalNavigationTabGroupsList {
+                  display: inline-block;
+                  padding: 0;
+                  margin: 0;
+                  list-style: none;
+                  margin-inline-start: 64px;
+                  margin-bottom: -4px;
+                  width: 100%;
+
+                  :not(.active).list-group-item {
+                    &:hover,
+                    &:focus {
+                      background-color: var(
+                        --up-tabgroup-item-hover-background-color
+                      );
+                      color: var(--up-tabgroup-item-hover-text-color);
+                    }
+                  }
+
+                  .list-group-item {
+                    display: inline-block;
+                    margin-bottom: 0;
+                    margin-inline: -4px 0;
+                    border: none;
+                    border-radius: 0 !important;
+                    float: inline-start;
+                    border-width: 0;
+                    background-color: var(--up-tabgroup-item-background-color);
+
+                    &:last-child {
+                      border-bottom: initial;
+                    }
+
+                    a.portal-navigation-link {
+                      display: inline-block;
+                      color: var(--up-tabgroup-item-text-color);
+                      margin: 0;
+                      padding: 1px 5px;
+
+                      &:hover,
+                      &:focus {
+                        background-color: transparent;
+                        color: var(--up-tabgroup-item-hover-text-color);
+                      }
+                    }
+                  }
+
+                  .active {
+                    background-color: var(
+                      --up-tabgroup-item-active-background-color
+                    );
+                    color: var(--up-tabgroup-item-active-text-color);
+
+                    &:hover,
+                    &:focus {
+                      background-color: var(
+                        --up-tabgroup-item-active-hover-background-color
+                      );
+                      color: inherit;
+                    }
+                  }
+                }
+              }
+
+              ul.menu {
+                display: block;
+                padding: 0;
+                margin: 0;
+                list-style: none;
+                margin-inline-start: 64px;
+                width: initial;
+
+                /* Clearfix for floated children */
+                &::after {
+                  content: "";
+                  display: table;
+                  clear: both;
+                }
+
+                :not(.active).list-group-item {
+                  &:hover,
+                  &:focus {
+                    background-color: var(
+                      --up-navbar-item-hover-background-color
+                    );
+                    color: var(--up-navbar-item-hover-text-color);
+                  }
+                }
+
+                .caret {
+                  transition: transform 150ms ease-out;
+                  transform: rotate(0deg);
+                }
+
+                .open {
+                  [aria-expanded="true"] {
+                    .caret {
+                      /* if you need to animate the caret of the flyout on desktop, put 180deg instead of 0deg */
+                      transform: rotate(0deg);
+                    }
+                  }
+                }
+
+                .list-group-item {
+                  display: inline-block;
+                  margin-bottom: 0;
+                  margin-inline: -4px 0;
+                  border: none;
+                  border-radius: 0 !important;
+                  float: inline-start;
+                  border-width: 0;
+                  background-color: transparent;
+
+                  /* The tabs float, so the -4px above only overlaps neighbours; the first one would stick out of the bar */
+                  &:first-child {
+                    margin-inline-start: 0;
+                  }
+
+                  &:last-child {
+                    border-bottom: initial;
+                  }
+
+                  a.portal-navigation-link {
+                    display: inline-block;
+
+                    /* line-height: 30px; */
+                    margin: 0;
+                    padding: 6px 15px;
+
+                    &:hover,
+                    &:focus {
+                      background-color: transparent;
+                      color: var(--up-navbar-item-hover-text-color);
+                    }
+                  }
+
+                  a {
+                    &.portal-navigation-gripper {
+                      position: absolute;
+                      background: none;
+                      top: 0;
+                      inset-inline-start: 2px;
+                      font-size: 6pt;
+                      padding: 2px;
+                      color: var(--up-navbar-controls-color);
+                      cursor: move;
+                      line-height: normal;
+                      display: inline;
+                      opacity: 0.2;
+
+                      &:hover {
+                        color: var(--up-navbar-controls-hover-color);
+                        opacity: 0.9;
+                      }
+
+                      &:focus {
+                        outline: dotted 1px;
+                      }
+
+                      span {
+                        display: none;
+                      }
+                    }
+
+                    &.portal-navigation-delete {
+                      position: absolute;
+                      background: none;
+                      top: 0;
+                      inset-inline-end: 0;
+                      padding: 3px;
+                      margin-inline-end: -1px;
+                      font-size: 8pt;
+                      line-height: normal;
+                      margin-top: -3px;
+                      color: var(--up-navbar-controls-color);
+                      display: inline;
+                      opacity: 0.2;
+
+                      &:hover {
+                        color: var(--up-navbar-controls-hover-color);
+                        opacity: 0.9;
+                      }
+
+                      &:focus {
+                        outline: dotted 1px;
+                      }
+
+                      span {
+                        display: none;
+                      }
+                    }
+                  }
+
+                  div.fl-inlineEditContainer {
+                    background: var(--up-navbar-item-active-background-color);
+                    padding: 0 4px;
+
+                    input.flc-inlineEdit-edit {
+                      border: medium none;
+                      color: var(--up-grayscale10);
+                      margin: 0 auto;
+                    }
+
+                    p.fl-inlineEdit-editModeInstruction {
+                      height: 0;
+                      overflow: hidden;
+                      width: 0;
+                    }
+                  }
+
+                  &.useflyout {
+                    a.portal-navigation-link,
+                    div.fl-inlineEditContainer {
+                      padding: 6px 15px;
+                      width: auto;
+                    }
+
+                    div.fl-inlineEditContainer {
+                      float: inline-start;
+                    }
+                  }
+
+                  a.dropdown-toggle.portal-navigation-dropdown {
+                    float: inline-end;
+                    inset-inline-start: 3px;
+                    position: relative;
+                    top: 0;
+
+                    /* increase clickable size of dropdown toggle */
+                    padding: 0 5px 5px;
+                    margin: 0 -5px -5px;
+
+                    &:focus {
+                      outline: dotted 1px;
+                    }
+                  }
+
+                  .dropdown-menu {
+                    position: absolute;
+                    top: 100%;
+                    border-radius: 0;
+                    padding: 0;
+                    margin-top: -1px; /* do not remove */
+
+                    li.portal-subnav {
+                      border-bottom: 1px solid var(--up-black);
+                      width: 100%;
+                      min-width: 100%;
+                      color: var(--up-black);
+
+                      &:last-child {
+                        border-bottom: 0 solid var(--up-black);
+                      }
+
+                      a.portal-subnav-link {
+                        width: 100%;
+                        min-width: 100%;
+                        color: var(--up-black);
+                        background-color: var(--up-white);
+                        z-index: 6;
+                      }
+
+                      a {
+                        &:hover,
+                        &:focus {
+                          background: var(
+                            --up-navbar-item-active-hover-background-color
+                          );
+                          color: var(--up-white);
+                        }
+                      }
+                    }
+                  }
+                }
+
+                .active {
+                  background-color: var(
+                    --up-navbar-item-active-background-color
+                  );
+                  color: var(--up-navbar-item-active-text-color);
+
+                  &:hover,
+                  &:focus {
+                    .portal-navigation-gripper {
+                      background-color: transparent;
+                    }
+                  }
+
+                  .portal-navigation-link {
+                    float: inline-start;
+                  }
+                }
+
+                li.portal-navigation-add-item {
+                  padding: 11px 6px;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -17,10 +17,42 @@
  * under the License.
  */
 
-/**
- * View styles targeting a single specific view within uPortal
- */
+.portal {
+  .google-analytics-config {
+    .analytics-host {
+      border-style: solid;
+      border-width: thin;
+      padding: 1em;
+      max-width: 600px;
+    }
 
-@import "views/activity";
-@import "views/googleAnalytics"; 
-@import "views/sitemap";
+    .setting-container {
+      font-size: 16px;
+
+      .setting.destroy {
+        inset-inline-end: 5px;
+        top: 20px;
+        display: none;
+      }
+
+      &:hover .setting.destroy {
+        display: inline-block;
+      }
+    }
+
+    .destroy {
+      cursor: pointer;
+      width: 15px;
+      height: 15px;
+      background: url("../../../icons/destroy.png") no-repeat;
+
+      &:hover {
+        background-position: calc(50% - var(--up-direction) * 50%) -15px;
+      }
+
+      &.property {
+        float: inline-end;
+      }
+    }
+  }
+}

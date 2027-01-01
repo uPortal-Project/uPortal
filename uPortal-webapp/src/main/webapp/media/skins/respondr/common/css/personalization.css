@@ -17,9 +17,16 @@
  * under the License.
  */
 
-/**
- * For information on how to skin uPortal
- * @see docs/SKINNING_UPORTAL.md
- */
+.portal {
+  .fl-reorderer-movable-hover {
+    cursor: move;
+  }
 
-@import "common/scss/common";
+  .fl-reorderer-dropMarker {
+    /* Indicate where the item may be dropped. */
+    background-color: var(--up-color2);
+    border: 2px dashed var(--up-color2-darker);
+    height: 200px;
+    margin-bottom: 1em;
+  }
+}

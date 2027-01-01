@@ -329,7 +329,7 @@ Nobody updates them.
 | MOD-I281 | Tests | The layout tests in uPortal-start have a list of known problems in `tests/layout/baseline.ts`. A new problem fails the test, and each correction removes its entries. |
 | MOD-I282 | Tests | Tests check the web components in containers from 280 to 1200 pixels wide, because a portlet column can be much narrower than the screen. |
 | MOD-I283 | Theme | Respondr hides content that is wider than the screen, because both `html` and `body` have `overflow-x: hidden`. Nobody can scroll to it, and the layout tests report it. |
-| MOD-I284 | Build | The task `prepareSkinResources` watches Respondr's SCSS files. After an edit, a normal build is enough. |
+| MOD-I284 | Build | The task `prepareSkinResources` watches Respondr's CSS files. After an edit, a normal build is enough. |
 | MOD-I285 | Theme | On phones, Respondr's menu toggle and tabs fit the screen, and the tabs stand in a column. |
 | MOD-I286 | Tests | The layout tests measured only the first screen of a page and missed problems further down. They now measure the whole page. |
 | MOD-I290 | Portlets | The Pluto driver's `PortalStartupListener` needs `spring-context`, which newer Spring versions no longer bring along. The build now names it as a direct dependency. |
@@ -600,7 +600,7 @@ Nobody updates them.
 | MOD-I583 | Marketplace | The Marketplace saves ratings, also for a portlet with an apostrophe in its title, and its search looks at the whole table of portlets. |
 | MOD-I584 | User Administration | The form for a new user refuses a blank name. |
 | MOD-I585 | Fragment Administration | The Fragment Administration page needs a choice before "Go" does anything. |
-| MOD-I586 | Theme | The Dynamic Respondr Skin portlet compiles LESS, but uPortal's skins are SCSS since 5.17.3, so it can't build a skin from them. The options are SCSS, CSS custom properties or removal. |
+| MOD-I586 | Theme | The Dynamic Respondr Skin portlet compiles LESS, but uPortal's skins have no LESS since 5.17.3, so it can't build a skin from them. The options are CSS custom properties or removal. |
 | MOD-I587 | Theme | Some pages still use classes and attributes that Bootstrap 5 dropped, such as `hidden`, `glyphicon` and `data-slide`. Icons can be missing there, and the arrows of the Marketplace screenshots may not work. |
 | MOD-I588 | Tests | `InvalidationClusterTest` sometimes failed because it looked for a second removed entry too early. It now waits for a later removal. |
 | MOD-I589 | Platform | The portal needs Java 21 or later, and uPortal is compiled with `--release 21`. In 5.17 it ran on Java 11. |
@@ -633,7 +633,7 @@ Nobody updates them.
 | MOD-I616 | Build | JSPs, `web.xml` and other modules' sources that the tests of `uPortal-webapp` read are declared as inputs of `:uPortal-webapp:test`, so a change to one of them runs the tests again. |
 | MOD-I617 | Build | The `.gz` copies of the skin's CSS are made from the CSS of the same build. |
 | MOD-I618 | uPortal-start | `perf.gradle` no longer uses jasypt to make the passwords of its test accounts. |
-| MOD-I619 | Theme | With "Dynamic Skins" turned on, the page has no skin, because the portlet compiles LESS and the default skin is SCSS. It is open whether 6.0 keeps the feature. |
+| MOD-I619 | Theme | With "Dynamic Skins" turned on, the page has no skin, because the portlet compiles LESS and the default skin has none. It is open whether 6.0 keeps the feature. |
 | MOD-I620 | Tenants | The files for a new tenant need only the `data/base` files of uPortal-start. Removing a tenant still leaves its fragments and groups behind. |
 | MOD-I621 | Permissions | The Permissions Administration page answers "Show me" with the targets of the chosen permission, where the old portlet listed every permission of the person or group. A directory search for `*` finds nobody. |
 | MOD-I622 | Admin pages | The entity picker of the admin pages takes one group where one is asked for, works without a choice and lets a stored choice be removed. The older `entity-selector` flow, for the portlets that still use it, does none of these. |
@@ -974,6 +974,7 @@ Nobody updates them.
 | MOD-I997 | Import and export | Java classes import permission sets, group memberships, entity types and profiles, in the formats of uPortal 5 and of the versions before it. This includes PAGS groups, and the files of uPortal 2.6 for single permissions and memberships. Entity type names from before uPortal 5 work in all of them. The import stops at a member that is not a `literal`, `channel` or `group` element. |
 | MOD-I999 | Import and export | The portal doesn't run `.crn` scripts any more, because Cernunnos and the libraries that only it used are gone. The build fails when one of these libraries is in the WAR again. jaxen, which dom4j needs for XPath, moves from 1.1.1 to 2.1.0. |
 | MOD-I1000 | Import and export | The import leaves out a channel of uPortal 3 that isn't a portlet, and logs a warning. Before, it failed there with a `NullPointerException`. |
+| MOD-I1005 | Theme | The Respondr skin is plain CSS on Bootstrap's compiled CSS. The build only joins the files. The variables of a skin are CSS custom properties that start with `--up-`. |
 | MOD-I1010 | Web components | The web components are built and tested with Vite+ 1.12.0, Vitest 5.1.2 and Playwright 1.66.1. The unit tests of the theme use the same Vitest. |
 | MOD-I1011 | Web components | `<up-html-editor>` edits the HTML of a form's text box, with a formatted view and an HTML view. It is built on Tiptap and CodeMirror. It writes a fixed list of elements and shows what stored content has besides. |
 | MOD-I1012 | Web components | The HTML editor has no upload and no file browser. An image is added by its address. |

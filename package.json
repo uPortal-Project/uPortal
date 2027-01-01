@@ -10,14 +10,14 @@
     "eslint-plugin-unicorn": "^55.0.0",
     "globals": "^15.1.0",
     "jsdom": "^29.1.1",
-    "postcss-scss": "^4.0.9",
+    "postcss": "^8.4.0",
     "prettier": "~3.10.0",
     "remark-cli": "^12.0.0",
     "remark-preset-lint-consistent": "^6.0.0",
     "remark-preset-lint-recommended": "^7.0.0",
     "remark-validate-links": "^13.0.0",
     "stylelint": "^16.0.0",
-    "stylelint-config-standard-scss": "^13.1.0",
+    "stylelint-config-standard": "^36.0.0",
     "stylelint-prettier": "^5.0.0",
     "vitest": "5.1.2"
   },
@@ -29,11 +29,11 @@
   ],
   "scripts": {
     "lint-js": "eslint . --report-unused-disable-directives --max-warnings 0",
-    "lint-scss": "stylelint **/*.scss !**/bootstrap/**/*.scss !**/build/**/*.scss",
+    "lint-css": "stylelint \"uPortal-webapp/src/main/webapp/media/skins/respondr/common/css/*.css\"",
     "lint-md": "remark -f *.md docs/**",
     "test-js": "vitest run --config uPortal-webapp/vitest.config.mjs",
     "format-js": "npm run lint-js -- --fix",
-    "format-scss": "npm run lint-scss -- --fix"
+    "format-css": "npm run lint-css -- --fix"
   },
   "remarkConfig": {
     "plugins": [
@@ -42,22 +42,19 @@
     ]
   },
   "stylelint": {
-    "customSyntax": "postcss-scss",
     "extends": [
-      "stylelint-config-standard-scss",
+      "stylelint-config-standard",
       "stylelint-prettier/recommended"
     ],
+    "ignoreFiles": [
+      "**/font-awesome.css"
+    ],
     "rules": {
-      "at-rule-no-unknown": null,
       "declaration-block-no-shorthand-property-overrides": null,
-      "function-no-unknown": null,
-      "scss/no-duplicate-dollar-variables": null,
       "media-feature-range-notation": [
         "prefix"
       ],
-      "media-query-no-invalid": null,
       "no-descending-specificity": null,
-      "no-invalid-position-at-import-rule": null,
       "prettier/prettier": [
         true,
         {
@@ -65,7 +62,6 @@
           "tabWidth": 2
         }
       ],
-      "property-no-unknown": null,
       "selector-class-pattern": null,
       "selector-id-pattern": null
     }
