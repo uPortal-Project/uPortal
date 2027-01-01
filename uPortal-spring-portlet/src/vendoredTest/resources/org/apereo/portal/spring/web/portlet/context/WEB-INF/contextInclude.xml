@@ -1,3 +1,4 @@
+<!-- Changed by uPortal (see uPortal-spring-portlet/README.md) -->
 <!-- Include snippet to be loaded via entity reference in applicationContext.xml -->
 
 	<bean id="father" class="org.apereo.portal.spring.tests.sample.beans.TestBean">

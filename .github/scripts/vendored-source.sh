@@ -105,6 +105,31 @@ copy_sources() {  # copy_sources <directory> <source directory>...: copy all of 
     done
 }
 
+add_notice() {  # add_notice <file>: print the file with the notice where a changed copy has it
+    # For a file that differs from upstream only in the names of its packages: a copy without the
+    # notice then differs from this. The rest stays as it is, also a last line without an end.
+    local notice after=0
+    notice="Changed by uPortal (see $(basename "$here")/README.md)"
+    case "$1" in
+        *.java)
+            # Below the license header, or at the top of a file without one
+            if [[ "$(head -n 1 "$1")" == "/*"* ]]; then after=$(grep -n -m 1 -F '*/' "$1" | cut -d : -f 1); fi
+            notice="// $notice"
+            ;;
+        *.xml)
+            # An XML declaration has to stay the first line
+            if [[ "$(head -n 1 "$1")" == "<?xml"* ]]; then after=1; fi
+            notice="<!-- $notice -->"
+            ;;
+        *.properties) notice="# $notice" ;;
+        # The output of this function goes to a file, and the annotation mustn't
+        *) problem 1 "$1 was changed, and add_notice doesn't know where its notice goes." >&2 ;;
+    esac
+    head -n "$after" "$1"
+    echo "$notice"
+    tail -n "+$((after + 1))" "$1"
+}
+
 compare() {  # compare: print the differences between $work/upstream and $work/uPortal
     # A file that only uPortal has is shown in full, so that a later change to it shows too. diff
     # gives 1 for differences, and more for an error. sed takes the options out of the line above

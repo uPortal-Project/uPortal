@@ -1,3 +1,4 @@
+// Changed by uPortal (see uPortal-spring-portlet/README.md)
 
 /*
  * Copyright 2002-2012 the original author or authors.

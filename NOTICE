@@ -28,7 +28,7 @@ This project includes:
  http://fortawesome.github.com/Font-Awesome
 
  Source code from Spring Framework 4.3.30.RELEASE (spring-webmvc-portlet,
- spring-webmvc and spring-web),
+ spring-webmvc and spring-web, and for tests spring-context and spring-beans),
  Copyright (c) 2002-2020 Pivotal, Inc., and from Spring Web Flow 2.4.8.RELEASE,
  Copyright (c) 2002-2018 SpringSource, a division of VMware, Inc., under the
  Apache License, Version 2.0, with changed package names, in the

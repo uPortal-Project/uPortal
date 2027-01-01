@@ -88,6 +88,14 @@ rename_test_packages() {
         -e 's|org/springframework/web/portlet|org/apereo/portal/spring/web/portlet|g'
 }
 
+mark_renamed() {  # mark_renamed <upstream file> <the same file with its packages renamed>
+    # New names are a change too, so the copy needs the notice. It isn't among the differences then
+    if ! cmp -s "$1" "$2"; then
+        add_notice "$2" > "$work/marked"
+        mv "$work/marked" "$2"
+    fi
+}
+
 find_upstream_test() {  # find_upstream_test <file>: the path in the repository of a copied test file, or nothing
     local file="$1" upstream copy
     while IFS='|' read -r upstream copy; do
@@ -126,6 +134,7 @@ while IFS= read -r file; do
     [ -n "$origin" ] || continue
     mkdir -p "$work/upstream/$(dirname "$file")"
     rename_packages "$work/jars/${origin%%|*}/${origin#*|}" > "$work/upstream/$file"
+    mark_renamed "$work/jars/${origin%%|*}/${origin#*|}" "$work/upstream/$file"
 done < <(cd "$work/uPortal" && find . -type f | sed 's|^\./||' | sort)
 
 # The tests go below test/, apart from the classes that uPortal runs
@@ -136,6 +145,7 @@ while IFS= read -r file; do
     echo "$(cut -d / -f 1-3 <<< "$origin") of $test_tag (test)" >> "$work/origins"
     mkdir -p "$work/upstream/test/$(dirname "$file")"
     rename_test_packages "$work/repository/$origin" > "$work/upstream/test/$file"
+    mark_renamed "$work/repository/$origin" "$work/upstream/test/$file"
 done < <(cd "$work/uPortal/test" && find . -type f | sed 's|^\./||' | sort)
 
 {

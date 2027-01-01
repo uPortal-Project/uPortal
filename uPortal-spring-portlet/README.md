@@ -41,7 +41,7 @@ Maven Central has no tests of Spring Framework. The files in `src/vendoredTest` 
 `v4.3.30.RELEASE` of [its repository](https://github.com/spring-projects/spring-framework), which is the
 commit `8e0d8f99e258cb4a2dd8bc2632c9881c51ed02bb`. Their packages are renamed too.
 
-* 14 of the 24 test classes of `spring-webmvc-portlet` are here. The other 10 test classes that aren't
+* 15 of the 24 test classes of `spring-webmvc-portlet` are here. The other 9 test classes that aren't
   copied.
 * The mocks of the portlet API and some beans and base classes that the tests use are here as well.
 * 10 classes of `spring-webmvc-portlet` itself are here only for the tests, such as
@@ -52,10 +52,11 @@ commit `8e0d8f99e258cb4a2dd8bc2632c9881c51ed02bb`. Their packages are renamed to
 
 ### The check
 
-[`expected-import.diff`](expected-import.diff) has every difference between the upstream
-files, with their packages renamed, and `src/vendored` and `src/vendoredTest`. The first lines count the
-files from each source. `./verify-import.sh` downloads the jars and the tag, checks the SHA-256 of the
-jars and the commit of the tag, and compares the differences with that file. The workflow `Vendored sources` runs it when this module changes.
+[`expected-import.diff`](expected-import.diff) has every difference between the upstream files, with
+their packages renamed, and `src/vendored` and `src/vendoredTest`. It leaves out the notice of a
+renamed file. The first lines count the files from each source. `./verify-import.sh` downloads the
+jars and the tag, checks the SHA-256 of the jars and the commit of the tag, and compares the
+differences with that file. The workflow `Vendored sources` runs it when this module changes.
 
 ## Changing a copied class
 
@@ -63,6 +64,7 @@ jars and the commit of the tag, and compares the differences with that file. The
    bug or security fix.
 2. Keep the upstream formatting. Spotless skips `src/vendored` and `src/vendoredTest`.
 3. Have the comment `Changed by uPortal (see uPortal-spring-portlet/README.md)` below the license
-   header of each changed file, also of a test. The Apache License 2.0 (section 4(b)) asks for a
-   notice, and `verify-import.sh` fails without it.
+   header of each changed file, also of a test. A file where only the names of packages changed has it
+   too. `add_notice` in `.github/scripts/vendored-source.sh` has the place in files without a header. The
+   Apache License 2.0 (section 4(b)) asks for a notice, and `verify-import.sh` fails without it.
 4. Run `./verify-import.sh --update` and commit `expected-import.diff` with the change.

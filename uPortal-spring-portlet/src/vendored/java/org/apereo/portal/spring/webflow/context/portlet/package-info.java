@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Changed by uPortal (see uPortal-spring-portlet/README.md)
 
 /**
  * Contains the PortletExternalContext implementation for calling into Web Flow from a Portlet.

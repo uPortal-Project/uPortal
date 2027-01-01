@@ -149,6 +149,39 @@ export TEXT=one
 row "an unchanged file and one of uPortal need no notice" 0 "> own" --print
 unset TEXT
 
+# add_notice, for the kinds of files that it knows
+add() {  # add <file name> <text>: the text with the notice
+    printf "$2" > "$WORK/$1"
+    (here=$WORK/module; eval "$(sed -n '/^add_notice()/,/^}/p' "$LIBRARY")"; add_notice "$WORK/$1")
+}
+added() {  # added <name> <file name> <text> <expected text>
+    cases=$((cases + 1))
+    if [ "$(add "$2" "$3"; echo .)" = "$(printf "$4"; echo .)" ]; then
+        echo "ok   $1"
+    else
+        failures=$((failures + 1))
+        echo "FAIL $1:"
+        add "$2" "$3" | sed 's/^/    /'
+    fi
+}
+notice="Changed by uPortal (see module/README.md)"
+added "below the header of a class" N.java '/*\n * (c)\n */\nclass N {}\n' "/*\n * (c)\n */\n// $notice\nclass N {}\n"
+added "only below the first comment" N.java '/* (c) */\n/** N */\n' "/* (c) */\n// $notice\n/** N */\n"
+added "at the top of a class without a header" N.java 'class N {}\n/** n */\n' "// $notice\nclass N {}\n/** n */\n"
+added "no end of line where there was none" N.java '/* (c) */\nclass N {}' "/* (c) */\n// $notice\nclass N {}"
+added "below an XML declaration" n.xml '<?xml version="1.0"?>\n<n/>\n' "<?xml version=\"1.0\"?>\n<!-- $notice -->\n<n/>\n"
+added "at the top of XML without one" n.xml '<n/>\n' "<!-- $notice -->\n<n/>\n"
+cases=$((cases + 1))
+echo a > "$WORK/n.txt"
+if (here=$WORK/module; eval "$(sed -n '/^problem()/,/^}/p; /^add_notice()/,/^}/p' "$LIBRARY")"; add_notice "$WORK/n.txt") > "$WORK/out" 2>&1 ||
+        ! grep -qF "doesn't know where its notice goes" "$WORK/out"; then
+    failures=$((failures + 1))
+    echo "FAIL another kind of file"
+else
+    echo "ok   another kind of file"
+fi
+added "at the top of properties" n.properties 'a=b\n' "# $notice\na=b\n"
+
 cases=$((cases + 1))
 if [ -f "$record" ] && [ ! -s "$record" ]; then
     echo "ok   the record is empty after all rows"

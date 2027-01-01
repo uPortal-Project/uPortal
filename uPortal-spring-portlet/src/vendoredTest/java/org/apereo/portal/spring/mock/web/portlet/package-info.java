@@ -7,5 +7,6 @@
  * (<a href="http://easymock.org/">EasyMock</a>) or
  * existing Portlet API mock objects.
  */
+// Changed by uPortal (see uPortal-spring-portlet/README.md)
 
 package org.apereo.portal.spring.mock.web.portlet;

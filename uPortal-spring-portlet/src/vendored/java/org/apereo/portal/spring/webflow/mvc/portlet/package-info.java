@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Changed by uPortal (see uPortal-spring-portlet/README.md)
 
 /**
  * The integration between Web Flow and Spring Portlet MVC, Spring's portlet application platform.
