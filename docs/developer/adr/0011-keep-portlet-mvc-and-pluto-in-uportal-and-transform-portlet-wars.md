@@ -115,8 +115,8 @@ State of December 2026:
   files.
 * **Drift.** `expected-import.diff` in each module has every difference from the official
   `-sources` jars. CI compares it with the source (`verify-import.sh`), so a change to a copy can't go
-  in without a change to that file. 126 files of Pluto differ, 3 of them because uPortal removed them,
-  and 19 of Spring.
+  in without a change to that file. Without the tests, 126 files of Pluto differ, 3 of them because
+  uPortal removed them, and 19 of Spring differ in more than the names of packages.
 * **The end.** The copy of Spring Portlet MVC can go when the last built-in portlet on it is replaced.
   ADR 0012 lists 16 that are left, among them the Soffit connector. The copy of Pluto stays as long as
   uPortal runs portlet WARs, whether bundled or an adopter's. No decision ends that.

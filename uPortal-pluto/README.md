@@ -112,6 +112,12 @@ differences, and `--update` records them.
   misspelled setter for it, so a JSP that used it didn't compile. It takes
   `FULL`, `PORTLET` and `PAGE`, or the values of these constants of
   `ResourceURL`.
+* **Bugs of Pluto that stay:** two tests show what Pluto does, which isn't
+  what it should do. For a servlet that is unavailable for good, the portlet's
+  `UnavailableException` has -1 seconds, and `isPermanent()` is false
+  (`PortletInvokerServiceTest`). A portlet that says it is unavailable for some
+  seconds is destroyed and stays out of service
+  (`PortletServletRegistrationTest`).
 * **Published as** `org.jasig.portal:uPortal-pluto-*` with uPortal's version.
   uPortal's own POMs depend on these instead of the Apache artifacts.
 

@@ -41,8 +41,8 @@ Maven Central has no tests of Spring Framework. The files in `src/vendoredTest` 
 `v4.3.30.RELEASE` of [its repository](https://github.com/spring-projects/spring-framework), which is the
 commit `8e0d8f99e258cb4a2dd8bc2632c9881c51ed02bb`. Their packages are renamed too.
 
-* 15 of the 24 test classes of `spring-webmvc-portlet` are here. The other 9 test classes that aren't
-  copied.
+* 15 of the 24 test classes of `spring-webmvc-portlet` are here. The other 9 are for classes that uPortal
+  doesn't run.
 * The mocks of the portlet API and some beans and base classes that the tests use are here as well.
 * 10 classes of `spring-webmvc-portlet` itself are here only for the tests, such as
   `StaticPortletApplicationContext`. uPortal doesn't run them.

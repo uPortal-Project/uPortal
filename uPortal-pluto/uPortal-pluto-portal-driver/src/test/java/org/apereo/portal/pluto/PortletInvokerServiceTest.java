@@ -160,11 +160,12 @@ public class PortletInvokerServiceTest {
         assertFalse(forAWhile.isPermanent());
         assertEquals(7, forAWhile.getUnavailableSeconds());
 
-        // Pluto gives -1 for a servlet that is out of service for good, and isPermanent() stays false
+        // For a servlet that is out of service for good, isPermanent() should be true (README.md)
         final UnavailableException forGood =
                 renderFails(
                         UnavailableException.class,
                         new jakarta.servlet.UnavailableException("gone"));
+        assertFalse(forGood.isPermanent());
         assertEquals(-1, forGood.getUnavailableSeconds());
     }
 

@@ -2,11 +2,12 @@ name: Vendored sources
 #
 # uPortal has copies of Apache Pluto (uPortal-pluto) and of Spring's Portlet MVC
 # (uPortal-spring-portlet) in its source. Each module's verify-import.sh downloads the official
-# -sources jars, checks their SHA-256, and compares the differences with the recorded ones in
-# expected-import.diff. So a change to a copy has to change that file too.
+# sources: from Maven Central the -sources jars and Pluto's source release, with their SHA-256 checked,
+# and from GitHub the tests of Spring, with the commit checked. It compares the differences with the
+# recorded ones in expected-import.diff. So a change to a copy has to change that file too.
 #
-# It runs only when a copy or the check changes, because it needs Maven Central, and the result
-# can't change otherwise.
+# It runs only when a copy or the check changes, because it needs Maven Central and GitHub, and the
+# result can't change otherwise.
 on:
   push:
     branches:
