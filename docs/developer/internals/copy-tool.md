@@ -15,7 +15,8 @@ what it promises about values, and how to extend it.
 
 1. `Planner` pairs the tables and columns of both databases by name, with the rules of the profiles.
    Anything it can't pair is an error. `TargetConstraintChecks` and `TargetCodePageChecks` look for
-   rows that the target would refuse or store changed. Exit status 2 means that nothing was written.
+   rows that the target would refuse or store changed. `TargetSettingChecks` warns about a database
+   setting that the portal expects. Exit status 2 means that nothing was written.
 2. `CopyJob` runs a Spring Batch job, with one parallel step for each table, or part of a table, at
    each level of the foreign key order. A cycle is broken at a nullable foreign key, which a second
    pass fills in. The metadata of the job is in memory. `--resume` reads from the two databases what

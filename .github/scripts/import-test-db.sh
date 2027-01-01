@@ -30,7 +30,8 @@ case "$command" in
             sqlserver-*)
                 docker exec "$container" /opt/mssql-tools18/bin/sqlcmd -b -C -S localhost \
                     -U sa -P uPortal-Harness-1 \
-                    -Q "IF DB_ID('${database}') IS NULL CREATE DATABASE ${database}"
+                    -Q "IF DB_ID('${database}') IS NULL CREATE DATABASE ${database};
+                        ALTER DATABASE ${database} SET READ_COMMITTED_SNAPSHOT ON"
                 ;;
             oracle-*)
                 # One statement per line, and stop on the first error (ORA messages are not a

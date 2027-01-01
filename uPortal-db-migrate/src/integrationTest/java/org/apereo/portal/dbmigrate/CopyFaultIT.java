@@ -1046,6 +1046,23 @@ public class CopyFaultIT {
     }
 
     @Test
+    public void aSqlServerTargetWithoutSnapshotReadsGetsAWarning() throws Exception {
+        Assumptions.assumeTrue(kind == Kind.SQLSERVER, "READ_COMMITTED_SNAPSHOT is SQL Server's");
+        String warning = "READ_COMMITTED_SNAPSHOT is off";
+        try (TestDatabase s = source();
+                TestDatabase t = target()) {
+            ToolRun off = ToolRun.run(s, t, rules(), "--dry-run");
+            assertEquals(DbMigrate.OK, off.status, off.toString());
+            assertTrue(off.output.contains(warning), off.toString());
+
+            t.server().readCommittedSnapshot(t);
+            ToolRun on = ToolRun.run(s, t, rules(), "--dry-run");
+            assertEquals(DbMigrate.OK, on.status, on.toString());
+            assertFalse(on.output.contains(warning), on.toString());
+        }
+    }
+
+    @Test
     public void partsOfATableWithAnIdentityKeyAreCopiedAtTheSameTime() throws Exception {
         Assumptions.assumeTrue(kind == Kind.SQLSERVER, "IDENTITY_INSERT is SQL Server's");
         try (TestDatabase s = source();

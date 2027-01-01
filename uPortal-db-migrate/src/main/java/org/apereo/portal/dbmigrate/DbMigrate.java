@@ -46,6 +46,7 @@ import org.apereo.portal.dbmigrate.plan.TableMapping;
 import org.apereo.portal.dbmigrate.plan.TablePart;
 import org.apereo.portal.dbmigrate.plan.TargetCodePageChecks;
 import org.apereo.portal.dbmigrate.plan.TargetConstraintChecks;
+import org.apereo.portal.dbmigrate.plan.TargetSettingChecks;
 import org.apereo.portal.dbmigrate.report.MigrationReport;
 import org.apereo.portal.dbmigrate.rules.RuleSet;
 import org.apereo.portal.dbmigrate.schema.Dialect;
@@ -521,6 +522,8 @@ public final class DbMigrate {
             TargetConstraintChecks.check(plan, s);
             // So does text the target's character set can't hold (MOD-I202)
             TargetCodePageChecks.check(plan, s, t);
+            // The portal expects this, not the copy
+            TargetSettingChecks.check(plan, t);
         }
     }
 

@@ -122,14 +122,16 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: true
-      # The SQL Server image has no setting that creates a database
+      # The SQL Server image has no setting that creates a database. uPortal expects
+      # READ_COMMITTED_SNAPSHOT to be on (MOD-I930)
       - name: Create the uportal database
         if: ${{ startsWith(matrix.vendor, 'sqlserver-') }}
         env:
           DB_CONTAINER: ${{ job.services.db.id }}
         run: >-
           docker exec "$DB_CONTAINER" /opt/mssql-tools18/bin/sqlcmd -C -S localhost
-          -U sa -P uPortal-Harness-1 -Q "IF DB_ID('uportal') IS NULL CREATE DATABASE uportal"
+          -U sa -P uPortal-Harness-1 -Q "IF DB_ID('uportal') IS NULL CREATE DATABASE uportal;
+          ALTER DATABASE uportal SET READ_COMMITTED_SNAPSHOT ON"
       - name: Run uPortal-webapp's tests on ${{ matrix.vendor }}
         env:
           DB_DRIVER: ${{ matrix.driver }}

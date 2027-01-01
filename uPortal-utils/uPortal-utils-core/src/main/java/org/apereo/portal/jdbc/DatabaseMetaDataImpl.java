@@ -305,6 +305,7 @@ public class DatabaseMetaDataImpl implements IDatabaseMetadata, InitializingBean
             this.getMetaData(conn);
             final JdbcTemplate jdbcTemplate = new JdbcTemplate(this.dataSource);
 
+            this.testSnapshotReads(jdbcTemplate);
             this.testDatabaseInitialized(jdbcTemplate);
             if (this.portalTablesExist) {
                 this.testOuterJoins(jdbcTemplate);
@@ -338,6 +339,33 @@ public class DatabaseMetaDataImpl implements IDatabaseMetadata, InitializingBean
             this.dbmdSupportsOuterJoins = dmd.supportsOuterJoins();
         } catch (SQLException sqle) {
             LOG.error("Error getting database meta data.", sqle);
+        }
+    }
+
+    /**
+     * On SQL Server, warns when READ_COMMITTED_SNAPSHOT is off (MOD-I930). With it, readers don't
+     * block writers, as on the other databases. The portal starts either way.
+     */
+    private void testSnapshotReads(final JdbcTemplate jdbcTemplate) {
+        if (!"Microsoft SQL Server".equals(this.databaseProductName)) {
+            return;
+        }
+        try {
+            if (jdbcTemplate
+                    .queryForList(
+                            "SELECT is_read_committed_snapshot_on FROM sys.databases"
+                                    + " WHERE name = DB_NAME()",
+                            Boolean.class)
+                    .contains(false)) {
+                LOG.warn(
+                        "READ_COMMITTED_SNAPSHOT is off in the portal's database. uPortal expects it to"
+                                + " be on, so that readers don't block writers. Without it, requests"
+                                + " can fail under load. Stop uPortal, switch it on and start uPortal"
+                                + " again. See \"SQL Server: switch READ_COMMITTED_SNAPSHOT on\" in"
+                                + " docs/UPGRADING-6.0.md.");
+            }
+        } catch (DataAccessException e) {
+            LOG.debug("Could not read whether READ_COMMITTED_SNAPSHOT is on.", e);
         }
     }
 

@@ -41,6 +41,10 @@ stopped, because some of these rights cover only what exists at that moment:
   Pass that schema as `--source-schema`.
 * **HSQLDB:** `SELECT` on each table and `USAGE` on each sequence.
 
+uPortal 6.0 also expects `READ_COMMITTED_SNAPSHOT` to be on in a SQL Server target
+([details](#sql-server-switch-read_committed_snapshot-on)). The copy works without it, but the tool warns
+you, because you have to switch it on before you start uPortal.
+
 uPortal 6.0 creates `nvarchar` columns on SQL Server, so they can store all characters. The bundled
 portlets, such as News Reader, still create `varchar` columns for their own tables there. Before it writes a
 row, the copy tool checks that the target can store your text. If a target has other columns or another
@@ -2255,6 +2259,34 @@ then sends text in the database's code page and other characters are lost. The c
 back characters that a 5.17 database didn't store. The primary keys of six tables, among them
 `UP_GROUP_MEMBERSHIP`, aren't clustered any more, because a clustered index has room for 900 bytes
 only.
+
+### SQL Server: switch READ_COMMITTED_SNAPSHOT on
+
+uPortal 6.0 expects the database setting `READ_COMMITTED_SNAPSHOT` to be on. Readers then see the last
+committed rows and don't block writers, as on the other databases. Without it, requests can fail under
+load. The setting is off by default in SQL Server and in Azure SQL Managed Instance, and on by default in
+Azure SQL Database. To see whether it is on, run this in the portal's database:
+
+```sql
+SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = DB_NAME();
+```
+
+It returns 1 when the setting is on. To switch it on:
+
+1. Stop uPortal on all servers, and everything else that uses the database.
+2. Run this statement, with the name of your database. It waits until no other connection to the
+   database is open.
+
+   ```sql
+   ALTER DATABASE uportal SET READ_COMMITTED_SNAPSHOT ON;
+   ```
+
+3. Start uPortal again.
+
+For a new database, do it before the first start. If you keep the events in a database of their own
+(`RawEventsJdbcUrl` or `AggrEventsJdbcUrl`), do the same there. uPortal doesn't check that one. uPortal
+logs a warning at startup when the setting is off, and so does the copy tool when the target has it off.
+Both go on without it.
 
 ### SQL Server: some unique keys are indexes with a filter
 
