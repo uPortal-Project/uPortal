@@ -44,12 +44,15 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.ldap.core.AttributesMapper;
 import org.springframework.ldap.core.ContextSource;
 import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.ldap.core.support.LdapContextSource;
 import org.springframework.ldap.core.support.SingleContextSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public class LdapAttributeSourceTest {
 
@@ -299,6 +302,29 @@ public class LdapAttributeSourceTest {
         assertEquals(100, found.people().size());
         assertFalse(found.complete());
         assertTrue(source.search(Map.of("name", List.of("Smith"))).complete());
+    }
+
+    /** It has no pages, so the directory gives its 100 entries at most. */
+    @Test
+    public void withTheOldPoolASearchStopsAtTheLimitOfTheDirectory() throws Exception {
+        final Object pool =
+                BeanUtils.instantiateClass(
+                        Class.forName(
+                                "org.springframework.ldap.pool.factory.PoolingContextSource"));
+        ReflectionTestUtils.invokeSetterMethod(
+                pool, "contextSource", connections, ContextSource.class);
+        source.setContextSource((ContextSource) pool);
+        source.setQueryAttributeMapping(Map.of("name", "sn"));
+        source.setUnmappedUsernameAttribute("uid");
+        source.setPageSize(40);
+        for (final int[] limitAndFound : new int[][] {{0, 100}, {3, 3}}) {
+            source.setMaxSearchResults(limitAndFound[0]);
+            final PeopleFound found = source.search(Map.of("name", List.of("Many*")));
+            assertEquals(limitAndFound[1], found.people().size());
+            assertFalse(found.complete());
+        }
+        assertTrue(source.search(Map.of("name", List.of("Smith"))).complete());
+        ((DisposableBean) pool).destroy();
     }
 
     /** The LdapTemplate ignores this error. */

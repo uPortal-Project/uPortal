@@ -48,4 +48,4 @@ uPortal-url 36
 uPortal-utils/uPortal-utils-cache 74
 uPortal-utils/uPortal-utils-core 106
 uPortal-web 131
-uPortal-webapp 1343
+uPortal-webapp 1344
