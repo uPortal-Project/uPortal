@@ -373,7 +373,7 @@
       }
 
       .search-loader {
-        background: #efefef url("../images/loading.gif") 50% 50% no-repeat;
+        background: #efefef url("./common/images/loading.gif") 50% 50% no-repeat;
         position: absolute;
         inset: 0;
 

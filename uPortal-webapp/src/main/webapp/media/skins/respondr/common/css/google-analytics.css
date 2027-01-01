@@ -44,7 +44,7 @@
       cursor: pointer;
       width: 15px;
       height: 15px;
-      background: url("../../../icons/destroy.png") no-repeat;
+      background: url("../icons/destroy.png") no-repeat;
 
       &:hover {
         background-position: calc(50% - var(--up-direction) * 50%) -15px;

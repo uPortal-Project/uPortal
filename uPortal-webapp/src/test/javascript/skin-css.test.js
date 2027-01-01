@@ -1,4 +1,4 @@
-import {readFileSync, readdirSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 import {describe, expect, test} from 'vitest';
@@ -40,6 +40,16 @@ describe('the files of the skin', () => {
         );
 
         expect(unknown).toEqual([]);
+    });
+
+    test('name images of the skin that exist, as seen from the joined file', () => {
+        const missing = declarations.flatMap(({value, place}) =>
+            [...value.matchAll(/url\("(\.[^"]+)"\)/g)]
+                .filter(([, url]) => !existsSync(path.resolve(SKINS, url)))
+                .map(([, url]) => `${place} ${url}`)
+        );
+
+        expect(missing).toEqual([]);
     });
 
     // A declaration with var() and a misspelled border style takes the border away
