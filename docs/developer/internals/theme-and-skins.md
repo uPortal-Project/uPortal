@@ -113,8 +113,6 @@ portlets.
 * The browser draws an open dialog over the page. A message that is appended to `<body>` is
   behind it and can't be used, so append it to the dialog.
 * `portal-analytics.js` still sets up the menus of portlets that have Bootstrap's markup.
-* The screenshots of the Marketplace are in a Bootstrap carousel. They are the last part of uPortal's
-  own pages that uses Bootstrap's scripts.
 
 ## Links and the settings window of a portlet in a region
 
@@ -213,8 +211,7 @@ Custom properties fit best.
 
 The form is on the page twice, because the portlet also writes it into the page's head. The colors
 are always visible, because `skinConfig.jsp` hides them with the class `hidden`, which Bootstrap 5
-doesn't have. Other leftovers of older Bootstrap versions are `data-ride` and `data-slide` in the
-Marketplace's `entry.jsp`, and `glyphicon` in `content.xsl`.
+doesn't have. Another leftover of an older Bootstrap version is `glyphicon` in `content.xsl`.
 
 Don't link to the portlet's `CONFIG` mode in the maximized state. The form then takes the place of
 the skin's CSS on that page. Use `data-lightbox-url`, as `skinBody.jsp` does.

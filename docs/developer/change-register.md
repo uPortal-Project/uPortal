@@ -977,6 +977,7 @@ Nobody updates them.
 | MOD-I1005 | Theme | The Respondr skin is plain CSS on Bootstrap's compiled CSS. The build only joins the files. The variables of a skin are CSS custom properties that start with `--up-`. |
 | MOD-I1006 | Theme | The sign for loading in the entity selector and the delete icon in the Google Analytics settings show again. The skin had wrong addresses for both. |
 | MOD-I1007 | Theme | The menus and dialogs of the theme use the browser's `<dialog>` and uPortal's own scripts. Bootstrap's scripts are on the page only for portlets. |
+| MOD-I1009 | Marketplace | The screenshots of a portlet are in a row that scrolls sideways. The arrows of the old carousel did nothing, and the pictures changed by themselves. |
 | MOD-I1010 | Web components | The web components are built and tested with Vite+ 1.12.0, Vitest 5.1.2 and Playwright 1.66.1. The unit tests of the theme use the same Vitest. |
 | MOD-I1011 | Web components | `<up-html-editor>` edits the HTML of a form's text box, with a formatted view and an HTML view. It is built on Tiptap and CodeMirror. It writes a fixed list of elements and shows what stored content has besides. |
 | MOD-I1012 | Web components | The HTML editor has no upload and no file browser. An image is added by its address. |

@@ -61,9 +61,6 @@
         border-top-right-radius:5px;
         border-bottom-right-radius:5px;
     }
-    #${n} .marketplace_carousel_inner div img{
-        margin:auto;
-    }
     #${n} .marketplace_section_header{
         font-family:'Arial Bold', 'Arial';
         font-weight:700;
@@ -125,28 +122,23 @@
         margin: 10px;
     }
 
-    #${n} .carousel-container {
-        margin: 0 auto;
+    #${n} .marketplace_screen_shots {
+        display: flex;
+        gap: 1em;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
     }
 
-    #${n} .marketplace_carousel_inner .carousel-caption {
-        background-color: rgba(32, 32, 32, 0.2);
-        border-radius: 25px;
-        -moz-border-radius: 25px;
-        -webkit-border-radius: 25px;
+    #${n} .marketplace_screen_shots figure {
+        flex: 0 0 100%;
+        margin: 0;
+        scroll-snap-align: start;
+        text-align: center;
     }
 
-    #${n} .marketplace_carousel_inner img {
-        max-height : 20em;
-        position:absolute;
-        top:0;
-        bottom:0;
-        right:0;
-        left:0;
-    }
-
-    #${n} .marketplace_carousel_inner .carousel-item{
-        height: 20em;
+    #${n} .marketplace_screen_shots img {
+        max-width: 100%;
+        max-height: 20em;
     }
 
     #${n} #${n}marketplace_user_review_input, #${n}marketplace_user_rating_submit_button{
@@ -323,37 +315,16 @@
         </div>
         <div class="row">
             <div class="offset-md-3 col-6">
-                <div class="carousel-container">
-                    <div id="${n}marketplace_screenshots_and_videos" class="carousel slide" data-ride="carousel" data-interval="9000" data-wrap="true">
-                        <div class="carousel-inner marketplace_carousel_inner" role="listbox">
-                            {% _(screenShots).each(function(screen, idx) { %}
-                                <div class="carousel-item marketplace_screen_shots {% if (idx === 0) { %} active {% } %}">
-                                    <img src="{%= screen.url %}" alt="screenshot for portlet">
-                                        {% _(screen.captions).each(function(caption) { %}
-                                            <div class="carousel-caption">
-                                                <h3>{%- caption %}</h3>
-                                            </div>
-                                        {% }); %}
-                                    </img>
-                                </div>
+                <%-- The arrow keys scroll it, so it can have the focus --%>
+                <div class="marketplace_screen_shots" role="group" tabindex="0" aria-label='<spring:message code="screenshots.cap" text="Screenshots/Videos" htmlEscape="true"/>'>
+                    {% _(screenShots).each(function(screen) { %}
+                        <figure>
+                            <img src="{%- screen.url %}" alt="screenshot for portlet">
+                            {% _(screen.captions).each(function(caption) { %}
+                                <figcaption>{%- caption %}</figcaption>
                             {% }); %}
-                        </div>
-                        {% if (screenShots.length > 1) { %}
-                            <ol class="carousel-indicators marketplace_carousel_indicators">
-                                {% _(screenShots).each(function(screen, idx) { %}
-                                    <li data-bs-target="#${n}marketplace_screenshots_and_videos" data-bs-slide-to="{%= idx %}"></li>
-                                {% }); %}
-                            </ol>
-                            <a class="carousel-control-prev carousel-marketplace-control" href="#${n}marketplace_screenshots_and_videos" role="button" data-slide="prev">
-                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                <span class="visually-hidden">Previous</span>
-                            </a>
-                            <a class="carousel-control-next carousel-marketplace-control" href="#${n}marketplace_screenshots_and_videos" role="button" data-slide="next">
-                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                <span class="visually-hidden">Next</span>
-                            </a>
-                        {% } %}
-                    </div>
+                        </figure>
+                    {% }); %}
                 </div>
             </div>
         </div>
@@ -943,9 +914,6 @@
 
         var ScreenShotController = Backbone.View.extend({
             template: _.template($('#${n}screen-shots').text(), null, templateSettings),
-            selectors: {
-                firstIndicator: '.marketplace_carousel_indicators > li:first-child'
-            },
             collection: undefined,
 
             initialize: function(options) {
@@ -982,7 +950,6 @@
                 this.$el.html(this.template({
                     screenShots: self.collection.toJSON()
                 }));
-                this.$(self.selectors.firstIndicator).addClass("active");
 
                 return this.$el;
             },
@@ -1015,7 +982,6 @@
         var updateRatingInstructions = function(messageText) {
             $("#${n}marketplace_rating_instructions").text(messageText);
         };
-        $(".marketplace_screen_shots:first").addClass("active");
         $(".marketplace_release_notes>li:nth-child(-n+"+
                 defaults.visibleReleaseNoteCount+")").addClass("marketplace_show");
         var lengthLink = $('#marketplace_show_more_less_link');
