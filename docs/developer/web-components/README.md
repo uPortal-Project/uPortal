@@ -342,8 +342,8 @@ For a component's author:
 
 These alternatives were rejected:
 
-* Redefining Bootstrap's tokens on `:host` misses 39 of the sheet's 143 rem lengths (Bootstrap
-  6.0.0-alpha.1), because class rules such as `.table` and `.dialog` set them again.
+* Redefining Bootstrap's tokens on `:host` misses 42 of the sheet's 146 rem lengths (Bootstrap
+  6.0.0-alpha.2), because class rules such as `.table` and `.dialog` set them again.
 * Removing the 10px root from Respondr would enlarge about 1,000 rem lengths of Bootstrap 5 in the
   theme and the portlets.
 * Sizes in px for each component would ignore a skin's own scale.

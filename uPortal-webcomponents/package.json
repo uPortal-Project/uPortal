@@ -32,7 +32,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "@xstate/graph": "3.0.4",
     "axe-core": "4.14.0",
-    "bootstrap": "6.0.0-alpha.1",
+    "bootstrap": "6.0.0-alpha.2",
     "playwright": "1.66.1",
     "sass": "1.105.1",
     "vite-plus": "1.12.0"

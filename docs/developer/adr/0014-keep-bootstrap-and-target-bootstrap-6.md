@@ -66,7 +66,7 @@ The plan:
    roots, plus one shared constructable stylesheet. Light DOM was rejected, because the page's own
    Bootstrap 5 rules would then apply to Bootstrap 6 markup.
 
-The state in 6.0: the web components and the admin pages use Bootstrap 6.0.0-alpha.1, each in a shadow
+The state in 6.0: the web components and the admin pages use Bootstrap 6.0.0-alpha.2, each in a shadow
 root. The Respondr skin is still on Bootstrap 5.3.9 and `@import`. Steps 2, 3 and 4 are open, and there
 is no compatibility stylesheet yet.
 
