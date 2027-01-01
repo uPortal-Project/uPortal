@@ -26,7 +26,7 @@ uPortal-persondir 35
 uPortal-pluto/uPortal-pluto-container 29
 uPortal-pluto/uPortal-pluto-container-driver-api 7
 uPortal-pluto/uPortal-pluto-portal-driver 19
-uPortal-pluto/uPortal-pluto-taglib 12
+uPortal-pluto/uPortal-pluto-taglib 13
 uPortal-portlets 82
 uPortal-rdbm 29
 uPortal-rendering 150

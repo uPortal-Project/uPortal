@@ -242,6 +242,20 @@ public class TaglibJspTest {
                 "</p:resourceURL>");
     }
 
+    /** A URL takes only the values of the constants, and the tag their names too. */
+    @Test
+    public void resourceUrlTakesTheNamesOfTheCacheability() throws Exception {
+        for (String name : new String[] {"FULL", "PORTLET", "PAGE"}) {
+            final Object value = ResourceURL.class.getField(name).get(null);
+            for (Object cacheability : new Object[] {name, value}) {
+                assertRenders(
+                        "/resource&setCacheability(" + value + ")",
+                        PORTLET_2,
+                        "<p:resourceURL cacheability=\"" + cacheability + "\" escapeXml=\"false\"/>");
+            }
+        }
+    }
+
     @Test
     public void currentRenderParametersAreCopiedAndAnEmptyParameterRemovesOne() throws Exception {
         when(request.getPrivateParameterMap())

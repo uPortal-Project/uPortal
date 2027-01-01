@@ -1986,18 +1986,28 @@ diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/ResourceURLTag286.java 
 > import jakarta.servlet.jsp.JspException;
 28d28
 < import javax.servlet.jsp.JspException;
-35a36,37
->  * Changed by uPortal (see uPortal-pluto/README.md): has the setter for the attribute cacheability.
+35a36,38
+>  * Changed by uPortal (see uPortal-pluto/README.md): has the setter for the attribute cacheability,
+>  * which also takes FULL, PORTLET and PAGE.
 >  * 
-132a135,142
+132a136,152
 > 	}
 > 
 > 	/**
 > 	 * uPortal: the setter for the attribute of the tag. Apache Pluto had only the misspelled one, so a
-> 	 * JSP with the attribute cacheability didn't compile.
+> 	 * JSP with the attribute cacheability didn't compile. It takes the names FULL, PORTLET and PAGE and
+> 	 * the values of these constants of ResourceURL, which are the only ones that a URL takes.
 > 	 */
 > 	public void setCacheability(String cacheability) {
-> 		setCachability(cacheability);
+> 		if ("FULL".equals(cacheability)) {
+> 			setCachability(ResourceURL.FULL);
+> 		} else if ("PORTLET".equals(cacheability)) {
+> 			setCachability(ResourceURL.PORTLET);
+> 		} else if ("PAGE".equals(cacheability)) {
+> 			setCachability(ResourceURL.PAGE);
+> 		} else {
+> 			setCachability(cacheability);
+> 		}
 diff upstream/uPortal-pluto-taglib/org/apache/pluto/tags/el/ApacheTaglibStandardExpressionEvaluatorProxy.java uPortal/uPortal-pluto-taglib/org/apache/pluto/tags/el/ApacheTaglibStandardExpressionEvaluatorProxy.java
 16a17
 > // Changed by uPortal (see uPortal-pluto/README.md)

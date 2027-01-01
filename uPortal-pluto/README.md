@@ -109,7 +109,9 @@ differences, and `--update` records them.
 * **Bugs of Pluto fixed here:** the ones that `MOD-I350` in the
   [change register](../docs/developer/change-register.md) names, and the
   attribute `cacheability` of `<portlet:resourceURL>`. Pluto's tag had only a
-  misspelled setter for it, so a JSP that used it didn't compile.
+  misspelled setter for it, so a JSP that used it didn't compile. It takes
+  `FULL`, `PORTLET` and `PAGE`, or the values of these constants of
+  `ResourceURL`.
 * **Published as** `org.jasig.portal:uPortal-pluto-*` with uPortal's version.
   uPortal's own POMs depend on these instead of the Apache artifacts.
 
