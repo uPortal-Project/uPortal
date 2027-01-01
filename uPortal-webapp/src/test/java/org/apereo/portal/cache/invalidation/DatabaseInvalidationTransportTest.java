@@ -345,7 +345,7 @@ public class DatabaseInvalidationTransportTest {
     @Test
     public void aServerThatCannotReadBatchesReportsItTwice() throws Exception {
         // B must not delete the batch before A can read it
-        final Duration keep = Duration.ofSeconds(3);
+        final Duration keep = Duration.ofSeconds(6);
         final Server a = server(keep);
         final Server b = server(keep);
         a.dataSource.failingBatches = true;
@@ -359,6 +359,29 @@ public class DatabaseInvalidationTransportTest {
         await("a report for the time since the first", () -> a.reports.get() == 2);
         Thread.sleep(10 * POLL.toMillis());
         assertEquals(2, a.reports.get());
+    }
+
+    /**
+     * On SQL Server a read can leave out a locked row. A already knows of a batch that it couldn't
+     * read, so it has to try again although B's row is locked.
+     */
+    @Test
+    public void aBatchOfALockedServerIsReadAgain() throws Exception {
+        final Duration keep = Duration.ofSeconds(6);
+        final Server a = new Server(new TestDataSource(database), keep);
+        servers.add(a);
+        a.dataSource.lockedOnSqlServer = "none";
+        a.transport.start(a);
+        final Server b = server(keep);
+        a.dataSource.failingBatches = true;
+        b.transport.send(new byte[] {1});
+        await("the report", () -> a.reports.get() == 1);
+        a.dataSource.lockedOnSqlServer = b.transport.getServerId();
+        Thread.sleep(10 * POLL.toMillis());
+        assertEquals(1, a.reports.get());
+        assertFalse(a.transport.isConnected(), "A can't read B's batch");
+        a.dataSource.failingBatches = false;
+        await("the batch", () -> a.received.size() == 1);
     }
 
     /** The channel had one more removal when the server ended. */

@@ -375,6 +375,14 @@ public final class DatabaseInvalidationTransport implements InvalidationTranspor
                     readBatches(connection, entry.getKey(), seen, receiver);
                 }
             }
+            for (String id : locked) {
+                // Batches that an earlier poll knew of and couldn't read. If this poll skipped
+                // them, it would still count as a good one
+                final Seen seen = servers.get(id);
+                if (seen != null && seen.row.lastBatch > seen.lastRead) {
+                    readBatches(connection, id, seen, receiver);
+                }
+            }
             for (Map.Entry<String, Seen> entry : servers.entrySet()) {
                 final Seen seen = entry.getValue();
                 if (late) {
