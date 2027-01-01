@@ -53,7 +53,7 @@ The address of an image in a rule is relative to your *skin.css*. To change the 
 write a rule and not a variable:
 
 ``` css
-#portalPageBody::before {
+.portal #portalPageBody::before {
   background-image: url("../images/mine.png");
 }
 ```

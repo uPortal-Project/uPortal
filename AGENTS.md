@@ -18,7 +18,7 @@ These override any instinct to "be helpful by doing more."
 - **Spring 7.1** (XML + annotation DI, no Spring Boot), **Hibernate 7.4** with JPA
 - **Portlet API 2.1** (JSR-286); **Soffit** REST alternative
 - **JUnit Jupiter 6.1.3 + Mockito 5.24.0** (NOT JUnit 4, except in uPortal-pluto and uPortal-spring-portlet); **Groovy 5.1** + Spock 2.5 for the Groovy tests in uPortal-webapp (the war has the same Groovy)
-- **JavaScript ES2021 + jQuery** (no React/Vue), plain **CSS** with nesting and custom properties on **Bootstrap 6.0.0-alpha.2** (webjar, CSS only; one deprecated `common.less` remains), **Node 24.11.1** (`nodejsVersion`) for the linters and the JavaScript tests
+- **JavaScript ES2021 + jQuery** (no React/Vue), plain **CSS** with nesting and custom properties on **Bootstrap 6.0.0-alpha.2** (webjar, CSS only), **Node 24.11.1** (`nodejsVersion`) for the linters and the JavaScript tests
 - **XSLT** rendering pipeline (calls Java extension functions, which JDK 24+ turns off; `TemplatesBuilder` turns them on, and `build.gradle` does for the tests); **CAS** SSO (Java client 4.1.1), **LDAP/Grouper** groups; **HSQLDB** dev / RDBMS prod
 - **AOSP Java style** via google-java-format 1.36.1 (driven by Spotless 8.10.4); Error Prone 2.50 at compile time
 

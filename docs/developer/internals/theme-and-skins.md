@@ -141,6 +141,12 @@ Some names exist in both versions with another meaning. The file deals with thes
 The numbers of the spacing classes changed as well. `mb-3` was 10px and is now 7px. The file
 leaves these alone, because new markup has the same names.
 
+## Skins of uPortal 5
+
+uPortal-start's task `skinConvertLess` turns a LESS skin into plain CSS. The converter is in its
+`etc/skin/converter`. It compares the variables with those of Respondr 5.17.2 and writes the changed ones with
+the prefix `--up-`. If you rename a variable of the skin, add the old name to the converter.
+
 ## Menus and dialogs
 
 The theme's own menus and dialogs don't use the scripts of Bootstrap. The page still loads those, for
@@ -189,7 +195,7 @@ root of an admin page.
 
 For skins: the X of a window has the color of `.modal-header`. A skin that colors only
 `.modal-title` has to color `.modal-header` too. The window is at least 600px wide only from a
-viewport of 640px (`content.css`). A LESS skin on `common.less` doesn't have any of these rules.
+viewport of 640px (`content.css`).
 
 The tests are `config-window.spec.ts` and `configure-link.spec.ts` in uPortal-start's
 `tests/ux/portlets`.

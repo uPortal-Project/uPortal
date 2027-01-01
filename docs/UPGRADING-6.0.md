@@ -1489,7 +1489,8 @@ for uPortal 6.
 the file is gone. In uPortal-start:
 
 1. Move your old skin out of `overlays/uPortal/src/main/webapp/media/skins/respondr`, both the
-   `.scss` file and the folder of the same name. The build stops when it finds a `.scss` file there.
+   `.scss` file and the folder of the same name. The build stops when it finds a `.scss` file there
+   without a `.css` file of the same name.
 2. Run `./gradlew skinGenerate -DskinName=<skinName>`. The name can be the old one.
 3. Move your colors and rules into the new files.
 
@@ -1516,7 +1517,25 @@ These points are different in the new skin:
 Another way is to compile your skin once more with the SCSS of uPortal 5.17, and keep the resulting
 CSS in place of the source. It won't have the later changes of uPortal's skin.
 
-**LESS skins** still compile in uPortal-start as before.
+**A site with a LESS skin** converts it with a task of uPortal-start. The build doesn't compile LESS for uPortal 6,
+and `common/common.less` is gone. Since 5.17.3 it only had Bootstrap in it, and none of uPortal's own styles.
+
+1. Put `<skinName>.less` and the folder `<skinName>` into
+   `overlays/uPortal/src/main/webapp/media/skins/respondr` and run
+   `./gradlew skinConvertLess -DskinName=<skinName>`. It writes the files that `skinGenerate` writes, and your
+   LESS files stay as they are. A skin with the name `defaultSkin` needs another name first, because the new skin
+   loads uPortal's `defaultSkin.css`.
+2. Read the notes at the top of `<skinName>/css/skin.css`. They list the variables that have no effect any more.
+   Below are the variables that you changed, as CSS variables, and your own rules with their nesting and mixins
+   written out.
+3. If the task stops because a mixin such as `.btn-skin` is undefined, your skin uses a rule of uPortal or Bootstrap
+   as a mixin. Write its declarations out, and run the task again. Write those of `:extend(.btn)` out as well, which
+   the task leaves out with a note.
+4. Look at the pages. A rule for markup that uPortal 6 has no more does nothing, and rules that repaired something in
+   uPortal 5 may not be needed.
+
+The links of the old template had less contrast. If you didn't change `@color3`, your links get the darker blue of
+uPortal 6.
 
 More changes:
 
@@ -1612,7 +1631,9 @@ settings if you don't want them.
   `var(--up-color1)`. The values of the portlet override those of the skin. Your own text colors for the header,
   tabs and buttons of the skin give way to white or black. The buttons `btn-skin` and `btn-skin-alt` have one color
   and no gradient, because a gradient can need both text colors.
-* **A skin that you compiled from SCSS or LESS** doesn't use the variables, so the colors don't change it.
+* **A LESS skin** had the colors compiled into it while "Dynamic Skins" was on. After you
+  [convert it](#the-respondr-skin-is-plain-css), it gets them like every other skin.
+* **CSS that you compiled from SCSS** and kept doesn't use the variables, so the colors don't change it.
 * **Tenants with their own skin portlet:** if both portlets have the colors on, the tenant's count. If only the
   portal's has, the tenant's pages have the portal's colors.
 * **A preference that isn't a color** in the form `#4065b0`, such as `red`, is ignored with a warning in the

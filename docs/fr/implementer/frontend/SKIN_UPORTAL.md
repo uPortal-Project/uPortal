@@ -10,37 +10,19 @@
 
 ## Créer une Skin
 
-1. Commencer par le dossier racine du code source uPortal
-2. Accéder au dossier *uportal-war/src/main/webapp/media/skins*
-3. Copier le dossier *defaultSkin/* et attribuez-lui un nom spécifique à votre institution (par exemple *wolverine/*)
-4. Copier le fichier *defaultSkin.less* et attribuez-lui le même nom (par exemple, *wolverine.less*)
-5. Modifier les imports dans le fichier de Skin pour pointer vers le dossier de skin. par exemple. *wolverine.less*
-
-    ``` less
-    /** DO NOT REMOVE OR ALTER THESE INCLUDES **/
-    @import "defaultSkin/less/variables.less";
-    @import "common/common.less";
-    /*******************************************/
-
-    @import "wolverine/less/variables.less";
-    @import "wolverine/less/skin.less";
-    ```
-
-6. Accéder au dossier *uportal-war/src/main/webapp/media/skins/respondr*
-7. Éditer *skinList.xml* pour pointer les noms `<skin-name>` et `<skin-key>` vers le nouveau nom de skin. Par exemple.
+1.  Dans uPortal-start, lancer `./gradlew skinGenerate -DskinName=wolverine`. La tâche écrit `wolverine.css`,
+    `wolverine-rtl.css`, le dossier `wolverine` et `skinList.xml` dans `overlays/uPortal/src/main/webapp/media/skins/respondr`.
+2.  Ajouter la Skin à `skinList.xml`, pour pouvoir la choisir dans la configuration de la portlet :
 
     ``` xml
     <skin>
         <skin-key>wolverine</skin-key>
         <skin-name>wolverine</skin-name>
-        <skin-description>
-            Basic skin for the Respondr theme based on Twitter Bootstrap and Responsive Design
-        </skin-description>
+        <skin-description>La Skin de notre université</skin-description>
     </skin>
     ```
 
-8.  Accéder au dossier *uportal-war/src/main/data/default_entities/portlet-definition*
-9.  Éditer *dynamic-respondr-skin.portlet-definition.xml* et ajouter une `<portal-preference>` avec un `<name>` de `PREFdynamicSkinName` et une `<value>` avec le nom de la Skin. Par exemple.
+3.  En faire la Skin du portail. Dans la définition de la portlet `dynamic-respondr-skin` :
 
     ``` xml
     <portlet-preference>
@@ -49,41 +31,29 @@
     </portlet-preference>
     ```
 
-10. Accéder au dossier *uportal-war/src/main/data/required_entities/stylesheet-descriptor*
-11. Éditer *Respondr.stylesheet-descriptor.xml* et changer la `<default-value>` pour le nom de la Skin. Par exemple. 
+4.  Importer la définition, puis lancer `./gradlew tomcatDeploy`.
+5.  Ajouter les nouveaux fichiers à Git.
 
-    ``` xml
-    <stylesheet-parameter>
-        <name>skin</name>
-        <default-value>wolverine</default-value>
-        <scope>PERSISTENT</scope>
-        <description>Skin name</description>
-    </stylesheet-parameter>
-    ```
-
-12. Lancer `ant initdb` pour appliquer ces changements en base.
-13. Lancer `ant clean deploy-war` pour lancer un Build du portail avec la nouvelle Skin.
-14. **Ne pas oublier d'ajouter la Skin à Git!**
+Une Skin LESS d'uPortal 5 doit être convertie avec
+`./gradlew skinConvertLess -DskinName=wolverine`.
 
 ## Configuration du Skin
 
-uPortal utilise des [variables Less](http://lesscss.org/features/#variables-feature) pour gérer les changements globaux de Skin.
-Des Changements peuvent être fait pour surcharger les [variables Bootstrap](/uportal-war/src/main/webapp/media/skins/respondr/common/bootstrap/variables.less) ou les [variables uPortal](/uportal-war/src/main/webapp/media/skins/respondr/defaultSkin/less/variables.less), les changements devraient surtout être fait au niveau du fichier `variable.less`.
+`wolverine/css/skin.css` contient les couleurs et les règles propres à la Skin, en CSS. Les couleurs sont des
+variables CSS. Leurs noms sont dans `media/skins/respondr/common/css/variables.css` d'uPortal :
+
+``` css
+:root {
+  --up-color1: #7a1f2b;
+  --up-color3: #6a1b9a;
+}
+```
 
 ## Notes additionnelles
 
 ### Dynamic Respondr Skin
 
-Les variables de `@color` 1-6 sont des valeurs personnalisables via la portlet dynamic respondr skin.
-
-``` less
-@color1
-@color2
-@color3
-@color4
-@color5
-@color6
-```
+Les variables `--up-color1` à `--up-color6` sont des valeurs personnalisables via la portlet dynamic respondr skin.
 
 ![Dynamic Respondr Skin Portlet Page](../../../images/dynamic-respondr-skin.png)
 
@@ -160,7 +130,7 @@ Pour appliquer la personnalisation créer un bean pour référencer l'ensemble d
 ### Effets de Page
 
 La couleur de fond et l'image de fond du portail peuvent recevoir des effets spéciaux.
-Modifier `@portal-page-body-background-image-filter` permet toutes les combinaisons possible de [filtres css](https://developer.mozilla.org/en-US/docs/Web/CSS/filter) d'être appliqué.
+Modifier `--up-portal-page-body-background-image-filter` permet toutes les combinaisons possible de [filtres css](https://developer.mozilla.org/en-US/docs/Web/CSS/filter) d'être appliqué.
 
 ![Effet sans background](../../../images/background-filter-none.png)
 

@@ -975,6 +975,7 @@ Nobody updates them.
 | MOD-I999 | Import and export | The portal doesn't run `.crn` scripts any more, because Cernunnos and the libraries that only it used are gone. The build fails when one of these libraries is in the WAR again. jaxen, which dom4j needs for XPath, moves from 1.1.1 to 2.1.0. |
 | MOD-I1000 | Import and export | The import leaves out a channel of uPortal 3 that isn't a portlet, and logs a warning. Before, it failed there with a `NullPointerException`. |
 | MOD-I1002 | Theme | The Dynamic Respondr Skin portlet writes its colors into the page as CSS variables, and the skin uses them. The LESS compiler, Rhino, the generated stylesheets and the storage in S3 with the AWS SDK are gone. Text on a chosen color is white or black. |
+| MOD-I1004 | Skin | uPortal has no LESS any more. uPortal-start's task `skinConvertLess` turns a LESS skin of uPortal 5 into plain CSS. |
 | MOD-I1005 | Theme | The Respondr skin is plain CSS on Bootstrap's compiled CSS. The build only joins the files. The variables of a skin are CSS custom properties that start with `--up-`. |
 | MOD-I1006 | Theme | The sign for loading in the entity selector and the delete icon in the Google Analytics settings show again. The skin had wrong addresses for both. |
 | MOD-I1007 | Theme | The menus and dialogs of the theme use the browser's `<dialog>` and uPortal's own scripts. Bootstrap's scripts are on the page only for portlets. |
