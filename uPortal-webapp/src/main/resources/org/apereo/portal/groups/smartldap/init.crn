@@ -18,18 +18,9 @@
     under the License.
 
 -->
-<!-- If using a ContextMapper, include an attribute of `context-mapper` without an `attributes-mapper` -->
+<!-- If using a ContextMapper, use an `ldap-search` with an attribute of `context-mapper` in place of this `for-each` -->
 <with-attribute key="FOLDERS" value="${groovy([:])}">
-    <ldap-search
-        context-source="${ldapContext}"
-        base-dn="${baseGroupDn}"
-        filter="${filter}"
-        scope="${groovy(javax.naming.directory.SearchControls.SUBTREE_SCOPE)}"
-        mapper-type="${mapperType}"
-        attributes-mapper="${attributesMapper}"
-        resolveMemberGroups="${resolveMemberGroups}"
-        attribute-name="record"
-        >
+    <for-each items="${groovy(smartLdapGroupStore.searchForRecords(baseGroupDn, filter, attributesMapper))}" attribute-name="record">
         <groovy>
             <script>
                 import org.apereo.portal.groups.smartldap.LdapRecord;
@@ -148,7 +139,7 @@
                 <log level="debug" logger-name="org.apereo.portal.groups.smartldap.init" >End subtasks</log>
             </subtasks>
         </groovy>
-    </ldap-search>
+    </for-each>
     <!--
         Add the folders in the search result.
     -->

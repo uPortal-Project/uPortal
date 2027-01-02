@@ -14,6 +14,9 @@
  */
 package org.apereo.portal.groups.smartldap;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -25,6 +28,10 @@ import java.util.Map;
 import java.util.Set;
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.concurrent.ConcurrentException;
 import org.apache.commons.lang3.concurrent.LazyInitializer;
@@ -141,8 +148,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
 
     // Cernunnos tech...
     private final ScriptRunner runner = new ScriptRunner();
-    private final Task initTask =
-            runner.compileTask(getClass().getResource("init.crn").toExternalForm());
+    private final URL initScript = getClass().getResource("init.crn");
+    private final Task initTask = runner.compileTask(initScript.toExternalForm());
 
     @Resource(name = "personAttributeDao")
     private IPersonAttributeDao personAttributeDao;
@@ -525,6 +532,12 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
         throw new UnsupportedOperationException(UNSUPPORTED_MESSAGE);
     }
 
+    /** Reads the groups that the filter finds, for init.crn. */
+    public List<Object> searchForRecords(
+            String baseDn, String filter, AttributesMapper<Object> mapper) {
+        return new SmartLdapSearch(ldapContext, baseDn, filter, mapper).search();
+    }
+
     public LdapRecord detectAndEliminateGroupReferences(
             LdapRecord record, List<String> groupChain) {
 
@@ -561,7 +574,6 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
                     childKey,
                     referenceDn,
                     baseGroupDn);
-            log.debug("Real base DN: {}", this.ldapContext.getReadWriteContext());
             if (childKey.contains(referenceDn)) {
                 // Make sure the one we found isn't already in the groupsSet;
                 // NOTE!... this test takes advantage of the implementation of
@@ -594,6 +606,32 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
     @PostConstruct
     private void postConstruct() {
         Factory.setInstance(this);
+        if (usesLdapSearch(initScript)) {
+            log.warn(
+                    "{} reads the LDAP groups with <ldap-search>. If the directory limits the"
+                            + " entries of an answer, the groups after the limit are missing in the"
+                            + " portal. docs/CHANGES.md of uPortal says what to change in the file.",
+                    initScript);
+        }
+    }
+
+    /** Whether it is a site's own init.crn from before the search in pages. */
+    private boolean usesLdapSearch(URL script) {
+        try (InputStream in = script.openStream()) {
+            // The new file has the name of the task in a comment
+            final XMLStreamReader xml =
+                    XMLInputFactory.newInstance()
+                            .createXMLStreamReader(script.toExternalForm(), in);
+            while (xml.hasNext()) {
+                if (xml.next() == XMLStreamConstants.START_ELEMENT
+                        && "ldap-search".equals(xml.getLocalName())) {
+                    return true;
+                }
+            }
+        } catch (IOException | XMLStreamException e) {
+            log.warn("Can't check how {} reads the LDAP groups", script, e);
+        }
+        return false;
     }
 
     private IEntityGroup getRootGroup() {
@@ -728,7 +766,8 @@ public final class SmartLdapGroupStore implements IEntityGroupStore {
                         "Both attributesMapper and contextMapper are set -- attributesMapper will be used");
             }
             req.setAttribute("mapperType", "attribute");
-            req.setAttribute("attributesMapper", attributesMapper);
+            req.setAttribute(
+                    "attributesMapper", new RangedAttributesMapper(attributesMapper, ldapContext));
         } else if (contextMapper != null) {
             req.setAttribute("mapperType", "context");
             req.setAttribute("contextMapper", contextMapper);
