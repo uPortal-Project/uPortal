@@ -35,10 +35,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.oauth.OAuthAccessor;
-import net.oauth.OAuthConsumer;
-import net.oauth.OAuthMessage;
-import net.oauth.OAuthServiceProvider;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
@@ -204,6 +200,7 @@ public class ZeroLeggedOAuthInterceptorTest {
                 is("74KNZJeDHnMBp0EMJ9ZHt/XKycU="));
     }
 
+    /** The signatures are recorded from net.oauth.core:oauth 20100527. */
     @Test
     public void signsAsTheOldLibraryDid() throws Exception {
         final Map<String, String> parameters = new LinkedHashMap<>();
@@ -213,25 +210,30 @@ public class ZeroLeggedOAuthInterceptorTest {
         parameters.put("oauth_nonce", "n*~1");
         parameters.put("oauth_version", "1.0");
         final String secret = "s&cret=+ \u00e9";
-        for (final String url :
+        for (final Map.Entry<String, String> expected :
                 List.of(
-                        "http://lrs.example.edu/statements",
-                        "http://lrs.example.edu",
-                        "http://lrs.example.edu/s?",
-                        "HTTPS://LRS.example.edu:443/a%20b/%7Ec?x=1",
-                        "http://lrs.example.edu:8080/s?b=2&a=2&a=1&a=&c",
-                        "http://lrs.example.edu:80/s?q=a+b%2Bc&agent=%7B%22n%22%3A%22%C3%A9%22%7D",
-                        "http://lrs.example.edu/s?a%2Fb=1&a-b=2&a=3&aa=4")) {
-            final OAuthMessage message = new OAuthMessage("PUT", url, parameters.entrySet());
-            message.sign(
-                    new OAuthAccessor(
-                            new OAuthConsumer(
-                                    null, "", secret, new OAuthServiceProvider("", "", ""))));
-
+                        Map.entry(
+                                "http://lrs.example.edu/statements",
+                                "TG4L68eF8q6mtzpX2hStFvnTb2U="),
+                        Map.entry("http://lrs.example.edu", "h2hTCfi6JSJci2v3ifZiEp3BCY0="),
+                        Map.entry("http://lrs.example.edu/s?", "k0gpy7CmQylEdqUQNodO0J/qOj4="),
+                        Map.entry(
+                                "HTTPS://LRS.example.edu:443/a%20b/%7Ec?x=1",
+                                "o60hmxGh8Rs9c5xBK02LMxpZ4r8="),
+                        Map.entry(
+                                "http://lrs.example.edu:8080/s?b=2&a=2&a=1&a=&c",
+                                "sUZBRLfO3E+pi4AREun3j9tIvi0="),
+                        Map.entry(
+                                "http://lrs.example.edu:80/s?q=a+b%2Bc&agent=%7B%22n%22%3A%22%C3%A9%22%7D",
+                                "XqLNaklWN1BHfXr24djNrMl/bCU="),
+                        Map.entry(
+                                "http://lrs.example.edu/s?a%2Fb=1&a-b=2&a=3&aa=4",
+                                "I/PenBWTv07dyinE1aftWzYCy7c="))) {
+            final String url = expected.getKey();
             assertThat(
                     url,
                     ZeroLeggedOAuthInterceptor.sign("PUT", URI.create(url), parameters, secret),
-                    is(message.getSignature()));
+                    is(expected.getValue()));
         }
     }
 }

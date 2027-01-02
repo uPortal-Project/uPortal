@@ -17,9 +17,7 @@ dependencies {
     compileOnly project(':uPortal-pluto:uPortal-pluto-portlet-api')
     compileOnly "${servletApiDependency}"
 
-    // JpaStatisticalSummaryTest compares with the statistics that uPortal had from it
-    testImplementation "org.apache.commons:commons-math3:${commonsMath3Version}"
-    // It also reads a stored row through Hibernate
+    // JpaStatisticalSummaryTest reads a stored row through Hibernate
     testImplementation "org.hsqldb:hsqldb:${hsqldbVersion}"
     testRuntimeOnly "jakarta.xml.bind:jakarta.xml.bind-api:${jaxbApiVersion}"
 }

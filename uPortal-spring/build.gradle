@@ -15,8 +15,6 @@ dependencies {
     compileOnly "${servletApiDependency}"
 
     testImplementation project(':uPortal-pluto:uPortal-pluto-portlet-api')
-    // ZeroLeggedOAuthInterceptorTest compares its signatures
-    testImplementation "net.oauth.core:oauth:${oauthVersion}"
     testImplementation "ch.qos.logback:logback-classic:${logbackVersion}"
     testImplementation "${servletApiDependency}"
 
