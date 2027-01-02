@@ -30,10 +30,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jgroups.Event;
 import org.jgroups.JChannel;
 import org.jgroups.MergeView;
+import org.jgroups.Message;
+import org.jgroups.View;
 import org.jgroups.protocols.TP;
+import org.jgroups.protocols.VERIFY_SUSPECT2;
+import org.jgroups.stack.Protocol;
+import org.jgroups.stack.ProtocolStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -182,6 +189,36 @@ public class JGroupsStackTest {
         assertOneCluster(5);
     }
 
+    /**
+     * A connection that closes makes a server a suspect, and the question whether it is there can
+     * be lost with the connection.
+     */
+    @Test
+    public void aServerStaysWhenTheFirstQuestionToItIsLost() throws Exception {
+        final JChannel asking = channel();
+        final VERIFY_SUSPECT2 verify =
+                asking.getProtocolStack().findProtocol(VERIFY_SUSPECT2.class);
+        final LosesTheFirstQuestion loses = new LosesTheFirstQuestion(verify.getId());
+        asking.getProtocolStack()
+                .insertProtocol(loses, ProtocolStack.Position.BELOW, verify.getClass());
+        asking.connect("test");
+        final JChannel other = channel();
+        other.connect("test");
+        assertOneCluster(2);
+        // The start itself can have made the other server a suspect
+        waitUntilNobodyIsSuspected(verify);
+        final View before = asking.getView();
+
+        loses.active = true;
+        loses.getUpProtocol().up(new Event(Event.SUSPECT, List.of(other.getAddress())));
+
+        waitUntilNobodyIsSuspected(verify);
+        // The view without a server that didn't answer follows at once
+        Thread.sleep(500);
+        assertTrue(loses.lost.get(), "No question was sent");
+        assertEquals(before, asking.getView());
+    }
+
     @Test
     public void theTransportIsConnectedWhileItIsInTheCluster() throws Exception {
         final JGroupsInvalidationTransport transport =
@@ -225,6 +262,14 @@ public class JGroupsStackTest {
         assertOneServerIsLeft(channels.get(0));
         assertEquals(count, received.get(), "Received batches");
         assertEquals(0, missed.get(), "Reports of missed batches");
+    }
+
+    private static void waitUntilNobodyIsSuspected(VERIFY_SUSPECT2 verify) throws Exception {
+        final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (System.nanoTime() < end && !verify.getSuspects().equals("[]")) {
+            Thread.sleep(10);
+        }
+        assertEquals("[]", verify.getSuspects(), "Suspects");
     }
 
     private static void assertOneServerIsLeft(JChannel channel) throws Exception {
@@ -290,6 +335,24 @@ public class JGroupsStackTest {
     private void set(String name, String value) {
         final String before = System.setProperty(name, value);
         propertiesBefore.putIfAbsent(name, before);
+    }
+
+    private static class LosesTheFirstQuestion extends Protocol {
+        private final short verifyId;
+        private volatile boolean active;
+        private final AtomicBoolean lost = new AtomicBoolean();
+
+        LosesTheFirstQuestion(short verifyId) {
+            this.verifyId = verifyId;
+        }
+
+        @Override
+        public Object down(Message message) {
+            if (active && message.getHeader(verifyId) != null && lost.compareAndSet(false, true)) {
+                return null;
+            }
+            return down_prot.down(message);
+        }
     }
 
     private static class NoReceiver implements InvalidationTransport.Receiver {

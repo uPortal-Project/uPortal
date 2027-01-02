@@ -100,6 +100,11 @@ Keep these when you change it:
   has no `AUTH` and no `ENCRYPT` protocol.
 * `TCP` reports a server whose connection ends (`enable_suspect_events`), so there is no `FD_SOCK2` and
   no second port.
+* When servers connect to each other at once, they keep one connection and close the other. Each can then
+  take the other for gone. `RepeatingVerifySuspect` is `VERIFY_SUSPECT2`, but it asks such a server more
+  than once, because one question can be lost with the connection. The cluster could then remove a server
+  that was running, until a merge brought it back. Its timeout is longer than `sock_conn_timeout`, because
+  a server can be silent for that long while it waits for a connection.
 * The servers find each other with `AnnouncingJdbcPing` in the table `UP_JGROUPS_SERVER`, without
   multicast. It is `JDBC_PING2` with two changes for servers that start together. It waits half a second
   between writing a server's row and reading the others', and it writes at `READ COMMITTED`. At the

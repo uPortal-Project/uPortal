@@ -63,7 +63,11 @@
          more often than in tcp.xml -->
     <MERGE3 min_interval="3s" max_interval="10s" />
     <FD_ALL3 timeout="40s" interval="5s" />
-    <VERIFY_SUSPECT2 timeout="1.5s" />
+    <!-- VERIFY_SUSPECT2 of JGroups, except that it asks a suspected server more than once. Servers
+         that start together can lose the first question with a connection that they close. A
+         server can also be silent while it waits for a new connection, for up to
+         sock_conn_timeout, so the timeout here is longer. -->
+    <org.apereo.portal.cache.invalidation.RepeatingVerifySuspect timeout="4s" />
     <pbcast.NAKACK2 use_mcast_xmit="false" />
     <UNICAST3 />
     <pbcast.STABLE desired_avg_gossip="50s" max_bytes="4M" />

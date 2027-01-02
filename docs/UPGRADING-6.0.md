@@ -2262,7 +2262,7 @@ to do. Otherwise:
    | `JDBC_PING` | `org.apereo.portal.cache.invalidation.AnnouncingJdbcPing`, with the table `UP_JGROUPS_SERVER` |
    | `FD_SOCK` | `enable_suspect_events` of `TCP`, without a port of its own |
    | `FD` | `FD_ALL3` |
-   | `VERIFY_SUSPECT` | `VERIFY_SUSPECT2` |
+   | `VERIFY_SUSPECT` | `org.apereo.portal.cache.invalidation.RepeatingVerifySuspect` |
    | `ASYM_ENCRYPT`, `AUTH` | the `tls` attributes of `TCP` |
    | `BARRIER`, `STATE_TRANSFER` | nothing. uPortal doesn't use them |
    | `org.apereo.portal.utils.cache.MergeViewNotifier` | nothing. The class is gone |
