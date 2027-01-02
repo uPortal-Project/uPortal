@@ -472,6 +472,10 @@ dev-only import that production bundles leave out.
 * `browser` (`*.browser.test.ts`), in headless Chromium through Playwright, for everything that
   touches custom elements, shadow DOM, styles, focus and the keyboard.
 
+The nightly set of CI, which is started by hand, also runs the tests of the HTML editor in Firefox
+and WebKit. Once Playwright has installed that browser,
+`TEST_BROWSER=webkit npx vp test run src/components/up-html-editor` does the same.
+
 Every component's browser tests cover each rendering state (loading, empty, error, populated);
 interactions and the events they emit; attribute and property reflection; the messages it uses;
 keyboard navigation and focus; an axe-core accessibility check in each state
