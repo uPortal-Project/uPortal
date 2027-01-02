@@ -137,7 +137,7 @@ case "${1:-}" in
         echo "Skipping ${sha:0:9}: listed in .github/vale/commit-exceptions.txt"
         continue
       fi
-      git log -1 --format=%B "$sha" | grep -vE '^(Co-Authored-By|Signed-off-by):' > "$dir/${sha:0:9}.md"
+      git log -1 --format=%B "$sha" | grep -viE '^(Co-Authored-By|Signed-off-by):' > "$dir/${sha:0:9}.md"
     done <<< "$commits"
     # tr, because BSD wc pads the count with spaces and the text below is read by vale.test.sh
     count=$(find "$dir" -name '*.md' | wc -l | tr -d ' ')
