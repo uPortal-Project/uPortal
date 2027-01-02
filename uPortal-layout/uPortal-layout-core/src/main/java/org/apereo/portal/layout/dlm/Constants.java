@@ -83,4 +83,12 @@ public class Constants {
     public static final String DIRECTIVE_PREFIX = "d";
     public static final String FRAGMENT_ID_USER_PREFIX = "u";
     public static final String FRAGMENT_ID_LAYOUT_PREFIX = "l";
+
+    /**
+     * Locks all profile rows of a user until the transaction ends. A save of the layout and a reset
+     * of all profiles both start with it. If they took the rows in different ways, they could
+     * deadlock. The parameter is the user's id.
+     */
+    public static final String LOCK_USER_PROFILES =
+            "UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?";
 }
