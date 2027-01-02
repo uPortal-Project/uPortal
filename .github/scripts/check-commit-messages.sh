@@ -18,6 +18,8 @@ fi
 
 types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
 pattern="^($types)(\\([a-z0-9._/-]+\\))?!?: [^A-Z]"
+# Read first, so that a range git can't resolve stops the script
+commits=$(git log --no-merges --first-parent "${since_args[@]}" --format='%H%x09%s' "${range[@]}")
 bad=0
 checked=0
 while IFS=$'\t' read -r sha subject; do
@@ -33,7 +35,7 @@ while IFS=$'\t' read -r sha subject; do
       echo "::error title=Commit ${sha:0:9}::${subject} -- ${p}"
     done
   fi
-done < <(git log --no-merges --first-parent "${since_args[@]}" --format='%H%x09%s' "${range[@]}")
+done <<< "$commits"
 
 echo "Checked ${checked} commit(s); ${bad} with problems."
 [ "$bad" -eq 0 ]

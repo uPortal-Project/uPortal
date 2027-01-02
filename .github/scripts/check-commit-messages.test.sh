@@ -53,6 +53,15 @@ row "a bad subject fails" 1 1 "$r" base..HEAD
 r="$WORK/empty"; repository "$r"
 row "an empty range passes" 0 0 "$r" base..HEAD
 
+cases=$((cases + 1))
+out=$(cd "$r" && "$SCRIPT" missing..HEAD 2>&1)
+if [ $? -ne 0 ] && grep -q "missing..HEAD" <<< "$out"; then
+    echo "ok   a range that git can't resolve fails"
+else
+    failures=$((failures + 1))
+    echo "FAIL a range that git can't resolve: $out"
+fi
+
 # The commits that a merge brings in are not checked, only those on the first-parent line.
 r="$WORK/merge"; repository "$r"
 git -C "$r" checkout -q -b other

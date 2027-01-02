@@ -127,6 +127,8 @@ case "${1:-}" in
     added=$(git log --format=%H --diff-filter=A -- .github/scripts/vale.sh | tail -1)
     since=()
     [ -n "$added" ] && since=(--since="$(git log -1 --format=%cI "$added")")
+    # Read first, so that a range git can't resolve stops the script
+    commits=$(git log --no-merges --first-parent "${since[@]}" --format=%H "$@")
     dir=$(mktemp -d)
     skip=$(grep -oE '^[0-9a-f]{40}' "$home/commit-exceptions.txt" 2>/dev/null || true)
     while read -r sha; do
@@ -136,7 +138,7 @@ case "${1:-}" in
         continue
       fi
       git log -1 --format=%B "$sha" | grep -vE '^(Co-Authored-By|Signed-off-by):' > "$dir/${sha:0:9}.md"
-    done < <(git log --no-merges --first-parent "${since[@]}" --format=%H "$@")
+    done <<< "$commits"
     # tr, because BSD wc pads the count with spaces and the text below is read by vale.test.sh
     count=$(find "$dir" -name '*.md' | wc -l | tr -d ' ')
     if [ "$count" -eq 0 ]; then

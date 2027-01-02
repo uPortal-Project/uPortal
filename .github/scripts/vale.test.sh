@@ -45,5 +45,7 @@ check "a listed commit is skipped" 0 "Skipping ${listed:0:9}" "$listed~1..$liste
 check "a commit after it still fails" 1 "1 error" "$listed..$unlisted"
 check "only the unlisted one fails in a range with both" 1 "Checked 1 commit message(s)." "$listed~1..$unlisted"
 
+check "a range that git can't resolve fails" 128 "missing..HEAD" missing..HEAD
+
 echo "$failures failed"
 [ "$failures" -eq 0 ]
