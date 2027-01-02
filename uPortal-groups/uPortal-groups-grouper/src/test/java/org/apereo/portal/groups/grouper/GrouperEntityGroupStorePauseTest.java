@@ -20,22 +20,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
-import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -73,9 +64,6 @@ import org.springframework.context.support.GenericApplicationContext;
 @Timeout(60)
 public class GrouperEntityGroupStorePauseTest {
 
-    /** Matches the port in src/test/resources/grouper.client.properties. */
-    private static final int PORT = 53619;
-
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
 
     private static final String GET_GROUPS =
@@ -104,8 +92,7 @@ public class GrouperEntityGroupStorePauseTest {
     private MockedStatic<EntityTypesLocator> entityTypes;
     private MockedStatic<ApplicationContextLocator> appContext;
 
-    private HttpServer server;
-    private ExecutorService serverPool;
+    private GrouperReplayServer server;
     private CountDownLatch release;
     private GrouperEntityGroupStore store;
     private final AtomicLong clock = new AtomicLong(0);
@@ -128,64 +115,30 @@ public class GrouperEntityGroupStorePauseTest {
     }
 
     @AfterEach
-    public void tearDown() {
+    public void tearDown() throws IOException {
         if (release != null) {
             release.countDown();
         }
         if (server != null) {
-            server.stop(0);
-        }
-        if (serverPool != null) {
-            serverPool.shutdownNow();
+            server.close();
         }
         appContext.close();
         entityTypes.close();
     }
 
-    private void startServer(HttpHandler handler) throws IOException {
-        server =
-                HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT), 0);
-        server.createContext("/", handler);
-        server.start();
+    private void startServer(GrouperReplayServer.Handler handler) throws IOException {
+        server = new GrouperReplayServer(handler);
     }
 
     /** Starts the happy-path getGroups server and returns a counter of the requests it receives. */
     private AtomicInteger startCountingServer() throws IOException {
         final AtomicInteger calls = new AtomicInteger();
         startServer(
-                (HttpExchange ex) -> {
+                ex -> {
                     calls.incrementAndGet();
-                    drain(ex);
-                    respond(ex, GET_GROUPS, true);
+                    ex.respond(GET_GROUPS, true);
                 });
         return calls;
-    }
-
-    private static void drain(HttpExchange ex) throws IOException {
-        ex.getRequestBody().readAllBytes();
-    }
-
-    private static void respond(HttpExchange ex, String body, boolean success) throws IOException {
-        final byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().add("Content-Type", "application/json");
-        ex.getResponseHeaders().add("X-Grouper-success", success ? "T" : "F");
-        ex.getResponseHeaders()
-                .add("X-Grouper-resultCode", success ? "SUCCESS" : "SUBJECT_NOT_FOUND");
-        ex.sendResponseHeaders(200, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(bytes);
-        }
-    }
-
-    private static void respond503(HttpExchange ex) throws IOException {
-        final byte[] bytes =
-                "<html><body>503 Service Unavailable</body></html>"
-                        .getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().add("Content-Type", "text/html");
-        ex.sendResponseHeaders(503, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(bytes);
-        }
     }
 
     private interface Call {
@@ -241,10 +194,9 @@ public class GrouperEntityGroupStorePauseTest {
     public void aProperAnswerAboutOneSubjectStartsNoPause() throws Exception {
         final AtomicInteger calls = new AtomicInteger();
         startServer(
-                (HttpExchange ex) -> {
+                ex -> {
                     calls.incrementAndGet();
-                    drain(ex);
-                    respond(ex, GET_GROUPS_NOT_FOUND, false);
+                    ex.respond(GET_GROUPS_NOT_FOUND, false);
                 });
         final IEntity ghost = person("ghost");
 
@@ -262,10 +214,9 @@ public class GrouperEntityGroupStorePauseTest {
     public void aProxyErrorPausesLikeAnOutage() throws Exception {
         final AtomicInteger calls = new AtomicInteger();
         startServer(
-                (HttpExchange ex) -> {
+                ex -> {
                     calls.incrementAndGet();
-                    drain(ex);
-                    respond503(ex);
+                    ex.respond503();
                 });
         final IEntity jstudent = person("jstudent");
 
@@ -307,20 +258,13 @@ public class GrouperEntityGroupStorePauseTest {
         final CountDownLatch inHandler = new CountDownLatch(1);
         release = new CountDownLatch(1);
         final AtomicInteger calls = new AtomicInteger();
-        serverPool = Executors.newCachedThreadPool();
-        server =
-                HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT), 0);
-        server.setExecutor(serverPool);
-        server.createContext(
-                "/",
-                (HttpExchange ex) -> {
+        startServer(
+                ex -> {
                     calls.incrementAndGet();
                     inHandler.countDown();
                     awaitLatch(release);
-                    drain(ex);
-                    respond(ex, GET_GROUPS, true);
+                    ex.respond(GET_GROUPS, true);
                 });
-        server.start();
 
         clock.addAndGet(31L * NANOS_PER_SECOND);
 
@@ -441,30 +385,23 @@ public class GrouperEntityGroupStorePauseTest {
             AtomicBoolean answer,
             boolean holdmeSucceeds)
             throws IOException {
-        serverPool = Executors.newCachedThreadPool();
-        server =
-                HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT), 0);
-        server.setExecutor(serverPool);
-        server.createContext(
-                "/",
-                (HttpExchange ex) -> {
-                    final String body =
-                            new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        startServer(
+                ex -> {
+                    final String body = ex.request;
                     if (body.contains("holdme")) {
                         inHandlerA.countDown();
                         awaitLatch(releaseA);
                         if (holdmeSucceeds) {
-                            respond(ex, GET_GROUPS, true);
+                            ex.respond(GET_GROUPS, true);
                         } else {
-                            respond503(ex);
+                            ex.respond503();
                         }
                     } else if (answer.get()) {
-                        respond(ex, GET_GROUPS, true);
+                        ex.respond(GET_GROUPS, true);
                     } else {
-                        respond503(ex);
+                        ex.respond503();
                     }
                 });
-        server.start();
     }
 
     private Thread inFlight(IEntity subject) {

@@ -20,14 +20,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
-import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -72,9 +65,6 @@ import org.springframework.context.support.GenericApplicationContext;
  * a chosen free port. Linux sets SO_REUSEADDR, so rebinding the port across tests works.
  */
 public class GrouperEntityGroupStoreReplayTest {
-
-    /** Matches the port in src/test/resources/grouper.client.properties. */
-    private static final int PORT = 53619;
 
     private static final String FIND_GROUPS =
             "{\"WsFindGroupsResults\":{"
@@ -140,7 +130,7 @@ public class GrouperEntityGroupStoreReplayTest {
     private MockedStatic<EntityTypesLocator> entityTypes;
     private MockedStatic<ApplicationContextLocator> appContext;
 
-    private HttpServer server;
+    private GrouperReplayServer server;
     private CountDownLatch release;
     private GrouperEntityGroupStore store;
 
@@ -160,31 +150,27 @@ public class GrouperEntityGroupStoreReplayTest {
     }
 
     @AfterEach
-    public void tearDown() {
+    public void tearDown() throws IOException {
         if (release != null) {
             release.countDown();
         }
         if (server != null) {
-            server.stop(0);
+            server.close();
         }
         appContext.close();
         entityTypes.close();
     }
 
-    private void startServer(HttpHandler handler) throws IOException {
-        server =
-                HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT), 0);
-        server.createContext("/", handler);
-        server.start();
+    private void startServer(GrouperReplayServer.Handler handler) throws IOException {
+        server = new GrouperReplayServer(handler);
     }
 
     /** The happy-path server, which answers each call by the kind of request it receives. */
     private void startReplayServer() throws IOException {
         startServer(
-                (HttpExchange ex) -> {
-                    final String request =
-                            new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-                    respond(ex, bodyFor(request), true);
+                ex -> {
+                    final String request = ex.request;
+                    ex.respond(bodyFor(request), true);
                 });
     }
 
@@ -199,18 +185,6 @@ public class GrouperEntityGroupStoreReplayTest {
             return HAS_MEMBER;
         }
         return request.contains("test:sub") ? FIND_GROUP_SUB : FIND_GROUPS;
-    }
-
-    private static void respond(HttpExchange ex, String body, boolean success) throws IOException {
-        final byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().add("Content-Type", "application/json");
-        ex.getResponseHeaders().add("X-Grouper-success", success ? "T" : "F");
-        ex.getResponseHeaders()
-                .add("X-Grouper-resultCode", success ? "SUCCESS" : "SUBJECT_NOT_FOUND");
-        ex.sendResponseHeaders(200, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(bytes);
-        }
     }
 
     private interface Call {
@@ -344,7 +318,7 @@ public class GrouperEntityGroupStoreReplayTest {
     // nothing, so a user who is simply in no Grouper group does not freeze their layout.
     @Test
     public void whenGrouperDoesNotKnowThePersonNothingIsNoted() throws Exception {
-        startServer((HttpExchange ex) -> respond(ex, GET_GROUPS_NOT_FOUND, false));
+        startServer(ex -> ex.respond(GET_GROUPS_NOT_FOUND, false));
         final IEntity person = new EntityImpl("ghost", IPerson.class);
 
         final Set<String> noted =
@@ -360,13 +334,13 @@ public class GrouperEntityGroupStoreReplayTest {
     public void whenGrouperIsSlowPastTheTimeoutTheFailureIsNoted() throws Exception {
         release = new CountDownLatch(1);
         startServer(
-                (HttpExchange ex) -> {
+                ex -> {
                     try {
                         release.await(30, TimeUnit.SECONDS);
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     }
-                    respond(ex, FIND_GROUPS, true);
+                    ex.respond(FIND_GROUPS, true);
                 });
         final IEntity person = new EntityImpl("jstudent", IPerson.class);
         final Set<String> grouper = new HashSet<>(Arrays.asList("Grouper"));
