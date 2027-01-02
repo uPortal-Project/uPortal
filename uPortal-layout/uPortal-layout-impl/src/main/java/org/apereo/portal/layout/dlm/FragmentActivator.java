@@ -340,9 +340,10 @@ public class FragmentActivator {
                 profile = userLayoutStore.getSystemProfileByFname(profile.getProfileFname());
 
             view.setProfileId(profile.getProfileId());
-            view.setLayoutId(profile.getLayoutId());
 
             layout = userLayoutStore.getFragmentLayout(owner, profile);
+            // The read gives the profile the id of the layout, if another profile had it
+            view.setLayoutId(profile.getLayoutId());
             Element root = layout.getDocumentElement();
             root.setAttribute(
                     Constants.ATT_ID,

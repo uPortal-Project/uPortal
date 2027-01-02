@@ -35,6 +35,7 @@ import javax.annotation.Resource;
 import javax.sql.DataSource;
 import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.IUserProfile;
+import org.apereo.portal.PortalException;
 import org.apereo.portal.UserProfile;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManager;
@@ -436,6 +437,10 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
         //        int layoutId=profile.getLayoutId();
         // but for now:
         final int storedLayoutId = getLayoutID(realUserId, profile.getProfileId());
+        if (storedLayoutId != 0) {
+            // The profile may have had none, see getLayoutID
+            profile.setLayoutId(storedLayoutId);
+        }
 
         // First time, grab the default layout for this user
         final Tuple<Integer, Integer> userLayoutIds =
@@ -1250,12 +1255,11 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
 
                                             if (firstLayout) {
                                                 sql =
-                                                        "UPDATE UP_USER_PROFILE SET LAYOUT_ID=1 WHERE USER_ID=? AND PROFILE_ID=?";
+                                                        "UPDATE UP_USER_PROFILE SET LAYOUT_ID=1 WHERE USER_ID=?";
                                                 pstmt = con.prepareStatement(sql);
                                                 try {
                                                     pstmt.clearParameters();
                                                     pstmt.setInt(1, userId);
-                                                    pstmt.setInt(2, profileId);
                                                     logger.debug(sql);
                                                     pstmt.executeUpdate();
                                                 } finally {
@@ -1450,21 +1454,68 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
     }
 
     /**
-     * Returns the current layout ID for the user and profile. If the profile doesn't exist or the
-     * layout_id field is null 0 is returned.
+     * Refuses to read the layout of a fragment's owner whose profile was imported and whose layout
+     * wasn't yet. With the system's layout in its place, the users of the fragment would lose their
+     * changes to it. Only the profile that is read counts, so this refuses nobody who could sign in
+     * before.
+     */
+    protected void requireImportedLayout(IPerson owner, IUserProfile profile) {
+        final int named =
+                jdbcOperations.queryForObject(
+                        "SELECT COUNT(*) FROM UP_USER_PROFILE "
+                                + "WHERE USER_ID=? AND PROFILE_ID=? AND LAYOUT_ID<>0",
+                        Integer.class,
+                        owner.getID(),
+                        profile.getProfileId());
+        if (named > 0 && getLayoutID(owner.getID(), profile.getProfileId()) == 0) {
+            throw new PortalException(
+                    "User '"
+                            + owner.getUserName()
+                            + "' has an imported profile and no layout. Import the user's layout");
+        }
+    }
+
+    /**
+     * Returns the current layout ID for the user and profile. A user has one layout for all
+     * profiles, so if this one names none, the layout of another profile counts. The first save
+     * used to write the ID only into its own profile, and the first save of another profile then
+     * replaced the user's layout.
+     *
+     * <p>An ID without a layout doesn't count. The import of a profile sets it to 1 before the
+     * user's layout is imported, and the user may have none. If only parts of a layout are there,
+     * they count for the profile that names it: reading them fails, and they must not be replaced.
+     * Another profile's layout counts only if no node is missing. If no profile has a layout, 0 is
+     * returned.
      *
      * @param userId The userId for the profile
      * @param profileId The profileId for the profile
-     * @return The layout_id field or 0 if it does not exist or is null
+     * @return The ID of the user's layout or 0 if there is none
      */
     private int getLayoutID(final int userId, final int profileId) {
         return jdbcOperations.execute(
                 (ConnectionCallback<Integer>)
                         con -> {
                             String query =
-                                    "SELECT LAYOUT_ID "
-                                            + "FROM UP_USER_PROFILE "
-                                            + "WHERE USER_ID=? AND PROFILE_ID=?";
+                                    "SELECT UUP.LAYOUT_ID "
+                                            + "FROM UP_USER_PROFILE UUP "
+                                            + "WHERE UUP.USER_ID=? AND UUP.LAYOUT_ID<>0 "
+                                            + "AND ((EXISTS (SELECT 1 FROM UP_USER_LAYOUT UUL "
+                                            + "INNER JOIN UP_LAYOUT_STRUCT ULS ON ULS.USER_ID=UUL.USER_ID "
+                                            + "AND ULS.LAYOUT_ID=UUL.LAYOUT_ID AND ULS.STRUCT_ID=UUL.INIT_STRUCT_ID "
+                                            + "WHERE UUL.USER_ID=UUP.USER_ID AND UUL.LAYOUT_ID=UUP.LAYOUT_ID) "
+                                            + "AND NOT EXISTS (SELECT 1 FROM UP_LAYOUT_STRUCT P "
+                                            + "LEFT JOIN UP_LAYOUT_STRUCT N ON N.USER_ID=P.USER_ID "
+                                            + "AND N.LAYOUT_ID=P.LAYOUT_ID AND N.STRUCT_ID=P.NEXT_STRUCT_ID "
+                                            + "LEFT JOIN UP_LAYOUT_STRUCT C ON C.USER_ID=P.USER_ID "
+                                            + "AND C.LAYOUT_ID=P.LAYOUT_ID AND C.STRUCT_ID=P.CHLD_STRUCT_ID "
+                                            + "WHERE P.USER_ID=UUP.USER_ID AND P.LAYOUT_ID=UUP.LAYOUT_ID "
+                                            + "AND ((P.NEXT_STRUCT_ID<>0 AND N.STRUCT_ID IS NULL) "
+                                            + "OR (P.CHLD_STRUCT_ID<>0 AND C.STRUCT_ID IS NULL)))) "
+                                            + "OR (UUP.PROFILE_ID=? AND (EXISTS (SELECT 1 FROM UP_USER_LAYOUT UUL "
+                                            + "WHERE UUL.USER_ID=UUP.USER_ID AND UUL.LAYOUT_ID=UUP.LAYOUT_ID) "
+                                            + "OR EXISTS (SELECT 1 FROM UP_LAYOUT_STRUCT ULS "
+                                            + "WHERE ULS.USER_ID=UUP.USER_ID AND ULS.LAYOUT_ID=UUP.LAYOUT_ID)))) "
+                                            + "ORDER BY CASE WHEN UUP.PROFILE_ID=? THEN 0 ELSE 1 END, UUP.PROFILE_ID";
 
                             int layoutId = 0;
                             PreparedStatement pstmt = con.prepareStatement(query);
@@ -1477,14 +1528,11 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
 
                             pstmt.setInt(1, userId);
                             pstmt.setInt(2, profileId);
+                            pstmt.setInt(3, profileId);
                             try {
                                 ResultSet rs = pstmt.executeQuery();
                                 if (rs.next()) {
                                     layoutId = rs.getInt(1);
-
-                                    if (rs.wasNull()) {
-                                        layoutId = 0;
-                                    }
                                 }
                             } finally {
                                 pstmt.close();

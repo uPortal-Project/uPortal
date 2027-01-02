@@ -196,7 +196,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             final Document layout = DocumentFactory.getThreadDocument();
             final UserView userView =
                     this.fragmentUtils.getUserView(fragmentDefinition, defaultLocale);
-            if (userView == null) {
+            if (userView == null || userView.getLayout() == null) {
                 logger.warn(
                         "No UserView found for FragmentDefinition {}, it will be skipped.",
                         fragmentDefinition.getName());
@@ -237,7 +237,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
             // UserView may be missing if the fragment isn't defined correctly
             final UserView userView = this.fragmentUtils.getUserView(fragmentDefinition, locale);
-            if (userView == null) {
+            if (userView == null || userView.getLayout() == null) {
                 logger.warn(
                         "No UserView is present for fragment {} it will be skipped when loading distributed stylesheet user preferences",
                         fragmentDefinition.getName());
@@ -1230,6 +1230,10 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         final String userName = (String) person.getAttribute("username");
         final FragmentDefinition ownedFragment =
                 this.fragmentUtils.getFragmentDefinitionByOwner(person);
+        if (ownedFragment != null) {
+            // The owner's first save would make the system's layout the fragment
+            requireImportedLayout(person, profile);
+        }
         final boolean isLayoutOwnerDefault = this.isLayoutOwnerDefault(person);
         final Set<String> fragmentNames = new LinkedHashSet<>();
 
@@ -1358,7 +1362,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
      */
     @Override
     public Document getFragmentLayout(IPerson person, IUserProfile profile) {
-
+        requireImportedLayout(person, profile);
         return this._safeGetUserLayout(person, profile);
     }
 
@@ -1520,7 +1524,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             for (final FragmentDefinition fragmentDefinition : fragments) {
                 final UserView userView =
                         this.fragmentUtils.getUserView(fragmentDefinition, defaultLocale);
-                if (userView == null) {
+                if (userView == null || userView.getLayout() == null) {
                     logger.warn(
                             "No UserView is present for fragment {} it will be skipped when fragment node information",
                             fragmentDefinition.getName());
@@ -1892,6 +1896,7 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
 
         final IUserProfile profile =
                 this.getUserProfileByFname(person, UserProfile.DEFAULT_PROFILE_FNAME);
+        requireImportedLayout(person, profile);
         final DistributedUserLayout userLayout = this.getUserLayout(person, profile);
 
         return new Tuple<>(userName, userLayout);

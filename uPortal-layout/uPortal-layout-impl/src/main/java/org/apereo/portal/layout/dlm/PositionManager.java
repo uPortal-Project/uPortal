@@ -256,19 +256,22 @@ public class PositionManager {
     /**
      * This method is responsible for preventing nodes with lower precedence from being located to
      * the left (lower sibling order) of nodes having a higher precedence and moveAllowed="false".
+     * They go to the right of it, in the order that they have.
      */
     static void applyLowerPrecedence(List<NodeInfo> order) {
         for (int i = 0; i < order.size(); i++) {
             NodeInfo ni = order.get(i);
             if (ni.getNode().getAttribute(Constants.ATT_MOVE_ALLOWED).equals("false")) {
-                for (int j = 0; j < i; j++) {
-                    NodeInfo lefty = order.get(j);
+                List<NodeInfo> lower = new ArrayList<>();
+                for (NodeInfo lefty : order.subList(0, i)) {
                     if (lefty.getPrecedence() == null
                             || lefty.getPrecedence().isLessThan(ni.getPrecedence())) {
-                        order.remove(j);
-                        order.add(i, lefty);
+                        lower.add(lefty);
                     }
                 }
+                order.removeAll(lower);
+                i -= lower.size();
+                order.addAll(i + 1, lower);
             }
         }
     }

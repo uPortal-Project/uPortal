@@ -38,6 +38,7 @@ import org.apereo.portal.IUserProfile;
 import org.apereo.portal.PortalException;
 import org.apereo.portal.events.IPortalLayoutEventFactory;
 import org.apereo.portal.layout.IUserLayout;
+import org.apereo.portal.layout.IUserLayoutHelper;
 import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.layout.PortletSubscribeIdResolver;
@@ -58,6 +59,7 @@ import org.apereo.portal.security.PersonFactory;
 import org.apereo.portal.spring.locator.PortletDefinitionRegistryLocator;
 import org.apereo.portal.xml.XmlUtilities;
 import org.apereo.portal.xml.xpath.XPathOperations;
+import org.apereo.services.persondir.support.NamedPersonImpl;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.w3c.dom.Document;
@@ -82,6 +84,7 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
     private IPortalLayoutEventFactory portalEventFactory;
     private IAuthorizationService authorizationService;
     private IUserIdentityStore userIdentityStore;
+    private IUserLayoutHelper userLayoutHelper;
 
     protected final IPerson owner;
     protected final IUserProfile profile;
@@ -126,6 +129,11 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
     @Autowired
     public void setUserIdentityStore(IUserIdentityStore userIdentityStore) {
         this.userIdentityStore = userIdentityStore;
+    }
+
+    @Autowired
+    public void setUserLayoutHelper(IUserLayoutHelper userLayoutHelper) {
+        this.userLayoutHelper = userLayoutHelper;
     }
 
     @Autowired
@@ -205,7 +213,9 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
     protected DistributedUserLayout getDistributedUserLayout() {
         DistributedUserLayout userLayout =
                 this.layoutCachingService.getCachedLayout(owner, profile);
-        if (null == userLayout) {
+        // If another request cached the layout, the person lacks the user's own part of it, which
+        // a change needs. Only a load gives it to the person.
+        if (null == userLayout || (!owner.isGuest() && owner.getAttribute(Constants.PLF) == null)) {
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Load from store for " + owner.getUserName());
             }
@@ -334,6 +344,11 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
         try {
             this.distributedLayoutStore.setUserLayout(this.owner, this.profile, uld, channelsAdded);
         } catch (Exception e) {
+            // What wasn't saved must not show on the next page, nor be saved with the next change
+            owner.setAttribute(Constants.PLF, null);
+            this.layoutCachingService.removeCachedLayout(owner, profile);
+            this.updateCacheKey();
+            this.channelsAdded = false;
             throw new PortalException(
                     "Exception encountered while "
                             + "saving layout for userId="
@@ -1297,9 +1312,10 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
                                 + ". Resetting corrupted layout.");
                 resetLayout((String) null);
 
+                // The reset replaced the document
                 rootNode =
                         this.xpathOperations.evaluate(
-                                "//layout/folder", layout, XPathConstants.NODE);
+                                "//layout/folder", getUserLayoutDOM(), XPathConstants.NODE);
                 if (rootNode == null
                         || !rootNode.getAttribute(Constants.ATT_TYPE)
                                 .equals(Constants.ROOT_FOLDER_ID)) {
@@ -1400,12 +1416,16 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
         boolean layoutWasReset = false;
 
         try {
-            userIdentityStore.removePortalUID(person.getID());
-            userIdentityStore.getPortalUID(person, true);
+            // Only the layout. The user's account, permissions and groups have to stay.
+            userLayoutHelper.resetUserLayoutAllProfiles(
+                    new NamedPersonImpl(userName, person.getAttributeMap()));
 
             // see if the current user was the one to reset their layout and if
             // so we need to refresh our local copy of their layout
             if (person == owner) {
+                profile.setLayoutId(0);
+                // Otherwise the load takes the broken layout from the person again
+                owner.setAttribute(Constants.PLF, null);
                 this.layoutCachingService.removeCachedLayout(person, profile);
                 updateCacheKey();
                 getUserLayoutDOM();

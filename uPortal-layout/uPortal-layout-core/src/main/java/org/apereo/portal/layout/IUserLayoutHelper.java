@@ -23,9 +23,19 @@ import org.apereo.services.persondir.IPersonAttributes;
 public interface IUserLayoutHelper {
 
     /**
-     * Reset the user layout for the {@link IPersonAttributes} argument.
+     * Reset the user layout for the {@link IPersonAttributes} argument, and the stylesheet
+     * preferences of the "default" profile. The profiles share one layout, so it is reset for all
+     * of them.
      *
      * @param person
      */
     void resetUserLayout(IPersonAttributes person);
+
+    /**
+     * Reset the user layout in all profiles of the user. The profiles share one layout, so it is in
+     * use until the last of them is reset.
+     *
+     * @param person
+     */
+    void resetUserLayoutAllProfiles(IPersonAttributes person);
 }
