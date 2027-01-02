@@ -21,9 +21,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.apereo.portal.cache.hibernate.Counter;
+import org.apereo.portal.cache.hibernate.FixedThing;
 import org.apereo.portal.cache.hibernate.InvalidatingRegionFactory;
 import org.apereo.portal.cache.hibernate.Thing;
 import org.hibernate.Session;
@@ -235,7 +237,7 @@ public class HibernateRegionClusterTest {
         };
     }
 
-    private static void insert(SessionFactory factory, Thing thing) {
+    private static void insert(SessionFactory factory, Object thing) {
         try (Session session = factory.openSession()) {
             final Transaction tx = session.beginTransaction();
             session.persist(thing);
@@ -342,6 +344,31 @@ public class HibernateRegionClusterTest {
 
         await("B reads the new count", () -> count(onB, 1L) == 1);
         assertEquals(0, b.channel.getGaps());
+    }
+
+    /**
+     * The natural id of a new READ_ONLY entity isn't cached before the commit. Another session
+     * would find the id of a row that it can't see, or that never exists after a rollback.
+     */
+    @Test
+    public void theNaturalIdOfANewReadOnlyEntityIsNotCachedBeforeTheCommit() throws Exception {
+        final String naturalIds = "FixedThing##NaturalId";
+        final TestNode a = node("A", regions("FixedThing", naturalIds));
+        final SessionFactory onA = sessionFactory(a, true, "", FixedThing.class);
+        try (Session session = onA.openSession()) {
+            final Transaction tx = session.beginTransaction();
+            session.persist(new FixedThing(1L, "one"));
+            session.flush();
+            assertEquals(Map.of(), a.cache(naturalIds).getNativeCache().asMap());
+            tx.rollback();
+        }
+
+        insert(onA, new FixedThing(2L, "one"));
+
+        try (Session session = onA.openSession()) {
+            assertEquals(2L, session.bySimpleNaturalId(FixedThing.class).load("one").getId());
+        }
+        assertEquals(1, a.cache(naturalIds).getNativeCache().asMap().size());
     }
 
     /** With a region prefix, the regions are named with it, natural id regions included. */

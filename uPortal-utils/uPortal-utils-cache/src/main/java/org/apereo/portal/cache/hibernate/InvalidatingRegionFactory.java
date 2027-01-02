@@ -22,13 +22,19 @@ import org.hibernate.boot.spi.SessionFactoryOptions;
 import org.hibernate.cache.CacheException;
 import org.hibernate.cache.cfg.spi.DomainDataRegionBuildingContext;
 import org.hibernate.cache.cfg.spi.DomainDataRegionConfig;
+import org.hibernate.cache.cfg.spi.NaturalIdDataCachingConfig;
 import org.hibernate.cache.spi.AbstractRegionFactory;
+import org.hibernate.cache.spi.DomainDataRegion;
 import org.hibernate.cache.spi.RegionFactory;
+import org.hibernate.cache.spi.access.NaturalIdDataAccess;
+import org.hibernate.cache.spi.support.DomainDataRegionTemplate;
 import org.hibernate.cache.spi.support.DomainDataStorageAccess;
+import org.hibernate.cache.spi.support.NaturalIdReadOnlyAccess;
 import org.hibernate.cache.spi.support.RegionFactoryTemplate;
 import org.hibernate.cache.spi.support.RegionNameQualifier;
 import org.hibernate.cache.spi.support.StorageAccess;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
+import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -59,6 +65,36 @@ public class InvalidatingRegionFactory extends RegionFactoryTemplate {
     @Override
     protected void releaseFromUse() {
         // The manager outlives the session factory
+    }
+
+    /**
+     * Keeps the natural id of a new {@code READ_ONLY} entity out of the cache until somebody loads
+     * the entity. Hibernate caches it before the insert has run, and when the insert fails, other
+     * sessions find the id of a row that never exists. Its other access types wait as well.
+     */
+    @Override
+    public DomainDataRegion buildDomainDataRegion(
+            DomainDataRegionConfig regionConfig, DomainDataRegionBuildingContext buildingContext) {
+        verifyStarted();
+        return new DomainDataRegionTemplate(
+                regionConfig,
+                this,
+                createDomainDataStorageAccess(regionConfig, buildingContext),
+                getImplicitCacheKeysFactory(),
+                buildingContext) {
+            @Override
+            protected NaturalIdDataAccess generateReadOnlyNaturalIdAccess(
+                    NaturalIdDataCachingConfig accessConfig) {
+                return new NaturalIdReadOnlyAccess(
+                        this, getEffectiveKeysFactory(), getCacheStorageAccess(), accessConfig) {
+                    @Override
+                    public boolean insert(
+                            SharedSessionContractImplementor session, Object key, Object value) {
+                        return false;
+                    }
+                };
+            }
+        };
     }
 
     @Override

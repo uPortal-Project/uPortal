@@ -294,6 +294,12 @@ servers](https://github.com/uPortal-Project/uPortal-start/blob/master/docs/clust
   `.from(X.class)` in the DAOs that call `createCachedQuery`. It doesn't find a query whose root is
   written in another way. `CacheConfigurationCoverageTest` also works with patterns on the source.
 * **`size=0` is an error.** Write `size=unlimited` for no limit.
+* **The tests of the DAOs run without the second-level cache.** A fault that needs it doesn't show
+  there. Use `jpaAggrEventsCacheTestContext.xml` for the statistics, as `MappingCreationRaceTest`
+  does.
+* **Hibernate caches the natural id of a new `READ_ONLY` entity before the insert has run.**
+  `InvalidatingRegionFactory` leaves that out. Otherwise, other sessions find the id of a row that
+  never exists when the insert fails.
 * **Each lock of Hibernate sends a removal**, also when it replaced nothing here
   (`InvalidatingStorageAccess`). Without it a late removal could take a lock away, and another
   server would keep the old row.

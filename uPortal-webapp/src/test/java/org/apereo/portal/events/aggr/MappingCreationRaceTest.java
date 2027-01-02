@@ -37,11 +37,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-/** Two pages ask for a mapping that doesn't exist yet. Both must get the same one. */
+/**
+ * Several pages ask for a mapping that doesn't exist yet. All must get the same one. The
+ * second-level cache is on, as in the portal: with it, a failed insert of one page can mislead the
+ * others.
+ */
 @ExtendWith(SpringExtension.class)
-@ContextConfiguration(locations = "classpath:jpaAggrEventsTestContext.xml")
+@ContextConfiguration(locations = "classpath:jpaAggrEventsCacheTestContext.xml")
 public class MappingCreationRaceTest extends BaseAggrEventsJpaDaoTest {
     private static final int ROUNDS = 30;
+    private static final int THREADS = 12;
 
     @Autowired private AggregatedTabLookupDao tabLookupDao;
     @Autowired private AggregatedPortletLookupDao portletLookupDao;
@@ -99,19 +104,20 @@ public class MappingCreationRaceTest extends BaseAggrEventsJpaDaoTest {
     }
 
     private void race(IntFunction<Object> lookup) throws Exception {
-        final ExecutorService threads = Executors.newFixedThreadPool(2);
+        final ExecutorService threads = Executors.newFixedThreadPool(THREADS);
         try {
             for (int i = 0; i < ROUNDS; i++) {
                 final int round = i;
-                final CyclicBarrier barrier = new CyclicBarrier(2);
+                final CyclicBarrier barrier = new CyclicBarrier(THREADS);
                 final Callable<Object> call =
                         () -> {
                             barrier.await(30, TimeUnit.SECONDS);
                             return lookup.apply(round);
                         };
                 final List<Future<Object>> answers = new ArrayList<>();
-                answers.add(threads.submit(call));
-                answers.add(threads.submit(call));
+                for (int t = 0; t < THREADS; t++) {
+                    answers.add(threads.submit(call));
+                }
                 final Set<Object> found = new HashSet<>();
                 for (final Future<Object> answer : answers) {
                     found.add(answer.get(60, TimeUnit.SECONDS));
