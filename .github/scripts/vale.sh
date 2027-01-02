@@ -128,7 +128,7 @@ case "${1:-}" in
     since=()
     [ -n "$added" ] && since=(--since="$(git log -1 --format=%cI "$added")")
     # Read first, so that a range git can't resolve stops the script
-    commits=$(git log --no-merges --first-parent "${since[@]}" --format=%H "$@")
+    commits=$(git log --no-merges --first-parent ${since[@]+"${since[@]}"} --format=%H "$@")
     dir=$(mktemp -d)
     skip=$(grep -oE '^[0-9a-f]{40}' "$home/commit-exceptions.txt" 2>/dev/null || true)
     while read -r sha; do
