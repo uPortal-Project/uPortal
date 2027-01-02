@@ -69,7 +69,7 @@ public class LocaleManagerLocaleResolver implements LocaleResolver {
     public void setLocale(HttpServletRequest request, HttpServletResponse response, Locale locale) {
         final IUserInstance userInstance = this.userInstanceManager.getUserInstance(request);
         final LocaleManager localeManager = userInstance.getLocaleManager();
-        localeManager.setSessionLocales(Collections.singletonList(locale));
+        SessionLocales.choose(request, localeManager, Collections.singletonList(locale));
 
         // if the current user is logged in, also update the persisted user locale
         final IUserInstance ui = userInstanceManager.getUserInstance(request);

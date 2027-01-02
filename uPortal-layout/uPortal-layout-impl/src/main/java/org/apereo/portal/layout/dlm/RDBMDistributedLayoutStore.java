@@ -72,6 +72,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.transaction.annotation.Transactional;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -1226,6 +1227,15 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
      * elements that they have been allowed to changed.
      */
     private DistributedUserLayout _getUserLayout(IPerson person, IUserProfile profile) {
+        return this._getUserLayout(person, profile, true);
+    }
+
+    /**
+     * @param again whether to read and merge once more when the user's own layout is saved by
+     *     another request in the meantime
+     */
+    private DistributedUserLayout _getUserLayout(
+            IPerson person, IUserProfile profile, boolean again) {
 
         final String userName = (String) person.getAttribute("username");
         final FragmentDefinition ownedFragment =
@@ -1234,6 +1244,8 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
         final Set<String> fragmentNames = new LinkedHashSet<>();
 
         final Document ILF;
+        // Else the person has it from before, maybe with a change that isn't saved yet
+        final boolean readNow = person.getAttribute(Constants.PLF) == null;
         final Document PLF = this.getPLF(person, profile);
 
         // If this user is an owner then ownedFragment will be non null. For
@@ -1275,21 +1287,64 @@ public class RDBMDistributedLayoutStore extends RDBMUserLayoutStore {
             final List<Document> applicableLayouts =
                     this.fragmentUtils.getFragmentDefinitionUserViewLayouts(
                             applicableFragmentDefinitions, locale);
+            // The merge changes the PLF
+            final Document readPLF = (Document) PLF.cloneNode(true);
             final IntegrationResult integrationResult = new IntegrationResult();
             ILF = this.createCompositeILF(person, PLF, applicableLayouts, integrationResult);
-            // push optimizations made during merge back into db.
-            if (integrationResult.isChangedPLF()) {
-                if (logger.isDebugEnabled()) {
-                    logger.debug(
-                            "Saving PLF for {} due to changes during merge.",
-                            person.getAttribute(IPerson.USERNAME));
-                }
-                super.setUserLayout(person, profile, PLF, false);
+            // push optimizations made during merge back into db. Or leave them to the next change.
+            if (integrationResult.isChangedPLF()
+                    && person.getAttribute(Constants.PLF_READ_ONLY) == null
+                    && !this.savePLFIfUnchanged(person, profile, PLF, readPLF)
+                    && readNow
+                    && again) {
+                // The next change of the user starts from the person's PLF, so it needs the new one
+                person.setAttribute(Constants.PLF, null);
+                return this._getUserLayout(person, profile, false);
             }
             fragmentNames.addAll(
                     this.fragmentUtils.getFragmentNames(applicableFragmentDefinitions));
         }
         return this.createDistributedUserLayout(person, profile, ILF, fragmentNames);
+    }
+
+    /**
+     * Saves what a merge changed, unless the stored layout is no longer the one that was read. A
+     * change of the user can be saved between the read and this save, and would be lost.
+     *
+     * <p>The comparison reads after it has the lock, so it sees what others have committed. In a
+     * transaction of the caller with REPEATABLE READ, it can see an older layout.
+     *
+     * @return false if the stored layout was another one, and nothing was saved
+     */
+    private boolean savePLFIfUnchanged(
+            final IPerson person,
+            final IUserProfile profile,
+            final Document PLF,
+            final Document readPLF) {
+        return Boolean.TRUE.equals(
+                transactionOperations.execute(
+                        status -> {
+                            // First, so that a save that runs now is over before the layout is read
+                            jdbcOperations.execute(
+                                    (ConnectionCallback<Object>)
+                                            con -> {
+                                                lockUserProfiles(con, person.getID());
+                                                return null;
+                                            });
+                            final Document stored = this._safeGetUserLayout(person, profile);
+                            final boolean unchanged =
+                                    stored.getDocumentElement()
+                                            .isEqualNode(readPLF.getDocumentElement());
+                            logger.debug(
+                                    unchanged
+                                            ? "Saving PLF for {} due to changes during merge."
+                                            : "Not saving PLF for {}, because it changed since it was read.",
+                                    person.getUserName());
+                            if (unchanged) {
+                                super.setUserLayout(person, profile, PLF, false);
+                            }
+                            return unchanged;
+                        }));
     }
 
     private Document getPLF(final IPerson person, final IUserProfile profile) {

@@ -1292,7 +1292,7 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
      * save that joins a caller's transaction keeps its locks after the monitor is released. The
      * two could wait for each other where the database can't see it.
      */
-    private void lockUserProfiles(Connection con, int userId) throws SQLException {
+    protected void lockUserProfiles(Connection con, int userId) throws SQLException {
         final String sql = "UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?";
         try (PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setInt(1, userId);

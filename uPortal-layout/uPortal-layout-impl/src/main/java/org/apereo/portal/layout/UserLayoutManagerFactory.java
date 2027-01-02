@@ -16,6 +16,7 @@ package org.apereo.portal.layout;
 
 import org.apereo.portal.IUserProfile;
 import org.apereo.portal.PortalException;
+import org.apereo.portal.layout.dlm.DistributedLayoutManager;
 import org.apereo.portal.layout.immutable.ImmutableTransientUserLayoutManagerWrapper;
 import org.apereo.portal.security.IPerson;
 import org.springframework.beans.BeansException;
@@ -43,10 +44,23 @@ public class UserLayoutManagerFactory implements BeanFactoryAware {
      */
     public IUserLayoutManager getUserLayoutManager(IPerson person, IUserProfile profile)
             throws PortalException {
+        return getUserLayoutManager(person, profile, false);
+    }
+
+    /**
+     * @param forOneRequest whether the next request gets another manager, as with sessions in Redis
+     * @see #getUserLayoutManager(IPerson, IUserProfile)
+     */
+    public IUserLayoutManager getUserLayoutManager(
+            IPerson person, IUserProfile profile, boolean forOneRequest) throws PortalException {
         final IUserLayoutManager userLayoutManager =
                 (IUserLayoutManager)
                         this.beanFactory.getBean(
                                 USER_LAYOUT_MANAGER_PROTOTYPE_BEAN_NAME, person, profile);
+
+        if (forOneRequest && userLayoutManager instanceof DistributedLayoutManager) {
+            ((DistributedLayoutManager) userLayoutManager).keepLayout();
+        }
 
         if (person.isGuest()) {
             return new ImmutableTransientUserLayoutManagerWrapper(userLayoutManager);

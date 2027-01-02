@@ -15,6 +15,8 @@
 package org.apereo.portal.portlet.registry;
 
 import com.google.common.base.Function;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
@@ -161,6 +163,16 @@ class PortletEntityCache<T extends IPortletEntityDescriptor> implements Serializ
             }
         } finally {
             writeLock.unlock();
+        }
+    }
+
+    /** Portlets can add entities from their own threads while the session is stored. */
+    private void writeObject(ObjectOutputStream oos) throws IOException {
+        readLock.lock();
+        try {
+            oos.defaultWriteObject();
+        } finally {
+            readLock.unlock();
         }
     }
 }

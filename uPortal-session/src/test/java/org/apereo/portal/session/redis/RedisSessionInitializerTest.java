@@ -14,9 +14,11 @@
  */
 package org.apereo.portal.session.redis;
 
+import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -25,14 +27,20 @@ import static org.mockito.Mockito.when;
 import javax.servlet.Filter;
 import javax.servlet.FilterRegistration.Dynamic;
 import javax.servlet.ServletContext;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.contrib.java.lang.system.EnvironmentVariables;
 import org.junit.contrib.java.lang.system.RestoreSystemProperties;
 import org.junit.rules.TestRule;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 public class RedisSessionInitializerTest {
 
@@ -102,5 +110,32 @@ public class RedisSessionInitializerTest {
         System.setProperty("org.apereo.portal.session.storetype", "foo");
         this.redisSessionInitializer.onStartup(this.servletContext);
         verify(this.servletContext, never()).addFilter(anyString(), any(Filter.class));
+    }
+
+    /**
+     * A listener has bound Tomcat's own request before. Session beans that a filter uses, such as
+     * the attributes from CAS, would go into Tomcat's session, and be missing after the sign-in.
+     */
+    @Test
+    public void theRequestWithTheRedisSessionIsBoundNext() throws Exception {
+        System.setProperty("org.apereo.portal.session.storetype", "redis");
+        this.redisSessionInitializer.onStartup(this.servletContext);
+
+        final ArgumentCaptor<Filter> filters = ArgumentCaptor.forClass(Filter.class);
+        verify(this.servletContext, times(2)).addFilter(anyString(), filters.capture());
+        // false puts each behind the ones added before it, and all before the filters of web.xml
+        verify(this.FilterRegistration, times(2))
+                .addMappingForUrlPatterns(any(), eq(false), eq("/*"));
+
+        final HttpServletRequest withRedisSession = mock(HttpServletRequest.class);
+        final RequestAttributes[] bound = new RequestAttributes[1];
+        filters.getAllValues()
+                .get(1)
+                .doFilter(
+                        withRedisSession,
+                        mock(HttpServletResponse.class),
+                        (request, response) ->
+                                bound[0] = RequestContextHolder.getRequestAttributes());
+        assertSame(withRedisSession, ((ServletRequestAttributes) bound[0]).getRequest());
     }
 }

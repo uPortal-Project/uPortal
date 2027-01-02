@@ -26,6 +26,7 @@ import org.apereo.portal.PortalException;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManager;
 import org.apereo.portal.i18n.LocaleManagerFactory;
+import org.apereo.portal.i18n.SessionLocales;
 import org.apereo.portal.layout.dlm.Constants;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.url.IPortalRequestUtils;
@@ -144,7 +145,7 @@ public class UserLocaleHelper {
             List<Locale> locales = Collections.singletonList(userLocale);
 
             // set this locale in the session
-            localeManager.setSessionLocales(locales);
+            SessionLocales.choose(request, localeManager, locales);
 
             // if the current user is logged in, also update the persisted
             // user locale

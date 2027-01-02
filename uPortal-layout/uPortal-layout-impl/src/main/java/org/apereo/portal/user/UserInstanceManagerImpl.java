@@ -29,9 +29,11 @@ import org.apereo.portal.UserPreferencesManager;
 import org.apereo.portal.i18n.ILocaleStore;
 import org.apereo.portal.i18n.LocaleManager;
 import org.apereo.portal.i18n.LocaleManagerFactory;
+import org.apereo.portal.i18n.SessionLocales;
 import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.layout.UserLayoutManagerFactory;
+import org.apereo.portal.layout.dlm.Constants;
 import org.apereo.portal.layout.profile.IProfileMapper;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.IPersonManager;
@@ -146,9 +148,17 @@ public class UserInstanceManagerImpl implements IUserInstanceManager {
         final IUserProfile userProfile =
                 this.getUserProfile(request, person, localeManager, userAgent);
 
+        // A stored session comes back without the instance. Its person can hold the layout of the
+        // sign-in, and the next change would save that over the later ones.
+        final boolean stored = userInstanceHolder != null;
+        if (stored) {
+            person.setAttribute(Constants.PLF, null);
+            person.setAttribute(Constants.PLF_READ_ONLY, Boolean.TRUE);
+        }
+
         // Create the user layout manager and user instance object
         IUserLayoutManager userLayoutManager =
-                userLayoutManagerFactory.getUserLayoutManager(person, userProfile);
+                userLayoutManagerFactory.getUserLayoutManager(person, userProfile, stored);
 
         final UserPreferencesManager userPreferencesManager =
                 new UserPreferencesManager(person, userProfile, userLayoutManager);
@@ -205,7 +215,10 @@ public class UserInstanceManagerImpl implements IUserInstanceManager {
     protected LocaleManager getLocaleManager(HttpServletRequest request, IPerson person) {
         final String acceptLanguage = request.getHeader("Accept-Language");
         final Locale[] userLocales = localeStore.getUserLocales(person);
-        return localeManagerFactory.createLocaleManager(person, Arrays.asList(userLocales));
+        final LocaleManager localeManager =
+                localeManagerFactory.createLocaleManager(person, Arrays.asList(userLocales));
+        SessionLocales.restore(request, localeManager);
+        return localeManager;
     }
 
     protected String getUserAgent(HttpServletRequest request) {

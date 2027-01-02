@@ -45,20 +45,8 @@ public class RemoteCookieCheckFilter implements Filter {
             throws IOException, ServletException {
         HttpServletRequest httpServletRequest = (HttpServletRequest) request;
         if (!"POST".equals(httpServletRequest.getMethod())) {
-            boolean cookieFound = false;
-            Cookie[] cookies = httpServletRequest.getCookies();
-
-            if (cookies != null) {
-                for (Cookie cookie : cookies) {
-                    if (cookie.getName().equalsIgnoreCase(COOKIE_NAME)) {
-                        cookieFound = true;
-                        break;
-                    }
-                }
-            }
-
             String userAgent = ((HttpServletRequest) request).getHeader("User-Agent");
-            if (!cookieFound && !userAgentInIgnoreList(userAgent)) {
+            if (!hasSessionCookie(httpServletRequest) && !userAgentInIgnoreList(userAgent)) {
                 final HttpSession session = httpServletRequest.getSession(true);
 
                 String requestURI = httpServletRequest.getRequestURI();
@@ -78,6 +66,22 @@ public class RemoteCookieCheckFilter implements Filter {
         }
 
         chain.doFilter(request, response);
+    }
+
+    /** The cookie has another name when the sessions aren't Tomcat's, such as those in Redis. */
+    public static boolean hasSessionCookie(HttpServletRequest request) {
+        if (request.getRequestedSessionId() != null) {
+            return true;
+        }
+        final Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if (cookie.getName().equalsIgnoreCase(COOKIE_NAME)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean userAgentInIgnoreList(String userAgent) {

@@ -614,6 +614,8 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
 
     @Override
     public void storePortletWindow(HttpServletRequest request, IPortletWindow portletWindow) {
+        this.storePortletWindowData(request, portletWindow);
+
         if (isDisablePersistentWindowStates(request)) {
             return;
         }
@@ -745,6 +747,22 @@ public class PortletWindowRegistryImpl implements IPortletWindowRegistry {
                 "Found PortletWindowData {} in session cache",
                 portletWindowData.getPortletWindowId());
         return portletWindowData;
+    }
+
+    /**
+     * Sets the session attribute again if the window changed. A session that is kept outside of the
+     * servlet container, or copied to other nodes, only gets the attributes that are set.
+     */
+    private void storePortletWindowData(HttpServletRequest request, IPortletWindow portletWindow) {
+        final PortletWindowData portletWindowData =
+                this.getPortletWindowData(request, portletWindow.getPortletWindowId());
+        if (portletWindowData != null && portletWindowData.takeChanged()) {
+            this.portalRequestUtils
+                    .getOriginalPortalRequest(request)
+                    .getSession()
+                    .setAttribute(
+                            PORTLET_WINDOW_DATA_ATTRIBUTE, this.getPortletWindowDataMap(request));
+        }
     }
 
     protected PortletWindowCache<IPortletWindow> getPortletWindowMap(HttpServletRequest request) {

@@ -79,6 +79,12 @@ public class Constants {
 
     public static final String PLF = "RDBMDistributedLayoutStore.PLF";
 
+    /**
+     * On a person whose session is stored outside of Tomcat: reading the layout must not save it.
+     * Each request reads it there, and could save an old layout over a change that runs meanwhile.
+     */
+    public static final String PLF_READ_ONLY = PLF + ".READ_ONLY";
+
     public static final String ROOT_FOLDER_ID = "root";
     public static final String DIRECTIVE_PREFIX = "d";
     public static final String FRAGMENT_ID_USER_PREFIX = "u";

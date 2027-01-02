@@ -435,6 +435,7 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
                                 this.getPortletEntityDataMap(request);
                         portletEntityDataMap.storeIfAbsentEntity(
                                 ((SessionPortletEntityImpl) portletEntity).getPortletEntityData());
+                        this.storePortletEntityDataMap(request, portletEntityDataMap);
                     }
                 }
             } else {
@@ -589,7 +590,10 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
         // Remove from session cache
         final PortletEntityCache<PortletEntityData> portletEntityDataMap =
                 this.getPortletEntityDataMap(request);
-        portletEntityDataMap.removeEntity(portletEntityId);
+        if (portletEntityDataMap.getEntity(portletEntityId) != null) {
+            portletEntityDataMap.removeEntity(portletEntityId);
+            this.storePortletEntityDataMap(request, portletEntityDataMap);
+        }
 
         if (!cacheOnly && portletEntity instanceof PersistentPortletEntityWrapper) {
             final IPortletEntity persistentEntity =
@@ -866,6 +870,19 @@ public class PortletEntityRegistryImpl implements IPortletEntityRegistry {
             }
             return cache;
         }
+    }
+
+    /**
+     * Sets the session attribute again. A session that is kept outside of the servlet container, or
+     * copied to other nodes, only gets the attributes that are set. It would keep a removed entity,
+     * which hides the preferences in the database.
+     */
+    private void storePortletEntityDataMap(
+            HttpServletRequest request, PortletEntityCache<PortletEntityData> cache) {
+        this.portalRequestUtils
+                .getOriginalPortalRequest(request)
+                .getSession()
+                .setAttribute(PORTLET_ENTITY_DATA_ATTRIBUTE, cache);
     }
 
     protected IPortletEntity wrapPortletEntityData(final PortletEntityData portletEntityData) {

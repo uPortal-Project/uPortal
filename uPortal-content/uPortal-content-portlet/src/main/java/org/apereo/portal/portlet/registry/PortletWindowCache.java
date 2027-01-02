@@ -14,6 +14,8 @@
  */
 package org.apereo.portal.portlet.registry;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.HashMap;
@@ -153,5 +155,15 @@ class PortletWindowCache<T extends IPortletWindowDescriptor> implements Serializ
             this.windowSetByEntityId.put(portletEntityId, windowSet);
         }
         return windowSet;
+    }
+
+    /** Portlets can add windows from their own threads while the session is stored. */
+    private void writeObject(ObjectOutputStream oos) throws IOException {
+        readLock.lock();
+        try {
+            oos.defaultWriteObject();
+        } finally {
+            readLock.unlock();
+        }
     }
 }

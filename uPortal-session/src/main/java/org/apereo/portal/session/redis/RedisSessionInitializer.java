@@ -18,7 +18,10 @@ import static org.apereo.portal.session.PortalSessionConstants.REDIS_STORE_TYPE;
 import static org.apereo.portal.session.PortalSessionConstants.SESSION_STORE_TYPE_ENV_PROPERTY_NAME;
 import static org.apereo.portal.session.PortalSessionConstants.SESSION_STORE_TYPE_SYSTEM_PROPERTY_NAME;
 
+import javax.servlet.ServletContext;
+import javax.servlet.ServletException;
 import org.springframework.session.web.context.AbstractHttpSessionApplicationInitializer;
+import org.springframework.web.filter.RequestContextFilter;
 
 /**
  * This class is needed to enable Spring Session Redis support in uPortal. It registers the filter
@@ -37,11 +40,20 @@ public class RedisSessionInitializer extends AbstractHttpSessionApplicationIniti
     }
 
     @Override
-    public void onStartup(javax.servlet.ServletContext servletContext)
-            throws javax.servlet.ServletException {
+    public void onStartup(ServletContext servletContext) throws ServletException {
         if (REDIS_STORE_TYPE.equals(this.getStoreTypeConfiguredValue())) {
             super.onStartup(servletContext);
         }
+    }
+
+    /**
+     * Binds the request again, now with the session in Redis. {@code RequestContextListener} has
+     * bound Tomcat's own request, before any filter. A session-scoped bean that a filter uses, such
+     * as the user's attributes at a sign-in, would go into Tomcat's session.
+     */
+    @Override
+    protected void afterSessionRepositoryFilter(ServletContext servletContext) {
+        insertFilters(servletContext, new RequestContextFilter());
     }
 
     private String getStoreTypeConfiguredValue() {
