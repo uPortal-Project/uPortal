@@ -5,6 +5,8 @@
   sign-in page again, although the password was right. The session has the name of the account, so
   groups and permissions need that spelling. A name in another case that CAS or `REMOTE_USER` gives
   still fails if that user has a local account.
+- a search in the Directory portlet no longer shows an error now and then when it finds two or more
+  people. The threads that check the people could damage the attributes of the portlet's request.
 
 ## v5.17.3
 
