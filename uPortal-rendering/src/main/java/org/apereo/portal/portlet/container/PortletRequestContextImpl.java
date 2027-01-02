@@ -20,6 +20,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
@@ -50,7 +51,9 @@ import org.springframework.util.Assert;
 /** Backs the {@link PortletRequest} impl provided by Pluto */
 public class PortletRequestContextImpl extends AbstractPortletContextImpl
         implements PortletRequestContext {
-    private final Map<String, Object> attributes = new LinkedHashMap<String, Object>();
+    /** A portlet can use its request in several threads, as the search for people does. */
+    private final Map<String, Object> attributes =
+            Collections.synchronizedMap(new LinkedHashMap<String, Object>());
 
     protected final IRequestPropertiesManager requestPropertiesManager;
     protected final IPortalRequestInfo portalRequestInfo;
@@ -164,7 +167,9 @@ public class PortletRequestContextImpl extends AbstractPortletContextImpl
      */
     @Override
     public Enumeration<String> getAttributeNames() {
-        return Collections.enumeration(this.attributes.keySet());
+        synchronized (this.attributes) {
+            return Collections.enumeration(new ArrayList<>(this.attributes.keySet()));
+        }
     }
 
     /* (non-Javadoc)

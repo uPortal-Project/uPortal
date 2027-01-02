@@ -29,7 +29,7 @@ uPortal-pluto/uPortal-pluto-portal-driver 19
 uPortal-pluto/uPortal-pluto-taglib 13
 uPortal-portlets 80
 uPortal-rdbm 29
-uPortal-rendering 150
+uPortal-rendering 152
 uPortal-security/uPortal-security-authn 34
 uPortal-security/uPortal-security-core 83
 uPortal-security/uPortal-security-filters 39
