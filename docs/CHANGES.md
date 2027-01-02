@@ -87,6 +87,10 @@
   application have the same version, and so do the published POMs. SLF4J 2
   doesn't find a logging library that was made for SLF4J 1.7, such as
   `slf4j-log4j12`.
+- **Grouper client 2.6.19 → 6.7.0.** It works with the same Grouper servers
+  as before. It checks the host name in the server's certificate and uses
+  the proxy settings of the JVM. See "Grouper" in
+  [UPGRADING-6.0.md](UPGRADING-6.0.md).
 - **dom4j 1.6.1 → 2.2.0**, now `org.dom4j:dom4j`. The packages are the
   same. Exclude `dom4j:dom4j` if a library in your overlay brings it.
   dom4j doesn't load external DTDs, and leaves out their entities

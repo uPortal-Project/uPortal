@@ -47,10 +47,11 @@ if the source answered somebody else meanwhile: then only that one query was slo
   connection. A silent directory then shows up as commons-pool's `NoSuchElementException` with the
   text "Unable to validate object". `SourceGate` compares that text, so check it when commons-pool
   is upgraded.
-* `grouperClient` judges a call by its `X-Grouper` headers. A 502, 503 or 504, or an HTML page, from
-  a proxy arrives as a `GcWebServiceError` without a result of Grouper. For that reason the store
-  passes its own test to `SourceGate`. By that test Grouper answered only if the error holds a
-  `WsResponseBean` with result metadata. "No such group" is an answer.
+* `grouperClient` judges a call by its `X-Grouper` headers, and doesn't find them with their names in
+  lower case. A 502, 503 or 504, or an HTML page, from a proxy arrives as an exception without a
+  result of Grouper. For that reason the store passes its own test to `SourceGate`. By that test
+  Grouper answered only if the error is a `GcWebServiceError` that holds a `WsResponseBean` with
+  result metadata. "No such group" is an answer.
 * For attributes, only a question about one person counts. A search for people can be slow by
   itself.
 
@@ -88,9 +89,11 @@ a call fails. The other reads answer empty. `update`, `updateMembers` and `delet
 skipped.
 
 `grouperClient.webService.httpSocketTimeoutMillis` limits the wait for a host that accepts the
-connection and says nothing. `grouperClient` doesn't set a timeout for the connection itself. A host
-that swallows the attempt is given up only by the operating system, after minutes on Linux, and no
-portal setting lowers that.
+connection and says nothing. `grouperClient.webService.httpConnectionManagerTimeoutMillis` limits the
+wait for the connection itself, such as to a host that swallows the attempt. It also limits the wait
+while `grouperClientHttpClientDefaultMaxPerRoute` calls are running, which is 1000 in the file of
+the portal and 30 without it. No timeout covers a proxy of the JVM that takes an `https` connection
+and doesn't answer.
 
 Measured with a person in several groups and a server that accepts connections and never answers,
 with Grouper's own answer cache off:

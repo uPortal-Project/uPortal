@@ -200,8 +200,8 @@ public class GrouperEntityGroupStore implements IEntityGroupStore, IEntityStore,
      * True when the throwable is Grouper itself answering, even with an error about one group or
      * subject, rather than a failure to reach it. grouperClient judges a call by its X-Grouper
      * headers, so a 502, 503 or 504, or an HTML page, from a proxy in front of a Grouper that is
-     * down comes back as a GcWebServiceError that carries no Grouper result, and counts as a
-     * failure to reach Grouper.
+     * down comes back as an exception that carries no Grouper result, and counts as a failure to
+     * reach Grouper.
      */
     private static boolean reachedGrouper(Throwable e) {
         if (!(e instanceof GcWebServiceError)) {
