@@ -261,6 +261,7 @@
       margin-inline-start: 0;
       padding: 6px 15px 0;
       font-size: 12px;
+      gap: 0;
 
       /* Bootstrap 3 btn-default styling */
       background-color: #fff;
@@ -321,8 +322,9 @@
       z-index: auto;
     }
 
+    /* 32px from the edge of the window, 7.5px of them from the row */
     #region-header-left {
-      padding-inline-start: 32px;
+      padding-inline-start: 24.5px;
 
       section.up-portlet-wrapper {
         display: inline-block;
@@ -332,7 +334,7 @@
     }
 
     #region-header-right {
-      padding-inline-end: 32px;
+      padding-inline-end: 24.5px;
 
       section.up-portlet-wrapper {
         margin-top: 16px;

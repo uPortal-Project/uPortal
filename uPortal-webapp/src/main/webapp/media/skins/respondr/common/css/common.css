@@ -31,11 +31,15 @@ iframe {
 :root {
   --bs-shadow-strength: 1;
 
+  /* The color of text, as before */
+  --bs-fg-body: #212529;
+
   /* Bootstrap's own colors for links, buttons, alerts and colored text have less contrast than
      WCAG 2.2 AA asks */
   --bs-link-color: var(--up-portal-link-color);
   --bs-link-hover-color: var(--up-portal-link-hover-color);
   --bs-link-decoration: none;
+  --bs-link-underline-offset: auto;
   --bs-primary-bg: var(--bs-blue-600);
   --bs-danger-bg: var(--bs-red-600);
   --bs-success-bg: var(--bs-green-700);

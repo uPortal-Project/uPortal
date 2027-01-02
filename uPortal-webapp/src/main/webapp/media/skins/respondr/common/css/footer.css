@@ -28,6 +28,10 @@
     font-size: 90%;
     padding: 20px;
 
+    ul {
+      margin-block-end: 10px;
+    }
+
     a {
       color: var(--up-footer-link-color);
 

@@ -71,15 +71,21 @@
 
 /* Portlet options menu button styling fixes */
 .portlet-options-menu .btn {
+  display: inline-block;
+  height: 34px;
   min-height: 0;
+  line-height: 20px;
   background-color: transparent;
 }
 
 /* Logout button styling fixes */
 .portal-logout.btn {
+  display: inline-block;
+  min-height: 34px;
   background-color: transparent;
   padding: 1px 5px;
   font-size: 12px;
+  line-height: 20px;
 }
 
 /* View filter and DataTables layout fixes */
