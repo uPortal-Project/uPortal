@@ -129,8 +129,10 @@ public class PortletRequestContextImplTest {
                                 () -> {
                                     for (int i = 0; i < requests; i++) {
                                         arrived.incrementAndGet();
-                                        while (arrived.get() < 2 * (i + 1)) {
-                                            Thread.yield();
+                                        for (int n = 1; arrived.get() < 2 * (i + 1); n++) {
+                                            if (n % 1_000 == 0) {
+                                                Thread.yield(); // With one processor
+                                            }
                                         }
                                         contexts[i].setAttribute("scopedTarget.bean", "bean");
                                     }
