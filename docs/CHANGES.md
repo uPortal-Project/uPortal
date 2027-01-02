@@ -5,6 +5,19 @@
   sign-in page again, although the password was right. The session has the name of the account, so
   groups and permissions need that spelling. A name in another case that CAS or `REMOTE_USER` gives
   still fails if that user has a local account.
+- SmartLDAP reads all groups of a directory that limits the entries of an answer, such as Active
+  Directory with 1,000. **If your site has its own copy of
+  `org/apereo/portal/groups/smartldap/init.crn`, change two lines in it.** Until then the groups after the
+  limit are still missing in the portal, and the log has a warning at each start. Put this in place of
+  the whole opening tag `<ldap-search ...>`:
+    ```xml
+    <for-each items="${groovy(smartLdapGroupStore.searchForRecords(baseGroupDn, filter, attributesMapper))}" attribute-name="record">
+    ```
+  and `</for-each>` in place of `</ldap-search>`. If you had changed `base-dn`, `filter` or
+  `attributes-mapper` in the old tag, use your values in place of the three in the new line. Keep
+  `ldap-search` if you use a `ContextMapper` or had changed `scope`, `context-source` or another
+  attribute. The warning then stays, and only a higher limit in the directory helps. OpenLDAP can have one
+  for the portal's user. In Active Directory it is `MaxPageSize`, which applies to all clients.
 
 ## v5.17.3
 
