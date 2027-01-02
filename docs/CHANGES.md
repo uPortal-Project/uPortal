@@ -11,15 +11,16 @@
   user still has the old layout, the user gets it back. The user can reset the layout again, which now covers all
   profiles. To keep the resets, run this query before the first start of this release:
     ```sql
-    SELECT U.USER_ID, U.USER_NAME
+    SELECT DISTINCT U.USER_ID, U.USER_NAME
       FROM UP_USER U
       JOIN UP_USER_PROFILE P ON P.USER_ID = U.USER_ID
       JOIN UP_USER_PROFILE O ON O.USER_ID = U.USER_ID
      WHERE P.PROFILE_FNAME = 'default' AND COALESCE(P.LAYOUT_ID, 0) = 0 AND O.LAYOUT_ID <> 0
     ```
-  It also finds users who never reset anything, but changed their layout only in another profile. The database doesn't
-  tell the two apart, so don't change all of them. For a user who wants the reset, run
-  `UPDATE UP_USER_PROFILE SET LAYOUT_ID = 0 WHERE USER_ID = ?` with the user's id.
+  It also finds users who never reset anything, such as those who changed their layout only in another profile. The
+  database doesn't tell them apart, so don't change all of them. For a user who wants the reset, run
+  `UPDATE UP_USER_PROFILE SET LAYOUT_ID = 0 WHERE USER_ID = ?` with the user's id. Don't run it after the first start,
+  because the layout can have new changes by then.
 - users can sign in to a local account with their name in another case on MariaDB, MySQL and SQL Server,
   such as `Student` for the account `student`. Those databases find the account, but users got the
   sign-in page again, although the password was right. The session has the name of the account, so
