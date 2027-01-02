@@ -18,10 +18,14 @@ fi
 
 types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
 pattern="^($types)(\\([a-z0-9._/-]+\\))?!?: [^A-Z]"
+# The release plugins write their own subjects and push them straight to the default branch.
+# They are skipped the way merge commits are, so a release does not turn the branch red.
+release='^\[(maven-release-plugin|Gradle Release Plugin)\]'
 bad=0
 checked=0
 while IFS=$'\t' read -r sha subject; do
   [ -n "$sha" ] || continue
+  if [[ "$subject" =~ $release ]]; then continue; fi
   checked=$((checked + 1))
   problems=()
   [[ "$subject" =~ $pattern ]] || problems+=("not 'type(scope): lowercase description' with type one of ${types//|/, }")

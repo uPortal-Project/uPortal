@@ -64,6 +64,15 @@ commit "$r" own@example.org "docs: note the merge"
 row "a merged commit is not checked" 0 2 "$r" base..HEAD
 row "a merge alone in the range passes" 0 0 "$r" HEAD~2..HEAD~1
 
+# The release plugins write subjects of their own; a release must not turn the branch red.
+r="$WORK/release"; repository "$r"
+commit "$r" own@example.org "[maven-release-plugin] prepare release thing-1.2.3"
+commit "$r" own@example.org "[maven-release-plugin] prepare for next development iteration"
+commit "$r" own@example.org "[Gradle Release Plugin] - pre tag commit:  'v1.2.3'."
+row "release plugin subjects are not checked" 0 0 "$r" base..HEAD
+commit "$r" own@example.org "Bad Subject."
+row "a bad subject among them still fails" 1 1 "$r" base..HEAD
+
 # A pull request: CI gives the range from the base to the pull request's head, not to the merge
 # commit that GitHub makes.
 r="$WORK/pr"; repository "$r"
