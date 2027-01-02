@@ -19,10 +19,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.apache.commons.collections.map.LazyMap;
 import org.apereo.portal.portletpublishing.xml.Preference;
 import org.apereo.portal.portlets.StringListAttribute;
 import org.apereo.portal.portlets.StringListAttributeFactory;
+import org.apereo.portal.utils.FillingMap;
 
 public class PersonForm implements Serializable {
 
@@ -34,10 +34,8 @@ public class PersonForm implements Serializable {
     private String password;
     private String confirmPassword;
 
-    @SuppressWarnings("unchecked")
     private Map<String, StringListAttribute> attributes =
-            LazyMap.decorate(
-                    new HashMap<String, StringListAttribute>(), new StringListAttributeFactory());
+            new FillingMap<>(new StringListAttributeFactory());
 
     public PersonForm(List<Preference> accountEditAttributes) {
         this.accountEditAttributes = accountEditAttributes;

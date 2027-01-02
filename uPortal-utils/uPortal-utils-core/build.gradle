@@ -15,7 +15,6 @@ dependencies {
     api "com.fasterxml.jackson.core:jackson-core:${jacksonVersion}"
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
     api "com.google.guava:guava:${guavaVersion}"
-    api "commons-collections:commons-collections:${commonsCollectionsVersion}"
     api "commons-io:commons-io:${commonsIoVersion}"
     api "org.apache.ant:ant:${antVersion}"
     api "org.apache.commons:commons-lang3:${commonsLang3Version}"

@@ -17,13 +17,11 @@ package org.apereo.portal.portlets.portletadmin;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import org.apache.commons.collections.map.LazyMap;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.layout.dlm.remoting.JsonEntityBean;
 import org.apereo.portal.portlet.om.IPortletDefinition;
@@ -45,6 +43,7 @@ import org.apereo.portal.portlets.BooleanAttribute;
 import org.apereo.portal.portlets.BooleanAttributeFactory;
 import org.apereo.portal.portlets.StringListAttribute;
 import org.apereo.portal.portlets.StringListAttributeFactory;
+import org.apereo.portal.utils.FillingMap;
 import org.apereo.portal.xml.PortletDescriptor;
 
 public class PortletDefinitionForm implements Serializable {
@@ -98,19 +97,13 @@ public class PortletDefinitionForm implements Serializable {
     private Set<String> unknownPrincipals = new HashSet<>();
 
     /** Parameters and preferences */
-    @SuppressWarnings("unchecked")
-    private Map<String, Attribute> parameters =
-            LazyMap.decorate(new HashMap<String, Attribute>(), new AttributeFactory());
+    private Map<String, Attribute> parameters = new FillingMap<>(new AttributeFactory());
 
-    @SuppressWarnings("unchecked")
     private Map<String, StringListAttribute> portletPreferences =
-            LazyMap.decorate(
-                    new HashMap<String, StringListAttribute>(), new StringListAttributeFactory());
+            new FillingMap<>(new StringListAttributeFactory());
 
-    @SuppressWarnings("unchecked")
     private Map<String, BooleanAttribute> portletPreferenceReadOnly =
-            LazyMap.decorate(
-                    new HashMap<String, BooleanAttribute>(), new BooleanAttributeFactory());
+            new FillingMap<>(new BooleanAttributeFactory());
 
     /** Default constructor */
     public PortletDefinitionForm() {}

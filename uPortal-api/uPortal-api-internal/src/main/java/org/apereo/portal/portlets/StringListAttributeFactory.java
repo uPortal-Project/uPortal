@@ -14,14 +14,13 @@
  */
 package org.apereo.portal.portlets;
 
-import java.io.Serializable;
-import org.apache.commons.collections.Factory;
+import org.apereo.portal.utils.FillingMap;
 
-public class StringListAttributeFactory implements Factory, Serializable {
+public class StringListAttributeFactory implements FillingMap.Factory<StringListAttribute> {
     private static final long serialVersionUID = 1L;
 
     @Override
-    public StringListAttribute create() {
+    public StringListAttribute get() {
         return new StringListAttribute();
     }
 }

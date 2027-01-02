@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.groups;
 
-import java.util.Map;
-import org.apache.commons.collections.map.ReferenceMap;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import org.apereo.portal.attribute.PersonAttributeSource;
 import org.apereo.portal.attribute.PersonAttributes;
 import org.apereo.portal.security.IPerson;
@@ -30,9 +30,8 @@ public class PersonDirNameFinder implements IEntityNameFinder {
     /** Data Access Object backing this name finder. */
     private PersonAttributeSource paDao;
 
-    /** Our cache of entity names: */
-    private Map<String, String> names =
-            new ReferenceMap(ReferenceMap.HARD, ReferenceMap.SOFT, true);
+    /** The names, for as long as there is memory for them. */
+    private final Cache<String, String> names = CacheBuilder.newBuilder().softValues().build();
 
     /**
      * Instantiate a PersonDirNameFinder backed by the given PersonAttributeSource.
@@ -45,9 +44,12 @@ public class PersonDirNameFinder implements IEntityNameFinder {
 
     @Override
     public String getName(String key) {
-        String name = this.names.get(key);
+        if (key == null) {
+            return null;
+        }
+        String name = this.names.getIfPresent(key);
 
-        if (name == null && key != null) {
+        if (name == null) {
             // cached name not found, get name from underlying DAO.
             name = primGetName(key);
             // cache the name

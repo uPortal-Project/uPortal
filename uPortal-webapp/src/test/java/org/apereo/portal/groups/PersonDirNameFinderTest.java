@@ -15,7 +15,10 @@
 package org.apereo.portal.groups;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
@@ -109,6 +112,23 @@ public class PersonDirNameFinderTest {
     @Test
     public void testGetNameUnknownUser() {
         assertEquals("unknownUser", this.finder.getName("unknownUser"));
+    }
+
+    @Test
+    public void testGetNameOfNobody() {
+        assertNull(this.finder.getName(null));
+    }
+
+    @Test
+    public void testGetNameAsksTheSourceOnce() {
+        final PersonAttributeSource source =
+                sourceOf(Map.of("kim", Map.of("displayName", List.<Object>of("Kim"))));
+        final PersonDirNameFinder names = new PersonDirNameFinder(source);
+
+        assertEquals("Kim", names.getName("kim"));
+        assertEquals("Kim", names.getName("kim"));
+
+        verify(source, times(1)).getPerson("kim");
     }
 
     /** Test that PersonDirNameFinders report their type as being IPerson. */

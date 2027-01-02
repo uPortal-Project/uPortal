@@ -27,7 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.portlet.ReadOnlyException;
 import javax.portlet.ValidatorException;
-import org.apache.commons.collections.EnumerationUtils;
 import org.apereo.portal.portlet.dao.jpa.PortletPreferenceImpl;
 import org.apereo.portal.portlet.om.IPortletPreference;
 import org.apereo.portal.url.ParameterMap;
@@ -328,9 +327,7 @@ public class AbstractPortletPreferencesImplTest {
         addPref(basePrefs, "key1", false, new String[] {"default"});
 
         Enumeration<String> names = portletPreferences.getNames();
-        assertEquals(
-                ImmutableSet.of("key", "key1"),
-                new HashSet<String>(EnumerationUtils.toList(names)));
+        assertEquals(ImmutableSet.of("key", "key1"), new HashSet<String>(Collections.list(names)));
 
         // Set a modified value
         portletPreferences.setValues("key", new String[] {"modified"});
@@ -339,7 +336,7 @@ public class AbstractPortletPreferencesImplTest {
         names = portletPreferences.getNames();
         assertEquals(
                 ImmutableSet.of("key", "key1", "key3"),
-                new HashSet<String>(EnumerationUtils.toList(names)));
+                new HashSet<String>(Collections.list(names)));
 
         // Initial store, check that correct stored map is created
         portletPreferences.store();
@@ -350,14 +347,12 @@ public class AbstractPortletPreferencesImplTest {
         names = portletPreferences.getNames();
         assertEquals(
                 ImmutableSet.of("key", "key1", "key3"),
-                new HashSet<String>(EnumerationUtils.toList(names)));
+                new HashSet<String>(Collections.list(names)));
 
         portletPreferences.reset("key3");
 
         names = portletPreferences.getNames();
-        assertEquals(
-                ImmutableSet.of("key", "key1"),
-                new HashSet<String>(EnumerationUtils.toList(names)));
+        assertEquals(ImmutableSet.of("key", "key1"), new HashSet<String>(Collections.list(names)));
 
         // Initial store, check that correct stored map is created
         portletPreferences.store();
@@ -366,9 +361,7 @@ public class AbstractPortletPreferencesImplTest {
         this.targetPrefs = new LinkedHashMap<String, IPortletPreference>(this.storedPrefs);
 
         names = portletPreferences.getNames();
-        assertEquals(
-                ImmutableSet.of("key", "key1"),
-                new HashSet<String>(EnumerationUtils.toList(names)));
+        assertEquals(ImmutableSet.of("key", "key1"), new HashSet<String>(Collections.list(names)));
     }
 
     @Test

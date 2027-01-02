@@ -16,7 +16,6 @@ package org.apereo.portal.concurrency.caching;
 
 import java.io.Serializable;
 import java.util.Map;
-import org.apache.commons.collections.map.ReferenceMap;
 import org.apereo.portal.IBasicEntity;
 import org.apereo.portal.concurrency.CachingException;
 import org.apereo.portal.concurrency.IEntityCache;
@@ -49,10 +48,6 @@ public class CacheFactoryEntityCachingService extends AbstractEntityCachingServi
     }
 
     private class EntityCacheCreator extends MapCachingDoubleCheckedCreator<String, IEntityCache> {
-        public EntityCacheCreator() {
-            super(new ReferenceMap(ReferenceMap.HARD, ReferenceMap.SOFT));
-        }
-
         @SuppressWarnings("unchecked")
         @Override
         protected String getKey(Object... args) {

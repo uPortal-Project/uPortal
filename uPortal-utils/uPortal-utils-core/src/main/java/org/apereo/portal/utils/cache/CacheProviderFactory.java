@@ -17,7 +17,6 @@ package org.apereo.portal.utils.cache;
 import java.io.Serializable;
 import java.time.Duration;
 import java.util.Map;
-import org.apache.commons.collections.map.ReferenceMap;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apereo.portal.cache.invalidation.CacheRegion;
@@ -40,8 +39,7 @@ public class CacheProviderFactory implements CacheFactory {
 
     protected final Log logger = LogFactory.getLog(this.getClass());
 
-    // Stores caches that are created with a soft reference to the cache Map to avoid re-creating
-    // wrapper objects without need
+    // Keeps the wrapper of each cache. There are as many as cache names
     private final MapCacheCreator mapCacheCreator = new MapCacheCreator();
 
     private InvalidatingCacheManager cacheManager;
@@ -73,11 +71,6 @@ public class CacheProviderFactory implements CacheFactory {
     }
 
     private class MapCacheCreator extends MapCachingDoubleCheckedCreator<String, Map<?, ?>> {
-        @SuppressWarnings("unchecked")
-        public MapCacheCreator() {
-            super(new ReferenceMap(ReferenceMap.HARD, ReferenceMap.SOFT));
-        }
-
         /* (non-Javadoc)
          * @see org.apereo.portal.utils.threading.MapCachingDoubleCheckedCreator#getKey(java.lang.Object[])
          */

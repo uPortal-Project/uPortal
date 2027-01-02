@@ -15,21 +15,18 @@
 package org.apereo.portal.portlets.lookup;
 
 import java.io.Serializable;
-import java.util.HashMap;
 import java.util.Map;
-import org.apache.commons.collections.map.LazyMap;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.apereo.portal.portlets.Attribute;
 import org.apereo.portal.portlets.AttributeFactory;
+import org.apereo.portal.utils.FillingMap;
 
 /** Represents a query for a person using attributes submitted by the user. */
 public class PersonQuery implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @SuppressWarnings("unchecked")
-    private Map<String, Attribute> attributes =
-            LazyMap.decorate(new HashMap<String, Attribute>(), new AttributeFactory());
+    private Map<String, Attribute> attributes = new FillingMap<>(new AttributeFactory());
 
     /**
      * @return the attributes
@@ -41,11 +38,9 @@ public class PersonQuery implements Serializable {
     /**
      * @param attributes the attributes to set
      */
-    @SuppressWarnings("unchecked")
     public void setAttributes(Map<String, Attribute> attributes) {
         if (attributes == null) {
-            this.attributes =
-                    LazyMap.decorate(new HashMap<String, Attribute>(), new AttributeFactory());
+            this.attributes = new FillingMap<>(new AttributeFactory());
         } else {
             this.attributes = attributes;
         }

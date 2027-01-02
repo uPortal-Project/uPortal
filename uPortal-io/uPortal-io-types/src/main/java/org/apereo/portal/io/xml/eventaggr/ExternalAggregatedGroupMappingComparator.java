@@ -14,44 +14,25 @@
  */
 package org.apereo.portal.io.xml.eventaggr;
 
-import java.util.Arrays;
 import java.util.Comparator;
-import org.apache.commons.collections.comparators.ComparatorChain;
-import org.apereo.portal.utils.ComparableExtractingComparator;
 
-/** Sort group mappings */
+/** Sort group mappings by their service and then by their name, those without one first */
 public class ExternalAggregatedGroupMappingComparator
         implements Comparator<ExternalAggregatedGroupMapping> {
-    private final ComparatorChain chain;
+    private static final Comparator<String> NULLS_FIRST =
+            Comparator.nullsFirst(Comparator.naturalOrder());
 
     public static final ExternalAggregatedGroupMappingComparator INSTANCE =
             new ExternalAggregatedGroupMappingComparator();
 
-    @SuppressWarnings("unchecked")
-    private ExternalAggregatedGroupMappingComparator() {
-        chain =
-                new ComparatorChain(
-                        Arrays.asList(
-                                new ComparableExtractingComparator<
-                                        ExternalAggregatedGroupMapping, String>() {
-                                    @Override
-                                    protected String getComparable(
-                                            ExternalAggregatedGroupMapping o) {
-                                        return o.getGroupService();
-                                    }
-                                },
-                                new ComparableExtractingComparator<
-                                        ExternalAggregatedGroupMapping, String>() {
-                                    @Override
-                                    protected String getComparable(
-                                            ExternalAggregatedGroupMapping o) {
-                                        return o.getGroupName();
-                                    }
-                                }));
-    }
+    private final Comparator<ExternalAggregatedGroupMapping> order =
+            Comparator.comparing(ExternalAggregatedGroupMapping::getGroupService, NULLS_FIRST)
+                    .thenComparing(ExternalAggregatedGroupMapping::getGroupName, NULLS_FIRST);
+
+    private ExternalAggregatedGroupMappingComparator() {}
 
     @Override
     public int compare(ExternalAggregatedGroupMapping o1, ExternalAggregatedGroupMapping o2) {
-        return chain.compare(o1, o2);
+        return order.compare(o1, o2);
     }
 }
