@@ -617,6 +617,15 @@ export class UpHtmlEditor extends UpElement {
         return [...this.renderRoot.querySelectorAll<HTMLElement>('.tool')];
     }
 
+    /**
+     * Makes the editor read the current selection before the focus leaves the text. On a busy page,
+     * the browser's own event can come after the click, and the button would then act on the old
+     * selection.
+     */
+    readonly #toolbarMousedown = (): void => {
+        document.dispatchEvent(new Event('selectionchange'));
+    };
+
     readonly #toolbarKeydown = (event: KeyboardEvent): void => {
         const tools = this.#tools();
         const last = tools.length - 1;
@@ -791,6 +800,7 @@ export class UpHtmlEditor extends UpElement {
                 part="toolbar"
                 role="toolbar"
                 aria-label=${this.#text('toolbar')}
+                @mousedown=${this.#toolbarMousedown}
                 @keydown=${this.#toolbarKeydown}
             >
                 ${source ? this.#renderSourceTool() : this.#renderTools()}

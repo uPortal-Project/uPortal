@@ -463,6 +463,19 @@ describe('writing', () => {
         expect(stored(element)).toContain('<p>a</p><hr>');
     });
 
+    it('uses the current cursor when a click comes before the selectionchange event', async () => {
+        const element = await open('<p>alpha</p>');
+        await select(element, 'p');
+        const root = element.shadowRoot as unknown as { getSelection: () => Selection };
+        const button = tool(element, 'line');
+        // What a click does, in one go, so that the browser can't send its event in between
+        root.getSelection().collapseToEnd();
+        button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+        button.focus();
+        button.click();
+        expect(stored(element)).toBe('<p>alpha</p><hr><p></p>');
+    });
+
     it('indents list items, and only those that can be', async () => {
         const element = await open('<ul><li>a</li><li>b</li></ul>');
         await select(element, 'li:nth-child(2) p', true);
