@@ -14,12 +14,12 @@
  */
 package org.apereo.portal.utils.cache;
 
-import static org.easymock.EasyMock.anyLong;
-import static org.easymock.EasyMock.createMock;
-import static org.easymock.EasyMock.expect;
-import static org.easymock.EasyMock.replay;
-import static org.easymock.EasyMock.verify;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -98,12 +98,9 @@ public class CachingResourceLoaderImplTest {
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
         final Cache cache = newCache();
-        final ResourcesElementsProvider elementsProvider =
-                createMock(ResourcesElementsProvider.class);
+        final ResourcesElementsProvider elementsProvider = mock(ResourcesElementsProvider.class);
 
-        expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-
-        replay(elementsProvider);
+        when(elementsProvider.getDefaultIncludedType()).thenReturn(Included.AGGREGATED);
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -111,7 +108,8 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(elementsProvider);
+        verify(elementsProvider).getDefaultIncludedType();
+        verifyNoMoreInteractions(elementsProvider);
 
         assertNotNull(cachedResource1);
         final String expected = IOUtils.toString(new FileReader(doc1));
@@ -127,12 +125,9 @@ public class CachingResourceLoaderImplTest {
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
         final Cache cache = newCache();
-        final ResourcesElementsProvider elementsProvider =
-                createMock(ResourcesElementsProvider.class);
+        final ResourcesElementsProvider elementsProvider = mock(ResourcesElementsProvider.class);
 
-        expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-
-        replay(elementsProvider);
+        when(elementsProvider.getDefaultIncludedType()).thenReturn(Included.AGGREGATED);
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -140,7 +135,8 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(elementsProvider);
+        verify(elementsProvider).getDefaultIncludedType();
+        verifyNoMoreInteractions(elementsProvider);
 
         assertNotNull(cachedResource1);
         final String expected = IOUtils.toString(new FileReader(doc1));
@@ -156,22 +152,19 @@ public class CachingResourceLoaderImplTest {
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
         final Cache cache = newCache();
-        final CachedResource<?> cachedResource = createMock(CachedResource.class);
-        final ResourcesElementsProvider elementsProvider =
-                createMock(ResourcesElementsProvider.class);
+        final CachedResource<?> cachedResource = mock(CachedResource.class);
+        final ResourcesElementsProvider elementsProvider = mock(ResourcesElementsProvider.class);
 
-        expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
+        when(elementsProvider.getDefaultIncludedType()).thenReturn(Included.AGGREGATED);
         cache.put(doc1Resouce, cachedResource);
 
         final long lastModified = doc1.lastModified();
 
-        expect(cachedResource.getResource()).andReturn(doc1Resouce);
-        expect(cachedResource.getLastCheckTime())
-                .andReturn(lastModified - TimeUnit.MINUTES.toMillis(5));
-        expect(cachedResource.getLastLoadTime())
-                .andReturn(lastModified - TimeUnit.MINUTES.toMillis(5));
-
-        replay(cachedResource, elementsProvider);
+        when(cachedResource.getResource()).thenReturn(doc1Resouce);
+        when(cachedResource.getLastCheckTime())
+                .thenReturn(lastModified - TimeUnit.MINUTES.toMillis(5));
+        when(cachedResource.getLastLoadTime())
+                .thenReturn(lastModified - TimeUnit.MINUTES.toMillis(5));
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -179,7 +172,11 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(cachedResource, elementsProvider);
+        verify(elementsProvider).getDefaultIncludedType();
+        verify(cachedResource).getResource();
+        verify(cachedResource).getLastCheckTime();
+        verify(cachedResource).getLastLoadTime();
+        verifyNoMoreInteractions(cachedResource, elementsProvider);
 
         assertNotNull(cachedResource1);
         final String expected = IOUtils.toString(new FileReader(doc1));
@@ -195,23 +192,19 @@ public class CachingResourceLoaderImplTest {
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
         final Cache cache = newCache();
-        final CachedResource<?> cachedResource = createMock(CachedResource.class);
-        final ResourcesElementsProvider elementsProvider =
-                createMock(ResourcesElementsProvider.class);
+        final CachedResource<?> cachedResource = mock(CachedResource.class);
+        final ResourcesElementsProvider elementsProvider = mock(ResourcesElementsProvider.class);
 
-        expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
+        when(elementsProvider.getDefaultIncludedType()).thenReturn(Included.AGGREGATED);
         cache.put(doc1Resouce, cachedResource);
 
         final long lastModified = doc1.lastModified();
 
-        expect(cachedResource.getResource()).andReturn(doc1Resouce);
-        expect(cachedResource.getLastCheckTime()).andReturn(0L);
-        expect(cachedResource.getLastLoadTime())
-                .andReturn(lastModified + TimeUnit.MINUTES.toMillis(5));
-        expect(cachedResource.getAdditionalResources()).andReturn(Collections.EMPTY_MAP);
-        cachedResource.setLastCheckTime(anyLong());
-
-        replay(cachedResource, elementsProvider);
+        when(cachedResource.getResource()).thenReturn(doc1Resouce);
+        when(cachedResource.getLastCheckTime()).thenReturn(0L);
+        when(cachedResource.getLastLoadTime())
+                .thenReturn(lastModified + TimeUnit.MINUTES.toMillis(5));
+        when(cachedResource.getAdditionalResources()).thenReturn(Collections.EMPTY_MAP);
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -219,7 +212,13 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(cachedResource, elementsProvider);
+        verify(elementsProvider).getDefaultIncludedType();
+        verify(cachedResource).getResource();
+        verify(cachedResource).getLastCheckTime();
+        verify(cachedResource).getLastLoadTime();
+        verify(cachedResource).getAdditionalResources();
+        verify(cachedResource).setLastCheckTime(anyLong());
+        verifyNoMoreInteractions(cachedResource, elementsProvider);
 
         assertNotNull(cachedResource1);
         assertTrue(cachedResource1 == cachedResource);
@@ -233,16 +232,13 @@ public class CachingResourceLoaderImplTest {
         final CachingResourceLoaderImpl loader = new CachingResourceLoaderImpl();
 
         final Cache cache = newCache();
-        final CachedResource<?> cachedResource = createMock(CachedResource.class);
-        final ResourcesElementsProvider elementsProvider =
-                createMock(ResourcesElementsProvider.class);
+        final CachedResource<?> cachedResource = mock(CachedResource.class);
+        final ResourcesElementsProvider elementsProvider = mock(ResourcesElementsProvider.class);
 
-        expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
+        when(elementsProvider.getDefaultIncludedType()).thenReturn(Included.AGGREGATED);
         cache.put(doc1Resouce, cachedResource);
 
-        expect(cachedResource.getLastCheckTime()).andReturn(System.currentTimeMillis());
-
-        replay(cachedResource, elementsProvider);
+        when(cachedResource.getLastCheckTime()).thenReturn(System.currentTimeMillis());
 
         loader.setResourceCache(cache);
         loader.setResourcesElementsProvider(elementsProvider);
@@ -250,7 +246,9 @@ public class CachingResourceLoaderImplTest {
         final CachedResource<String> cachedResource1 =
                 loader.getResource(doc1Resouce, StringResourceBuilder.INSTANCE);
 
-        verify(cachedResource, elementsProvider);
+        verify(elementsProvider).getDefaultIncludedType();
+        verify(cachedResource).getLastCheckTime();
+        verifyNoMoreInteractions(cachedResource, elementsProvider);
 
         assertNotNull(cachedResource1);
         assertTrue(cachedResource1 == cachedResource);

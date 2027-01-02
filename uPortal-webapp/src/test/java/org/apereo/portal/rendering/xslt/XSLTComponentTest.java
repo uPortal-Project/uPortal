@@ -16,6 +16,10 @@ package org.apereo.portal.rendering.xslt;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,7 +45,6 @@ import org.apereo.portal.rendering.PipelineEventReaderImpl;
 import org.apereo.portal.rendering.StAXPipelineComponent;
 import org.custommonkey.xmlunit.Diff;
 import org.custommonkey.xmlunit.XMLUnit;
-import org.easymock.EasyMock;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,15 +69,11 @@ public class XSLTComponentTest {
 
         final Transformer transformer = this.getTransformer("columns.xsl");
 
-        final StAXPipelineComponent targetComponent =
-                EasyMock.createMock(StAXPipelineComponent.class);
-        final TransformerSource transformerSource = EasyMock.createMock(TransformerSource.class);
+        final StAXPipelineComponent targetComponent = mock(StAXPipelineComponent.class);
+        final TransformerSource transformerSource = mock(TransformerSource.class);
 
-        EasyMock.expect(targetComponent.getEventReader(mockReq, mockRes))
-                .andReturn(cacheableEventReader);
-        EasyMock.expect(transformerSource.getTransformer(mockReq, mockRes)).andReturn(transformer);
-
-        EasyMock.replay(targetComponent, transformerSource);
+        when(targetComponent.getEventReader(mockReq, mockRes)).thenReturn(cacheableEventReader);
+        when(transformerSource.getTransformer(mockReq, mockRes)).thenReturn(transformer);
 
         final XSLTComponent xsltComponent = new XSLTComponent();
         xsltComponent.setWrappedComponent(targetComponent);
@@ -117,7 +116,9 @@ public class XSLTComponentTest {
                     "Failed to assert similar between XSLT output and expected XML", output, e);
         }
 
-        EasyMock.verify(targetComponent, transformerSource);
+        verify(targetComponent).getEventReader(mockReq, mockRes);
+        verify(transformerSource).getTransformer(mockReq, mockRes);
+        verifyNoMoreInteractions(targetComponent, transformerSource);
     }
 
     protected String serializeXMLEventReader(XMLEventReader reader) {

@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.security.xslt;
 
-import static org.easymock.EasyMock.createMock;
-import static org.easymock.EasyMock.expect;
-import static org.easymock.EasyMock.replay;
-import static org.easymock.EasyMock.verify;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import java.io.InputStream;
 import java.io.StringWriter;
@@ -60,15 +60,12 @@ public class XalanGroupMembershipHelperTest {
 
     @Test
     public void testIsUserDeepMemberOf() throws Exception {
-        final IXalanGroupMembershipHelper helperBean =
-                createMock(IXalanGroupMembershipHelper.class);
+        final IXalanGroupMembershipHelper helperBean = mock(IXalanGroupMembershipHelper.class);
 
-        expect(helperBean.isChannelDeepMemberOf("fnameValue", "local.1")).andReturn(true);
-        expect(helperBean.isChannelDeepMemberOf("fnameValue", "local.2")).andReturn(false);
-        expect(helperBean.isUserDeepMemberOfGroupName("testUser", "Fragment Owners"))
-                .andReturn(true);
-
-        replay(helperBean);
+        when(helperBean.isChannelDeepMemberOf("fnameValue", "local.1")).thenReturn(true);
+        when(helperBean.isChannelDeepMemberOf("fnameValue", "local.2")).thenReturn(false);
+        when(helperBean.isUserDeepMemberOfGroupName("testUser", "Fragment Owners"))
+                .thenReturn(true);
 
         XalanGroupMembershipHelper helper = new XalanGroupMembershipHelper();
         helper.setGroupMembershipHelper(helperBean);
@@ -95,6 +92,9 @@ public class XalanGroupMembershipHelperTest {
         Diff d = new Diff(expected, result);
         assertTrue(d.similar(), "Transformation result differs from what's expected" + d);
 
-        verify(helperBean);
+        verify(helperBean).isChannelDeepMemberOf("fnameValue", "local.1");
+        verify(helperBean).isChannelDeepMemberOf("fnameValue", "local.2");
+        verify(helperBean).isUserDeepMemberOfGroupName("testUser", "Fragment Owners");
+        verifyNoMoreInteractions(helperBean);
     }
 }

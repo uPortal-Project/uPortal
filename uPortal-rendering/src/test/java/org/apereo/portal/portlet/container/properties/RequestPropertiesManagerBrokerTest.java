@@ -15,6 +15,8 @@
 package org.apereo.portal.portlet.container.properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -23,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.utils.MultivaluedMapPopulator;
-import org.easymock.EasyMock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,9 +49,7 @@ public class RequestPropertiesManagerBrokerTest {
     public void testAddProperties() {
         final MockHttpServletRequest request = new MockHttpServletRequest();
 
-        final IPortletWindow portletWindow = EasyMock.createMock(IPortletWindow.class);
-        EasyMock.replay(portletWindow);
-
+        final IPortletWindow portletWindow = mock(IPortletWindow.class);
         final MockRequestPropertiesManager delegateManager1 = new MockRequestPropertiesManager();
         delegateManager1.setOrder(Ordered.HIGHEST_PRECEDENCE);
         final MockRequestPropertiesManager delegateManager2 = new MockRequestPropertiesManager();
@@ -96,15 +95,14 @@ public class RequestPropertiesManagerBrokerTest {
         multivaluedMapPopulator = new MultivaluedMapPopulator<String, String>();
         delegateManager2.populateRequestProperties(request, portletWindow, multivaluedMapPopulator);
         assertEquals(Collections.EMPTY_MAP, multivaluedMapPopulator.getMap());
+        verifyNoMoreInteractions(portletWindow);
     }
 
     @Test
     public void testSetProperties() {
         final MockHttpServletRequest request = new MockHttpServletRequest();
 
-        final IPortletWindow portletWindow = EasyMock.createMock(IPortletWindow.class);
-        EasyMock.replay(portletWindow);
-
+        final IPortletWindow portletWindow = mock(IPortletWindow.class);
         final MockRequestPropertiesManager delegateManager1 = new MockRequestPropertiesManager();
         delegateManager1.setOrder(Ordered.HIGHEST_PRECEDENCE);
         final MockRequestPropertiesManager delegateManager2 = new MockRequestPropertiesManager();
@@ -150,15 +148,14 @@ public class RequestPropertiesManagerBrokerTest {
         multivaluedMapPopulator = new MultivaluedMapPopulator<String, String>();
         delegateManager2.populateRequestProperties(request, portletWindow, multivaluedMapPopulator);
         assertEquals(Collections.EMPTY_MAP, multivaluedMapPopulator.getMap());
+        verifyNoMoreInteractions(portletWindow);
     }
 
     @Test
     public void testGetProperties() {
         final MockHttpServletRequest request = new MockHttpServletRequest();
 
-        final IPortletWindow portletWindow = EasyMock.createMock(IPortletWindow.class);
-        EasyMock.replay(portletWindow);
-
+        final IPortletWindow portletWindow = mock(IPortletWindow.class);
         final MockRequestPropertiesManager delegateManager1 = new MockRequestPropertiesManager();
         delegateManager1.setOrder(Ordered.HIGHEST_PRECEDENCE);
         final MockRequestPropertiesManager delegateManager2 = new MockRequestPropertiesManager();
@@ -198,5 +195,6 @@ public class RequestPropertiesManagerBrokerTest {
                         "prop.C", ImmutableList.of("prop.C.1"));
 
         assertEquals(expected2, multivaluedMapPopulator.getMap());
+        verifyNoMoreInteractions(portletWindow);
     }
 }

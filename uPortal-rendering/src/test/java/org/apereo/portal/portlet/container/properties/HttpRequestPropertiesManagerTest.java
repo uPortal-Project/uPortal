@@ -16,6 +16,10 @@ package org.apereo.portal.portlet.container.properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import com.google.common.collect.ImmutableMap;
 import java.util.Collections;
@@ -24,7 +28,6 @@ import java.util.Map;
 import org.apereo.portal.portlet.om.IPortletWindow;
 import org.apereo.portal.url.IPortalRequestUtils;
 import org.apereo.portal.utils.MultivaluedMapPopulator;
-import org.easymock.EasyMock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,13 +53,10 @@ public class HttpRequestPropertiesManagerTest {
         request.setRemoteAddr("1.2.3.4");
         request.setMethod("POST");
 
-        final IPortletWindow portletWindow = EasyMock.createMock(IPortletWindow.class);
+        final IPortletWindow portletWindow = mock(IPortletWindow.class);
 
-        final IPortalRequestUtils portalRequestUtils =
-                EasyMock.createMock(IPortalRequestUtils.class);
-        EasyMock.expect(portalRequestUtils.getOriginalPortalRequest(request)).andReturn(request);
-
-        EasyMock.replay(portletWindow, portalRequestUtils);
+        final IPortalRequestUtils portalRequestUtils = mock(IPortalRequestUtils.class);
+        when(portalRequestUtils.getOriginalPortalRequest(request)).thenReturn(request);
 
         this.httpRequestPropertiesManager.setPortalRequestUtils(portalRequestUtils);
 
@@ -77,6 +77,7 @@ public class HttpRequestPropertiesManagerTest {
 
         assertEquals(expected, properties);
 
-        EasyMock.verify(portletWindow, portalRequestUtils);
+        verify(portalRequestUtils).getOriginalPortalRequest(request);
+        verifyNoMoreInteractions(portletWindow, portalRequestUtils);
     }
 }

@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.security.xslt;
 
-import static org.easymock.EasyMock.createMock;
-import static org.easymock.EasyMock.expect;
-import static org.easymock.EasyMock.replay;
-import static org.easymock.EasyMock.verify;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import java.io.InputStream;
 import java.io.StringWriter;
@@ -60,11 +60,9 @@ public class XalanAuthorizationHelperTest {
 
     @Test
     public void testIsUserDeepMemberOf() throws Exception {
-        final IXalanAuthorizationHelper helperBean = createMock(IXalanAuthorizationHelper.class);
+        final IXalanAuthorizationHelper helperBean = mock(IXalanAuthorizationHelper.class);
 
-        expect(helperBean.canRender("testUser", "portlet-admin")).andReturn(true);
-
-        replay(helperBean);
+        when(helperBean.canRender("testUser", "portlet-admin")).thenReturn(true);
 
         XalanAuthorizationHelper helper = new XalanAuthorizationHelper();
         helper.setAuthorizationHelper(helperBean);
@@ -90,6 +88,7 @@ public class XalanAuthorizationHelperTest {
         Diff d = new Diff(expected, result);
         assertTrue(d.similar(), "Transformation result differs from what's expected" + d);
 
-        verify(helperBean);
+        verify(helperBean).canRender("testUser", "portlet-admin");
+        verifyNoMoreInteractions(helperBean);
     }
 }

@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.rendering.cache;
 
-import static org.easymock.EasyMock.createMock;
-import static org.easymock.EasyMock.expect;
-import static org.easymock.EasyMock.replay;
-import static org.easymock.EasyMock.verify;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import java.util.Collections;
 import java.util.List;
@@ -50,15 +50,12 @@ public class CachingStAXPipelineComponentTest {
                         new XMLEventBufferReader(eventBuffer.listIterator()));
 
         final Cache cache = new ConcurrentMapCache("transform");
-        final StAXPipelineComponent targetComponent = createMock(StAXPipelineComponent.class);
-        final ResourcesElementsProvider elementsProvider =
-                createMock(ResourcesElementsProvider.class);
+        final StAXPipelineComponent targetComponent = mock(StAXPipelineComponent.class);
+        final ResourcesElementsProvider elementsProvider = mock(ResourcesElementsProvider.class);
 
-        expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-        expect(targetComponent.getCacheKey(mockReq, mockRes)).andReturn(cacheKey);
-        expect(targetComponent.getEventReader(mockReq, mockRes)).andReturn(eventReader);
-
-        replay(targetComponent, elementsProvider);
+        when(elementsProvider.getDefaultIncludedType()).thenReturn(Included.AGGREGATED);
+        when(targetComponent.getCacheKey(mockReq, mockRes)).thenReturn(cacheKey);
+        when(targetComponent.getEventReader(mockReq, mockRes)).thenReturn(eventReader);
 
         final CachingStAXPipelineComponent cachingComponent = new CachingStAXPipelineComponent();
         cachingComponent.setCache(cache);
@@ -73,7 +70,10 @@ public class CachingStAXPipelineComponentTest {
         Assertions.assertFalse(actualEventReader.getEventReader().hasNext());
 
         Assertions.assertNotNull(cache.get(cacheKey), "the events are cached");
-        verify(targetComponent, elementsProvider);
+        verify(elementsProvider).getDefaultIncludedType();
+        verify(targetComponent).getCacheKey(mockReq, mockRes);
+        verify(targetComponent).getEventReader(mockReq, mockRes);
+        verifyNoMoreInteractions(targetComponent, elementsProvider);
     }
 
     @Test
@@ -85,15 +85,12 @@ public class CachingStAXPipelineComponentTest {
                 new CachedEventReader<XMLEvent>(Collections.EMPTY_LIST, Collections.EMPTY_MAP);
 
         final Cache cache = new ConcurrentMapCache("transform");
-        final StAXPipelineComponent targetComponent = createMock(StAXPipelineComponent.class);
-        final ResourcesElementsProvider elementsProvider =
-                createMock(ResourcesElementsProvider.class);
+        final StAXPipelineComponent targetComponent = mock(StAXPipelineComponent.class);
+        final ResourcesElementsProvider elementsProvider = mock(ResourcesElementsProvider.class);
 
-        expect(elementsProvider.getDefaultIncludedType()).andReturn(Included.AGGREGATED);
-        expect(targetComponent.getCacheKey(mockReq, mockRes)).andReturn(cacheKey);
+        when(elementsProvider.getDefaultIncludedType()).thenReturn(Included.AGGREGATED);
+        when(targetComponent.getCacheKey(mockReq, mockRes)).thenReturn(cacheKey);
         cache.put(cacheKey, eventReader);
-
-        replay(targetComponent, elementsProvider);
 
         final CachingStAXPipelineComponent cachingComponent = new CachingStAXPipelineComponent();
         cachingComponent.setCache(cache);
@@ -107,6 +104,8 @@ public class CachingStAXPipelineComponentTest {
         Assertions.assertNotNull(actualEventReader.getEventReader());
         Assertions.assertFalse(actualEventReader.getEventReader().hasNext());
 
-        verify(targetComponent, elementsProvider);
+        verify(elementsProvider).getDefaultIncludedType();
+        verify(targetComponent).getCacheKey(mockReq, mockRes);
+        verifyNoMoreInteractions(targetComponent, elementsProvider);
     }
 }

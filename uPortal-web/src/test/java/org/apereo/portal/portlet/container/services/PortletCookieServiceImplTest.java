@@ -31,7 +31,6 @@ import org.apereo.portal.portlet.dao.IPortletCookieDao;
 import org.apereo.portal.portlet.om.IPortalCookie;
 import org.apereo.portal.portlet.om.IPortletCookie;
 import org.apereo.portal.portlet.om.IPortletWindowId;
-import org.easymock.EasyMock;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -117,20 +116,15 @@ public class PortletCookieServiceImplTest {
      */
     @Test
     public void testUpdatePortletCookieControl() {
-        IPortletCookieDao portletCookieDao = EasyMock.createMock(IPortletCookieDao.class);
+        IPortletCookieDao portletCookieDao = mock(IPortletCookieDao.class);
 
         MockPortalCookie portalCookie = new MockPortalCookie();
         portalCookie.setValue("ABCDEF");
-        EasyMock.expect(
-                        portletCookieDao.createPortalCookie(
-                                PortletCookieServiceImpl.DEFAULT_MAX_AGE))
-                .andReturn(portalCookie);
-        EasyMock.expect(
-                        portletCookieDao.updatePortalCookieExpiration(
-                                portalCookie, PortletCookieServiceImpl.DEFAULT_MAX_AGE))
-                .andReturn(portalCookie);
-        EasyMock.replay(portletCookieDao);
-
+        when(portletCookieDao.createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE))
+                .thenReturn(portalCookie);
+        when(portletCookieDao.updatePortalCookieExpiration(
+                        portalCookie, PortletCookieServiceImpl.DEFAULT_MAX_AGE))
+                .thenReturn(portalCookie);
         PortletCookieServiceImpl cookieService = new PortletCookieServiceImpl();
         cookieService.setPortletCookieDao(portletCookieDao);
 
@@ -141,7 +135,11 @@ public class PortletCookieServiceImplTest {
         Cookie[] cookies = response.getCookies();
         Assertions.assertNotNull(cookies);
         Assertions.assertEquals(1, cookies.length);
-        EasyMock.verify(portletCookieDao);
+        verify(portletCookieDao).createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE);
+        verify(portletCookieDao)
+                .updatePortalCookieExpiration(
+                        portalCookie, PortletCookieServiceImpl.DEFAULT_MAX_AGE);
+        verifyNoMoreInteractions(portletCookieDao);
     }
 
     /**
@@ -151,23 +149,20 @@ public class PortletCookieServiceImplTest {
      */
     @Test
     public void testGetOrCreatePortalCookieCreate() {
-        IPortletCookieDao portletCookieDao = EasyMock.createMock(IPortletCookieDao.class);
+        IPortletCookieDao portletCookieDao = mock(IPortletCookieDao.class);
 
         MockPortalCookie portalCookie = new MockPortalCookie();
         portalCookie.setValue("ABCDEF");
-        EasyMock.expect(
-                        portletCookieDao.createPortalCookie(
-                                PortletCookieServiceImpl.DEFAULT_MAX_AGE))
-                .andReturn(portalCookie);
-        EasyMock.replay(portletCookieDao);
-
+        when(portletCookieDao.createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE))
+                .thenReturn(portalCookie);
         PortletCookieServiceImpl cookieService = new PortletCookieServiceImpl();
         cookieService.setPortletCookieDao(portletCookieDao);
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         cookieService.getOrCreatePortalCookie(request);
 
-        EasyMock.verify(portletCookieDao);
+        verify(portletCookieDao).createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE);
+        verifyNoMoreInteractions(portletCookieDao);
     }
 
     /**
@@ -177,13 +172,11 @@ public class PortletCookieServiceImplTest {
      */
     @Test
     public void testGetOrCreatePortalCookieGetExistingFromRequestCookies() {
-        IPortletCookieDao portletCookieDao = EasyMock.createMock(IPortletCookieDao.class);
+        IPortletCookieDao portletCookieDao = mock(IPortletCookieDao.class);
         MockPortalCookie portalCookie = new MockPortalCookie();
         portalCookie.setValue("ABCDEF");
 
-        EasyMock.expect(portletCookieDao.getPortalCookie("ABCDEF")).andReturn(portalCookie);
-        EasyMock.replay(portletCookieDao);
-
+        when(portletCookieDao.getPortalCookie("ABCDEF")).thenReturn(portalCookie);
         PortletCookieServiceImpl cookieService = new PortletCookieServiceImpl();
         cookieService.setPortletCookieDao(portletCookieDao);
 
@@ -195,7 +188,8 @@ public class PortletCookieServiceImplTest {
 
         IPortalCookie result = cookieService.getOrCreatePortalCookie(request);
         Assertions.assertEquals(portalCookie, result);
-        EasyMock.verify(portletCookieDao);
+        verify(portletCookieDao).getPortalCookie("ABCDEF");
+        verifyNoMoreInteractions(portletCookieDao);
     }
 
     /**
@@ -205,13 +199,11 @@ public class PortletCookieServiceImplTest {
      */
     @Test
     public void testGetOrCreatePortalCookieGetExistingFromSession() {
-        IPortletCookieDao portletCookieDao = EasyMock.createMock(IPortletCookieDao.class);
+        IPortletCookieDao portletCookieDao = mock(IPortletCookieDao.class);
         MockPortalCookie portalCookie = new MockPortalCookie();
         portalCookie.setValue("ABCDEF");
 
-        EasyMock.expect(portletCookieDao.getPortalCookie("ABCDEF")).andReturn(portalCookie);
-        EasyMock.replay(portletCookieDao);
-
+        when(portletCookieDao.getPortalCookie("ABCDEF")).thenReturn(portalCookie);
         PortletCookieServiceImpl cookieService = new PortletCookieServiceImpl();
         cookieService.setPortletCookieDao(portletCookieDao);
 
@@ -222,7 +214,8 @@ public class PortletCookieServiceImplTest {
 
         IPortalCookie result = cookieService.getOrCreatePortalCookie(request);
         Assertions.assertEquals(portalCookie, result);
-        EasyMock.verify(portletCookieDao);
+        verify(portletCookieDao).getPortalCookie("ABCDEF");
+        verifyNoMoreInteractions(portletCookieDao);
     }
 
     /**
@@ -235,28 +228,26 @@ public class PortletCookieServiceImplTest {
         // max age will trigger persistence
         portletCookie.setMaxAge(360);
 
-        IPortletCookieDao portletCookieDao = EasyMock.createMock(IPortletCookieDao.class);
+        IPortletCookieDao portletCookieDao = mock(IPortletCookieDao.class);
 
         MockPortalCookie portalCookie = new MockPortalCookie();
         portalCookie.setValue("ABCDEF");
 
-        EasyMock.expect(
-                        portletCookieDao.createPortalCookie(
-                                PortletCookieServiceImpl.DEFAULT_MAX_AGE))
-                .andReturn(portalCookie);
-        EasyMock.expect(portletCookieDao.addOrUpdatePortletCookie(portalCookie, portletCookie))
-                .andReturn(portalCookie);
+        when(portletCookieDao.createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE))
+                .thenReturn(portalCookie);
+        when(portletCookieDao.addOrUpdatePortletCookie(portalCookie, portletCookie))
+                .thenReturn(portalCookie);
 
         PortletCookieServiceImpl cookieService = new PortletCookieServiceImpl();
         cookieService.setPortletCookieDao(portletCookieDao);
 
-        IPortletWindowId mockWindowId = EasyMock.createMock(IPortletWindowId.class);
-        EasyMock.replay(portletCookieDao, mockWindowId);
-
+        IPortletWindowId mockWindowId = mock(IPortletWindowId.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         cookieService.addCookie(request, mockWindowId, portletCookie);
 
-        EasyMock.verify(portletCookieDao, mockWindowId);
+        verify(portletCookieDao).createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE);
+        verify(portletCookieDao).addOrUpdatePortletCookie(portalCookie, portletCookie);
+        verifyNoMoreInteractions(portletCookieDao, mockWindowId);
     }
 
     /**
@@ -270,28 +261,26 @@ public class PortletCookieServiceImplTest {
         // max age will trigger persistence removal
         portletCookie.setMaxAge(0);
 
-        IPortletCookieDao portletCookieDao = EasyMock.createMock(IPortletCookieDao.class);
+        IPortletCookieDao portletCookieDao = mock(IPortletCookieDao.class);
 
         MockPortalCookie portalCookie = new MockPortalCookie();
         portalCookie.setValue("ABCDEF");
 
-        EasyMock.expect(
-                        portletCookieDao.createPortalCookie(
-                                PortletCookieServiceImpl.DEFAULT_MAX_AGE))
-                .andReturn(portalCookie);
-        EasyMock.expect(portletCookieDao.addOrUpdatePortletCookie(portalCookie, portletCookie))
-                .andReturn(portalCookie);
+        when(portletCookieDao.createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE))
+                .thenReturn(portalCookie);
+        when(portletCookieDao.addOrUpdatePortletCookie(portalCookie, portletCookie))
+                .thenReturn(portalCookie);
 
         PortletCookieServiceImpl cookieService = new PortletCookieServiceImpl();
         cookieService.setPortletCookieDao(portletCookieDao);
 
-        IPortletWindowId mockWindowId = EasyMock.createMock(IPortletWindowId.class);
-        EasyMock.replay(portletCookieDao, mockWindowId);
-
+        IPortletWindowId mockWindowId = mock(IPortletWindowId.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         cookieService.addCookie(request, mockWindowId, portletCookie);
 
-        EasyMock.verify(portletCookieDao, mockWindowId);
+        verify(portletCookieDao).createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE);
+        verify(portletCookieDao).addOrUpdatePortletCookie(portalCookie, portletCookie);
+        verifyNoMoreInteractions(portletCookieDao, mockWindowId);
     }
 
     /**
@@ -304,22 +293,18 @@ public class PortletCookieServiceImplTest {
         // max age will trigger persistence
         portletCookie.setMaxAge(-1);
 
-        IPortletCookieDao portletCookieDao = EasyMock.createMock(IPortletCookieDao.class);
+        IPortletCookieDao portletCookieDao = mock(IPortletCookieDao.class);
 
         MockPortalCookie portalCookie = new MockPortalCookie();
         portalCookie.setValue("ABCDEF");
 
-        EasyMock.expect(
-                        portletCookieDao.createPortalCookie(
-                                PortletCookieServiceImpl.DEFAULT_MAX_AGE))
-                .andReturn(portalCookie);
+        when(portletCookieDao.createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE))
+                .thenReturn(portalCookie);
 
         PortletCookieServiceImpl cookieService = new PortletCookieServiceImpl();
         cookieService.setPortletCookieDao(portletCookieDao);
 
-        IPortletWindowId mockWindowId = EasyMock.createMock(IPortletWindowId.class);
-        EasyMock.replay(portletCookieDao, mockWindowId);
-
+        IPortletWindowId mockWindowId = mock(IPortletWindowId.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         cookieService.addCookie(request, mockWindowId, portletCookie);
 
@@ -331,7 +316,8 @@ public class PortletCookieServiceImplTest {
         Assertions.assertEquals(-1, sessionOnlyCookie.getMaxAge());
         Assertions.assertEquals("somePortletCookieValue", sessionOnlyCookie.getValue());
 
-        EasyMock.verify(portletCookieDao, mockWindowId);
+        verify(portletCookieDao).createPortalCookie(PortletCookieServiceImpl.DEFAULT_MAX_AGE);
+        verifyNoMoreInteractions(portletCookieDao, mockWindowId);
     }
 
     /** Mock {@link IPortalCookie} used in these tests. */

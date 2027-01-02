@@ -14,11 +14,13 @@
  */
 package org.apereo.portal.portlet.container;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+
 import java.util.ArrayList;
 import java.util.List;
 import javax.portlet.PortletContext;
 import org.apache.pluto.container.om.portlet.impl.InitParamType;
-import org.easymock.EasyMock;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -28,14 +30,14 @@ public class FilterConfigImplTest {
     public void testControl() {
         final List<InitParamType> initParams = new ArrayList<InitParamType>();
         final String filterName = "controlFilter";
-        PortletContext portletContext = EasyMock.createMock(PortletContext.class);
-        EasyMock.replay(portletContext);
+        PortletContext portletContext = mock(PortletContext.class);
         FilterConfigImpl impl = new FilterConfigImpl(filterName, initParams, portletContext);
 
         Assertions.assertEquals(filterName, impl.getFilterName());
         Assertions.assertNull(impl.getInitParameter("someparam"));
         Assertions.assertNull(impl.getInitParameter("someparam2"));
         Assertions.assertNotNull(impl.getPortletContext());
+        verifyNoMoreInteractions(portletContext);
     }
 
     @Test
@@ -51,13 +53,13 @@ public class FilterConfigImplTest {
         initParams.add(p2);
 
         final String filterName = "filterWithParams";
-        PortletContext portletContext = EasyMock.createMock(PortletContext.class);
-        EasyMock.replay(portletContext);
+        PortletContext portletContext = mock(PortletContext.class);
         FilterConfigImpl impl = new FilterConfigImpl(filterName, initParams, portletContext);
 
         Assertions.assertEquals(filterName, impl.getFilterName());
         Assertions.assertEquals("value1", impl.getInitParameter("param1"));
         Assertions.assertEquals("value2", impl.getInitParameter("param2"));
         Assertions.assertNotNull(impl.getPortletContext());
+        verifyNoMoreInteractions(portletContext);
     }
 }
