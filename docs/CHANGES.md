@@ -5,6 +5,19 @@
   sign-in page again, although the password was right. The session has the name of the account, so
   groups and permissions need that spelling. A name in another case that CAS or `REMOTE_USER` gives
   still fails if that user has a local account.
+- a portlet preference value no longer loses its first character ([#3074](https://github.com/uPortal-Project/uPortal/pull/3074)).
+  This happened when a portlet set a new preference to null and then to a value before it stored its
+  preferences. Values that were stored like that before are not repaired. In the table
+  `UP_PORTLET_PREF_VALUES`, a `PREF_VALUE` is `NULL` as text or starts with an underscore. Any other
+  value is affected: the portlet sees it without its first character, and an empty one causes an
+  error. Save the preference again in the portlet, or stop the portal and put an underscore in front
+  of the value. An affected value that itself starts with an underscore, or is the text `NULL`, looks
+  like a good one.
+- pages with the default skin no longer load the font Oxygen from `fonts.googleapis.com`
+  ([#3081](https://github.com/uPortal-Project/uPortal/pull/3081)). No style rule used it. If you copied
+  `skin.xml` into a skin of your own, look for the line
+  `<css>https://fonts.googleapis.com/css?family=Oxygen</css>`: delete it if none of your rules uses
+  Oxygen, or keep it. If a rule of yours in `defaultSkin` uses Oxygen, load the font there yourself.
 
 ## v5.17.3
 
