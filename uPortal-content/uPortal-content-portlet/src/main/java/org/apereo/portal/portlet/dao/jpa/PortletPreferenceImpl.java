@@ -15,7 +15,6 @@
 package org.apereo.portal.portlet.dao.jpa;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import javax.persistence.Cacheable;
 import javax.persistence.Column;
@@ -213,13 +212,13 @@ public class PortletPreferenceImpl implements IPortletPreference, Cloneable {
             this.valuesArray = null;
             this.values = null;
             this.nullValues = true;
-        } else if (this.values == null) {
-            this.values = new ArrayList<>(Arrays.asList(values));
-            this.nullValues = false;
-            this.valuesArray = values.clone();
         } else {
             this.nullValues = false;
-            this.values.clear();
+            if (this.values == null) {
+                this.values = new ArrayList<>(values.length);
+            } else {
+                this.values.clear();
+            }
             for (final String value : values) {
                 if (value == null) {
                     this.values.add(NULL_MARKER);

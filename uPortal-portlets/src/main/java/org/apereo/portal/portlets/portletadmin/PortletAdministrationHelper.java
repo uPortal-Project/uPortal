@@ -252,6 +252,11 @@ public final class PortletAdministrationHelper implements ServletContextAware {
                 } else {
                     // not a group, so it must be a person
                     final IGroupMember member = authorizationService.getGroupMember(principal);
+                    if (member == null) {
+                        // The group was deleted, or its source, such as Grouper, doesn't answer
+                        form.addUnknownPrincipal(principal.getPrincipalString());
+                        continue;
+                    }
                     principalBean = new JsonEntityBean(member, EntityEnum.PERSON);
                     // set the name
                     final String name = groupListHelper.lookupEntityName(principalBean);
@@ -358,8 +363,13 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         // create the principal array from the form's principal list -- only principals with
         // permissions
         final Set<IGroupMember> subscribePrincipalSet = new HashSet<>(form.getPrincipals().size());
-        final Set<IGroupMember> browsePrincipalSet = new HashSet<>(form.getPrincipals().size());
-        final Set<IGroupMember> configurePrincipalSet = new HashSet<>(form.getPrincipals().size());
+        final Set<IAuthorizationPrincipal> missingSubscribePrincipalSet = new HashSet<>();
+        final Set<IAuthorizationPrincipal> browsePrincipalSet =
+                new HashSet<>(form.getPrincipals().size());
+        final Set<IAuthorizationPrincipal> configurePrincipalSet =
+                new HashSet<>(form.getPrincipals().size());
+        // A principal that was unknown at first and was then added to the form gets what it says
+        final Set<String> keptPrincipals = new HashSet<>(form.getUnknownPrincipals());
         for (JsonEntityBean bean : form.getPrincipals()) {
             final String subscribePerm =
                     bean.getTypeAndIdHash() + "_" + IPermission.PORTLET_SUBSCRIBER_ACTIVITY;
@@ -368,15 +378,25 @@ public final class PortletAdministrationHelper implements ServletContextAware {
             final String configurePerm =
                     bean.getTypeAndIdHash() + "_" + IPermission.PORTLET_MODE_CONFIG;
             final EntityEnum entityEnum = bean.getEntityType();
-            final IGroupMember principal =
+            final IGroupMember member =
                     entityEnum.isGroup()
                             ? (GroupService.findGroup(bean.getId()))
                             : (GroupService.getGroupMember(bean.getId(), entityEnum.getClazz()));
+            // By the key, because the group may be missing since the form was made
+            final IAuthorizationPrincipal principal =
+                    authorizationService.newPrincipal(
+                            bean.getId(),
+                            entityEnum.isGroup() ? IEntityGroup.class : entityEnum.getClazz());
+            keptPrincipals.remove(principal.getPrincipalString());
             if (form.getPermissions().contains(subscribePerm)) {
                 logger.info(
                         "In savePortletRegistration() - Found a subscribePerm for principal: {}",
                         principal);
-                subscribePrincipalSet.add(principal);
+                if (member != null) {
+                    subscribePrincipalSet.add(member);
+                } else {
+                    missingSubscribePrincipalSet.add(principal);
+                }
             }
             if (form.getPermissions().contains(browsePerm)) {
                 logger.info(
@@ -461,19 +481,48 @@ public final class PortletAdministrationHelper implements ServletContextAware {
         // Lastly update the PortletDefinition's lifecycle state & lifecycle-related metadata
         updateLifecycleState(form, portletDef, publisher);
 
+        // The publishing service replaces every SUBSCRIBE permission, so read those that stay
+        // before
+        final IUpdatingPermissionManager subscribeManager =
+                authorizationService.newUpdatingPermissionManager(IPermission.PORTAL_SUBSCRIBE);
+        final List<IPermission> subscribePermissions = new ArrayList<>();
+        if (!keptPrincipals.isEmpty()) {
+            for (IPermission permission :
+                    subscribeManager.getPermissions(
+                            IPermission.PORTLET_SUBSCRIBER_ACTIVITY,
+                            PermissionHelper.permissionTargetIdForPortletDefinition(portletDef))) {
+                if (keptPrincipals.contains(permission.getPrincipal())) {
+                    subscribePermissions.add(permission);
+                }
+            }
+        }
+
         // The final parameter of IGroupMembers is used to set the initial SUBSCRIBE permission set
         portletPublishingService.savePortletDefinition(
                 portletDef, publisher, categories, new ArrayList<>(subscribePrincipalSet));
+        for (IAuthorizationPrincipal principal : missingSubscribePrincipalSet) {
+            subscribePermissions.add(
+                    newGrant(
+                            subscribeManager,
+                            principal,
+                            IPermission.PORTLET_SUBSCRIBER_ACTIVITY,
+                            PermissionHelper.permissionTargetIdForPortletDefinition(portletDef)));
+        }
+        if (!subscribePermissions.isEmpty()) {
+            subscribeManager.addPermissions(subscribePermissions.toArray(new IPermission[0]));
+        }
         // updatePermissions(portletDef, subscribePrincipalSet,
         // IPermission.PORTLET_SUBSCRIBER_ACTIVITY);
         updatePermissions(
                 portletDef,
                 browsePrincipalSet,
+                keptPrincipals,
                 IPermission.PORTAL_SUBSCRIBE,
                 IPermission.PORTLET_BROWSE_ACTIVITY);
         updatePermissions(
                 portletDef,
                 configurePrincipalSet,
+                keptPrincipals,
                 IPermission.PORTAL_PUBLISH,
                 IPermission.PORTLET_MODE_CONFIG);
         return this.createPortletDefinitionForm(
@@ -482,11 +531,12 @@ public final class PortletAdministrationHelper implements ServletContextAware {
 
     /*
      * Update permissions for a given owner, activity, and portlet definition combination. Adds new principals' permissions passed in and removes
-     * principals' permissions if not in the list for the given activity.
+     * principals' permissions if not in the list for the given activity. Every permission of the kept principals stays.
      */
     private void updatePermissions(
             IPortletDefinition def,
-            Set<IGroupMember> newPrincipals,
+            Set<IAuthorizationPrincipal> newPrincipals,
+            Set<String> keptPrincipals,
             String owner,
             String activity) {
         final String portletTargetId = PermissionHelper.permissionTargetIdForPortletDefinition(def);
@@ -496,23 +546,35 @@ public final class PortletAdministrationHelper implements ServletContextAware {
 
         /* Create the new permissions array */
         final List<IPermission> newPermissions = new ArrayList<>();
-        for (final IGroupMember newPrincipal : newPrincipals) {
-            final IAuthorizationPrincipal authorizationPrincipal =
-                    authorizationService.newPrincipal(newPrincipal);
-            final IPermission permission = pm.newPermission(authorizationPrincipal);
-            permission.setType(IPermission.PERMISSION_TYPE_GRANT);
-            permission.setActivity(activity);
-            permission.setTarget(portletTargetId);
+        for (final IAuthorizationPrincipal newPrincipal : newPrincipals) {
+            final IPermission permission = newGrant(pm, newPrincipal, activity, portletTargetId);
             newPermissions.add(permission);
             logger.trace("In updatePermissions() - adding a new permission of: {}", permission);
         }
 
         /* Remove former permissions for this portlet / activity */
-        final IPermission[] oldPermissions = pm.getPermissions(activity, portletTargetId);
-        pm.removePermissions(oldPermissions);
+        final List<IPermission> oldPermissions = new ArrayList<>();
+        for (IPermission permission : pm.getPermissions(activity, portletTargetId)) {
+            if (!keptPrincipals.contains(permission.getPrincipal())) {
+                oldPermissions.add(permission);
+            }
+        }
+        pm.removePermissions(oldPermissions.toArray(new IPermission[0]));
 
         /* Add the new permissions */
         pm.addPermissions(newPermissions.toArray(new IPermission[newPermissions.size()]));
+    }
+
+    private static IPermission newGrant(
+            IUpdatingPermissionManager manager,
+            IAuthorizationPrincipal principal,
+            String activity,
+            String target) {
+        final IPermission permission = manager.newPermission(principal);
+        permission.setType(IPermission.PERMISSION_TYPE_GRANT);
+        permission.setActivity(activity);
+        permission.setTarget(target);
+        return permission;
     }
 
     /**

@@ -65,6 +65,9 @@ dependencies {
 
     testImplementation "ch.qos.logback:logback-classic:${logbackVersion}"
     testImplementation "com.unboundid:unboundid-ldapsdk:${unboundidLdapSdkVersion}"
+    testImplementation("org.jasig.cas.client:cas-client-core:${casClientVersion}") {
+        exclude group: 'org.opensaml', module: 'opensaml'
+    }
     testImplementation "org.apache.portals.pluto:pluto-container-api:${plutoVersion}"
     testImplementation "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
     testImplementation "org.skyscreamer:jsonassert:${jsonassertVersion}"
@@ -200,4 +203,9 @@ war {
 afterEvaluate {
     publishing.publications.maven.artifacts.clear()
     publishing.publications.maven.artifact(war)
+}
+
+test {
+    // SkinResourcesTest reads them
+    inputs.dir('src/main/webapp/media/skins').withPathSensitivity(PathSensitivity.RELATIVE)
 }

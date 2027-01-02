@@ -5,4 +5,5 @@ dependencies {
     api project(':uPortal-security:uPortal-security-core')
 
     compileOnly "${servletApiDependency}"
+    testImplementation "${servletApiDependency}"
 }
