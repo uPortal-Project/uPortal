@@ -13,9 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Changed by uPortal (see uPortal-pluto/README.md)
 package org.apache.pluto.driver.services.portal;
 
-import junit.framework.TestCase;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
  * TODO JavaDoc
@@ -24,9 +26,10 @@ import junit.framework.TestCase;
  * @version 1.0
  * @since Dec 1, 2005
  */
-public class PortletWindowConfigTest extends TestCase {
+public class PortletWindowConfigTest {
 
 
+    @Test
     public void testCreatePortletId() {
 //        assertEquals("context.PortletName", PortletWindowConfig.createPortletId("context", "PortletName"));
 //        assertEquals("c.PortletName", PortletWindowConfig.createPortletId("c", "PortletName"));
@@ -34,6 +37,7 @@ public class PortletWindowConfigTest extends TestCase {
 //        assertEquals("c.P", PortletWindowConfig.createPortletId("c", "P"));
     }
 
+    @Test
     public void testParsePortletName() {
         assertEquals("PortletName", PortletWindowConfig.parsePortletName("context.PortletName"));
         assertEquals("PortletName", PortletWindowConfig.parsePortletName("c.PortletName"));
@@ -41,6 +45,7 @@ public class PortletWindowConfigTest extends TestCase {
         assertEquals("P", PortletWindowConfig.parsePortletName("c.P"));
     }
 
+    @Test
     public void testParseContextPath() {
         assertEquals("/context", PortletWindowConfig.parseContextPath("context.PortletName"));
         assertEquals("/c", PortletWindowConfig.parseContextPath("c.PortletName"));
@@ -48,6 +53,7 @@ public class PortletWindowConfigTest extends TestCase {
         assertEquals("/c", PortletWindowConfig.parseContextPath("c.P"));
     }
 
+    @Test
     public void testParseInvalidId() {
         testParseInvalid("Use/Slash");
         testParseInvalid("NoPortlet.");

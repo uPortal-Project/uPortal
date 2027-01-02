@@ -24,7 +24,7 @@ Open-source support for Spring Framework 7.1 and Spring Security 7.2 is planned 
 | --- | --- | --- |
 | Jackson 2 | Support is deprecated and is to be removed in 7.2 | Move to Jackson 3 before that. See below |
 | `RestTemplate` | Deprecated in 7.1, removal in 8.0 | `DefaultTinCanAPIProvider` uses it, with `BasicAuthInterceptor` and `ZeroLeggedOAuthInterceptor`. Sites configure it in `tincanAPIContext.xml`, so the change to `RestClient` needs an upgrade note |
-| JUnit 4 runners of `spring-test` | Deprecated in 7.0 | uPortal's own tests use Jupiter and `SpringExtension`. `uPortal-pluto` and `uPortal-spring-portlet` still have JUnit 4 tests |
+| JUnit 4 runners of `spring-test` | Deprecated in 7.0 | All tests use Jupiter, and `SpringExtension` where they need it |
 | `<mvc:annotation-driven>` | Deprecated, with no date for the removal | It is in `GoogleAnalytics-portlet.xml`, `analyticsEventsServletContext.xml`, `healthCheckServletContext.xml` and `mvcServletContext.xml`. `<bean>` isn't deprecated |
 
 A new major version of Spring Security can't read the sessions that the old one stored in Redis.
@@ -107,7 +107,7 @@ in.
   that no other one brings it back and the names exist once.
 * **Commons Math 3.** The classes in `org.apereo.portal.events.aggr.stat` compute the statistics. Rows in
   the database go on from their columns, so the formulas can't change. `JpaStatisticalSummaryTest`
-  compares them with Commons Math 3, which only the test uses.
+  compares them with values recorded from Commons Math 3.6.1.
 * **net.oauth.core:oauth.** `ZeroLeggedOAuthInterceptor` signs with the `Mac` of the JDK. Its test has the
-  example of RFC 5849 and compares with the old library.
+  example of RFC 5849 and signatures recorded from the old library.
 * **jasypt.** See [Passwords and encryption](passwords-and-encryption.md).

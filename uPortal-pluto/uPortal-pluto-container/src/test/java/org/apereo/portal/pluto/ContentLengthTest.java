@@ -23,7 +23,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import javax.portlet.PortletRequest;
 import javax.portlet.ResourceResponse;
 import org.apache.pluto.container.impl.HttpServletPortletResponseWrapper;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * A servlet that a portlet includes or forwards to must not set the length of the portal's own

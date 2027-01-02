@@ -24,8 +24,8 @@ import javax.portlet.PortletException;
 import javax.portlet.PortletMode;
 import javax.portlet.PortletSecurityException;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -46,7 +46,7 @@ import org.apereo.portal.spring.web.portlet.multipart.PortletMultipartResolver;
 import org.apereo.portal.spring.web.servlet.ViewRendererServlet;
 import org.springframework.web.servlet.view.InternalResourceView;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Mark Fisher
@@ -60,7 +60,7 @@ public class DispatcherPortletTests {
 	private final DispatcherPortlet complexDispatcherPortlet = new DispatcherPortlet();
 
 
-	@Before
+	@BeforeEach
 	public void setUp() throws PortletException {
 		complexPortletConfig.addInitParameter("publishContext", "false");
 
@@ -85,11 +85,11 @@ public class DispatcherPortletTests {
 
 	@Test
 	public void dispatcherPortlets() {
-		assertTrue("Correct namespace", "test".equals(complexDispatcherPortlet.getNamespace()));
-		assertTrue("Correct attribute",
-				(FrameworkPortlet.PORTLET_CONTEXT_PREFIX + "complex").equals(complexDispatcherPortlet.getPortletContextAttributeName()));
-		assertTrue("Context not published",
-				getPortletContext().getAttribute(FrameworkPortlet.PORTLET_CONTEXT_PREFIX + "complex") == null);
+		assertTrue("test".equals(complexDispatcherPortlet.getNamespace()), "Correct namespace");
+		assertTrue((FrameworkPortlet.PORTLET_CONTEXT_PREFIX + "complex").equals(complexDispatcherPortlet.getPortletContextAttributeName()),
+				"Correct attribute");
+		assertTrue(getPortletContext().getAttribute(FrameworkPortlet.PORTLET_CONTEXT_PREFIX + "complex") == null,
+				"Context not published");
 	}
 
 	@Test

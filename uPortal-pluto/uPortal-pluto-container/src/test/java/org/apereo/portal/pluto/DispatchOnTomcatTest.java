@@ -14,7 +14,7 @@
  */
 package org.apereo.portal.pluto;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -27,6 +27,8 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -46,11 +48,10 @@ import org.apache.catalina.startup.Tomcat;
 import org.apache.pluto.container.PortletInvokerService;
 import org.apache.pluto.container.PortletRequestContext;
 import org.apache.pluto.container.impl.PortletRequestDispatcherImpl;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A portlet's request dispatcher on Tomcat. The container works out the paths and attributes that the
@@ -64,7 +65,7 @@ public class DispatchOnTomcatTest {
                 throws PortletException, IOException;
     }
 
-    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir private Path folder;
 
     // Mockito keeps the class loader of the thread that asks for a mock of a type first. On Tomcat's
     // threads that is the one of the web application, which stops with the test
@@ -77,11 +78,11 @@ public class DispatchOnTomcatTest {
     private volatile Dispatch dispatch;
     private volatile String target;
 
-    @Before
+    @BeforeEach
     public void startTomcat() throws Exception {
-        tomcat.setBaseDir(folder.newFolder("tomcat").getPath());
+        tomcat.setBaseDir(folder.resolve("tomcat").toString());
         tomcat.setPort(0);
-        final Context context = tomcat.addContext("/app", folder.newFolder("webapp").getPath());
+        final Context context = tomcat.addContext("/app", Files.createDirectory(folder.resolve("webapp")).toString());
         add(context, "portlet", "/portlet/*", new PortletServlet());
         add(context, "target", "/target/*", new TargetServlet());
         add(context, "outer", "/outer/*", new NestedServlet());
@@ -95,7 +96,7 @@ public class DispatchOnTomcatTest {
         context.addServletMappingDecoded(path, name);
     }
 
-    @After
+    @AfterEach
     public void stopTomcat() throws Exception {
         tomcat.stop();
         tomcat.destroy();
@@ -237,7 +238,7 @@ public class DispatchOnTomcatTest {
                         .send(
                                 HttpRequest.newBuilder(uri).build(),
                                 HttpResponse.BodyHandlers.ofString());
-        assertEquals(response.body(), 200, response.statusCode());
+        assertEquals(200, response.statusCode(), response.body());
         return response.body();
     }
 

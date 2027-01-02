@@ -14,16 +14,16 @@
  */
 package org.apereo.portal.spring.web.portlet;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.apereo.portal.spring.web.portlet.mvc.SimpleControllerHandlerAdapter;
 import org.apereo.portal.spring.web.portlet.mvc.annotation.AnnotationMethodHandlerAdapter;
 import org.apereo.portal.spring.web.portlet.mvc.annotation.AnnotationMethodHandlerExceptionResolver;
 import org.apereo.portal.spring.web.portlet.mvc.annotation.DefaultAnnotationHandlerMapping;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticApplicationContext;
 import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
@@ -38,7 +38,7 @@ public class DispatcherPortletDefaultStrategiesTest {
     private final DispatcherPortlet dispatcherPortlet = new DispatcherPortlet();
     private final StaticApplicationContext context = new StaticApplicationContext();
 
-    @Before
+    @BeforeEach
     public void setUp() {
         context.refresh();
     }

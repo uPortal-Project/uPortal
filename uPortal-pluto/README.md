@@ -58,7 +58,8 @@ driver come from Pluto's source release on Maven Central,
 signature verifies too. The other four modules have no tests upstream.
 `PortletRequestImplTest` is left out: its only real test is switched off
 upstream. Tests in `org.apereo.portal.pluto`, and
-`PortletServletRegistrationTest`, are uPortal's own.
+`PortletServletRegistrationTest`, are uPortal's own. The imported tests were
+JUnit 3 and 4, and run on JUnit Jupiter now.
 
 [`expected-import.diff`](expected-import.diff) has every difference between
 those files and `src/main/java` and `src/main/resources` of the six modules and

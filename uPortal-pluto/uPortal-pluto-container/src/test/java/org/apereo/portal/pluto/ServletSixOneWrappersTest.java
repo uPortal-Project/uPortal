@@ -32,7 +32,7 @@ import javax.portlet.ResourceRequest;
 import javax.portlet.ResourceResponse;
 import org.apache.pluto.container.impl.HttpServletPortletRequestWrapper;
 import org.apache.pluto.container.impl.HttpServletPortletResponseWrapper;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * The methods that Servlet 6.1 added keep the rules of the older ones: a servlet that a portlet

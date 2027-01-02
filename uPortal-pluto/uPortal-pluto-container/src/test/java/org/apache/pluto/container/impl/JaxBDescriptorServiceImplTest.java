@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Changed by uPortal (see uPortal-pluto/README.md)
 package org.apache.pluto.container.impl;
 
 import java.io.ByteArrayInputStream;
@@ -22,21 +23,20 @@ import java.io.InputStream;
 
 import javax.xml.parsers.ParserConfigurationException;
 
-import junit.framework.Assert;
-import junit.framework.TestCase;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
 import org.xml.sax.SAXException;
 
 /**
  * Testclass for testing jaxb xml 2 java binding (portlet.xml)
  * @author <a href="mailto:chrisra@cs.uni-jena.de">Christian Raschka</a>
  */
-public class JaxBDescriptorServiceImplTest extends TestCase{
+public class JaxBDescriptorServiceImplTest{
 	
 	private StringBuffer xmlBegin286 = new StringBuffer();
     private StringBuffer xmlBegin286NoNamespaceURI = new StringBuffer();
@@ -58,7 +58,7 @@ public class JaxBDescriptorServiceImplTest extends TestCase{
 	/**
 	 * @throws java.lang.Exception
 	 */
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
 		xmlBegin286.append("" +
 				"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
@@ -296,7 +296,7 @@ public class JaxBDescriptorServiceImplTest extends TestCase{
 	/**
 	 * @throws java.lang.Exception
 	 */
-	@After
+	@AfterEach
 	public void tearDown() throws Exception {
 	}
 
@@ -400,7 +400,7 @@ public class JaxBDescriptorServiceImplTest extends TestCase{
 //      assertTrue(portlet1.getPortletInfo().getId().equals("info1"));
         assertTrue(portlet286.getPortletInfo().getTitle().equals("title"));
         
-        assertEquals("supports size should be 3", 3, portlet286.getSupports().size());
+        assertEquals(3, portlet286.getSupports().size(), "supports size should be 3");
         
         assertEquals(portletApp286.getCustomPortletModes().get(0).getPortletMode(), "portlet-mode");
         assertEquals(portletApp286.getCustomWindowStates().get(0).getWindowState(), "window-state");
@@ -434,15 +434,17 @@ public class JaxBDescriptorServiceImplTest extends TestCase{
 		//fail("Not yet implemented");
 	}
 	
+	@Test
 	public void testReadNullDescriptor() {
 		try {
-			Assert.assertNull("Null descriptor did not return null", jaxb.read("test", "/test", null));
+			assertNull(jaxb.read("test", "/test", null), "Null descriptor did not return null");
 			fail("exception should be thrown");
 		} catch (IOException ioe){
 			
 		}
     }
 
+    @Test
     public void testParseNoExpirationCache168() throws IOException {
         InputStream inputStream = new ByteArrayInputStream(portlet168NoCache.toString().getBytes());
         PortletApplicationDefinition portletDD = jaxb.read( "test", "/test", inputStream );
@@ -454,6 +456,7 @@ public class JaxBDescriptorServiceImplTest extends TestCase{
         assertEquals( pd.getExpirationCache(), 0 );
     }
 
+    @Test
     public void testParseNoExpirationCache286() throws IOException {
         InputStream inputStream = new ByteArrayInputStream(portlet286NoCache.toString().getBytes());
         PortletApplicationDefinition portletDD = jaxb.read( "test", "/test", inputStream );

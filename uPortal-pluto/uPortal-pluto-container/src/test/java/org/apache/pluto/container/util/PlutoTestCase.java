@@ -19,18 +19,20 @@ package org.apache.pluto.container.util;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
-import junit.framework.TestCase;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
 
 /**
  * Test Class
  *
- * Changed by uPortal (see uPortal-pluto/README.md): extends JUnit's TestCase instead of jMock's.
+ * Changed by uPortal (see uPortal-pluto/README.md): a base class of JUnit Jupiter tests instead of jMock's.
  *
  * @version 1.0
  * @since June 1, 2005
  */
-public abstract class PlutoTestCase extends TestCase {
+public abstract class PlutoTestCase {
 
+    @BeforeEach
     public void setUp() throws Exception {
         System.setProperty("org.apache.commons.logging.Log", "org.apache.commons.logging.impl.SimpleLog");
         System.setProperty("org.apache.commons.logging.simplelog.defaultlog", "ERROR");

@@ -48,7 +48,7 @@ commit `8e0d8f99e258cb4a2dd8bc2632c9881c51ed02bb`. Their packages are renamed to
   `StaticPortletApplicationContext`. uPortal doesn't run them.
 * The changes are for `jakarta.servlet`, for APIs that Spring removed after 4.3 (themes, the scope of
   the global session, a parameter of `WebBindingInitializer`) and for `CommonsPortletMultipartResolver`,
-  which isn't copied.
+  which isn't copied. The tests were JUnit 4, and run on JUnit Jupiter now.
 
 ### The check
 

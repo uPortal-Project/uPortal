@@ -26,14 +26,14 @@ import javax.portlet.RenderResponse;
 import javax.portlet.filter.PortletRequestWrapper;
 import javax.portlet.filter.PortletResponseWrapper;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.apereo.portal.spring.mock.web.portlet.MockPortletRequest;
 import org.apereo.portal.spring.mock.web.portlet.MockRenderRequest;
 import org.apereo.portal.spring.mock.web.portlet.MockRenderResponse;
 import org.springframework.web.multipart.MultipartRequest;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Juergen Hoeller

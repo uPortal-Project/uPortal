@@ -20,7 +20,7 @@ package org.apereo.portal.spring.beans.factory.xml;
 import java.beans.PropertyEditorSupport;
 import java.util.StringTokenizer;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.BeansException;
 import org.springframework.beans.PropertyBatchUpdateException;
@@ -35,7 +35,7 @@ import org.apereo.portal.spring.tests.sample.beans.MustBeInitialized;
 import org.apereo.portal.spring.tests.sample.beans.TestBean;
 import org.apereo.portal.spring.tests.sample.beans.factory.DummyFactory;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Subclasses must initialize the bean factory and any other variables they need.
@@ -57,16 +57,18 @@ public abstract class AbstractBeanFactoryTests {
 		assertTrue(getBeanFactory().containsBean("roderick"));
 		TestBean rod = (TestBean) getBeanFactory().getBean("rod");
 		TestBean roderick = (TestBean) getBeanFactory().getBean("roderick");
-		assertTrue("not == ", rod != roderick);
-		assertTrue("rod.name is Rod", rod.getName().equals("Rod"));
-		assertTrue("rod.age is 31", rod.getAge() == 31);
-		assertTrue("roderick.name is Roderick", roderick.getName().equals("Roderick"));
-		assertTrue("roderick.age was inherited", roderick.getAge() == rod.getAge());
+		assertTrue(rod != roderick, "not == ");
+		assertTrue(rod.getName().equals("Rod"), "rod.name is Rod");
+		assertTrue(rod.getAge() == 31, "rod.age is 31");
+		assertTrue(roderick.getName().equals("Roderick"), "roderick.name is Roderick");
+		assertTrue(roderick.getAge() == rod.getAge(), "roderick.age was inherited");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void getBeanWithNullArg() {
-		getBeanFactory().getBean((String) null);
+		assertThrows(IllegalArgumentException.class, () -> {
+			getBeanFactory().getBean((String) null);
+		});
 	}
 
 	/**
@@ -91,22 +93,22 @@ public abstract class AbstractBeanFactoryTests {
 		// The dummy business method will throw an exception if the
 		// necessary callbacks weren't invoked in the right order.
 		lb.businessMethod();
-		assertTrue("Not destroyed", !lb.isDestroyed());
+		assertTrue(!lb.isDestroyed(), "Not destroyed");
 	}
 
 	@Test
 	public void findsValidInstance() {
 		Object o = getBeanFactory().getBean("rod");
-		assertTrue("Rod bean is a TestBean", o instanceof TestBean);
+		assertTrue(o instanceof TestBean, "Rod bean is a TestBean");
 		TestBean rod = (TestBean) o;
-		assertTrue("rod.name is Rod", rod.getName().equals("Rod"));
-		assertTrue("rod.age is 31", rod.getAge() == 31);
+		assertTrue(rod.getName().equals("Rod"), "rod.name is Rod");
+		assertTrue(rod.getAge() == 31, "rod.age is 31");
 	}
 
 	@Test
 	public void getInstanceByMatchingClass() {
 		Object o = getBeanFactory().getBean("rod", TestBean.class);
-		assertTrue("Rod bean is a TestBean", o instanceof TestBean);
+		assertTrue(o instanceof TestBean, "Rod bean is a TestBean");
 	}
 
 	@Test
@@ -117,23 +119,23 @@ public abstract class AbstractBeanFactoryTests {
 		}
 		catch (BeanNotOfRequiredTypeException ex) {
 			// So far, so good
-			assertTrue("Exception has correct bean name", ex.getBeanName().equals("rod"));
-			assertTrue("Exception requiredType must be BeanFactory.class", ex.getRequiredType().equals(BeanFactory.class));
-			assertTrue("Exception actualType as TestBean.class", TestBean.class.isAssignableFrom(ex.getActualType()));
-			assertTrue("Actual type is correct", ex.getActualType() == getBeanFactory().getBean("rod").getClass());
+			assertTrue(ex.getBeanName().equals("rod"), "Exception has correct bean name");
+			assertTrue(ex.getRequiredType().equals(BeanFactory.class), "Exception requiredType must be BeanFactory.class");
+			assertTrue(TestBean.class.isAssignableFrom(ex.getActualType()), "Exception actualType as TestBean.class");
+			assertTrue(ex.getActualType() == getBeanFactory().getBean("rod").getClass(), "Actual type is correct");
 		}
 	}
 
 	@Test
 	public void getSharedInstanceByMatchingClass() {
 		Object o = getBeanFactory().getBean("rod", TestBean.class);
-		assertTrue("Rod bean is a TestBean", o instanceof TestBean);
+		assertTrue(o instanceof TestBean, "Rod bean is a TestBean");
 	}
 
 	@Test
 	public void getSharedInstanceByMatchingClassNoCatch() {
 		Object o = getBeanFactory().getBean("rod", TestBean.class);
-		assertTrue("Rod bean is a TestBean", o instanceof TestBean);
+		assertTrue(o instanceof TestBean, "Rod bean is a TestBean");
 	}
 
 	@Test
@@ -144,46 +146,48 @@ public abstract class AbstractBeanFactoryTests {
 		}
 		catch (BeanNotOfRequiredTypeException ex) {
 			// So far, so good
-			assertTrue("Exception has correct bean name", ex.getBeanName().equals("rod"));
-			assertTrue("Exception requiredType must be BeanFactory.class", ex.getRequiredType().equals(BeanFactory.class));
-			assertTrue("Exception actualType as TestBean.class", TestBean.class.isAssignableFrom(ex.getActualType()));
+			assertTrue(ex.getBeanName().equals("rod"), "Exception has correct bean name");
+			assertTrue(ex.getRequiredType().equals(BeanFactory.class), "Exception requiredType must be BeanFactory.class");
+			assertTrue(TestBean.class.isAssignableFrom(ex.getActualType()), "Exception actualType as TestBean.class");
 		}
 	}
 
 	@Test
 	public void sharedInstancesAreEqual() {
 		Object o = getBeanFactory().getBean("rod");
-		assertTrue("Rod bean1 is a TestBean", o instanceof TestBean);
+		assertTrue(o instanceof TestBean, "Rod bean1 is a TestBean");
 		Object o1 = getBeanFactory().getBean("rod");
-		assertTrue("Rod bean2 is a TestBean", o1 instanceof TestBean);
-		assertTrue("Object equals applies", o == o1);
+		assertTrue(o1 instanceof TestBean, "Rod bean2 is a TestBean");
+		assertTrue(o == o1, "Object equals applies");
 	}
 
 	@Test
 	public void prototypeInstancesAreIndependent() {
 		TestBean tb1 = (TestBean) getBeanFactory().getBean("kathy");
 		TestBean tb2 = (TestBean) getBeanFactory().getBean("kathy");
-		assertTrue("ref equal DOES NOT apply", tb1 != tb2);
-		assertTrue("object equal true", tb1.equals(tb2));
+		assertTrue(tb1 != tb2, "ref equal DOES NOT apply");
+		assertTrue(tb1.equals(tb2), "object equal true");
 		tb1.setAge(1);
 		tb2.setAge(2);
-		assertTrue("1 age independent = 1", tb1.getAge() == 1);
-		assertTrue("2 age independent = 2", tb2.getAge() == 2);
-		assertTrue("object equal now false", !tb1.equals(tb2));
+		assertTrue(tb1.getAge() == 1, "1 age independent = 1");
+		assertTrue(tb2.getAge() == 2, "2 age independent = 2");
+		assertTrue(!tb1.equals(tb2), "object equal now false");
 	}
 
-	@Test(expected = BeansException.class)
+	@Test
 	public void notThere() {
-		assertFalse(getBeanFactory().containsBean("Mr Squiggle"));
-		getBeanFactory().getBean("Mr Squiggle");
+		assertThrows(BeansException.class, () -> {
+			assertFalse(getBeanFactory().containsBean("Mr Squiggle"));
+			getBeanFactory().getBean("Mr Squiggle");
+		});
 	}
 
 	@Test
 	public void validEmpty() {
 		Object o = getBeanFactory().getBean("validEmpty");
-		assertTrue("validEmpty bean is a TestBean", o instanceof TestBean);
+		assertTrue(o instanceof TestBean, "validEmpty bean is a TestBean");
 		TestBean ve = (TestBean) o;
-		assertTrue("Valid empty has defaults", ve.getName() == null && ve.getAge() == 0 && ve.getSpouse() == null);
+		assertTrue(ve.getName() == null && ve.getAge() == 0 && ve.getSpouse() == null, "Valid empty has defaults");
 	}
 
 	public void xtestTypeMismatch() {
@@ -196,16 +200,16 @@ public abstract class AbstractBeanFactoryTests {
 			assertTrue(wex.getCause() instanceof PropertyBatchUpdateException);
 			PropertyBatchUpdateException ex = (PropertyBatchUpdateException) wex.getCause();
 			// Further tests
-			assertTrue("Has one error ", ex.getExceptionCount() == 1);
-			assertTrue("Error is for field age", ex.getPropertyAccessException("age") != null);
-			assertTrue("We have rejected age in exception", ex.getPropertyAccessException("age").getPropertyChangeEvent().getNewValue().equals("34x"));
+			assertTrue(ex.getExceptionCount() == 1, "Has one error ");
+			assertTrue(ex.getPropertyAccessException("age") != null, "Error is for field age");
+			assertTrue(ex.getPropertyAccessException("age").getPropertyChangeEvent().getNewValue().equals("34x"), "We have rejected age in exception");
 		}
 	}
 
 	@Test
 	public void grandparentDefinitionFoundInBeanFactory() throws Exception {
 		TestBean dad = (TestBean) getBeanFactory().getBean("father");
-		assertTrue("Dad has correct name", dad.getName().equals("Albert"));
+		assertTrue(dad.getName().equals("Albert"), "Dad has correct name");
 	}
 
 	@Test
@@ -213,11 +217,11 @@ public abstract class AbstractBeanFactoryTests {
 		assertTrue(getBeanFactory().isSingleton("&singletonFactory"));
 		assertTrue(getBeanFactory().isSingleton("singletonFactory"));
 		TestBean tb = (TestBean) getBeanFactory().getBean("singletonFactory");
-		assertTrue("Singleton from factory has correct name, not " + tb.getName(), tb.getName().equals(DummyFactory.SINGLETON_NAME));
+		assertTrue(tb.getName().equals(DummyFactory.SINGLETON_NAME), "Singleton from factory has correct name, not " + tb.getName());
 		DummyFactory factory = (DummyFactory) getBeanFactory().getBean("&singletonFactory");
 		TestBean tb2 = (TestBean) getBeanFactory().getBean("singletonFactory");
-		assertTrue("Singleton references ==", tb == tb2);
-		assertTrue("FactoryBean is BeanFactoryAware", factory.getBeanFactory() != null);
+		assertTrue(tb == tb2, "Singleton references ==");
+		assertTrue(factory.getBeanFactory() != null, "FactoryBean is BeanFactoryAware");
 	}
 
 	@Test
@@ -227,7 +231,7 @@ public abstract class AbstractBeanFactoryTests {
 		TestBean tb = (TestBean) getBeanFactory().getBean("prototypeFactory");
 		assertTrue(!tb.getName().equals(DummyFactory.SINGLETON_NAME));
 		TestBean tb2 = (TestBean) getBeanFactory().getBean("prototypeFactory");
-		assertTrue("Prototype references !=", tb != tb2);
+		assertTrue(tb != tb2, "Prototype references !=");
 	}
 
 	/**
@@ -249,15 +253,17 @@ public abstract class AbstractBeanFactoryTests {
 		TestBean tb = (TestBean) getBeanFactory().getBean("singletonFactory");
 		assertNotNull(tb);
 		DummyFactory factory = (DummyFactory) getBeanFactory().getBean("&singletonFactory");
-		assertTrue("Factory was initialized because it implemented InitializingBean", factory.wasInitialized());
+		assertTrue(factory.wasInitialized(), "Factory was initialized because it implemented InitializingBean");
 	}
 
 	/**
 	 * It should be illegal to dereference a normal bean as a factory.
 	 */
-	@Test(expected = BeanIsNotAFactoryException.class)
+	@Test
 	public void rejectsFactoryGetOnNormalBean() {
-		getBeanFactory().getBean("&rod");
+		assertThrows(BeanIsNotAFactoryException.class, () -> {
+			getBeanFactory().getBean("&rod");
+		});
 	}
 
 	// TODO: refactor in AbstractBeanFactory (tests for AbstractBeanFactory)

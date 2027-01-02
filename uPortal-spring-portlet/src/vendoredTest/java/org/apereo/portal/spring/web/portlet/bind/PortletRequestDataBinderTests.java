@@ -24,7 +24,7 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.propertyeditors.CustomDateEditor;
 import org.springframework.beans.propertyeditors.StringArrayPropertyEditor;
@@ -33,7 +33,7 @@ import org.apereo.portal.spring.tests.sample.beans.ITestBean;
 import org.apereo.portal.spring.tests.sample.beans.TestBean;
 import org.springframework.validation.BindingResult;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Mark Fisher

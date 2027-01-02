@@ -20,12 +20,12 @@ package org.apereo.portal.spring.web.portlet;
 import javax.portlet.PortletContext;
 import javax.portlet.PortletException;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.apereo.portal.spring.mock.web.portlet.MockPortletConfig;
 import org.apereo.portal.spring.mock.web.portlet.MockPortletContext;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Mark Fisher

@@ -1393,19 +1393,79 @@ diff upstream/uPortal-pluto-container-driver-api/org/apache/pluto/container/driv
 <     private void initializeResourceServingPortlet()
 ---
 >     private void initializeResourceServingPortlet(Portlet portlet)
+diff upstream/uPortal-pluto-container-test/container/impl/JaxBDescriptorServiceImplTest.java uPortal/uPortal-pluto-container-test/container/impl/JaxBDescriptorServiceImplTest.java
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+25,26c26,29
+< import junit.framework.Assert;
+< import junit.framework.TestCase;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+> import org.junit.jupiter.api.AfterEach;
+> import org.junit.jupiter.api.BeforeEach;
+> import org.junit.jupiter.api.Test;
+30,32d32
+< import org.junit.After;
+< import org.junit.Before;
+< import org.junit.Test;
+39c39
+< public class JaxBDescriptorServiceImplTest extends TestCase{
+---
+> public class JaxBDescriptorServiceImplTest{
+61c61
+< 	@Before
+---
+> 	@BeforeEach
+299c299
+< 	@After
+---
+> 	@AfterEach
+403c403
+<         assertEquals("supports size should be 3", 3, portlet286.getSupports().size());
+---
+>         assertEquals(3, portlet286.getSupports().size(), "supports size should be 3");
+436a437
+> 	@Test
+439c440
+< 			Assert.assertNull("Null descriptor did not return null", jaxb.read("test", "/test", null));
+---
+> 			assertNull(jaxb.read("test", "/test", null), "Null descriptor did not return null");
+445a447
+>     @Test
+456a459
+>     @Test
 Only in upstream/uPortal-pluto-container-test/container/impl: PortletRequestImplTest.java
+diff upstream/uPortal-pluto-container-test/container/util/ArgumentUtilityTest.java uPortal/uPortal-pluto-container-test/container/util/ArgumentUtilityTest.java
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+20a22,23
+> import org.junit.jupiter.api.Test;
+> 
+30a34
+>     @Test
+37a42
+>     @Test
+41a47
+>     @Test
+50a57
+>     @Test
+57a65
+>     @Test
 diff upstream/uPortal-pluto-container-test/container/util/PlutoTestCase.java uPortal/uPortal-pluto-container-test/container/util/PlutoTestCase.java
-22c22
+22c22,23
 < import org.jmock.MockObjectTestCase;
 ---
-> import junit.framework.TestCase;
-26a27,28
->  * Changed by uPortal (see uPortal-pluto/README.md): extends JUnit's TestCase instead of jMock's.
+> import static org.junit.jupiter.api.Assertions.*;
+> import org.junit.jupiter.api.BeforeEach;
+26a28,29
+>  * Changed by uPortal (see uPortal-pluto/README.md): a base class of JUnit Jupiter tests instead of jMock's.
 >  *
-30c32
+30c33
 < public abstract class PlutoTestCase extends MockObjectTestCase {
 ---
-> public abstract class PlutoTestCase extends TestCase {
+> public abstract class PlutoTestCase {
+31a35
+>     @BeforeEach
 diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverFilter.java uPortal/uPortal-pluto-portal-driver/org/apache/pluto/driver/PortalDriverFilter.java
 16a17
 > // Changed by uPortal (see uPortal-pluto/README.md)
@@ -1812,18 +1872,119 @@ diff upstream/uPortal-pluto-portal-driver/org/apache/pluto/driver/url/PortalURLP
 < import javax.servlet.http.HttpServletRequest;
 ---
 > import jakarta.servlet.http.HttpServletRequest;
+diff upstream/uPortal-pluto-portal-driver-test/driver/container/DefaultNamespaceMapperTest.java uPortal/uPortal-pluto-portal-driver-test/driver/container/DefaultNamespaceMapperTest.java
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+22a24,27
+> import static org.junit.jupiter.api.Assertions.*;
+> import org.junit.jupiter.api.BeforeEach;
+> import org.junit.jupiter.api.Test;
+> 
+34a40
+>     @BeforeEach
+40a47
+>     @Test
+46a54
+>     @Test
+52a61
+>     @Test
+58a68
+>     @Test
 diff upstream/uPortal-pluto-portal-driver-test/driver/container/PlutoTestCase.java uPortal/uPortal-pluto-portal-driver-test/driver/container/PlutoTestCase.java
-22c22
+22c22,23
 < import org.jmock.MockObjectTestCase;
 ---
-> import junit.framework.TestCase;
-26a27,28
->  * Changed by uPortal (see uPortal-pluto/README.md): extends JUnit's TestCase instead of jMock's.
+> import static org.junit.jupiter.api.Assertions.*;
+> import org.junit.jupiter.api.BeforeEach;
+26a28,29
+>  * Changed by uPortal (see uPortal-pluto/README.md): a base class of JUnit Jupiter tests instead of jMock's.
 >  *
-30c32
+30c33
 < public abstract class PlutoTestCase extends MockObjectTestCase {
 ---
-> public abstract class PlutoTestCase extends TestCase {
+> public abstract class PlutoTestCase {
+31a35
+>     @BeforeEach
+diff upstream/uPortal-pluto-portal-driver-test/driver/container/ResourceBundleFactoryTest.java uPortal/uPortal-pluto-portal-driver-test/driver/container/ResourceBundleFactoryTest.java
+16a17
+> // Changed by uPortal (see uPortal-pluto/README.md)
+23,24d23
+< import junit.framework.Assert;
+< 
+29a29,33
+> import static org.junit.jupiter.api.Assertions.*;
+> import org.junit.jupiter.api.AfterEach;
+> import org.junit.jupiter.api.BeforeEach;
+> import org.junit.jupiter.api.Test;
+> 
+37a42
+>     @BeforeEach
+49a55
+>     @AfterEach
+54a61
+>     @Test
+59,61c66,68
+<         Assert.assertEquals("Bundle Title", bundle.getString("javax.portlet.title"));
+<         Assert.assertEquals("Bundle Short Title", bundle.getString("javax.portlet.short-title"));
+<         Assert.assertEquals("Bundle Keywords", bundle.getString("javax.portlet.keywords"));
+---
+>         assertEquals("Bundle Title", bundle.getString("javax.portlet.title"));
+>         assertEquals("Bundle Short Title", bundle.getString("javax.portlet.short-title"));
+>         assertEquals("Bundle Keywords", bundle.getString("javax.portlet.keywords"));
+63a71
+>     @Test
+69,71c77,79
+<         Assert.assertEquals("Info Title", bundle.getString("javax.portlet.title"));
+<         Assert.assertEquals("Info Short Title", bundle.getString("javax.portlet.short-title"));
+<         Assert.assertEquals("Info Keywords", bundle.getString("javax.portlet.keywords"));
+---
+>         assertEquals("Info Title", bundle.getString("javax.portlet.title"));
+>         assertEquals("Info Short Title", bundle.getString("javax.portlet.short-title"));
+>         assertEquals("Info Keywords", bundle.getString("javax.portlet.keywords"));
+73a82
+>     @Test
+78,80c87,89
+<         Assert.assertEquals("Bundle Title", bundle.getString("javax.portlet.title"));
+<         Assert.assertEquals("Bundle Short Title", bundle.getString("javax.portlet.short-title"));
+<         Assert.assertEquals("Bundle Keywords", bundle.getString("javax.portlet.keywords"));
+---
+>         assertEquals("Bundle Title", bundle.getString("javax.portlet.title"));
+>         assertEquals("Bundle Short Title", bundle.getString("javax.portlet.short-title"));
+>         assertEquals("Bundle Keywords", bundle.getString("javax.portlet.keywords"));
+82a92
+>     @Test
+92c102
+<             Assert.assertEquals(null, bundle.getString("javax.portlet.title"));
+---
+>             assertEquals(null, bundle.getString("javax.portlet.title"));
+100c110
+<             Assert.assertEquals(null, bundle.getString("javax.portlet.short-title"));
+---
+>             assertEquals(null, bundle.getString("javax.portlet.short-title"));
+108c118
+<             Assert.assertEquals(null, bundle.getString("javax.portlet.keywords"));
+---
+>             assertEquals(null, bundle.getString("javax.portlet.keywords"));
+diff upstream/uPortal-pluto-portal-driver-test/driver/services/portal/PortletWindowConfigTest.java uPortal/uPortal-pluto-portal-driver-test/driver/services/portal/PortletWindowConfigTest.java
+15a16
+> // Changed by uPortal (see uPortal-pluto/README.md)
+18c19,20
+< import junit.framework.TestCase;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+> import org.junit.jupiter.api.Test;
+27c29
+< public class PortletWindowConfigTest extends TestCase {
+---
+> public class PortletWindowConfigTest {
+29a32
+>     @Test
+36a40
+>     @Test
+43a48
+>     @Test
+50a56
+>     @Test
 diff upstream/uPortal-pluto-portlet-api/javax/portlet/PortletRequest.java uPortal/uPortal-pluto-portlet-api/javax/portlet/PortletRequest.java
 17a18
 > // Changed by uPortal (see uPortal-pluto/README.md)

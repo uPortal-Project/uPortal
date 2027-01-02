@@ -237,6 +237,212 @@ diff upstream/org/apereo/portal/spring/webflow/mvc/portlet/PortletMvcView.java u
 < import org.springframework.web.servlet.ViewRendererServlet;
 ---
 > import org.apereo.portal.spring.web.servlet.ViewRendererServlet;
+diff upstream/test/org/apereo/portal/spring/beans/factory/xml/AbstractBeanFactoryTests.java uPortal/test/org/apereo/portal/spring/beans/factory/xml/AbstractBeanFactoryTests.java
+23c23
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+38c38
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+60,64c60,64
+< 		assertTrue("not == ", rod != roderick);
+< 		assertTrue("rod.name is Rod", rod.getName().equals("Rod"));
+< 		assertTrue("rod.age is 31", rod.getAge() == 31);
+< 		assertTrue("roderick.name is Roderick", roderick.getName().equals("Roderick"));
+< 		assertTrue("roderick.age was inherited", roderick.getAge() == rod.getAge());
+---
+> 		assertTrue(rod != roderick, "not == ");
+> 		assertTrue(rod.getName().equals("Rod"), "rod.name is Rod");
+> 		assertTrue(rod.getAge() == 31, "rod.age is 31");
+> 		assertTrue(roderick.getName().equals("Roderick"), "roderick.name is Roderick");
+> 		assertTrue(roderick.getAge() == rod.getAge(), "roderick.age was inherited");
+67c67
+< 	@Test(expected = IllegalArgumentException.class)
+---
+> 	@Test
+69c69,71
+< 		getBeanFactory().getBean((String) null);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			getBeanFactory().getBean((String) null);
+> 		});
+94c96
+< 		assertTrue("Not destroyed", !lb.isDestroyed());
+---
+> 		assertTrue(!lb.isDestroyed(), "Not destroyed");
+100c102
+< 		assertTrue("Rod bean is a TestBean", o instanceof TestBean);
+---
+> 		assertTrue(o instanceof TestBean, "Rod bean is a TestBean");
+102,103c104,105
+< 		assertTrue("rod.name is Rod", rod.getName().equals("Rod"));
+< 		assertTrue("rod.age is 31", rod.getAge() == 31);
+---
+> 		assertTrue(rod.getName().equals("Rod"), "rod.name is Rod");
+> 		assertTrue(rod.getAge() == 31, "rod.age is 31");
+109c111
+< 		assertTrue("Rod bean is a TestBean", o instanceof TestBean);
+---
+> 		assertTrue(o instanceof TestBean, "Rod bean is a TestBean");
+120,123c122,125
+< 			assertTrue("Exception has correct bean name", ex.getBeanName().equals("rod"));
+< 			assertTrue("Exception requiredType must be BeanFactory.class", ex.getRequiredType().equals(BeanFactory.class));
+< 			assertTrue("Exception actualType as TestBean.class", TestBean.class.isAssignableFrom(ex.getActualType()));
+< 			assertTrue("Actual type is correct", ex.getActualType() == getBeanFactory().getBean("rod").getClass());
+---
+> 			assertTrue(ex.getBeanName().equals("rod"), "Exception has correct bean name");
+> 			assertTrue(ex.getRequiredType().equals(BeanFactory.class), "Exception requiredType must be BeanFactory.class");
+> 			assertTrue(TestBean.class.isAssignableFrom(ex.getActualType()), "Exception actualType as TestBean.class");
+> 			assertTrue(ex.getActualType() == getBeanFactory().getBean("rod").getClass(), "Actual type is correct");
+130c132
+< 		assertTrue("Rod bean is a TestBean", o instanceof TestBean);
+---
+> 		assertTrue(o instanceof TestBean, "Rod bean is a TestBean");
+136c138
+< 		assertTrue("Rod bean is a TestBean", o instanceof TestBean);
+---
+> 		assertTrue(o instanceof TestBean, "Rod bean is a TestBean");
+147,149c149,151
+< 			assertTrue("Exception has correct bean name", ex.getBeanName().equals("rod"));
+< 			assertTrue("Exception requiredType must be BeanFactory.class", ex.getRequiredType().equals(BeanFactory.class));
+< 			assertTrue("Exception actualType as TestBean.class", TestBean.class.isAssignableFrom(ex.getActualType()));
+---
+> 			assertTrue(ex.getBeanName().equals("rod"), "Exception has correct bean name");
+> 			assertTrue(ex.getRequiredType().equals(BeanFactory.class), "Exception requiredType must be BeanFactory.class");
+> 			assertTrue(TestBean.class.isAssignableFrom(ex.getActualType()), "Exception actualType as TestBean.class");
+156c158
+< 		assertTrue("Rod bean1 is a TestBean", o instanceof TestBean);
+---
+> 		assertTrue(o instanceof TestBean, "Rod bean1 is a TestBean");
+158,159c160,161
+< 		assertTrue("Rod bean2 is a TestBean", o1 instanceof TestBean);
+< 		assertTrue("Object equals applies", o == o1);
+---
+> 		assertTrue(o1 instanceof TestBean, "Rod bean2 is a TestBean");
+> 		assertTrue(o == o1, "Object equals applies");
+166,167c168,169
+< 		assertTrue("ref equal DOES NOT apply", tb1 != tb2);
+< 		assertTrue("object equal true", tb1.equals(tb2));
+---
+> 		assertTrue(tb1 != tb2, "ref equal DOES NOT apply");
+> 		assertTrue(tb1.equals(tb2), "object equal true");
+170,172c172,174
+< 		assertTrue("1 age independent = 1", tb1.getAge() == 1);
+< 		assertTrue("2 age independent = 2", tb2.getAge() == 2);
+< 		assertTrue("object equal now false", !tb1.equals(tb2));
+---
+> 		assertTrue(tb1.getAge() == 1, "1 age independent = 1");
+> 		assertTrue(tb2.getAge() == 2, "2 age independent = 2");
+> 		assertTrue(!tb1.equals(tb2), "object equal now false");
+175c177
+< 	@Test(expected = BeansException.class)
+---
+> 	@Test
+177,178c179,182
+< 		assertFalse(getBeanFactory().containsBean("Mr Squiggle"));
+< 		getBeanFactory().getBean("Mr Squiggle");
+---
+> 		assertThrows(BeansException.class, () -> {
+> 			assertFalse(getBeanFactory().containsBean("Mr Squiggle"));
+> 			getBeanFactory().getBean("Mr Squiggle");
+> 		});
+184c188
+< 		assertTrue("validEmpty bean is a TestBean", o instanceof TestBean);
+---
+> 		assertTrue(o instanceof TestBean, "validEmpty bean is a TestBean");
+186c190
+< 		assertTrue("Valid empty has defaults", ve.getName() == null && ve.getAge() == 0 && ve.getSpouse() == null);
+---
+> 		assertTrue(ve.getName() == null && ve.getAge() == 0 && ve.getSpouse() == null, "Valid empty has defaults");
+199,201c203,205
+< 			assertTrue("Has one error ", ex.getExceptionCount() == 1);
+< 			assertTrue("Error is for field age", ex.getPropertyAccessException("age") != null);
+< 			assertTrue("We have rejected age in exception", ex.getPropertyAccessException("age").getPropertyChangeEvent().getNewValue().equals("34x"));
+---
+> 			assertTrue(ex.getExceptionCount() == 1, "Has one error ");
+> 			assertTrue(ex.getPropertyAccessException("age") != null, "Error is for field age");
+> 			assertTrue(ex.getPropertyAccessException("age").getPropertyChangeEvent().getNewValue().equals("34x"), "We have rejected age in exception");
+208c212
+< 		assertTrue("Dad has correct name", dad.getName().equals("Albert"));
+---
+> 		assertTrue(dad.getName().equals("Albert"), "Dad has correct name");
+216c220
+< 		assertTrue("Singleton from factory has correct name, not " + tb.getName(), tb.getName().equals(DummyFactory.SINGLETON_NAME));
+---
+> 		assertTrue(tb.getName().equals(DummyFactory.SINGLETON_NAME), "Singleton from factory has correct name, not " + tb.getName());
+219,220c223,224
+< 		assertTrue("Singleton references ==", tb == tb2);
+< 		assertTrue("FactoryBean is BeanFactoryAware", factory.getBeanFactory() != null);
+---
+> 		assertTrue(tb == tb2, "Singleton references ==");
+> 		assertTrue(factory.getBeanFactory() != null, "FactoryBean is BeanFactoryAware");
+230c234
+< 		assertTrue("Prototype references !=", tb != tb2);
+---
+> 		assertTrue(tb != tb2, "Prototype references !=");
+252c256
+< 		assertTrue("Factory was initialized because it implemented InitializingBean", factory.wasInitialized());
+---
+> 		assertTrue(factory.wasInitialized(), "Factory was initialized because it implemented InitializingBean");
+258c262
+< 	@Test(expected = BeanIsNotAFactoryException.class)
+---
+> 	@Test
+260c264,266
+< 		getBeanFactory().getBean("&rod");
+---
+> 		assertThrows(BeanIsNotAFactoryException.class, () -> {
+> 			getBeanFactory().getBean("&rod");
+> 		});
+diff upstream/test/org/apereo/portal/spring/beans/factory/xml/AbstractListableBeanFactoryTests.java uPortal/test/org/apereo/portal/spring/beans/factory/xml/AbstractListableBeanFactoryTests.java
+20c20
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+27c27
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+54c54
+< 		assertTrue("We should have " + count + " beans, not " + defnames.length, defnames.length == count);
+---
+> 		assertTrue(defnames.length == count, "We should have " + count + " beans, not " + defnames.length);
+59,60c59,60
+< 		assertTrue("We should have " + count + " beans for class org.apereo.portal.spring.tests.sample.beans.TestBean, not " +
+< 				defNames.length, defNames.length == count);
+---
+> 		assertTrue(defNames.length == count, "We should have " + count + " beans for class org.apereo.portal.spring.tests.sample.beans.TestBean, not " +
+> 				defNames.length);
+64,66c64,66
+< 		assertTrue("We should have " + countIncludingFactoryBeans +
+< 				" beans for class org.apereo.portal.spring.tests.sample.beans.TestBean, not " + names.length,
+< 				names.length == countIncludingFactoryBeans);
+---
+> 		assertTrue(names.length == countIncludingFactoryBeans,
+> 				"We should have " + countIncludingFactoryBeans +
+> 				" beans for class org.apereo.portal.spring.tests.sample.beans.TestBean, not " + names.length);
+72c72
+< 		assertTrue("No string definitions", defnames.length == 0);
+---
+> 		assertTrue(defnames.length == 0, "No string definitions");
+81,87c81,87
+< 		assertTrue("Should have 2 factories, not " +
+< 				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length,
+< 				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length == 2);
+< 
+< 		assertTrue("Should have 2 factories, not " +
+< 				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length,
+< 				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length == 2);
+---
+> 		assertTrue(getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length == 2,
+> 				"Should have 2 factories, not " +
+> 				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length);
+> 
+> 		assertTrue(getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length == 2,
+> 				"Should have 2 factories, not " +
+> 				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length);
 diff upstream/test/org/apereo/portal/spring/context/ACATester.java uPortal/test/org/apereo/portal/spring/context/ACATester.java
 19a20,24
 > import org.springframework.context.ApplicationContext;
@@ -245,11 +451,116 @@ diff upstream/test/org/apereo/portal/spring/context/ACATester.java uPortal/test/
 > import org.springframework.context.NoSuchMessageException;
 > 
 diff upstream/test/org/apereo/portal/spring/context/AbstractApplicationContextTests.java uPortal/test/org/apereo/portal/spring/context/AbstractApplicationContextTests.java
-27a28,31
+26,27c26,31
+< import org.junit.Before;
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.BeforeEach;
+> import org.junit.jupiter.api.Test;
 > import org.springframework.context.ApplicationContext;
 > import org.springframework.context.ApplicationEvent;
 > import org.springframework.context.ConfigurableApplicationContext;
 > import org.springframework.context.NoSuchMessageException;
+33c37
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+52c56
+< 	@Before
+---
+> 	@BeforeEach
+77c81
+< 		assertTrue("has had context set", aca.getApplicationContext() == applicationContext);
+---
+> 		assertTrue(aca.getApplicationContext() == applicationContext, "has had context set");
+79,80c83,84
+< 		assertTrue("Same instance", aca == aca2);
+< 		assertTrue("Says is singleton", applicationContext.isSingleton("aca"));
+---
+> 		assertTrue(aca == aca2, "Same instance");
+> 		assertTrue(applicationContext.isSingleton("aca"), "Says is singleton");
+86c90
+< 		assertTrue("has had context set", aca.getApplicationContext() == applicationContext);
+---
+> 		assertTrue(aca.getApplicationContext() == applicationContext, "has had context set");
+88,89c92,93
+< 		assertTrue("NOT Same instance", aca != aca2);
+< 		assertTrue("Says is prototype", !applicationContext.isSingleton("aca-prototype"));
+---
+> 		assertTrue(aca != aca2, "NOT Same instance");
+> 		assertTrue(!applicationContext.isSingleton("aca-prototype"), "Says is prototype");
+94c98
+< 		assertTrue("parent isn't null", applicationContext.getParent() != null);
+---
+> 		assertTrue(applicationContext.getParent() != null, "parent isn't null");
+99c103
+< 		assertTrue("grandparent is null", applicationContext.getParent().getParent() == null);
+---
+> 		assertTrue(applicationContext.getParent().getParent() == null, "grandparent is null");
+105c109
+< 		assertTrue("Parent's name differs", rod.getName().equals("Roderick"));
+---
+> 		assertTrue(rod.getName().equals("Roderick"), "Parent's name differs");
+111c115
+< 		assertTrue("Dad has correct name", dad.getName().equals("Albert"));
+---
+> 		assertTrue(dad.getName().equals("Albert"), "Dad has correct name");
+117c121
+< 		assertTrue("Dad has correct name", dad.getName().equals("Albert"));
+---
+> 		assertTrue(dad.getName().equals("Albert"), "Dad has correct name");
+123c127
+< 		assertTrue("Not destroyed", !lb.isDestroyed());
+---
+> 		assertTrue(!lb.isDestroyed(), "Not destroyed");
+128c132
+< 		assertTrue("Destroyed", lb.isDestroyed());
+---
+> 		assertTrue(lb.isDestroyed(), "Destroyed");
+133c137
+< 		assertTrue("Destroyed", lb.isDestroyed());
+---
+> 		assertTrue(lb.isDestroyed(), "Destroyed");
+136c140
+< 	@Test(expected = NoSuchMessageException.class)
+---
+> 	@Test
+138,139c142,144
+< 		assertEquals("message1", applicationContext.getMessage("code1", null, Locale.getDefault()));
+< 		assertEquals("message2", applicationContext.getMessage("code2", null, Locale.getDefault()));
+---
+> 		assertThrows(NoSuchMessageException.class, () -> {
+> 			assertEquals("message1", applicationContext.getMessage("code1", null, Locale.getDefault()));
+> 			assertEquals("message2", applicationContext.getMessage("code2", null, Locale.getDefault()));
+141c146,147
+< 		applicationContext.getMessage("code0", null, Locale.getDefault());
+---
+> 			applicationContext.getMessage("code0", null, Locale.getDefault());
+> 		});
+166,167c172,173
+< 		assertTrue("0 events before publication", listener.getEventCount() == 0);
+< 		assertTrue("0 parent events before publication", parentListener.getEventCount() == 0);
+---
+> 		assertTrue(listener.getEventCount() == 0, "0 events before publication");
+> 		assertTrue(parentListener.getEventCount() == 0, "0 parent events before publication");
+169,170c175,176
+< 		assertTrue("1 events after publication, not " + listener.getEventCount(), listener.getEventCount() == 1);
+< 		assertTrue("1 parent events after publication", parentListener.getEventCount() == 1);
+---
+> 		assertTrue(listener.getEventCount() == 1, "1 events after publication, not " + listener.getEventCount());
+> 		assertTrue(parentListener.getEventCount() == 1, "1 parent events after publication");
+176c182
+< 		//assertTrue("listeners include beanThatListens", Arrays.asList(listenerNames).contains("beanThatListens"));
+---
+> 		//assertTrue(Arrays.asList(listenerNames).contains("beanThatListens"), "listeners include beanThatListens");
+179c185
+< 		assertTrue("0 events before publication", b.getEventCount() == 0);
+---
+> 		assertTrue(b.getEventCount() == 0, "0 events before publication");
+181c187
+< 		assertTrue("1 events after publication, not " + b.getEventCount(), b.getEventCount() == 1);
+---
+> 		assertTrue(b.getEventCount() == 1, "1 events after publication, not " + b.getEventCount());
 diff upstream/test/org/apereo/portal/spring/context/BeanThatBroadcasts.java uPortal/test/org/apereo/portal/spring/context/BeanThatBroadcasts.java
 19a20,22
 > import org.springframework.context.ApplicationContext;
@@ -304,37 +615,205 @@ diff upstream/test/org/apereo/portal/spring/web/portlet/ComplexPortletApplicatio
 < import org.springframework.mock.web.test.MockMultipartFile;
 ---
 > import org.springframework.mock.web.MockMultipartFile;
+diff upstream/test/org/apereo/portal/spring/web/portlet/DispatcherPortletTests.java uPortal/test/org/apereo/portal/spring/web/portlet/DispatcherPortletTests.java
+27,28c27,28
+< import org.junit.Before;
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.BeforeEach;
+> import org.junit.jupiter.api.Test;
+49c49
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+63c63
+< 	@Before
+---
+> 	@BeforeEach
+88,92c88,92
+< 		assertTrue("Correct namespace", "test".equals(complexDispatcherPortlet.getNamespace()));
+< 		assertTrue("Correct attribute",
+< 				(FrameworkPortlet.PORTLET_CONTEXT_PREFIX + "complex").equals(complexDispatcherPortlet.getPortletContextAttributeName()));
+< 		assertTrue("Context not published",
+< 				getPortletContext().getAttribute(FrameworkPortlet.PORTLET_CONTEXT_PREFIX + "complex") == null);
+---
+> 		assertTrue("test".equals(complexDispatcherPortlet.getNamespace()), "Correct namespace");
+> 		assertTrue((FrameworkPortlet.PORTLET_CONTEXT_PREFIX + "complex").equals(complexDispatcherPortlet.getPortletContextAttributeName()),
+> 				"Correct attribute");
+> 		assertTrue(getPortletContext().getAttribute(FrameworkPortlet.PORTLET_CONTEXT_PREFIX + "complex") == null,
+> 				"Context not published");
+diff upstream/test/org/apereo/portal/spring/web/portlet/GenericPortletBeanTests.java uPortal/test/org/apereo/portal/spring/web/portlet/GenericPortletBeanTests.java
+23c23
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+28c28
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+diff upstream/test/org/apereo/portal/spring/web/portlet/bind/PortletRequestDataBinderTests.java uPortal/test/org/apereo/portal/spring/web/portlet/bind/PortletRequestDataBinderTests.java
+27c27
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+36c36
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+diff upstream/test/org/apereo/portal/spring/web/portlet/bind/PortletRequestParameterPropertyValuesTests.java uPortal/test/org/apereo/portal/spring/web/portlet/bind/PortletRequestParameterPropertyValuesTests.java
+20c20
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+24c24
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+36c36
+< 		assertTrue("Should not have any property values", pvs.getPropertyValues().length == 0);
+---
+> 		assertTrue(pvs.getPropertyValues().length == 0, "Should not have any property values");
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/AbstractXmlWebApplicationContextTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/AbstractXmlWebApplicationContextTests.java
 20c20
 < import javax.servlet.ServletException;
 ---
 > import jakarta.servlet.ServletException;
+22c22
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+31c31
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+63,64c63,64
+< 		assertTrue("should have 14 beans, not "+ this.applicationContext.getBeanDefinitionCount(),
+< 			this.applicationContext.getBeanDefinitionCount() == 14);
+---
+> 		assertTrue(this.applicationContext.getBeanDefinitionCount() == 14,
+> 			"should have 14 beans, not "+ this.applicationContext.getBeanDefinitionCount());
+70,71c70,71
+< 		assertTrue("Bean from root context", father != null);
+< 		assertTrue("Custom BeanPostProcessor applied", father.getFriends().contains("myFriend"));
+---
+> 		assertTrue(father != null, "Bean from root context");
+> 		assertTrue(father.getFriends().contains("myFriend"), "Custom BeanPostProcessor applied");
+74,76c74,76
+< 		assertTrue("Bean from child context", "Rod".equals(rod.getName()));
+< 		assertTrue("Bean has external reference", rod.getSpouse() == father);
+< 		assertTrue("Custom BeanPostProcessor not applied", !rod.getFriends().contains("myFriend"));
+---
+> 		assertTrue("Rod".equals(rod.getName()), "Bean from child context");
+> 		assertTrue(rod.getSpouse() == father, "Bean has external reference");
+> 		assertTrue(!rod.getFriends().contains("myFriend"), "Custom BeanPostProcessor not applied");
+79,80c79,80
+< 		assertTrue("Bean from root context", "Roderick".equals(rod.getName()));
+< 		assertTrue("Custom BeanPostProcessor applied", rod.getFriends().contains("myFriend"));
+---
+> 		assertTrue("Roderick".equals(rod.getName()), "Bean from root context");
+> 		assertTrue(rod.getFriends().contains("myFriend"), "Custom BeanPostProcessor applied");
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextScopeTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/PortletApplicationContextScopeTests.java
 22c22
 < import javax.servlet.ServletContextEvent;
 ---
 > import jakarta.servlet.ServletContextEvent;
+24c24
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
 29c29
 < import org.springframework.mock.web.test.MockServletContext;
 ---
 > import org.springframework.mock.web.MockServletContext;
+36c36
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
 102c102
 < 		WebApplicationContext ac = initApplicationContext(WebApplicationContext.SCOPE_GLOBAL_SESSION);
 ---
 > 		WebApplicationContext ac = initApplicationContext(ConfigurablePortletApplicationContext.SCOPE_GLOBAL_SESSION);
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/PortletContextAwareProcessorTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/PortletContextAwareProcessorTests.java
+23c23
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+28c28
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+49c49
+< 		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+---
+> 		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
+58c58
+< 		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+---
+> 		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
+67c67
+< 		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+---
+> 		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
+76c76
+< 		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+---
+> 		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
+85c85
+< 		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+---
+> 		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
+111c111
+< 		assertNotNull("PortletConfig should have been set", bean.getPortletConfig());
+---
+> 		assertNotNull(bean.getPortletConfig(), "PortletConfig should have been set");
+121c121
+< 		assertNotNull("PortletConfig should have been set", bean.getPortletConfig());
+---
+> 		assertNotNull(bean.getPortletConfig(), "PortletConfig should have been set");
+131c131
+< 		assertNotNull("PortletConfig should have been set", bean.getPortletConfig());
+---
+> 		assertNotNull(bean.getPortletConfig(), "PortletConfig should have been set");
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributesTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/PortletRequestAttributesTests.java
-119c119
+24c24
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+30c30
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+47c47
+< 	@Test(expected = IllegalArgumentException.class)
+---
+> 	@Test
+49c49,51
+< 		new PortletRequestAttributes(null);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			new PortletRequestAttributes(null);
+> 		});
+119c121
 < 		attrs.setAttribute(KEY, VALUE, RequestAttributes.SCOPE_GLOBAL_SESSION);
 ---
 > 		attrs.setAttribute(KEY, VALUE, PortletRequestAttributes.SCOPE_GLOBAL_SESSION);
-130c130
+130c132
 < 		assertSame(VALUE, attrs.getAttribute(KEY, RequestAttributes.SCOPE_GLOBAL_SESSION));
 ---
 > 		assertSame(VALUE, attrs.getAttribute(KEY, PortletRequestAttributes.SCOPE_GLOBAL_SESSION));
-133c133
+133c135
 < 		attrs.setAttribute(KEY, VALUE, RequestAttributes.SCOPE_GLOBAL_SESSION);
 ---
 > 		attrs.setAttribute(KEY, VALUE, PortletRequestAttributes.SCOPE_GLOBAL_SESSION);
+diff upstream/test/org/apereo/portal/spring/web/portlet/context/PortletWebRequestTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/PortletWebRequestTests.java
+29c29
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+36c36
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/StaticPortletApplicationContext.java uPortal/test/org/apereo/portal/spring/web/portlet/context/StaticPortletApplicationContext.java
 22c22
 < import javax.servlet.ServletContext;
@@ -363,17 +842,145 @@ diff upstream/test/org/apereo/portal/spring/web/portlet/context/WEB-INF/test-ser
 ---
 > 		<property name="spouse"><ref bean="rod"/></property>
 diff upstream/test/org/apereo/portal/spring/web/portlet/context/XmlPortletApplicationContextTests.java uPortal/test/org/apereo/portal/spring/web/portlet/context/XmlPortletApplicationContextTests.java
+25c25
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+37c37
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+108c108
+< 		assertEquals("Default message returned", "default", msg);
+---
+> 		assertEquals("default", msg, "Default message returned");
+120,121c120,121
+< 		assertTrue("Bean from root context", father != null);
+< 		assertTrue("Custom BeanPostProcessor applied", father.getFriends().contains("myFriend"));
+---
+> 		assertTrue(father != null, "Bean from root context");
+> 		assertTrue(father.getFriends().contains("myFriend"), "Custom BeanPostProcessor applied");
+124,126c124,126
+< 		assertTrue("Bean from child context", "Rod".equals(rod.getName()));
+< 		assertTrue("Bean has external reference", rod.getSpouse() == father);
+< 		assertTrue("Custom BeanPostProcessor not applied", !rod.getFriends().contains("myFriend"));
+---
+> 		assertTrue("Rod".equals(rod.getName()), "Bean from child context");
+> 		assertTrue(rod.getSpouse() == father, "Bean has external reference");
+> 		assertTrue(!rod.getFriends().contains("myFriend"), "Custom BeanPostProcessor not applied");
+129,130c129,130
+< 		assertTrue("Bean from root context", "Roderick".equals(rod.getName()));
+< 		assertTrue("Custom BeanPostProcessor applied", rod.getFriends().contains("myFriend"));
+---
+> 		assertTrue("Roderick".equals(rod.getName()), "Bean from root context");
+> 		assertTrue(rod.getFriends().contains("myFriend"), "Custom BeanPostProcessor applied");
 136,137c136,137
 < 		assertTrue("should have 16 beans, not "+ this.applicationContext.getBeanDefinitionCount(),
 < 				this.applicationContext.getBeanDefinitionCount() == 16);
 ---
-> 		assertTrue("should have 15 beans, not "+ this.applicationContext.getBeanDefinitionCount(),
-> 				this.applicationContext.getBeanDefinitionCount() == 15);
+> 		assertTrue(this.applicationContext.getBeanDefinitionCount() == 15,
+> 				"should have 15 beans, not "+ this.applicationContext.getBeanDefinitionCount());
+diff upstream/test/org/apereo/portal/spring/web/portlet/handler/PortletModeHandlerMappingTests.java uPortal/test/org/apereo/portal/spring/web/portlet/handler/PortletModeHandlerMappingTests.java
+22,23c22,23
+< import org.junit.Before;
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.BeforeEach;
+> import org.junit.jupiter.api.Test;
+30c30
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+49c49
+< 	@Before
+---
+> 	@BeforeEach
+82c82
+< 	@Test(expected = IllegalStateException.class)
+---
+> 	@Test
+84c84,86
+< 		hm.registerHandler(PortletMode.VIEW, new Object());
+---
+> 		assertThrows(IllegalStateException.class, () -> {
+> 			hm.registerHandler(PortletMode.VIEW, new Object());
+> 		});
+diff upstream/test/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerExceptionResolverTests.java uPortal/test/org/apereo/portal/spring/web/portlet/mvc/annotation/AnnotationMethodHandlerExceptionResolverTests.java
+27,28c27,28
+< import org.junit.Before;
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.BeforeEach;
+> import org.junit.jupiter.api.Test;
+37c37
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+52c52
+< 	@Before
+---
+> 	@BeforeEach
+64,65c64,65
+< 		assertNotNull("No ModelAndView returned", mav);
+< 		assertEquals("Invalid view name returned", "X:IOException", mav.getViewName());
+---
+> 		assertNotNull(mav, "No ModelAndView returned");
+> 		assertEquals("X:IOException", mav.getViewName(), "Invalid view name returned");
+73,74c73,74
+< 		assertNotNull("No ModelAndView returned", mav);
+< 		assertEquals("Invalid view name returned", "Y:SocketException", mav.getViewName());
+---
+> 		assertNotNull(mav, "No ModelAndView returned");
+> 		assertEquals("Y:SocketException", mav.getViewName(), "Invalid view name returned");
+82,83c82,83
+< 		assertNotNull("No ModelAndView returned", mav);
+< 		assertEquals("Invalid view name returned", "X:FileNotFoundException", mav.getViewName());
+---
+> 		assertNotNull(mav, "No ModelAndView returned");
+> 		assertEquals("X:FileNotFoundException", mav.getViewName(), "Invalid view name returned");
+91,92c91,92
+< 		assertNotNull("No ModelAndView returned", mav);
+< 		assertEquals("Invalid view name returned", "Y:BindException", mav.getViewName());
+---
+> 		assertNotNull(mav, "No ModelAndView returned");
+> 		assertEquals("Y:BindException", mav.getViewName(), "Invalid view name returned");
+100,101c100,101
+< 		assertNotNull("No ModelAndView returned", mav);
+< 		assertEquals("Invalid view name returned", "GenericError", mav.getViewName());
+---
+> 		assertNotNull(mav, "No ModelAndView returned");
+> 		assertEquals("GenericError", mav.getViewName(), "Invalid view name returned");
+104c104
+< 	@Test(expected = IllegalStateException.class)
+---
+> 	@Test
+106,108c106,110
+< 		IllegalArgumentException ex = new IllegalArgumentException();
+< 		AmbiguousController controller = new AmbiguousController();
+< 		exceptionResolver.resolveException(request, response, controller, ex);
+---
+> 		assertThrows(IllegalStateException.class, () -> {
+> 			IllegalArgumentException ex = new IllegalArgumentException();
+> 			AmbiguousController controller = new AmbiguousController();
+> 			exceptionResolver.resolveException(request, response, controller, ex);
+> 		});
+119c121
+< 		assertNotNull("No ModelAndView returned", mav);
+---
+> 		assertNotNull(mav, "No ModelAndView returned");
 diff upstream/test/org/apereo/portal/spring/web/portlet/mvc/annotation/Portlet20AnnotationControllerTests.java uPortal/test/org/apereo/portal/spring/web/portlet/mvc/annotation/Portlet20AnnotationControllerTests.java
 41c41
 < import javax.servlet.http.Cookie;
 ---
 > import jakarta.servlet.http.Cookie;
+43c43
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+98c98
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
 1065,1066c1065
 < 		public void initBinder(WebDataBinder binder, WebRequest request) {
 < 			assertNotNull(request.getLocale());
@@ -386,8 +993,331 @@ diff upstream/test/org/apereo/portal/spring/web/portlet/mvc/annotation/PortletAn
 ---
 > import jakarta.servlet.http.HttpServletRequest;
 > import jakarta.servlet.http.HttpServletResponse;
+39c39
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+82c82
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
 722,723c722
 < 		public void initBinder(WebDataBinder binder, WebRequest request) {
 < 			assertNotNull(request.getLocale());
 ---
 > 		public void initBinder(WebDataBinder binder) {
+diff upstream/test/org/apereo/portal/spring/web/portlet/util/PortletUtilsTests.java uPortal/test/org/apereo/portal/spring/web/portlet/util/PortletUtilsTests.java
+29c29
+< import org.junit.Test;
+---
+> import org.junit.jupiter.api.Test;
+40c40
+< import static org.junit.Assert.*;
+---
+> import static org.junit.jupiter.api.Assertions.*;
+49c49
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+51c51,53
+< 		PortletUtils.getTempDir(null);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getTempDir(null);
+> 		});
+73c75
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+75c77,79
+< 		PortletUtils.getRealPath(null, "/foo");
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getRealPath(null, "/foo");
+> 		});
+78c82
+< 	@Test(expected=NullPointerException.class)
+---
+> 	@Test
+80c84,86
+< 		PortletUtils.getRealPath(new MockPortletContext(), null);
+---
+> 		assertThrows(NullPointerException.class, () -> {
+> 			PortletUtils.getRealPath(new MockPortletContext(), null);
+> 		});
+83c89
+< 	@Test(expected=FileNotFoundException.class)
+---
+> 	@Test
+85,90c91,98
+< 		PortletUtils.getRealPath(new MockPortletContext() {
+< 			@Override
+< 			public String getRealPath(String path) {
+< 				return null;
+< 			}
+< 		}, "/rubbish");
+---
+> 		assertThrows(FileNotFoundException.class, () -> {
+> 			PortletUtils.getRealPath(new MockPortletContext() {
+> 				@Override
+> 				public String getRealPath(String path) {
+> 					return null;
+> 				}
+> 			}, "/rubbish");
+> 		});
+100,101c108,109
+< 		assertEquals("The render parameters map is obviously not being populated with the request parameters.",
+< 				request.getParameterMap().size(), response.getRenderParameterMap().size());
+---
+> 		assertEquals(request.getParameterMap().size(), response.getRenderParameterMap().size(),
+> 				"The render parameters map is obviously not being populated with the request parameters.");
+113,118c121,126
+< 		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
+< 		assertEquals("Obviously not finding all of the correct parameters", 2, actualParameters.size());
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("William"));
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("Adso"));
+< 		assertFalse("Obviously not finding all of the correct parameters (is returning a parameter whose name does not start with the desired prefix",
+< 				actualParameters.containsKey(badKey));
+---
+> 		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+> 		assertEquals(2, actualParameters.size(), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("William"), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("Adso"), "Obviously not finding all of the correct parameters");
+> 		assertFalse(actualParameters.containsKey(badKey),
+> 				"Obviously not finding all of the correct parameters (is returning a parameter whose name does not start with the desired prefix");
+130,137c138,145
+< 		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
+< 		assertEquals("Obviously not finding all of the correct parameters", 2, actualParameters.size());
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("William"));
+< 		assertEquals("Not picking scalar parameter value out correctly",
+< 				"Baskerville", actualParameters.get("William"));
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("Adso"));
+< 		assertFalse("Obviously not finding all of the correct parameters (is returning a parameter whose name does not start with the desired prefix",
+< 				actualParameters.containsKey(badKey));
+---
+> 		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+> 		assertEquals(2, actualParameters.size(), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("William"), "Obviously not finding all of the correct parameters");
+> 		assertEquals("Baskerville", actualParameters.get("William"),
+> 				"Not picking scalar parameter value out correctly");
+> 		assertTrue(actualParameters.containsKey("Adso"), "Obviously not finding all of the correct parameters");
+> 		assertFalse(actualParameters.containsKey(badKey),
+> 				"Obviously not finding all of the correct parameters (is returning a parameter whose name does not start with the desired prefix");
+147,151c155,159
+< 		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
+< 		assertEquals("Obviously not finding all of the correct parameters", request.getParameterMap().size(), actualParameters.size());
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("William"));
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("Adso"));
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("dominican_Bernard"));
+---
+> 		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+> 		assertEquals(request.getParameterMap().size(), actualParameters.size(), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("William"), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("Adso"), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("dominican_Bernard"), "Obviously not finding all of the correct parameters");
+161,165c169,173
+< 		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
+< 		assertEquals("Obviously not finding all of the correct parameters", request.getParameterMap().size(), actualParameters.size());
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("William"));
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("Adso"));
+< 		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("dominican_Bernard"));
+---
+> 		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+> 		assertEquals(request.getParameterMap().size(), actualParameters.size(), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("William"), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("Adso"), "Obviously not finding all of the correct parameters");
+> 		assertTrue(actualParameters.containsKey("dominican_Bernard"), "Obviously not finding all of the correct parameters");
+172,174c180,182
+< 		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
+< 		assertEquals("Obviously finding some parameters from somewhere (incorrectly)",
+< 				request.getParameterMap().size(), actualParameters.size());
+---
+> 		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+> 		assertEquals(request.getParameterMap().size(), actualParameters.size(),
+> 				"Obviously finding some parameters from somewhere (incorrectly)");
+210c218
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+212,216c220,226
+< 		final String targetSubmitParameter = "William";
+< 		MockPortletRequest request = new MockPortletRequest();
+< 		request.setParameter(targetSubmitParameter, "Baskerville");
+< 		request.setParameter("Adso", "Melk");
+< 		PortletUtils.getSubmitParameter(null, targetSubmitParameter);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			final String targetSubmitParameter = "William";
+> 			MockPortletRequest request = new MockPortletRequest();
+> 			request.setParameter(targetSubmitParameter, "Baskerville");
+> 			request.setParameter("Adso", "Melk");
+> 			PortletUtils.getSubmitParameter(null, targetSubmitParameter);
+> 		});
+231,232c241,242
+< 		assertEquals("The render parameters map must not be being populated with the request parameters (Action.sendRedirect(..) aleady called).",
+< 				0, response.getRenderParameterMap().size());
+---
+> 		assertEquals(0, response.getRenderParameterMap().size(),
+> 				"The render parameters map must not be being populated with the request parameters (Action.sendRedirect(..) aleady called).");
+241,242c251,252
+< 		assertEquals("The render parameters map is obviously not being cleared out.",
+< 				0, response.getRenderParameterMap().size());
+---
+> 		assertEquals(0, response.getRenderParameterMap().size(),
+> 				"The render parameters map is obviously not being cleared out.");
+256,257c266,267
+< 		assertEquals("The render parameters map must not be cleared if ActionResponse.sendRedirect() has been called (already).",
+< 				2, response.getRenderParameterMap().size());
+---
+> 		assertEquals(2, response.getRenderParameterMap().size(),
+> 				"The render parameters map must not be cleared if ActionResponse.sendRedirect() has been called (already).");
+288c298
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+290c300,302
+< 		PortletUtils.hasSubmitParameter(null, "bingo");
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.hasSubmitParameter(null, "bingo");
+> 		});
+295c307
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+297c309,311
+< 		PortletUtils.exposeRequestAttributes(null, Collections.EMPTY_MAP);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.exposeRequestAttributes(null, Collections.EMPTY_MAP);
+> 		});
+300c314
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+302c316,318
+< 		PortletUtils.exposeRequestAttributes(new MockPortletRequest(), null);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.exposeRequestAttributes(new MockPortletRequest(), null);
+> 		});
+323c339
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+325c341,343
+< 		PortletUtils.getOrCreateSessionAttribute(null, "bean", TestBean.class);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getOrCreateSessionAttribute(null, "bean", TestBean.class);
+> 		});
+342c360
+< 		assertEquals("Wrong type of object being instantiated", TestBean.class, actualAttribute.getClass());
+---
+> 		assertEquals(TestBean.class, actualAttribute.getClass(), "Wrong type of object being instantiated");
+345c363
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+347c365,367
+< 		PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", null);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", null);
+> 		});
+350c370
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+352c372,374
+< 		PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", ITestBean.class);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", ITestBean.class);
+> 		});
+355c377
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+357c379,381
+< 		PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", NoPublicCtor.class);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", NoPublicCtor.class);
+> 		});
+360c384
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+362c386,388
+< 		PortletUtils.getSessionMutex(null);
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getSessionMutex(null);
+> 		});
+369,371c395,397
+< 		assertNotNull("PortletUtils.getSessionMutex(..) must never return a null mutex", sessionMutex);
+< 		assertSame("PortletUtils.getSessionMutex(..) must return the exact same PortletSession supplied as an argument if no mutex has been bound as a Session attribute beforehand",
+< 				session, sessionMutex);
+---
+> 		assertNotNull(sessionMutex, "PortletUtils.getSessionMutex(..) must never return a null mutex");
+> 		assertSame(session, sessionMutex,
+> 				"PortletUtils.getSessionMutex(..) must return the exact same PortletSession supplied as an argument if no mutex has been bound as a Session attribute beforehand");
+380,382c406,408
+< 		assertNotNull("PortletUtils.getSessionMutex(..) must never return a null mutex", actualSessionMutex);
+< 		assertSame("PortletUtils.getSessionMutex(..) must return the bound mutex attribute if a mutex has been bound as a Session attribute beforehand",
+< 				expectSessionMutex, actualSessionMutex);
+---
+> 		assertNotNull(actualSessionMutex, "PortletUtils.getSessionMutex(..) must never return a null mutex");
+> 		assertSame(expectSessionMutex, actualSessionMutex,
+> 				"PortletUtils.getSessionMutex(..) must return the bound mutex attribute if a mutex has been bound as a Session attribute beforehand");
+385c411
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+387c413,415
+< 		PortletUtils.getSessionAttribute(null, "foo");
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getSessionAttribute(null, "foo");
+> 		});
+390c418
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+392c420,422
+< 		PortletUtils.getRequiredSessionAttribute(null, "foo");
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.getRequiredSessionAttribute(null, "foo");
+> 		});
+395c425
+< 	@Test(expected=IllegalArgumentException.class)
+---
+> 	@Test
+397c427,429
+< 		PortletUtils.setSessionAttribute(null, "foo", "bar");
+---
+> 		assertThrows(IllegalArgumentException.class, () -> {
+> 			PortletUtils.setSessionAttribute(null, "foo", "bar");
+> 		});
+405c437
+< 		assertNull("Must return null if session attribute does not exist (or if Session does not exist)", sessionAttribute);
+---
+> 		assertNull(sessionAttribute, "Must return null if session attribute does not exist (or if Session does not exist)");
+418c450
+< 		assertNotNull("Must not return null if session attribute exists (and Session exists)", sessionAttribute);
+---
+> 		assertNotNull(sessionAttribute, "Must not return null if session attribute exists (and Session exists)");
+431c463
+< 		assertNotNull("Must not return null if session attribute exists (and Session exists)", sessionAttribute);
+---
+> 		assertNotNull(sessionAttribute, "Must not return null if session attribute exists (and Session exists)");
+481c513
+< 		assertNotNull("Must not return null if session attribute exists (and Session exists)", sessionAttribute);
+---
+> 		assertNotNull(sessionAttribute, "Must not return null if session attribute exists (and Session exists)");
+492c524
+< 		assertNotNull("Must not return null if session attribute exists (and Session exists)", sessionAttribute);
+---
+> 		assertNotNull(sessionAttribute, "Must not return null if session attribute exists (and Session exists)");

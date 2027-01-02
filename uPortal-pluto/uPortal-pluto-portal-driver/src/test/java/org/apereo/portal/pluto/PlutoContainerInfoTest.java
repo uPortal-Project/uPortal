@@ -14,11 +14,11 @@
  */
 package org.apereo.portal.pluto;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.apache.pluto.container.ContainerInfo;
 import org.apache.pluto.driver.container.PlutoContainerInfo;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * The container info that portlets see through PortletContext.getServerInfo(), getMajorVersion()

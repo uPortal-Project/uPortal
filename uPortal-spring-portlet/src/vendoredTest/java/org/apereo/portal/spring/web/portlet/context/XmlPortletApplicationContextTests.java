@@ -22,7 +22,7 @@ import java.util.Locale;
 import javax.portlet.PortletConfig;
 import javax.portlet.PortletContext;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
@@ -34,7 +34,7 @@ import org.apereo.portal.spring.mock.web.portlet.MockPortletConfig;
 import org.apereo.portal.spring.mock.web.portlet.MockPortletContext;
 import org.apereo.portal.spring.tests.sample.beans.TestBean;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Rod Johnson
@@ -105,7 +105,7 @@ public class XmlPortletApplicationContextTests extends AbstractXmlWebApplication
 			// expected;
 		}
 		String msg = pac.getMessage("someMessage", null, "default", Locale.getDefault());
-		assertEquals("Default message returned", "default", msg);
+		assertEquals("default", msg, "Default message returned");
 	}
 
 	/**
@@ -117,24 +117,24 @@ public class XmlPortletApplicationContextTests extends AbstractXmlWebApplication
 	@Override
 	public void contextNesting() {
 		TestBean father = (TestBean) this.applicationContext.getBean("father");
-		assertTrue("Bean from root context", father != null);
-		assertTrue("Custom BeanPostProcessor applied", father.getFriends().contains("myFriend"));
+		assertTrue(father != null, "Bean from root context");
+		assertTrue(father.getFriends().contains("myFriend"), "Custom BeanPostProcessor applied");
 
 		TestBean rod = (TestBean) this.applicationContext.getBean("rod");
-		assertTrue("Bean from child context", "Rod".equals(rod.getName()));
-		assertTrue("Bean has external reference", rod.getSpouse() == father);
-		assertTrue("Custom BeanPostProcessor not applied", !rod.getFriends().contains("myFriend"));
+		assertTrue("Rod".equals(rod.getName()), "Bean from child context");
+		assertTrue(rod.getSpouse() == father, "Bean has external reference");
+		assertTrue(!rod.getFriends().contains("myFriend"), "Custom BeanPostProcessor not applied");
 
 		rod = (TestBean) this.root.getBean("rod");
-		assertTrue("Bean from root context", "Roderick".equals(rod.getName()));
-		assertTrue("Custom BeanPostProcessor applied", rod.getFriends().contains("myFriend"));
+		assertTrue("Roderick".equals(rod.getName()), "Bean from root context");
+		assertTrue(rod.getFriends().contains("myFriend"), "Custom BeanPostProcessor applied");
 	}
 
 	@Test
 	@Override
 	public void count() {
-		assertTrue("should have 15 beans, not "+ this.applicationContext.getBeanDefinitionCount(),
-				this.applicationContext.getBeanDefinitionCount() == 15);
+		assertTrue(this.applicationContext.getBeanDefinitionCount() == 15,
+				"should have 15 beans, not "+ this.applicationContext.getBeanDefinitionCount());
 	}
 
 	@Test

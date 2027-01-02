@@ -20,12 +20,12 @@ package org.apereo.portal.spring.web.portlet.context;
 import javax.portlet.PortletConfig;
 import javax.portlet.PortletContext;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.apereo.portal.spring.mock.web.portlet.MockPortletConfig;
 import org.apereo.portal.spring.mock.web.portlet.MockPortletContext;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Mark Fisher
@@ -46,7 +46,7 @@ public class PortletContextAwareProcessorTests {
 	public void portletContextAwareWithPortletContext() {
 		assertNull(bean.getPortletContext());
 		processor.postProcessBeforeInitialization(bean, "testBean");
-		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
 		assertEquals(portletContext, bean.getPortletContext());
 	}
 
@@ -55,7 +55,7 @@ public class PortletContextAwareProcessorTests {
 		PortletContextAwareProcessor processor = new PortletContextAwareProcessor(portletConfig);
 		assertNull(bean.getPortletContext());
 		processor.postProcessBeforeInitialization(bean, "testBean");
-		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
 		assertEquals(portletContext, bean.getPortletContext());
 	}
 
@@ -64,7 +64,7 @@ public class PortletContextAwareProcessorTests {
 		PortletContextAwareProcessor processor = new PortletContextAwareProcessor(portletContext, portletConfig);
 		assertNull(bean.getPortletContext());
 		processor.postProcessBeforeInitialization(bean, "testBean");
-		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
 		assertEquals(portletContext, bean.getPortletContext());
 	}
 
@@ -73,7 +73,7 @@ public class PortletContextAwareProcessorTests {
 		PortletContextAwareProcessor processor = new PortletContextAwareProcessor(null, portletConfig);
 		assertNull(bean.getPortletContext());
 		processor.postProcessBeforeInitialization(bean, "testBean");
-		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
 		assertEquals(portletContext, bean.getPortletContext());
 	}
 
@@ -82,7 +82,7 @@ public class PortletContextAwareProcessorTests {
 		PortletContextAwareProcessor processor = new PortletContextAwareProcessor(portletContext, null);
 		assertNull(bean.getPortletContext());
 		processor.postProcessBeforeInitialization(bean, "testBean");
-		assertNotNull("PortletContext should have been set", bean.getPortletContext());
+		assertNotNull(bean.getPortletContext(), "PortletContext should have been set");
 		assertEquals(portletContext, bean.getPortletContext());
 	}
 
@@ -108,7 +108,7 @@ public class PortletContextAwareProcessorTests {
 		PortletConfigAwareBean bean = new PortletConfigAwareBean();
 		assertNull(bean.getPortletConfig());
 		processor.postProcessBeforeInitialization(bean, "testBean");
-		assertNotNull("PortletConfig should have been set", bean.getPortletConfig());
+		assertNotNull(bean.getPortletConfig(), "PortletConfig should have been set");
 		assertEquals(portletConfig, bean.getPortletConfig());
 	}
 
@@ -118,7 +118,7 @@ public class PortletContextAwareProcessorTests {
 		PortletConfigAwareBean bean = new PortletConfigAwareBean();
 		assertNull(bean.getPortletConfig());
 		processor.postProcessBeforeInitialization(bean, "testBean");
-		assertNotNull("PortletConfig should have been set", bean.getPortletConfig());
+		assertNotNull(bean.getPortletConfig(), "PortletConfig should have been set");
 		assertEquals(portletConfig, bean.getPortletConfig());
 	}
 
@@ -128,7 +128,7 @@ public class PortletContextAwareProcessorTests {
 		PortletConfigAwareBean bean = new PortletConfigAwareBean();
 		assertNull(bean.getPortletConfig());
 		processor.postProcessBeforeInitialization(bean, "testBean");
-		assertNotNull("PortletConfig should have been set", bean.getPortletConfig());
+		assertNotNull(bean.getPortletConfig(), "PortletConfig should have been set");
 		assertEquals(portletConfig, bean.getPortletConfig());
 	}
 

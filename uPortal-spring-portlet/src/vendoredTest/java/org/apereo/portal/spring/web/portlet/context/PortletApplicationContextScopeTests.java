@@ -21,7 +21,7 @@ import javax.portlet.PortletContext;
 import javax.portlet.PortletSession;
 import jakarta.servlet.ServletContextEvent;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.support.GenericBeanDefinition;
 import org.apereo.portal.spring.mock.web.portlet.MockRenderRequest;
@@ -33,7 +33,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.support.GenericWebApplicationContext;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Juergen Hoeller

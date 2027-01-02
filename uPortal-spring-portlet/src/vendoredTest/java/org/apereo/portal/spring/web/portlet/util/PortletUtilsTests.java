@@ -26,7 +26,7 @@ import javax.portlet.PortletContext;
 import javax.portlet.PortletRequest;
 import javax.portlet.PortletSession;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.apereo.portal.spring.mock.web.portlet.MockActionRequest;
 import org.apereo.portal.spring.mock.web.portlet.MockActionResponse;
@@ -37,7 +37,7 @@ import org.apereo.portal.spring.tests.sample.beans.ITestBean;
 import org.apereo.portal.spring.tests.sample.beans.TestBean;
 import org.springframework.web.util.WebUtils;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 
 /**
@@ -46,9 +46,11 @@ import static org.mockito.BDDMockito.*;
  */
 public final class PortletUtilsTests {
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetTempDirWithNullPortletContext() throws Exception {
-		PortletUtils.getTempDir(null);
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getTempDir(null);
+		});
 	}
 
 	public void testGetTempDirSunnyDay() throws Exception {
@@ -70,24 +72,30 @@ public final class PortletUtilsTests {
 		verify(ctx);
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetRealPathWithNullPortletContext() throws Exception {
-		PortletUtils.getRealPath(null, "/foo");
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getRealPath(null, "/foo");
+		});
 	}
 
-	@Test(expected=NullPointerException.class)
+	@Test
 	public void testGetRealPathWithNullPath() throws Exception {
-		PortletUtils.getRealPath(new MockPortletContext(), null);
+		assertThrows(NullPointerException.class, () -> {
+			PortletUtils.getRealPath(new MockPortletContext(), null);
+		});
 	}
 
-	@Test(expected=FileNotFoundException.class)
+	@Test
 	public void testGetRealPathWithPathThatCannotBeResolvedToFile() throws Exception {
-		PortletUtils.getRealPath(new MockPortletContext() {
-			@Override
-			public String getRealPath(String path) {
-				return null;
-			}
-		}, "/rubbish");
+		assertThrows(FileNotFoundException.class, () -> {
+			PortletUtils.getRealPath(new MockPortletContext() {
+				@Override
+				public String getRealPath(String path) {
+					return null;
+				}
+			}, "/rubbish");
+		});
 	}
 
 	@Test
@@ -97,8 +105,8 @@ public final class PortletUtilsTests {
 		request.setParameter("Adso", "Melk");
 		MockActionResponse response = new MockActionResponse();
 		PortletUtils.passAllParametersToRenderPhase(request, response);
-		assertEquals("The render parameters map is obviously not being populated with the request parameters.",
-				request.getParameterMap().size(), response.getRenderParameterMap().size());
+		assertEquals(request.getParameterMap().size(), response.getRenderParameterMap().size(),
+				"The render parameters map is obviously not being populated with the request parameters.");
 	}
 
 	@Test
@@ -110,12 +118,12 @@ public final class PortletUtilsTests {
 		request.setParameter(targetPrefix + "Adso", "Melk");
 		request.setParameter(badKey, "Gui");
 		Map<?, ?> actualParameters = PortletUtils.getParametersStartingWith(request, targetPrefix);
-		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
-		assertEquals("Obviously not finding all of the correct parameters", 2, actualParameters.size());
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("William"));
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("Adso"));
-		assertFalse("Obviously not finding all of the correct parameters (is returning a parameter whose name does not start with the desired prefix",
-				actualParameters.containsKey(badKey));
+		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+		assertEquals(2, actualParameters.size(), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("William"), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("Adso"), "Obviously not finding all of the correct parameters");
+		assertFalse(actualParameters.containsKey(badKey),
+				"Obviously not finding all of the correct parameters (is returning a parameter whose name does not start with the desired prefix");
 	}
 
 	@Test
@@ -127,14 +135,14 @@ public final class PortletUtilsTests {
 		request.setParameter(targetPrefix + "Adso", new String[]{"Melk", "Of Melk"});
 		request.setParameter(badKey, "Gui");
 		Map<?, ?> actualParameters = PortletUtils.getParametersStartingWith(request, targetPrefix);
-		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
-		assertEquals("Obviously not finding all of the correct parameters", 2, actualParameters.size());
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("William"));
-		assertEquals("Not picking scalar parameter value out correctly",
-				"Baskerville", actualParameters.get("William"));
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("Adso"));
-		assertFalse("Obviously not finding all of the correct parameters (is returning a parameter whose name does not start with the desired prefix",
-				actualParameters.containsKey(badKey));
+		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+		assertEquals(2, actualParameters.size(), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("William"), "Obviously not finding all of the correct parameters");
+		assertEquals("Baskerville", actualParameters.get("William"),
+				"Not picking scalar parameter value out correctly");
+		assertTrue(actualParameters.containsKey("Adso"), "Obviously not finding all of the correct parameters");
+		assertFalse(actualParameters.containsKey(badKey),
+				"Obviously not finding all of the correct parameters (is returning a parameter whose name does not start with the desired prefix");
 	}
 
 	@Test
@@ -144,11 +152,11 @@ public final class PortletUtilsTests {
 		request.setParameter("Adso", "Melk");
 		request.setParameter("dominican_Bernard", "Gui");
 		Map<?, ?> actualParameters = PortletUtils.getParametersStartingWith(request, null);
-		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
-		assertEquals("Obviously not finding all of the correct parameters", request.getParameterMap().size(), actualParameters.size());
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("William"));
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("Adso"));
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("dominican_Bernard"));
+		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+		assertEquals(request.getParameterMap().size(), actualParameters.size(), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("William"), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("Adso"), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("dominican_Bernard"), "Obviously not finding all of the correct parameters");
 	}
 
 	@Test
@@ -158,20 +166,20 @@ public final class PortletUtilsTests {
 		request.setParameter("Adso", "Melk");
 		request.setParameter("dominican_Bernard", "Gui");
 		Map<?, ?> actualParameters = PortletUtils.getParametersStartingWith(request, "");
-		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
-		assertEquals("Obviously not finding all of the correct parameters", request.getParameterMap().size(), actualParameters.size());
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("William"));
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("Adso"));
-		assertTrue("Obviously not finding all of the correct parameters", actualParameters.containsKey("dominican_Bernard"));
+		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+		assertEquals(request.getParameterMap().size(), actualParameters.size(), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("William"), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("Adso"), "Obviously not finding all of the correct parameters");
+		assertTrue(actualParameters.containsKey("dominican_Bernard"), "Obviously not finding all of the correct parameters");
 	}
 
 	@Test
 	public void testGetParametersStartingWithYieldsEmptyNonNullMapWhenNoParamaterExistInRequest() throws Exception {
 		MockPortletRequest request = new MockPortletRequest();
 		Map<?, ?> actualParameters = PortletUtils.getParametersStartingWith(request, null);
-		assertNotNull("PortletUtils.getParametersStartingWith(..) must never return a null Map", actualParameters);
-		assertEquals("Obviously finding some parameters from somewhere (incorrectly)",
-				request.getParameterMap().size(), actualParameters.size());
+		assertNotNull(actualParameters, "PortletUtils.getParametersStartingWith(..) must never return a null Map");
+		assertEquals(request.getParameterMap().size(), actualParameters.size(),
+				"Obviously finding some parameters from somewhere (incorrectly)");
 	}
 
 	@Test
@@ -207,13 +215,15 @@ public final class PortletUtilsTests {
 		assertNull(submitParameter);
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetSubmitParameterWithNullRequest() throws Exception {
-		final String targetSubmitParameter = "William";
-		MockPortletRequest request = new MockPortletRequest();
-		request.setParameter(targetSubmitParameter, "Baskerville");
-		request.setParameter("Adso", "Melk");
-		PortletUtils.getSubmitParameter(null, targetSubmitParameter);
+		assertThrows(IllegalArgumentException.class, () -> {
+			final String targetSubmitParameter = "William";
+			MockPortletRequest request = new MockPortletRequest();
+			request.setParameter(targetSubmitParameter, "Baskerville");
+			request.setParameter("Adso", "Melk");
+			PortletUtils.getSubmitParameter(null, targetSubmitParameter);
+		});
 	}
 
 	@Test
@@ -228,8 +238,8 @@ public final class PortletUtilsTests {
 			}
 		};
 		PortletUtils.passAllParametersToRenderPhase(request, response);
-		assertEquals("The render parameters map must not be being populated with the request parameters (Action.sendRedirect(..) aleady called).",
-				0, response.getRenderParameterMap().size());
+		assertEquals(0, response.getRenderParameterMap().size(),
+				"The render parameters map must not be being populated with the request parameters (Action.sendRedirect(..) aleady called).");
 	}
 
 	@Test
@@ -238,8 +248,8 @@ public final class PortletUtilsTests {
 		response.setRenderParameter("William", "Baskerville");
 		response.setRenderParameter("Adso", "Melk");
 		PortletUtils.clearAllRenderParameters(response);
-		assertEquals("The render parameters map is obviously not being cleared out.",
-				0, response.getRenderParameterMap().size());
+		assertEquals(0, response.getRenderParameterMap().size(),
+				"The render parameters map is obviously not being cleared out.");
 	}
 
 	@Test
@@ -253,8 +263,8 @@ public final class PortletUtilsTests {
 		response.setRenderParameter("William", "Baskerville");
 		response.setRenderParameter("Adso", "Melk");
 		PortletUtils.clearAllRenderParameters(response);
-		assertEquals("The render parameters map must not be cleared if ActionResponse.sendRedirect() has been called (already).",
-				2, response.getRenderParameterMap().size());
+		assertEquals(2, response.getRenderParameterMap().size(),
+				"The render parameters map must not be cleared if ActionResponse.sendRedirect() has been called (already).");
 	}
 
 	@Test
@@ -285,21 +295,27 @@ public final class PortletUtilsTests {
 		assertFalse(PortletUtils.hasSubmitParameter(request, "William"));
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testHasSubmitParameterWithNullRequest() throws Exception {
-		PortletUtils.hasSubmitParameter(null, "bingo");
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.hasSubmitParameter(null, "bingo");
+		});
 	}
 
 
 	@SuppressWarnings("unchecked")
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testExposeRequestAttributesWithNullRequest() throws Exception {
-		PortletUtils.exposeRequestAttributes(null, Collections.EMPTY_MAP);
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.exposeRequestAttributes(null, Collections.EMPTY_MAP);
+		});
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testExposeRequestAttributesWithNullAttributesMap() throws Exception {
-		PortletUtils.exposeRequestAttributes(new MockPortletRequest(), null);
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.exposeRequestAttributes(new MockPortletRequest(), null);
+		});
 	}
 
 	@Test
@@ -320,9 +336,11 @@ public final class PortletUtilsTests {
 		PortletUtils.exposeRequestAttributes(request, attributes);
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetOrCreateSessionAttributeWithNullSession() throws Exception {
-		PortletUtils.getOrCreateSessionAttribute(null, "bean", TestBean.class);
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getOrCreateSessionAttribute(null, "bean", TestBean.class);
+		});
 	}
 
 	@Test
@@ -339,36 +357,44 @@ public final class PortletUtilsTests {
 		MockPortletSession session = new MockPortletSession();
 		Object actualAttribute = PortletUtils.getOrCreateSessionAttribute(session, "bean", TestBean.class);
 		assertNotNull(actualAttribute);
-		assertEquals("Wrong type of object being instantiated", TestBean.class, actualAttribute.getClass());
+		assertEquals(TestBean.class, actualAttribute.getClass(), "Wrong type of object being instantiated");
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetOrCreateSessionAttributeWithNoExistingAttributeAndNullClass() throws Exception {
-		PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", null);
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", null);
+		});
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetOrCreateSessionAttributeWithNoExistingAttributeAndClassThatIsAnInterfaceType() throws Exception {
-		PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", ITestBean.class);
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", ITestBean.class);
+		});
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetOrCreateSessionAttributeWithNoExistingAttributeAndClassWithNoPublicCtor() throws Exception {
-		PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", NoPublicCtor.class);
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getOrCreateSessionAttribute(new MockPortletSession(), "bean", NoPublicCtor.class);
+		});
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetSessionMutexWithNullSession() throws Exception {
-		PortletUtils.getSessionMutex(null);
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getSessionMutex(null);
+		});
 	}
 
 	@Test
 	public void testGetSessionMutexWithNoExistingSessionMutexDefinedJustReturnsTheSessionArgument() throws Exception {
 		MockPortletSession session = new MockPortletSession();
 		Object sessionMutex = PortletUtils.getSessionMutex(session);
-		assertNotNull("PortletUtils.getSessionMutex(..) must never return a null mutex", sessionMutex);
-		assertSame("PortletUtils.getSessionMutex(..) must return the exact same PortletSession supplied as an argument if no mutex has been bound as a Session attribute beforehand",
-				session, sessionMutex);
+		assertNotNull(sessionMutex, "PortletUtils.getSessionMutex(..) must never return a null mutex");
+		assertSame(session, sessionMutex,
+				"PortletUtils.getSessionMutex(..) must return the exact same PortletSession supplied as an argument if no mutex has been bound as a Session attribute beforehand");
 	}
 
 	@Test
@@ -377,24 +403,30 @@ public final class PortletUtilsTests {
 		Object expectSessionMutex = new Object();
 		session.setAttribute(WebUtils.SESSION_MUTEX_ATTRIBUTE, expectSessionMutex, PortletSession.APPLICATION_SCOPE);
 		Object actualSessionMutex = PortletUtils.getSessionMutex(session);
-		assertNotNull("PortletUtils.getSessionMutex(..) must never return a null mutex", actualSessionMutex);
-		assertSame("PortletUtils.getSessionMutex(..) must return the bound mutex attribute if a mutex has been bound as a Session attribute beforehand",
-				expectSessionMutex, actualSessionMutex);
+		assertNotNull(actualSessionMutex, "PortletUtils.getSessionMutex(..) must never return a null mutex");
+		assertSame(expectSessionMutex, actualSessionMutex,
+				"PortletUtils.getSessionMutex(..) must return the bound mutex attribute if a mutex has been bound as a Session attribute beforehand");
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetSessionAttributeWithNullPortletRequest() throws Exception {
-		PortletUtils.getSessionAttribute(null, "foo");
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getSessionAttribute(null, "foo");
+		});
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testGetRequiredSessionAttributeWithNullPortletRequest() throws Exception {
-		PortletUtils.getRequiredSessionAttribute(null, "foo");
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.getRequiredSessionAttribute(null, "foo");
+		});
 	}
 
-	@Test(expected=IllegalArgumentException.class)
+	@Test
 	public void testSetSessionAttributeWithNullPortletRequest() throws Exception {
-		PortletUtils.setSessionAttribute(null, "foo", "bar");
+		assertThrows(IllegalArgumentException.class, () -> {
+			PortletUtils.setSessionAttribute(null, "foo", "bar");
+		});
 	}
 
 	@Test
@@ -402,7 +434,7 @@ public final class PortletUtilsTests {
 		PortletRequest request = mock(PortletRequest.class);
 
 		Object sessionAttribute = PortletUtils.getSessionAttribute(request, "foo");
-		assertNull("Must return null if session attribute does not exist (or if Session does not exist)", sessionAttribute);
+		assertNull(sessionAttribute, "Must return null if session attribute does not exist (or if Session does not exist)");
 		verify(request).getPortletSession(false);
 	}
 
@@ -415,7 +447,7 @@ public final class PortletUtilsTests {
 		given(request.getPortletSession(false)).willReturn(session);
 
 		Object sessionAttribute = PortletUtils.getSessionAttribute(request, "foo");
-		assertNotNull("Must not return null if session attribute exists (and Session exists)", sessionAttribute);
+		assertNotNull(sessionAttribute, "Must not return null if session attribute exists (and Session exists)");
 		assertEquals("foo", sessionAttribute);
 	}
 
@@ -428,7 +460,7 @@ public final class PortletUtilsTests {
 		given(request.getPortletSession(false)).willReturn(session);
 
 		Object sessionAttribute = PortletUtils.getRequiredSessionAttribute(request, "foo");
-		assertNotNull("Must not return null if session attribute exists (and Session exists)", sessionAttribute);
+		assertNotNull(sessionAttribute, "Must not return null if session attribute exists (and Session exists)");
 		assertEquals("foo", sessionAttribute);
 	}
 
@@ -478,7 +510,7 @@ public final class PortletUtilsTests {
 		given(request.getPortletSession(false)).willReturn(session);
 		given(session.getAttribute("foo", PortletSession.APPLICATION_SCOPE)).willReturn("foo");
 		Object sessionAttribute = PortletUtils.getSessionAttribute(request, "foo", PortletSession.APPLICATION_SCOPE);
-		assertNotNull("Must not return null if session attribute exists (and Session exists)", sessionAttribute);
+		assertNotNull(sessionAttribute, "Must not return null if session attribute exists (and Session exists)");
 		assertEquals("foo", sessionAttribute);
 	}
 
@@ -489,7 +521,7 @@ public final class PortletUtilsTests {
 		given(request.getPortletSession(false)).willReturn(session);
 		given(session.getAttribute("foo", PortletSession.PORTLET_SCOPE)).willReturn("foo");
 		Object sessionAttribute = PortletUtils.getSessionAttribute(request, "foo");
-		assertNotNull("Must not return null if session attribute exists (and Session exists)", sessionAttribute);
+		assertNotNull(sessionAttribute, "Must not return null if session attribute exists (and Session exists)");
 		assertEquals("foo", sessionAttribute);
 	}
 

@@ -24,8 +24,8 @@ import java.net.SocketException;
 import javax.portlet.PortletRequest;
 import javax.portlet.PortletResponse;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import org.apereo.portal.spring.mock.web.portlet.MockRenderRequest;
 import org.apereo.portal.spring.mock.web.portlet.MockRenderResponse;
@@ -34,7 +34,7 @@ import org.springframework.util.ClassUtils;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.apereo.portal.spring.web.portlet.ModelAndView;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Arjen Poutsma
@@ -49,7 +49,7 @@ public class AnnotationMethodHandlerExceptionResolverTests {
 	private MockRenderResponse response;
 
 
-	@Before
+	@BeforeEach
 	public void setUp() {
 		exceptionResolver = new AnnotationMethodHandlerExceptionResolver();
 		request = new MockRenderRequest();
@@ -61,8 +61,8 @@ public class AnnotationMethodHandlerExceptionResolverTests {
 		IOException ex = new IOException();
 		SimpleController controller = new SimpleController();
 		ModelAndView mav = exceptionResolver.resolveException(request, response, controller, ex);
-		assertNotNull("No ModelAndView returned", mav);
-		assertEquals("Invalid view name returned", "X:IOException", mav.getViewName());
+		assertNotNull(mav, "No ModelAndView returned");
+		assertEquals("X:IOException", mav.getViewName(), "Invalid view name returned");
 	}
 
 	@Test
@@ -70,8 +70,8 @@ public class AnnotationMethodHandlerExceptionResolverTests {
 		SocketException ex = new SocketException();
 		SimpleController controller = new SimpleController();
 		ModelAndView mav = exceptionResolver.resolveException(request, response, controller, ex);
-		assertNotNull("No ModelAndView returned", mav);
-		assertEquals("Invalid view name returned", "Y:SocketException", mav.getViewName());
+		assertNotNull(mav, "No ModelAndView returned");
+		assertEquals("Y:SocketException", mav.getViewName(), "Invalid view name returned");
 	}
 
 	@Test
@@ -79,8 +79,8 @@ public class AnnotationMethodHandlerExceptionResolverTests {
 		FileNotFoundException ex = new FileNotFoundException();
 		SimpleController controller = new SimpleController();
 		ModelAndView mav = exceptionResolver.resolveException(request, response, controller, ex);
-		assertNotNull("No ModelAndView returned", mav);
-		assertEquals("Invalid view name returned", "X:FileNotFoundException", mav.getViewName());
+		assertNotNull(mav, "No ModelAndView returned");
+		assertEquals("X:FileNotFoundException", mav.getViewName(), "Invalid view name returned");
 	}
 
 	@Test
@@ -88,8 +88,8 @@ public class AnnotationMethodHandlerExceptionResolverTests {
 		BindException ex = new BindException();
 		SimpleController controller = new SimpleController();
 		ModelAndView mav = exceptionResolver.resolveException(request, response, controller, ex);
-		assertNotNull("No ModelAndView returned", mav);
-		assertEquals("Invalid view name returned", "Y:BindException", mav.getViewName());
+		assertNotNull(mav, "No ModelAndView returned");
+		assertEquals("Y:BindException", mav.getViewName(), "Invalid view name returned");
 	}
 
 	@Test
@@ -97,15 +97,17 @@ public class AnnotationMethodHandlerExceptionResolverTests {
 		IOException ex = new IOException();
 		InheritedController controller = new InheritedController();
 		ModelAndView mav = exceptionResolver.resolveException(request, response, controller, ex);
-		assertNotNull("No ModelAndView returned", mav);
-		assertEquals("Invalid view name returned", "GenericError", mav.getViewName());
+		assertNotNull(mav, "No ModelAndView returned");
+		assertEquals("GenericError", mav.getViewName(), "Invalid view name returned");
 	}
 
-	@Test(expected = IllegalStateException.class)
+	@Test
 	public void ambiguous() {
-		IllegalArgumentException ex = new IllegalArgumentException();
-		AmbiguousController controller = new AmbiguousController();
-		exceptionResolver.resolveException(request, response, controller, ex);
+		assertThrows(IllegalStateException.class, () -> {
+			IllegalArgumentException ex = new IllegalArgumentException();
+			AmbiguousController controller = new AmbiguousController();
+			exceptionResolver.resolveException(request, response, controller, ex);
+		});
 	}
 
 	// SPR-9209
@@ -116,7 +118,7 @@ public class AnnotationMethodHandlerExceptionResolverTests {
 		SimpleController controller = new SimpleController();
 
 		ModelAndView mav = exceptionResolver.resolveException(request, response, controller, ex);
-		assertNotNull("No ModelAndView returned", mav);
+		assertNotNull(mav, "No ModelAndView returned");
 
 		mav = exceptionResolver.resolveException(request, response, controller, new NullPointerException());
 		assertNull(mav);

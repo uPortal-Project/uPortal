@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.pluto;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -31,6 +31,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -52,11 +53,10 @@ import javax.portlet.WindowState;
 import org.apache.catalina.Context;
 import org.apache.catalina.startup.Tomcat;
 import org.apache.tomcat.util.scan.StandardJarScanner;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Pluto's tag library in JSPs that Tomcat compiles and runs. Each of the four descriptors is used.
@@ -74,7 +74,7 @@ public class TaglibJspTest {
     private static final String PORTLET_1_EL =
             "<%@ taglib prefix=\"p\" uri=\"http://portals.apache.org/pluto/portlet-el\" %>";
 
-    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir private Path folder;
 
     private final RenderRequest request = mock(RenderRequest.class);
     private final RenderResponse response = mock(RenderResponse.class);
@@ -82,7 +82,7 @@ public class TaglibJspTest {
     private final Tomcat tomcat = new Tomcat();
     private File webapp;
 
-    @Before
+    @BeforeEach
     public void startTomcat() throws Exception {
         when(request.getAttribute(PortletRequest.LIFECYCLE_PHASE))
                 .thenReturn(PortletRequest.RENDER_PHASE);
@@ -91,8 +91,8 @@ public class TaglibJspTest {
         when(response.createActionURL()).thenAnswer(i -> url(PortletURL.class, "action"));
         when(response.createResourceURL()).thenAnswer(i -> url(ResourceURL.class, "resource"));
 
-        webapp = folder.newFolder("webapp");
-        tomcat.setBaseDir(folder.newFolder("tomcat").getPath());
+        webapp = Files.createDirectory(folder.resolve("webapp")).toFile();
+        tomcat.setBaseDir(folder.resolve("tomcat").toString());
         tomcat.setPort(0);
         final Context context = tomcat.addWebapp("", webapp.getPath());
         context.setParentClassLoader(getClass().getClassLoader());
@@ -104,7 +104,7 @@ public class TaglibJspTest {
         tomcat.start();
     }
 
-    @After
+    @AfterEach
     public void stopTomcat() throws Exception {
         tomcat.stop();
         tomcat.destroy();
@@ -172,7 +172,7 @@ public class TaglibJspTest {
 
     private void assertRenders(String expected, String... jsp) throws Exception {
         final HttpResponse<String> page = get(jsp);
-        assertEquals(page.body(), 200, page.statusCode());
+        assertEquals(200, page.statusCode(), page.body());
         assertEquals(expected, page.body());
     }
 
@@ -332,8 +332,8 @@ public class TaglibJspTest {
         for (String attribute :
                 List.of("portletMode=\"edit\"", "windowState=\"maximized\"", "secure=\"true\"")) {
             final HttpResponse<String> page = get(PORTLET_2, "<p:renderURL " + attribute + "/>");
-            assertEquals(attribute, 500, page.statusCode());
-            assertTrue(page.body(), page.body().contains("jakarta.servlet.jsp.JspException"));
+            assertEquals(500, page.statusCode(), attribute);
+            assertTrue(page.body().contains("jakarta.servlet.jsp.JspException"), page.body());
         }
     }
 
@@ -341,6 +341,6 @@ public class TaglibJspTest {
     public void aParameterOutsideAUrlIsAnError() throws Exception {
         final HttpResponse<String> page = get(PORTLET_2, "<p:param name=\"a\" value=\"1\"/>");
         assertEquals(500, page.statusCode());
-        assertTrue(page.body(), page.body().contains("must have a actionURL, renderURL"));
+        assertTrue(page.body().contains("must have a actionURL, renderURL"), page.body());
     }
 }

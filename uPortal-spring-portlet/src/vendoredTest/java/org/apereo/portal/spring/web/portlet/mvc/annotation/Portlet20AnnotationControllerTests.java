@@ -40,7 +40,7 @@ import javax.portlet.StateAwareResponse;
 import javax.portlet.WindowState;
 import jakarta.servlet.http.Cookie;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,7 +95,7 @@ import org.apereo.portal.spring.web.portlet.bind.annotation.ResourceMapping;
 import org.apereo.portal.spring.web.portlet.context.StaticPortletApplicationContext;
 import org.apereo.portal.spring.web.portlet.mvc.AbstractController;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Juergen Hoeller

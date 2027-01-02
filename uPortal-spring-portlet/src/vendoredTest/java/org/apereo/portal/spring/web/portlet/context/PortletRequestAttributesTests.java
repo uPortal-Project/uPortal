@@ -21,13 +21,13 @@ import java.io.Serializable;
 import javax.portlet.PortletRequest;
 import javax.portlet.PortletSession;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.apereo.portal.spring.mock.web.portlet.MockPortletRequest;
 import org.apereo.portal.spring.mock.web.portlet.MockPortletSession;
 import org.springframework.web.context.request.RequestAttributes;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 
 /**
@@ -44,9 +44,11 @@ public class PortletRequestAttributesTests {
 	};
 
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void testCtorRejectsNullArg() throws Exception {
-		new PortletRequestAttributes(null);
+		assertThrows(IllegalArgumentException.class, () -> {
+			new PortletRequestAttributes(null);
+		});
 	}
 
 	@Test

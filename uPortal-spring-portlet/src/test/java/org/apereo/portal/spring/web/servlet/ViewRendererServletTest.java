@@ -14,10 +14,10 @@
  */
 package org.apereo.portal.spring.web.servlet;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -29,7 +29,7 @@ import java.util.Map;
 import org.apereo.portal.spring.web.portlet.DispatcherPortlet;
 import org.apereo.portal.spring.web.portlet.ForwardingDispatcherPortlet;
 import org.apereo.portal.spring.webflow.mvc.portlet.PortletMvcView;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.servlet.DispatcherServlet;
@@ -79,11 +79,11 @@ public class ViewRendererServletTest {
                 classFile = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
             }
             assertFalse(
-                    type.getName(),
-                    classFile.contains("org/springframework/web/servlet/ViewRendererServlet"));
+                    classFile.contains("org/springframework/web/servlet/ViewRendererServlet"),
+                    type.getName());
             assertTrue(
-                    type.getName(),
-                    classFile.contains("org/apereo/portal/spring/web/servlet/ViewRendererServlet"));
+                    classFile.contains("org/apereo/portal/spring/web/servlet/ViewRendererServlet"),
+                    type.getName());
         }
     }
 

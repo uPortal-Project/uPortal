@@ -467,11 +467,9 @@ subprojects {
     }
 
     // Other test libraries bring JUnit 4, but without the Vintage engine its tests would compile and
-    // never run. Only the copied portlet code still has such tests, and the engine.
-    if (!path.startsWith(':uPortal-pluto') && path != ':uPortal-spring-portlet') {
-        configurations.matching { it.name ==~ /(test|integrationTest)(Compile|Runtime)Classpath/ }.configureEach {
-            exclude group: 'junit', module: 'junit'
-        }
+    // never run.
+    configurations.matching { it.name ==~ /(test|integrationTest)(Compile|Runtime)Classpath/ }.configureEach {
+        exclude group: 'junit', module: 'junit'
     }
 
     dependencies {

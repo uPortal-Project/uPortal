@@ -17,11 +17,11 @@
 
 package org.apereo.portal.spring.web.portlet.bind;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.apereo.portal.spring.mock.web.portlet.MockPortletRequest;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Mark Fisher
@@ -33,7 +33,7 @@ public class PortletRequestParameterPropertyValuesTests {
 	@Test
 	public void withNoParams() {
 		PortletRequestParameterPropertyValues pvs = new PortletRequestParameterPropertyValues(request);
-		assertTrue("Should not have any property values", pvs.getPropertyValues().length == 0);
+		assertTrue(pvs.getPropertyValues().length == 0, "Should not have any property values");
 	}
 
 	@Test

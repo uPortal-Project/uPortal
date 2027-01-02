@@ -14,12 +14,12 @@
  */
 package org.apereo.portal.pluto;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -55,8 +55,8 @@ import org.apache.pluto.container.driver.PortletContextService;
 import org.apache.pluto.container.om.portlet.PortletApplicationDefinition;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
 import org.apache.pluto.driver.container.DefaultPortletInvokerService;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * The portal calls a portlet through the servlet of its web application, and gets a portlet exception
@@ -74,7 +74,7 @@ public class PortletInvokerServiceTest {
     private final Map<String, Object> attributes = new HashMap<>();
     private final PortletInvokerService invoker = new DefaultPortletInvokerService(contextService);
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final PortletWindow window = mock(PortletWindow.class);
         final PortletDefinition definition = mock(PortletDefinition.class);
@@ -117,7 +117,7 @@ public class PortletInvokerServiceTest {
         assertSame(render, seen.get(PortletInvokerService.PORTLET_REQUEST));
         assertSame(rendered, seen.get(PortletInvokerService.PORTLET_RESPONSE));
         assertSame(filterManager, seen.get(PortletInvokerService.FILTER_MANAGER));
-        assertTrue("the attributes are gone afterward", attributes.isEmpty());
+        assertTrue(attributes.isEmpty(), "the attributes are gone afterward");
 
         invoker.action(
                 context, mock(ActionRequest.class), mock(ActionResponse.class), filterManager);
@@ -147,7 +147,7 @@ public class PortletInvokerServiceTest {
                                         mock(RenderRequest.class),
                                         mock(RenderResponse.class),
                                         filterManager));
-        assertTrue("the attributes are gone afterward", attributes.isEmpty());
+        assertTrue(attributes.isEmpty(), "the attributes are gone afterward");
         return e;
     }
 
@@ -196,7 +196,7 @@ public class PortletInvokerServiceTest {
                                         mock(RenderResponse.class),
                                         filterManager));
 
-        assertTrue(e.getMessage(), e.getMessage().contains("/PlutoInvoker/news"));
+        assertTrue(e.getMessage().contains("/PlutoInvoker/news"), e.getMessage());
         assertNull(e.getCause());
     }
 }

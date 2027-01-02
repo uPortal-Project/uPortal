@@ -14,10 +14,10 @@
  */
 package org.apache.pluto.container.driver;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
@@ -51,9 +51,10 @@ import org.apache.pluto.container.PortletRequestContext;
 import org.apache.pluto.container.PortletResponseContext;
 import org.apache.pluto.container.PortletWindow;
 import org.apache.pluto.container.om.portlet.PortletDefinition;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.ArgumentCaptor;
 
 /**
@@ -75,7 +76,7 @@ public class PortletServletRegistrationTest {
     private final FilterManager filterManager = mock(FilterManager.class);
     private final PortletServlet servlet = new PortletServlet();
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         setPlutoServices(null);
         TestPortlet.reset();
@@ -90,7 +91,7 @@ public class PortletServletRegistrationTest {
         when(definition.getPortletClass()).thenReturn(TestPortlet.class.getName());
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
         TestPortlet.releaseInit();
         servlet.destroy();
@@ -184,7 +185,7 @@ public class PortletServletRegistrationTest {
 
         UnavailableException unavailable = renderUnavailable();
 
-        assertFalse("permanently unavailable", unavailable.isPermanent());
+        assertFalse(unavailable.isPermanent(), "permanently unavailable");
         assertEquals(PortletServlet.UNAVAILABLE_SECONDS, unavailable.getUnavailableSeconds());
         assertTrue(unavailable.getUnavailableSeconds() > 0);
 
@@ -205,8 +206,8 @@ public class PortletServletRegistrationTest {
         Thread.currentThread().interrupt();
         UnavailableException unavailable = renderUnavailable();
 
-        assertTrue("the interrupt is kept", Thread.interrupted());
-        assertFalse("permanently unavailable", unavailable.isPermanent());
+        assertTrue(Thread.interrupted(), "the interrupt is kept");
+        assertFalse(unavailable.isPermanent(), "permanently unavailable");
         TestPortlet.releaseInit();
         render();
     }
@@ -224,7 +225,8 @@ public class PortletServletRegistrationTest {
     }
 
     /** An error in an attempt ends the timer, and no other attempt follows. */
-    @Test(timeout = 5000)
+    @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aRequestDoesNotWaitForATimerThatHasEnded() throws Exception {
         servlet.init(servletConfig);
         servlet.startTimer.cancel();
@@ -232,7 +234,8 @@ public class PortletServletRegistrationTest {
         assertTrue(renderUnavailable().isPermanent());
     }
 
-    @Test(timeout = 5000)
+    @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void aRequestThatWaitsGoesOnWhenTheServletIsDestroyed() throws Exception {
         servlet.init(servletConfig); // and the container never starts
         final Thread stop =

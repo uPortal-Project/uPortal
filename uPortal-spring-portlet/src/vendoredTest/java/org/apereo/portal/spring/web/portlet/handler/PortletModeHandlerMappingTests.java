@@ -19,15 +19,15 @@ package org.apereo.portal.spring.web.portlet.handler;
 
 import javax.portlet.PortletMode;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import org.apereo.portal.spring.mock.web.portlet.MockPortletContext;
 import org.apereo.portal.spring.mock.web.portlet.MockPortletRequest;
 import org.apereo.portal.spring.web.portlet.context.ConfigurablePortletApplicationContext;
 import org.apereo.portal.spring.web.portlet.context.XmlPortletApplicationContext;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Mark Fisher
@@ -46,7 +46,7 @@ public class PortletModeHandlerMappingTests {
 	private PortletModeHandlerMapping hm;
 
 
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
 		pac.setPortletContext(portletContext);
 		pac.setConfigLocations(new String[] {CONF});
@@ -79,9 +79,11 @@ public class PortletModeHandlerMappingTests {
 		assertEquals(pac.getBean("helpHandler"), handler);
 	}
 
-	@Test(expected = IllegalStateException.class)
+	@Test
 	public void duplicateMappingAttempt() {
-		hm.registerHandler(PortletMode.VIEW, new Object());
+		assertThrows(IllegalStateException.class, () -> {
+			hm.registerHandler(PortletMode.VIEW, new Object());
+		});
 	}
 
 }

@@ -14,9 +14,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Changed by uPortal (see uPortal-pluto/README.md)
 package org.apache.pluto.container.util;
 
 import org.apache.pluto.container.util.ArgumentUtility;
+
+import org.junit.jupiter.api.Test;
 
 
 
@@ -28,6 +31,7 @@ import org.apache.pluto.container.util.ArgumentUtility;
  */
 public class ArgumentUtilityTest extends PlutoTestCase {
 
+    @Test
     public void testValidateNotNullWhenNull()
     throws Exception {
         Object[] parameters = new Object[] {"arg", null};
@@ -35,10 +39,12 @@ public class ArgumentUtilityTest extends PlutoTestCase {
                         parameters, IllegalArgumentException.class);
     }
 
+    @Test
     public void testValidateNotNullWhenNotNull() {
         ArgumentUtility.validateNotNull("arg", "notnull");
     }
 
+    @Test
     public void testValidateNotNullOrEmptyWhenNull() {
 
         Object[] parameters = new Object[] {"arg", null};
@@ -48,6 +54,7 @@ public class ArgumentUtilityTest extends PlutoTestCase {
                         parameters, IllegalArgumentException.class);
     }
 
+    @Test
     public void testValidateNotNullOrEmptyWhenEmpty() {
 
         Object[] parameters = new Object[] {"arg", ""};
@@ -55,6 +62,7 @@ public class ArgumentUtilityTest extends PlutoTestCase {
                         parameters, IllegalArgumentException.class);
     }
 
+    @Test
     public void testValidateNotNullOrEmptyWhenValid() {
         ArgumentUtility.validateNotEmpty("arg", "notempty");
     }

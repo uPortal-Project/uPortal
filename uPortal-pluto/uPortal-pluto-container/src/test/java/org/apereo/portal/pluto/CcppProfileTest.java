@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.pluto;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -25,7 +25,7 @@ import javax.portlet.PortletRequest;
 import org.apache.pluto.container.PortletRequestContext;
 import org.apache.pluto.container.PortletResponseContext;
 import org.apache.pluto.container.impl.PortletRequestImpl;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** uPortal has no CC/PP support. A portlet that asks for the profile gets null and no error. */
 public class CcppProfileTest {

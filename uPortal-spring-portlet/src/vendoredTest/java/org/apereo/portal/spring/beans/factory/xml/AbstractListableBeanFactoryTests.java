@@ -17,14 +17,14 @@
 
 package org.apereo.portal.spring.beans.factory.xml;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.FactoryBean;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.apereo.portal.spring.tests.sample.beans.TestBean;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Rod Johnson
@@ -51,25 +51,25 @@ public abstract class AbstractListableBeanFactoryTests extends AbstractBeanFacto
 
 	protected final void assertCount(int count) {
 		String[] defnames = getListableBeanFactory().getBeanDefinitionNames();
-		assertTrue("We should have " + count + " beans, not " + defnames.length, defnames.length == count);
+		assertTrue(defnames.length == count, "We should have " + count + " beans, not " + defnames.length);
 	}
 
 	protected void assertTestBeanCount(int count) {
 		String[] defNames = getListableBeanFactory().getBeanNamesForType(TestBean.class, true, false);
-		assertTrue("We should have " + count + " beans for class org.apereo.portal.spring.tests.sample.beans.TestBean, not " +
-				defNames.length, defNames.length == count);
+		assertTrue(defNames.length == count, "We should have " + count + " beans for class org.apereo.portal.spring.tests.sample.beans.TestBean, not " +
+				defNames.length);
 
 		int countIncludingFactoryBeans = count + 2;
 		String[] names = getListableBeanFactory().getBeanNamesForType(TestBean.class, true, true);
-		assertTrue("We should have " + countIncludingFactoryBeans +
-				" beans for class org.apereo.portal.spring.tests.sample.beans.TestBean, not " + names.length,
-				names.length == countIncludingFactoryBeans);
+		assertTrue(names.length == countIncludingFactoryBeans,
+				"We should have " + countIncludingFactoryBeans +
+				" beans for class org.apereo.portal.spring.tests.sample.beans.TestBean, not " + names.length);
 	}
 
 	@Test
 	public void getDefinitionsForNoSuchClass() {
 		String[] defnames = getListableBeanFactory().getBeanNamesForType(String.class);
-		assertTrue("No string definitions", defnames.length == 0);
+		assertTrue(defnames.length == 0, "No string definitions");
 	}
 
 	/**
@@ -78,13 +78,13 @@ public abstract class AbstractListableBeanFactoryTests extends AbstractBeanFacto
 	 */
 	@Test
 	public void getCountForFactoryClass() {
-		assertTrue("Should have 2 factories, not " +
-				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length,
-				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length == 2);
+		assertTrue(getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length == 2,
+				"Should have 2 factories, not " +
+				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length);
 
-		assertTrue("Should have 2 factories, not " +
-				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length,
-				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length == 2);
+		assertTrue(getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length == 2,
+				"Should have 2 factories, not " +
+				getListableBeanFactory().getBeanNamesForType(FactoryBean.class).length);
 	}
 
 	@Test

@@ -14,8 +14,8 @@
  */
 package org.apereo.portal.spring.web.portlet.context;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -23,9 +23,9 @@ import static org.mockito.Mockito.when;
 import javax.portlet.PortletContext;
 import javax.portlet.PortletRequest;
 import javax.portlet.PortletSession;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.beans.factory.config.Scope;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -40,7 +40,7 @@ public class PortletSessionScopeTest {
 
     private PortletSession session;
 
-    @Before
+    @BeforeEach
     public void bindRequest() {
         final PortletRequest request = mock(PortletRequest.class);
         session = mock(PortletSession.class);
@@ -50,7 +50,7 @@ public class PortletSessionScopeTest {
         RequestContextHolder.setRequestAttributes(new PortletRequestAttributes(request));
     }
 
-    @After
+    @AfterEach
     public void unbindRequest() {
         RequestContextHolder.resetRequestAttributes();
     }
