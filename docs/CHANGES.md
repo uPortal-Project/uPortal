@@ -6,6 +6,11 @@
   before. For the owner of a fragment, import the `*.fragment-layout.xml` file as well as the profile. Until then, the
   owner and the people in the fragment's audience still can't sign in, and the log has the owner's name. If you import
   the layout while the portal runs, it can take 10 minutes until they can.
+- users can sign in to a local account with their name in another case on MariaDB, MySQL and SQL Server,
+  such as `Student` for the account `student`. Those databases find the account, but users got the
+  sign-in page again, although the password was right. The session has the name of the account, so
+  groups and permissions need that spelling. A name in another case that CAS or `REMOTE_USER` gives
+  still fails if that user has a local account.
 
 ## v5.17.3
 

@@ -20,12 +20,14 @@ import net.sf.ehcache.Cache;
 import net.sf.ehcache.search.Attribute;
 import net.sf.ehcache.search.Query;
 import net.sf.ehcache.search.Result;
+import org.apereo.portal.groups.ParentGroupsCacheGuard;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.services.IAuthenticationListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -36,6 +38,7 @@ import org.springframework.stereotype.Component;
  * @since 5.0
  */
 @Component
+@Order(0)
 public class PagsMembershipCacheAuthenticationListener implements IAuthenticationListener {
 
     private static final String SEARCH_ATTRIBUTE_NAME = "memberId";
@@ -75,6 +78,8 @@ public class PagsMembershipCacheAuthenticationListener implements IAuthenticatio
                         .addCriteria(
                                 usernameSearchAttribute.eq(user.getEntityIdentifier().getKey()))
                         .end();
+        // Not around the query, which can take a while: all requests share this lock
+        ParentGroupsCacheGuard.forget(user.getEntityIdentifier(), () -> {});
         final List<Result> queryResults = query.execute().all();
         for (Result r : queryResults) {
             membershipCache.remove(r.getKey());

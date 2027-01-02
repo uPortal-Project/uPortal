@@ -71,7 +71,7 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
 
     private static final String SEARCH_CACHE_NAME =
             "org.apereo.portal.groups.RDBMEntityGroupStore.search";
-    private static final String PARENT_GROUP_BY_ENTITY_CACHE_NAME =
+    static final String PARENT_GROUP_BY_ENTITY_CACHE_NAME =
             "org.apereo.portal.groups.RDBMEntityGroupStore.parentGroupEntity";
     private static final String PARENT_GROUP_BY_ENTTITY_GROUP_CACHE_NAME =
             "org.apereo.portal.groups.RDBMEntityGroupStore.parentGroupEntityGroup";
@@ -346,18 +346,24 @@ public class RDBMEntityGroupStore implements IEntityGroupStore, IGroupConstants 
         // https://github.com/uPortal-Project/uPortal/issues/1903 #2
         String memberKey = ent.getKey();
         Integer type = EntityTypesLocator.getEntityTypes().getEntityIDFromType(ent.getLeafType());
-        String cacheKey = memberKey + ":" + type.intValue();
-        List<IEntityGroup> list;
+        String cacheKey = parentGroupEntityCacheKey(memberKey, type);
         Element el = parentGroupEntityCache.get(cacheKey);
-        if (el == null) {
-            list = findParentGroupsForEntity(memberKey, type.intValue());
-            list = Collections.unmodifiableList(list);
-            parentGroupEntityCache.put(new Element(cacheKey, list));
-        } else {
-            list = (List) el.getObjectValue();
-            assert list != null;
+        if (el != null) {
+            return ((List<IEntityGroup>) el.getObjectValue()).iterator();
         }
-        return list.iterator();
+        try (ParentGroupsCacheGuard.Read read =
+                ParentGroupsCacheGuard.read(ent.getUnderlyingEntityIdentifier())) {
+            final List<IEntityGroup> list =
+                    Collections.unmodifiableList(
+                            findParentGroupsForEntity(memberKey, type.intValue()));
+            // Not if the person signed in meanwhile
+            read.store(() -> parentGroupEntityCache.put(new Element(cacheKey, list)));
+            return list.iterator();
+        }
+    }
+
+    static String parentGroupEntityCacheKey(String memberKey, Integer type) {
+        return memberKey + ":" + type;
     }
 
     /**

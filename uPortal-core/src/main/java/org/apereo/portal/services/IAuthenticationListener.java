@@ -17,7 +17,13 @@ package org.apereo.portal.services;
 import org.apereo.portal.security.IPerson;
 
 /**
- * Beans that implement this interface will be notified whenever a user authenticates.
+ * Beans that implement this interface will be notified whenever a user authenticates. They can be
+ * called twice for one sign-in.
+ *
+ * <p>They run in the order of Spring's {@code @Order}. The portal clears the person's attributes at
+ * order -1, PAGS memberships at 0 and local groups after that. A listener of your own that clears a
+ * source of attributes must have an order below -1. One that clears a source of groups needs no
+ * order.
  *
  * @since 5.0
  */

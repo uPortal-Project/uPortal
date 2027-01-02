@@ -29,6 +29,7 @@ import org.apereo.portal.IUserProfile;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
 import org.apereo.portal.layout.om.IOutputPropertyDescriptor;
+import org.apereo.portal.layout.om.IStylesheetData;
 import org.apereo.portal.layout.om.IStylesheetData.Scope;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
@@ -186,6 +187,69 @@ public class JpaStylesheetDescriptorDaoTest extends BasePortalJpaDaoTest {
                         return null;
                     }
                 });
+    }
+
+    /** As a second import of the same file does. It used to store the default value there. */
+    @Test
+    public void anUpdateKeepsTheDescriptionsOfTheProperties() {
+        this.execute(
+                () -> {
+                    stylesheetDescriptorDao.createStylesheetDescriptor(
+                            "columns", "classpath:/layout/struct/columns.xsl");
+                    return null;
+                });
+
+        for (final String version : new String[] {"first", "second"}) {
+            this.execute(
+                    () -> {
+                        final IStylesheetDescriptor descriptor =
+                                stylesheetDescriptorDao.getStylesheetDescriptorByName("columns");
+                        descriptor.setOutputPropertyDescriptors(
+                                Collections.singleton(
+                                        described(
+                                                new OutputPropertyDescriptorImpl(
+                                                        "property", Scope.PERSISTENT),
+                                                version)));
+                        descriptor.setStylesheetParameterDescriptors(
+                                Collections.singleton(
+                                        described(
+                                                new StylesheetParameterDescriptorImpl(
+                                                        "parameter", Scope.PERSISTENT),
+                                                version)));
+                        descriptor.setLayoutAttributeDescriptors(
+                                Collections.singleton(
+                                        described(
+                                                new LayoutAttributeDescriptorImpl(
+                                                        "attribute", Scope.PERSISTENT),
+                                                version)));
+                        stylesheetDescriptorDao.updateStylesheetDescriptor(descriptor);
+                        return null;
+                    });
+
+            this.execute(
+                    () -> {
+                        final IStylesheetDescriptor descriptor =
+                                stylesheetDescriptorDao.getStylesheetDescriptorByName("columns");
+                        assertDescribed(
+                                version, descriptor.getOutputPropertyDescriptor("property"));
+                        assertDescribed(
+                                version, descriptor.getStylesheetParameterDescriptor("parameter"));
+                        assertDescribed(
+                                version, descriptor.getLayoutAttributeDescriptor("attribute"));
+                        return null;
+                    });
+        }
+    }
+
+    private static <T extends IStylesheetData> T described(T data, String version) {
+        data.setDefaultValue(version + " value");
+        data.setDescription(version + " description");
+        return data;
+    }
+
+    private static void assertDescribed(String version, IStylesheetData data) {
+        assertEquals(version + " value", data.getDefaultValue());
+        assertEquals(version + " description", data.getDescription());
     }
 
     @Test

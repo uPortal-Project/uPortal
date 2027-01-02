@@ -135,6 +135,15 @@
     <bean id="proxyGrantingTicketStorage" class="org.jasig.cas.client.proxy.ProxyGrantingTicketStorageImpl" />
 
     <!--
+     | How long to wait for the CAS server, in milliseconds, when the portal checks a ticket or asks for
+     | a proxy ticket. The user who signs in waits too. 0 is no limit.
+     +-->
+    <bean id="casConnectionFactory" class="org.apereo.portal.security.provider.cas.TimeLimitedConnectionFactory">
+        <constructor-arg index="0" value="${cas.ticketValidationFilter.ticketValidator.connectTimeout:5000}" />
+        <constructor-arg index="1" value="${cas.ticketValidationFilter.ticketValidator.readTimeout:10000}" />
+    </bean>
+
+    <!--
      | Spring-managed instance of Cas20ProxyReceivingTicketValidationFilter.  This setup allows us
      | to configure CAS authentication in the preferred, externalizable way.  (It means we can
      | source configuration settings from the primaryPropertyPlaceholderConfigurer.)
@@ -148,6 +157,15 @@
                 <constructor-arg index="0" value="${cas.ticketValidationFilter.ticketValidator.server}" />
                 <property name="proxyGrantingTicketStorage" ref="proxyGrantingTicketStorage" />
                 <property name="proxyCallbackUrl" value="${cas.ticketValidationFilter.ticketValidator.proxyCallbackUrl:}" />
+                <property name="URLConnectionFactory" ref="casConnectionFactory" />
+                <!-- The validator makes its own before it knows the connection factory -->
+                <property name="proxyRetriever">
+                    <bean class="org.jasig.cas.client.proxy.Cas20ProxyRetriever">
+                        <constructor-arg index="0" value="${cas.ticketValidationFilter.ticketValidator.server}" />
+                        <constructor-arg index="1"><null /></constructor-arg>
+                        <constructor-arg index="2" ref="casConnectionFactory" />
+                    </bean>
+                </property>
             </bean>
         </property>
         <!--

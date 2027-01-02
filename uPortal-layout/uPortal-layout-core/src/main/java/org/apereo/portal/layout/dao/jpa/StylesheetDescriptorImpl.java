@@ -318,7 +318,7 @@ public class StylesheetDescriptorImpl implements IStylesheetDescriptor {
         @Override
         public V update(V existingObject, V newObject) {
             existingObject.setDefaultValue(newObject.getDefaultValue());
-            existingObject.setDescription(newObject.getDefaultValue());
+            existingObject.setDescription(newObject.getDescription());
             existingObject.setScope(newObject.getScope());
 
             return existingObject;
