@@ -77,6 +77,7 @@ public class LayoutLoadDuringAChangeTest {
     public void setUp() throws Exception {
         for (String table :
                 Arrays.asList(
+                        "UP_USER (USER_ID INT, USER_NAME VARCHAR(35))",
                         "UP_USER_PROFILE (USER_ID INT, PROFILE_ID INT, LAYOUT_ID INT)",
                         "UP_USER_LAYOUT (USER_ID INT, LAYOUT_ID INT, INIT_STRUCT_ID INT)",
                         "UP_LAYOUT_STRUCT (USER_ID INT, LAYOUT_ID INT, STRUCT_ID INT,"
@@ -87,6 +88,8 @@ public class LayoutLoadDuringAChangeTest {
                                 + " STRUCT_PARM_NM VARCHAR(35), STRUCT_PARM_VAL VARCHAR(99))")) {
             jdbc.execute("CREATE TABLE " + table);
         }
+        // A load asks for the template user's id
+        jdbc.update("INSERT INTO UP_USER VALUES (0, 'system')");
         jdbc.update("INSERT INTO UP_USER_PROFILE VALUES (?, 1, 1)", USER);
         jdbc.update("INSERT INTO UP_USER_LAYOUT VALUES (?, 1, 1)", USER);
         final String folder =
@@ -123,6 +126,7 @@ public class LayoutLoadDuringAChangeTest {
         authorization.destroy();
         for (String table :
                 Arrays.asList(
+                        "UP_USER",
                         "UP_USER_PROFILE",
                         "UP_USER_LAYOUT",
                         "UP_LAYOUT_STRUCT",

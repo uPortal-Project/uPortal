@@ -33,7 +33,6 @@ import org.apereo.portal.persondir.ImpersonationStatusPersonAttributeDao;
 import org.apereo.portal.persondir.LocalAccountPersonAttributeDao;
 import org.apereo.portal.persondir.PortalRootPersonAttributeDao;
 import org.apereo.portal.persondir.support.PersonManagerCurrentUserProvider;
-import org.apereo.portal.utils.cache.MapCacheProvider;
 import org.apereo.portal.utils.cache.PersonDirectoryCacheKeyGenerator;
 import org.apereo.services.persondir.IPersonAttributeDao;
 import org.apereo.services.persondir.support.AdditionalDescriptors;
@@ -225,11 +224,11 @@ public class PersonDirectoryConfiguration {
     @Bean(name = "cachingPersonAttributeDao")
     @Qualifier("uPortalInternal")
     public IPersonAttributeDao getCachingPersonAttributeDao() {
-        final CachingPersonAttributeDaoImpl result = new CachingPersonAttributeDaoImpl();
+        final CachingPersonAttributeDaoImpl result =
+                new SignInAwareCachingPersonAttributeDao(userInfoCache);
         result.setUsernameAttributeProvider(getUsernameAttributeProvider());
         result.setCacheNullResults(true);
         result.setCacheKeyGenerator(getUserAttributeCacheKeyGenerator());
-        result.setUserInfoCache(new MapCacheProvider<>(userInfoCache));
         result.setCachedPersonAttributesDao(getMergingPersonAttributeDao());
         return result;
     }

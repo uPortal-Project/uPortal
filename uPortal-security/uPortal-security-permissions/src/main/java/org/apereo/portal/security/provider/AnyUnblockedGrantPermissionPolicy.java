@@ -20,9 +20,11 @@ import java.util.Set;
 import net.sf.ehcache.Cache;
 import net.sf.ehcache.Element;
 import org.apereo.portal.AuthorizationException;
+import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.groups.GroupsException;
 import org.apereo.portal.groups.IEntityGroup;
 import org.apereo.portal.groups.IGroupMember;
+import org.apereo.portal.groups.ParentGroupsCacheGuard;
 import org.apereo.portal.permission.IPermissionActivity;
 import org.apereo.portal.permission.IPermissionOwner;
 import org.apereo.portal.permission.dao.IPermissionOwnerDao;
@@ -232,15 +234,20 @@ public class AnyUnblockedGrantPermissionPolicy implements IPermissionPolicy {
             throws GroupsException {
 
         final CacheKey cacheKey = getCacheKey(principal, owner, activity, target);
-        Element element = hasUnblockedGrantCache.get(cacheKey);
-        if (element == null) {
+        final Element cached = hasUnblockedGrantCache.get(cacheKey);
+        if (cached != null) {
+            return (Boolean) cached.getObjectValue();
+        }
+        try (ParentGroupsCacheGuard.Read read =
+                ParentGroupsCacheGuard.read(
+                        new EntityIdentifier(principal.getKey(), principal.getType()))) {
             final boolean answer =
                     hasUnblockedPathToGrant(
                             service, principal, owner, activity, target, seenGroups);
-            element = new Element(cacheKey, answer);
-            hasUnblockedGrantCache.put(element);
+            // If the person signed in meanwhile, the next check asks again
+            read.store(() -> hasUnblockedGrantCache.put(new Element(cacheKey, answer)));
+            return answer;
         }
-        return (Boolean) element.getObjectValue();
     }
 
     /**

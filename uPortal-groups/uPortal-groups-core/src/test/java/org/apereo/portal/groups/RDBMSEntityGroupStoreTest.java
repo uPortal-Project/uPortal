@@ -3,11 +3,13 @@ package org.apereo.portal.groups;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -25,8 +27,10 @@ import javax.naming.Name;
 import net.sf.ehcache.Cache;
 import net.sf.ehcache.CacheManager;
 import net.sf.ehcache.Element;
+import org.apereo.portal.EntityIdentifier;
 import org.apereo.portal.EntityTypes;
 import org.apereo.portal.jdbc.RDBMServices;
+import org.apereo.portal.security.IPerson;
 import org.apereo.portal.spring.locator.ApplicationContextLocator;
 import org.apereo.portal.spring.locator.EntityTypesLocator;
 import org.junit.After;
@@ -139,6 +143,58 @@ public class RDBMSEntityGroupStoreTest {
             verify(parentGroupEntityCache, times(4)).get(cacheKey);
             verify(parentGroupEntityCache, times(1)).put(new Element(cacheKey, null));
         }
+    }
+
+    @Test
+    public void aSignInRemovesTheGroupsOfThePerson() throws Exception {
+        String cacheKey = entityKey + ":0";
+        try (MockStaticUtil util = new MockStaticUtil()) {
+            store = new RDBMEntityGroupStore();
+            store.findParentGroups(entity);
+            assertNotNull(parentGroupEntityCache.get(cacheKey));
+
+            signIn(entityKey);
+
+            assertNull(parentGroupEntityCache.get(cacheKey));
+        }
+    }
+
+    @Test
+    public void aReadFromBeforeASignInIsNotStored() throws Exception {
+        String cacheKey = entityKey + ":0";
+        when(entity.getUnderlyingEntityIdentifier())
+                .thenReturn(new EntityIdentifier(entityKey, IPerson.class));
+        when(ps.executeQuery())
+                .thenAnswer(
+                        invocation -> {
+                            signIn("another person");
+                            return rs;
+                        })
+                .thenAnswer(
+                        invocation -> {
+                            signIn(entityKey);
+                            return rs;
+                        });
+        try (MockStaticUtil util = new MockStaticUtil()) {
+            store = new RDBMEntityGroupStore();
+            store.findParentGroups(entity);
+            assertNotNull(parentGroupEntityCache.get(cacheKey));
+
+            parentGroupEntityCache.removeAll();
+            store.findParentGroups(entity);
+            assertNull(parentGroupEntityCache.get(cacheKey));
+        }
+    }
+
+    private void signIn(String username) {
+        final IPerson person = mock(IPerson.class);
+        when(person.getEntityIdentifier())
+                .thenReturn(new EntityIdentifier(username, IPerson.class));
+        final LocalGroupsCacheAuthenticationListener listener =
+                new LocalGroupsCacheAuthenticationListener();
+        listener.setParentGroupsCache(groupSearchCache); // Any other cache
+        listener.setStoredGroupsCache(parentGroupEntityCache);
+        listener.userAuthenticated(person);
     }
 
     @Test

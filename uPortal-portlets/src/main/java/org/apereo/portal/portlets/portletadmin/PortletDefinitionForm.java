@@ -110,6 +110,7 @@ public class PortletDefinitionForm implements Serializable {
 
     private SortedSet<JsonEntityBean> categories = new TreeSet<>();
     private Set<String> permissions = new HashSet<>();
+    private Set<String> unknownPrincipals = new HashSet<>();
 
     /** Parameters and preferences */
     @SuppressWarnings("unchecked")
@@ -590,6 +591,19 @@ public class PortletDefinitionForm implements Serializable {
 
     public void clearPermissions() {
         permissions.clear();
+    }
+
+    /**
+     * The principal strings, such as {@code 12.local.9}, of those that have a permission on the
+     * portlet but weren't found when the form was made. The form doesn't show them, so a save keeps
+     * their permissions.
+     */
+    Set<String> getUnknownPrincipals() {
+        return Collections.unmodifiableSet(unknownPrincipals);
+    }
+
+    void addUnknownPrincipal(String principal) {
+        unknownPrincipals.add(principal);
     }
 
     public SortedSet<JsonEntityBean> getCategories() {
