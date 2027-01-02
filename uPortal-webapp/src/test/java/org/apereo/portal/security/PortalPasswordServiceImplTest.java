@@ -77,4 +77,10 @@ public class PortalPasswordServiceImplTest {
     public void testUnknownFormat() {
         passwordService.validatePassword("admin", "{pbkdf2-sha256-10000001}00");
     }
+
+    /** More than uPortal 6 can be set to. Such a hash would take seconds to check. */
+    @Test(expected = IllegalArgumentException.class)
+    public void testTooManyIterations() {
+        passwordService.validatePassword("admin", "{pbkdf2-sha256-10000001}" + "00".repeat(48));
+    }
 }
