@@ -512,7 +512,7 @@ def checkWarRemovedLibraries = tasks.register('checkWarRemovedLibraries') {
     def warFile = tasks.named('war').flatMap { it.archiveFile }
     inputs.file(warFile)
     // A digit follows the name, so commons-lang3 and commons-pool2 pass. dom4j 1 has the packages of dom4j 2
-    def removed = ['cernunnos', 'commons-dbcp', 'commons-fileupload', 'commons-jexl', 'commons-lang',
+    def removed = ['cernunnos', 'commons-beanutils', 'commons-collections', 'commons-dbcp', 'commons-fileupload', 'commons-jexl', 'commons-lang',
                    'commons-math3', 'commons-pool', 'dom4j-1', 'ezmorph', 'jdom', 'json-lib', 'junit', 'nekohtml', 'oauth', 'portlet-jdbc-util', 'xercesImpl', 'xml-apis', 'xom']
     doLast {
         def jars = zipTree(warFile.get().asFile).matching {

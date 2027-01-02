@@ -34,6 +34,8 @@ import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -45,6 +47,7 @@ import org.apereo.portal.layout.IUserLayoutManager;
 import org.apereo.portal.layout.TransientUserLayoutManagerWrapper;
 import org.apereo.portal.layout.node.IUserLayoutFolderDescription;
 import org.apereo.portal.layout.node.IUserLayoutNodeDescription;
+import org.apereo.portal.layout.node.UserLayoutChannelDescription;
 import org.apereo.portal.portlet.om.IPortletDefinition;
 import org.apereo.portal.portlet.om.IPortletDefinitionId;
 import org.apereo.portal.portlet.om.IPortletType;
@@ -55,6 +58,7 @@ import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.context.MessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -690,6 +694,84 @@ public class UpdatePreferencesServletMissingNodeTest {
 
         assertEquals(HttpServletResponse.SC_OK, response.getStatus());
         verify(ulm).addNode(any(), eq(TAB), eq(""));
+        verify(ulm).saveUserLayout();
+    }
+
+    /**
+     * The names in "attributes" are set from the top level of the body, and so mostly to nothing: a
+     * flag becomes false, a number 0 and a text null. A folder refuses to have no type. A name that
+     * a folder doesn't have, or can't change, is ignored.
+     */
+    @Test
+    public void addFolderWithAttributes() {
+        final Map<String, Map<String, String>> body = new HashMap<>();
+        final Map<String, String> attributes = new HashMap<>();
+        for (final String name :
+                List.of(
+                        "name",
+                        "id",
+                        "folderType",
+                        "hidden",
+                        "addChildAllowed",
+                        "precedence",
+                        "type",
+                        "class",
+                        "DeleteAllowed",
+                        "no.such[name]")) {
+            attributes.put(name, "true");
+        }
+        body.put("attributes", attributes);
+        body.put("name", Map.of("a", "b"));
+        body.put("hidden", Map.of("a", "true"));
+
+        servlet.addFolder(request, response, TAB, null, body);
+
+        final ArgumentCaptor<IUserLayoutNodeDescription> added =
+                ArgumentCaptor.forClass(IUserLayoutNodeDescription.class);
+        verify(ulm).addNode(added.capture(), eq(TAB), any());
+        final IUserLayoutFolderDescription created =
+                (IUserLayoutFolderDescription) added.getValue();
+        assertEquals("{a=b}", created.getName());
+        assertEquals(IUserLayoutFolderDescription.REGULAR_TYPE, created.getFolderType());
+        assertNull(created.getId());
+        assertFalse(created.isHidden());
+        assertFalse(created.isAddChildAllowed());
+        assertEquals(0, created.getPrecedence());
+        assertTrue(created.isEditAllowed(), "not in the body");
+        assertTrue(created.isDeleteAllowed(), "another name");
+        verify(ulm).saveUserLayout();
+    }
+
+    /** The same for a portlet, whose time limit is a whole number */
+    @Test
+    public void updateAttributesOfAPortlet() {
+        final UserLayoutChannelDescription portlet = new UserLayoutChannelDescription();
+        portlet.setId(PORTLET);
+        portlet.setEditAllowed(true);
+        portlet.setTitle("Mail");
+        portlet.setFunctionalName("mail");
+        portlet.setTimeout(5000);
+        portlet.setHasHelp(true);
+        portlet.setIsSecure(true);
+        portlet.setEditable(true);
+        when(ulm.getNode(PORTLET)).thenReturn(portlet);
+
+        servlet.updateAttributes(
+                request,
+                response,
+                PORTLET,
+                Map.of(
+                        "attributes",
+                        Map.of("title", "x", "timeout", "9", "hasHelp", "true", "isSecure", "true"),
+                        "timeout",
+                        Map.of()));
+
+        assertNull(portlet.getTitle());
+        assertEquals(0, portlet.getTimeout());
+        assertFalse(portlet.hasHelp());
+        assertFalse(portlet.isSecure());
+        assertTrue(portlet.isEditable(), "not in the body");
+        assertEquals("mail", portlet.getFunctionalName());
         verify(ulm).saveUserLayout();
     }
 

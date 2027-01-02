@@ -14,9 +14,11 @@
  */
 package org.apereo.portal.layout.dlm.remoting;
 
+import com.google.common.base.Defaults;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.beans.PropertyDescriptor;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -31,7 +33,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import javax.portlet.WindowState;
-import org.apache.commons.beanutils.BeanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apereo.portal.IUserIdentityStore;
 import org.apereo.portal.IUserPreferencesManager;
@@ -67,6 +68,7 @@ import org.apereo.portal.user.IUserInstanceManager;
 import org.apereo.portal.utils.personalize.IPersonalizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
@@ -1666,6 +1668,30 @@ public class UpdatePreferencesServlet {
     }
 
     /**
+     * A text becomes the string form of the value. Nothing else can hold a map, so a flag becomes
+     * false and a number 0. Does nothing if the node has no property of this name or can't change
+     * it.
+     */
+    private static void setProperty(
+            IUserLayoutNodeDescription node, String name, Map<String, String> value)
+            throws IllegalAccessException, InvocationTargetException {
+        final PropertyDescriptor property = BeanUtils.getPropertyDescriptor(node.getClass(), name);
+        // Spring also finds "hidden" for "Hidden"
+        if (property == null
+                || !property.getName().equals(name)
+                || property.getWriteMethod() == null) {
+            return;
+        }
+        final Class<?> type = property.getPropertyType();
+        property.getWriteMethod()
+                .invoke(
+                        node,
+                        type == String.class
+                                ? Objects.toString(value, null)
+                                : Defaults.defaultValue(type));
+    }
+
+    /**
      * Attempt to map the attribute values to the given object.
      *
      * @param node
@@ -1679,7 +1705,7 @@ public class UpdatePreferencesServlet {
         // Attempt to set the object attributes
         for (String name : attributes.get("attributes").keySet()) {
             try {
-                BeanUtils.setProperty(node, name, attributes.get(name));
+                setProperty(node, name, attributes.get(name));
             } catch (IllegalAccessException | InvocationTargetException e) {
                 logger.warn(
                         "Unable to set attribute: "

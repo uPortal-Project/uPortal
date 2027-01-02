@@ -2839,8 +2839,14 @@ library in your own build.
 | `commons-dbcp` 1.2.2, `commons-jexl` 1.1, `commons-pool` 1.3, `ezmorph` 1.0.6, `jdom` 1.0, `json-lib` 2.2.3, `junit` 3.8.1 and `nekohtml` 1.9.6.2 | Came with `cernunnos`. The `ldapContext.xml` of 5.17 [needs `commons-pool`](#a-directory-that-doesnt-answer-is-given-up) |
 | `commons-math3` 3.6.1 | `org.apache.commons.math3`. uPortal computes its statistics itself |
 | `oauth` 20100527 | `net.oauth`. `ZeroLeggedOAuthInterceptor` signs its requests itself |
+| `commons-collections` 3.2.2 | `org.apache.commons.collections`. uPortal uses the collections of the JDK and Guava |
+| `commons-beanutils` 1.11.0 | `org.apache.commons.beanutils`. Spring has a `BeanUtils` and a `BeanWrapper` |
 
 Guava goes from 32.0.0-android to 33.8.0-jre.
+
+`AttributeFactory`, `BooleanAttributeFactory` and `StringListAttributeFactory` in
+`org.apereo.portal.portlets` are now a `java.util.function.Supplier`, not the `Factory` of Commons
+Collections. Call `get()` where you called `create()`.
 
 These static methods of uPortal are gone too. Use `DocumentFactory.getThreadDocumentBuilder().parse(...)`:
 

@@ -7,7 +7,6 @@ dependencies {
     api project(':uPortal-security:uPortal-security-permissions')
     compileOnly project(':uPortal-pluto:uPortal-pluto-container-api')
 
-    implementation "commons-beanutils:commons-beanutils:${commonsBeanutilsVersion}"
     implementation "org.apache.lucene:lucene-queryparser:${luceneVersion}"
     implementation "org.json:json:${orgJsonVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"

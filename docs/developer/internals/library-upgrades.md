@@ -110,4 +110,7 @@ in.
   compares them with values recorded from Commons Math 3.6.1.
 * **net.oauth.core:oauth.** `ZeroLeggedOAuthInterceptor` signs with the `Mac` of the JDK. Its test has the
   example of RFC 5849 and signatures recorded from the old library.
+* **Commons Collections 3 and Commons BeanUtils.** BeanUtils brings Collections 3, so both went together.
+  `FillingMap` took the place of `LazyMap` in the forms of the portlets. It creates a missing value on
+  `get` only, so a form page that asks for a new name gets an empty attribute.
 * **jasypt.** See [Passwords and encryption](passwords-and-encryption.md).
