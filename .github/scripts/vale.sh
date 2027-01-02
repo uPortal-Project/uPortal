@@ -117,7 +117,18 @@ install_styles
 case "${1:-}" in
   docs)
     shift
-    [ "$#" -gt 0 ] || set -- "${DOC_PATHS[@]}"
+    if [ "$#" -eq 0 ]; then
+      # Only the paths this branch has. The list above names the docs written for uPortal 6.0,
+      # and this script also runs on branches and in repositories that carry none of them.
+      set --
+      for doc_path in "${DOC_PATHS[@]}"; do
+        [ -e "$doc_path" ] && set -- "$@" "$doc_path"
+      done
+      if [ "$#" -eq 0 ]; then
+        echo "No docs in scope."
+        exit 0
+      fi
+    fi
     run_vale file --config=.vale.ini --glob='*.md' "$@"
     ;;
   commits)
