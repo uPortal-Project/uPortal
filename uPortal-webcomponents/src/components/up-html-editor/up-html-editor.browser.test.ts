@@ -822,6 +822,35 @@ describe('the toolbar and the keyboard', () => {
         await textFocused(element);
     });
 
+    it('keeps the text as it is while the toolbar has the focus', async () => {
+        const element = await open('<p>abc</p>');
+        await userEvent.click(text(element));
+        await userEvent.keyboard('{Alt>}{F10}{/Alt}{ArrowRight}{Home}x{Backspace}{Delete}');
+        await userEvent.keyboard('{Control>}{Backspace}{/Control}{ArrowUp}{ArrowDown}');
+        expect(focused(element)).toBe(tool(element, 'undo'));
+        expect(stored(element)).toBe('<p>abc</p>');
+    });
+
+    it('presses a button with Enter and Space, and only once', async () => {
+        const element = await open('<p>abc</p>');
+        await select(element, 'p');
+        for (const key of ['{Enter}', ' ']) {
+            tool(element, 'bold').focus();
+            // One key after the other, as a person presses them
+            // oxlint-disable-next-line no-await-in-loop
+            await userEvent.keyboard(key);
+            // oxlint-disable-next-line no-await-in-loop
+            await textFocused(element);
+            // ProseMirror sets the selection again 20 ms after it got the focus, and in WebKit that
+            // takes the focus back from the button. A person isn't that fast.
+            // oxlint-disable-next-line no-await-in-loop
+            await new Promise((resolve) => setTimeout(resolve, 30));
+        }
+        expect(stored(element)).toBe('<p>abc</p>');
+        await press(element, 'undo');
+        expect(stored(element)).toBe('<p><strong>abc</strong></p>');
+    });
+
     it('leaves a table after its last cell', async () => {
         const content = '<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>';
         const element = await open(content);

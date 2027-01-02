@@ -650,6 +650,20 @@ export class UpHtmlEditor extends UpElement {
             } else {
                 this.#sourceView.focus();
             }
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            // WebKit would move the cursor in the text, and the focus with it
+            event.preventDefault();
+        }
+    };
+
+    /**
+     * In WebKit the selection in the text still takes what is typed while something else has the
+     * focus, such as a button of the toolbar. This event comes before each change, by a key or not.
+     */
+    readonly #textBeforeinput = (event: InputEvent): void => {
+        if (!this.shadowRoot?.activeElement?.closest('.text')) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
         }
     };
 
@@ -807,7 +821,13 @@ export class UpHtmlEditor extends UpElement {
             </div>
             ${keyed(this.#target?.key, this.#renderDialog())} ${this.#renderNotice()}
             <p id="keys" class="visually-hidden">${this.#text('keys')}</p>
-            <div class="text" part="text" ?hidden=${source} @keydown=${this.#textKeydown}></div>
+            <div
+                class="text"
+                part="text"
+                ?hidden=${source}
+                @keydown=${this.#textKeydown}
+                @beforeinput=${{ handleEvent: this.#textBeforeinput, capture: true }}
+            ></div>
             <div
                 class="source"
                 part="source"
