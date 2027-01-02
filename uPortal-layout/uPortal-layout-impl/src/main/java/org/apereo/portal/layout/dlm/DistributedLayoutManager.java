@@ -1424,6 +1424,8 @@ public class DistributedLayoutManager implements IUserLayoutManager, Initializin
             // so we need to refresh our local copy of their layout
             if (person == owner) {
                 profile.setLayoutId(0);
+                // Otherwise the load takes the broken layout from the person again
+                owner.setAttribute(Constants.PLF, null);
                 this.layoutCachingService.removeCachedLayout(person, profile);
                 updateCacheKey();
                 getUserLayoutDOM();

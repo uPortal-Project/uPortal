@@ -18,7 +18,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
@@ -38,9 +39,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class UserLayoutHelperImplTest {
 
     /**
-     * A reset of all profiles updates the profile rows one at a time. It first locks them all in
-     * the statement a layout save locks them with, so the two take the rows in the same order and
-     * can't deadlock.
+     * A reset of all profiles first locks the profile rows in the statement a layout save locks
+     * them with, so the two take the rows in the same order and can't deadlock. It changes only the
+     * layout id: the profiles of the list have 0 for a stylesheet that isn't set.
      */
     @Test
     public void testResetOfAllProfilesLocksTheProfileRowsFirst() {
@@ -65,10 +66,12 @@ public class UserLayoutHelperImplTest {
 
         helper.resetUserLayoutAllProfiles(student);
 
-        final InOrder order = inOrder(jdbcTemplate, userLayoutStore);
+        final InOrder order = inOrder(jdbcTemplate);
         order.verify(jdbcTemplate)
                 .update("UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?", 20);
-        order.verify(userLayoutStore, times(2))
+        order.verify(jdbcTemplate)
+                .update("UPDATE UP_USER_PROFILE SET LAYOUT_ID=0 WHERE USER_ID=?", 20);
+        verify(userLayoutStore, never())
                 .updateUserProfile(any(IPerson.class), any(IUserProfile.class));
     }
 }

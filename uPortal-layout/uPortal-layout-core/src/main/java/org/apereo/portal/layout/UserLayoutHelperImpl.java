@@ -94,8 +94,8 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
 
         /*
          * A layout save locks all of the user's profile rows in one statement
-         * (RDBMUserLayoutStore). Lock them the same way before updating them one at a time:
-         * taking them in another order than the save could deadlock with it. The
+         * (RDBMUserLayoutStore). Lock them the same way before updating them: taking them in
+         * another order than the save could deadlock with it. The
          * reset-user-layout flow names this method as the choice for sites that reset every
          * profile.
          */
@@ -103,8 +103,8 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
                 .update(LOCK_USER_PROFILES, uid);
 
         final Hashtable<Integer, UserProfile> map = userLayoutStore.getUserProfileList(person);
+        resetLayoutOfAllProfiles(uid);
         for (UserProfile profile : map.values()) {
-            resetUserLayoutForProfileByName(person, profile);
             resetStylesheetUserPreferencesForProfile(person, profile);
         }
     }
@@ -129,35 +129,20 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
 
         final IUserProfile profile =
                 userLayoutStore.getUserProfileByFname(person, DEFAULT_LAYOUT_FNAME);
-        // The profiles share one layout, and it would come back from one that still has it. Only
-        // this column: the profiles of the list have 0 for a stylesheet that isn't set
-        getJdbcTemplate().update("UPDATE UP_USER_PROFILE SET LAYOUT_ID=0 WHERE USER_ID=?", uid);
+        // The profiles share one layout, and it would come back from one that still has it
+        resetLayoutOfAllProfiles(uid);
 
         resetStylesheetUserPreferencesForProfile(person, profile);
     }
 
-    private void resetUserLayoutForProfileByName(IPerson person, IUserProfile profile) {
-
-        try {
-            // Finally set the layout id to 0.  This orphans the existing layout but it will be
-            // replaced by the default
-            // when the user logs in
-            profile.setLayoutId(0);
-
-            // persist the change
-            userLayoutStore.updateUserProfile(person, profile);
-            logger.info(
-                    "resetUserLayoutForProfileByName complete for person [{}] and profile='{}'",
-                    person,
-                    profile.getProfileFname());
-        } catch (Exception e) {
-            logger.error(
-                    "Error during resetUserLayoutForProfileByName for person [{}] and profile='{}'",
-                    person,
-                    profile.getProfileFname(),
-                    e);
-            throw new PortalException("Error during resetUserLayoutForProfileByName", e);
-        }
+    /**
+     * Only this column: the profiles of the list have 0 for a stylesheet that isn't set, and the
+     * update of a profile would store that.
+     */
+    private void resetLayoutOfAllProfiles(int uid) {
+        // This orphans the layout. The next load gives the user the default one.
+        getJdbcTemplate().update("UPDATE UP_USER_PROFILE SET LAYOUT_ID=0 WHERE USER_ID=?", uid);
+        logger.info("Reset the layout of all profiles of the user with the id {}", uid);
     }
 
     private void resetStylesheetUserPreferencesForProfile(IPerson person, IUserProfile profile) {

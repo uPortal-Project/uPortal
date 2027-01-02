@@ -85,9 +85,13 @@ public class DistributedLayoutManagerResetTest {
         when(store.getUserLayout(any(), any()))
                 .thenAnswer(
                         i -> {
-                            final Document document = layout(storedType);
-                            i.<IPerson>getArgument(0).setAttribute(Constants.PLF, document);
-                            return new DistributedUserLayout(document);
+                            // Like the real one, it reads the database only without a PLF
+                            final IPerson owner = i.getArgument(0);
+                            if (owner.getAttribute(Constants.PLF) == null) {
+                                owner.setAttribute(Constants.PLF, layout(storedType));
+                            }
+                            return new DistributedUserLayout(
+                                    (Document) owner.getAttribute(Constants.PLF));
                         });
         final IAuthorizationService authorizationService = mock(IAuthorizationService.class);
         when(authorizationService.newPrincipal(anyString(), any()))
