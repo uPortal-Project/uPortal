@@ -46,6 +46,7 @@ import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.layout.IUserLayoutStore;
 import org.apereo.portal.layout.LayoutStructure;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
+import org.apereo.portal.layout.dlm.Constants;
 import org.apereo.portal.portlet.registry.IPortletDefinitionRegistry;
 import org.apereo.portal.security.IPerson;
 import org.apereo.portal.security.ISecurityContext;
@@ -1293,7 +1294,7 @@ public abstract class RDBMUserLayoutStore implements IUserLayoutStore, Initializ
      * two could wait for each other where the database can't see it.
      */
     private void lockUserProfiles(Connection con, int userId) throws SQLException {
-        final String sql = "UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?";
+        final String sql = Constants.LOCK_USER_PROFILES;
         try (PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
             logger.debug(sql);

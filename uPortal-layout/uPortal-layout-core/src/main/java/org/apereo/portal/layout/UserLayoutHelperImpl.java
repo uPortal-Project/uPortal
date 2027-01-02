@@ -24,6 +24,7 @@ import org.apereo.portal.UserProfile;
 import org.apereo.portal.jpa.BasePortalJpaDao;
 import org.apereo.portal.layout.dao.IStylesheetDescriptorDao;
 import org.apereo.portal.layout.dao.IStylesheetUserPreferencesDao;
+import org.apereo.portal.layout.dlm.Constants;
 import org.apereo.portal.layout.om.IStylesheetDescriptor;
 import org.apereo.portal.layout.om.IStylesheetUserPreferences;
 import org.apereo.portal.security.IPerson;
@@ -42,9 +43,6 @@ import org.springframework.jdbc.core.support.JdbcDaoSupport;
 public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutHelper {
 
     protected static final String DEFAULT_LAYOUT_FNAME = "default";
-
-    static final String LOCK_USER_PROFILES =
-            "UPDATE UP_USER_PROFILE SET LAYOUT_ID=LAYOUT_ID WHERE USER_ID=?";
 
     private IUserIdentityStore userIdentityStore;
 
@@ -99,7 +97,7 @@ public class UserLayoutHelperImpl extends JdbcDaoSupport implements IUserLayoutH
          * profile.
          */
         Objects.requireNonNull(getJdbcTemplate(), "No DataSource for the profile lock")
-                .update(LOCK_USER_PROFILES, uid);
+                .update(Constants.LOCK_USER_PROFILES, uid);
 
         final Hashtable<Integer, UserProfile> map = userLayoutStore.getUserProfileList(person);
         for (UserProfile profile : map.values()) {
